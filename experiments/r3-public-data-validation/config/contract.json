@@ -1,0 +1,13 @@
+{
+  "version": "r3-v1",
+  "site": {"name": "고척제4구역", "district": "구로구", "source_name": "고척4", "source_code": "1081", "parcel_population": null, "boundary": null},
+  "snapshots": [
+    {"seq": "1", "reference_date": "2026-03-31", "published_date": "2026-07-15"},
+    {"seq": "2", "reference_date": "2026-06-30", "published_date": "2026-09-10"}
+  ],
+  "market": {"lawd_cd": "11530", "deal_ymd": "202606", "region": "서울특별시 구로구", "code_status": "query_parameter_not_independent_code_registry_validation"},
+  "decision": "Descriptive only; no approved numeric quality thresholds. API acquisition is distinct from legal accuracy and commercial reuse.",
+  "spatial_population": "Unknown until independent parcel list and official boundary are obtained. Never infer PNU from representative address.",
+  "spatial_queries": "Without verified site boundary/PNU or credentials, capabilities/authentication probes only; do not invent site BBOX or parcel query keys.",
+  "references": ["https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787", "https://app.notion.com/p/942fdcc06fc7821eb1bd01589e18ca1d", "https://app.notion.com/p/96cfdcc06fc78272af2d81c2b6e19308"]
+}

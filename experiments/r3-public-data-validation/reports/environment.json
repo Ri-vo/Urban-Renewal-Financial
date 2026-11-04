@@ -1,0 +1,13 @@
+{
+  "python": "3.12.12 | packaged by conda-forge | (main, Oct 22 2025, 23:13:34) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+    "requests": "2.32.5",
+    "openpyxl": "3.1.5",
+    "shapely": "2.1.2",
+    "pyproj": "3.7.2",
+    "pytest": "9.0.2"
+  },
+  "contract_sha256": "d5e4792cf2f8b827dd20987b76604b13307d26f81087c7d1d097df5be60dcec3",
+  "entrypoint_sha256": "12407c842484ea158452528def323fc001f573b8258ef346519e93bd72437bdc"
+}

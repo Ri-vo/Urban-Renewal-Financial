@@ -50,3 +50,10 @@ Fallback은 공식 자료 조회·출처 노출과 필요한 관계서류/전문
 origin 확인 및 fetch 후 최신 origin/main 1f72a87f9bf9268dd956a109c04a5aacdcbe1bff에서 experiment/r2-screening-rules를 분기했다. main에는 README/.gitignore만 있고 앱/기존 공통 테스트가 없다. 모든 변경은 experiments/r2-screening-rules/ 내부의 새 파일이다. R3 69ff1dd 브랜치와 미추적 로컬 잔여 파일/.serena는 보존했다. Force Push/다른 Task/Product Specification 수정 없음.
 
 실험 테스트 성공과 main 대비 충돌 여부는 별도로 확인한다. 코드·근거·미완료 조건을 Draft PR로 제출하며, 실사업지 핵심 적용 검증이 충족되기 전 merge하지 않는다. Commit/PR 상태는 기존 Notion R2와 최종 답변에서 실제 결과로 기록한다.
+
+### 실제 제출 상태
+
+- 구현 커밋: [387627b](https://github.com/Ri-vo/Urban-Renewal-Financial/commit/387627b7d129aa1888b5fde1982d8b65fa772a26).
+- [Draft PR #2](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/2), base main / head experiment/r2-screening-rules. GitHub 조회에서 draft=true, merged=false, mergeable=true, mergeable_state=clean을 확인했다. 충돌이 없다는 사실과 법적 근거 미완료는 별개의 Gate다.
+- main은 1f72a87로 유지. 법적 적용 근거 부족으로 Draft/미병합 상태를 의도적으로 유지한다. Notion R2는 진행 중/Done 미체크로 기록한다.
+- GitHub 연결 도구의 PR 생성은 404였으며, 이미 로컬 Git push에 사용된 기존 GitHub 인증을 메모리에서만 사용해 API로 Draft PR 생성을 완료했다. 인증정보 저장/출력/새 계정 연결 없음.

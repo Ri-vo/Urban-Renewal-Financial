@@ -1,0 +1,70 @@
+{
+  "clean_checkout_tests": {
+    "passed": 27,
+    "skipped": 1,
+    "skip_reason": "initial raw intentionally untracked"
+  },
+  "reproduction_requests": 14,
+  "xlsx_hash_match": {
+    "OA-1": true,
+    "OA-2": true
+  },
+  "outcomes_equal": [
+    [
+      "OA-catalog",
+      true
+    ],
+    [
+      "OA-1",
+      true
+    ],
+    [
+      "OA-2",
+      true
+    ],
+    [
+      "catalog-15123899",
+      true
+    ],
+    [
+      "catalog-15123895",
+      true
+    ],
+    [
+      "catalog-15123973",
+      true
+    ],
+    [
+      "catalog-15134735",
+      true
+    ],
+    [
+      "catalog-15126469",
+      true
+    ],
+    [
+      "parcel-wfs",
+      true
+    ],
+    [
+      "parcel-wms",
+      true
+    ],
+    [
+      "zone",
+      true
+    ],
+    [
+      "land-use",
+      true
+    ],
+    [
+      "building",
+      true
+    ],
+    [
+      "market",
+      true
+    ]
+  ]
+}

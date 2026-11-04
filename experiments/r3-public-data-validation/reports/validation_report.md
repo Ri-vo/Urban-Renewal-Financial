@@ -85,6 +85,8 @@ CODE 공통 467, 추가 29, 목록에서 빠진 5. 명시적 필드 변경 1,152
 
 코드 테스트 28개 통과(실제 저장 응답 replay 및 커밋 오류 샘플 해시·본문 검증 포함). 합성 테스트: 정상/0건/API 오류/401/429/타임아웃/HTML 오응답·비밀값 제거, 헤더 변화·PNU·CRS·invalid polygon·복수 zone·다대다 건물·시장 단위/취소/범위. 외부 정상 API 또는 측량 정확성 검증은 아니다. `reports/test_results.txt`에 실행 결과 저장. 기존 앱/테스트/공통 유틸은 저장소에 없어 영향 테스트 대상이 없다.
 
+Windows autocrlf=true의 별도 clean clone에서 27개 통과·1개 skip(최초 raw 제외), README의 별도 출력 경로로 14건 재수집 성공을 확인했다. 두 XLSX 해시는 최초와 동일했고 API 6건의 인증 오류도 재현했다. 최초 관찰 분모와 재현 관찰 분모는 합치지 않는다. `clean_checkout_validation.json` 참조. 응답 샘플은 `.gitattributes`로 byte 보존한다.
+
 초기 HTML 분류 오류와 서비스코드 추출 누락을 수정했고 최초 로그는 `initial_manifest.json`에 보존했다. 원 HTTP 응답·해시·시각은 변경하지 않았다. 기록된 `raw_manifest.json`은 저장 본문 재파싱 결과다. 의존성 설치 중 공용 pytest를 일시 변경했으나 기존 9.0.2로 복원했다. pyproj 3.7.2는 새로 설치되었다. 이후 재현은 README의 격리 venv 사용을 권고한다.
 
 남은 필수 입력은 승인된 API 키/운영 범위와 독립 공식 구역 경계·전체 PNU·면적 원문이다. 이를 받은 후 실제 feature/건축물/거래 정상·빈 응답, 완전 페이지와 중복/시점 감사, 같은 키·시점의 독립 검산을 수행해야 한다. 현재는 접근/표본 제약 때문에 main 병합과 Notion Done 승격을 하지 않는다.

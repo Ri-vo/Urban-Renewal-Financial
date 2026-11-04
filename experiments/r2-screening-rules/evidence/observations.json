@@ -1,0 +1,57 @@
+{
+  "site_area_m2": "33672.80",
+  "building_footprint_m2": "6820.3287",
+  "total_gfa_m2": "147240.4031",
+  "published_bcr_percent": "20.25",
+  "published_far_percent": "269.80",
+  "height_m": "75.25",
+  "notice_id": "구로구 고시 제2025-134호",
+  "notice_date": "2025-08-14",
+  "far_counted_gfa_m2": null,
+  "current_legal_bcr_limit": null,
+  "current_legal_far_limit": null,
+  "zoning": [
+    "제3종일반주거지역",
+    "준공업지역"
+  ],
+  "parcel_ids": [],
+  "source_locator": "구보 제2330호 PDF pp.3–4 / 변경인가 HWP §6",
+  "crosscheck": {
+    "site_area_m2": {
+      "pdf_present": true,
+      "hwp_present": true
+    },
+    "building_footprint_m2": {
+      "pdf_present": true,
+      "hwp_present": true
+    },
+    "total_gfa_m2": {
+      "pdf_present": true,
+      "hwp_present": true
+    },
+    "published_bcr_percent": {
+      "pdf_present": true,
+      "hwp_present": true
+    },
+    "published_far_percent": {
+      "pdf_present": true,
+      "hwp_present": true
+    },
+    "height_m": {
+      "pdf_present": true,
+      "hwp_present": true
+    }
+  },
+  "bcr_reconciliation": {
+    "calculated_percent": "20.25471211185289016654391675179967213894",
+    "rounded_percent": "20.25",
+    "published_percent": "20.25",
+    "rounding_consistent": true,
+    "legal_outcome": "unknown"
+  },
+  "independence_limit": "동일 고시의 HWP/PDF 배포형식 대조; 독립 인허가 전문가 정답은 아님",
+  "dependencies": {
+    "pypdf": "6.16.2",
+    "olefile": "0.47"
+  }
+}

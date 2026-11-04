@@ -1,0 +1,17 @@
+{
+  "method": "fresh temporary copy, -E ignores Python env vars, -S disables site-packages; no raw, reports, venv or pycache",
+  "python": "3.12.12",
+  "tests_returncode": 0,
+  "test_summary": [
+    "----------------------------------------------------------------------",
+    "Ran 38 tests in 0.018s",
+    "",
+    "OK"
+  ],
+  "replay_returncode": 0,
+  "real_outcomes": [
+    "needs_expert",
+    "needs_expert"
+  ],
+  "harness_note": "Initial -I harness removed the script import directory and failed replay import. Corrected to -E -S to retain normal script imports while disabling third-party packages."
+}

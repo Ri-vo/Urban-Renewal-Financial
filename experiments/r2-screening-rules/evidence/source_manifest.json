@@ -1,0 +1,171 @@
+[
+  {
+    "id": "guro_notice",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+    "retrieved_at": "2026-11-04T15:33:51.204528+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 436240,
+    "sha256": "a265920f0a72f3cea4c737328f34100d256317087566a44c80e7015ff4cd2fc9",
+    "format": "html_or_other",
+    "expected_subject_present": true,
+    "attachment_urls": [
+      "https://www.guro.go.kr/staff/downloadBbsFile.do?atchmnflNo=298961&bbsNo=988&nttNo=187920&pageUnit=10&key=3581&pageIndex=1&",
+      "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807"
+    ]
+  },
+  {
+    "id": "guro_gazette",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=222799",
+    "retrieved_at": "2026-11-04T15:33:52.147199+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 442905,
+    "sha256": "428af19c012c0cacedaad3c412dad684ecce7034e92ddd8aa416fd484592c7b0",
+    "format": "html_or_other",
+    "expected_subject_present": true,
+    "attachment_urls": [
+      "https://www.guro.go.kr/staff/downloadBbsFile.do?atchmnflNo=298961&bbsNo=988&nttNo=187920&pageUnit=10&key=3581&pageIndex=1&",
+      "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342082&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+      "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1"
+    ]
+  },
+  {
+    "id": "eum_2014",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=332359",
+    "retrieved_at": "2026-11-04T15:33:52.681011+00:00",
+    "http_status": 200,
+    "content_type": "text/html; charset=euc-kr",
+    "bytes": 27468,
+    "sha256": "0e4b0a6d708f2487add4ce0296190119459330e9ad3eff03ad63aeef5e4f3e0f",
+    "format": "html_or_other",
+    "expected_subject_present": false
+  },
+  {
+    "id": "seoul_summary",
+    "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=103",
+    "retrieved_at": "2026-11-04T15:33:52.870040+00:00",
+    "http_status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "bytes": 37327,
+    "sha256": "c80ae01e9e2f60a991832630e0d6a00972e7bb2946fdcfaae84537246b20d3a4",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "ordinance",
+    "url": "https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=2149501",
+    "retrieved_at": "2026-11-04T15:33:52.952045+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 69825,
+    "sha256": "cbd34c739dc50f39b524ce834da2eb3818da904a8990250ab77d52e5b504459d",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "ordinance_body",
+    "url": "https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq=2149501&chrClsCd=010202&gubun=KLAW",
+    "retrieved_at": "2026-11-04T15:33:53.099961+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 308135,
+    "sha256": "90430c1f6407a553ed7ff870624214548c87278bd966bd53f3c4bf5742e872aa",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "area_article",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1024899579",
+    "retrieved_at": "2026-11-04T15:33:53.486433+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 56762,
+    "sha256": "6f8337c259239723b8c29dc17001bc6829d8e737d0b993f81ad8f249a2fafc4d",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "national_bcr",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032699779",
+    "retrieved_at": "2026-11-04T15:33:53.699943+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 42861,
+    "sha256": "6a9560cf3816d6bd7333f3cb74227144eb116f38e9043747d0874b57cf41841d",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "national_far",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032870073",
+    "retrieved_at": "2026-11-04T15:33:53.908202+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 37859,
+    "sha256": "44e5f123d96b97433d50f38fec05e84f2e29262be60eac3cd41cab3b8d3e4e94",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "special_far",
+    "url": "https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1032029015",
+    "retrieved_at": "2026-11-04T15:33:54.088354+00:00",
+    "http_status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 15578,
+    "sha256": "974d84b4857a48fda4081df2efd8d1e3e0a27e43bc74e30008f340b246768f84",
+    "format": "html_or_other",
+    "expected_subject_present": true
+  },
+  {
+    "id": "guro_notice_attachment_0",
+    "url": "https://www.guro.go.kr/staff/downloadBbsFile.do?atchmnflNo=298961&bbsNo=988&nttNo=187920&pageUnit=10&key=3581&pageIndex=1&",
+    "retrieved_at": "2026-11-04T15:33:54.348060+00:00",
+    "http_status": 200,
+    "content_type": "application/octet-stream;charset=utf-8",
+    "bytes": 1805500,
+    "sha256": "b8572620dca17da74d7feb672873fa9fccb8a3d10a48ce418a9a2a9949ccc8d7",
+    "format": "pdf"
+  },
+  {
+    "id": "guro_notice_attachment_1",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+    "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+    "http_status": 200,
+    "content_type": "application/octet-stream",
+    "bytes": 114176,
+    "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+    "format": "hwp_ole"
+  },
+  {
+    "id": "guro_gazette_attachment_0",
+    "url": "https://www.guro.go.kr/staff/downloadBbsFile.do?atchmnflNo=298961&bbsNo=988&nttNo=187920&pageUnit=10&key=3581&pageIndex=1&",
+    "retrieved_at": "2026-11-04T15:33:56.551935+00:00",
+    "http_status": 200,
+    "content_type": "application/octet-stream;charset=utf-8",
+    "bytes": 1805500,
+    "sha256": "b8572620dca17da74d7feb672873fa9fccb8a3d10a48ce418a9a2a9949ccc8d7",
+    "format": "pdf"
+  },
+  {
+    "id": "guro_gazette_attachment_1",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342082&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+    "retrieved_at": "2026-11-04T15:33:58.183764+00:00",
+    "http_status": 200,
+    "content_type": "application/octet-stream;charset=utf-8",
+    "bytes": 547328,
+    "sha256": "dbd334bb2c196bf07f14530a90c2eadb0567b16945a1d4328cbfc777e0c3e7f5",
+    "format": "hwp_ole"
+  },
+  {
+    "id": "guro_gazette_attachment_2",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+    "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+    "http_status": 200,
+    "content_type": "application/octet-stream;charset=utf-8",
+    "bytes": 1176886,
+    "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+    "format": "pdf"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "guro_notice",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+    "retrieved_at": "2026-11-04T15:31:12.999862+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "guro_gazette",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=222799",
+    "retrieved_at": "2026-11-04T15:31:13.044892+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "eum_2014",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=332359",
+    "retrieved_at": "2026-11-04T15:31:13.045890+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "seoul_summary",
+    "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=103",
+    "retrieved_at": "2026-11-04T15:31:13.055890+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "ordinance",
+    "url": "https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=2149501",
+    "retrieved_at": "2026-11-04T15:31:13.060898+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "area_article",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1024899579",
+    "retrieved_at": "2026-11-04T15:31:13.067891+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "national_bcr",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032699779",
+    "retrieved_at": "2026-11-04T15:31:13.077891+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "national_far",
+    "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032870073",
+    "retrieved_at": "2026-11-04T15:31:13.078893+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  },
+  {
+    "id": "special_far",
+    "url": "https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1032029015",
+    "retrieved_at": "2026-11-04T15:31:13.099890+00:00",
+    "error": "URLError: <urlopen error [WinError 10013] 액세스 권한에 의해 숨겨진 소켓에 액세스를 시도했습니다>"
+  }
+]

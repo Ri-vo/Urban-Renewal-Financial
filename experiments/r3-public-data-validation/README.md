@@ -1,0 +1,54 @@
+# R3 · 공공 데이터 실호출·품질 검증
+
+2026-11-05 KST 실험. **부분 실행 / 외부 접근 차단. 제품용 공간 데이터 검증 완료 아님.**
+독립 실험이며 기존 앱·공통 의존성·루트 설정을 변경하지 않는다. 시작 시 저장소는 README와 Python .gitignore만 보유했다.
+
+- [R3 원문](https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787)
+- [R02 소스 연구](https://app.notion.com/p/942fdcc06fc7821eb1bd01589e18ca1d)
+- [R1](https://app.notion.com/p/d97fdcc06fc78391a24d012b49a946d3) / [P1 사례](https://app.notion.com/p/96cfdcc06fc78272af2d81c2b6e19308)
+
+## 결과
+
+서울시 OA-22856 XLSX 두 개 다운로드·파싱: 3월 472행, 6월 496행. 고척4 통계 행 확인.
+키 없는 공공 API 진단 6건은 오류 응답을 확보했다. PNU 모집단·구역 경계·정상 feature/건축물/시장 응답은 없다.
+실제 공간 Join, 면적 정확도, 거래 표본 커버리지는 **산정 불가**다. 합성 테스트 성공을 외부 데이터 정확성으로 해석하지 않는다.
+자세한 지표·분모·제약은 `reports/validation_report.md`, `quality_metrics.csv`, `source_matrix.csv` 참조.
+
+## 재현 (PowerShell / Python 3.12)
+
+```powershell
+cd E:\algorithm\hw\Urban-Renewal-Financial\experiments\r3-public-data-validation
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# 최초 다운로드: 키 없이도 원본 XLSX와 인증 오류를 수집한다.
+.\.venv\Scripts\python.exe run.py --acquire --output runs\reproduction
+# 이전 수집 증거를 덮어쓰지 않는 추가 관찰
+.\.venv\Scripts\python.exe run.py --acquire --output runs\new-observation
+# 원본 해시 확인 후 동일 데이터로 정규화/지표 재계산
+.\.venv\Scripts\python.exe run.py --output runs\reproduction
+.\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+새 clone에는 raw와 전체 정규화 데이터가 없다. 먼저 `--acquire --output runs\reproduction`를 실행한다. 고정된 최초 보고서를 보호하기 위해 기존 manifest가 있는 출력 위치는 덮어쓰지 않는다. raw 없는 코드 테스트에서는 최초 실제 응답 replay 1건이 skip되고, 커밋된 오류 응답 해시와 본문 테스트는 계속 실행된다. 커밋된 실제 오류 본문은 `data/samples/`, 실제 통계 샘플은 `data/processed/atlas_contract_sample.json`에 있다. 나머지는 재다운로드한다. 원천 파일이 갱신되면 최초 해시와 다를 수 있으므로 별도 관찰로 기록한다. 최초 로컬 raw가 있는 환경에서는 인자 없이 `run.py`로 최초 지표를 재계산한다. 최초 Source Matrix/Dictionary는 `python validation/catalog.py`로 생성했다(최초 카탈로그 raw 필요).
+
+## 인증·공간·시장 범위
+
+선택적 환경변수는 `VWORLD_API_KEY`, `DATA_GO_KR_SERVICE_KEY`다. 후자는 디코딩된 원 키를 전달한다. 키를 CLI 인자·파일·Notion에 쓰지 않는다. 현재 관찰에는 키가 없었다. 인증·공식 PK/필지 목록을 확보한 뒤에도 이 진단 실행기를 완성된 공급 어댑터로 간주하지 않는다.
+
+- WFS/WMS는 GetCapabilities 진단이다. WMS 이미지나 capabilities는 필지 조회 성공이 아니다.
+- Zone/Land-use는 VWorld 데이터 서비스 인증 진단만 수행한다. 지정한 후보 layer의 제공 여부·상세 스키마는 미검증이며 geomFilter가 없으므로 키 발급 후 정상 쿼리를 완성해야 한다.
+- 건축물은 관할만 사용한 인증 진단이다. 검증된 bjdongCd/platGbCd/bun/ji가 없어 개별 필지 조회를 하지 않는다. 새 PK/부속지번 관계 실측도 남아 있다.
+- 시장은 구로구 `11530`·202606 1페이지 요청이다. 키가 생겨도 전체 페이지 수집·정정 중복 감사 전 전체 거래 커버리지를 주장할 수 없다. `aggregate_market`는 지역·기간 검증 및 취소/결측 처리를 하는 순수 함수이며 이번 실제 거래에 실행되지 않았다.
+- `spatial_join`는 동일한 투영 metre CRS만 허용한다. CRS가 다르면 명시적으로 변환한 뒤 호출해야 한다. 자동 변환·지오코딩·PNU 추측 생성은 없다.
+
+## 파일과 분리
+
+`config/contract.json`은 표본/분모·시점과 미확정 경계를, `acquisition/http.py`는 실제 요청과 오류를, `processing/normalize.py`는 변환과 다대다 조인 함수를 소유한다. `run.py`는 실측 로그·통계·샘플을 생성한다. `tests/`의 합성 fixture는 실제 자료와 분리한다.
+
+raw는 Git 제외. 공개 오류 본문·소규모 실제 샘플·해시/요청 로그만 배포한다. 응답 SHA와 redacted 저장본 SHA를 구분한다. 인증 없는 요청도 실제 시도 분모에 포함하며 카탈로그 6건은 데이터 요청 성공률에서 제외한다.
+
+초기 수집의 HTML 카탈로그 분류기가 `invalid_schema`로 기록한 결과는 `initial_manifest.json`에 보존했다. HTML은 데이터 응답이 아니라 `catalogue_only`로 수정했고, 동일 보존 응답으로 서비스 코드(XML attribute/HTTP 401 body)를 재파싱하여 `raw_manifest.json`에 반영했다. 추가 요청을 성공으로 바꾼 것이 아니다. Freshness는 KST 달력일로 계산한다.
+
+## 다음 단계 / 병합 Gate
+
+현재 인증과 독립 필지 경계가 없어 **R3 Done=false, main 병합 보류**다. 허가된 키와 승인 범위, 고척제4구역의 공식 경계·전체 PNU·동일 기준 면적 원문이 필요하다. 이후 정상/빈 응답의 실제 증거, feature/건축물 페이지와 다중 관계, 시장 전체 페이지, 독립 면적/용도 검산을 추가한다. 이 자료를 확보하기 전 Atlas는 B 수준 목록 샘플만, Screening 자동 법규/가격은 D, 적법한 수동 CSV/GeoJSON 확보 시 C를 권고한다.

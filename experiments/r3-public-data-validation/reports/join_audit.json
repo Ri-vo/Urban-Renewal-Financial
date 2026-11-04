@@ -1,0 +1,26 @@
+[
+  {
+    "snapshot": "2026-03-31",
+    "site": "고척제4구역",
+    "source_rows": [
+      348
+    ],
+    "site_attribute_status": "observed",
+    "parcel_join": "not_evaluable_no_independent_PNU_population",
+    "zone_join": "not_evaluable_no_boundary_or_features",
+    "building_join": "not_evaluable_no_verified_keys_or_response",
+    "market_join": "no_site_join_district_period_only"
+  },
+  {
+    "snapshot": "2026-06-30",
+    "site": "고척제4구역",
+    "source_rows": [
+      296
+    ],
+    "site_attribute_status": "observed",
+    "parcel_join": "not_evaluable_no_independent_PNU_population",
+    "zone_join": "not_evaluable_no_boundary_or_features",
+    "building_join": "not_evaluable_no_verified_keys_or_response",
+    "market_join": "no_site_join_district_period_only"
+  }
+]

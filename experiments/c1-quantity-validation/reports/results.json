@@ -522,7 +522,7 @@
     "evidence/c1_task_before_update.json": "690c0430dc00f3a52502413b713caafc4cdc983fca41c9704a87f4906e200119",
     "evidence/sources.json": "452fbfcf1e97f0c52ca85cf976d90daaf6cdc2a26beba72e6aa70e5b2992e2d1",
     "fixtures/gocheok_notice.json": "570a1a7cfdc49af5f5121611244d7df08321f0ed8624adb5a486278e5f11c3d6",
-    "fixtures/gocheok_permit.json": "cb5de6f4e0a715a0d6f3879d564e5ea905067605de7f0b36601dff5fdee1b0fb",
+    "fixtures/gocheok_permit.json": "6fcbfbffba79d9363291c1d90bf5437a99e2427a3eeacc995203a465a088f04c",
     "fixtures/synthetic_a.json": "f7d063bb502497475b86ec2c0058362e3c79c90bce49eaaf40a1c8a2d29cd1c5",
     "independent_check.py": "d016e4f1dfc69c4f5cebadfe999e3efeeb5a1212a41a9bc12b9828e713fe142a",
     "quantity.py": "dc36c7cd6680603b8c3dba49b17ea80e5b7dd33b100b5cb750859565d2cb77dd",

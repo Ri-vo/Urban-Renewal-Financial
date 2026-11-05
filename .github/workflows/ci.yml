@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-validation:
+    name: Python validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: '**/requirements.txt'
+        continue-on-error: true
+      - name: Install test dependencies when present
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f experiments/r3-public-data-validation/requirements.txt ]; then
+            python -m pip install -r experiments/r3-public-data-validation/requirements.txt
+          fi
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          fi
+      - name: Compile Python sources
+        run: python -m compileall -q .
+      - name: C1 regression tests (if present)
+        shell: bash
+        run: |
+          if [ -d experiments/c1-quantity-validation/tests ]; then
+            python -m unittest discover -s experiments/c1-quantity-validation/tests -v
+          else
+            echo 'No C1 tests on this branch'
+          fi
+      - name: R2 screening tests (if present)
+        shell: bash
+        run: |
+          if [ -d experiments/r2-screening-rules/tests ]; then
+            python -m unittest discover -s experiments/r2-screening-rules/tests -v
+          else
+            echo 'No R2 tests on this branch'
+          fi
+      - name: R3 offline tests (if present)
+        shell: bash
+        run: |
+          if [ -d experiments/r3-public-data-validation/tests ]; then
+            python -m pytest experiments/r3-public-data-validation/tests -q -p no:cacheprovider
+          else
+            echo 'No R3 tests on this branch'
+          fi
+      - name: Other Python test directories
+        shell: bash
+        run: |
+          if [ -d tests ]; then
+            python -m pip install pytest
+            python -m pytest tests -q -p no:cacheprovider
+          else
+            echo 'No root tests on this branch'
+          fi
+      - name: Report validation scope
+        shell: bash
+        run: |
+          echo 'The CI gate covers compile checks and discovered C1/R2/R3/root tests.'
+          echo 'No external API or legal/financial ground-truth verification is performed.'
+
+  node-validation:
+    name: Node validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate discovered Node projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          found=0
+          for dir in . frontend backend client web; do
+            if [ -f "$dir/package.json" ]; then
+              found=1
+              echo "::group::Node project $dir"
+              (
+                cd "$dir"
+                if [ -f package-lock.json ]; then
+                  npm ci
+                else
+                  npm install --no-audit --no-fund
+                fi
+                node - <<'NODE'
+          const p = require('./package.json');
+          const scripts = p.scripts || {};
+          if (!Object.keys(scripts).some(s => ['build','test','typecheck','lint'].includes(s))) {
+            console.error('No validation script found in package.json');
+            process.exit(1);
+          }
+          NODE
+                for script in typecheck lint test build; do
+                  npm run "$script" --if-present
+                done
+              )
+              echo "::endgroup::"
+            fi
+          done
+          if [ "$found" -eq 0 ]; then
+            echo 'No Node project on this branch; Node checks not applicable.'
+          fi

@@ -1,0 +1,6 @@
+﻿metric,numerator,denominator,value,scope,note
+market_request_success,4,4,1,Guro_11530/202606,HTTP200/result000;four_pages
+market_page_retrieval_fraction,302,302,1.0,same_query_API_total,not_all_market_population_coverage
+market_eligible_fraction,296,302,0.9801324503311258,same_query,cancelled6;invalid0
+cross_source_PNU_lookup,3,9,0.3333333333333333,fixed9_control_candidates,not_3/202_site_coverage
+district_geometry_coverage,,,,Gocheok4_reported202,no_enumerated_current_202_PNU_population_or_georeferenced_polygon

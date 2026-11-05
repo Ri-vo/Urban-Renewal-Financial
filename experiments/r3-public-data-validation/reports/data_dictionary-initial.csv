@@ -1,0 +1,33 @@
+﻿source_id,raw_field,position_1_based,normalized_field,type,unit,null_policy,join_role,evidence,crs
+OA-22856,CODE,1,source_code,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,provider_project_id_not_PNU,observed_raw;normalized_derived,not_present
+OA-22856,순번,2,ordinal,integer_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,자치구,3,district,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,구역명,4,site_name,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,위치1(지번주소),5,lot_address,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,위치2(도로명주소),6,road_address,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업방법:공공/민간,7,public_private,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업방법:일반/재촉지구,8,project_area_type,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업유형,9,project_type,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업추진단계,10,stage,string_or_source_value,,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,기존가구수(멸실량),11,existing_households,integer_or_source_value,households,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,구역지정:최초,12,designation_first,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,구역지정:변경최종,13,designation_latest,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,추진위원회,14,committee_date,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,조합설립인가,15,association_date,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,건축심의,16,architecture_review,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업시행인가:최초,17,implementation_first,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,사업시행인가:변경최종,18,implementation_latest,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,관리처분:최초,19,disposal_first,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,관리처분:변경최종,20,disposal_latest,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,이주:시작,21,relocation_start,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,이주:종료,22,relocation_end,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,착공,23,construction_start,date_or_source_value,date,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,건립세대수:총합계,24,housing_total,integer_or_source_value,households,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,건립세대수:분양,25,housing_sale,integer_or_source_value,households,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+OA-22856,건립세대수:임대,26,housing_rental,integer_or_source_value,households,None/blank/-/미정 -> null; original strings preserved in raw_values,attribute,observed_raw;normalized_derived,not_present
+parcel,pnu,,pnu,candidate_schema,,unknown_not_zero,exact_19_digit_key_syntax_not_existence,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry
+parcel/zone,geometry,,geometry,candidate_schema,metres_after_explicit_projection,unknown_not_zero,spatial_intersection,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry
+building,mgmBldrgstPk,,building_pk,candidate_schema,,unknown_not_zero,provider_PK_not_PNU,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry
+building,sigunguCd/bjdongCd/platGbCd/bun/ji,,pnus,candidate_schema,,unknown_not_zero,only_independently_validated_components,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry
+market,dealAmount,,amount_krw,candidate_schema,10000_KRW_to_KRW,unknown_not_zero,district_and_month_only,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry
+market,cdealType/cdealDay,,cancelled,candidate_schema,,unknown_not_zero,exclude_cancelled,NOT_OBSERVED_SCHEMA_CANDIDATE,must_be_explicit_for_geometry

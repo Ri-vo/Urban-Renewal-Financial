@@ -1,0 +1,6 @@
+﻿source,result,status,fallback
+parcel_WFS_WMS,INCORRECT_KEY,key_provided_but_rejected,C_pending_authorized_manual_geometry;automatic_D
+zone_land_use,INCORRECT_KEY,key_provided_but_rejected;layer_query_not_validated,D
+building,HTTP403/30 before encoding fix;HTTP503/05 then JSON00_body_without_totalCount then HTTP200_empty_body,data_unavailable;approval_not_confirmed,D
+market,HTTP403/30 before_and_after_encoding_fix,service_key_not_registered_response;actual_approval_unknown,D
+OA_XLSX,4_of_4_downloads_success_across_two_observations,same_472_and_496_rows,B

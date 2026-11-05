@@ -1,0 +1,3 @@
+# Preserve captured response bytes on Windows for SHA-256 replay.
+# Keep provider whitespace as well as bytes for response-hash verification.
+data/samples/* -text -whitespace

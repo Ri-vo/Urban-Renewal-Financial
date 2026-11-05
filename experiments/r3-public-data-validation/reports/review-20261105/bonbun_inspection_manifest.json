@@ -1,0 +1,35 @@
+[
+  {
+    "source": "bonbun-field-inspection",
+    "endpoint": "https://api.vworld.kr/req/wfs",
+    "params": {
+      "service": "WFS",
+      "request": "GetFeature",
+      "version": "1.1.0",
+      "typeName": "lp_pa_cbnd_bonbun",
+      "outputFormat": "application/json",
+      "srsName": "EPSG:4326",
+      "maxFeatures": "3",
+      "domain": "http://localhost",
+      "key": "[REDACTED]",
+      "filter": "<ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:PropertyIsEqualTo><ogc:PropertyName>col_adm_se</ogc:PropertyName><ogc:Literal>11530</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>"
+    },
+    "requested_at": "2026-11-05T09:20:57.336492+00:00",
+    "kind": "features",
+    "retry": 0,
+    "authentication": "provided",
+    "http_status": 200,
+    "record_count": 3,
+    "content_type": "application/json;charset=UTF-8",
+    "response_bytes": 1367,
+    "response_sha256": "78a8f17ac0fd2e712ba265f99006e6eae48dc22b02d147472bd75a4e8f97e0c9",
+    "outcome": "success",
+    "service_code": null,
+    "total_count": 4180,
+    "saved_path": "bonbun-inspection.json",
+    "saved_sha256": "78a8f17ac0fd2e712ba265f99006e6eae48dc22b02d147472bd75a4e8f97e0c9",
+    "body_redacted": false,
+    "retrieved_at": "2026-11-05T09:20:57.414513+00:00",
+    "sample_path": "data/samples/review-bonbun-inspection.json"
+  }
+]

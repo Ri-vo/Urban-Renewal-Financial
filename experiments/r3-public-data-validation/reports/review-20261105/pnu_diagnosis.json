@@ -1,0 +1,122 @@
+[
+  {
+    "candidate_pnu": "1153010600100010003",
+    "original_exact_count": 1,
+    "current_bubun_count": 1,
+    "alternative_data_count": 1,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "exact_lookup_success",
+    "hypothesis": null,
+    "remaining": "site_membership_not_verified",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100090000",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [
+      "1153010600100090005",
+      "1153010600100090007"
+    ],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100160000",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100260000",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100260012",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100310000",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100360002",
+    "original_exact_count": 1,
+    "current_bubun_count": 1,
+    "alternative_data_count": null,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "exact_lookup_success",
+    "hypothesis": null,
+    "remaining": "site_membership_not_verified",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100370000",
+    "original_exact_count": 0,
+    "current_bubun_count": 0,
+    "alternative_data_count": 0,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "current_exact_pnu_no_hit_on_both_routes;not_geometry_unavailability",
+    "hypothesis": "historical_lot_change_or_source_key_staleness;unproven",
+    "remaining": "independent_dated_land_register/movement_crosswalk",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  },
+  {
+    "candidate_pnu": "1153010600100380008",
+    "original_exact_count": 1,
+    "current_bubun_count": 1,
+    "alternative_data_count": null,
+    "bonbun_error": "InvalidParameterValue",
+    "same_main_number_current_pnus": [],
+    "confirmed": "exact_lookup_success",
+    "hypothesis": null,
+    "remaining": "site_membership_not_verified",
+    "owner_dependency": "R3_GIS;P1_source_provenance;Guro_cadastral_source",
+    "site_membership": "not_verified;not_selected_from_202_parcel_list"
+  }
+]

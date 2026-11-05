@@ -1,0 +1,6 @@
+data/raw/*
+!data/raw/.gitkeep
+.env*
+!.env.example
+runs/
+data/processed/sites-*.json

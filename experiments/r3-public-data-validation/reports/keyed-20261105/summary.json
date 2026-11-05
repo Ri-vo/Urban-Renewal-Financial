@@ -1,0 +1,16 @@
+{
+  "http_requests": 30,
+  "api_attempts": 14,
+  "data_successes": 0,
+  "catalogue_requests": 12,
+  "xlsx_requests": 4,
+  "corrected_encoding_api_attempts": 8,
+  "scope": "Repeated authentication and bounded building diagnostics, not spatial/market population samples",
+  "first_requested_at": "2026-11-05T03:54:38.365977+00:00",
+  "last_requested_at": "2026-11-05T03:59:04.816089+00:00",
+  "market_records": null,
+  "building_records": null,
+  "geometry_records": null,
+  "pnu_population": null,
+  "note": "Original outcomes preserved; corrected classifier additionally recognizes JSON resultCode00 with missing body as invalid_schema. No totalCount means not a valid zero-record response."
+}

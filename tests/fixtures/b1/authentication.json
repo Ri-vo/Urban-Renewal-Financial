@@ -1,0 +1,18 @@
+{
+  "source": "market",
+  "mode": "recorded",
+  "state": "auth_error",
+  "records": null,
+  "duplicates": [],
+  "freshness": {
+    "retrieval": "unknown",
+    "reference": "unknown"
+  },
+  "limitations": [
+    "reference only; site membership, legal rules and prices unverified"
+  ],
+  "service_code": "30",
+  "contract_version": "b1-data-v1",
+  "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+  "snapshot_id": "d9604c38bc166fb8bfe3a511dc7f7194096abe22ae3ff2968d40d62f92370990"
+}

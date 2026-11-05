@@ -1,0 +1,2 @@
+# Preserve the imported R3 bytes and release hashes across Windows/Linux checkouts.
+_r3/** -text -whitespace

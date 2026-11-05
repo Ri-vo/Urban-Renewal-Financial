@@ -1,0 +1,512 @@
+{
+  "scope": "Gocheok building first-page source-derived PNU lookup; NOT Gocheok4 boundary",
+  "parcels": [
+    {
+      "pnu": "1153010600100010003",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                126.85798487,
+                37.50988882
+              ],
+              [
+                126.85816233,
+                37.50959477
+              ],
+              [
+                126.85811855,
+                37.50941794
+              ],
+              [
+                126.85779334,
+                37.50932069
+              ],
+              [
+                126.85704244,
+                37.50909606
+              ],
+              [
+                126.85686324,
+                37.50917476
+              ],
+              [
+                126.85684167,
+                37.509216
+              ],
+              [
+                126.85683362,
+                37.50922915
+              ],
+              [
+                126.85682934,
+                37.50927951
+              ],
+              [
+                126.85681637,
+                37.50931905
+              ],
+              [
+                126.85686293,
+                37.50957147
+              ],
+              [
+                126.85758412,
+                37.50978292
+              ],
+              [
+                126.85798487,
+                37.50988882
+              ]
+            ]
+          ]
+        ]
+      },
+      "crs": "EPSG:4326",
+      "properties": {
+        "pnu": "1153010600100010003",
+        "jibun": "1-3 공",
+        "bchk": "1",
+        "std_sggcd": "11530",
+        "bubun": "3공",
+        "bonbun": "1",
+        "addr": "서울특별시 구로구 고척동 1-3",
+        "ctp_nm": "서울특별시",
+        "sig_nm": "구로구",
+        "emd_nm": "고척동",
+        "li_nm": null,
+        "gosi_year": "2025",
+        "gosi_month": "01",
+        "jiga": "165600"
+      },
+      "source_url": "https://api.vworld.kr/req/wfs",
+      "retrieved_at": "2026-11-05T04:24:42.754224+00:00",
+      "source_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+      "site_membership": "not_verified"
+    },
+    {
+      "pnu": "1153010600100360002",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                126.86216538,
+                37.50709983
+              ],
+              [
+                126.86228208,
+                37.50698906
+              ],
+              [
+                126.86217702,
+                37.50692145
+              ],
+              [
+                126.86203586,
+                37.5069921
+              ],
+              [
+                126.86201486,
+                37.50703244
+              ],
+              [
+                126.86207653,
+                37.50707576
+              ],
+              [
+                126.86216538,
+                37.50709983
+              ]
+            ]
+          ]
+        ]
+      },
+      "crs": "EPSG:4326",
+      "properties": {
+        "pnu": "1153010600100360002",
+        "jibun": "36-2구",
+        "bchk": "1",
+        "std_sggcd": "11530",
+        "bubun": "2구",
+        "bonbun": "36",
+        "addr": "서울특별시 구로구 고척동 36-2",
+        "ctp_nm": "서울특별시",
+        "sig_nm": "구로구",
+        "emd_nm": "고척동",
+        "li_nm": null,
+        "gosi_year": "2025",
+        "gosi_month": "01",
+        "jiga": "2727000"
+      },
+      "source_url": "https://api.vworld.kr/req/wfs",
+      "retrieved_at": "2026-11-05T04:24:43.140294+00:00",
+      "source_sha256": "a4356dcaa2ba0da1f8a8e77c44f82ffff69c07916a30915ac919e26b05207402",
+      "site_membership": "not_verified"
+    },
+    {
+      "pnu": "1153010600100380008",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                126.86400108,
+                37.50828337
+              ],
+              [
+                126.86399735,
+                37.50827931
+              ],
+              [
+                126.86371621,
+                37.50801977
+              ],
+              [
+                126.86350789,
+                37.50782743
+              ],
+              [
+                126.86346616,
+                37.50788892
+              ],
+              [
+                126.86346509,
+                37.50797659
+              ],
+              [
+                126.8636277,
+                37.50805417
+              ],
+              [
+                126.86371639,
+                37.50810212
+              ],
+              [
+                126.86388112,
+                37.50820043
+              ],
+              [
+                126.86400108,
+                37.50828337
+              ]
+            ]
+          ]
+        ]
+      },
+      "crs": "EPSG:4326",
+      "properties": {
+        "pnu": "1153010600100380008",
+        "jibun": "38-8 대",
+        "bchk": "1",
+        "std_sggcd": "11530",
+        "bubun": "8",
+        "bonbun": "38",
+        "addr": "서울특별시 구로구 고척동 38-8",
+        "ctp_nm": "서울특별시",
+        "sig_nm": "구로구",
+        "emd_nm": "고척동",
+        "li_nm": null,
+        "gosi_year": "2025",
+        "gosi_month": "01",
+        "jiga": "4451000"
+      },
+      "source_url": "https://api.vworld.kr/req/wfs",
+      "retrieved_at": "2026-11-05T04:24:43.296324+00:00",
+      "source_sha256": "f3fca4b5d563c5ce95188a77521ba9c449a515d0de221e81fe62460a41af2270",
+      "site_membership": "not_verified"
+    }
+  ],
+  "urban_zones": [
+    {
+      "zone_id": "LT_C_UQ111.57592",
+      "properties": {
+        "uname": "제3종일반주거지역",
+        "dyear": "2004",
+        "dnum": "0014",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 0
+    },
+    {
+      "zone_id": "LT_C_UQ111.57611",
+      "properties": {
+        "uname": "준공업지역",
+        "dyear": "2002",
+        "dnum": "0001",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 1
+    },
+    {
+      "zone_id": "LT_C_UQ111.57683",
+      "properties": {
+        "uname": "",
+        "dyear": "0000",
+        "dnum": "0001",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 2
+    },
+    {
+      "zone_id": "LT_C_UQ111.57773",
+      "properties": {
+        "uname": "제2종일반주거지역",
+        "dyear": "2004",
+        "dnum": "0061",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 3
+    },
+    {
+      "zone_id": "LT_C_UQ111.57835",
+      "properties": {
+        "uname": "제1종일반주거지역",
+        "dyear": "2025",
+        "dnum": "0628",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 4
+    },
+    {
+      "zone_id": "LT_C_UQ111.57841",
+      "properties": {
+        "uname": "제1종일반주거지역",
+        "dyear": "2004",
+        "dnum": "0078",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 5
+    },
+    {
+      "zone_id": "LT_C_UQ111.57873",
+      "properties": {
+        "uname": "제2종일반주거지역",
+        "dyear": "2004",
+        "dnum": "0019",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 6
+    },
+    {
+      "zone_id": "LT_C_UQ111.57876",
+      "properties": {
+        "uname": "자연녹지지역",
+        "dyear": "2002",
+        "dnum": "0001",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 7
+    },
+    {
+      "zone_id": "LT_C_UQ111.57918",
+      "properties": {
+        "uname": "자연녹지지역",
+        "dyear": "0000",
+        "dnum": "0000",
+        "sido_name": "서울특별시",
+        "sigg_name": "양천구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 8
+    },
+    {
+      "zone_id": "LT_C_UQ111.58281",
+      "properties": {
+        "uname": "준공업지역",
+        "dyear": "2020",
+        "dnum": "0454",
+        "sido_name": "서울특별시",
+        "sigg_name": "구로구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 9
+    },
+    {
+      "zone_id": "LT_C_UQ111.58319",
+      "properties": {
+        "uname": "생산녹지지역",
+        "dyear": "0000",
+        "dnum": "0000",
+        "sido_name": "서울특별시",
+        "sigg_name": "구로구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 10
+    },
+    {
+      "zone_id": "LT_C_UQ111.58402",
+      "properties": {
+        "uname": "제2종일반주거지역",
+        "dyear": "2002",
+        "dnum": "0001",
+        "sido_name": "서울특별시",
+        "sigg_name": "구로구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 11
+    },
+    {
+      "zone_id": "LT_C_UQ111.58451",
+      "properties": {
+        "uname": "자연녹지지역",
+        "dyear": "0000",
+        "dnum": "0000",
+        "sido_name": "서울특별시",
+        "sigg_name": "구로구"
+      },
+      "crs": "EPSG:4326",
+      "geometry_source": "data/samples/localhost-zones-20261105-zone.txt",
+      "source_feature_index": 12
+    }
+  ],
+  "join_crs": "EPSG:5179",
+  "intersections": [
+    {
+      "pnu": "1153010600100010003",
+      "zones": [
+        {
+          "zone_id": "LT_C_UQ111.57683",
+          "area_m2": 1157.1902434316962,
+          "parcel_fraction": 0.183890017191078
+        },
+        {
+          "zone_id": "LT_C_UQ111.57918",
+          "area_m2": 1157.0962661914018,
+          "parcel_fraction": 0.1838750831934649
+        },
+        {
+          "zone_id": "LT_C_UQ111.58451",
+          "area_m2": 6292.81677657998,
+          "parcel_fraction": 0.9999964930519224
+        }
+      ],
+      "area_m2": 6292.838845239071,
+      "uncovered_fraction": 1.7319479184152442e-14,
+      "overlap_fraction": 0.3677615934364825
+    },
+    {
+      "pnu": "1153010600100360002",
+      "zones": [
+        {
+          "zone_id": "LT_C_UQ111.58281",
+          "area_m2": 263.4753933152192,
+          "parcel_fraction": 1.0
+        }
+      ],
+      "area_m2": 263.4753933152192,
+      "uncovered_fraction": 0.0,
+      "overlap_fraction": 0.0
+    },
+    {
+      "pnu": "1153010600100380008",
+      "zones": [
+        {
+          "zone_id": "LT_C_UQ111.58281",
+          "area_m2": 413.6563451790883,
+          "parcel_fraction": 0.99999734496215
+        }
+      ],
+      "area_m2": 413.65744345525763,
+      "uncovered_fraction": 2.655037850018971e-06,
+      "overlap_fraction": 0.0
+    }
+  ],
+  "building_join": [
+    {
+      "building_pk": "101817087",
+      "derived_pnu": "1153010600100010003",
+      "cadastral_feature_matched": true,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "101812149",
+      "derived_pnu": "1153010600100090000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "101812148",
+      "derived_pnu": "1153010600100090000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "101816501",
+      "derived_pnu": "1153010600100160000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "101818760",
+      "derived_pnu": "1153010600100260000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "1018121504",
+      "derived_pnu": "1153010600100260012",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "101815088",
+      "derived_pnu": "1153010600100310000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "1018114755",
+      "derived_pnu": "1153010600100360002",
+      "cadastral_feature_matched": true,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "1018122663",
+      "derived_pnu": "1153010600100370000",
+      "cadastral_feature_matched": false,
+      "site_membership": "not_verified"
+    },
+    {
+      "building_pk": "1018111208",
+      "derived_pnu": "1153010600100380008",
+      "cadastral_feature_matched": true,
+      "site_membership": "not_verified"
+    }
+  ],
+  "legal_accuracy": "not_verified",
+  "area_reference_comparison": null,
+  "zone_scope": "LT_C_UQ111 urban zoning only; no complete legal overlay claim"
+}

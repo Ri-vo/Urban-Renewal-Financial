@@ -1,0 +1,224 @@
+{
+  "source": "sites",
+  "mode": "mock",
+  "state": "ready",
+  "records": [
+    {
+      "site_id": "mock:demo-1",
+      "version": "c6725c5a4790284956f0c39d617cc236cccb71d60d26391d06570f6f6015fb70",
+      "fields": {
+        "source_code": {
+          "value": "demo-1",
+          "evidence": {
+            "status": "assumed",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": "demo-1",
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "site_name": {
+          "value": "Synthetic Site",
+          "evidence": {
+            "status": "assumed",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": "demo-1",
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "lot_address": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": "demo-1",
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "housing_total": {
+          "value": 0,
+          "evidence": {
+            "status": "assumed",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": "households",
+            "transformation_version": "r3-v1",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": "demo-1",
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "parcel_ids": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "geometry": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "legal_site_area_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "land_price_krw_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "development_revenue_krw": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "authoritative_rule": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "b1-synthetic",
+            "source_url": null,
+            "reference_date": null,
+            "retrieved_at": "2026-11-05T00:00:00+00:00",
+            "spatial_scope": "synthetic_project",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "b1-synthetic-v1",
+            "source_record_id": null,
+            "response_sha256": null,
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "duplicates": [],
+  "freshness": {
+    "retrieval": "current",
+    "reference": "unknown"
+  },
+  "limitations": [
+    "reference only; site membership, legal rules and prices unverified"
+  ],
+  "contract_version": "b1-data-v1",
+  "source_version": "b1-synthetic-v1",
+  "snapshot_id": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04"
+}

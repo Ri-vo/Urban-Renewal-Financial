@@ -1,0 +1,26 @@
+{
+  "repository": "Ri-vo/Urban-Renewal-Financial",
+  "upstream_pr": 2,
+  "upstream_commit": "751d028c58c161b4c0880fe150ace6e8199fd3d8",
+  "base_main": "848cc961cd858229340f2a2530463b332f655b07",
+  "files": [
+    {
+      "path": "../../experiments/r2-screening-rules/screening.py",
+      "upstream_path": "experiments/r2-screening-rules/screening.py",
+      "sha256": "9112029a20e1b9d712286ae72a564fda9a25c15de91912a4e609c07532e40397",
+      "git_blob_sha": "8bc7f545c48c1cae1e2c7ebda40b4a5a6f418112",
+      "modified": false
+    },
+    {
+      "path": "fixtures/gocheok4.json",
+      "upstream_path": "experiments/r2-screening-rules/fixtures/gocheok4.json",
+      "sha256": "4778c4a61567c2381f43c5b7a3911c21a0030b17539a8c3d8cd5311dbb0452bd",
+      "git_blob_sha": "f894ebfe6388e59626269ecccd55bf84917c8130",
+      "modified": false
+    }
+  ],
+  "synthetic_fixture": "Derived unchanged dataclass baseline from PR2 tests/helpers.py; entirely invented controls, not legal evidence",
+  "legal_activation": "none; real active rules 0",
+  "reuse_mode": "Direct verified load from merged main; no vendored fallback",
+  "upstream_merge_main": "848cc961cd858229340f2a2530463b332f655b07"
+}

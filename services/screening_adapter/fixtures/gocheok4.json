@@ -1,0 +1,188 @@
+[
+  {
+    "rule": {
+      "rule_id": "SC-03",
+      "rule_version": "candidate-20261105",
+      "jurisdiction_code": "11530",
+      "redevelopment_type": "housing_redevelopment",
+      "site_id": "gocheok4",
+      "parcel_ids": [],
+      "zoning": [
+        "제3종일반주거지역",
+        "준공업지역"
+      ],
+      "plan_version": "2025-134-observed-unreconciled",
+      "notice_id": "구로구 고시 제2025-134호",
+      "effective_from": "2025-08-14",
+      "effective_to": null,
+      "reviewed_until": "2026-11-05",
+      "threshold_percent": null,
+      "numerator": "building_footprint_m2",
+      "denominator": "legal_site_area_m2",
+      "legal_definition": "unreviewed-2025-notice",
+      "legal_evidence_ids": [
+        "guro_gazette_attachment_2",
+        "guro_notice_attachment_1"
+      ],
+      "review_evidence": [],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "activation": "unverified"
+    },
+    "input": {
+      "site_id": "gocheok4",
+      "parcel_ids": [],
+      "jurisdiction_code": "11530",
+      "redevelopment_type": "housing_redevelopment",
+      "zoning": [
+        "제3종일반주거지역",
+        "준공업지역"
+      ],
+      "plan_version": "2025-134-observed-unreconciled",
+      "site_version": "r2-source-observation-1",
+      "review_as_of": "2026-11-05",
+      "areas": {
+        "legal_site_area_m2": {
+          "value": "33672.80",
+          "unit": "m2",
+          "evidence_id": "guro_gazette_attachment_2",
+          "legal_definition": "unreviewed-2025-notice"
+        },
+        "building_footprint_m2": {
+          "value": "6820.3287",
+          "unit": "m2",
+          "evidence_id": "guro_notice_attachment_1",
+          "legal_definition": "unreviewed-2025-notice"
+        },
+        "far_counted_gfa_m2": {
+          "value": null,
+          "unit": "m2",
+          "evidence_id": "guro_gazette_attachment_2",
+          "legal_definition": "unreviewed-2025-notice"
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "guro_gazette_attachment_2",
+          "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+          "locator": "PDF pp.3-4, §6",
+          "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        },
+        {
+          "evidence_id": "guro_notice_attachment_1",
+          "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+          "locator": "HWP §6",
+          "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        }
+      ],
+      "plan_chain_status": "unknown",
+      "exceptions_status": "unknown",
+      "source_conflict": false
+    },
+    "expected_outcome": "needs_expert",
+    "basis": "복합 용도지역·필지/변경/특례 미확인. 상한값 없음. 인가 계획 수치는 허용 상한이 아님."
+  },
+  {
+    "rule": {
+      "rule_id": "SC-04",
+      "rule_version": "candidate-20261105",
+      "jurisdiction_code": "11530",
+      "redevelopment_type": "housing_redevelopment",
+      "site_id": "gocheok4",
+      "parcel_ids": [],
+      "zoning": [
+        "제3종일반주거지역",
+        "준공업지역"
+      ],
+      "plan_version": "2025-134-observed-unreconciled",
+      "notice_id": "구로구 고시 제2025-134호",
+      "effective_from": "2025-08-14",
+      "effective_to": null,
+      "reviewed_until": "2026-11-05",
+      "threshold_percent": null,
+      "numerator": "far_counted_gfa_m2",
+      "denominator": "legal_site_area_m2",
+      "legal_definition": "unreviewed-2025-notice",
+      "legal_evidence_ids": [
+        "guro_gazette_attachment_2",
+        "guro_notice_attachment_1"
+      ],
+      "review_evidence": [],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "activation": "unverified"
+    },
+    "input": {
+      "site_id": "gocheok4",
+      "parcel_ids": [],
+      "jurisdiction_code": "11530",
+      "redevelopment_type": "housing_redevelopment",
+      "zoning": [
+        "제3종일반주거지역",
+        "준공업지역"
+      ],
+      "plan_version": "2025-134-observed-unreconciled",
+      "site_version": "r2-source-observation-1",
+      "review_as_of": "2026-11-05",
+      "areas": {
+        "legal_site_area_m2": {
+          "value": "33672.80",
+          "unit": "m2",
+          "evidence_id": "guro_gazette_attachment_2",
+          "legal_definition": "unreviewed-2025-notice"
+        },
+        "building_footprint_m2": {
+          "value": "6820.3287",
+          "unit": "m2",
+          "evidence_id": "guro_notice_attachment_1",
+          "legal_definition": "unreviewed-2025-notice"
+        },
+        "far_counted_gfa_m2": {
+          "value": null,
+          "unit": "m2",
+          "evidence_id": "guro_gazette_attachment_2",
+          "legal_definition": "unreviewed-2025-notice"
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "guro_gazette_attachment_2",
+          "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+          "locator": "PDF pp.3-4, §6",
+          "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        },
+        {
+          "evidence_id": "guro_notice_attachment_1",
+          "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+          "locator": "HWP §6",
+          "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        }
+      ],
+      "plan_chain_status": "unknown",
+      "exceptions_status": "unknown",
+      "source_conflict": false
+    },
+    "expected_outcome": "needs_expert",
+    "basis": "복합 용도지역·필지/변경/특례 미확인. 상한값 없음. 인가 계획 수치는 허용 상한이 아님."
+  }
+]

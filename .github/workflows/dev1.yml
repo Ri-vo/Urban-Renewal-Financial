@@ -1,0 +1,42 @@
+name: DEV1 contract
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev1-offline:
+    name: DEV1 independent benchmark and regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Existing C1 and DEV1 offline replay
+        run: python run_project.py
+      - name: Validate published exchange schema
+        run: |
+          python -m pip install -r urban-renewal-data/requirements-dev1.txt
+          python urban-renewal-data/scripts/validate_dev1_exchange.py
+      - name: Record DEV1 and collector regression evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s urban-renewal-data/tests -v 2>&1 | tee urban-renewal-data/validation/dev1-tests.txt
+      - name: Serialize the shared contract example
+        run: python urban-renewal-data/scripts/run_dev1.py urban-renewal-data/fixtures/dev1/synthetic_financed.json --expected urban-renewal-data/fixtures/dev1/expected_binding.json --output urban-renewal-data/validation/dev1-example.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev1-contract-evidence
+          path: |
+            urban-renewal-data/validation/
+            experiments/c1-quantity-validation/reports/
+          retention-days: 30

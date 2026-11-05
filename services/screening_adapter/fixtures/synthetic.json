@@ -1,0 +1,193 @@
+{
+  "rule": {
+    "rule_id": "SC-03",
+    "rule_version": "fixture-1",
+    "jurisdiction_code": "11530",
+    "redevelopment_type": "housing_redevelopment",
+    "site_id": "synthetic:control",
+    "parcel_ids": [
+      "synthetic:parcel"
+    ],
+    "zoning": [
+      "synthetic:single-zone"
+    ],
+    "plan_version": "plan-1",
+    "notice_id": "fixture-notice-1",
+    "effective_from": "2026-11-01",
+    "effective_to": null,
+    "reviewed_until": "2026-11-05",
+    "threshold_percent": "30",
+    "numerator": "building_footprint_m2",
+    "denominator": "legal_site_area_m2",
+    "legal_definition": "fixture-area-v1",
+    "legal_evidence_ids": [
+      "national_law",
+      "ordinance",
+      "plan_chain",
+      "area_definition",
+      "exceptions",
+      "transitional_provisions"
+    ],
+    "review_evidence": [
+      [
+        "national_law",
+        "national_law"
+      ],
+      [
+        "ordinance",
+        "ordinance"
+      ],
+      [
+        "plan_chain",
+        "plan_chain"
+      ],
+      [
+        "area_definition",
+        "area_definition"
+      ],
+      [
+        "exceptions",
+        "exceptions"
+      ],
+      [
+        "transitional_provisions",
+        "transitional_provisions"
+      ]
+    ],
+    "reviewed_by": "fixture-author",
+    "reviewed_at": "2026-11-05",
+    "activation": "synthetic"
+  },
+  "input": {
+    "site_id": "synthetic:control",
+    "parcel_ids": [
+      "synthetic:parcel"
+    ],
+    "jurisdiction_code": "11530",
+    "redevelopment_type": "housing_redevelopment",
+    "zoning": [
+      "synthetic:single-zone"
+    ],
+    "plan_version": "plan-1",
+    "site_version": "site-1",
+    "review_as_of": "2026-11-05",
+    "areas": {
+      "legal_site_area_m2": {
+        "value": "1000",
+        "unit": "m2",
+        "evidence_id": "area",
+        "legal_definition": "fixture-area-v1"
+      },
+      "building_footprint_m2": {
+        "value": "299.9",
+        "unit": "m2",
+        "evidence_id": "footprint",
+        "legal_definition": "fixture-area-v1"
+      }
+    },
+    "evidence": [
+      {
+        "evidence_id": "national_law",
+        "source_uri": "https://example.invalid/fixture/national_law",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "ordinance",
+        "source_uri": "https://example.invalid/fixture/ordinance",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "plan_chain",
+        "source_uri": "https://example.invalid/fixture/plan_chain",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "area_definition",
+        "source_uri": "https://example.invalid/fixture/area_definition",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "exceptions",
+        "source_uri": "https://example.invalid/fixture/exceptions",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "transitional_provisions",
+        "source_uri": "https://example.invalid/fixture/transitional_provisions",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "area",
+        "source_uri": "https://example.invalid/fixture/area",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "footprint",
+        "source_uri": "https://example.invalid/fixture/footprint",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      },
+      {
+        "evidence_id": "far",
+        "source_uri": "https://example.invalid/fixture/far",
+        "locator": "synthetic control",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "reference_date": "2026-11-05",
+        "retrieved_at": "2026-11-05T00:00:00+00:00",
+        "state": "observed",
+        "site_id": "synthetic:control",
+        "plan_version": "plan-1"
+      }
+    ],
+    "plan_chain_status": "complete",
+    "exceptions_status": "none_confirmed",
+    "source_conflict": false
+  }
+}

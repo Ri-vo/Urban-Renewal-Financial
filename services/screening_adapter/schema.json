@@ -1,0 +1,814 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:urban-renewal:b2-screening-1",
+  "title": "B2 serialized screening envelope",
+  "description": "Validate after JSON serialization. Snapshot binding equality and authenticity remain consumer responsibilities; schema cannot prove legal correctness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "state",
+    "outcome",
+    "freshness",
+    "result",
+    "binding",
+    "errors",
+    "rule_scope",
+    "hold"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "b2-screening-1"
+    },
+    "state": {
+      "enum": [
+        "precheck_pass",
+        "precheck_fail",
+        "conditional",
+        "needs_expert",
+        "unknown",
+        "not_applicable",
+        "stale",
+        "error"
+      ]
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome"
+    },
+    "freshness": {
+      "enum": [
+        "unverified",
+        "current_snapshot",
+        "stale"
+      ]
+    },
+    "result": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/result"
+        }
+      ]
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/binding"
+        }
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "reasons",
+        "merge_allowed",
+        "legal_approval"
+      ],
+      "properties": {
+        "active": {
+          "const": true
+        },
+        "merge_allowed": {
+          "const": false
+        },
+        "legal_approval": {
+          "const": false
+        },
+        "reasons": {
+          "const": [
+            "R2_legal_evidence_pending",
+            "V1_independent_validation_pending"
+          ]
+        }
+      }
+    },
+    "rule_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "upstream_commit",
+        "active_real_rules"
+      ],
+      "properties": {
+        "upstream_commit": {
+          "const": "751d028c58c161b4c0880fe150ace6e8199fd3d8"
+        },
+        "active_real_rules": {
+          "const": 0
+        },
+        "jurisdiction_code": {
+          "type": "string"
+        },
+        "notice_id": {
+          "type": "string"
+        },
+        "effective_from": {
+          "type": "string"
+        },
+        "effective_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_until": {
+          "type": "string"
+        },
+        "activation": {
+          "enum": [
+            "unverified",
+            "synthetic"
+          ]
+        },
+        "redevelopment_type": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "binding": {
+            "type": "null"
+          },
+          "outcome": {
+            "const": "unknown"
+          },
+          "freshness": {
+            "const": "unverified"
+          },
+          "state": {
+            "enum": [
+              "error",
+              "unknown"
+            ]
+          },
+          "errors": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "binding": {
+            "$ref": "#/$defs/binding"
+          },
+          "errors": {
+            "maxItems": 0
+          },
+          "rule_scope": {
+            "required": [
+              "jurisdiction_code",
+              "notice_id",
+              "effective_from",
+              "effective_to",
+              "reviewed_until",
+              "activation",
+              "redevelopment_type"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "type": "null"
+          },
+          "errors": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "stale"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "unknown"
+          },
+          "freshness": {
+            "const": "stale"
+          },
+          "result": {
+            "$ref": "#/$defs/result"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "freshness": {
+            "const": "stale"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "state": {
+            "const": "stale"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "precheck_pass"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "precheck_pass"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "precheck_fail"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "precheck_fail"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "conditional"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "conditional"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "needs_expert"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "needs_expert"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "unknown"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "not_applicable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "const": "not_applicable"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "precheck_pass"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/result"
+              },
+              {
+                "properties": {
+                  "outcome": {
+                    "const": "precheck_pass"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "precheck_fail"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/result"
+              },
+              {
+                "properties": {
+                  "outcome": {
+                    "const": "precheck_fail"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "unknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "outcome": {
+                "const": "unknown"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "conditional"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "outcome": {
+                "const": "conditional"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "needs_expert"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "outcome": {
+                "const": "needs_expert"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "not_applicable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "outcome": {
+                "const": "not_applicable"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "freshness": {
+            "const": "unverified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "freshness": {
+                "const": "unverified"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "freshness": {
+            "const": "current_snapshot"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "freshness": {
+                "const": "current_snapshot"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "freshness": {
+            "const": "stale"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "properties": {
+              "freshness": {
+                "const": "stale"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "outcome": {
+      "enum": [
+        "precheck_pass",
+        "precheck_fail",
+        "conditional",
+        "needs_expert",
+        "unknown",
+        "not_applicable"
+      ]
+    },
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "site_version",
+        "plan_version",
+        "rule_id",
+        "rule_version",
+        "snapshot_digest"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string"
+        },
+        "site_version": {
+          "type": "string"
+        },
+        "plan_version": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "rule_version": {
+          "type": "string"
+        },
+        "snapshot_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "source_uri",
+        "locator",
+        "sha256",
+        "reference_date",
+        "retrieved_at",
+        "state",
+        "site_id",
+        "plan_version"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string"
+        },
+        "source_uri": {
+          "type": "string"
+        },
+        "locator": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "reference_date": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "site_id": {
+          "type": "string"
+        },
+        "plan_version": {
+          "type": "string"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "engine_version",
+        "site_id",
+        "parcel_ids",
+        "site_version",
+        "plan_version",
+        "rule_id",
+        "rule_version",
+        "jurisdiction_code",
+        "review_as_of",
+        "checked_at",
+        "outcome",
+        "freshness",
+        "reasons",
+        "input_evidence_ids",
+        "legal_evidence_ids",
+        "source_trace",
+        "observed_value",
+        "threshold",
+        "unit",
+        "comparison",
+        "snapshot_digest",
+        "next_action",
+        "disclaimer"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "r2-contract-1"
+        },
+        "engine_version": {
+          "const": "r2-1.0"
+        },
+        "site_id": {
+          "type": "string"
+        },
+        "parcel_ids": {
+          "$ref": "#/$defs/strings"
+        },
+        "site_version": {
+          "type": "string"
+        },
+        "plan_version": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "rule_version": {
+          "type": "string"
+        },
+        "jurisdiction_code": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "review_as_of": {
+          "type": "string"
+        },
+        "checked_at": {
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "freshness": {
+          "enum": [
+            "unverified",
+            "current_snapshot",
+            "stale"
+          ]
+        },
+        "reasons": {
+          "$ref": "#/$defs/strings"
+        },
+        "input_evidence_ids": {
+          "$ref": "#/$defs/strings"
+        },
+        "legal_evidence_ids": {
+          "$ref": "#/$defs/strings"
+        },
+        "source_trace": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "observed_value": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "threshold": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "unit": {
+          "const": "%"
+        },
+        "comparison": {
+          "enum": [
+            "<=",
+            ">",
+            null
+          ]
+        },
+        "snapshot_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "next_action": {
+          "type": "string"
+        },
+        "disclaimer": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "precheck_pass",
+                  "precheck_fail"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_value": {
+                "type": "string"
+              },
+              "threshold": {
+                "type": "string"
+              },
+              "comparison": {
+                "enum": [
+                  "<=",
+                  ">"
+                ]
+              },
+              "freshness": {
+                "const": "current_snapshot"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "observed_value": {
+                "type": "null"
+              },
+              "threshold": {
+                "type": "null"
+              },
+              "comparison": {
+                "type": "null"
+              },
+              "freshness": {
+                "enum": [
+                  "unverified",
+                  "stale"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

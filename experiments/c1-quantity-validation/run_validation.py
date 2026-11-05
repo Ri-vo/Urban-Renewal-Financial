@@ -48,7 +48,7 @@ def main():
     cases['gocheok_permit_separate_version'] = {'quantity': calculate(load('gocheok_permit')['plan'])}
     hashes = {str(p.relative_to(ROOT)).replace('\\', '/'): hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
               for p in sorted(ROOT.rglob('*')) if p.is_file() and '__pycache__' not in p.parts
-              and 'reports' not in p.relative_to(ROOT).parts}
+              and not set(p.relative_to(ROOT).parts) & {'reports', '.runs'}}
     summary = {'model_version': MODEL, 'python': platform.python_version(),
                'test_count': result.testsRun, 'failures': len(result.failures), 'errors': len(result.errors),
                'independent_integer_grid_count': len(checks), 'independent_integer_grid': checks,

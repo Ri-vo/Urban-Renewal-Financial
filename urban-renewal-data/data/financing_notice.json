@@ -1,0 +1,80 @@
+{
+  "source_id": "S04",
+  "source_url": "https://cleanup.seoul.go.kr/assc/bidpblanc/vscr.do?cafeId=530900000056X73&cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
+  "retrieved_date": "2026-11-05",
+  "reference_date": "2025-09-16",
+  "document_type": "refinancing_lender_invitation",
+  "direct_official_page_verified": true,
+  "executed_loan_agreement_verified": false,
+  "currency": "KRW",
+  "facts": [
+    {
+      "field": "advertised_total_project_cost",
+      "value": 645400000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "project_total",
+      "reference_basis": "����ó�а�ȹ�����ΰ� ���� ���� ���",
+      "status": "observed"
+    },
+    {
+      "field": "advertised_project_pf_facility",
+      "value": 220000000000,
+      "unit": "KRW",
+      "approximate": false,
+      "purpose": "project_expenses",
+      "reference_basis": "�����Ը�",
+      "status": "observed"
+    },
+    {
+      "field": "reported_booked_project_pf",
+      "value": 170200000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "project_expenses",
+      "reference_basis": "2025�� 9�� ���� �� ��ǥ��. ��ǥ �ǹ̡����� �ܾ��� ���� ���� �ʿ�",
+      "status": "observed"
+    },
+    {
+      "field": "advertised_relocation_financing",
+      "value": 20000000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "relocation",
+      "reference_basis": "����� PF�� ���֡��뵵�� �ٸ� �� �־� �ڵ��ջ� ����",
+      "status": "observed"
+    }
+  ],
+  "advertised_periods": [
+    {
+      "purpose": "project_expenses",
+      "start_date": "2025-11-30",
+      "end_date": "2028-11-30",
+      "label_months": 36
+    },
+    {
+      "purpose": "relocation",
+      "start_date": "2025-11-28",
+      "end_date": "2028-11-30",
+      "label_months": 36
+    }
+  ],
+  "unknown_terms": {
+    "executed_lender": null,
+    "executed_loan_amount": null,
+    "annual_rate": null,
+    "fees": null,
+    "draw_schedule": null,
+    "repayment_schedule": null,
+    "actual_outstanding_as_of_20261105": null
+  },
+  "limitations": [
+    "���� ���� �����̸� ü�ᡤ��ȯ���ࡤ���� �ܾ��� �������� ����",
+    "�ѻ���� ���� �׸�� ���ؽ����� ����ǥ�� ��ġ�ϴ��� �̰���",
+    "�Ϲݺо� �����Ѿװ� �ѻ���� ���̸� ���� �������� ������� ����"
+  ],
+  "source_file": "raw/source_documents/S04_refinancing_invitation_20250916.html",
+  "source_sha256": "9fa845e95c37008fb48bbb8eb1a1da128008191762239f94c2902aa2f7ff38ed",
+  "local_official_html_verified": true,
+  "download_links_detected_in_html": 0
+}

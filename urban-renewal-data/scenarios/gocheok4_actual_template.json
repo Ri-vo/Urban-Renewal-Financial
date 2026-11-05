@@ -1,0 +1,42 @@
+{
+  "scenario_id": "gocheok4_actual_inputs_pending_v1",
+  "input_kind": "actual_project_template_incomplete",
+  "currency": "KRW",
+  "period_unit": "month",
+  "opening_cash": {
+    "value": null,
+    "status": "unknown",
+    "source_ref": null
+  },
+  "opening_debt": {
+    "value": null,
+    "status": "unknown",
+    "source_ref": null
+  },
+  "schedule": null,
+  "required_schedule_fields": [
+    "sale_receipts",
+    "member_other_receipts",
+    "project_payments",
+    "equity_injection",
+    "debt_draw",
+    "principal_repayment",
+    "interest_paid",
+    "fees_paid",
+    "equity_distribution"
+  ],
+  "source_files": [
+    "data/gocheok4_dataset.json",
+    "data/approved_plan_20250814.json",
+    "data/financing_notice.json",
+    "data/contractor_disclosures.json"
+  ],
+  "notes": [
+    "���� �����Ѿ��� ���� ���� �������� �ƴ�",
+    "�ѻ���� ��ס��ð��� ���־ס�PF �������� ���� ���޾ס������������� �ڵ��������� ����",
+    "�� �� �ʵ�� {value:����������,status:observed/derived/assumed/unknown,source_ref �Ǵ� note} ����",
+    "�ݸ����ϼ� ����� �� �������� �������� �ʰ� ������ ���� �������޾��� �Է�",
+    "�������� ����ϸ� ����� �ش� ���� �ó������̸� ���� ��� CF�� ǥ������ ����"
+  ]
+}
+

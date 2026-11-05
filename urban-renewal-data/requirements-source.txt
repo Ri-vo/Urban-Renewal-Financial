@@ -1,0 +1,2 @@
+# Optional source-PDF verification only; offline integration uses the standard library.
+pypdf>=5,<7

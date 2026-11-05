@@ -1,0 +1,36 @@
+{
+  "scope": "partial_general_sales_and_construction_cashflow",
+  "actual_project_cashflow": false,
+  "start_month": "2025-05",
+  "end_month": "2028-11",
+  "contract_month_assumed": "2025-06",
+  "second_deposit_month_assumed": "2025-07",
+  "balance_month_assumed": "2028-08",
+  "construction_start_assumed": "2025-05",
+  "construction_end_assumed": "2028-07",
+  "opening_cash_assumed_krw": 0,
+  "opening_debt_assumed_krw": 0,
+  "annual_project_financing_rate_assumed": "0.05",
+  "financing_fee_assumed_fraction": "0",
+  "construction_payment_pattern_assumed": "equal_monthly",
+  "funding_rule_assumed": "draw_for_month_end_deficit_up_to_advertised_limit_and_sweep_surplus_to_repay",
+  "redraw_after_repayment_assumed": true,
+  "interest_rule_assumed": "opening_monthly_debt_times_annual_rate_divided_by_12; draws_and_repayments_at_month_end",
+  "sales_assumption": "all_576_units_at_initial_advertised_prices_and_no_cancellations",
+  "omitted_flows": [
+    "member_receipts",
+    "rental_and_retail_receipts",
+    "land_compensation_and_other_project_costs",
+    "construction_vat_and_other_taxes",
+    "relocation_loan_cashflows",
+    "buyer_interim_interest_advances_and_recovery",
+    "actual_financing_fees"
+  ],
+  "cases": [
+    {"id": "base", "label": "���� ����", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
+    {"id": "rate_up", "label": "�ݸ� 2%p ���", "rate_addition": "0.02", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
+    {"id": "cost_up", "label": "����� 10% ����", "rate_addition": "0", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 0},
+    {"id": "receipts_delayed", "label": "��ü ���� 3���� ����", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 3},
+    {"id": "combined", "label": "�� ���� ���� ��ȭ", "rate_addition": "0.02", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 3}
+  ]
+}

@@ -1,0 +1,11 @@
+?field,description,next_source,value,status
+latest_approved_plan,�ֽ� �ΰ� ����������,S03 ÷�� �� �ļ� ���� ����,,unknown
+parcel_ids_geometry,PNU������ ���,���� ������ϡ�GIS ����,,unknown
+member_and_other_revenue,2024��ü ��ȹ���� �Ѿ� Ȯ��. ���տ����󰡡��Ӵ롤��Ÿ ���� �� ���� ���� ��Ȯ��,����ó�а�ȹ���������ǥ,,unknown
+cost_breakdown,2024��ü ��ȹ���� �Ѿ� Ȯ��. �׸� ����� ��Ȯ��,���������ް�ࡤ���� ����ǥ,,unknown
+cost_payment_schedule,���� ��������������,����ǥ�������ȹ,,unknown
+debt_terms,�ݸ��������ᡤ���ԡ���ȯ����,Ȯ�� ������Term Sheet,,unknown
+opening_balances,�м������� ���ݡ����� �ܾ�,�ܾ��ڷᡤ�������,,unknown
+actual_sales_receipts,���� �о��������ϡ�����,���� �ִ� ����� �ڷ�,,unknown
+market_comparables,���α� 2���� ���� ǥ�� Ȯ��. �񱳱� �������Ÿ���Ī �̿Ϸ�,derived/market ��ô�� ǥ�� �� notes/market_review ���� ����,data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json,observed
+usage_rights,�ܺ� ������������� ����,��õ�� �̿����� Ȯ��,,unknown

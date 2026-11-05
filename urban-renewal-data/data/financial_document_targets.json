@@ -1,0 +1,54 @@
+{
+  "checked_date": "2026-11-05",
+  "source_url": "https://cleanup.seoul.go.kr/cafe/cleanup-infoothbcrt/executeNew.do?cafeId=530900000056X73&ctznOthbcAt=Y",
+  "evaluation_timestamp": "2026-10-01T01:16:20",
+  "level": "official_listing_metadata_not_document_contents",
+  "items": [
+    {
+      "key": "annual_funding_plan",
+      "title": "�����ڱݿ���ȹ",
+      "listed_count": 36,
+      "purpose": "��ü ���ԡ����� �� �ڱ� ��ȹ",
+      "content_acquired": false,
+      "numeric_input": null
+    },
+    {
+      "key": "monthly_cash_details",
+      "title": "�����ڱ� ����� ���γ���",
+      "listed_count": 833,
+      "purpose": "�����ܾס����� ���ޡ����� ����",
+      "content_acquired": false,
+      "numeric_input": null
+    },
+    {
+      "key": "cash_agreements",
+      "title": "�ڱ������ ���� ��������༭",
+      "listed_count": 28,
+      "purpose": "���ԡ����ڡ���ȯ�������� ����",
+      "content_acquired": false,
+      "numeric_input": null
+    },
+    {
+      "key": "project_cost_member_burden",
+      "title": "�������� �߻�� �� ���տ� �δ�Ը𡤽ñ�",
+      "listed_count": 9,
+      "purpose": "��������տ� ���� �� �Ⱓ",
+      "content_acquired": false,
+      "numeric_input": null
+    },
+    {
+      "key": "monthly_construction_progress",
+      "title": "���������������",
+      "listed_count": 105,
+      "purpose": "���� �� �������� ����",
+      "content_acquired": false,
+      "numeric_input": null
+    }
+  ],
+  "cautions": [
+    "��� ���� �򰡽����� ���� �׸� ���̸� �ֽ� ���ڷ� ������������ ���� �������� ����",
+    "���ѡ��α��Ρ��������� ���������� ���� Ȯ��",
+    "���� ���� ����ݰ� �̷� PF �����帧�� ����"
+  ]
+}
+

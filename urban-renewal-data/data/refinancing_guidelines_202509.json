@@ -1,0 +1,76 @@
+{
+  "source_id": "S16",
+  "notice_number": "R25BK01062234-000",
+  "document_date": "2025-09",
+  "scope": "bid_guidelines_requirements_and_reported_history_not_executed_agreement",
+  "source_file": "raw/source_documents/������� ���� ��ħ��(�����,���ֺ�).hwp",
+  "extracted_text": "derived/source_text/������� ���� ��ħ��(�����,���ֺ�).txt",
+  "construction_cost": {
+    "value_krw": 317569000000,
+    "vat_included": false,
+    "original_value": 317569,
+    "original_unit": "KRW_million",
+    "source_section": "��. �Ϲݻ��� / 2. �������",
+    "status": "observed_guideline_statement",
+    "actual_paid_amount": null
+  },
+  "reported_project_pf": {
+    "facility_krw": 220000000000,
+    "booked_krw_approx": 170200000000,
+    "remaining_limit_krw": 49800000000,
+    "reference_month": "2025-09",
+    "source_section": "��. ������������ / 1. ��. �����",
+    "remaining_limit_is_cash_balance": false,
+    "actual_outstanding_on_current_date": null
+  },
+  "reported_relocation_loan": {
+    "existing_lender": "��������",
+    "executed_amount_krw_approx": 20000000000,
+    "existing_maturity_date": "2025-11-28",
+    "prior_guarantee_limit_krw": 41000000000,
+    "base_previous_asset_fraction": 0.4,
+    "source_section": "��. ������������ / 1. ��. ���տ� ���ֺ�",
+    "new_refinancing_lender": null,
+    "actual_outstanding_on_current_date": null
+  },
+  "tender_requirements": {
+    "guarantee_basis": "HUG",
+    "loan_structure_preferred": "direct_loan",
+    "fixed_or_floating_rate_permitted": true,
+    "rate_benchmark_reference": "�������� ���� ����",
+    "cofix_reset_month_options": [
+      6,
+      12
+    ],
+    "cofix_balance_or_new_options": true,
+    "project_proposed_start": "2025-11-30",
+    "project_proposed_end": "2028-11-30",
+    "relocation_proposed_start": "2025-11-28",
+    "relocation_proposed_end": "2028-11-30",
+    "draw_method": "�Ǻ� ���ұ�ǥ, ������ ���� ����",
+    "early_repayment_fee_requested_formula": "�ߵ���ȯ�ݾ� �� �ؾ�ݿ��� �� (3�� - ���� �� ����Ⱓ) / 3��; 3�� ���� ����",
+    "early_repayment_fee_rate": null,
+    "all_in_cost_separately_requested": true,
+    "legal_and_feasibility_fees_separately_requested": true,
+    "executed_rate": null,
+    "executed_fees": null,
+    "executed_repayment_schedule": null
+  },
+  "reported_sales_statement": {
+    "statement": "���� �Ϲݺо� �Ϸ� �� ���� ����",
+    "source_section": "��. �Ϲݻ��� / 2. ������� �ּ�",
+    "scope": "���� �����ȳ����� 2025�� 9�� ����",
+    "verified_contract_count": null,
+    "verified_collection_amount": null
+  },
+  "quality_issues": [
+    "���� �ּ��� 2025�� 5�� ����, �������� ǥ�� 2025.03 �������� ���� ���� ����ġ�� �ִ�.",
+    "����� ���ȼ��� 0.00%�� All-in-cost 0.000%�� ���ۼ� ����� �����̴�. ���� �ݸ� �Ǵ� �����ᰡ �ƴϴ�.",
+    "����� ���ȼ� �������� 2024���� �μ�Ǿ� ������ �ȳ����� ������ 2025���̴�.",
+    "��ħ���� �������� 42,207.90���� ���� ���� �����ڷ��� ���������� ��ġ�ϸ�, �����ڷ��� �������� 33,672.8���� �����Ѵ�.",
+    "���� HUG ���ֺ� �����ѵ� 410����� ����� �� 200����� �ٸ� �����̴�.",
+    "�Ҽ� ����� ��� �����̸� ���� ���ࡤ���� �Ǵ� �����ߴ� ���θ� Ȯ������ �ʴ´�.",
+    "��ü ������ ������� VAT �� ���Թ����� �ٸ��Ƿ� �ܼ� ������ ��Ÿ������ Ȯ������ �ʴ´�."
+  ],
+  "source_sha256": "9917fc80aac773ea63e5f190c8fb60295b4c6542230bb9a497f2bcec3e51e11e"
+}

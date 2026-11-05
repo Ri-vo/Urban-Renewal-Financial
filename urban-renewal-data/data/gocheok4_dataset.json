@@ -1,0 +1,766 @@
+{
+  "dataset_version": "0.5.0",
+  "collected_date": "2026-11-05",
+  "site": {
+    "site_id": "gocheok4_notice_20250508",
+    "site_id_type": "internal_fixture_id",
+    "name": "��ô��4���� �����簳��������",
+    "address": "����Ư���� ���α� ��ô�� 148-1���� �ϴ�",
+    "business_type": "�����簳��",
+    "source_id": "S01",
+    "reference_date": "2025-05-08",
+    "total_units": 983,
+    "member_units_including_reserved": 259,
+    "reserved_units_in_member_units": 6,
+    "rental_units": 148,
+    "general_sale_units": 576,
+    "special_supply_within_general_sale": 314,
+    "ordinary_supply_within_general_sale": 262,
+    "expected_occupancy_month": "2028-08",
+    "actual_occupancy_date": null,
+    "official_project_id": null,
+    "parcel_ids": null,
+    "geometry": null,
+    "crs": null
+  },
+  "prices": [
+    {
+      "price_row_id": "G4-001",
+      "notice_type": "59A",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 957700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-002",
+      "notice_type": "59A",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 967800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-003",
+      "notice_type": "59A",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 977800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-004",
+      "notice_type": "59A",
+      "floor_group": "5-10",
+      "units": 18,
+      "unit_price_krw": 987900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-005",
+      "notice_type": "59A",
+      "floor_group": "11-20",
+      "units": 4,
+      "unit_price_krw": 998000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-006",
+      "notice_type": "59B",
+      "floor_group": "2",
+      "units": 13,
+      "unit_price_krw": 922500000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-007",
+      "notice_type": "59B",
+      "floor_group": "3",
+      "units": 15,
+      "unit_price_krw": 932200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-008",
+      "notice_type": "59B",
+      "floor_group": "4",
+      "units": 16,
+      "unit_price_krw": 942000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-009",
+      "notice_type": "59B",
+      "floor_group": "5-10",
+      "units": 96,
+      "unit_price_krw": 951700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-010",
+      "notice_type": "59B",
+      "floor_group": "11-20",
+      "units": 160,
+      "unit_price_krw": 961400000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-011",
+      "notice_type": "59B",
+      "floor_group": "21+",
+      "units": 33,
+      "unit_price_krw": 971100000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-012",
+      "notice_type": "59B",
+      "floor_group": "2(107��4ȣ)",
+      "units": 1,
+      "unit_price_krw": 908700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-013",
+      "notice_type": "59B",
+      "floor_group": "3(107��4ȣ)",
+      "units": 1,
+      "unit_price_krw": 918300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-014",
+      "notice_type": "59C",
+      "floor_group": "2",
+      "units": 4,
+      "unit_price_krw": 920200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-015",
+      "notice_type": "59C",
+      "floor_group": "3",
+      "units": 4,
+      "unit_price_krw": 929900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-016",
+      "notice_type": "59C",
+      "floor_group": "4",
+      "units": 4,
+      "unit_price_krw": 939600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-017",
+      "notice_type": "59C",
+      "floor_group": "5-10",
+      "units": 24,
+      "unit_price_krw": 949300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-018",
+      "notice_type": "59C",
+      "floor_group": "11-20",
+      "units": 40,
+      "unit_price_krw": 958900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-019",
+      "notice_type": "59C",
+      "floor_group": "21+",
+      "units": 12,
+      "unit_price_krw": 968600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-020",
+      "notice_type": "59D",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 971800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-021",
+      "notice_type": "59D",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 982000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-022",
+      "notice_type": "59D",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 992200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-023",
+      "notice_type": "59D",
+      "floor_group": "5-10",
+      "units": 1,
+      "unit_price_krw": 1002400000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-024",
+      "notice_type": "84A",
+      "floor_group": "2",
+      "units": 12,
+      "unit_price_krw": 1202600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-025",
+      "notice_type": "84A",
+      "floor_group": "3",
+      "units": 13,
+      "unit_price_krw": 1215200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-026",
+      "notice_type": "84A",
+      "floor_group": "4",
+      "units": 13,
+      "unit_price_krw": 1227900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-027",
+      "notice_type": "84A",
+      "floor_group": "5-10",
+      "units": 72,
+      "unit_price_krw": 1240600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-028",
+      "notice_type": "84B",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 1165500000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-029",
+      "notice_type": "84B",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 1177800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-030",
+      "notice_type": "84B",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 1190000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-031",
+      "notice_type": "84B",
+      "floor_group": "5-10",
+      "units": 2,
+      "unit_price_krw": 1202300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-032",
+      "notice_type": "84B",
+      "floor_group": "11-20",
+      "units": 5,
+      "unit_price_krw": 1214600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-033",
+      "notice_type": "84C",
+      "floor_group": "5-10",
+      "units": 4,
+      "unit_price_krw": 1203200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    }
+  ],
+  "housing_types": [
+    {
+      "notice_type": "59A",
+      "permit_type": "59A",
+      "units": 25,
+      "exclusive_area_m2": "59.9816",
+      "residential_common_area_m2": "23.1549",
+      "supply_area_m2": "83.1365",
+      "other_common_area_m2": "51.9575",
+      "contract_area_m2": "135.0940",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59B",
+      "permit_type": "59B",
+      "units": 335,
+      "exclusive_area_m2": "59.9969",
+      "residential_common_area_m2": "22.6669",
+      "supply_area_m2": "82.6638",
+      "other_common_area_m2": "51.9706",
+      "contract_area_m2": "134.6344",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59C",
+      "permit_type": "59C",
+      "units": 88,
+      "exclusive_area_m2": "59.9509",
+      "residential_common_area_m2": "23.3411",
+      "supply_area_m2": "83.2920",
+      "other_common_area_m2": "51.9309",
+      "contract_area_m2": "135.2229",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59D",
+      "permit_type": "59D",
+      "units": 4,
+      "exclusive_area_m2": "59.9689",
+      "residential_common_area_m2": "22.9776",
+      "supply_area_m2": "82.9465",
+      "other_common_area_m2": "51.9465",
+      "contract_area_m2": "134.8930",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84A",
+      "permit_type": "84A",
+      "units": 110,
+      "exclusive_area_m2": "84.9349",
+      "residential_common_area_m2": "25.7876",
+      "supply_area_m2": "110.7225",
+      "other_common_area_m2": "73.5726",
+      "contract_area_m2": "184.2951",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84B",
+      "permit_type": "84B-1",
+      "units": 10,
+      "exclusive_area_m2": "84.9471",
+      "residential_common_area_m2": "25.6472",
+      "supply_area_m2": "110.5943",
+      "other_common_area_m2": "73.5831",
+      "contract_area_m2": "184.1774",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84C",
+      "permit_type": "84B-2",
+      "units": 4,
+      "exclusive_area_m2": "84.8751",
+      "residential_common_area_m2": "25.7992",
+      "supply_area_m2": "110.6743",
+      "other_common_area_m2": "73.5208",
+      "contract_area_m2": "184.1951",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    }
+  ],
+  "payment_rules": {
+    "source_id": "S01",
+    "source_page": 6,
+    "reference_date": "2025-05-08",
+    "currency": "KRW",
+    "deposit_first": {
+      "amount_per_unit_krw": 10000000,
+      "due_rule": "contract_date"
+    },
+    "deposit_second": {
+      "rate_of_unit_price": "0.10",
+      "minus_first_deposit": true,
+      "due_rule": "within_one_month_after_contract"
+    },
+    "installments": [
+      {
+        "sequence": 1,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2025-11-30",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 2,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2026-05-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 3,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2026-10-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 4,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2027-03-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 5,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2027-08-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 6,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2028-01-31",
+        "effective_banking_date": null
+      }
+    ],
+    "balance": {
+      "rate_of_unit_price": "0.30",
+      "due_rule": "designated_occupancy_date",
+      "scheduled_date": null
+    },
+    "actual_receipts": null,
+    "note": "���� ������ ����. ���� ���࿵���� ���� ������. ���� ����ϡ��о�������������� ���� ��Ȯ��."
+  },
+  "sources": [
+    {
+      "source_id": "S01",
+      "title": "��ô Ǫ������ ��������Ʈ ���� �����ڸ�������",
+      "url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
+      "reference_date": "2025-05-08",
+      "access_status": "local_pdf_stored_price_rows_machine_reconciled",
+      "local_original_available": true,
+      "license": "���� ���� Ȯ��. ������������ �̿����� ��Ȯ��",
+      "notes": "���� PDF ���� ������SHA-256 ����. 6�� ������33���� ��� ���αݾ� �� �ڵ����� ���� ���. ������ ����ǥ �ڵ����� �̽���.",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S02",
+      "title": "�������� �������",
+      "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=102",
+      "reference_date": null,
+      "access_status": "page_viewed",
+      "license": "��Ȯ��",
+      "notes": "������ ��ǥ��. �ֽ� �ΰ��� ���� �� ��ȹ������ Ȯ������ ����",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S03",
+      "title": "���α� ���� 2025-134ȣ ��������ȹ�����ΰ�",
+      "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668&pageIndex=1&pageUnit=10&rowNum=4",
+      "reference_date": "2025-08-14",
+      "access_status": "posting_viewed_attachment_not_extracted",
+      "license": "��Ȯ��",
+      "notes": "S01 ���� �����ΰ�. ÷�� HWP ����ǥ ��Ȯ��",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S04",
+      "title": "���� ������� �����̳��� ��������",
+      "url": "https://cleanup.seoul.go.kr/assc/bidpblanc/vscr.do?cafeId=530900000056X73&cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
+      "reference_date": "2025-09-16",
+      "access_status": "official_notice_body_reverified",
+      "license": "��Ȯ��",
+      "notes": "���� ����Ȩ ��ũ���� �������� ���� ��Ȯ��. ���� ���������� �ܾ��� ��Ȯ��. data/financing_notice.json ����",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S05",
+      "title": "����� ������ ������Ȳ OA-22856",
+      "url": "https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do",
+      "reference_date": "2026-06",
+      "access_status": "catalog_only_xlsx_not_parsed",
+      "license": "īŻ�α� �̿�������� ���� ���� ǥ��",
+      "notes": "���� ���� 2026-09-10. ��ô�� ��Ī �̽���",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S10",
+      "title": "���α� ���� ��2330ȣ / ���� ��2025-134ȣ",
+      "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=4",
+      "reference_date": "2025-08-14",
+      "access_status": "local_pdf_text_and_visual_review",
+      "local_original_available": true,
+      "license": "���� ���� ����. ���� �̿����� Ȯ�� �ʿ�",
+      "notes": "3~4�� ���������� Ȯ��. �ֽ� �ļ� ���� ���� �̿Ϸ�",
+      "retrieved_date": "2026-11-05"
+    }
+  ],
+  "reference_values": [
+    {
+      "field": "zone_area_m2",
+      "value": 42207.9,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "site_area_m2",
+      "value": 33673,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "gross_floor_area_m2",
+      "value": 147240,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "displayed_floor_area_ratio_pct",
+      "value": 270,
+      "unit": "percent",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    }
+  ],
+  "missing_inputs": [
+    {
+      "field": "latest_approved_plan",
+      "description": "�ֽ� �ΰ� ����������",
+      "next_source": "S03 ÷�� �� �ļ� ���� ����",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "parcel_ids_geometry",
+      "description": "PNU������ ���",
+      "next_source": "���� ������ϡ�GIS ����",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "member_and_other_revenue",
+      "description": "2024��ü ��ȹ���� �Ѿ� Ȯ��. ���տ����󰡡��Ӵ롤��Ÿ ���� �� ���� ���� ��Ȯ��",
+      "next_source": "����ó�а�ȹ���������ǥ",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "cost_breakdown",
+      "description": "2024��ü ��ȹ���� �Ѿ� Ȯ��. �׸� ����� ��Ȯ��",
+      "next_source": "���������ް�ࡤ���� ����ǥ",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "cost_payment_schedule",
+      "description": "���� ��������������",
+      "next_source": "����ǥ�������ȹ",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "debt_terms",
+      "description": "�ݸ��������ᡤ���ԡ���ȯ����",
+      "next_source": "Ȯ�� ������Term Sheet",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "opening_balances",
+      "description": "�м������� ���ݡ����� �ܾ�",
+      "next_source": "�ܾ��ڷᡤ�������",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "actual_sales_receipts",
+      "description": "���� �о��������ϡ�����",
+      "next_source": "���� �ִ� ����� �ڷ�",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "market_comparables",
+      "description": "���α� 2���� ���� ǥ�� Ȯ��. �񱳱� �������Ÿ���Ī �̿Ϸ�",
+      "next_source": "derived/market ��ô�� ǥ�� �� notes/market_review ���� ����",
+      "value": "data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json",
+      "status": "observed"
+    },
+    {
+      "field": "usage_rights",
+      "description": "�ܺ� ������������� ����",
+      "next_source": "��õ�� �̿����� Ȯ��",
+      "value": null,
+      "status": "unknown"
+    }
+  ],
+  "financing_notice_file": "financing_notice.json",
+  "review_notes_file": "../notes/collection_round2.md",
+  "source_verification_file": "../validation/source_document_verification.json",
+  "approved_plan_snapshot_file": "approved_plan_20250814.json",
+  "cashflow_contract_file": "../notes/cashflow_contract.md",
+  "actual_cashflow_template_file": "../scenarios/gocheok4_actual_template.json",
+  "planning_handoff_file": "../notes/planning_handoff.md",
+  "management_plan_snapshot_file": "management_plan_20240826.json"
+}

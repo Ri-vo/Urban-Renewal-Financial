@@ -1,0 +1,65 @@
+{
+  "source_id": "S11_PDF_1",
+  "source_file": "raw/source_documents/S11_attachment_1.pdf",
+  "source_pages": [
+    15,
+    16,
+    17
+  ],
+  "publication_date": "2024-08-29",
+  "approval_date": "2024-08-26",
+  "notice_number": "���α� ���� ��2024-161ȣ",
+  "scope": "management_disposal_plan_snapshot_not_actual_cashflow",
+  "status": "observed",
+  "amounts": {
+    "original_unit": "KRW_thousand",
+    "planned_income_krw": 754988581000,
+    "planned_expenditure_krw": 645414444000,
+    "previous_asset_value_krw": 102604884000,
+    "published_proportional_ratio_pct": "106.79"
+  },
+  "allocation": {
+    "housing_total_units": 983,
+    "landowners_units": 253,
+    "reserved_units": 6,
+    "general_sale_units": 576,
+    "rental_units": 148,
+    "retail_total_supply_area_m2": "861.9062",
+    "retail_landowners_supply_area_m2": "166.8574",
+    "retail_general_sale_supply_area_m2": "695.0488",
+    "retail_sale_price_krw": null
+  },
+  "plan": {
+    "zone_area_m2": "42207.90",
+    "site_area_m2": "33672.8",
+    "footprint_m2": "6758.6927",
+    "gross_floor_area_m2": "147239.5269",
+    "floor_area_ratio_pct": "269.80",
+    "building_coverage_ratio_pct": "20.07"
+  },
+  "unavailable": {
+    "income_breakdown": null,
+    "expenditure_breakdown": null,
+    "monthly_receipts": null,
+    "monthly_payments": null,
+    "executed_loan_terms": null,
+    "latest_updated_budget": null
+  },
+  "quality_issues": [
+    {
+      "field": "retail_first_floor_land_share_subtotal_m2",
+      "published": "17.95",
+      "sum_of_4_unit_values": "66.55",
+      "source_page": 17,
+      "status": "source_internal_inconsistency_do_not_silently_correct"
+    }
+  ],
+  "notes": [
+    "����-������ ����� ������ ��ȹ�ܿ���. ȸ��� �����͡��й谡�� ���͡��ڱ��ں� ���ͷ��� �������� ����",
+    "2025 �Ϲݺо� ���ް��ݰ� 2024 ��ü������ ���̸� ���տ� �д������ ������� ����",
+    "2024����ó�а� 2025������� ������ ����������������� ������ ����",
+    "�� �о������ Ȯ��. �󰡰��ݡ����� ��Ȯ��",
+    "�ֱ� ��������� �Ϲݺо�/���տ� �ߵ��� ���� ��û�� ���δ����� �� �־� ����� PF ���ڷ� ȥ������ ����"
+  ],
+  "source_sha256": "5e8c8dedbb19aa642df0c1ec1be9fa57fe65d9fd99419433d2899984c625b440"
+}

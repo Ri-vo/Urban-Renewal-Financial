@@ -55,6 +55,14 @@ jobs:
           else
             echo 'No R2 tests on this branch'
           fi
+      - name: DEV1 C1 integration and offline data replay (if present)
+        shell: bash
+        run: |
+          if [ -f run_project.py ]; then
+            python run_project.py
+          else
+            echo 'No integrated DEV1 runner on this branch'
+          fi
       - name: R3 offline tests (if present)
         shell: bash
         run: |

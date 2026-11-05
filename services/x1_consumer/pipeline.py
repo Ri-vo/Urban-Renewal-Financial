@@ -1,0 +1,109 @@
+"""Candidate B1 -> B2 -> DEV1 consumer; legal and financial claims stay separate."""
+from copy import deepcopy
+from services.data_adapter.service import digest
+from services.screening_adapter.service import CONTRACT_VERSION
+from .session import Session
+
+
+class ScreeningSnapshotChanged(ValueError):
+    pass
+
+
+class Pipeline(Session):
+    """Server-owned B2 service plus one explicitly mapped, copied screening snapshot."""
+    def __init__(self, response, request, mapping, screening_service):
+        super().__init__(response, request, mapping)
+        self.screening_service = screening_service
+        self._clear_screening()
+
+    def _clear_screening(self):
+        self.screening_input = self.screening_mapping = self.rule_id = None
+        self.screening_result = self.flow_pending = None
+
+    def attach_screening(self, expected_revision, payload, rule_id, mapping):
+        self._check(expected_revision)
+        payload, mapping = deepcopy((payload, mapping))
+        if not isinstance(rule_id, str) or not rule_id or not isinstance(payload, dict):
+            raise ValueError('invalid_screening_attachment')
+        expected = dict(source_site_id=self.mapping['site_id'],
+            source_site_version=self.mapping['site_version'], source_snapshot=self.response['snapshot_id'],
+            plan_site_id=self.request['plan']['site_id'], plan_version=self.request['plan']['version'],
+            screening_site_id=payload.get('site_id'), screening_site_version=payload.get('site_version'),
+            screening_plan_version=payload.get('plan_version'))
+        if (not isinstance(mapping, dict) or set(mapping) != {*expected, 'basis'}
+                or not isinstance(mapping['basis'], str) or not mapping['basis'].strip()
+                or any(type(mapping[k]) is not type(v) or mapping[k] != v for k,v in expected.items())
+                or any(not isinstance(payload.get(k), str) or not payload[k]
+                       for k in ('site_id','site_version','plan_version'))):
+            raise ValueError('explicit_screening_mapping_required')
+        # Mapping is an assumption/attestation, never a cadastral or legal verification.
+        self.screening_input, self.rule_id, self.screening_mapping = payload, rule_id, mapping
+        self.revision += 1
+        self.pending = self.current = self.screening_result = self.flow_pending = None
+        self.calculation_error = None
+
+    def edit(self, expected_revision, replacement):
+        super().edit(expected_revision, replacement)
+        self._clear_screening()
+
+    def undo(self, expected_revision):
+        super().undo(expected_revision)
+        self._clear_screening()
+
+    def begin(self):
+        if self.screening_input is None:
+            raise ValueError('screening_attachment_required')
+        screening_binding=self.screening_service.evaluate(self.screening_input,self.rule_id)['binding']
+        finance_ticket = super().begin()
+        ticket = deepcopy(dict(finance=finance_ticket, screening_input=self.screening_input,
+                               rule_id=self.rule_id, screening_mapping=self.screening_mapping,
+                               screening_expected_binding=screening_binding))
+        self.flow_pending = digest(ticket)
+        self.screening_result = None
+        return ticket
+
+    @staticmethod
+    def execute(ticket, screening_service):
+        screening=screening_service.evaluate(ticket['screening_input'],ticket['rule_id'])
+        if screening['binding']!=ticket['screening_expected_binding']:
+            raise ScreeningSnapshotChanged('screening_snapshot_changed')
+        return dict(flow_hash=digest(ticket), finance=Session.execute(ticket['finance']),screening=screening)
+
+    def is_pending(self, ticket):
+        return self.flow_pending is not None and digest(ticket)==self.flow_pending
+
+    def abort(self, ticket, code):
+        if code not in ('calculation_failed','calculation_cancelled','calculation_snapshot_changed'):
+            raise ValueError('invalid_calculation_error')
+        if not self.is_pending(ticket):
+            return False
+        self.pending = self.current = self.flow_pending = self.screening_result = None
+        self.calculation_error = dict(code=code,retryable=True)
+        return True
+
+    def accept(self, reply):
+        if (not isinstance(reply, dict) or self.flow_pending is None
+                or reply.get('flow_hash') != self.flow_pending or self.screening_input is None):
+            return False
+        response = reply.get('screening')
+        if not isinstance(response, dict) or response.get('contract_version') != CONTRACT_VERSION:
+            return False
+        # Recheck actual server rules/input, so forged numeric fields are never consumed.
+        guarded = self.screening_service.accept(response, self.screening_input, self.rule_id)
+        if guarded['state'] == 'stale' or 'invalid_response_binding' in guarded['errors']:
+            return False
+        finance = reply.get('finance')
+        if not isinstance(finance, dict) or not super().accept(finance):
+            return False
+        self.screening_result = deepcopy(guarded)
+        self.flow_pending = None
+        return True
+
+    def view(self):
+        value = super().view()
+        value.update(deepcopy(dict(screening=self.screening_result, screening_mapping=self.screening_mapping,
+            screening_input=self.screening_input, rule_id=self.rule_id,
+            screening_state=self.screening_result['state'] if self.screening_result else 'needs_data',
+            legal_status='needs_expert', mapping_verified=False,
+            finance_is_legal_approval=False, actual_project_verified=False)))
+        return value

@@ -1,0 +1,102 @@
+{
+  "source_id": "S10",
+  "source_file": "raw/source_documents/S10_guro_gazette_2330.pdf",
+  "source_sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+  "source_pages": [
+    3,
+    4
+  ],
+  "reference_date": "2025-08-14",
+  "collected_date": "2026-11-05",
+  "notice_number": "구로구 고시 제2025-134호",
+  "gazette_number": 2330,
+  "extraction": "pypdf_text_and_page4_visual_review",
+  "status": "observed",
+  "latest_as_of_20261105_verified": false,
+  "site": {
+    "zone_area_m2": "42207.9",
+    "site_area_m2": "33672.80",
+    "building_footprint_m2": "6820.3287",
+    "gross_floor_area_m2": "147240.4031",
+    "building_coverage_ratio_pct": "20.25",
+    "floor_area_ratio_pct": "269.80",
+    "maximum_height_m": "75.25",
+    "basement_floors": 3,
+    "aboveground_floors": 25,
+    "buildings": 10,
+    "total_units": 983,
+    "sale_units_including_member_allocations": 835,
+    "rental_units": 148,
+    "far_numerator_floor_area_m2": null
+  },
+  "unit_mix": [
+    {
+      "permit_table_label": "39",
+      "total_units": 58,
+      "sale_units": 0,
+      "rental_units": 58
+    },
+    {
+      "permit_table_label": "49",
+      "total_units": 90,
+      "sale_units": 0,
+      "rental_units": 90
+    },
+    {
+      "permit_table_label": "59A",
+      "total_units": 64,
+      "sale_units": 64,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "59B",
+      "total_units": 353,
+      "sale_units": 353,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "59C",
+      "total_units": 88,
+      "sale_units": 88,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "59D",
+      "total_units": 20,
+      "sale_units": 20,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "84A",
+      "total_units": 247,
+      "sale_units": 247,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "84B",
+      "total_units": 12,
+      "sale_units": 12,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "84C",
+      "total_units": 11,
+      "sale_units": 11,
+      "rental_units": 0
+    },
+    {
+      "permit_table_label": "114",
+      "total_units": 40,
+      "sale_units": 40,
+      "rental_units": 0
+    }
+  ],
+  "cautions": [
+    "2025-08-14 인가 스냅샷. 후속 변경 포함 여부 미검증",
+    "분양835세대를 일반분양835세대로 처리 금지",
+    "S01과 S10 타입명 직접대응은 미검증",
+    "총연면적은 용적률 산정면적과 다름",
+    "인가계획 값과 다른 대안의 법정 상한은 별개"
+  ]
+}
+

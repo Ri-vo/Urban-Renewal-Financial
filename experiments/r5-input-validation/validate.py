@@ -304,7 +304,7 @@ def main():
         write(args.output/(name+'_binding.json'), binding(request))
         write(args.output/(name+'_result.json'), result)
         with (args.output/(name+'_monthly.csv')).open('w', newline='', encoding='utf-8') as handle:
-            writer = csv.DictWriter(handle, fieldnames=result['periods'][0].keys())
+            writer = csv.DictWriter(handle, fieldnames=result['periods'][0].keys(), lineterminator='\n')
             writer.writeheader()
             writer.writerows(result['periods'])
         summaries.append(dict(case=name, interest_krw=sum(p['interest_paid'] for p in result['periods']),

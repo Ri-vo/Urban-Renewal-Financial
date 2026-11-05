@@ -1,0 +1,17 @@
+{
+  "version": "r5-gocheok4-1",
+  "as_of": "2026-11-05",
+  "start": "2025-05",
+  "end": "2028-08",
+  "contract_month": "2025-06",
+  "second_deposit_month": "2025-06",
+  "balance_month": "2028-08",
+  "construction_last_month": "2028-08",
+  "construction_area_m2": "100000",
+  "construction_rate_krw_m2": "3000000",
+  "loan_draw_krw": 30000000000,
+  "loan_limit_krw": 30000000000,
+  "annual_rate_bps": 500,
+  "sensitivity_rate_bps": 700,
+  "scope_note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion."
+}

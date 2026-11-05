@@ -1,0 +1,38 @@
+{
+  "plan": {
+    "site_id": "gocheok4",
+    "plan_id": "permit-only",
+    "version": 1,
+    "source_version": "2025-134-unreconciled",
+    "reference_date": "2025-08-14",
+    "area_unit": "m2",
+    "evidence_status": "observed",
+    "evidence_ids": [
+      "R2-2025-134"
+    ],
+    "scope": "general_sale_notice",
+    "products": null,
+    "total_units": null,
+    "allocations": null,
+    "areas": {
+      "legal_site_area_m2": "33672.80",
+      "building_footprint_m2": "6820.3287",
+      "other_residential_far_m2": null,
+      "commercial_far_m2": null,
+      "above_grade_excluded_m2": null,
+      "below_grade_gfa_m2": null,
+      "observed_total_gfa_m2": "147240.4031"
+    },
+    "area_partition": "unknown",
+    "construction_basis": null
+  },
+  "provenance": {
+    "source_branch": "experiment/r2-screening-rules",
+    "source_commit": "751d028c58c161b4c0880fe150ace6e8199fd3d8",
+    "source_path": "experiments/r2-screening-rules/fixtures/gocheok4.json",
+    "locator": "2025-134 area observations, not permission limits",
+    "source_url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+    "note": "Copied documented observations; not a fresh attachment audit. Never combine with May sales notice as one design version."
+  }
+}
+

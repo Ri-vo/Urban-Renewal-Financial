@@ -1,0 +1,91 @@
+"""P6 candidate: same-Site scenario deltas, with conservative numeric suppression."""
+from copy import deepcopy
+from .client import ViewConsumer
+from services.data_adapter.service import digest
+
+MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
+         'principal_repayment','interest_paid','fees_paid')
+SUMMARY=('revenue','cost_before_finance','finance_cost','project_profit','closing_cash',
+         'maximum_cash_deficit','peak_debt_before_repayment')
+
+
+def _blocked(reason):
+    return dict(contract_version='x1-comparison-candidate-1',state='not_comparable',reason=reason,
+                pair_id=None,metrics=None,periods=None,scope='scenario_only',legal_status='needs_expert')
+
+
+def _basis(view):
+    request=view['request'];budget=request['budget']
+    # Rates/amounts/weights can change; accounting meaning, unit and horizon cannot.
+    return dict(currency=request['scenario']['currency'],periods=request['scenario']['periods'],
+        reference_date=request['plan']['reference_date'],model=request['model_version'],
+        quantity_definition={k:request['plan'][k] for k in ('scope','area_unit','area_partition','construction_basis','source_version')},
+        contract=request['contract_version'],scope_note=budget['scope_note'],coverage=budget['coverage'],
+        base_definitions={k:(v['as_of'],v['vat_basis']) for k,v in budget['base_evidence'].items()},
+        stream_definitions={kind:{k:(v['basis_note'],v['vat_basis'],v['economic_total']['as_of'],v['cash_total']['as_of']) for k,v in budget[kind].items()}
+                            for kind in ('revenues','costs')},
+        borrower=request['finance']['loan']['borrower_id'],purpose=request['finance']['loan']['purpose'],
+        interest_mode=request['finance']['loan']['interest_mode'])
+
+
+def _values(view):
+    result=view['result'];values={k:result['economics'][k] for k in SUMMARY[:4]}
+    values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
+    rows=result['periods']
+    values['peak_debt_before_repayment']=(max(r['opening_debt']+r['debt_draw'] for r in rows)
+        if all(type(r[k]) is int for r in rows for k in ('opening_debt','debt_draw')) else None)
+    return values
+
+
+def _changed_paths(a,b,path=''):
+    if isinstance(a,dict) and isinstance(b,dict):
+        return [p for key in sorted(set(a)|set(b)) for p in _changed_paths(a.get(key),b.get(key),f'{path}.{key}'.lstrip('.'))]
+    if isinstance(a,list) and isinstance(b,list) and len(a)==len(b):
+        return [p for i,(x,y) in enumerate(zip(a,b)) for p in _changed_paths(x,y,f'{path}[{i}]')]
+    return [] if type(a) is type(b) and a==b else [path]
+
+
+def _delta(a,b,reason=None):
+    if reason or type(a) is not int or type(b) is not int:
+        return dict(baseline=None,alternative=None,delta=None,reason=reason or 'missing_or_invalid_numeric_value')
+    return dict(baseline=a,alternative=b,delta=b-a,reason=None)
+
+
+def compare(baseline,alternative):
+    """Pure calculation; no ranking, legal activation, UI/storage or source promotion."""
+    try:
+        a,b=deepcopy((baseline,alternative))
+        for view in (a,b):
+            if view['calculation_state']!='current':return _blocked('run_not_current')
+            if view['source_state'] not in ('ready','partial','missing_fields'):
+                return _blocked('source_not_available')
+            if not ViewConsumer('comparison').accept(dict(session_id='comparison',event_version=0,view=view)):
+                return _blocked('invalid_run_binding')
+            if view['result']['status']!='calculated':return _blocked('missing_financial_inputs')
+        if (a['mapping']['site_id'],a['request']['plan']['site_id']) != (b['mapping']['site_id'],b['request']['plan']['site_id']):
+            return _blocked('different_site')
+        if a['snapshot_id']!=b['snapshot_id'] or a['mode']!=b['mode']:
+            return _blocked('different_source_snapshot')
+        if _basis(a)!=_basis(b):return _blocked('incompatible_definition_unit_or_horizon')
+        for view in (a,b):
+            if [p['month'] for p in view['result']['periods']]!=view['request']['scenario']['periods']:
+                return _blocked('incompatible_periods')
+        av,bv=_values(a),_values(b)
+        partial=a['request']['budget']['coverage']=='partial'
+        metrics={k:_delta(av[k],bv[k],'partial_coverage' if partial and k=='project_profit' else None) for k in SUMMARY}
+        periods=[dict(month=pa['month'],metrics={k:_delta(pa[k],pb[k]) for k in MONTHLY})
+                 for pa,pb in zip(a['result']['periods'],b['result']['periods'])]
+        identities=[dict(binding=v['result']['binding'],revision=v['revision'],request_sequence=v['request_sequence'],
+            source_snapshot=v['snapshot_id']) for v in (a,b)]
+        return dict(contract_version='x1-comparison-candidate-1',state='comparable',reason=None,
+            pair_id=digest(dict(identities=identities,metrics=metrics,periods=periods)),
+            identities=identities,metrics=metrics,periods=periods,currency='KRW',
+            changed_input_paths=_changed_paths(a['request'],b['request']),
+            delta_definition='alternative_minus_baseline',scope='scenario_only',legal_status='needs_expert')
+    except (KeyError,TypeError,ValueError,AttributeError,IndexError):
+        return _blocked('invalid_or_incomplete_comparison_input')
+
+
+def comparison_current(result,baseline,alternative):
+    current=compare(baseline,alternative)
+    return current['state']=='comparable' and result==current

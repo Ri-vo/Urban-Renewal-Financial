@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:urban-renewal:x1-pipeline-candidate-1",
+  "title": "X1 integrated consumer view (candidate)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "revision", "request_sequence", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "calculation_error", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
+  "properties": {
+    "contract_version": {"const": "x1-session-candidate-1"},
+    "revision": {"type": "integer", "minimum": 1},
+    "request_sequence": {"type": "integer", "minimum": 0},
+    "mode": {"enum": ["mock", "recorded", "live"]},
+    "source_state": {"enum": ["ready", "empty", "partial", "auth_error", "timeout", "malformed_response", "missing_fields", "stale", "version_changed", "source_failure", "disabled", "unsupported"]},
+    "freshness": {"$ref": "urn:urban-renewal:b1-data-v1#/$defs/result/properties/freshness"},
+    "snapshot_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "mapping": {"type": "object"},
+    "source": {"$ref": "urn:urban-renewal:b1-data-v1"},
+    "request": {"type": "object", "required": ["contract_version", "model_version", "plan", "scenario", "budget", "finance"]},
+    "result": {"type": ["object", "null"]},
+    "calculation_state": {"enum": ["current", "stale", "calculating", "error"]},
+    "calculation_error": {"oneOf": [{"type":"null"},{"type":"object", "additionalProperties":false,
+      "required":["code","retryable"],"properties":{"code":{"enum":["calculation_failed","calculation_cancelled","calculation_snapshot_changed"]},"retryable":{"const":true}}}]},
+    "screening_state": {"enum": ["needs_data", "precheck_pass", "precheck_fail", "unknown", "conditional", "needs_expert", "not_applicable", "stale", "error"]},
+    "legal_status": {"const": "needs_expert"},
+    "screening": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "urn:urban-renewal:b2-screening-1"}
+      ]
+    },
+    "screening_mapping": {"type": ["object", "null"]},
+    "screening_input": {"type": ["object", "null"]},
+    "rule_id": {"type": ["string", "null"]},
+    "mapping_verified": {"const": false},
+    "finance_is_legal_approval": {"const": false},
+    "actual_project_verified": {"const": false}
+  },
+  "allOf": [
+    {"if": {"properties": {"calculation_state": {"enum": ["stale", "calculating", "error"]}}}, "then": {"properties": {"result": {"type": "null"}}}},
+    {"if": {"properties": {"calculation_state": {"const": "error"}}}, "then": {"properties": {"calculation_error": {"type": "object"}}},"else":{"properties":{"calculation_error":{"type":"null"}}}},
+    {"if": {"properties": {"screening_state": {"const": "needs_data"}}}, "then": {"properties": {"screening": {"type": "null"}}}}
+  ]
+}

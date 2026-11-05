@@ -2,9 +2,10 @@
 
 Library and JSON CLI for Atlas/Screening, based on R3 commit
 `0897c9b2bb1abd2836e262c708df1869ca38680d` (Draft PR #1, still held).
-Base main: `0442c66` (C1 merge plus CI). No application, Atlas/Screening implementation,
-X1 schema implementation, or DEV2 consumer exists on that main. The pending DEV1
-branch was inspected and is not adopted as an Atlas consumer. This package provides
+Branch base main: `0442c66` (C1 merge plus CI). During B1 execution, main advanced to
+`5d8380b` with DEV1's C1/Finance replay; its runner and integration code were inspected.
+No Atlas/Screening implementation, X1 schema implementation, or DEV2 consumer exists
+there. DEV1 does not implement an Atlas consumer. This package provides
 an explicitly proposed seam and executable contract tests, not completed UI/Finance integration.
 
 ## Run from repository root (Python 3.12+)

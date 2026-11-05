@@ -3,6 +3,8 @@
 ## Source and scope
 
 - Branch: `feat/b1-r3-data-adapter`, based on current main `0442c66`.
+- Main advanced concurrently to `5d8380b2ca63b43c82912af128281ad4973b384d`;
+  its DEV1 offline runner/integration code was inspected. PR #9 is conflict-free.
 - R3 source: `0897c9b2bb1abd2836e262c708df1869ca38680d`, Draft PR #1.
 - Requirements: [B1](https://app.notion.com/p/40ffdcc06fc7815b8617ee34d285171b),
   [R3](https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787),
@@ -40,6 +42,8 @@ Exact observed version and commands/exit codes are in `evidence/results.json`.
 | Formal Draft2020-12 JSON schema | all source/mode states + 7 handoff fixtures validated |
 | Recorded response bodies | compared with original R3 saved SHA-256 manifests |
 | Recorded normalization | all returned building values equal R3 processed output; 3 parcel geometries equal R3 processed output |
+| Fresh local clone of commit `4322f04` | 23 B1 tests passed; clean working tree |
+| GitHub CI on implementation commit `4322f04` | [passed](https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42003054490) |
 
 Logs are in `evidence/b1-tests.txt`, `evidence/c1-tests.txt`, and `evidence/compile.txt`.
 The first local test attempt hit Windows temporary-directory access restrictions;
@@ -58,12 +62,13 @@ the live pathway was exercised with R3 bodies and mocked network transport.
 
 ## X1/DEV2 and merge assessment
 
-Available main contains C1 and CI but no Atlas/Screening/X1/DEV2 application consumer.
+Available main now contains C1, DEV1 offline Finance replay and CI, but no
+Atlas/Screening/X1/DEV2 application consumer.
 Notion X1 and DEV2 are still pre-implementation and leave detailed shared schemas open.
 `consumer.atlas_screening_input`, schema and fixtures are proposed mock-backed seams.
 They demonstrate missing/stale/error propagation and Site identity/version checks;
 they do not demonstrate completed downstream UI or end-to-end integration. The
-unmerged DEV1 branch has C1/Finance adapters, not an adopted Atlas consumer.
+DEV1 code on updated main has C1/Finance adapters, not an adopted Atlas consumer.
 
 **B1 code implementation is ready for scoped review; full B1 DoD is not yet met.
 Keep PR draft / Notion in progress and Done=false.** Next dependency: X1/DEV2 adopt

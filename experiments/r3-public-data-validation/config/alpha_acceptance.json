@@ -1,0 +1,15 @@
+{
+  "version": "R3-current-scope-2026-11-05",
+  "authority": "https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787",
+  "objective": "Conditional Alpha public-source accessibility, sample quality, usage units, restrictions and handoff",
+  "criteria": [
+    {"id":"R3-D1","name":"Actual access/parsing and normal/empty/error evidence with reproduction"},
+    {"id":"R3-D2","name":"Sample quality, null/cancellation/duplicates/pages, key/CRS/units and unavailable-metric reasons"},
+    {"id":"R3-D3","name":"Development versus production Source Matrix; unverified owner and verification deadline"},
+    {"id":"R3-D4","name":"DataEvidence, dictionary, samples, error scenarios and A/B/C/D handoff to B1/X1/DEV2"},
+    {"id":"R3-D5","name":"Offline regression and source decisions; GIS issues explicitly handed to G1"}
+  ],
+  "excluded_from_r3_gate": ["full202_PNU_mapping","complete_redevelopment_polygon","exhaustive_cadastral_history","legal_area_or_zoning_confirmation","G1_completion"],
+  "g1_authority":"https://app.notion.com/p/40ffdcc06fc781bc9654f4030c94f6fa",
+  "decision_rule":"ACCEPT only when all five revised criteria pass; production verification may remain unverified with owner, before-production gate and safe fallback"
+}

@@ -1,0 +1,11 @@
+﻿metric,numerator,denominator,value,scope,note
+parcel_request_valid_response,9,9,1.0,bounded_Gocheok_sample_not_site_population,normal empty features are valid responses
+cross_source_PNU_lookup_match,3,9,0.3333333333333333,bounded_Gocheok_sample_not_site_population,building-derived candidates to cadastral source; NOT independent truth/site population
+building_record_to_parcel_match,3,10,0.3,bounded_Gocheok_sample_not_site_population,multiple building records may share a derived PNU
+parcel_geometry_validity,3,3,1.0,bounded_Gocheok_sample_not_site_population,Shapely validity; not survey/legal accuracy
+zone_geometry_validity,13,13,1.0,bounded_Gocheok_sample_not_site_population,"invalid originals excluded, never silently repaired"
+parcel_has_urban_zone_intersection,3,3,1.0,bounded_Gocheok_sample_not_site_population,bounded sample; multiple urban zones preserved
+site_spatial_coverage,,,,bounded_Gocheok_sample_not_site_population,independent site list/areas/reference dates absent; do not substitute historic zoning dates
+independent_PNU_match,,,,bounded_Gocheok_sample_not_site_population,independent site list/areas/reference dates absent; do not substitute historic zoning dates
+area_relative_error,,,,bounded_Gocheok_sample_not_site_population,independent site list/areas/reference dates absent; do not substitute historic zoning dates
+source_freshness,,,,bounded_Gocheok_sample_not_site_population,independent site list/areas/reference dates absent; do not substitute historic zoning dates

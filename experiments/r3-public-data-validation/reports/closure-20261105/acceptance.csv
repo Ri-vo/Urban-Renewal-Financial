@@ -1,0 +1,6 @@
+﻿criterion,name,status,evidence
+R3-D1,Actual access/parsing and normal/empty/error evidence with reproduction,PASS,offline_verification.json;historical_and_current_manifests
+R3-D2,"Sample quality, null/cancellation/duplicates/pages, key/CRS/units and unavailable-metric reasons",PASS,offline_verification.json;quoted_building_and_review_market_metrics
+R3-D3,Development versus production Source Matrix; unverified owner and verification deadline,PASS,source_matrix.csv;unverified_owner_and_before_production_gate
+R3-D4,"DataEvidence, dictionary, samples, error scenarios and A/B/C/D handoff to B1/X1/DEV2",PASS,../../data/processed/r3_alpha_handoff.json;B1_field_schema_validated
+R3-D5,Offline regression and source decisions; GIS issues explicitly handed to G1,PASS,test_results.txt;G1_handoff_nonblocking

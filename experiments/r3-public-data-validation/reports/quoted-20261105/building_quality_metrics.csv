@@ -1,0 +1,21 @@
+﻿metric,numerator,denominator,value,scope,note
+retrieved_fraction,10,2978,0.0033579583613163196,Gocheok_dong_first_page_10_records,API reported count; not site/spatial population coverage
+completeness:building_pk,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:address,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:road_address,3,10,0.3,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:main_use,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:building_name,2,10,0.2,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:pnu,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:site_area_m2,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:building_area_m2,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+completeness:gross_floor_area_m2,10,10,1.0,Gocheok_dong_first_page_10_records,parsed presence; numeric zero retained separately
+zero_values:site_area_m2,7,10,0.7,Gocheok_dong_first_page_10_records,zero is source value; not proof of usable land/development area
+zero_values:building_area_m2,0,10,0.0,Gocheok_dong_first_page_10_records,zero is source value; not proof of usable land/development area
+zero_values:gross_floor_area_m2,0,10,0.0,Gocheok_dong_first_page_10_records,zero is source value; not proof of usable land/development area
+duplicate_PK_excess,0,10,0.0,Gocheok_dong_first_page_10_records,"provider PK, not old/new PK conversion validation"
+derived_PNU_syntax,10,10,1.0,Gocheok_dong_first_page_10_records,syntax and source components only; not independently verified existence/match
+independent_PNU_match,,,,Gocheok_dong_first_page_10_records,independent site/PNU/geometry/area/date evidence absent; crtnDay is not source as-of date
+site_spatial_coverage,,,,Gocheok_dong_first_page_10_records,independent site/PNU/geometry/area/date evidence absent; crtnDay is not source as-of date
+geometry_validity,,,,Gocheok_dong_first_page_10_records,independent site/PNU/geometry/area/date evidence absent; crtnDay is not source as-of date
+area_relative_error,,,,Gocheok_dong_first_page_10_records,independent site/PNU/geometry/area/date evidence absent; crtnDay is not source as-of date
+freshness,,,,Gocheok_dong_first_page_10_records,independent site/PNU/geometry/area/date evidence absent; crtnDay is not source as-of date

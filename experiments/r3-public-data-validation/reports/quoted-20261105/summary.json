@@ -1,0 +1,17 @@
+{
+  "http_requests": 15,
+  "api_attempts": 7,
+  "data_successes": 1,
+  "building_records": 10,
+  "building_total_count": 2978,
+  "building_unique_PKs": 10,
+  "derived_unique_PNUs": 9,
+  "pnu_match_rate": null,
+  "quote_equivalence": {
+    "v_world_api": true,
+    "data_go_api": true
+  },
+  "quote_causality": "Not established: quoted and unquoted parsed values are equal. No credential values retained.",
+  "first_requested_at": "2026-11-05T04:07:12.140537+00:00",
+  "last_requested_at": "2026-11-05T04:07:15.854961+00:00"
+}

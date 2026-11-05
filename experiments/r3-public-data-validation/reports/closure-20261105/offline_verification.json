@@ -1,0 +1,53 @@
+{
+  "public_data_api_calls": 0,
+  "verified_response_bodies": 63,
+  "unique_body_paths": 63,
+  "oa": [
+    {
+      "source": "OA-1",
+      "recorded_success": true,
+      "expected_rows": 472,
+      "response_sha256": "e635fcf05f3ca69ca566048e666d0a118b98e04cdb9d622053fd0dfd3eb5e611",
+      "raw_replayed_now": true,
+      "parsed_rows": 472
+    },
+    {
+      "source": "OA-2",
+      "recorded_success": true,
+      "expected_rows": 496,
+      "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+      "raw_replayed_now": true,
+      "parsed_rows": 496
+    }
+  ],
+  "building_records": 10,
+  "building_zero_site_area": 7,
+  "building_road_address_present": 3,
+  "market": {
+    "spatial_unit": "district",
+    "region": "11530",
+    "period": "202606",
+    "retrieved_count": 302,
+    "valid_count": 296,
+    "cancelled_count": 6,
+    "invalid_count": 0,
+    "median_amount_krw": 731500000.0,
+    "population_coverage": null,
+    "note": "retrieved records only; not site/new-sale price"
+  },
+  "market_pages": 4,
+  "market_query_total": 302,
+  "parcel_geometry_valid": 3,
+  "parcel_geometry_n": 3,
+  "zone_geometry_valid": 13,
+  "zone_geometry_n": 13,
+  "join_crs": "EPSG:5179",
+  "source_crs": "EPSG:4326",
+  "sample_intersections_replayed": 3,
+  "unavailable_metrics": {
+    "independent_pnu_match": "no_independent_site_truth;G1_scope",
+    "site_spatial_coverage": "control9_is_not_official202_population;G1_scope",
+    "area_relative_error": "no_same_meaning_date_independent_area;G1_scope",
+    "api_source_freshness": "source_as_of_missing;record_creation_or_query_month_not_update_date"
+  }
+}

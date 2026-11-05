@@ -1,0 +1,41 @@
+{
+  "disposition": "ACCEPT",
+  "r3_revised_scope_complete": true,
+  "criteria": [
+    {
+      "criterion": "R3-D1",
+      "name": "Actual access/parsing and normal/empty/error evidence with reproduction",
+      "status": "PASS",
+      "evidence": "offline_verification.json;historical_and_current_manifests"
+    },
+    {
+      "criterion": "R3-D2",
+      "name": "Sample quality, null/cancellation/duplicates/pages, key/CRS/units and unavailable-metric reasons",
+      "status": "PASS",
+      "evidence": "offline_verification.json;quoted_building_and_review_market_metrics"
+    },
+    {
+      "criterion": "R3-D3",
+      "name": "Development versus production Source Matrix; unverified owner and verification deadline",
+      "status": "PASS",
+      "evidence": "source_matrix.csv;unverified_owner_and_before_production_gate"
+    },
+    {
+      "criterion": "R3-D4",
+      "name": "DataEvidence, dictionary, samples, error scenarios and A/B/C/D handoff to B1/X1/DEV2",
+      "status": "PASS",
+      "evidence": "../../data/processed/r3_alpha_handoff.json;B1_field_schema_validated"
+    },
+    {
+      "criterion": "R3-D5",
+      "name": "Offline regression and source decisions; GIS issues explicitly handed to G1",
+      "status": "PASS",
+      "evidence": "test_results.txt;G1_handoff_nonblocking"
+    }
+  ],
+  "public_data_api_calls_this_review": 0,
+  "g1_completion_required": false,
+  "production_permissions_asserted": false,
+  "merge_gate": "separate_scope_security_regression_and_GitHub_CI_gate;not_G1",
+  "historical_HOLD": "superseded_by_revised_scope_only"
+}

@@ -1,0 +1,8 @@
+{
+  "scope": "Gocheok legal dong only; not Gocheok4 site or parcel coverage",
+  "params": {"sigunguCd":"11530", "bjdongCd":"10600", "numOfRows":"10", "pageNo":"1", "_type":"xml"},
+  "code_evidence": "https://sema.seoul.go.kr/semaaa/data/upload/attach/10000/16987/20210917155644713.pdf",
+  "code_evidence_note": "Official Seoul-hosted historical table contains 1153010600 Guro Gocheok; 1153010700 is Gaebong. Not a current code-registry/exhaustive parcel confirmation.",
+  "required_fields_evidence": "https://www.data.go.kr/data/15134735/openapi.do: captured Swagger getBrTitleInfo requires sigunguCd and bjdongCd; bun/ji optional",
+  "change_reason": "Initial authentication probe intentionally lacked a verified bjdongCd; add a source-backed legal-dong query after NORMAL SERVICE empty-body diagnostic. Keep attempts separate."
+}

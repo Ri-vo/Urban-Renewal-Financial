@@ -1,0 +1,25 @@
+{
+  "python": "3.12.12 | packaged by conda-forge | (main, Oct 22 2025, 23:13:34) [MSC v.1944 64 bit (AMD64)]",
+  "packages": {
+    "requests": "2.32.5",
+    "openpyxl": "3.1.5",
+    "shapely": "2.1.2",
+    "pyproj": "3.7.2",
+    "pytest": "9.0.2",
+    "python-dotenv": "1.1.1",
+    "beautifulsoup4": "4.14.2",
+    "pypdf": "6.16.2",
+    "pypdfium2": "5.10.1",
+    "olefile": "0.47"
+  },
+  "code_sha256": {
+    "validation/review_market.py": "4d9cad269fb776318e28dacd8bb7e82e8bec2e1372cd3160752c96e6407626aa",
+    "validation/review_parcels.py": "fe200e068a6c0cfda4ad9b0b9ac4588372f65d8408a82ab61462f7d484f195d3",
+    "validation/review_alternatives.py": "6f1965587e2d6902f7b48b6b05ffe0e8304cde5c2a804e36d270ca1fb363308e",
+    "validation/review_documents.py": "51767d68b5829b6e60f054776e16581c6c78e67d0c09b405cdedea789180f6d1",
+    "validation/extract_hwp.py": "7a11f73f48ed3a9dbda5e85de889a63b2def25379c28696b977399ab78c37b68",
+    "validation/export_review.py": "d3b8c48ac044525220d5587b390f773db59d27c97d942981602dacbdde5528b9",
+    "processing/normalize.py": "c44527a5344959e457bf1a291e10cd9b3ad1dd8b82cac79553f7249e007e9e2c"
+  },
+  "base_revision": "0897c9b2bb1abd2836e262c708df1869ca38680d"
+}

@@ -1,0 +1,6958 @@
+{
+  "march_rows": 472,
+  "june_rows": 496,
+  "common_codes": 467,
+  "added_codes": [
+    "1817",
+    "2007",
+    "2022",
+    "2117",
+    "2241",
+    "2311",
+    "2339",
+    "2367",
+    "2374",
+    "2384",
+    "2450",
+    "2452",
+    "2457",
+    "2522",
+    "2523",
+    "2552",
+    "2582",
+    "2587",
+    "2610",
+    "2643",
+    "2778",
+    "2856",
+    "2863",
+    "2869",
+    "2886",
+    "2887",
+    "2890",
+    "2891",
+    "2896"
+  ],
+  "removed_codes": [
+    "1109",
+    "1312",
+    "1315",
+    "1446",
+    "2192"
+  ],
+  "changes": [
+    {
+      "source_code": "1000",
+      "field": "road_address",
+      "march": "언주로 107",
+      "june": "언주로107"
+    },
+    {
+      "source_code": "1001",
+      "field": "road_address",
+      "march": "논현로 218",
+      "june": "논현로218"
+    },
+    {
+      "source_code": "1002",
+      "field": "road_address",
+      "march": "압구정로11길 17",
+      "june": "압구정로11길17"
+    },
+    {
+      "source_code": "1003",
+      "field": "road_address",
+      "march": "압구정로 151",
+      "june": "압구정로151"
+    },
+    {
+      "source_code": "1003",
+      "field": "housing_total",
+      "march": 2571,
+      "june": 2381
+    },
+    {
+      "source_code": "1003",
+      "field": "housing_sale",
+      "march": 2250,
+      "june": 2078
+    },
+    {
+      "source_code": "1003",
+      "field": "housing_rental",
+      "march": 321,
+      "june": 303
+    },
+    {
+      "source_code": "1004",
+      "field": "road_address",
+      "march": "압구정로29길 71",
+      "june": "압구정로29길71"
+    },
+    {
+      "source_code": "1005",
+      "field": "road_address",
+      "march": "압구정로 309",
+      "june": "압구정로309"
+    },
+    {
+      "source_code": "1005",
+      "field": "housing_total",
+      "march": 1724,
+      "june": 1664
+    },
+    {
+      "source_code": "1005",
+      "field": "housing_sale",
+      "march": 1519,
+      "june": 1471
+    },
+    {
+      "source_code": "1005",
+      "field": "housing_rental",
+      "march": 205,
+      "june": 193
+    },
+    {
+      "source_code": "1006",
+      "field": "road_address",
+      "march": "압구정로 321",
+      "june": "압구정로321"
+    },
+    {
+      "source_code": "1007",
+      "field": "road_address",
+      "march": "삼성로 212",
+      "june": "삼성로212"
+    },
+    {
+      "source_code": "1007",
+      "field": "designation_latest",
+      "march": "2023-02-16",
+      "june": "2023-11-27"
+    },
+    {
+      "source_code": "1007",
+      "field": "housing_total",
+      "march": 5893,
+      "june": 5850
+    },
+    {
+      "source_code": "1007",
+      "field": "housing_sale",
+      "march": 4984,
+      "june": 4941
+    },
+    {
+      "source_code": "1008",
+      "field": "road_address",
+      "march": "삼성로4길 17",
+      "june": "삼성로4길17"
+    },
+    {
+      "source_code": "1008",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-05-07"
+    },
+    {
+      "source_code": "1009",
+      "field": "road_address",
+      "march": "개포로 516",
+      "june": "개포로516"
+    },
+    {
+      "source_code": "1010",
+      "field": "road_address",
+      "march": "삼성로63길 46",
+      "june": "삼성로63길46"
+    },
+    {
+      "source_code": "1010",
+      "field": "housing_total",
+      "march": 999,
+      "june": 1332
+    },
+    {
+      "source_code": "1010",
+      "field": "housing_sale",
+      "march": 867,
+      "june": 1173
+    },
+    {
+      "source_code": "1010",
+      "field": "housing_rental",
+      "march": 132,
+      "june": 159
+    },
+    {
+      "source_code": "1011",
+      "field": "road_address",
+      "march": "언주로 123",
+      "june": "언주로123"
+    },
+    {
+      "source_code": "1011",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2026-04-02"
+    },
+    {
+      "source_code": "1011",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-07-01"
+    },
+    {
+      "source_code": "1011",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2026-10-31"
+    },
+    {
+      "source_code": "1012",
+      "field": "road_address",
+      "march": "개포로110길 43",
+      "june": "개포로110길43"
+    },
+    {
+      "source_code": "1014",
+      "field": "road_address",
+      "march": "삼성로67길 46",
+      "june": "삼성로67길46"
+    },
+    {
+      "source_code": "1015",
+      "field": "road_address",
+      "march": "삼성로69길 47-5",
+      "june": "삼성로69길47-5"
+    },
+    {
+      "source_code": "1016",
+      "field": "road_address",
+      "march": "도곡로 242",
+      "june": "도곡로242"
+    },
+    {
+      "source_code": "1038",
+      "field": "road_address",
+      "march": "명일로 293",
+      "june": "명일로293"
+    },
+    {
+      "source_code": "1038",
+      "field": "housing_total",
+      "march": 1665,
+      "june": 1384
+    },
+    {
+      "source_code": "1038",
+      "field": "housing_sale",
+      "march": 1488,
+      "june": 1238
+    },
+    {
+      "source_code": "1038",
+      "field": "housing_rental",
+      "march": 177,
+      "june": 146
+    },
+    {
+      "source_code": "1039",
+      "field": "road_address",
+      "march": "상암로 214",
+      "june": "상암로214"
+    },
+    {
+      "source_code": "1040",
+      "field": "road_address",
+      "march": "구천면로 366",
+      "june": "구천면로366"
+    },
+    {
+      "source_code": "1040",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-06-30"
+    },
+    {
+      "source_code": "1041",
+      "field": "road_address",
+      "march": "고덕로 210",
+      "june": "고덕로210"
+    },
+    {
+      "source_code": "1043",
+      "field": "road_address",
+      "march": "삼양로74나길 5",
+      "june": "삼양로74나길5"
+    },
+    {
+      "source_code": "1043",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1043",
+      "field": "existing_households",
+      "march": 510,
+      "june": 849
+    },
+    {
+      "source_code": "1043",
+      "field": "housing_total",
+      "march": 604,
+      "june": 663
+    },
+    {
+      "source_code": "1043",
+      "field": "housing_sale",
+      "march": 495,
+      "june": 554
+    },
+    {
+      "source_code": "1044",
+      "field": "road_address",
+      "march": "도봉로22길 9",
+      "june": "도봉로22길9"
+    },
+    {
+      "source_code": "1045",
+      "field": "road_address",
+      "march": "월계로21길 49",
+      "june": "월계로21길49"
+    },
+    {
+      "source_code": "1050",
+      "field": "site_name",
+      "march": "미아2",
+      "june": "미아2(재촉)"
+    },
+    {
+      "source_code": "1050",
+      "field": "road_address",
+      "march": "솔샘로60길 15",
+      "june": "솔샘로60길15"
+    },
+    {
+      "source_code": "1050",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1050",
+      "field": "designation_latest",
+      "march": "2020-08-27",
+      "june": "2026-01-15"
+    },
+    {
+      "source_code": "1051",
+      "field": "road_address",
+      "march": "숭인로7나길 33-14",
+      "june": "숭인로7나길33-14"
+    },
+    {
+      "source_code": "1051",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1051",
+      "field": "designation_latest",
+      "march": "2023-01-05",
+      "june": "2025-12-26"
+    },
+    {
+      "source_code": "1052",
+      "field": "site_name",
+      "march": "미아4",
+      "june": "미아4(재촉)"
+    },
+    {
+      "source_code": "1052",
+      "field": "road_address",
+      "march": "삼양로20길 40-15",
+      "june": "삼양로20길40-15"
+    },
+    {
+      "source_code": "1054",
+      "field": "road_address",
+      "march": "도봉로13가길 9-13 일대",
+      "june": "도봉로13가길9-13일대"
+    },
+    {
+      "source_code": "1054",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1054",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1054",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "1054",
+      "field": "housing_total",
+      "march": 688,
+      "june": 680
+    },
+    {
+      "source_code": "1054",
+      "field": "housing_sale",
+      "march": 390,
+      "june": 386
+    },
+    {
+      "source_code": "1054",
+      "field": "housing_rental",
+      "march": 298,
+      "june": 294
+    },
+    {
+      "source_code": "1057",
+      "field": "road_address",
+      "march": "등촌로51마길 18",
+      "june": "등촌로51마길18"
+    },
+    {
+      "source_code": "1059",
+      "field": "road_address",
+      "march": "방화대로34길 120",
+      "june": "방화대로34길120"
+    },
+    {
+      "source_code": "1059",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1059",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-04-29"
+    },
+    {
+      "source_code": "1061",
+      "field": "road_address",
+      "march": "개화동로25길 39",
+      "june": "개화동로25길39"
+    },
+    {
+      "source_code": "1061",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1061",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-05-20"
+    },
+    {
+      "source_code": "1062",
+      "field": "road_address",
+      "march": "방화대로21길 70",
+      "june": "방화대로21길70"
+    },
+    {
+      "source_code": "1063",
+      "field": "road_address",
+      "march": "방화대로25길 13",
+      "june": "방화대로25길13"
+    },
+    {
+      "source_code": "1064",
+      "field": "road_address",
+      "march": "미성10길 64 일대",
+      "june": "미성10길64일대"
+    },
+    {
+      "source_code": "1066",
+      "field": "road_address",
+      "march": "보라매로6길 10 일대",
+      "june": "보라매로6길10일대"
+    },
+    {
+      "source_code": "1067",
+      "field": "road_address",
+      "march": "조원로2길 13 일대",
+      "june": "조원로2길13일대"
+    },
+    {
+      "source_code": "1068",
+      "field": "road_address",
+      "march": "문성로 74 일대",
+      "june": "문성로74일대"
+    },
+    {
+      "source_code": "1070",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1072",
+      "field": "road_address",
+      "march": "청림5가길 24",
+      "june": "청림5가길24"
+    },
+    {
+      "source_code": "1072",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1075",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1076",
+      "field": "road_address",
+      "march": "원신길 225 일대",
+      "june": "원신길225일대"
+    },
+    {
+      "source_code": "1076",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1076",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "1076",
+      "field": "implementation_latest",
+      "march": "2021-01-04",
+      "june": "2025-07-03"
+    },
+    {
+      "source_code": "1076",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-05-06"
+    },
+    {
+      "source_code": "1076",
+      "field": "housing_total",
+      "march": 1487,
+      "june": 1430
+    },
+    {
+      "source_code": "1076",
+      "field": "housing_sale",
+      "march": 1262,
+      "june": 1246
+    },
+    {
+      "source_code": "1076",
+      "field": "housing_rental",
+      "march": 225,
+      "june": 184
+    },
+    {
+      "source_code": "1079",
+      "field": "road_address",
+      "march": "자양번영로3길 38-14",
+      "june": "자양번영로3길38-14"
+    },
+    {
+      "source_code": "1079",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2025-07-17"
+    },
+    {
+      "source_code": "1080",
+      "field": "road_address",
+      "march": "긴고랑로1길 55",
+      "june": "긴고랑로1길55"
+    },
+    {
+      "source_code": "1080",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1080",
+      "field": "designation_latest",
+      "march": "2025-10-16",
+      "june": "2026-06-16"
+    },
+    {
+      "source_code": "1080",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-02-05"
+    },
+    {
+      "source_code": "1080",
+      "field": "housing_sale",
+      "march": 306,
+      "june": 308
+    },
+    {
+      "source_code": "1080",
+      "field": "housing_rental",
+      "march": 42,
+      "june": 40
+    },
+    {
+      "source_code": "1081",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1084",
+      "field": "road_address",
+      "march": "경인로 5(온수동)",
+      "june": "경인로5(온수동)"
+    },
+    {
+      "source_code": "1085",
+      "field": "road_address",
+      "march": "오류로 62-15(오류동)",
+      "june": "오류로62-15(오류동)"
+    },
+    {
+      "source_code": "1086",
+      "field": "road_address",
+      "march": "가마산로 231(구로동)",
+      "june": "가마산로231(구로동)"
+    },
+    {
+      "source_code": "1086",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1086",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-06-11"
+    },
+    {
+      "source_code": "1087",
+      "field": "road_address",
+      "march": "경인로47다길 43(고척동)",
+      "june": "경인로47다길43(고척동)"
+    },
+    {
+      "source_code": "1088",
+      "field": "road_address",
+      "march": "개봉로3가길 88-41(개봉동)",
+      "june": "개봉로3가길88-41(개봉동)"
+    },
+    {
+      "source_code": "1089",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1093",
+      "field": "road_address",
+      "march": "시흥대로73길 11",
+      "june": "시흥대로73길11"
+    },
+    {
+      "source_code": "1094",
+      "field": "road_address",
+      "march": "탑골로3길 50",
+      "june": "탑골로3길50"
+    },
+    {
+      "source_code": "1095",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1095",
+      "field": "existing_households",
+      "march": 1082,
+      "june": 1354
+    },
+    {
+      "source_code": "1095",
+      "field": "housing_sale",
+      "march": 1098,
+      "june": 1094
+    },
+    {
+      "source_code": "1095",
+      "field": "housing_rental",
+      "march": 290,
+      "june": 294
+    },
+    {
+      "source_code": "1096",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1096",
+      "field": "existing_households",
+      "march": 1854,
+      "june": 1819
+    },
+    {
+      "source_code": "1096",
+      "field": "housing_sale",
+      "march": 1685,
+      "june": 1774
+    },
+    {
+      "source_code": "1096",
+      "field": "housing_rental",
+      "march": 515,
+      "june": 426
+    },
+    {
+      "source_code": "1098",
+      "field": "road_address",
+      "march": "덕릉로115나길 25",
+      "june": "덕릉로115나길25"
+    },
+    {
+      "source_code": "1098",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1100",
+      "field": "road_address",
+      "march": "석계로5길11, 5층",
+      "june": "석계로5길11,5층"
+    },
+    {
+      "source_code": "1100",
+      "field": "designation_latest",
+      "march": "2020-09-03",
+      "june": "2026-02-12"
+    },
+    {
+      "source_code": "1101",
+      "field": "road_address",
+      "march": "석계로9길 21, 2층",
+      "june": "석계로9길21,2층"
+    },
+    {
+      "source_code": "1101",
+      "field": "existing_households",
+      "march": 361,
+      "june": 420
+    },
+    {
+      "source_code": "1101",
+      "field": "construction_start",
+      "march": "2025-12-23",
+      "june": "2026-02-25"
+    },
+    {
+      "source_code": "1103",
+      "field": "road_address",
+      "march": "동일로 216길 47",
+      "june": "동일로216길47"
+    },
+    {
+      "source_code": "1105",
+      "field": "road_address",
+      "march": "도봉로180길 6-119",
+      "june": "도봉로180길6-119"
+    },
+    {
+      "source_code": "1106",
+      "field": "road_address",
+      "march": "홍릉로15길 11",
+      "june": "홍릉로15길11"
+    },
+    {
+      "source_code": "1106",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1106",
+      "field": "designation_latest",
+      "march": "2025-12-04",
+      "june": "2024-04-18"
+    },
+    {
+      "source_code": "1107",
+      "field": "road_address",
+      "march": "고산자로52길 20",
+      "june": "고산자로52길20"
+    },
+    {
+      "source_code": "1107",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1107",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-07-06"
+    },
+    {
+      "source_code": "1107",
+      "field": "housing_total",
+      "march": 453,
+      "june": 423
+    },
+    {
+      "source_code": "1107",
+      "field": "housing_sale",
+      "march": 387,
+      "june": 350
+    },
+    {
+      "source_code": "1107",
+      "field": "housing_rental",
+      "march": 66,
+      "june": 73
+    },
+    {
+      "source_code": "1108",
+      "field": "road_address",
+      "march": "홍릉로 90",
+      "june": "홍릉로90"
+    },
+    {
+      "source_code": "1108",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1112",
+      "field": "road_address",
+      "march": "하정로6길 14",
+      "june": "하정로6길14"
+    },
+    {
+      "source_code": "1112",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1113",
+      "field": "road_address",
+      "march": "홍릉로12길 18",
+      "june": "홍릉로12길18"
+    },
+    {
+      "source_code": "1113",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1113",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2027-03-20"
+    },
+    {
+      "source_code": "1114",
+      "field": "road_address",
+      "march": "정릉천동로 80",
+      "june": "정릉천동로80"
+    },
+    {
+      "source_code": "1115",
+      "field": "road_address",
+      "march": "한천로 244",
+      "june": "한천로244"
+    },
+    {
+      "source_code": "1115",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1115",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-06-18"
+    },
+    {
+      "source_code": "1115",
+      "field": "disposal_latest",
+      "march": null,
+      "june": "2026-06-18"
+    },
+    {
+      "source_code": "1116",
+      "field": "road_address",
+      "march": "전농로17길 26",
+      "june": "전농로17길26"
+    },
+    {
+      "source_code": "1116",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1116",
+      "field": "housing_total",
+      "march": 1760,
+      "june": 1728
+    },
+    {
+      "source_code": "1116",
+      "field": "housing_sale",
+      "march": 1409,
+      "june": 1404
+    },
+    {
+      "source_code": "1116",
+      "field": "housing_rental",
+      "march": 351,
+      "june": 324
+    },
+    {
+      "source_code": "1119",
+      "field": "road_address",
+      "march": "외대역동로34길 52",
+      "june": "외대역동로34길52"
+    },
+    {
+      "source_code": "1119",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1119",
+      "field": "implementation_first",
+      "march": "2023-02-16",
+      "june": "2023-02-14"
+    },
+    {
+      "source_code": "1119",
+      "field": "implementation_latest",
+      "march": null,
+      "june": "2026-04-09"
+    },
+    {
+      "source_code": "1119",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-06-30"
+    },
+    {
+      "source_code": "1123",
+      "field": "road_address",
+      "march": "서울시립대로 57",
+      "june": "서울시립대로57"
+    },
+    {
+      "source_code": "1123",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1123",
+      "field": "housing_total",
+      "march": 1122,
+      "june": 1104
+    },
+    {
+      "source_code": "1123",
+      "field": "housing_sale",
+      "march": 932,
+      "june": 914
+    },
+    {
+      "source_code": "1125",
+      "field": "road_address",
+      "march": "서울시립대로 49",
+      "june": "서울시립대로49"
+    },
+    {
+      "source_code": "1125",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1125",
+      "field": "housing_total",
+      "march": 297,
+      "june": 545
+    },
+    {
+      "source_code": "1125",
+      "field": "housing_sale",
+      "march": 246,
+      "june": 415
+    },
+    {
+      "source_code": "1125",
+      "field": "housing_rental",
+      "march": 51,
+      "june": 130
+    },
+    {
+      "source_code": "1128",
+      "field": "road_address",
+      "march": "천호대로 27길 73",
+      "june": "천호대로27길73"
+    },
+    {
+      "source_code": "1128",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1129",
+      "field": "road_address",
+      "march": "왕산로길 6길 27",
+      "june": "왕산로길6길27"
+    },
+    {
+      "source_code": "1129",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1133",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1134",
+      "field": "road_address",
+      "march": "흑석로 110",
+      "june": "흑석로110"
+    },
+    {
+      "source_code": "1134",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1134",
+      "field": "designation_latest",
+      "march": "2025-07-31",
+      "june": "2025-11-27"
+    },
+    {
+      "source_code": "1141",
+      "field": "road_address",
+      "march": "서달로10가길 1",
+      "june": "서달로10가길1"
+    },
+    {
+      "source_code": "1141",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1141",
+      "field": "designation_latest",
+      "march": "2024-06-27",
+      "june": "2025-11-27"
+    },
+    {
+      "source_code": "1141",
+      "field": "implementation_latest",
+      "march": "2024-11-08",
+      "june": "2025-11-27"
+    },
+    {
+      "source_code": "1141",
+      "field": "housing_total",
+      "march": 1536,
+      "june": 1540
+    },
+    {
+      "source_code": "1141",
+      "field": "housing_sale",
+      "march": 1274,
+      "june": 1278
+    },
+    {
+      "source_code": "1142",
+      "field": "road_address",
+      "march": "현충로 144",
+      "june": "현충로144"
+    },
+    {
+      "source_code": "1142",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1143",
+      "field": "road_address",
+      "march": "노량진로10가길 30-9",
+      "june": "노량진로10가길30-9"
+    },
+    {
+      "source_code": "1143",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1143",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1143",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-04-21"
+    },
+    {
+      "source_code": "1144",
+      "field": "road_address",
+      "march": "장승배기로15길 34",
+      "june": "장승배기로15길34"
+    },
+    {
+      "source_code": "1144",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1145",
+      "field": "road_address",
+      "march": "장승배기로24길 6",
+      "june": "장승배기로24길6"
+    },
+    {
+      "source_code": "1145",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1145",
+      "field": "housing_total",
+      "march": 1250,
+      "june": 1012
+    },
+    {
+      "source_code": "1145",
+      "field": "housing_sale",
+      "march": 1035,
+      "june": 838
+    },
+    {
+      "source_code": "1145",
+      "field": "housing_rental",
+      "march": 215,
+      "june": 174
+    },
+    {
+      "source_code": "1146",
+      "field": "road_address",
+      "march": "장승배기로20가길 17-28",
+      "june": "장승배기로20가길17-28"
+    },
+    {
+      "source_code": "1146",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1147",
+      "field": "road_address",
+      "march": "등용로4길 148",
+      "june": "등용로4길148"
+    },
+    {
+      "source_code": "1147",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1147",
+      "field": "relocation_end",
+      "march": "2025-03-31",
+      "june": "2026-03-31"
+    },
+    {
+      "source_code": "1148",
+      "field": "road_address",
+      "march": "등용로4길 78",
+      "june": "등용로4길78"
+    },
+    {
+      "source_code": "1148",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1149",
+      "field": "road_address",
+      "march": "등용로8가길 6",
+      "june": "등용로8가길6"
+    },
+    {
+      "source_code": "1149",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1150",
+      "field": "road_address",
+      "march": "등용로 114",
+      "june": "등용로114"
+    },
+    {
+      "source_code": "1150",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1150",
+      "field": "designation_latest",
+      "march": "2023-05-18",
+      "june": "2026-02-13"
+    },
+    {
+      "source_code": "1150",
+      "field": "disposal_latest",
+      "march": "2026-02-13",
+      "june": "2021-12-29"
+    },
+    {
+      "source_code": "1153",
+      "field": "road_address",
+      "march": "마포대로16길 20",
+      "june": "마포대로16길20"
+    },
+    {
+      "source_code": "1153",
+      "field": "housing_sale",
+      "march": 1036,
+      "june": 1051
+    },
+    {
+      "source_code": "1153",
+      "field": "housing_rental",
+      "march": 65,
+      "june": 50
+    },
+    {
+      "source_code": "1160",
+      "field": "road_address",
+      "march": "북아현 520번지 일대",
+      "june": "북아현520번지일대"
+    },
+    {
+      "source_code": "1160",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1160",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1160",
+      "field": "existing_households",
+      "march": 3735,
+      "june": 4086
+    },
+    {
+      "source_code": "1160",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-04-23"
+    },
+    {
+      "source_code": "1161",
+      "field": "road_address",
+      "march": "북아현동 3-66 일대",
+      "june": "북아현동3-66일대"
+    },
+    {
+      "source_code": "1161",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1168",
+      "field": "road_address",
+      "march": "거북골로14길 91",
+      "june": "거북골로14길91"
+    },
+    {
+      "source_code": "1168",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1168",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1168",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-05-29"
+    },
+    {
+      "source_code": "1168",
+      "field": "housing_total",
+      "march": 1435,
+      "june": 1426
+    },
+    {
+      "source_code": "1168",
+      "field": "housing_sale",
+      "march": 1236,
+      "june": 1231
+    },
+    {
+      "source_code": "1168",
+      "field": "housing_rental",
+      "march": 199,
+      "june": 195
+    },
+    {
+      "source_code": "1170",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1170",
+      "field": "implementation_latest",
+      "march": "2025-04-09",
+      "june": "2026-06-30"
+    },
+    {
+      "source_code": "1171",
+      "field": "road_address",
+      "march": "영천시장길 14",
+      "june": "영천시장길14"
+    },
+    {
+      "source_code": "1171",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1171",
+      "field": "implementation_latest",
+      "march": "2025-01-20",
+      "june": "2026-04-09"
+    },
+    {
+      "source_code": "1177",
+      "field": "road_address",
+      "march": "신촌로 37길 56",
+      "june": "신촌로37길56"
+    },
+    {
+      "source_code": "1177",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1191",
+      "field": "road_address",
+      "march": "충정로 30",
+      "june": "충정로30"
+    },
+    {
+      "source_code": "1191",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1202",
+      "field": "road_address",
+      "march": "신촌로 105-5",
+      "june": "신촌로105-5"
+    },
+    {
+      "source_code": "1202",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1204",
+      "field": "road_address",
+      "march": "통일로 479 일대",
+      "june": "통일로479일대"
+    },
+    {
+      "source_code": "1204",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1205",
+      "field": "road_address",
+      "march": "수색로 42 일대",
+      "june": "수색로42일대"
+    },
+    {
+      "source_code": "1205",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1205",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2025-10-18"
+    },
+    {
+      "source_code": "1205",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2026-12-31"
+    },
+    {
+      "source_code": "1213",
+      "field": "road_address",
+      "march": "모래내로 347-10",
+      "june": "모래내로347-10"
+    },
+    {
+      "source_code": "1213",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1213",
+      "field": "existing_households",
+      "march": 377,
+      "june": 350
+    },
+    {
+      "source_code": "1213",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-05-20"
+    },
+    {
+      "source_code": "1215",
+      "field": "road_address",
+      "march": "통일로 32길 36",
+      "june": "통일로32길36"
+    },
+    {
+      "source_code": "1215",
+      "field": "existing_households",
+      "march": 492,
+      "june": 442
+    },
+    {
+      "source_code": "1215",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2026-04-08"
+    },
+    {
+      "source_code": "1215",
+      "field": "implementation_latest",
+      "march": null,
+      "june": "2026-04-29"
+    },
+    {
+      "source_code": "1216",
+      "field": "road_address",
+      "march": "수색로8길 37",
+      "june": "수색로8길37"
+    },
+    {
+      "source_code": "1216",
+      "field": "housing_sale",
+      "march": 1710,
+      "june": 1724
+    },
+    {
+      "source_code": "1216",
+      "field": "housing_rental",
+      "march": 243,
+      "june": 229
+    },
+    {
+      "source_code": "1220",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1220",
+      "field": "designation_latest",
+      "march": "2011-02-17",
+      "june": "2025-03-27"
+    },
+    {
+      "source_code": "1220",
+      "field": "housing_sale",
+      "march": 2385,
+      "june": 2475
+    },
+    {
+      "source_code": "1220",
+      "field": "housing_rental",
+      "march": 629,
+      "june": 539
+    },
+    {
+      "source_code": "1221",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1221",
+      "field": "designation_latest",
+      "march": "2011-02-17",
+      "june": "2025-03-27"
+    },
+    {
+      "source_code": "1221",
+      "field": "housing_sale",
+      "march": 2061,
+      "june": 2114
+    },
+    {
+      "source_code": "1221",
+      "field": "housing_rental",
+      "march": 548,
+      "june": 495
+    },
+    {
+      "source_code": "1222",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1222",
+      "field": "designation_latest",
+      "march": "2011-02-17",
+      "june": "2025-03-27"
+    },
+    {
+      "source_code": "1222",
+      "field": "housing_sale",
+      "march": 1727,
+      "june": 1772
+    },
+    {
+      "source_code": "1222",
+      "field": "housing_rental",
+      "march": 486,
+      "june": 441
+    },
+    {
+      "source_code": "1223",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1223",
+      "field": "designation_latest",
+      "march": "2011-02-17",
+      "june": "2025-03-27"
+    },
+    {
+      "source_code": "1223",
+      "field": "architecture_review",
+      "march": "2026-02-26",
+      "june": "2026-05-21"
+    },
+    {
+      "source_code": "1224",
+      "field": "road_address",
+      "march": "독서당로60가길 6-1",
+      "june": "독서당로60가길6-1"
+    },
+    {
+      "source_code": "1224",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1224",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-04-09"
+    },
+    {
+      "source_code": "1225",
+      "field": "road_address",
+      "march": "왕십리로 66-15",
+      "june": "왕십리로66-15"
+    },
+    {
+      "source_code": "1226",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1227",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1230",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1258",
+      "field": "road_address",
+      "march": "성북구 정릉로29길 18 일대",
+      "june": "성북구정릉로29길18일대"
+    },
+    {
+      "source_code": "1258",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1258",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1258",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2025-09-04"
+    },
+    {
+      "source_code": "1258",
+      "field": "housing_total",
+      "march": 808,
+      "june": 754
+    },
+    {
+      "source_code": "1258",
+      "field": "housing_sale",
+      "march": 660,
+      "june": 615
+    },
+    {
+      "source_code": "1258",
+      "field": "housing_rental",
+      "march": 148,
+      "june": 139
+    },
+    {
+      "source_code": "1262",
+      "field": "road_address",
+      "march": "동소문로35가길 43 일대",
+      "june": "동소문로35가길43일대"
+    },
+    {
+      "source_code": "1262",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1263",
+      "field": "road_address",
+      "march": "동소문로29길 11 일대",
+      "june": "동소문로29길11일대"
+    },
+    {
+      "source_code": "1263",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1263",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "1263",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-05-18"
+    },
+    {
+      "source_code": "1264",
+      "field": "road_address",
+      "march": "동소문로6길 4-21 일대",
+      "june": "동소문로6길4-21일대"
+    },
+    {
+      "source_code": "1264",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1266",
+      "field": "road_address",
+      "march": "고려대로6길 16-5 일대",
+      "june": "고려대로6길16-5일대"
+    },
+    {
+      "source_code": "1266",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1266",
+      "field": "relocation_end",
+      "march": "2021-11-02",
+      "june": null
+    },
+    {
+      "source_code": "1267",
+      "field": "road_address",
+      "march": "삼선교로14길 90-1 일대",
+      "june": "삼선교로14길90-1일대"
+    },
+    {
+      "source_code": "1267",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1269",
+      "field": "road_address",
+      "march": "성북로23길 132-3 일대",
+      "june": "성북로23길132-3일대"
+    },
+    {
+      "source_code": "1269",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1269",
+      "field": "designation_latest",
+      "march": "2023-10-26",
+      "june": "2026-02-26"
+    },
+    {
+      "source_code": "1270",
+      "field": "road_address",
+      "march": "성북구 도봉로31 일대",
+      "june": "성북구도봉로31일대"
+    },
+    {
+      "source_code": "1270",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1271",
+      "field": "road_address",
+      "march": "동소문로41길 4 일대",
+      "june": "동소문로41길4일대"
+    },
+    {
+      "source_code": "1271",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1272",
+      "field": "road_address",
+      "march": "동소문로42가길 18 일대",
+      "june": "동소문로42가길18일대"
+    },
+    {
+      "source_code": "1272",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1272",
+      "field": "implementation_latest",
+      "march": "2023-07-27",
+      "june": null
+    },
+    {
+      "source_code": "1272",
+      "field": "relocation_end",
+      "march": "2024-12-31",
+      "june": "2026-03-13"
+    },
+    {
+      "source_code": "1272",
+      "field": "housing_total",
+      "march": 2206,
+      "june": 2200
+    },
+    {
+      "source_code": "1272",
+      "field": "housing_sale",
+      "march": 2009,
+      "june": 2003
+    },
+    {
+      "source_code": "1274",
+      "field": "road_address",
+      "march": "장위로38길 19-23 일대",
+      "june": "장위로38길19-23일대"
+    },
+    {
+      "source_code": "1274",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1275",
+      "field": "road_address",
+      "march": "장위로20길 29-9 일대",
+      "june": "장위로20길29-9일대"
+    },
+    {
+      "source_code": "1275",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1275",
+      "field": "housing_total",
+      "march": 2439,
+      "june": 2846
+    },
+    {
+      "source_code": "1275",
+      "field": "housing_sale",
+      "march": 2000,
+      "june": 2307
+    },
+    {
+      "source_code": "1275",
+      "field": "housing_rental",
+      "march": 439,
+      "june": 539
+    },
+    {
+      "source_code": "1276",
+      "field": "road_address",
+      "march": "장위로11길 11 일대",
+      "june": "장위로11길11일대"
+    },
+    {
+      "source_code": "1276",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1276",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1276",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-05-21"
+    },
+    {
+      "source_code": "1278",
+      "field": "road_address",
+      "march": "한천로101가길 5 일대",
+      "june": "한천로101가길5일대"
+    },
+    {
+      "source_code": "1278",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1281",
+      "field": "road_address",
+      "march": "한천로86가길34 일대",
+      "june": "한천로86가길34일대"
+    },
+    {
+      "source_code": "1281",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1283",
+      "field": "road_address",
+      "march": "솔샘로15가길 50-4 일대",
+      "june": "솔샘로15가길50-4일대"
+    },
+    {
+      "source_code": "1283",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1283",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": null
+    },
+    {
+      "source_code": "1284",
+      "field": "road_address",
+      "march": "서초구 서초대로8길 27-5",
+      "june": "서초구서초대로8길27-5"
+    },
+    {
+      "source_code": "1286",
+      "field": "road_address",
+      "march": "서초구 서초대로32길 30-6",
+      "june": "서초구서초대로32길30-6"
+    },
+    {
+      "source_code": "1286",
+      "field": "existing_households",
+      "march": 229,
+      "june": 234
+    },
+    {
+      "source_code": "1287",
+      "field": "road_address",
+      "march": "서초구 효령로14다길 6",
+      "june": "서초구효령로14다길6"
+    },
+    {
+      "source_code": "1287",
+      "field": "housing_sale",
+      "march": 1849,
+      "june": 1903
+    },
+    {
+      "source_code": "1287",
+      "field": "housing_rental",
+      "march": 379,
+      "june": 325
+    },
+    {
+      "source_code": "1288",
+      "field": "road_address",
+      "march": "서초구 방배중앙로3길 26",
+      "june": "서초구방배중앙로3길26"
+    },
+    {
+      "source_code": "1289",
+      "field": "road_address",
+      "march": "서초구 사평대로 142",
+      "june": "서초구사평대로142"
+    },
+    {
+      "source_code": "1291",
+      "field": "road_address",
+      "march": "서초구 효령로34길 79",
+      "june": "서초구효령로34길79"
+    },
+    {
+      "source_code": "1292",
+      "field": "road_address",
+      "march": "방배로 270",
+      "june": "방배로270"
+    },
+    {
+      "source_code": "1293",
+      "field": "road_address",
+      "march": "서초구 효령로 164",
+      "june": "서초구효령로164"
+    },
+    {
+      "source_code": "1293",
+      "field": "implementation_latest",
+      "march": null,
+      "june": "2026-03-12"
+    },
+    {
+      "source_code": "1297",
+      "field": "road_address",
+      "march": "서초중앙로 242",
+      "june": "서초중앙로242"
+    },
+    {
+      "source_code": "1297",
+      "field": "housing_total",
+      "march": 305,
+      "june": 317
+    },
+    {
+      "source_code": "1297",
+      "field": "housing_sale",
+      "march": 260,
+      "june": 271
+    },
+    {
+      "source_code": "1297",
+      "field": "housing_rental",
+      "march": 45,
+      "june": 46
+    },
+    {
+      "source_code": "1299",
+      "field": "road_address",
+      "march": "방배로43길 21",
+      "june": "방배로43길21"
+    },
+    {
+      "source_code": "1301",
+      "field": "road_address",
+      "march": "사임당로 137",
+      "june": "사임당로137"
+    },
+    {
+      "source_code": "1302",
+      "field": "road_address",
+      "march": "서초구 신반포로 32",
+      "june": "서초구신반포로32"
+    },
+    {
+      "source_code": "1303",
+      "field": "road_address",
+      "march": "서초구 신반포로 45",
+      "june": "서초구신반포로45"
+    },
+    {
+      "source_code": "1303",
+      "field": "disposal_latest",
+      "march": null,
+      "june": "2026-02-12"
+    },
+    {
+      "source_code": "1307",
+      "field": "road_address",
+      "march": "서초구 잠원로 37-48",
+      "june": "서초구잠원로37-48"
+    },
+    {
+      "source_code": "1308",
+      "field": "road_address",
+      "march": "서초구 서초대로 385",
+      "june": "서초구서초대로385"
+    },
+    {
+      "source_code": "1309",
+      "field": "road_address",
+      "march": "서초구 나루터로 37",
+      "june": "서초구나루터로37"
+    },
+    {
+      "source_code": "1309",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-03-24"
+    },
+    {
+      "source_code": "1309",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2026-07-30"
+    },
+    {
+      "source_code": "1311",
+      "field": "road_address",
+      "march": "서초구 잠원로 157",
+      "june": "서초구잠원로157"
+    },
+    {
+      "source_code": "1311",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-05-20"
+    },
+    {
+      "source_code": "1313",
+      "field": "road_address",
+      "march": "서초구 잠원로8길 20",
+      "june": "서초구잠원로8길20"
+    },
+    {
+      "source_code": "1316",
+      "field": "road_address",
+      "march": "서초구 잠원로 86",
+      "june": "서초구잠원로86"
+    },
+    {
+      "source_code": "1319",
+      "field": "road_address",
+      "march": "서초구 잠원로8길 3",
+      "june": "서초구잠원로8길3"
+    },
+    {
+      "source_code": "1319",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-04-30"
+    },
+    {
+      "source_code": "1320",
+      "field": "road_address",
+      "march": "서초구 신반포로23길 41",
+      "june": "서초구신반포로23길41"
+    },
+    {
+      "source_code": "1320",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1320",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-04-16"
+    },
+    {
+      "source_code": "1321",
+      "field": "road_address",
+      "march": "잠원로 88",
+      "june": "잠원로88"
+    },
+    {
+      "source_code": "1326",
+      "field": "road_address",
+      "march": "성내천로34길 12",
+      "june": "성내천로34길12"
+    },
+    {
+      "source_code": "1326",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1326",
+      "field": "designation_latest",
+      "march": "2020-01-02",
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "1326",
+      "field": "housing_total",
+      "march": 2413,
+      "june": 3113
+    },
+    {
+      "source_code": "1326",
+      "field": "housing_sale",
+      "march": 2018,
+      "june": 2416
+    },
+    {
+      "source_code": "1326",
+      "field": "housing_rental",
+      "march": 395,
+      "june": 697
+    },
+    {
+      "source_code": "1327",
+      "field": "road_address",
+      "march": null,
+      "june": "성내천로49길2-1"
+    },
+    {
+      "source_code": "1327",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1327",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1327",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-03-31"
+    },
+    {
+      "source_code": "1328",
+      "field": "road_address",
+      "march": "마천로61마길 12-10",
+      "june": "마천로61마길12-10"
+    },
+    {
+      "source_code": "1328",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1328",
+      "field": "implementation_latest",
+      "march": "2021-04-02",
+      "june": null
+    },
+    {
+      "source_code": "1328",
+      "field": "disposal_latest",
+      "march": null,
+      "june": "2024-06-13"
+    },
+    {
+      "source_code": "1328",
+      "field": "housing_total",
+      "march": 1351,
+      "june": 1254
+    },
+    {
+      "source_code": "1328",
+      "field": "housing_sale",
+      "march": 1065,
+      "june": 968
+    },
+    {
+      "source_code": "1332",
+      "field": "road_address",
+      "march": "올림픽로4길 42",
+      "june": "올림픽로4길42"
+    },
+    {
+      "source_code": "1332",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1332",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "1332",
+      "field": "housing_total",
+      "march": 2680,
+      "june": 2646
+    },
+    {
+      "source_code": "1332",
+      "field": "housing_sale",
+      "march": 2338,
+      "june": 2328
+    },
+    {
+      "source_code": "1332",
+      "field": "housing_rental",
+      "march": 342,
+      "june": 318
+    },
+    {
+      "source_code": "1333",
+      "field": "designation_latest",
+      "march": "2023-02-22",
+      "june": "2023-08-24"
+    },
+    {
+      "source_code": "1334",
+      "field": "road_address",
+      "march": "문정로 125",
+      "june": "문정로125"
+    },
+    {
+      "source_code": "1334",
+      "field": "designation_latest",
+      "march": "2024-04-11",
+      "june": "2025-07-17"
+    },
+    {
+      "source_code": "1334",
+      "field": "architecture_review",
+      "march": "2023-02-28",
+      "june": "2026-03-05"
+    },
+    {
+      "source_code": "1334",
+      "field": "implementation_latest",
+      "march": "2024-01-11",
+      "june": null
+    },
+    {
+      "source_code": "1335",
+      "field": "road_address",
+      "march": "오금로32길 5",
+      "june": "오금로32길5"
+    },
+    {
+      "source_code": "1335",
+      "field": "designation_latest",
+      "march": "2023-11-16",
+      "june": "2025-12-04"
+    },
+    {
+      "source_code": "1335",
+      "field": "disposal_first",
+      "march": "2025-10-14",
+      "june": "2025-10-15"
+    },
+    {
+      "source_code": "1335",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-04-22"
+    },
+    {
+      "source_code": "1335",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2026-09-30"
+    },
+    {
+      "source_code": "1336",
+      "field": "road_address",
+      "march": "오금로 432",
+      "june": "오금로432"
+    },
+    {
+      "source_code": "1336",
+      "field": "designation_latest",
+      "march": "2024-08-29",
+      "june": "2024-11-21"
+    },
+    {
+      "source_code": "1336",
+      "field": "implementation_latest",
+      "march": "2024-02-28",
+      "june": null
+    },
+    {
+      "source_code": "1336",
+      "field": "housing_total",
+      "march": 1101,
+      "june": 1098
+    },
+    {
+      "source_code": "1336",
+      "field": "housing_sale",
+      "march": 981,
+      "june": 978
+    },
+    {
+      "source_code": "1337",
+      "field": "road_address",
+      "march": "동남로 160",
+      "june": "동남로160"
+    },
+    {
+      "source_code": "1337",
+      "field": "designation_latest",
+      "march": "2022-12-01",
+      "june": "2023-06-29"
+    },
+    {
+      "source_code": "1337",
+      "field": "implementation_latest",
+      "march": "2025-01-24",
+      "june": null
+    },
+    {
+      "source_code": "1337",
+      "field": "housing_total",
+      "march": 842,
+      "june": 942
+    },
+    {
+      "source_code": "1337",
+      "field": "housing_sale",
+      "march": 717,
+      "june": 782
+    },
+    {
+      "source_code": "1337",
+      "field": "housing_rental",
+      "march": 125,
+      "june": 160
+    },
+    {
+      "source_code": "1338",
+      "field": "road_address",
+      "march": "동남로18길 9",
+      "june": "동남로18길9"
+    },
+    {
+      "source_code": "1339",
+      "field": "road_address",
+      "march": "오금로 405",
+      "june": "오금로405"
+    },
+    {
+      "source_code": "1339",
+      "field": "designation_latest",
+      "march": "2024-04-11",
+      "june": "2021-10-14"
+    },
+    {
+      "source_code": "1339",
+      "field": "implementation_latest",
+      "march": "2022-05-20",
+      "june": null
+    },
+    {
+      "source_code": "1339",
+      "field": "disposal_first",
+      "march": "2025-01-06",
+      "june": "2025-01-16"
+    },
+    {
+      "source_code": "1339",
+      "field": "disposal_latest",
+      "march": "2025-01-06",
+      "june": null
+    },
+    {
+      "source_code": "1340",
+      "field": "road_address",
+      "march": "올림픽로35길 104",
+      "june": "올림픽로35길104"
+    },
+    {
+      "source_code": "1342",
+      "field": "designation_first",
+      "march": "2022-06-23",
+      "june": "2005-12-15"
+    },
+    {
+      "source_code": "1342",
+      "field": "designation_latest",
+      "march": "2024-09-05",
+      "june": "2025-12-11"
+    },
+    {
+      "source_code": "1342",
+      "field": "housing_total",
+      "march": 6491,
+      "june": 6411
+    },
+    {
+      "source_code": "1342",
+      "field": "housing_sale",
+      "march": 5680,
+      "june": 5580
+    },
+    {
+      "source_code": "1342",
+      "field": "housing_rental",
+      "march": 811,
+      "june": 831
+    },
+    {
+      "source_code": "1343",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1343",
+      "field": "designation_latest",
+      "march": "2022-05-24",
+      "june": "2023-09-27"
+    },
+    {
+      "source_code": "1343",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-06-17"
+    },
+    {
+      "source_code": "1344",
+      "field": "road_address",
+      "march": "동남로11길 4",
+      "june": "동남로11길4"
+    },
+    {
+      "source_code": "1344",
+      "field": "designation_latest",
+      "march": "2023-11-16",
+      "june": "2024-09-19"
+    },
+    {
+      "source_code": "1344",
+      "field": "implementation_latest",
+      "march": "2024-06-27",
+      "june": "2024-10-17"
+    },
+    {
+      "source_code": "1346",
+      "field": "road_address",
+      "march": "한강대로98나길 26",
+      "june": "한강대로98나길26"
+    },
+    {
+      "source_code": "1346",
+      "field": "existing_households",
+      "march": 730,
+      "june": 704
+    },
+    {
+      "source_code": "1347",
+      "field": "lot_address",
+      "march": "이촌동 203-1",
+      "june": "이촌동203-1"
+    },
+    {
+      "source_code": "1347",
+      "field": "road_address",
+      "march": "이촌로80-8,60, 이촌로14길 11-22",
+      "june": "이촌로80-8,60,이촌로14길11-22"
+    },
+    {
+      "source_code": "1348",
+      "field": "road_address",
+      "march": "이촌로 264",
+      "june": "이촌로264"
+    },
+    {
+      "source_code": "1350",
+      "field": "road_address",
+      "march": "이촌로88길 15",
+      "june": "이촌로88길15"
+    },
+    {
+      "source_code": "1351",
+      "field": "road_address",
+      "march": "이촌로 248",
+      "june": "이촌로248"
+    },
+    {
+      "source_code": "1353",
+      "field": "road_address",
+      "march": "이촌로 104, 이촌로34길 10",
+      "june": "이촌로104,이촌로34길10"
+    },
+    {
+      "source_code": "1353",
+      "field": "housing_total",
+      "march": 0,
+      "june": 209
+    },
+    {
+      "source_code": "1353",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 185
+    },
+    {
+      "source_code": "1353",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 24
+    },
+    {
+      "source_code": "1354",
+      "field": "road_address",
+      "march": "서빙고로 241-21 일대",
+      "june": "서빙고로241-21일대"
+    },
+    {
+      "source_code": "1354",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1354",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2020-05-29"
+    },
+    {
+      "source_code": "1354",
+      "field": "housing_sale",
+      "march": 1646,
+      "june": 1644
+    },
+    {
+      "source_code": "1354",
+      "field": "housing_rental",
+      "march": 257,
+      "june": 259
+    },
+    {
+      "source_code": "1357",
+      "field": "road_address",
+      "march": "이촌로2가길 36",
+      "june": "이촌로2가길36"
+    },
+    {
+      "source_code": "1358",
+      "field": "road_address",
+      "march": "장문로 27",
+      "june": "장문로27"
+    },
+    {
+      "source_code": "1358",
+      "field": "designation_first",
+      "march": null,
+      "june": "2026-06-18"
+    },
+    {
+      "source_code": "1379",
+      "field": "road_address",
+      "march": "한강대로21나길 40",
+      "june": "한강대로21나길40"
+    },
+    {
+      "source_code": "1379",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1383",
+      "field": "road_address",
+      "march": "한강대로 392",
+      "june": "한강대로392"
+    },
+    {
+      "source_code": "1383",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1389",
+      "field": "road_address",
+      "march": "한강로2가 2-116",
+      "june": "한강로2가2-116"
+    },
+    {
+      "source_code": "1389",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1390",
+      "field": "road_address",
+      "march": "새창로 209",
+      "june": "새창로209"
+    },
+    {
+      "source_code": "1390",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1391",
+      "field": "road_address",
+      "march": "한강대로15길 19-17",
+      "june": "한강대로15길19-17"
+    },
+    {
+      "source_code": "1391",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1392",
+      "field": "road_address",
+      "march": "한강대로 23",
+      "june": "한강대로23"
+    },
+    {
+      "source_code": "1392",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1417",
+      "field": "road_address",
+      "march": "양천구 신월로 216",
+      "june": "양천구신월로216"
+    },
+    {
+      "source_code": "1417",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1421",
+      "field": "road_address",
+      "march": "양천구 중앙로45길 8-32",
+      "june": "양천구중앙로45길8-32"
+    },
+    {
+      "source_code": "1421",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1422",
+      "field": "road_address",
+      "march": "양천구 중앙로43길 23",
+      "june": "양천구중앙로43길23"
+    },
+    {
+      "source_code": "1422",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1423",
+      "field": "road_address",
+      "march": "양천구 중앙로45길 27-19",
+      "june": "양천구중앙로45길27-19"
+    },
+    {
+      "source_code": "1423",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-08-30"
+    },
+    {
+      "source_code": "1424",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1424",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-07-31"
+    },
+    {
+      "source_code": "1425",
+      "field": "road_address",
+      "march": "갈현로41가길 36(갈현동)",
+      "june": "갈현로41가길36(갈현동)"
+    },
+    {
+      "source_code": "1425",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1426",
+      "field": "road_address",
+      "march": "역말로10길 1-17",
+      "june": "역말로10길1-17"
+    },
+    {
+      "source_code": "1426",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1430",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1430",
+      "field": "existing_households",
+      "march": 387,
+      "june": 547
+    },
+    {
+      "source_code": "1430",
+      "field": "housing_total",
+      "march": 578,
+      "june": 620
+    },
+    {
+      "source_code": "1430",
+      "field": "housing_sale",
+      "march": 479,
+      "june": 530
+    },
+    {
+      "source_code": "1430",
+      "field": "housing_rental",
+      "march": 99,
+      "june": 90
+    },
+    {
+      "source_code": "1434",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1434",
+      "field": "housing_total",
+      "march": 1694,
+      "june": 1775
+    },
+    {
+      "source_code": "1434",
+      "field": "housing_sale",
+      "march": 1402,
+      "june": 1472
+    },
+    {
+      "source_code": "1434",
+      "field": "housing_rental",
+      "march": 292,
+      "june": 303
+    },
+    {
+      "source_code": "1435",
+      "field": "road_address",
+      "march": "불광로 146",
+      "june": "불광로146"
+    },
+    {
+      "source_code": "1441",
+      "field": "road_address",
+      "march": "세검정로6길 62-2",
+      "june": "세검정로6길62-2"
+    },
+    {
+      "source_code": "1441",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1441",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "1441",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-04-09"
+    },
+    {
+      "source_code": "1443",
+      "field": "road_address",
+      "march": "통일로 150-7",
+      "june": "통일로150-7"
+    },
+    {
+      "source_code": "1443",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1443",
+      "field": "association_date",
+      "march": null,
+      "june": "2024-06-21"
+    },
+    {
+      "source_code": "1449",
+      "field": "road_address",
+      "march": "세종대로21길 71",
+      "june": "세종대로21길71"
+    },
+    {
+      "source_code": "1449",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1460",
+      "field": "road_address",
+      "march": "종로1길 36",
+      "june": "종로1길36"
+    },
+    {
+      "source_code": "1460",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1462",
+      "field": "road_address",
+      "march": "종로5길 68",
+      "june": "종로5길68"
+    },
+    {
+      "source_code": "1462",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1462",
+      "field": "architecture_review",
+      "march": "2025-07-17",
+      "june": null
+    },
+    {
+      "source_code": "1473",
+      "field": "road_address",
+      "march": "종로 269-3",
+      "june": "종로269-3"
+    },
+    {
+      "source_code": "1473",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1475",
+      "field": "road_address",
+      "march": "사직로 62-2",
+      "june": "사직로62-2"
+    },
+    {
+      "source_code": "1475",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1475",
+      "field": "existing_households",
+      "march": 0,
+      "june": 250
+    },
+    {
+      "source_code": "1477",
+      "field": "road_address",
+      "march": "종로30길 19-8",
+      "june": "종로30길19-8"
+    },
+    {
+      "source_code": "1477",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1503",
+      "field": "road_address",
+      "march": "다산로28길 22",
+      "june": "다산로28길22"
+    },
+    {
+      "source_code": "1503",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1504",
+      "field": "road_address",
+      "march": "다산로5길 6-10",
+      "june": "다산로5길6-10"
+    },
+    {
+      "source_code": "1504",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1504",
+      "field": "housing_total",
+      "march": 315,
+      "june": 504
+    },
+    {
+      "source_code": "1504",
+      "field": "housing_sale",
+      "march": 315,
+      "june": 432
+    },
+    {
+      "source_code": "1504",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 72
+    },
+    {
+      "source_code": "1555",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1555",
+      "field": "housing_total",
+      "march": 68,
+      "june": 102
+    },
+    {
+      "source_code": "1555",
+      "field": "housing_sale",
+      "march": 29,
+      "june": 63
+    },
+    {
+      "source_code": "1651",
+      "field": "road_address",
+      "march": "충무로13길 7",
+      "june": "충무로13길7"
+    },
+    {
+      "source_code": "1651",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1658",
+      "field": "road_address",
+      "march": "수표로 66",
+      "june": "수표로66"
+    },
+    {
+      "source_code": "1658",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1661",
+      "field": "road_address",
+      "march": "충무로9길 29",
+      "june": "충무로9길29"
+    },
+    {
+      "source_code": "1661",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1664",
+      "field": "road_address",
+      "march": "충무로9길 17",
+      "june": "충무로9길17"
+    },
+    {
+      "source_code": "1664",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1673",
+      "field": "road_address",
+      "march": "동일로 775-11",
+      "june": "동일로775-11"
+    },
+    {
+      "source_code": "1673",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1674",
+      "field": "road_address",
+      "march": "상봉로25가길 27",
+      "june": "상봉로25가길27"
+    },
+    {
+      "source_code": "1674",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1675",
+      "field": "road_address",
+      "march": "상봉로 117",
+      "june": "상봉로117"
+    },
+    {
+      "source_code": "1675",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1677",
+      "field": "road_address",
+      "march": "망우로81길 27",
+      "june": "망우로81길27"
+    },
+    {
+      "source_code": "1733",
+      "field": "road_address",
+      "march": "양천구 신정로13길 35",
+      "june": "양천구신정로13길35"
+    },
+    {
+      "source_code": "1736",
+      "field": "road_address",
+      "march": "진황도로 36",
+      "june": "진황도로36"
+    },
+    {
+      "source_code": "1736",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1736",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1736",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2025-09-30"
+    },
+    {
+      "source_code": "1769",
+      "field": "road_address",
+      "march": null,
+      "june": "마천로51길16-15"
+    },
+    {
+      "source_code": "1769",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1769",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "1769",
+      "field": "committee_date",
+      "march": null,
+      "june": "2020-11-26"
+    },
+    {
+      "source_code": "1776",
+      "field": "road_address",
+      "march": "마장로42길 16",
+      "june": "마장로42길16"
+    },
+    {
+      "source_code": "1783",
+      "field": "road_address",
+      "march": "중계로2길 2",
+      "june": "중계로2길2"
+    },
+    {
+      "source_code": "1783",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1783",
+      "field": "existing_households",
+      "march": 557,
+      "june": 197
+    },
+    {
+      "source_code": "1783",
+      "field": "relocation_end",
+      "march": "2025-12-31",
+      "june": "2025-12-04"
+    },
+    {
+      "source_code": "1802",
+      "field": "road_address",
+      "march": "국제금융로7길 1",
+      "june": "국제금융로7길1"
+    },
+    {
+      "source_code": "1803",
+      "field": "road_address",
+      "march": "여의대로6길 17",
+      "june": "여의대로6길17"
+    },
+    {
+      "source_code": "1803",
+      "field": "housing_total",
+      "march": 581,
+      "june": 585
+    },
+    {
+      "source_code": "1803",
+      "field": "housing_sale",
+      "march": 501,
+      "june": 499
+    },
+    {
+      "source_code": "1803",
+      "field": "housing_rental",
+      "march": 80,
+      "june": 86
+    },
+    {
+      "source_code": "1812",
+      "field": "road_address",
+      "march": "국제금융로 108-6",
+      "june": "국제금융로108-6"
+    },
+    {
+      "source_code": "1813",
+      "field": "road_address",
+      "march": "의사당대로 108",
+      "june": "의사당대로108"
+    },
+    {
+      "source_code": "1815",
+      "field": "road_address",
+      "march": "63로 7",
+      "june": "63로7"
+    },
+    {
+      "source_code": "1818",
+      "field": "road_address",
+      "march": "국제금융로7길 20",
+      "june": "국제금융로7길20"
+    },
+    {
+      "source_code": "1818",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "1818",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-05-19"
+    },
+    {
+      "source_code": "1818",
+      "field": "housing_total",
+      "march": 912,
+      "june": 1012
+    },
+    {
+      "source_code": "1818",
+      "field": "housing_sale",
+      "march": 768,
+      "june": 866
+    },
+    {
+      "source_code": "1818",
+      "field": "housing_rental",
+      "march": 144,
+      "june": 146
+    },
+    {
+      "source_code": "1819",
+      "field": "road_address",
+      "march": "국제금융로 109",
+      "june": "국제금융로109"
+    },
+    {
+      "source_code": "1820",
+      "field": "road_address",
+      "march": "여의나루로 12",
+      "june": "여의나루로12"
+    },
+    {
+      "source_code": "1821",
+      "field": "road_address",
+      "march": "여의나루로 7",
+      "june": "여의나루로7"
+    },
+    {
+      "source_code": "1821",
+      "field": "housing_total",
+      "march": 1391,
+      "june": 1314
+    },
+    {
+      "source_code": "1821",
+      "field": "housing_sale",
+      "march": 1159,
+      "june": 1095
+    },
+    {
+      "source_code": "1821",
+      "field": "housing_rental",
+      "march": 232,
+      "june": 219
+    },
+    {
+      "source_code": "1822",
+      "field": "road_address",
+      "march": "63로 45",
+      "june": "63로45"
+    },
+    {
+      "source_code": "1822",
+      "field": "housing_total",
+      "march": 2473,
+      "june": 2491
+    },
+    {
+      "source_code": "1822",
+      "field": "housing_sale",
+      "march": 2130,
+      "june": 2147
+    },
+    {
+      "source_code": "1822",
+      "field": "housing_rental",
+      "march": 343,
+      "june": 344
+    },
+    {
+      "source_code": "1824",
+      "field": "road_address",
+      "march": "국제금융로 79",
+      "june": "국제금융로79"
+    },
+    {
+      "source_code": "1825",
+      "field": "road_address",
+      "march": "국제금융로7길 27",
+      "june": "국제금융로7길27"
+    },
+    {
+      "source_code": "1826",
+      "field": "road_address",
+      "march": "여의나루로 126",
+      "june": "여의나루로126"
+    },
+    {
+      "source_code": "1826",
+      "field": "housing_total",
+      "march": 426,
+      "june": 401
+    },
+    {
+      "source_code": "1826",
+      "field": "housing_sale",
+      "march": 348,
+      "june": 325
+    },
+    {
+      "source_code": "1826",
+      "field": "housing_rental",
+      "march": 78,
+      "june": 76
+    },
+    {
+      "source_code": "1827",
+      "field": "road_address",
+      "march": "국회대로29길 13",
+      "june": "국회대로29길13"
+    },
+    {
+      "source_code": "1828",
+      "field": "road_address",
+      "march": "선유동2로 46",
+      "june": "선유동2로46"
+    },
+    {
+      "source_code": "1829",
+      "field": "road_address",
+      "march": "경인로77길 19",
+      "june": "경인로77길19"
+    },
+    {
+      "source_code": "1830",
+      "field": "road_address",
+      "march": "선유로9길 31",
+      "june": "선유로9길31"
+    },
+    {
+      "source_code": "1831",
+      "field": "road_address",
+      "march": "선유서로 76",
+      "june": "선유서로76"
+    },
+    {
+      "source_code": "1832",
+      "field": "road_address",
+      "march": "여의대방로 45",
+      "june": "여의대방로45"
+    },
+    {
+      "source_code": "1833",
+      "field": "road_address",
+      "march": "도림로 462",
+      "june": "도림로462"
+    },
+    {
+      "source_code": "1834",
+      "field": "road_address",
+      "march": "여의대방로5길 2",
+      "june": "여의대방로5길2"
+    },
+    {
+      "source_code": "1843",
+      "field": "road_address",
+      "march": "구천면로 244-10",
+      "june": "구천면로244-10"
+    },
+    {
+      "source_code": "1843",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1843",
+      "field": "architecture_review",
+      "march": "2025-01-15",
+      "june": "2026-01-15"
+    },
+    {
+      "source_code": "1862",
+      "field": "road_address",
+      "march": "언주로 117",
+      "june": "언주로117"
+    },
+    {
+      "source_code": "1864",
+      "field": "road_address",
+      "march": "언주로 3",
+      "june": "언주로3"
+    },
+    {
+      "source_code": "1865",
+      "field": "road_address",
+      "march": "개포로110길 15",
+      "june": "개포로110길15"
+    },
+    {
+      "source_code": "1867",
+      "field": "road_address",
+      "march": "선유서로25길 6-5",
+      "june": "선유서로25길6-5"
+    },
+    {
+      "source_code": "1867",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1873",
+      "field": "road_address",
+      "march": "토정로37길 46",
+      "june": "토정로37길46"
+    },
+    {
+      "source_code": "1873",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1875",
+      "field": "road_address",
+      "march": "마포대로 58",
+      "june": "마포대로58"
+    },
+    {
+      "source_code": "1875",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1877",
+      "field": "road_address",
+      "march": "독막로 319",
+      "june": "독막로319"
+    },
+    {
+      "source_code": "1877",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1877",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "1877",
+      "field": "disposal_latest",
+      "march": null,
+      "june": "2025-12-18"
+    },
+    {
+      "source_code": "1877",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-02-13"
+    },
+    {
+      "source_code": "1878",
+      "field": "road_address",
+      "march": "마포대로 193",
+      "june": "마포대로193"
+    },
+    {
+      "source_code": "1878",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1879",
+      "field": "road_address",
+      "march": "마포대로19길 8",
+      "june": "마포대로19길8"
+    },
+    {
+      "source_code": "1879",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1879",
+      "field": "relocation_end",
+      "march": "2021-12-31",
+      "june": null
+    },
+    {
+      "source_code": "1881",
+      "field": "road_address",
+      "march": "신촌로18길 9",
+      "june": "신촌로18길9"
+    },
+    {
+      "source_code": "1881",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1881",
+      "field": "existing_households",
+      "march": 1,
+      "june": 0
+    },
+    {
+      "source_code": "1881",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-07-01"
+    },
+    {
+      "source_code": "1881",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2027-07-01"
+    },
+    {
+      "source_code": "1882",
+      "field": "road_address",
+      "march": "백범로1길 8",
+      "june": "백범로1길8"
+    },
+    {
+      "source_code": "1882",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1884",
+      "field": "road_address",
+      "march": "서강로 144",
+      "june": "서강로144"
+    },
+    {
+      "source_code": "1884",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1884",
+      "field": "existing_households",
+      "march": 0,
+      "june": 6
+    },
+    {
+      "source_code": "1885",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1886",
+      "field": "road_address",
+      "march": "백범로2길 15",
+      "june": "백범로2길15"
+    },
+    {
+      "source_code": "1886",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1887",
+      "field": "road_address",
+      "march": "백범로4길 14",
+      "june": "백범로4길14"
+    },
+    {
+      "source_code": "1887",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1887",
+      "field": "relocation_end",
+      "march": "이주중",
+      "june": "2026-06-01"
+    },
+    {
+      "source_code": "1888",
+      "field": "road_address",
+      "march": "서강로20길 24",
+      "june": "서강로20길24"
+    },
+    {
+      "source_code": "1888",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1888",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-07-01"
+    },
+    {
+      "source_code": "1888",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2027-07-01"
+    },
+    {
+      "source_code": "1908",
+      "field": "road_address",
+      "march": "신길로 108",
+      "june": "신길로108"
+    },
+    {
+      "source_code": "1908",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "1908",
+      "field": "existing_households",
+      "march": 595,
+      "june": 573
+    },
+    {
+      "source_code": "1908",
+      "field": "implementation_latest",
+      "march": "2025-06-26",
+      "june": "2026-06-08"
+    },
+    {
+      "source_code": "1908",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-06-22"
+    },
+    {
+      "source_code": "1908",
+      "field": "housing_sale",
+      "march": 733,
+      "june": 735
+    },
+    {
+      "source_code": "1908",
+      "field": "housing_rental",
+      "march": 79,
+      "june": 77
+    },
+    {
+      "source_code": "1911",
+      "field": "road_address",
+      "march": "영중로 94",
+      "june": "영중로94"
+    },
+    {
+      "source_code": "1911",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1918",
+      "field": "road_address",
+      "march": "영중로20길 2",
+      "june": "영중로20길2"
+    },
+    {
+      "source_code": "1918",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1918",
+      "field": "existing_households",
+      "march": 560,
+      "june": 540
+    },
+    {
+      "source_code": "1920",
+      "field": "road_address",
+      "march": "영중로14길 9-3",
+      "june": "영중로14길9-3"
+    },
+    {
+      "source_code": "1920",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1922",
+      "field": "road_address",
+      "march": "영중로22길 23",
+      "june": "영중로22길23"
+    },
+    {
+      "source_code": "1922",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1925",
+      "field": "road_address",
+      "march": "도림로141다길 20",
+      "june": "도림로141다길20"
+    },
+    {
+      "source_code": "1925",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1926",
+      "field": "road_address",
+      "march": "문래로30길 5",
+      "june": "문래로30길5"
+    },
+    {
+      "source_code": "1926",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1927",
+      "field": "road_address",
+      "march": "영중로3길 7",
+      "june": "영중로3길7"
+    },
+    {
+      "source_code": "1927",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1931",
+      "field": "road_address",
+      "march": "신길로58길 1-3",
+      "june": "신길로58길1-3"
+    },
+    {
+      "source_code": "1931",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "1935",
+      "field": "road_address",
+      "march": "왕산로 138-1",
+      "june": "왕산로138-1"
+    },
+    {
+      "source_code": "1935",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1936",
+      "field": "road_address",
+      "march": "왕산로 142-1",
+      "june": "왕산로142-1"
+    },
+    {
+      "source_code": "1936",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1938",
+      "field": "road_address",
+      "march": "고산자로32길 15-9",
+      "june": "고산자로32길15-9"
+    },
+    {
+      "source_code": "1938",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1938",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "1938",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-04-09"
+    },
+    {
+      "source_code": "1939",
+      "field": "road_address",
+      "march": "왕산로 150",
+      "june": "왕산로150"
+    },
+    {
+      "source_code": "1939",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1940",
+      "field": "road_address",
+      "march": "왕산로 154",
+      "june": "왕산로154"
+    },
+    {
+      "source_code": "1940",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1947",
+      "field": "road_address",
+      "march": "선유서로 89",
+      "june": "선유서로89"
+    },
+    {
+      "source_code": "1947",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1947",
+      "field": "housing_total",
+      "march": 297,
+      "june": 258
+    },
+    {
+      "source_code": "1947",
+      "field": "housing_sale",
+      "march": 212,
+      "june": 198
+    },
+    {
+      "source_code": "1947",
+      "field": "housing_rental",
+      "march": 85,
+      "june": 60
+    },
+    {
+      "source_code": "1948",
+      "field": "road_address",
+      "march": "오금로32길 10",
+      "june": "오금로32길10"
+    },
+    {
+      "source_code": "1948",
+      "field": "housing_total",
+      "march": 810,
+      "june": 773
+    },
+    {
+      "source_code": "1948",
+      "field": "housing_sale",
+      "march": 686,
+      "june": 653
+    },
+    {
+      "source_code": "1948",
+      "field": "housing_rental",
+      "march": 124,
+      "june": 120
+    },
+    {
+      "source_code": "1949",
+      "field": "road_address",
+      "march": "양재대로 1109",
+      "june": "양재대로1109"
+    },
+    {
+      "source_code": "1949",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "1949",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-04-16"
+    },
+    {
+      "source_code": "1949",
+      "field": "housing_total",
+      "march": 925,
+      "june": 890
+    },
+    {
+      "source_code": "1949",
+      "field": "housing_sale",
+      "march": 786,
+      "june": 757
+    },
+    {
+      "source_code": "1949",
+      "field": "housing_rental",
+      "march": 139,
+      "june": 133
+    },
+    {
+      "source_code": "1955",
+      "field": "road_address",
+      "march": "월드컵북로 235",
+      "june": "월드컵북로235"
+    },
+    {
+      "source_code": "1959",
+      "field": "road_address",
+      "march": "한강대로 273 일대",
+      "june": "한강대로273일대"
+    },
+    {
+      "source_code": "1959",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "1959",
+      "field": "housing_total",
+      "march": 641,
+      "june": 565
+    },
+    {
+      "source_code": "1959",
+      "field": "housing_sale",
+      "march": 532,
+      "june": 456
+    },
+    {
+      "source_code": "1990",
+      "field": "road_address",
+      "march": "삼성로 150",
+      "june": "삼성로150"
+    },
+    {
+      "source_code": "1992",
+      "field": "road_address",
+      "march": "언주로 110",
+      "june": "언주로110"
+    },
+    {
+      "source_code": "1992",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "1992",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-04-28"
+    },
+    {
+      "source_code": "2000",
+      "field": "road_address",
+      "march": "언주로 146길 18",
+      "june": "언주로146길18"
+    },
+    {
+      "source_code": "2000",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2000",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-04-10"
+    },
+    {
+      "source_code": "2001",
+      "field": "road_address",
+      "march": "남부순환로363길 49",
+      "june": "남부순환로363길49"
+    },
+    {
+      "source_code": "2009",
+      "field": "road_address",
+      "march": "압구정로 401",
+      "june": "압구정로401"
+    },
+    {
+      "source_code": "2011",
+      "field": "road_address",
+      "march": "마포대로14길 일대",
+      "june": "마포대로14길일대"
+    },
+    {
+      "source_code": "2011",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2015",
+      "field": "site_name",
+      "march": "염리4",
+      "june": "염리동 488-14번지 일대"
+    },
+    {
+      "source_code": "2015",
+      "field": "road_address",
+      "march": "숭문16나길 11 일대",
+      "june": "숭문16나길11일대"
+    },
+    {
+      "source_code": "2015",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2015",
+      "field": "designation_latest",
+      "march": "2025-12-18",
+      "june": null
+    },
+    {
+      "source_code": "2024",
+      "field": "road_address",
+      "march": "용마산로24길 13",
+      "june": "용마산로24길13"
+    },
+    {
+      "source_code": "2024",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2024",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-04-17"
+    },
+    {
+      "source_code": "2025",
+      "field": "road_address",
+      "march": "자양로 72",
+      "june": "자양로72"
+    },
+    {
+      "source_code": "2025",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2031",
+      "field": "road_address",
+      "march": "독산로 32길일대",
+      "june": "독산로32길일대"
+    },
+    {
+      "source_code": "2031",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2031",
+      "field": "existing_households",
+      "march": 0,
+      "june": 303
+    },
+    {
+      "source_code": "2031",
+      "field": "housing_total",
+      "march": 0,
+      "june": 1170
+    },
+    {
+      "source_code": "2031",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 945
+    },
+    {
+      "source_code": "2031",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 225
+    },
+    {
+      "source_code": "2038",
+      "field": "road_address",
+      "march": "성북로8길 26-9",
+      "june": "성북로8길26-9"
+    },
+    {
+      "source_code": "2038",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2041",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2042",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2057",
+      "field": "road_address",
+      "march": "한천로47길 2",
+      "june": "한천로47길2"
+    },
+    {
+      "source_code": "2057",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2060",
+      "field": "road_address",
+      "march": "갈현로47가길 16",
+      "june": "갈현로47가길16"
+    },
+    {
+      "source_code": "2060",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2060",
+      "field": "existing_households",
+      "march": 176,
+      "june": 654
+    },
+    {
+      "source_code": "2061",
+      "field": "road_address",
+      "march": "한천로69길 27",
+      "june": "한천로69길27"
+    },
+    {
+      "source_code": "2061",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2063",
+      "field": "road_address",
+      "march": "무수막길 31",
+      "june": "무수막길31"
+    },
+    {
+      "source_code": "2063",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2065",
+      "field": "road_address",
+      "march": "다산로33라길 32-7",
+      "june": "다산로33라길32-7"
+    },
+    {
+      "source_code": "2065",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2065",
+      "field": "housing_sale",
+      "march": 1112,
+      "june": 1107
+    },
+    {
+      "source_code": "2065",
+      "field": "housing_rental",
+      "march": 311,
+      "june": 316
+    },
+    {
+      "source_code": "2066",
+      "field": "road_address",
+      "march": "양천구 중앙로25길 17",
+      "june": "양천구중앙로25길17"
+    },
+    {
+      "source_code": "2066",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2066",
+      "field": "housing_total",
+      "march": 958,
+      "june": 956
+    },
+    {
+      "source_code": "2066",
+      "field": "housing_rental",
+      "march": 253,
+      "june": 251
+    },
+    {
+      "source_code": "2068",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2070",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2070",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2070",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-05-13"
+    },
+    {
+      "source_code": "2075",
+      "field": "road_address",
+      "march": "살곶이2길 37",
+      "june": "살곶이2길37"
+    },
+    {
+      "source_code": "2075",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2075",
+      "field": "housing_total",
+      "march": 1000,
+      "june": 262
+    },
+    {
+      "source_code": "2075",
+      "field": "housing_sale",
+      "march": 1000,
+      "june": 222
+    },
+    {
+      "source_code": "2075",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 40
+    },
+    {
+      "source_code": "2076",
+      "field": "road_address",
+      "march": "왕산로51길 13",
+      "june": "왕산로51길13"
+    },
+    {
+      "source_code": "2076",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2077",
+      "field": "road_address",
+      "march": "상봉로5길 25",
+      "june": "상봉로5길25"
+    },
+    {
+      "source_code": "2077",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2078",
+      "field": "road_address",
+      "march": "오패산로17길 21-19",
+      "june": "오패산로17길21-19"
+    },
+    {
+      "source_code": "2078",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2082",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2082",
+      "field": "existing_households",
+      "march": 4110,
+      "june": 4150
+    },
+    {
+      "source_code": "2083",
+      "field": "road_address",
+      "march": "불광로2길 6-2",
+      "june": "불광로2길6-2"
+    },
+    {
+      "source_code": "2083",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2083",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2083",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-05-21"
+    },
+    {
+      "source_code": "2084",
+      "field": "road_address",
+      "march": "포방터2가길 20-4",
+      "june": "포방터2가길20-4"
+    },
+    {
+      "source_code": "2084",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2086",
+      "field": "road_address",
+      "march": "양천구 지양로 96",
+      "june": "양천구지양로96"
+    },
+    {
+      "source_code": "2086",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2086",
+      "field": "housing_total",
+      "march": 2890,
+      "june": 2681
+    },
+    {
+      "source_code": "2086",
+      "field": "housing_sale",
+      "march": 2309,
+      "june": 2296
+    },
+    {
+      "source_code": "2086",
+      "field": "housing_rental",
+      "march": 581,
+      "june": 385
+    },
+    {
+      "source_code": "2088",
+      "field": "road_address",
+      "march": "초원로 38-14",
+      "june": "초원로38-14"
+    },
+    {
+      "source_code": "2088",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2088",
+      "field": "existing_households",
+      "march": 672,
+      "june": 495
+    },
+    {
+      "source_code": "2089",
+      "field": "road_address",
+      "march": "구로동로5길 23-21",
+      "june": "구로동로5길23-21"
+    },
+    {
+      "source_code": "2089",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2089",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2089",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "2091",
+      "field": "road_address",
+      "march": "당산로52길 23",
+      "june": "당산로52길23"
+    },
+    {
+      "source_code": "2091",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2093",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2094",
+      "field": "road_address",
+      "march": null,
+      "june": "거마로24길11"
+    },
+    {
+      "source_code": "2094",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2095",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2096",
+      "field": "road_address",
+      "march": "세검정로1길 11",
+      "june": "세검정로1길11"
+    },
+    {
+      "source_code": "2096",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2097",
+      "field": "road_address",
+      "march": "홍연8길 7",
+      "june": "홍연8길7"
+    },
+    {
+      "source_code": "2097",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2098",
+      "field": "road_address",
+      "march": "충정로4길 5-18",
+      "june": "충정로4길5-18"
+    },
+    {
+      "source_code": "2098",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2099",
+      "field": "road_address",
+      "march": "노량진로 256",
+      "june": "노량진로256"
+    },
+    {
+      "source_code": "2099",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2101",
+      "field": "road_address",
+      "march": "전농로37길 39",
+      "june": "전농로37길39"
+    },
+    {
+      "source_code": "2101",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2101",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2023-06-29"
+    },
+    {
+      "source_code": "2102",
+      "field": "road_address",
+      "march": "선사로6길 12",
+      "june": "선사로6길12"
+    },
+    {
+      "source_code": "2102",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2103",
+      "field": "road_address",
+      "march": "양천구 지양로7길 14",
+      "june": "양천구지양로7길14"
+    },
+    {
+      "source_code": "2103",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2104",
+      "field": "road_address",
+      "march": "도신로56길 29-5",
+      "june": "도신로56길29-5"
+    },
+    {
+      "source_code": "2104",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2105",
+      "field": "road_address",
+      "march": "오금로68길 17",
+      "june": "오금로68길17"
+    },
+    {
+      "source_code": "2105",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2106",
+      "field": "road_address",
+      "march": "덕릉로126라길 8",
+      "june": "덕릉로126라길8"
+    },
+    {
+      "source_code": "2106",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2107",
+      "field": "road_address",
+      "march": "봉화산로30길 14",
+      "june": "봉화산로30길14"
+    },
+    {
+      "source_code": "2107",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2111",
+      "field": "road_address",
+      "march": "만리재로12나길 20",
+      "june": "만리재로12나길20"
+    },
+    {
+      "source_code": "2111",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2112",
+      "field": "road_address",
+      "march": "성대로17길 68",
+      "june": "성대로17길68"
+    },
+    {
+      "source_code": "2112",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2116",
+      "field": "road_address",
+      "march": "용마산로60가길 8-17",
+      "june": "용마산로60가길8-17"
+    },
+    {
+      "source_code": "2116",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2119",
+      "field": "road_address",
+      "march": "양천구 화곡로8길 15",
+      "june": "양천구화곡로8길15"
+    },
+    {
+      "source_code": "2119",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2119",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2119",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-18"
+    },
+    {
+      "source_code": "2122",
+      "field": "road_address",
+      "march": "영신로1길 28-3",
+      "june": "영신로1길28-3"
+    },
+    {
+      "source_code": "2122",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2126",
+      "field": "road_address",
+      "march": "신길로23길 20",
+      "june": "신길로23길20"
+    },
+    {
+      "source_code": "2126",
+      "field": "housing_sale",
+      "march": 402,
+      "june": 476
+    },
+    {
+      "source_code": "2126",
+      "field": "housing_rental",
+      "march": 184,
+      "june": 110
+    },
+    {
+      "source_code": "2127",
+      "field": "road_address",
+      "march": "원효로 66",
+      "june": "원효로66"
+    },
+    {
+      "source_code": "2128",
+      "field": "road_address",
+      "march": "사당로16길 117",
+      "june": "사당로16길117"
+    },
+    {
+      "source_code": "2134",
+      "field": "road_address",
+      "march": "양화로 28-10",
+      "june": "양화로28-10"
+    },
+    {
+      "source_code": "2134",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2149",
+      "field": "road_address",
+      "march": "강북구 오현로25길 22",
+      "june": "강북구오현로25길22"
+    },
+    {
+      "source_code": "2149",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2149",
+      "field": "existing_households",
+      "march": 0,
+      "june": 2643
+    },
+    {
+      "source_code": "2149",
+      "field": "designation_first",
+      "march": null,
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "2149",
+      "field": "housing_total",
+      "march": 0,
+      "june": 3320
+    },
+    {
+      "source_code": "2149",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 2874
+    },
+    {
+      "source_code": "2149",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 446
+    },
+    {
+      "source_code": "2153",
+      "field": "road_address",
+      "march": "언주로 70길",
+      "june": "언주로70길"
+    },
+    {
+      "source_code": "2165",
+      "field": "road_address",
+      "march": "도봉로78길 75",
+      "june": "도봉로78길75"
+    },
+    {
+      "source_code": "2165",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2175",
+      "field": "road_address",
+      "march": "경인로76길 6",
+      "june": "경인로76길6"
+    },
+    {
+      "source_code": "2175",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2176",
+      "field": "road_address",
+      "march": "경인로 719",
+      "june": "경인로719"
+    },
+    {
+      "source_code": "2176",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2179",
+      "field": "road_address",
+      "march": "통일로 139-1",
+      "june": "통일로139-1"
+    },
+    {
+      "source_code": "2179",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2182",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2185",
+      "field": "road_address",
+      "march": "통일로 834",
+      "june": "통일로834"
+    },
+    {
+      "source_code": "2185",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2191",
+      "field": "road_address",
+      "march": "시흥대로74길 20일대",
+      "june": "시흥대로74길20일대"
+    },
+    {
+      "source_code": "2191",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2191",
+      "field": "existing_households",
+      "march": 0,
+      "june": 917
+    },
+    {
+      "source_code": "2191",
+      "field": "housing_total",
+      "march": 0,
+      "june": 2072
+    },
+    {
+      "source_code": "2191",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 1730
+    },
+    {
+      "source_code": "2191",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 342
+    },
+    {
+      "source_code": "2193",
+      "field": "road_address",
+      "march": "구의 강변로 11",
+      "june": "구의강변로11"
+    },
+    {
+      "source_code": "2194",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2194",
+      "field": "existing_households",
+      "march": 0,
+      "june": 524
+    },
+    {
+      "source_code": "2194",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-04-17"
+    },
+    {
+      "source_code": "2202",
+      "field": "road_address",
+      "march": "청량리동 235-1",
+      "june": "청량리동235-1"
+    },
+    {
+      "source_code": "2202",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2202",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-02-04"
+    },
+    {
+      "source_code": "2209",
+      "field": "road_address",
+      "march": "서초구 서초중앙로29길 28",
+      "june": "서초구서초중앙로29길28"
+    },
+    {
+      "source_code": "2209",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "2209",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-06-18"
+    },
+    {
+      "source_code": "2218",
+      "field": "road_address",
+      "march": "동일로 754",
+      "june": "동일로754"
+    },
+    {
+      "source_code": "2218",
+      "field": "designation_latest",
+      "march": "2025-07-24",
+      "june": "2026-06-04"
+    },
+    {
+      "source_code": "2232",
+      "field": "road_address",
+      "march": "서초구 청두곶8길 16-9",
+      "june": "서초구청두곶8길16-9"
+    },
+    {
+      "source_code": "2235",
+      "field": "road_address",
+      "march": "오금로35길 17",
+      "june": "오금로35길17"
+    },
+    {
+      "source_code": "2235",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2024-07-25"
+    },
+    {
+      "source_code": "2235",
+      "field": "housing_sale",
+      "march": 2047,
+      "june": 2029
+    },
+    {
+      "source_code": "2235",
+      "field": "housing_rental",
+      "march": 389,
+      "june": 407
+    },
+    {
+      "source_code": "2236",
+      "field": "road_address",
+      "march": "송파대로32길 8",
+      "june": "송파대로32길8"
+    },
+    {
+      "source_code": "2237",
+      "field": "road_address",
+      "march": "풍성로 14",
+      "june": "풍성로14"
+    },
+    {
+      "source_code": "2237",
+      "field": "designation_first",
+      "march": null,
+      "june": "2026-04-02"
+    },
+    {
+      "source_code": "2237",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2026-04-02"
+    },
+    {
+      "source_code": "2257",
+      "field": "road_address",
+      "march": "방학로 193",
+      "june": "방학로193"
+    },
+    {
+      "source_code": "2259",
+      "field": "road_address",
+      "march": "해등로 118",
+      "june": "해등로118"
+    },
+    {
+      "source_code": "2260",
+      "field": "road_address",
+      "march": "우이천로 304",
+      "june": "우이천로304"
+    },
+    {
+      "source_code": "2282",
+      "field": "road_address",
+      "march": "종로46길 23",
+      "june": "종로46길23"
+    },
+    {
+      "source_code": "2282",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2282",
+      "field": "existing_households",
+      "march": 0,
+      "june": 18
+    },
+    {
+      "source_code": "2291",
+      "field": "road_address",
+      "march": "종로54길 39",
+      "june": "종로54길39"
+    },
+    {
+      "source_code": "2291",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2291",
+      "field": "existing_households",
+      "march": 0,
+      "june": 162
+    },
+    {
+      "source_code": "2292",
+      "field": "road_address",
+      "march": "종로 328",
+      "june": "종로328"
+    },
+    {
+      "source_code": "2292",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2292",
+      "field": "existing_households",
+      "march": 0,
+      "june": 157
+    },
+    {
+      "source_code": "2302",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2302",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2302",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-15"
+    },
+    {
+      "source_code": "2304",
+      "field": "road_address",
+      "march": "노해로38길 15",
+      "june": "노해로38길15"
+    },
+    {
+      "source_code": "2304",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2308",
+      "field": "road_address",
+      "march": "서초구 사평대로 20길76",
+      "june": "서초구사평대로20길76"
+    },
+    {
+      "source_code": "2312",
+      "field": "road_address",
+      "march": "서초구 방배로2길 24-5",
+      "june": "서초구방배로2길24-5"
+    },
+    {
+      "source_code": "2312",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2312",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-01-23"
+    },
+    {
+      "source_code": "2320",
+      "field": "road_address",
+      "march": "우마2가길 28",
+      "june": "우마2가길28"
+    },
+    {
+      "source_code": "2320",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2320",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2320",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-05-20"
+    },
+    {
+      "source_code": "2321",
+      "field": "road_address",
+      "march": "고척로41가길 21",
+      "june": "고척로41가길21"
+    },
+    {
+      "source_code": "2321",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2323",
+      "field": "road_address",
+      "march": "성대로10길 44",
+      "june": "성대로10길44"
+    },
+    {
+      "source_code": "2323",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2323",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "2323",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-05-21"
+    },
+    {
+      "source_code": "2324",
+      "field": "lot_address",
+      "march": "사당동 288",
+      "june": "사당동288"
+    },
+    {
+      "source_code": "2324",
+      "field": "road_address",
+      "march": "사당로16라길 67",
+      "june": "사당로16라길67"
+    },
+    {
+      "source_code": "2324",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2326",
+      "field": "road_address",
+      "march": "월곡로6길 5-10",
+      "june": "월곡로6길5-10"
+    },
+    {
+      "source_code": "2326",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2330",
+      "field": "road_address",
+      "march": "능동로3마길 10-3",
+      "june": "능동로3마길10-3"
+    },
+    {
+      "source_code": "2330",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2332",
+      "field": "road_address",
+      "march": "양천구 목동중앙본로18가길 16",
+      "june": "양천구목동중앙본로18가길16"
+    },
+    {
+      "source_code": "2332",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2332",
+      "field": "committee_date",
+      "march": "2026-01-30",
+      "june": "2026-02-05"
+    },
+    {
+      "source_code": "2333",
+      "field": "site_name",
+      "march": "용두3",
+      "june": "용두3구역"
+    },
+    {
+      "source_code": "2333",
+      "field": "lot_address",
+      "march": "용두동 39-361번지 일대",
+      "june": "용두동39-361일대"
+    },
+    {
+      "source_code": "2333",
+      "field": "road_address",
+      "march": "천호대로43길 46",
+      "june": "천호대로43길46"
+    },
+    {
+      "source_code": "2333",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2336",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2336",
+      "field": "housing_total",
+      "march": 0,
+      "june": 1360
+    },
+    {
+      "source_code": "2336",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 1167
+    },
+    {
+      "source_code": "2336",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 193
+    },
+    {
+      "source_code": "2338",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2338",
+      "field": "housing_total",
+      "march": 0,
+      "june": 1536
+    },
+    {
+      "source_code": "2338",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 1327
+    },
+    {
+      "source_code": "2338",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 209
+    },
+    {
+      "source_code": "2340",
+      "field": "lot_address",
+      "march": "신림동 412",
+      "june": "신림동412"
+    },
+    {
+      "source_code": "2340",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2340",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2340",
+      "field": "existing_households",
+      "march": 3879,
+      "june": 5044
+    },
+    {
+      "source_code": "2340",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-04"
+    },
+    {
+      "source_code": "2340",
+      "field": "housing_sale",
+      "march": 3357,
+      "june": 3349
+    },
+    {
+      "source_code": "2340",
+      "field": "housing_rental",
+      "march": 616,
+      "june": 624
+    },
+    {
+      "source_code": "2341",
+      "field": "road_address",
+      "march": "도봉로4길 32",
+      "june": "도봉로4길32"
+    },
+    {
+      "source_code": "2341",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2341",
+      "field": "disposal_first",
+      "march": "2026-03-31",
+      "june": "2026-04-03"
+    },
+    {
+      "source_code": "2341",
+      "field": "housing_total",
+      "march": 922,
+      "june": 920
+    },
+    {
+      "source_code": "2341",
+      "field": "housing_sale",
+      "march": 692,
+      "june": 681
+    },
+    {
+      "source_code": "2341",
+      "field": "housing_rental",
+      "march": 230,
+      "june": 239
+    },
+    {
+      "source_code": "2349",
+      "field": "road_address",
+      "march": "봉우재로 229",
+      "june": "봉우재로229"
+    },
+    {
+      "source_code": "2349",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2363",
+      "field": "road_address",
+      "march": "통일로 445",
+      "june": "통일로445"
+    },
+    {
+      "source_code": "2363",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2363",
+      "field": "existing_households",
+      "march": 0,
+      "june": 7
+    },
+    {
+      "source_code": "2364",
+      "field": "road_address",
+      "march": "디지털로69나길 7",
+      "june": "디지털로69나길7"
+    },
+    {
+      "source_code": "2364",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2368",
+      "field": "road_address",
+      "march": "상암로 305",
+      "june": "상암로305"
+    },
+    {
+      "source_code": "2369",
+      "field": "road_address",
+      "march": "상암로 331",
+      "june": "상암로331"
+    },
+    {
+      "source_code": "2370",
+      "field": "road_address",
+      "march": "고덕로 240",
+      "june": "고덕로240"
+    },
+    {
+      "source_code": "2370",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2370",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-04-15"
+    },
+    {
+      "source_code": "2373",
+      "field": "road_address",
+      "march": "종로1길 36",
+      "june": "종로1길36"
+    },
+    {
+      "source_code": "2373",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2389",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2393",
+      "field": "road_address",
+      "march": "서소문로 8",
+      "june": "서소문로8"
+    },
+    {
+      "source_code": "2393",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2407",
+      "field": "road_address",
+      "march": "서울 영등포구 영등포로62라길 2",
+      "june": "서울영등포구영등포로62라길2"
+    },
+    {
+      "source_code": "2407",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2418",
+      "field": "road_address",
+      "march": "삼일대로12길 15",
+      "june": "삼일대로12길15"
+    },
+    {
+      "source_code": "2418",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2419",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2419",
+      "field": "stage",
+      "march": "관리처분",
+      "june": "착공"
+    },
+    {
+      "source_code": "2419",
+      "field": "relocation_end",
+      "march": "2025-11-13",
+      "june": null
+    },
+    {
+      "source_code": "2419",
+      "field": "construction_start",
+      "march": null,
+      "june": "2026-05-27"
+    },
+    {
+      "source_code": "2420",
+      "field": "road_address",
+      "march": "서소문로 88",
+      "june": "서소문로88"
+    },
+    {
+      "source_code": "2420",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2421",
+      "field": "road_address",
+      "march": "서소문로 106",
+      "june": "서소문로106"
+    },
+    {
+      "source_code": "2421",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2422",
+      "field": "road_address",
+      "march": "서소문로 100",
+      "june": "서소문로100"
+    },
+    {
+      "source_code": "2422",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2423",
+      "field": "road_address",
+      "march": "을지로 80-1",
+      "june": "을지로80-1"
+    },
+    {
+      "source_code": "2423",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2427",
+      "field": "road_address",
+      "march": "일원로 127",
+      "june": "일원로127"
+    },
+    {
+      "source_code": "2427",
+      "field": "designation_first",
+      "march": null,
+      "june": "2026-04-16"
+    },
+    {
+      "source_code": "2430",
+      "field": "road_address",
+      "march": "남부순환로 1752",
+      "june": "남부순환로1752"
+    },
+    {
+      "source_code": "2430",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2430",
+      "field": "designation_latest",
+      "march": "2009-12-24",
+      "june": "2025-10-23"
+    },
+    {
+      "source_code": "2430",
+      "field": "housing_total",
+      "march": 473,
+      "june": 464
+    },
+    {
+      "source_code": "2430",
+      "field": "housing_sale",
+      "march": 301,
+      "june": 299
+    },
+    {
+      "source_code": "2430",
+      "field": "housing_rental",
+      "march": 172,
+      "june": 165
+    },
+    {
+      "source_code": "2439",
+      "field": "road_address",
+      "march": "세무서10길 27-1",
+      "june": "세무서10길27-1"
+    },
+    {
+      "source_code": "2439",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2439",
+      "field": "existing_households",
+      "march": 0,
+      "june": 587
+    },
+    {
+      "source_code": "2439",
+      "field": "housing_total",
+      "march": 0,
+      "june": 877
+    },
+    {
+      "source_code": "2439",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 692
+    },
+    {
+      "source_code": "2439",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 185
+    },
+    {
+      "source_code": "2440",
+      "field": "road_address",
+      "march": "사가정로 104",
+      "june": "사가정로104"
+    },
+    {
+      "source_code": "2440",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2442",
+      "field": "road_address",
+      "march": "전농로4길 62",
+      "june": "전농로4길62"
+    },
+    {
+      "source_code": "2442",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2455",
+      "field": "road_address",
+      "march": "망우로55길 39",
+      "june": "망우로55길39"
+    },
+    {
+      "source_code": "2455",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2456",
+      "field": "road_address",
+      "march": "동일로 607",
+      "june": "동일로607"
+    },
+    {
+      "source_code": "2456",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2458",
+      "field": "road_address",
+      "march": "을지로 76",
+      "june": "을지로76"
+    },
+    {
+      "source_code": "2458",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2459",
+      "field": "road_address",
+      "march": "퇴계로 223",
+      "june": "퇴계로223"
+    },
+    {
+      "source_code": "2459",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2461",
+      "field": "road_address",
+      "march": "을지로11길 12",
+      "june": "을지로11길12"
+    },
+    {
+      "source_code": "2461",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2463",
+      "field": "road_address",
+      "march": "퇴계로 63",
+      "june": "퇴계로63"
+    },
+    {
+      "source_code": "2463",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2463",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "2463",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-05-27"
+    },
+    {
+      "source_code": "2476",
+      "field": "road_address",
+      "march": "우사단로4길 4-5",
+      "june": "우사단로4길4-5"
+    },
+    {
+      "source_code": "2476",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2476",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2026-01-23"
+    },
+    {
+      "source_code": "2476",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2026-07-31"
+    },
+    {
+      "source_code": "2477",
+      "field": "road_address",
+      "march": "이태원로 222-32",
+      "june": "이태원로222-32"
+    },
+    {
+      "source_code": "2477",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2478",
+      "field": "road_address",
+      "march": "장문로15가길 7-16",
+      "june": "장문로15가길7-16"
+    },
+    {
+      "source_code": "2478",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2478",
+      "field": "existing_households",
+      "march": 2588,
+      "june": 3423
+    },
+    {
+      "source_code": "2479",
+      "field": "road_address",
+      "march": "서빙고로75가길 5-19",
+      "june": "서빙고로75가길5-19"
+    },
+    {
+      "source_code": "2479",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2479",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "2479",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-04-30"
+    },
+    {
+      "source_code": "2480",
+      "field": "road_address",
+      "march": "청파로57길 23",
+      "june": "청파로57길23"
+    },
+    {
+      "source_code": "2480",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2481",
+      "field": "road_address",
+      "march": "청파로71나길 23-4",
+      "june": "청파로71나길23-4"
+    },
+    {
+      "source_code": "2481",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2481",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2481",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-23"
+    },
+    {
+      "source_code": "2482",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2483",
+      "field": "road_address",
+      "march": "상암로 355",
+      "june": "상암로355"
+    },
+    {
+      "source_code": "2486",
+      "field": "road_address",
+      "march": "안암로9나길 14 일대",
+      "june": "안암로9나길14일대"
+    },
+    {
+      "source_code": "2491",
+      "field": "road_address",
+      "march": "을지로15길 10",
+      "june": "을지로15길10"
+    },
+    {
+      "source_code": "2491",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2492",
+      "field": "road_address",
+      "march": "을지로19길 28",
+      "june": "을지로19길28"
+    },
+    {
+      "source_code": "2492",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2492",
+      "field": "relocation_start",
+      "march": null,
+      "june": "2025-03-01"
+    },
+    {
+      "source_code": "2492",
+      "field": "relocation_end",
+      "march": null,
+      "june": "2025-08-31"
+    },
+    {
+      "source_code": "2493",
+      "field": "road_address",
+      "march": "을지로22길 11",
+      "june": "을지로22길11"
+    },
+    {
+      "source_code": "2493",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2494",
+      "field": "road_address",
+      "march": "서소문로 26",
+      "june": "서소문로26"
+    },
+    {
+      "source_code": "2494",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2495",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2498",
+      "field": "road_address",
+      "march": "청계천로 54",
+      "june": "청계천로54"
+    },
+    {
+      "source_code": "2498",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2499",
+      "field": "road_address",
+      "march": "다동길 30",
+      "june": "다동길30"
+    },
+    {
+      "source_code": "2499",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2500",
+      "field": "road_address",
+      "march": "무교로 6",
+      "june": "무교로6"
+    },
+    {
+      "source_code": "2500",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2501",
+      "field": "road_address",
+      "march": "소월로 50",
+      "june": "소월로50"
+    },
+    {
+      "source_code": "2501",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2504",
+      "field": "road_address",
+      "march": "남대문로9길 39",
+      "june": "남대문로9길39"
+    },
+    {
+      "source_code": "2504",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2505",
+      "field": "road_address",
+      "march": "불광로13가길 12",
+      "june": "불광로13가길12"
+    },
+    {
+      "source_code": "2505",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2505",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "2505",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-04-22"
+    },
+    {
+      "source_code": "2510",
+      "field": "road_address",
+      "march": "마른내로 137",
+      "june": "마른내로137"
+    },
+    {
+      "source_code": "2510",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2512",
+      "field": "road_address",
+      "march": "세종대로1길 7",
+      "june": "세종대로1길7"
+    },
+    {
+      "source_code": "2512",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2513",
+      "field": "site_name",
+      "march": "남대문로5가 1구역",
+      "june": "남대문로5가1구역"
+    },
+    {
+      "source_code": "2513",
+      "field": "road_address",
+      "march": "세종대로 10-2",
+      "june": "세종대로10-2"
+    },
+    {
+      "source_code": "2513",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2514",
+      "field": "road_address",
+      "march": "퇴계로 18",
+      "june": "퇴계로18"
+    },
+    {
+      "source_code": "2514",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2520",
+      "field": "road_address",
+      "march": "신이문로24길 31",
+      "june": "신이문로24길31"
+    },
+    {
+      "source_code": "2520",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2525",
+      "field": "road_address",
+      "march": "구로동로11길 10 일대",
+      "june": "구로동로11길10일대"
+    },
+    {
+      "source_code": "2525",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2526",
+      "field": "road_address",
+      "march": "종암로19라길 14",
+      "june": "종암로19라길14"
+    },
+    {
+      "source_code": "2526",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2526",
+      "field": "existing_households",
+      "march": 0,
+      "june": 440
+    },
+    {
+      "source_code": "2526",
+      "field": "housing_total",
+      "march": 0,
+      "june": 854
+    },
+    {
+      "source_code": "2526",
+      "field": "housing_sale",
+      "march": 0,
+      "june": 721
+    },
+    {
+      "source_code": "2526",
+      "field": "housing_rental",
+      "march": 0,
+      "june": 133
+    },
+    {
+      "source_code": "2536",
+      "field": "road_address",
+      "march": "사직로12길 19-12",
+      "june": "사직로12길19-12"
+    },
+    {
+      "source_code": "2536",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2536",
+      "field": "existing_households",
+      "march": 0,
+      "june": 16
+    },
+    {
+      "source_code": "2538",
+      "field": "road_address",
+      "march": "만리재옛6길 11-1 일대",
+      "june": "만리재옛6길11-1일대"
+    },
+    {
+      "source_code": "2538",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2551",
+      "field": "lot_address",
+      "march": "신림동 650",
+      "june": "신림동650"
+    },
+    {
+      "source_code": "2551",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2551",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2551",
+      "field": "existing_households",
+      "march": 1743,
+      "june": 2195
+    },
+    {
+      "source_code": "2551",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-02-10"
+    },
+    {
+      "source_code": "2559",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2561",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2562",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2564",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2564",
+      "field": "stage",
+      "march": "추진위",
+      "june": "구역지정"
+    },
+    {
+      "source_code": "2564",
+      "field": "committee_date",
+      "march": "2025-12-11",
+      "june": null
+    },
+    {
+      "source_code": "2571",
+      "field": "road_address",
+      "march": "상암로 315",
+      "june": "상암로315"
+    },
+    {
+      "source_code": "2590",
+      "field": "road_address",
+      "march": "칠패로 36",
+      "june": "칠패로36"
+    },
+    {
+      "source_code": "2590",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2593",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2594",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2595",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2597",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2598",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2603",
+      "field": "road_address",
+      "march": "여의대방로61길 5-9",
+      "june": "여의대방로61길5-9"
+    },
+    {
+      "source_code": "2603",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2603",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "추진위"
+    },
+    {
+      "source_code": "2603",
+      "field": "existing_households",
+      "march": 0,
+      "june": 247
+    },
+    {
+      "source_code": "2603",
+      "field": "designation_first",
+      "march": null,
+      "june": "2025-06-19"
+    },
+    {
+      "source_code": "2603",
+      "field": "committee_date",
+      "march": null,
+      "june": "2026-03-09"
+    },
+    {
+      "source_code": "2603",
+      "field": "association_date",
+      "march": "2026-03-12",
+      "june": null
+    },
+    {
+      "source_code": "2603",
+      "field": "housing_sale",
+      "march": 398,
+      "june": 428
+    },
+    {
+      "source_code": "2603",
+      "field": "housing_rental",
+      "march": 256,
+      "june": 226
+    },
+    {
+      "source_code": "2608",
+      "field": "road_address",
+      "march": "양천구 목동동로 430",
+      "june": "양천구목동동로430"
+    },
+    {
+      "source_code": "2608",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "2608",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-05-28"
+    },
+    {
+      "source_code": "2618",
+      "field": "road_address",
+      "march": "돈화문로 15",
+      "june": "돈화문로15"
+    },
+    {
+      "source_code": "2618",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2618",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "2618",
+      "field": "existing_households",
+      "march": 0,
+      "june": 32
+    },
+    {
+      "source_code": "2618",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-05-15"
+    },
+    {
+      "source_code": "2623",
+      "field": "road_address",
+      "march": "청계천로 113",
+      "june": "청계천로113"
+    },
+    {
+      "source_code": "2623",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2623",
+      "field": "stage",
+      "march": "사업시행",
+      "june": "관리처분"
+    },
+    {
+      "source_code": "2623",
+      "field": "disposal_first",
+      "march": null,
+      "june": "2026-04-24"
+    },
+    {
+      "source_code": "2640",
+      "field": "road_address",
+      "march": "을지로20길 24-10",
+      "june": "을지로20길24-10"
+    },
+    {
+      "source_code": "2640",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2664",
+      "field": "road_address",
+      "march": "공원로6가길 67",
+      "june": "공원로6가길67"
+    },
+    {
+      "source_code": "2665",
+      "field": "road_address",
+      "march": "양천구 목동서로 280",
+      "june": "양천구목동서로280"
+    },
+    {
+      "source_code": "2665",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2665",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-04-03"
+    },
+    {
+      "source_code": "2667",
+      "field": "road_address",
+      "march": "양천구 목동동로 50",
+      "june": "양천구목동동로50"
+    },
+    {
+      "source_code": "2668",
+      "field": "road_address",
+      "march": "양천구 목동동로 100",
+      "june": "양천구목동동로100"
+    },
+    {
+      "source_code": "2669",
+      "field": "road_address",
+      "march": "양천구 목동동로 130",
+      "june": "양천구목동동로130"
+    },
+    {
+      "source_code": "2677",
+      "field": "road_address",
+      "march": "진흥로11길 8-23",
+      "june": "진흥로11길8-23"
+    },
+    {
+      "source_code": "2677",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2718",
+      "field": "road_address",
+      "march": "동남로24길 6",
+      "june": "동남로24길6"
+    },
+    {
+      "source_code": "2718",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2718",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-03-12"
+    },
+    {
+      "source_code": "2718",
+      "field": "housing_sale",
+      "march": 401,
+      "june": 399
+    },
+    {
+      "source_code": "2718",
+      "field": "housing_rental",
+      "march": 70,
+      "june": 72
+    },
+    {
+      "source_code": "2722",
+      "field": "road_address",
+      "march": "양천구 목동로 212",
+      "june": "양천구목동로212"
+    },
+    {
+      "source_code": "2723",
+      "field": "road_address",
+      "march": "인사동5길 41",
+      "june": "인사동5길41"
+    },
+    {
+      "source_code": "2723",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2723",
+      "field": "stage",
+      "march": "건축심의",
+      "june": "사업시행"
+    },
+    {
+      "source_code": "2723",
+      "field": "implementation_first",
+      "march": null,
+      "june": "2026-05-08"
+    },
+    {
+      "source_code": "2724",
+      "field": "road_address",
+      "march": "충무로 61",
+      "june": "충무로61"
+    },
+    {
+      "source_code": "2724",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2728",
+      "field": "road_address",
+      "march": "경인로80길 3",
+      "june": "경인로80길3"
+    },
+    {
+      "source_code": "2728",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2728",
+      "field": "existing_households",
+      "march": 0,
+      "june": 1
+    },
+    {
+      "source_code": "2730",
+      "field": "road_address",
+      "march": "영신로23길 17",
+      "june": "영신로23길17"
+    },
+    {
+      "source_code": "2730",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2777",
+      "field": "road_address",
+      "march": "북아현동 227-10 일대",
+      "june": "북아현동227-10일대"
+    },
+    {
+      "source_code": "2777",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2784",
+      "field": "lot_address",
+      "march": "양천구신정동912번지",
+      "june": "양천구신정동312번지"
+    },
+    {
+      "source_code": "2784",
+      "field": "road_address",
+      "march": "양천구 목동서로 340",
+      "june": "양천구목동서로340"
+    },
+    {
+      "source_code": "2786",
+      "field": "road_address",
+      "march": "양천구 목동동로 350",
+      "june": "양천구목동동로350"
+    },
+    {
+      "source_code": "2787",
+      "field": "road_address",
+      "march": "양천구 목동서로 400",
+      "june": "양천구목동서로400"
+    },
+    {
+      "source_code": "2789",
+      "field": "road_address",
+      "march": "양천구 신월로 99",
+      "june": "양천구신월로99"
+    },
+    {
+      "source_code": "2790",
+      "field": "road_address",
+      "march": "양천구 목동서로 130",
+      "june": "양천구목동서로130"
+    },
+    {
+      "source_code": "2790",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2790",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-05-21"
+    },
+    {
+      "source_code": "2801",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2801",
+      "field": "stage",
+      "march": "추진위",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2801",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-25"
+    },
+    {
+      "source_code": "2802",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2803",
+      "field": "road_address",
+      "march": "양천구 목동동로 10",
+      "june": "양천구목동동로10"
+    },
+    {
+      "source_code": "2812",
+      "field": "road_address",
+      "march": "양천구 목동서로 38",
+      "june": "양천구목동서로38"
+    },
+    {
+      "source_code": "2812",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2812",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-02-19"
+    },
+    {
+      "source_code": "2813",
+      "field": "road_address",
+      "march": "양천구 목동서로 70",
+      "june": "양천구목동서로70"
+    },
+    {
+      "source_code": "2813",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2813",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-02-19"
+    },
+    {
+      "source_code": "2814",
+      "field": "road_address",
+      "march": "양천구 목동서로 100",
+      "june": "양천구목동서로100"
+    },
+    {
+      "source_code": "2825",
+      "field": "road_address",
+      "march": "인왕시장길 16",
+      "june": "인왕시장길16"
+    },
+    {
+      "source_code": "2825",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2825",
+      "field": "stage",
+      "march": "조합설립",
+      "june": "건축심의"
+    },
+    {
+      "source_code": "2825",
+      "field": "existing_households",
+      "march": 375,
+      "june": 363
+    },
+    {
+      "source_code": "2825",
+      "field": "architecture_review",
+      "march": null,
+      "june": "2026-04-16"
+    },
+    {
+      "source_code": "2839",
+      "field": "road_address",
+      "march": "목동중앙북로 114",
+      "june": "목동중앙북로114"
+    },
+    {
+      "source_code": "2839",
+      "field": "project_type",
+      "march": "도시정비형재개발",
+      "june": "도시정비형 재개발"
+    },
+    {
+      "source_code": "2839",
+      "field": "stage",
+      "march": "구역지정",
+      "june": "조합설립"
+    },
+    {
+      "source_code": "2839",
+      "field": "designation_latest",
+      "march": null,
+      "june": "2026-02-12"
+    },
+    {
+      "source_code": "2839",
+      "field": "association_date",
+      "march": null,
+      "june": "2026-06-04"
+    },
+    {
+      "source_code": "2851",
+      "field": "lot_address",
+      "march": "사당동 63-1",
+      "june": "사당동63-1"
+    },
+    {
+      "source_code": "2851",
+      "field": "road_address",
+      "march": null,
+      "june": "동작대로35가길73"
+    },
+    {
+      "source_code": "2851",
+      "field": "project_type",
+      "march": "주택정비형재개발",
+      "june": "주택정비형 재개발"
+    },
+    {
+      "source_code": "2851",
+      "field": "existing_households",
+      "march": 394,
+      "june": 397
+    }
+  ],
+  "note": "literal field differences; whitespace changes are not necessarily real project changes"
+}

@@ -1,0 +1,36 @@
+2026-11-05 R3 revised Alpha closure, Windows / Python env E:/miniconda3/envs/ai
+
+Public-data API calls during closure: 0. Existing successful observations reused.
+validation/close_alpha.py --oa-raw-root <existing local R3 data/raw>:
+PASS: 63 saved response SHA256/classification checks; OA raw SHA256 + 472/496 rows;
+Building10 re-normalized; market302 -> eligible296/cancelled6/invalid0;
+existing parcel3 / zone13 EPSG5179 joins replayed; B1 field schema examples validated.
+
+python -m pytest experiments/r3-public-data-validation/tests -q -p no:cacheprovider
+65 passed, 1 skipped. Skip: original raw is intentionally excluded from fresh worktree.
+The two original OA raw files were independently replayed by close_alpha above.
+First attempt: 7 fixture setup errors (missing local basetemp parent); created ignored
+runs directory and reran: all65 pass. No source code change was needed for this issue.
+
+python -m pytest tests -q -p no:cacheprovider
+B1: 26 passed. First restricted-local attempt: 9 failures from unwritable system
+temp paths; rerun with TEMP/TMP pointing to ignored workspace runs/b1-temp passed.
+No B1 implementation, vendor file or tests changed.
+
+PYTHONPATH=experiments/c1-quantity-validation python -m unittest discover -s experiments/c1-quantity-validation/tests -v
+C1: 46 passed.
+
+python -m unittest discover -s urban-renewal-data/tests -v
+DEV1 and associated collector/bridge regressions: 49 passed.
+
+python -m compileall -q experiments/r3-public-data-validation services urban-renewal-data experiments/c1-quantity-validation
+PASS (exit0).
+
+Local total: 186 passed / 1 intentional skipped, plus offline closure assertions.
+Relevant GitHub CI gate: CI (Python validation, Node validation), DEV1 contract.
+Run IDs/results are linked from the closure PR and final R3 Notion closure entry;
+merge must wait for the current head checks, never infer from historical PR10 CI.
+Node has no discovered package.json project on this revision; CI reports N/A.
+
+Limit: offline code/contract replay does not certify legal boundaries, actual
+all-market completeness, production account approval, or redistribution rights.

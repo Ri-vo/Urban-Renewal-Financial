@@ -1,0 +1,39 @@
+{
+  "market": {
+    "data_id": "15126469",
+    "service": "RTMSDataSvcAptTrade",
+    "region": "11530",
+    "period": "202606",
+    "reported_total": 302,
+    "retrieved_items": 302,
+    "pagination_complete": true,
+    "aggregate": {
+      "spatial_unit": "district",
+      "region": "11530",
+      "period": "202606",
+      "retrieved_count": 302,
+      "valid_count": 296,
+      "cancelled_count": 6,
+      "invalid_count": 0,
+      "median_amount_krw": 731500000.0,
+      "population_coverage": null,
+      "note": "retrieved records only; not site/new-sale price"
+    },
+    "identical_row_excess": 0,
+    "deduplication": "none; identical contracts need not be errors; no transaction id in source",
+    "source_reference_date": null,
+    "retrieved_at": "2026-11-05T06:33:19.810338+00:00",
+    "applicability": "B_district_month_comparison_only;not_parcel_value_new_sale_price_or_PF_revenue"
+  },
+  "pnu_exact_matches": 3,
+  "pnu_candidates": 9,
+  "district_reported_parcel_count": 202,
+  "district_area_m2_2025": 42207.9,
+  "district_boundary_drawing_available": true,
+  "district_current_pnu_list_available": false,
+  "district_georeferenced_polygon_available": false,
+  "vworld_authentication_blocked": false,
+  "r3_done": false,
+  "status": "IN_PROGRESS",
+  "reason": "Source access and bounded samples verified; historical crosswalk, complete district identity and independently validated integration remain research/implementation work."
+}

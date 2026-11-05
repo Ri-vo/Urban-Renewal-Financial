@@ -196,6 +196,9 @@ class DEV1Tests(unittest.TestCase):
         self.setUp()
         self.request['finance']['loan']['tranches'] = []
         with self.assertRaises(ContractError): self.run_model()
+        self.setUp()
+        self.request['finance']['schedule'][0] = 'malformed row'
+        with self.assertRaisesRegex(ContractError, 'schedule'): self.run_model()
 
     def test_bad_allocation_and_opening_mirror(self):
         for weights in (['0.5', '0.5'], ['0.5', '0.5', '0.5'], ['-1', '1', '1'], ['NaN', '0', '1']):

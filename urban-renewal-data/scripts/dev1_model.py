@@ -211,7 +211,8 @@ def calculate(request, expected):
     if schedule is None:
         missing.append('finance.schedule')
         schedule = []
-    if not isinstance(schedule, list) or (schedule and [r.get('month') for r in schedule] != periods):
+    if (not isinstance(schedule, list) or any(not isinstance(r, dict) for r in schedule)
+            or (schedule and [r.get('month') for r in schedule] != periods)):
         raise ContractError('finance_schedule_must_match_periods')
     if not schedule:
         missing.append('finance.schedule')

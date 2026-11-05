@@ -47,6 +47,24 @@ class AdapterTests(unittest.TestCase):
         self.assertIsNone(fields['parcel_ids']['value'])
         self.assertEqual(fields['parcel_ids']['evidence']['status'], 'unknown')
 
+    def test_mock_does_not_depend_on_recorded_source_files(self):
+        with patch('services.data_adapter.service.read_json', side_effect=FileNotFoundError):
+            self.assertEqual(self.service().query()['state'], 'ready')
+
+    def test_inconsistent_feature_counts_are_not_legitimate_empty(self):
+        for count in (2, -1, 'unexpected', True):
+            body = json.dumps({'type': 'FeatureCollection', 'features': [],
+                               'totalFeatures': count}).encode()
+            entry = {'http_status': 200, **classify(200, body, 'features')}
+            result = self.service()._observations('parcels', body, entry, 'live')
+            self.assertEqual(result['state'], 'malformed_response')
+            self.assertIsNone(result['records'])
+
+    def test_capture_storage_failure_returns_service_state(self):
+        def failure(*args):
+            raise PermissionError('storage unavailable')
+        self.assertEqual(self.live(failure)['state'], 'source_failure')
+
     def test_recorded_site_does_not_acquire_parcel_or_price(self):
         r = self.service().query(mode='recorded')
         site = r['records'][0]

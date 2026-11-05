@@ -70,10 +70,13 @@ They demonstrate missing/stale/error propagation and Site identity/version check
 they do not demonstrate completed downstream UI or end-to-end integration. The
 DEV1 code on updated main has C1/Finance adapters, not an adopted Atlas consumer.
 
-**B1 code implementation is ready for scoped review; full B1 DoD is not yet met.
-Keep PR draft / Notion in progress and Done=false.** Next dependency: X1/DEV2 adopt
-or revise this versioned seam and provide actual consumer regression evidence.
-CI success alone must not remove this hold.
+The initial review kept B1 draft pending actual consumers. The user's subsequent
+scope decision explicitly supersedes that hold: B1 independently owns the adapter,
+versioned evidence contracts, modes, fixed snapshots/fallback and offline tests;
+X1 owns actual contract adoption/cross-object regression; DEV2 owns product wiring,
+visible states and end-to-end regression. Consumer adoption remains open in those
+tasks, not a B1 completion prerequisite. B1 may be marked complete only after
+current-main review, required checks and successful PR #9 merge.
 
 R3 still owns independent public-data accuracy/coverage, official project boundary
 and PNU population, missing six lookups, zoning overlap legal meaning, unknown source

@@ -1,0 +1,38 @@
+test_C1_rejects_row_counts_and_mixed_sources (test_c1_finance_bridge.BridgeTests.test_C1_rejects_row_counts_and_mixed_sources) ... ok
+test_actual_C1_AB_independent_expected_cash_and_conservation (test_c1_finance_bridge.BridgeTests.test_actual_C1_AB_independent_expected_cash_and_conservation) ... ok
+test_explicit_document_cost_requires_evidence_and_vat (test_c1_finance_bridge.BridgeTests.test_explicit_document_cost_requires_evidence_and_vat) ... ok
+test_ledger_rejects_period_gaps_and_derived_flow_override (test_c1_finance_bridge.BridgeTests.test_ledger_rejects_period_gaps_and_derived_flow_override) ... ok
+test_missing_actual_dependencies_remain_null (test_c1_finance_bridge.BridgeTests.test_missing_actual_dependencies_remain_null) ... ok
+test_missing_fees_and_opening_debt_never_zero (test_c1_finance_bridge.BridgeTests.test_missing_fees_and_opening_debt_never_zero) ... ok
+test_snapshot_immutable_and_all_financing_changes_hashed (test_c1_finance_bridge.BridgeTests.test_snapshot_immutable_and_all_financing_changes_hashed) ... ok
+test_stale_identity_source_scenario_and_bool_version (test_c1_finance_bridge.BridgeTests.test_stale_identity_source_scenario_and_bool_version) ... ok
+test_underground_changes_cost_only (test_c1_finance_bridge.BridgeTests.test_underground_changes_cost_only) ... ok
+test_cash_and_debt_conservation (test_cashflow_model.CashflowTest.test_cash_and_debt_conservation) ... ok
+test_duplicate_month_rejected (test_cashflow_model.CashflowTest.test_duplicate_month_rejected) ... ok
+test_missing_is_not_zero (test_cashflow_model.CashflowTest.test_missing_is_not_zero) ... ok
+test_overpayment_rejected (test_cashflow_model.CashflowTest.test_overpayment_rejected) ... ok
+test_real_project_stays_blocked (test_cashflow_model.CashflowTest.test_real_project_stays_blocked) ... ok
+test_shortfall_is_exposed_without_auto_borrowing (test_cashflow_model.CashflowTest.test_shortfall_is_exposed_without_auto_borrowing) ... ok
+test_attachment_origin (test_collect_nuri.NuriTests.test_attachment_origin) ... ok
+test_changed_total_blocks_complete_result (test_collect_nuri.NuriTests.test_changed_total_blocks_complete_result) ... ok
+test_empty_is_valid_and_not_a_winner (test_collect_nuri.NuriTests.test_empty_is_valid_and_not_a_winner) ... ok
+test_error_is_not_empty_success (test_collect_nuri.NuriTests.test_error_is_not_empty_success) ... ok
+test_pagination_and_credential_scrub (test_collect_nuri.NuriTests.test_pagination_and_credential_scrub) ... ok
+test_delay_outside_horizon_is_not_silently_lost (test_gocheok_scenarios.ScenarioTests.test_delay_outside_horizon_is_not_silently_lost) ... ok
+test_delay_preserves_receipts_and_increases_peak (test_gocheok_scenarios.ScenarioTests.test_delay_preserves_receipts_and_increases_peak) ... ok
+test_distribution_preserves_integer_budget (test_gocheok_scenarios.ScenarioTests.test_distribution_preserves_integer_budget) ... ok
+test_low_facility_exposes_unfunded_shortfall (test_gocheok_scenarios.ScenarioTests.test_low_facility_exposes_unfunded_shortfall) ... ok
+test_rate_shock_increases_interest (test_gocheok_scenarios.ScenarioTests.test_rate_shock_increases_interest) ... ok
+test_allocation_no_negative_rounding_or_lost_money (test_quantity_finance_adapter.AdapterTests.test_allocation_no_negative_rounding_or_lost_money) ... ok
+test_c1_documented_AB_cashflows (test_quantity_finance_adapter.AdapterTests.test_c1_documented_AB_cashflows) ... ok
+test_edit_changes_snapshot_hash_without_mutating_prior_run (test_quantity_finance_adapter.AdapterTests.test_edit_changes_snapshot_hash_without_mutating_prior_run) ... ok
+test_missing_fee_does_not_become_zero (test_quantity_finance_adapter.AdapterTests.test_missing_fee_does_not_become_zero) ... ok
+test_stale_plan_and_scenario_rejected (test_quantity_finance_adapter.AdapterTests.test_stale_plan_and_scenario_rejected) ... ok
+test_underground_changes_cost_without_revenue (test_quantity_finance_adapter.AdapterTests.test_underground_changes_cost_without_revenue) ... ok
+test_unknown_price_not_zero (test_quantity_finance_adapter.AdapterTests.test_unknown_price_not_zero) ... ok
+test_versions_units_duplicates_and_area_basis (test_quantity_finance_adapter.AdapterTests.test_versions_units_duplicates_and_area_basis) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.039s
+
+OK

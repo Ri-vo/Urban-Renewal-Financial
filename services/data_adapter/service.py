@@ -169,6 +169,12 @@ class DataService:
         state = state_from(entry)
         if state not in ('ready', 'empty'):
             return self._result(source, mode, state, service_code=entry.get('service_code'))
+        total = entry.get('total_count')
+        count = entry.get('record_count')
+        if total is not None and (type(total) is not int or total < 0 or
+                                  (count is not None and count > total) or
+                                  (state == 'empty' and total != 0)):
+            return self._result(source, mode, 'malformed_response', issues=['inconsistent_record_count'])
         try:
             if source != 'buildings':
                 payload = json.loads(body)
@@ -197,19 +203,20 @@ class DataService:
                             retrieved_count=len(records), total_count=entry.get('total_count'))
 
     def _sites(self, mode):
-        sample = read_json(ROOT / 'data/processed/atlas_contract_sample.json')
-        if sample.get('contract_version') != 'r3-v1':
-            return self._result('sites', mode, 'version_changed')
-        row = sample['site']
-        entry = {'source': 'OA-22856', 'endpoint': row['source_url'],
-                 'retrieved_at': row['retrieved_at'], 'scope': 'project_statistics_row',
-                 'response_sha256': row['source_sha256']}
         if mode == 'mock':
             entry = {'source': 'b1-synthetic', 'endpoint': None,
                      'retrieved_at': '2026-11-05T00:00:00+00:00', 'scope': 'synthetic_project',
                      'source_version': 'b1-synthetic-v1'}
             row = {'source_code': 'demo-1', 'site_name': 'Synthetic Site',
                    'lot_address': None, 'housing_total': 0, 'reference_date': None}
+        else:
+            sample = read_json(ROOT / 'data/processed/atlas_contract_sample.json')
+            if sample.get('contract_version') != 'r3-v1':
+                return self._result('sites', mode, 'version_changed')
+            row = sample['site']
+            entry = {'source': 'OA-22856', 'endpoint': row['source_url'],
+                     'retrieved_at': row['retrieved_at'], 'scope': 'project_statistics_row',
+                     'response_sha256': row['source_sha256']}
         fields = {k: field(v, entry, status='assumed' if mode == 'mock' else 'observed',
                           as_of=row['reference_date'], record_id=row['source_code'],
                           unit='households' if k.startswith('housing_') or k == 'existing_households'

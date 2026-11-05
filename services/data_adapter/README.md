@@ -69,6 +69,8 @@ reference_max_age_days=180, now=None)` configures transport and freshness.
 See [schema.json](schema.json) for the JSON Schema (Draft 2020-12),
 [r3_imports.json](r3_imports.json) for exact per-file import provenance, and
 [VALIDATION.md](VALIDATION.md) for results and boundaries.
+The follow-up scope/merge review and current-main regression results are in
+[REVIEW.md](REVIEW.md) and `evidence/review-results.json`.
 
 | Object | Fields and meaning |
 | --- | --- |
@@ -128,8 +130,15 @@ empty, missing, stale, auth and fallback outputs. There is no automatic feed int
 legal site area or DEV1's prices. C1's site/plan/version/units/null invariants are
 compatible in principle; downstream schema adoption remains X1/DEV2 work.
 
-B1's independent code gate can pass while end-to-end consumer adoption remains open.
-Keep its PR draft and Notion Done=false until that integration evidence exists.
+B1 is independently deliverable when its versioned adapter, evidence schema, fixed
+recorded release, supported modes, failure/fallback states and mock-backed handoff
+contracts are verified, current-main regression/CI passes, and PR #9 is merged.
+The user's subsequent scope decision transfers actual consumer integration and
+end-to-end regression to X1/DEV2; these are not prerequisites for B1 completion.
+X1 owns schema adoption and cross-object identity/version/unit/state regressions.
+DEV2 owns real Atlas/Screening wiring, user-visible mode/error/stale/fallback handling,
+and the Site-selection → Plan → Finance end-to-end demonstration. Both retain an
+explicit dependency on B1's versioned contract/fixtures and R3's source limitations.
 R3's legal/operating restrictions, official site boundary/PNU population, six unmatched
 lookups, polygon overlap interpretation, source dates, and market access remain external
 dependencies. Do not merge R3 PR #1 or change its historical validation evidence.

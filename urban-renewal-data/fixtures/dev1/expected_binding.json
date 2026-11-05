@@ -1,0 +1,14 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "quantity_model_version": "c1-proposal-1",
+  "site_id": "synthetic",
+  "plan_id": "AB",
+  "plan_version": 1,
+  "source_version": "synthetic-AB-v1",
+  "scenario_id": "DEV1-synthetic-benchmark",
+  "scenario_version": 1,
+  "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+  "scenario_hash": "720c8ef227f4629788d4cb61ebd1fb6860668190f1043d54182c159fdee763bd",
+  "input_hash": "682388d76546f1dfeb387d914dd4c9ad429c3ba2620e6df4ca6285948b71a546"
+}

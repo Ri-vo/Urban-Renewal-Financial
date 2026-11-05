@@ -1,0 +1,828 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dev1:financial:1.0",
+  "title": "DEV1 Financial Contract 1.0",
+  "$ref": "#/$defs/request",
+  "$comment": "Runtime validates C1 shape, exact arithmetic, status evidence dependencies, cross-field identities, units and scheduling; schema is structural only. Result is at #/$defs/result.",
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "value",
+        "status",
+        "unit",
+        "as_of"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "observed",
+            "derived",
+            "assumed",
+            "unknown"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "KRW",
+            "bps_per_year"
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "required": [
+        "contract_version",
+        "model_version",
+        "quantity_model_version",
+        "site_id",
+        "plan_id",
+        "plan_version",
+        "source_version",
+        "scenario_id",
+        "scenario_version",
+        "quantity_hash",
+        "scenario_hash",
+        "input_hash"
+      ],
+      "properties": {
+        "contract_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity_model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "site_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenario_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenario_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quantity_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenario_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_hash": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "contract_version",
+        "model_version",
+        "plan",
+        "scenario",
+        "budget",
+        "finance"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "dev1-financial-1.0"
+        },
+        "model_version": {
+          "const": "dev1-monthly-1.0"
+        },
+        "plan": {
+          "type": "object",
+          "description": "C1 DevelopmentPlan validated by actual C1 calculate; see CONTRACT.md."
+        },
+        "scenario": {
+          "type": "object",
+          "description": "C1 FinancialScenario validated by actual C1 mock_finance; see CONTRACT.md."
+        },
+        "budget": {
+          "type": "object",
+          "required": [
+            "scope_note",
+            "coverage",
+            "base_evidence",
+            "revenues",
+            "costs"
+          ],
+          "properties": {
+            "scope_note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "coverage": {
+              "enum": [
+                "partial",
+                "declared_complete"
+              ]
+            },
+            "base_evidence": {
+              "type": "object",
+              "required": [
+                "general_sale",
+                "commercial",
+                "construction"
+              ],
+              "properties": {
+                "general_sale": {
+                  "$ref": "#/$defs/base_metadata"
+                },
+                "commercial": {
+                  "$ref": "#/$defs/base_metadata"
+                },
+                "construction": {
+                  "$ref": "#/$defs/base_metadata"
+                }
+              },
+              "additionalProperties": false
+            },
+            "revenues": {
+              "type": "object",
+              "required": [
+                "member",
+                "rental",
+                "other"
+              ],
+              "properties": {
+                "member": {
+                  "$ref": "#/$defs/stream"
+                },
+                "rental": {
+                  "$ref": "#/$defs/stream"
+                },
+                "other": {
+                  "$ref": "#/$defs/stream"
+                }
+              },
+              "additionalProperties": false
+            },
+            "costs": {
+              "type": "object",
+              "required": [
+                "land_rights",
+                "relocation",
+                "indirect",
+                "tax",
+                "contingency",
+                "other"
+              ],
+              "properties": {
+                "land_rights": {
+                  "$ref": "#/$defs/stream"
+                },
+                "relocation": {
+                  "$ref": "#/$defs/stream"
+                },
+                "indirect": {
+                  "$ref": "#/$defs/stream"
+                },
+                "tax": {
+                  "$ref": "#/$defs/stream"
+                },
+                "contingency": {
+                  "$ref": "#/$defs/stream"
+                },
+                "other": {
+                  "$ref": "#/$defs/stream"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "finance": {
+          "type": "object",
+          "required": [
+            "opening_cash",
+            "opening_debt",
+            "opening_balance_date",
+            "loan",
+            "schedule"
+          ],
+          "properties": {
+            "opening_cash": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/evidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "opening_debt": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/evidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "opening_balance_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "loan": {
+              "type": "object",
+              "required": [
+                "facility_id",
+                "borrower_id",
+                "purpose",
+                "limit",
+                "annual_rate_bps",
+                "available_from",
+                "maturity",
+                "revolving",
+                "interest_mode",
+                "terms_note"
+              ],
+              "properties": {
+                "facility_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "borrower_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "limit": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/evidence"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "annual_rate_bps": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/evidence"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "available_from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                },
+                "maturity": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                },
+                "revolving": {
+                  "type": "boolean"
+                },
+                "interest_mode": {
+                  "enum": [
+                    "opening_balance_rate",
+                    "explicit_schedule"
+                  ]
+                },
+                "terms_note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "schedule": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "month",
+                      "equity_injection",
+                      "debt_draw",
+                      "principal_repayment",
+                      "fees_paid",
+                      "equity_distribution",
+                      "interest_paid"
+                    ],
+                    "properties": {
+                      "month": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                      },
+                      "equity_injection": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "debt_draw": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "principal_repayment": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fees_paid": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "equity_distribution": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "interest_paid": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/evidence"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "status",
+        "binding",
+        "currency",
+        "period_unit",
+        "actual_project_verified",
+        "product_contract_approved",
+        "limitations",
+        "economics",
+        "periods"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "calculated",
+            "blocked_missing_inputs",
+            "stale"
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/binding"
+        },
+        "currency": {
+          "const": "KRW"
+        },
+        "period_unit": {
+          "const": "month"
+        },
+        "actual_project_verified": {
+          "const": false
+        },
+        "product_contract_approved": {
+          "const": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "economics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/economics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "periods": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/period"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "calculated"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "closing_cash",
+              "closing_debt",
+              "maximum_cash_deficit",
+              "financing_sufficient",
+              "terminal_debt_unpaid",
+              "input_snapshot",
+              "lines",
+              "quantity"
+            ],
+            "properties": {
+              "economics": {
+                "$ref": "#/$defs/economics"
+              },
+              "periods": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/period"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "economics": {
+                "type": "null"
+              },
+              "periods": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stream": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "economic_total",
+            "cash_total",
+            "weights",
+            "basis_note",
+            "vat_basis"
+          ],
+          "properties": {
+            "economic_total": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/evidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cash_total": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/evidence"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "weights": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "basis_note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vat_basis": {
+              "enum": [
+                "included",
+                "excluded",
+                "not_applicable"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "base_metadata": {
+      "type": "object",
+      "required": [
+        "status",
+        "source_ref",
+        "note",
+        "as_of",
+        "vat_basis"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "derived",
+            "assumed",
+            "unknown"
+          ]
+        },
+        "source_ref": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "vat_basis": {
+          "enum": [
+            "included",
+            "excluded",
+            "not_applicable"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "economics": {
+      "type": "object",
+      "required": [
+        "scope",
+        "revenue",
+        "cost_before_finance",
+        "finance_cost",
+        "scoped_margin_before_finance",
+        "scoped_margin_after_finance",
+        "project_profit",
+        "profit_basis"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "partial",
+            "declared_complete"
+          ]
+        },
+        "revenue": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost_before_finance": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "finance_cost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scoped_margin_before_finance": {
+          "type": "integer"
+        },
+        "scoped_margin_after_finance": {
+          "type": "integer"
+        },
+        "project_profit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profit_basis": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "period": {
+      "type": "object",
+      "required": [
+        "opening_cash",
+        "receipts",
+        "payments",
+        "equity_injection",
+        "debt_draw",
+        "principal_repayment",
+        "interest_paid",
+        "fees_paid",
+        "equity_distribution",
+        "project_cf",
+        "financing_cf",
+        "equity_cf",
+        "investor_cf",
+        "closing_cash",
+        "opening_debt",
+        "closing_debt",
+        "cash_deficit",
+        "month",
+        "maturity_unpaid",
+        "interest_provenance"
+      ],
+      "properties": {
+        "opening_cash": {
+          "type": "integer"
+        },
+        "receipts": {
+          "type": "integer"
+        },
+        "payments": {
+          "type": "integer"
+        },
+        "equity_injection": {
+          "type": "integer"
+        },
+        "debt_draw": {
+          "type": "integer"
+        },
+        "principal_repayment": {
+          "type": "integer"
+        },
+        "interest_paid": {
+          "type": "integer"
+        },
+        "fees_paid": {
+          "type": "integer"
+        },
+        "equity_distribution": {
+          "type": "integer"
+        },
+        "project_cf": {
+          "type": "integer"
+        },
+        "financing_cf": {
+          "type": "integer"
+        },
+        "equity_cf": {
+          "type": "integer"
+        },
+        "investor_cf": {
+          "type": "integer"
+        },
+        "closing_cash": {
+          "type": "integer"
+        },
+        "opening_debt": {
+          "type": "integer"
+        },
+        "closing_debt": {
+          "type": "integer"
+        },
+        "cash_deficit": {
+          "type": "integer"
+        },
+        "month": {
+          "type": "string"
+        },
+        "maturity_unpaid": {
+          "type": "boolean"
+        },
+        "interest_provenance": {
+          "type": "object",
+          "required": [
+            "mode",
+            "source_ref"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "opening_balance_rate",
+                "explicit_schedule"
+              ]
+            },
+            "source_ref": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

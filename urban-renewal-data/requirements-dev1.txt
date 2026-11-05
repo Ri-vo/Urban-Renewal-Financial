@@ -1,0 +1,2 @@
+# Exchange-schema validation only; the calculator needs Python standard library.
+jsonschema==4.25.1

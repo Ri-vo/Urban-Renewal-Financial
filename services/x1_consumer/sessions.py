@@ -47,6 +47,20 @@ class SessionStore:
             for storage in (self._sessions,self._commands,self._jobs,self._events):
                 del storage[session_id]
 
+    def compare(self, baseline_id, alternative_id, baseline_event, alternative_event):
+        from .comparison import compare
+        with self._lock:
+            if (not isinstance(baseline_id,str) or not isinstance(alternative_id,str)
+                    or type(baseline_event) is not int or type(alternative_event) is not int
+                    or baseline_event<0 or alternative_event<0):
+                raise SessionError('invalid_comparison_request')
+            a,b=self.get(baseline_id),self.get(alternative_id)
+            if baseline_event!=a['event_version'] or alternative_event!=b['event_version']:
+                raise SessionError('comparison_snapshot_conflict',409)
+            return dict(comparison=compare(a['view'],b['view']),
+                baseline={k:a[k] for k in ('session_id','event_version')},
+                alternative={k:b[k] for k in ('session_id','event_version')})
+
     def command(self, session_id, body):
         with self._lock:
             pipeline=self._get(session_id)

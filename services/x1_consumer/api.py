@@ -70,6 +70,8 @@ class Handler(BaseHTTPRequestHandler):
                 data={'status':'ok','mode':'offline_examples','production':False}
             elif parsed.path == '/api/x1/schema':
                 data=json.loads((HERE/'schema.json').read_text(encoding='utf-8'))
+            elif parsed.path == '/api/x1/comparison-schema':
+                data=json.loads((HERE/'comparison.schema.json').read_text(encoding='utf-8'))
             elif parsed.path == '/api/x1/source-schema':
                 data=json.loads((ROOT/'services/data_adapter/schema.json').read_text(encoding='utf-8'))
             elif parsed.path == '/api/b2/schema':
@@ -144,6 +146,12 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path.startswith('/api/x1/sessions/') and parsed.path.endswith('/commands'):
                 session_id=parsed.path[len('/api/x1/sessions/'):-len('/commands')]
                 data=self.store().command(session_id,body)
+                self.respond(200,data)
+            elif parsed.path=='/api/x1/compare':
+                required={'baseline_session_id','alternative_session_id','baseline_event_version','alternative_event_version'}
+                if set(body)!=required: raise SessionError('invalid_comparison_request')
+                data=self.store().compare(body['baseline_session_id'],body['alternative_session_id'],
+                    body['baseline_event_version'],body['alternative_event_version'])
                 self.respond(200,data)
             elif parsed.path=='/api/b2/evaluate':
                 from services.screening_adapter.transport import evaluate_request

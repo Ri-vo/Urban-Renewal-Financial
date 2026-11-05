@@ -18,6 +18,17 @@ class V1Tests(unittest.TestCase):
         self.assertEqual(adverse['periods'][1]['closing_cash'],-49)
         self.assertEqual([r['payments'] for r in adverse['periods']],[635,218,217])
 
+    def test_interest_and_receipt_timing_have_independent_expected_values(self):
+        high=expected('interest_double')
+        self.assertEqual([r['interest_paid'] for r in high['periods']],[0,6,4])
+        self.assertEqual(high['economics']['project_profit'],557)
+        self.assertEqual(high['closing_cash'],187)
+        delayed=expected('receipts_delayed')
+        self.assertEqual([r['closing_cash'] for r in delayed['periods']],[-83,-271,192])
+        self.assertEqual(delayed['maximum_cash_deficit'],271)
+        self.assertEqual(delayed['economics'],expected('base')['economics'])
+        self.assertEqual(expected('zero_interest')['economics']['finance_cost'],3)
+
     def test_real_implementations_match_independent_controls_without_legal_promotion(self):
         report=audit()
         self.assertEqual(report['passed'],report['total'])
@@ -37,5 +48,5 @@ class V1Tests(unittest.TestCase):
             return result
         report=audit(calculate_fn=wrong)
         failures=[r for r in report['checks'] if not r['passed']]
-        self.assertEqual(len(failures),4)
+        self.assertEqual(len(failures),8)
         self.assertTrue(all(r['field']=='closing_cash' for r in failures))

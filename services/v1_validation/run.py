@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-from .oracle import CASES, expected
+from .oracle import CASES, case_terms, expected
 
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json'
@@ -37,6 +37,9 @@ def audit(*, calculate_fn=None):
         request['scenario']['price_rows'][0]['price_krw']=int(price)
         request['scenario']['construction_rate_krw_m2']=rate
         request['scenario']['scenario_id']='V1-'+name
+        terms=case_terms(name)
+        request['finance']['loan']['annual_rate_bps']['value']=terms['annual_bps']
+        request['scenario']['receipt_weights']=list(terms['receipt_weights'])
         result=calculate_fn(request,binding(request))
         wanted=expected(name)
         for field,value in wanted['quantity'].items():check(name,'quantity.'+field,value,result['quantity']['values'][field])
@@ -49,6 +52,30 @@ def audit(*, calculate_fn=None):
     result=calculate_fn(unknown,binding(unknown))
     check('unknown_cost','status','blocked_missing_inputs',result['status'])
     check('unknown_cost','economics',None,result['economics'])
+    # Contract-level rejection controls, independent of the exception's wording.
+    invalid=[]
+    request=deepcopy(base);request['finance']['loan']['limit']['value']=299
+    invalid.append(('draw_over_limit',request))
+    request=deepcopy(base);request['finance']['schedule'][1]['principal_repayment']['value']=301
+    invalid.append(('repayment_over_principal',request))
+    request=deepcopy(base);request['finance']['loan']['available_from']='2026-12'
+    invalid.append(('draw_before_availability',request))
+    request=deepcopy(base);request['scenario']['receipt_weights']=['0.1','0.3','0.5']
+    invalid.append(('weights_do_not_conserve_total',request))
+    for name,request in invalid:
+        rejected=False
+        try:calculate_fn(request,binding(request))
+        except ValueError:rejected=True
+        check(name,'contract_rejected',True,rejected)
+    request=deepcopy(base);request['finance']['loan']['limit']['value']=300
+    result=calculate_fn(request,binding(request))
+    check('draw_exact_limit','status','calculated',result['status'])
+    check('draw_exact_limit','closing_cash',Fraction(192),result['closing_cash'])
+    request=deepcopy(base)
+    request['finance']['loan']['annual_rate_bps'].update(value=None,status='unknown')
+    result=calculate_fn(request,binding(request))
+    check('unknown_rate','status','blocked_missing_inputs',result['status'])
+    check('unknown_rate','periods',None,result['periods'])
     fixture=json.loads((ROOT/'services/screening_adapter/fixtures/synthetic.json').read_text(encoding='utf-8'))
     service=ScreeningService(synthetic_rules=[fixture['rule']])
     controls=[('normal','299.9','precheck_pass'),('boundary','300','precheck_pass'),

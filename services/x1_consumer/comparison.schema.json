@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:urban-renewal:x1-comparison-candidate-1",
+  "title": "P6 candidate same-Site financial comparison",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "state",
+    "reason",
+    "pair_id",
+    "metrics",
+    "periods",
+    "scope",
+    "legal_status"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "x1-comparison-candidate-1"
+    },
+    "state": {
+      "enum": [
+        "comparable",
+        "not_comparable"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pair_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scope": {
+      "const": "scenario_only"
+    },
+    "legal_status": {
+      "const": "needs_expert"
+    },
+    "currency": {
+      "const": "KRW"
+    },
+    "delta_definition": {
+      "const": "alternative_minus_baseline"
+    },
+    "changed_input_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "identities": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "binding",
+          "revision",
+          "request_sequence",
+          "source_snapshot"
+        ]
+      }
+    },
+    "metrics": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "revenue",
+            "cost_before_finance",
+            "finance_cost",
+            "project_profit",
+            "closing_cash",
+            "maximum_cash_deficit",
+            "peak_debt_before_repayment"
+          ],
+          "properties": {
+            "revenue": {
+              "$ref": "#/$defs/metric"
+            },
+            "cost_before_finance": {
+              "$ref": "#/$defs/metric"
+            },
+            "finance_cost": {
+              "$ref": "#/$defs/metric"
+            },
+            "project_profit": {
+              "$ref": "#/$defs/metric"
+            },
+            "closing_cash": {
+              "$ref": "#/$defs/metric"
+            },
+            "maximum_cash_deficit": {
+              "$ref": "#/$defs/metric"
+            },
+            "peak_debt_before_repayment": {
+              "$ref": "#/$defs/metric"
+            }
+          }
+        }
+      ]
+    },
+    "periods": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "metrics"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "receipts",
+              "payments",
+              "project_cf",
+              "financing_cf",
+              "closing_cash",
+              "closing_debt",
+              "principal_repayment",
+              "interest_paid",
+              "fees_paid"
+            ],
+            "properties": {
+              "receipts": {
+                "$ref": "#/$defs/metric"
+              },
+              "payments": {
+                "$ref": "#/$defs/metric"
+              },
+              "project_cf": {
+                "$ref": "#/$defs/metric"
+              },
+              "financing_cf": {
+                "$ref": "#/$defs/metric"
+              },
+              "closing_cash": {
+                "$ref": "#/$defs/metric"
+              },
+              "closing_debt": {
+                "$ref": "#/$defs/metric"
+              },
+              "principal_repayment": {
+                "$ref": "#/$defs/metric"
+              },
+              "interest_paid": {
+                "$ref": "#/$defs/metric"
+              },
+              "fees_paid": {
+                "$ref": "#/$defs/metric"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "alternative",
+        "delta",
+        "reason"
+      ],
+      "properties": {
+        "baseline": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "alternative": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "delta": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "baseline": {
+                "type": "integer"
+              },
+              "alternative": {
+                "type": "integer"
+              },
+              "delta": {
+                "type": "integer"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "baseline": {
+                "type": "null"
+              },
+              "alternative": {
+                "type": "null"
+              },
+              "delta": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "not_comparable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pair_id": {
+            "type": "null"
+          },
+          "metrics": {
+            "type": "null"
+          },
+          "periods": {
+            "type": "null"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "identities",
+          "currency",
+          "delta_definition",
+          "changed_input_paths"
+        ],
+        "properties": {
+          "pair_id": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object"
+          },
+          "periods": {
+            "type": "array"
+          },
+          "reason": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

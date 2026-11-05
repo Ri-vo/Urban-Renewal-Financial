@@ -27,6 +27,9 @@ tolerance is absolute0.000001 in each field's documented unit.
 | Sale price -10% | 1250 | 780 | 8 | 462 | 92 | 0 |
 | Sale price +10% | 1450 | 780 | 8 | 662 | 292 | 0 |
 | Construction rate +50% | 1350 | 1070 | 8 | 272 | -98 | 118 |
+| Annual rate 12% to24% | 1350 | 780 | 13 | 557 | 187 | 0 |
+| Base sale/commercial receipts deferred to month3 | 1350 | 780 | 8 | 562 | 192 | 271 |
+| Explicit zero interest rate | 1350 | 780 | 3 | 567 | 197 | 0 |
 
 All money in this invented control is KRW at deliberately tiny magnitudes.
 The adverse case has positive modeled profit and negative cash: profit and
@@ -34,15 +37,23 @@ funding sufficiency must remain separate. Base monthly cash is27/169/192; base
 interest0/3/2 and fees3; member economic revenue200 versus collections120 explains
 the80 difference. Neither draws/repayments nor equity distributions enter profit.
 
-194 comparisons cover four financial cases, quantity definitions, monthly ledger,
+334 comparisons cover seven financial cases, quantity definitions, monthly ledger,
 missing-cost blocking, synthetic ratio normal/boundary/excess/zero/null, and two
 Gocheok inactive-rule safety cases. The excess control is compared by independent
 cross multiplication; the real cases only check safe needs_expert/null behavior.
 The report preserves legal_ground_truth_count=0 and legal_false_pass_rate=null.
 Synthetic false passes0/1 are not a measured real legal false-pass rate.
 
-Three regression tests check hand-calculated controls, actual module replay and
-injected incorrect closing cash (+1) detection in all four financial cases.
+Additional contracts cover exact300 debt capacity versus rejected299, repayment
+above principal, draw before availability, nonconserving weights and unknown rate.
+Delayed receipts keep revenue/profit/closing cash unchanged but monthly cash becomes
+-83/-271/192. Double interest produces monthly interest0/6/4 instead of0/3/2.
+The loan is caller-scheduled: delayed receipts do not silently trigger automatic
+draws or invented extra interest. Financial rate/limit terms remain assumptions.
+
+Four regression tests check hand-calculated controls, actual module replay and
+injected incorrect closing cash (+1) detection in all seven financial cases plus
+the exact-limit case. These remain restricted controls, not a general risk model.
 
 ```
 python -m services.v1_validation.run --output services/v1_validation/results.json

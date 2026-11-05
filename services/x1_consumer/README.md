@@ -101,6 +101,10 @@ account authentication and actual DEV2 UI adoption remain outside this increment
 
 87 discovered tests: B2 32, original Session 12, Pipeline 13, schema/HTTP 5,
 session store/HTTP 12, consumer ordering guard 4, and failure/recovery 9.
+
+Current combined discovery adds V1 controls4, P6 comparison9 and HTTP comparison2:
+102 tests total. V1's separate arithmetic report has334/334 field comparisons;
+these counts are comparisons, not independent real-world projects or legal approvals.
 HTTP tests use a real ephemeral loopback port and validate every response against
 the X1 schema plus registered B1 schema. Invalid routes/queries, same-version rule
 changes, null legal area, missing financial cost, edit/undo and forged screening
@@ -174,3 +178,34 @@ B2 error/unknown/needs_expert can still accompany a valid assumed financial
 simulation, per D02. Such a financial result is never legal approval. Fault-injection
 tests distinguish whole computation failure from a separate B2 error envelope and
 exercise real HTTP -> schemas -> ViewConsumer -> retry recovery.
+
+### P5/P6 same-Site A/B candidate
+
+`comparison.compare(baseline_view, alternative_view)` returns metrics with delta
+defined as alternative minus baseline, monthly cash/debt/repayment/interest/fee
+deltas, input paths changed and exact source/run identities. `comparison_current`
+recomputes the pair to reject obsolete comparison snapshots after edit/recalculation.
+Output scope is always scenario_only; legal status remains needs_expert. It never
+produces cross-Site profitability ranking or automatic investment decisions.
+
+Views must be current and valid against the actual request binding, same Site and
+source snapshot/mode, valuation reference date, currency, month horizon/model,
+quantity/accounting definitions, VAT basis, coverage and borrower/purpose. Missing
+costs or stale/error/calculating runs suppress the entire numerical comparison.
+Identical partial budgets may compare known cash/revenue/cost metrics, while
+project_profit baseline/alternative/delta all stay null with partial_coverage.
+Unknown or Boolean numeric values never become monetary zero. Peak debt is defined
+explicitly as max(opening principal + draws) before that month's repayments.
+
+POST `/api/x1/compare` with exactly baseline_session_id, alternative_session_id,
+baseline_event_version and alternative_event_version. The store locks both reads
+and rejects a version conflict with409 before comparison, so an older client cannot
+unintentionally compare newer inputs. Invalid requests return400; unknown sessions
+404. Incompatible valid runs return200 with comparison.state=not_comparable,
+reason and null metrics/periods; this is not a successful zero difference.
+GET `/api/x1/comparison-schema` exposes the candidate JSON Schema.
+
+Nine pure comparison tests and two HTTP regressions cover price/rate/timing deltas,
+baseline immutability, partial/missing/stale/Boolean values, reference dates and
+cross-Site/source/definition conflicts, pair invalidation and atomic event guards.
+DEV3 screen/Brief adoption, tab refresh storage and notes remain their own tasks.

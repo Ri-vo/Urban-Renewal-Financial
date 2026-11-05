@@ -9,7 +9,14 @@ This is a control for these terms only, not a second general financial engine.
 from fractions import Fraction as F
 
 CASES = {'base':('10','0.02'), 'sale_minus_10pct':('9','0.02'),
-         'sale_plus_10pct':('11','0.02'), 'construction_plus_50pct':('10','0.03')}
+         'sale_plus_10pct':('11','0.02'), 'construction_plus_50pct':('10','0.03'),
+         'interest_double':('10','0.02'), 'receipts_delayed':('10','0.02'),
+         'zero_interest':('10','0.02')}
+
+
+def case_terms(case):
+    return dict(annual_bps=2400 if case=='interest_double' else (0 if case=='zero_interest' else 1200),
+                receipt_weights=('0','0','1') if case=='receipts_delayed' else ('0.1','0.3','0.6'))
 
 
 def whole_won(value):
@@ -40,13 +47,15 @@ def expected(case):
     cash=F(10)
     debt=F(0)
     rows=[]
-    sale_receipts=allocate(sale,(F('0.1'),F('0.3'),F('0.6')))
-    commercial_receipts=allocate(commercial,(F('0.1'),F('0.3'),F('0.6')))
+    terms=case_terms(case)
+    receipt_weights=tuple(map(F,terms['receipt_weights']))
+    sale_receipts=allocate(sale,receipt_weights)
+    commercial_receipts=allocate(commercial,receipt_weights)
     construction_payments=allocate(construction,(F('0.5'),F('0.25'),F('0.25')))
     for i in range(3):
         receipts=sale_receipts[i]+commercial_receipts[i]+(60 if i in (1,2) else 0)+(50 if i==2 else 0)
         payments=construction_payments[i]+(200 if i==0 else 0)
-        interest=whole_won(debt*F('0.12')/12)
+        interest=whole_won(debt*F(terms['annual_bps'],120000))
         draw=300 if i==0 else 0
         repay=(0,100,200)[i]
         equity=100 if i==0 else 0

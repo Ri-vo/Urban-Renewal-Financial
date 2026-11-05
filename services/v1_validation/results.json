@@ -10,8 +10,8 @@
   "legal_false_pass_rate": null,
   "synthetic_excess_cases": 1,
   "synthetic_false_passes": 0,
-  "passed": 194,
-  "total": 194,
+  "passed": 334,
+  "total": 334,
   "checks": [
     {
       "case": "base",
@@ -1246,6 +1246,930 @@
       "passed": true
     },
     {
+      "case": "interest_double",
+      "field": "quantity.supply_m2",
+      "expected": "9000",
+      "actual": "9000",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "quantity.far_counted_gfa_m2",
+      "expected": "20000",
+      "actual": "20000",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "quantity.total_gfa_m2",
+      "expected": "29000",
+      "actual": "29000",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "quantity.bcr_percent",
+      "expected": "25",
+      "actual": "25.00",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "quantity.mathematical_far_percent",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "economics.revenue",
+      "expected": "1350",
+      "actual": "1350",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "economics.cost_before_finance",
+      "expected": "780",
+      "actual": "780",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "economics.finance_cost",
+      "expected": "13",
+      "actual": "13",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "economics.scoped_margin_before_finance",
+      "expected": "570",
+      "actual": "570",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "economics.project_profit",
+      "expected": "557",
+      "actual": "557",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.opening_cash",
+      "expected": "10",
+      "actual": "10",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.receipts",
+      "expected": "110",
+      "actual": "110",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.payments",
+      "expected": "490",
+      "actual": "490",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.opening_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.closing_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.interest_paid",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.closing_cash",
+      "expected": "27",
+      "actual": "27",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.project_cf",
+      "expected": "-380",
+      "actual": "-380",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.financing_cf",
+      "expected": "297",
+      "actual": "297",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.0.investor_cf",
+      "expected": -100,
+      "actual": -100,
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.opening_cash",
+      "expected": "27",
+      "actual": "27",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.receipts",
+      "expected": "390",
+      "actual": "390",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.opening_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.closing_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.interest_paid",
+      "expected": "6",
+      "actual": "6",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.closing_cash",
+      "expected": "166",
+      "actual": "166",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.project_cf",
+      "expected": "245",
+      "actual": "245",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.financing_cf",
+      "expected": "-106",
+      "actual": "-106",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.1.investor_cf",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.opening_cash",
+      "expected": "166",
+      "actual": "166",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.receipts",
+      "expected": "770",
+      "actual": "770",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.opening_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.interest_paid",
+      "expected": "4",
+      "actual": "4",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.closing_cash",
+      "expected": "187",
+      "actual": "187",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.project_cf",
+      "expected": "625",
+      "actual": "625",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.financing_cf",
+      "expected": "-204",
+      "actual": "-204",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "periods.2.investor_cf",
+      "expected": 400,
+      "actual": 400,
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "closing_cash",
+      "expected": "187",
+      "actual": "187",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "maximum_cash_deficit",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "interest_double",
+      "field": "actual_project_verified",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "quantity.supply_m2",
+      "expected": "9000",
+      "actual": "9000",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "quantity.far_counted_gfa_m2",
+      "expected": "20000",
+      "actual": "20000",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "quantity.total_gfa_m2",
+      "expected": "29000",
+      "actual": "29000",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "quantity.bcr_percent",
+      "expected": "25",
+      "actual": "25.00",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "quantity.mathematical_far_percent",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "economics.revenue",
+      "expected": "1350",
+      "actual": "1350",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "economics.cost_before_finance",
+      "expected": "780",
+      "actual": "780",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "economics.finance_cost",
+      "expected": "8",
+      "actual": "8",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "economics.scoped_margin_before_finance",
+      "expected": "570",
+      "actual": "570",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "economics.project_profit",
+      "expected": "562",
+      "actual": "562",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.opening_cash",
+      "expected": "10",
+      "actual": "10",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.receipts",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.payments",
+      "expected": "490",
+      "actual": "490",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.opening_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.closing_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.interest_paid",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.closing_cash",
+      "expected": "-83",
+      "actual": "-83",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.project_cf",
+      "expected": "-490",
+      "actual": "-490",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.financing_cf",
+      "expected": "297",
+      "actual": "297",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.0.investor_cf",
+      "expected": -100,
+      "actual": -100,
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.opening_cash",
+      "expected": "-83",
+      "actual": "-83",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.receipts",
+      "expected": "60",
+      "actual": "60",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.opening_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.closing_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.interest_paid",
+      "expected": "3",
+      "actual": "3",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.closing_cash",
+      "expected": "-271",
+      "actual": "-271",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.project_cf",
+      "expected": "-85",
+      "actual": "-85",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.financing_cf",
+      "expected": "-103",
+      "actual": "-103",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.1.investor_cf",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.opening_cash",
+      "expected": "-271",
+      "actual": "-271",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.receipts",
+      "expected": "1210",
+      "actual": "1210",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.opening_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.interest_paid",
+      "expected": "2",
+      "actual": "2",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.closing_cash",
+      "expected": "192",
+      "actual": "192",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.project_cf",
+      "expected": "1065",
+      "actual": "1065",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.financing_cf",
+      "expected": "-202",
+      "actual": "-202",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "periods.2.investor_cf",
+      "expected": 400,
+      "actual": 400,
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "closing_cash",
+      "expected": "192",
+      "actual": "192",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "maximum_cash_deficit",
+      "expected": "271",
+      "actual": "271",
+      "passed": true
+    },
+    {
+      "case": "receipts_delayed",
+      "field": "actual_project_verified",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "quantity.supply_m2",
+      "expected": "9000",
+      "actual": "9000",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "quantity.far_counted_gfa_m2",
+      "expected": "20000",
+      "actual": "20000",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "quantity.total_gfa_m2",
+      "expected": "29000",
+      "actual": "29000",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "quantity.bcr_percent",
+      "expected": "25",
+      "actual": "25.00",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "quantity.mathematical_far_percent",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "economics.revenue",
+      "expected": "1350",
+      "actual": "1350",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "economics.cost_before_finance",
+      "expected": "780",
+      "actual": "780",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "economics.finance_cost",
+      "expected": "3",
+      "actual": "3",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "economics.scoped_margin_before_finance",
+      "expected": "570",
+      "actual": "570",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "economics.project_profit",
+      "expected": "567",
+      "actual": "567",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.opening_cash",
+      "expected": "10",
+      "actual": "10",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.receipts",
+      "expected": "110",
+      "actual": "110",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.payments",
+      "expected": "490",
+      "actual": "490",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.opening_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.closing_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.interest_paid",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.closing_cash",
+      "expected": "27",
+      "actual": "27",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.project_cf",
+      "expected": "-380",
+      "actual": "-380",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.financing_cf",
+      "expected": "297",
+      "actual": "297",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.0.investor_cf",
+      "expected": -100,
+      "actual": -100,
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.opening_cash",
+      "expected": "27",
+      "actual": "27",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.receipts",
+      "expected": "390",
+      "actual": "390",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.opening_debt",
+      "expected": "300",
+      "actual": "300",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.closing_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.interest_paid",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.closing_cash",
+      "expected": "172",
+      "actual": "172",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.project_cf",
+      "expected": "245",
+      "actual": "245",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.financing_cf",
+      "expected": "-100",
+      "actual": "-100",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.1.investor_cf",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.opening_cash",
+      "expected": "172",
+      "actual": "172",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.receipts",
+      "expected": "770",
+      "actual": "770",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.payments",
+      "expected": "145",
+      "actual": "145",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.opening_debt",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.interest_paid",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.closing_cash",
+      "expected": "197",
+      "actual": "197",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.project_cf",
+      "expected": "625",
+      "actual": "625",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.financing_cf",
+      "expected": "-200",
+      "actual": "-200",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "periods.2.investor_cf",
+      "expected": 400,
+      "actual": 400,
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "closing_cash",
+      "expected": "197",
+      "actual": "197",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "closing_debt",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "maximum_cash_deficit",
+      "expected": "0",
+      "actual": "0",
+      "passed": true
+    },
+    {
+      "case": "zero_interest",
+      "field": "actual_project_verified",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
       "case": "unknown_cost",
       "field": "status",
       "expected": "blocked_missing_inputs",
@@ -1255,6 +2179,62 @@
     {
       "case": "unknown_cost",
       "field": "economics",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "case": "draw_over_limit",
+      "field": "contract_rejected",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "repayment_over_principal",
+      "field": "contract_rejected",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "draw_before_availability",
+      "field": "contract_rejected",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "weights_do_not_conserve_total",
+      "field": "contract_rejected",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "draw_exact_limit",
+      "field": "status",
+      "expected": "calculated",
+      "actual": "calculated",
+      "passed": true
+    },
+    {
+      "case": "draw_exact_limit",
+      "field": "closing_cash",
+      "expected": "192",
+      "actual": "192",
+      "passed": true
+    },
+    {
+      "case": "unknown_rate",
+      "field": "status",
+      "expected": "blocked_missing_inputs",
+      "actual": "blocked_missing_inputs",
+      "passed": true
+    },
+    {
+      "case": "unknown_rate",
+      "field": "periods",
       "expected": null,
       "actual": null,
       "passed": true

@@ -191,3 +191,30 @@ class SessionHttpTests(unittest.TestCase):
         code,result=self.request('/api/b2/evaluate',dict(input=payload,rule_id='SC-03',activation='approved'))
         self.assertEqual((code,result),(400,{'error':'invalid_screening_request'}))
         self.assertEqual(self.request('/api/b2/schema')[1]['$id'],'urn:urban-renewal:b2-screening-1')
+
+    def test_comparison_http_same_snapshot_and_late_client_conflict(self):
+        sessions=[]
+        for _ in range(2):
+            _,created=self.request('/api/x1/sessions',{})
+            _,run=self.request(f"/api/x1/sessions/{created['session_id']}/commands",
+                dict(operation='calculate',operation_id='calc',revision=created['view']['revision']))
+            sessions.append(run)
+        a,b=sessions
+        body=dict(baseline_session_id=a['session_id'],alternative_session_id=b['session_id'],
+            baseline_event_version=a['event_version'],alternative_event_version=b['event_version'])
+        code,result=self.request('/api/x1/compare',body)
+        self.assertEqual(code,200)
+        self.assertEqual(result['comparison']['state'],'comparable')
+        self.assertEqual(result['comparison']['metrics']['closing_cash']['delta'],0)
+        _,schema=self.request('/api/x1/comparison-schema')
+        Draft202012Validator(schema).validate(result['comparison'])
+        self.request(f"/api/x1/sessions/{b['session_id']}/commands",
+            dict(operation='edit',operation_id='change',revision=b['view']['revision'],request=b['view']['request']))
+        code,result=self.request('/api/x1/compare',body)
+        self.assertEqual((code,result),(409,{'error':'comparison_snapshot_conflict'}))
+
+    def test_comparison_http_invalid_or_unknown_session_does_not_succeed_as_zero(self):
+        body=dict(baseline_session_id='missing-a',alternative_session_id='missing-b',baseline_event_version=0,alternative_event_version=0)
+        self.assertEqual(self.request('/api/x1/compare',body)[0],404)
+        body['baseline_event_version']=True
+        self.assertEqual(self.request('/api/x1/compare',body),(400,{'error':'invalid_comparison_request'}))

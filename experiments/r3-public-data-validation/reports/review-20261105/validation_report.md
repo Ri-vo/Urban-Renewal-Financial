@@ -72,7 +72,7 @@ VWorld는 등록 `domain=http://localhost`로 이미 WFS/WMS capabilities와 실
 
 - **연구/검증:** 보고된202필지의 기준시점·실제 목록,6개 옛/현재 지번 계보,2017/2018/2025 변경 이력과 현행 구역 경계·같은 의미의 독립 면적 대조. 책임 R3 GIS, 원문 출처·판본 확인은 P1과 구로구 도시개발과/지적 원천에 의존.
 - **R3 구현:** 확보한 공식 도면의 지오리퍼런싱/좌표화 또는 공식 좌표파일 수집, 법정동·필지 이력 crosswalk 모델·시점별 조인 검증. API가 못 주어서 불가능한 기능으로 분류하지 않음.
-- **후속 제품 구현(DoD와 분리):** Atlas/Screening API·UI 및 X1 어댑터 연결은 DEV2/X1/D1 소관. 현재 진단용 `run.py`는 여전히 한 페이지·null 인계 샘플을 생성하는 legacy 경로이고, 시장 전체 수집·집계는 새 `validation/review_market.py`와 `export_review.py`가 소유한다. 진단 runner를 배포 어댑터로 표시하지 않는다. 이 후속 제품 개발 자체를 R3 미완료의 유일한 사유로 삼지 않는다.
+- **후속 제품 구현(DoD와 분리):** 최신 Execution & Collaboration에 따라 백엔드 API Adapter는B1, 공유 계약은X1, 화면·통합은DEV2/I1 및D1 소관이다. 이 Task들의 실제 완료 상태는 이번에 감사하지 않았다. 현재 R3 진단용 `run.py`는 한 페이지·null 인계 샘플을 생성하는 legacy 경로이고, 시장 전체 수집·집계는 새 `validation/review_market.py`와 `export_review.py`가 소유한다. 이 진단 runner를 배포 어댑터로 표시하지 않는다. 후속 제품 개발 자체를 R3 미완료의 유일한 사유로 삼지 않는다.
 
 ## DoD 판정과 Fallback
 

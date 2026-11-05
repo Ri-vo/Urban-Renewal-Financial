@@ -1,0 +1,29 @@
+{
+  "main_base": "5d8380b",
+  "checks": [
+    {
+      "name": "compileall",
+      "exit_code": 0,
+      "summary": []
+    },
+    {
+      "name": "C1",
+      "exit_code": 0,
+      "summary": [
+        "----------------------------------------------------------------------",
+        "Ran 46 tests in 0.024s",
+        "",
+        "OK"
+      ]
+    },
+    {
+      "name": "R3",
+      "exit_code": 0,
+      "summary": [
+        "...........................................................s..           [100%]",
+        "61 passed, 1 skipped in 0.69s"
+      ]
+    }
+  ],
+  "shared_files_changed": false
+}

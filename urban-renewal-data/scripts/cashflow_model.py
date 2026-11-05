@@ -1,4 +1,4 @@
-"""������ ���� �Է��� ���ݡ����� �ܾ� ���. ����/�ݸ�/���� �ڵ����� ����."""
+"""명시적 월별 입력의 현금·차입 잔액 계산. 원가/금리/차입 자동추정 없음."""
 from datetime import datetime
 
 MODEL_VERSION = 'explicit_monthly_ledger_0.1'
@@ -64,6 +64,6 @@ def evaluate(scenario):
                 maximum_month_end_cash_shortfall=max(p['cash_shortfall'] for p in periods),
                 total_project_cash_net=sum(p['project_cf'] for p in periods),
                 total_interest_paid=sum(p['interest_paid'] for p in periods),
-                limitations=['���� �ܾ׸� ���. ���� ���ݺ����� �̰���',
+                limitations=['월말 잔액만 계산. 월내 현금부족은 미검증',
                     'Interest amounts supplied explicitly; no interest accrual or loan covenant model',
                     'Input completeness does not prove a full project budget or actual cashflow'])

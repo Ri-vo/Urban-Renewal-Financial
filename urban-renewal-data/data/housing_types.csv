@@ -1,4 +1,4 @@
-?notice_type,permit_type,units,exclusive_area_m2,residential_common_area_m2,supply_area_m2,other_common_area_m2,contract_area_m2,source_id,source_page,reference_date,status
+﻿notice_type,permit_type,units,exclusive_area_m2,residential_common_area_m2,supply_area_m2,other_common_area_m2,contract_area_m2,source_id,source_page,reference_date,status
 59A,59A,25,59.9816,23.1549,83.1365,51.9575,135.0940,S01,5,2025-05-08,observed
 59B,59B,335,59.9969,22.6669,82.6638,51.9706,134.6344,S01,5,2025-05-08,observed
 59C,59C,88,59.9509,23.3411,83.2920,51.9309,135.2229,S01,5,2025-05-08,observed

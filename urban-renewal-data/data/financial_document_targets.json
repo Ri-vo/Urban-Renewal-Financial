@@ -6,49 +6,49 @@
   "items": [
     {
       "key": "annual_funding_plan",
-      "title": "�����ڱݿ���ȹ",
+      "title": "연간자금운용계획",
       "listed_count": 36,
-      "purpose": "��ü ���ԡ����� �� �ڱ� ��ȹ",
+      "purpose": "전체 수입·지출 및 자금 계획",
       "content_acquired": false,
       "numeric_input": null
     },
     {
       "key": "monthly_cash_details",
-      "title": "�����ڱ� ����� ���γ���",
+      "title": "월별자금 입출금 세부내역",
       "listed_count": 833,
-      "purpose": "�����ܾס����� ���ޡ����� ����",
+      "purpose": "기초잔액·실제 지급·수납 대조",
       "content_acquired": false,
       "numeric_input": null
     },
     {
       "key": "cash_agreements",
-      "title": "�ڱ������ ���� ��������༭",
+      "title": "자금입출금 관련 약정·계약서",
       "listed_count": 28,
-      "purpose": "���ԡ����ڡ���ȯ�������� ����",
+      "purpose": "차입·이자·상환·수수료 약정",
       "content_acquired": false,
       "numeric_input": null
     },
     {
       "key": "project_cost_member_burden",
-      "title": "�������� �߻�� �� ���տ� �δ�Ը𡤽ñ�",
+      "title": "정비사업비 추산액 및 조합원 부담규모·시기",
       "listed_count": 9,
-      "purpose": "��������տ� ���� �� �Ⱓ",
+      "purpose": "사업비·조합원 수입 및 기간",
       "content_acquired": false,
       "numeric_input": null
     },
     {
       "key": "monthly_construction_progress",
-      "title": "���������������",
+      "title": "월별공사진행사항",
       "listed_count": 105,
-      "purpose": "���� �� �������� ����",
+      "purpose": "공정 및 지급일정 대조",
       "content_acquired": false,
       "numeric_input": null
     }
   ],
   "cautions": [
-    "��� ���� �򰡽����� ���� �׸� ���̸� �ֽ� ���ڷ� ������������ ���� �������� ����",
-    "���ѡ��α��Ρ��������� ���������� ���� Ȯ��",
-    "���� ���� ����ݰ� �̷� PF �����帧�� ����"
+    "등록 수는 평가시점의 누적 항목 수이며 최신 원자료 수·열람가능 수를 보장하지 않음",
+    "권한·로그인·문서단위 접근조건은 별도 확인",
+    "월별 과거 입출금과 미래 PF 현금흐름을 구분"
   ]
 }
 

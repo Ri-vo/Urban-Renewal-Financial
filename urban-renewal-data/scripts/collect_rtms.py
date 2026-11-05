@@ -1,4 +1,4 @@
-"""�������� ����Ʈ �ŷ� ����. ���� ����, ��ü ������ Ȯ��, �����ŷ� ����."""
+"""구·월별 아파트 거래 수집. 원문 보존, 전체 페이지 확인, 해제거래 유지."""
 import argparse
 import csv
 import json
@@ -46,7 +46,7 @@ def normalize(row, month, retrieved_at):
     datetime.strptime(date, '%Y-%m-%d')
     if date[:7].replace('-', '') != month:
         raise ValueError('unexpected_contract_month')
-    # ��� �� �ʵ带 ����. ���� ����/�������� ���͸����� ����.
+    # 모든 원 필드를 보존. 해제 여부/해제일은 필터링하지 않음.
     return {**row, 'deal_amount_krw': int(amount), 'contract_date': date,
             'retrieved_at_utc': retrieved_at, 'source_id': 'RTMS_APT_TRADE',
             'record_scope': 'district_market_comparable_not_project_revenue'}
@@ -55,7 +55,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--district', default='11530')
     ap.add_argument('--month', default='202610')
-    ap.add_argument('--offline-check', action='store_true', help='���� 1�� ������ �Ľ̸� ����. ��ü �������� ó������ ����')
+    ap.add_argument('--offline-check', action='store_true', help='기존 1행 응답의 파싱만 점검. 전체 수집으로 처리하지 않음')
     args = ap.parse_args()
     if not re.fullmatch(r'\d{5}', args.district) or not re.fullmatch(r'\d{6}', args.month):
         raise ValueError('invalid_region_or_month')
@@ -124,6 +124,6 @@ if __name__ == '__main__':
         print(json.dumps(dict(success=False, error_type='network_or_dns_error')))
         sys.exit(1)
     except Exception as e:
-        # ���ܹ��� ��û URL/Ű�� ���Ե� �� �־� ���� ������ ���.
+        # 예외문에 요청 URL/키가 포함될 수 있어 예외 종류만 출력.
         print(json.dumps(dict(success=False, error_type=type(e).__name__)))
         sys.exit(1)

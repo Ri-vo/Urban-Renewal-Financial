@@ -4,9 +4,9 @@
   "site": {
     "site_id": "gocheok4_notice_20250508",
     "site_id_type": "internal_fixture_id",
-    "name": "��ô��4���� �����簳��������",
-    "address": "����Ư���� ���α� ��ô�� 148-1���� �ϴ�",
-    "business_type": "�����簳��",
+    "name": "고척제4구역 주택재개발정비사업",
+    "address": "서울특별시 구로구 고척동 148-1번지 일대",
+    "business_type": "주택재개발",
     "source_id": "S01",
     "reference_date": "2025-05-08",
     "total_units": 983,
@@ -159,7 +159,7 @@
     {
       "price_row_id": "G4-012",
       "notice_type": "59B",
-      "floor_group": "2(107��4ȣ)",
+      "floor_group": "2(107동4호)",
       "units": 1,
       "unit_price_krw": 908700000,
       "source_id": "S01",
@@ -171,7 +171,7 @@
     {
       "price_row_id": "G4-013",
       "notice_type": "59B",
-      "floor_group": "3(107��4ȣ)",
+      "floor_group": "3(107동4호)",
       "units": 1,
       "unit_price_krw": 918300000,
       "source_id": "S01",
@@ -579,69 +579,69 @@
       "scheduled_date": null
     },
     "actual_receipts": null,
-    "note": "���� ������ ����. ���� ���࿵���� ���� ������. ���� ����ϡ��о�������������� ���� ��Ȯ��."
+    "note": "원문 예정일 보존. 다음 은행영업일 보정 미적용. 실제 계약일·분양률·수납·변경 조건 미확인."
   },
   "sources": [
     {
       "source_id": "S01",
-      "title": "��ô Ǫ������ ��������Ʈ ���� �����ڸ�������",
+      "title": "고척 푸르지오 힐스테이트 최초 입주자모집공고",
       "url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
       "reference_date": "2025-05-08",
       "access_status": "local_pdf_stored_price_rows_machine_reconciled",
       "local_original_available": true,
-      "license": "���� ���� Ȯ��. ������������ �̿����� ��Ȯ��",
-      "notes": "���� PDF ���� ������SHA-256 ����. 6�� ������33���� ��� ���αݾ� �� �ڵ����� ���� ���. ������ ����ǥ �ڵ����� �̽���.",
+      "license": "공개 열람 확인. 재배포·상업적 이용조건 미확인",
+      "notes": "원문 PDF 로컬 보관·SHA-256 검증. 6쪽 가격행33개와 모든 납부금액 열 자동추출 대조 통과. 주택형 면적표 자동검증 미실행.",
       "retrieved_date": "2026-11-05"
     },
     {
       "source_id": "S02",
-      "title": "�������� �������",
+      "title": "정보몽땅 사업개요",
       "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=102",
       "reference_date": null,
       "access_status": "page_viewed",
-      "license": "��Ȯ��",
-      "notes": "������ ��ǥ��. �ֽ� �ΰ��� ���� �� ��ȹ������ Ȯ������ ����",
+      "license": "미확인",
+      "notes": "기준일 미표기. 최신 인가와 대조 전 계획값으로 확정하지 않음",
       "retrieved_date": "2026-11-05"
     },
     {
       "source_id": "S03",
-      "title": "���α� ���� 2025-134ȣ ��������ȹ�����ΰ�",
+      "title": "구로구 고시 2025-134호 사업시행계획변경인가",
       "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668&pageIndex=1&pageUnit=10&rowNum=4",
       "reference_date": "2025-08-14",
       "access_status": "posting_viewed_attachment_not_extracted",
-      "license": "��Ȯ��",
-      "notes": "S01 ���� �����ΰ�. ÷�� HWP ����ǥ ��Ȯ��",
+      "license": "미확인",
+      "notes": "S01 이후 변경인가. 첨부 HWP 세부표 미확보",
       "retrieved_date": "2026-11-05"
     },
     {
       "source_id": "S04",
-      "title": "���� ������� �����̳��� ��������",
+      "title": "조합 금융기관 리파이낸싱 입찰공고",
       "url": "https://cleanup.seoul.go.kr/assc/bidpblanc/vscr.do?cafeId=530900000056X73&cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
       "reference_date": "2025-09-16",
       "access_status": "official_notice_body_reverified",
-      "license": "��Ȯ��",
-      "notes": "���� ����Ȩ ��ũ���� �������� ���� ��Ȯ��. ���� ���������� �ܾ��� ��Ȯ��. data/financing_notice.json ����",
+      "license": "미확인",
+      "notes": "공식 조합홈 링크에서 모집공고 본문 재확인. 최종 약정·현재 잔액은 미확보. data/financing_notice.json 참조",
       "retrieved_date": "2026-11-05"
     },
     {
       "source_id": "S05",
-      "title": "����� ������ ������Ȳ OA-22856",
+      "title": "서울시 정비사업 추진현황 OA-22856",
       "url": "https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do",
       "reference_date": "2026-06",
       "access_status": "catalog_only_xlsx_not_parsed",
-      "license": "īŻ�α� �̿�������� ���� ���� ǥ��",
-      "notes": "���� ���� 2026-09-10. ��ô�� ��Ī �̽���",
+      "license": "카탈로그 이용허락범위 제한 없음 표기",
+      "notes": "파일 수정 2026-09-10. 고척행 매칭 미실행",
       "retrieved_date": "2026-11-05"
     },
     {
       "source_id": "S10",
-      "title": "���α� ���� ��2330ȣ / ���� ��2025-134ȣ",
+      "title": "구로구 구보 제2330호 / 고시 제2025-134호",
       "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=4",
       "reference_date": "2025-08-14",
       "access_status": "local_pdf_text_and_visual_review",
       "local_original_available": true,
-      "license": "���� ���� ����. ���� �̿����� Ȯ�� �ʿ�",
-      "notes": "3~4�� ���������� Ȯ��. �ֽ� �ļ� ���� ���� �̿Ϸ�",
+      "license": "정부 고시 원문. 별도 이용조건 확인 필요",
+      "notes": "3~4쪽 면적·물량 확인. 최신 후속 변경 대조 미완료",
       "retrieved_date": "2026-11-05"
     }
   ],
@@ -686,71 +686,71 @@
   "missing_inputs": [
     {
       "field": "latest_approved_plan",
-      "description": "�ֽ� �ΰ� ����������",
-      "next_source": "S03 ÷�� �� �ļ� ���� ����",
+      "description": "최신 인가 면적·물량",
+      "next_source": "S03 첨부 및 후속 고시 대조",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "parcel_ids_geometry",
-      "description": "PNU������ ���",
-      "next_source": "���� ������ϡ�GIS ����",
+      "description": "PNU·필지 경계",
+      "next_source": "공적 필지목록·GIS 대조",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "member_and_other_revenue",
-      "description": "2024��ü ��ȹ���� �Ѿ� Ȯ��. ���տ����󰡡��Ӵ롤��Ÿ ���� �� ���� ���� ��Ȯ��",
-      "next_source": "����ó�а�ȹ���������ǥ",
+      "description": "2024전체 계획수입 총액 확보. 조합원·상가·임대·기타 구성 및 실제 수금 미확보",
+      "next_source": "관리처분계획·사업수지표",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "cost_breakdown",
-      "description": "2024��ü ��ȹ���� �Ѿ� Ȯ��. �׸� ����� ��Ȯ��",
-      "next_source": "���������ް�ࡤ���� ����ǥ",
+      "description": "2024전체 계획지출 총액 확보. 항목별 비용은 미확보",
+      "next_source": "견적·도급계약·예산 세부표",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "cost_payment_schedule",
-      "description": "���� ��������������",
-      "next_source": "����ǥ�������ȹ",
+      "description": "월별 공정·지급일정",
+      "next_source": "공정표·집행계획",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "debt_terms",
-      "description": "�ݸ��������ᡤ���ԡ���ȯ����",
-      "next_source": "Ȯ�� ������Term Sheet",
+      "description": "금리·수수료·차입·상환일정",
+      "next_source": "확정 약정·Term Sheet",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "opening_balances",
-      "description": "�м������� ���ݡ����� �ܾ�",
-      "next_source": "�ܾ��ڷᡤ�������",
+      "description": "분석기준일 현금·차입 잔액",
+      "next_source": "잔액자료·대출원장",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "actual_sales_receipts",
-      "description": "���� �о��������ϡ�����",
-      "next_source": "���� �ִ� ����� �ڷ�",
+      "description": "실제 분양률·계약일·수금",
+      "next_source": "권한 있는 사업자 자료",
       "value": null,
       "status": "unknown"
     },
     {
       "field": "market_comparables",
-      "description": "���α� 2���� ���� ǥ�� Ȯ��. �񱳱� �������Ÿ���Ī �̿Ϸ�",
-      "next_source": "derived/market ��ô�� ǥ�� �� notes/market_review ���� ����",
+      "description": "구로구 2개월 원문 표본 확보. 비교군 보정·거리매칭 미완료",
+      "next_source": "derived/market 고척동 표본 및 notes/market_review 문서 참조",
       "value": "data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json",
       "status": "observed"
     },
     {
       "field": "usage_rights",
-      "description": "�ܺ� ������������� ����",
-      "next_source": "��õ�� �̿����� Ȯ��",
+      "description": "외부 재배포·상업사용 조건",
+      "next_source": "원천별 이용조건 확인",
       "value": null,
       "status": "unknown"
     }

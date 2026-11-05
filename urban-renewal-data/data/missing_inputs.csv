@@ -1,11 +1,11 @@
-?field,description,next_source,value,status
-latest_approved_plan,�ֽ� �ΰ� ����������,S03 ÷�� �� �ļ� ���� ����,,unknown
-parcel_ids_geometry,PNU������ ���,���� ������ϡ�GIS ����,,unknown
-member_and_other_revenue,2024��ü ��ȹ���� �Ѿ� Ȯ��. ���տ����󰡡��Ӵ롤��Ÿ ���� �� ���� ���� ��Ȯ��,����ó�а�ȹ���������ǥ,,unknown
-cost_breakdown,2024��ü ��ȹ���� �Ѿ� Ȯ��. �׸� ����� ��Ȯ��,���������ް�ࡤ���� ����ǥ,,unknown
-cost_payment_schedule,���� ��������������,����ǥ�������ȹ,,unknown
-debt_terms,�ݸ��������ᡤ���ԡ���ȯ����,Ȯ�� ������Term Sheet,,unknown
-opening_balances,�м������� ���ݡ����� �ܾ�,�ܾ��ڷᡤ�������,,unknown
-actual_sales_receipts,���� �о��������ϡ�����,���� �ִ� ����� �ڷ�,,unknown
-market_comparables,���α� 2���� ���� ǥ�� Ȯ��. �񱳱� �������Ÿ���Ī �̿Ϸ�,derived/market ��ô�� ǥ�� �� notes/market_review ���� ����,data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json,observed
-usage_rights,�ܺ� ������������� ����,��õ�� �̿����� Ȯ��,,unknown
+﻿field,description,next_source,value,status
+latest_approved_plan,최신 인가 면적·물량,S03 첨부 및 후속 고시 대조,,unknown
+parcel_ids_geometry,PNU·필지 경계,공적 필지목록·GIS 대조,,unknown
+member_and_other_revenue,2024전체 계획수입 총액 확보. 조합원·상가·임대·기타 구성 및 실제 수금 미확보,관리처분계획·사업수지표,,unknown
+cost_breakdown,2024전체 계획지출 총액 확보. 항목별 비용은 미확보,견적·도급계약·예산 세부표,,unknown
+cost_payment_schedule,월별 공정·지급일정,공정표·집행계획,,unknown
+debt_terms,금리·수수료·차입·상환일정,확정 약정·Term Sheet,,unknown
+opening_balances,분석기준일 현금·차입 잔액,잔액자료·대출원장,,unknown
+actual_sales_receipts,실제 분양률·계약일·수금,권한 있는 사업자 자료,,unknown
+market_comparables,구로구 2개월 원문 표본 확보. 비교군 보정·거리매칭 미완료,derived/market 고척동 표본 및 notes/market_review 문서 참조,data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json,observed
+usage_rights,외부 재배포·상업사용 조건,원천별 이용조건 확인,,unknown

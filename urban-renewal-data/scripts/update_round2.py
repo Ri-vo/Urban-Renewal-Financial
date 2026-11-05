@@ -10,7 +10,7 @@ for s in d['sources']:
     if s['source_id'] == 'S04':
         s['url'] = f['source_url']
         s['access_status'] = 'official_notice_body_reverified'
-        s['notes'] = '���� ����Ȩ ��ũ���� �������� ���� ��Ȯ��. ���� ���������� �ܾ��� ��Ȯ��. data/financing_notice.json ����'
+        s['notes'] = '공식 조합홈 링크에서 모집공고 본문 재확인. 최종 약정·현재 잔액은 미확보. data/financing_notice.json 참조'
 d['financing_notice_file'] = 'financing_notice.json'
 d['review_notes_file'] = '../notes/collection_round2.md'
 p.write_text(json.dumps(d, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')

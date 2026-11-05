@@ -1,4 +1,4 @@
-"""������ �ǰŷ����� ��ô���� �и��ϰ� ���������� ������踦 �����մϴ�."""
+"""수집된 실거래에서 고척동을 분리하고 면적구간별 참고통계를 생성합니다."""
 import argparse
 import csv
 import json
@@ -28,7 +28,7 @@ def main():
     assert manifest['complete'] and len(rows) == manifest['total_count']
     assert manifest['district'] == '11530' and manifest['contract_month'] == month
     assert all(r['sggCd'] == '11530' and r['contract_date'].startswith(month_label+'-') for r in rows)
-    gocheok = [r for r in rows if r.get('umdNm', '').strip() == '��ô��']
+    gocheok = [r for r in rows if r.get('umdNm', '').strip() == '고척동']
     valid = [r for r in gocheok if not r.get('cdealType', '').strip() and not r.get('cdealDay', '').strip()]
     unknown_flags = [r for r in gocheok if r.get('cdealType', '').strip() not in ('', 'O')]
     csv_out(ROOT / f'derived/market/gocheok_{month}_all.csv', gocheok)
@@ -55,29 +55,29 @@ def main():
         no_cancellation_recorded_count=len(valid), cancellation_or_flag_count=len(gocheok)-len(valid),
         unknown_cancellation_flag_count=len(unknown_flags), retrieved_at_utc=manifest['retrieved_at_utc'],
         comparison=comparison,
-        limitations=['�Ű������������� ���� ����. �� ����Ȯ�� ��� �ƴ�',
-            '���� ������ ���̸� ���� �Ÿ��������ǡ��б� ��Ī �̽���',
-            '���ġ�������ǰ������ ���̸� �������� ����',
-            '�ߺ�ó�� ���̴� �ŷ��� ���� �ĺ��� ���̴� �������� ����',
-            '���� �Ϲݺо� ���ʰ��ݰ� �������� �ŸŰ����� ���� ��ġ�� �ؼ����� ����'])
+        limitations=['신고·정정·해제 지연 가능. 월 최종확정 통계 아님',
+            '동일 법정동 비교이며 실제 거리·역세권·학군 매칭 미실행',
+            '연식·층·상품·시점 차이를 보정하지 않음',
+            '중복처럼 보이는 거래도 고유 식별자 없이는 삭제하지 않음',
+            '신축 일반분양 최초가격과 기존주택 매매가격을 동일 가치로 해석하지 않음'])
     out = ROOT / f'validation/market_review_{month}.json'
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-    lines = ['# ��ô�� �ǰŷ� 1�� ����', '',
-        f"��ȸ����(UTC): {manifest['retrieved_at_utc']}", '',
-        f'���α� {month_label} �Ű� �ŷ� {len(rows)}�� �� ��ô�� {len(gocheok)}��.',
-        f'���� ���Ρ��������� ��� �� �ŷ� {len(valid)}��. �̴� ���� ���� ���ɼ��� ���ٴ� ���� �ƴմϴ�.', '',
-        '| ������� ���� | �ŷ� �� | �������� �߾Ӱ�(���) | ���� �о簡 ����� �������(���) |',
+    lines = ['# 고척동 실거래 1차 검토', '',
+        f"조회시점(UTC): {manifest['retrieved_at_utc']}", '',
+        f'구로구 {month_label} 신고 거래 {len(rows)}건 중 고척동 {len(gocheok)}건.',
+        f'해제 여부·해제일이 모두 빈 거래 {len(valid)}건. 이는 이후 해제 가능성이 없다는 뜻이 아닙니다.', '',
+        '| 전용면적 구간 | 거래 수 | 기존주택 중앙값(억원) | 최초 분양가 세대수 가중평균(억원) |',
         '| --- | --- | --- | --- |']
     for r in comparison:
-        lines.append(f"| {r['min_inclusive_m2']} �̻� {r['max_exclusive_m2']} �̸� �� | {r['resale_count']} | {r['resale_median_krw']/1e8:.3f} | {r['notice_weighted_mean_krw']/1e8:.3f} |")
-    lines += ['', f'�� ���� ���� ����Դϴ�. ���������� {month_label} �ŷ�, �о簡�� 2025�� 5�� ���� ������ ������ ��ǰ�� �ٸ��ϴ�. ���� �о簡�����򰡡����ڼ������� �ؼ����� �ʽ��ϴ�.', '',
-        '## ���� ����', '',
-        '- ������ ������ ǥ���� �и� �����ϰ� ��� ���� ���������� ����մϴ�.',
-        '- �ʿ�� ���� ���� �߰��� ��ǥ���� �����մϴ�. �Ⱓ�� ��ġ�� ���� ���� ���̸� �����մϴ�.',
-        '- ���� ������������� �Ÿ��������������ذ������� �ݿ��� �񱳱��� ������ �����մϴ�.',
-        '- 2026�� 10�� �ŷ��� �Ű��������� ����� �� �־� ���߿� �ٽ� ��ȸ�ؾ� �մϴ�.', '',
-        '��õ: https://www.data.go.kr/data/15126469/openapi.do',
-        '���� �о����: data/sources.csv�� S01.']
+        lines.append(f"| {r['min_inclusive_m2']} 이상 {r['max_exclusive_m2']} 미만 ㎡ | {r['resale_count']} | {r['resale_median_krw']/1e8:.3f} | {r['notice_weighted_mean_krw']/1e8:.3f} |")
+    lines += ['', f'위 값은 참고 통계입니다. 기존주택은 {month_label} 거래, 분양가는 2025년 5월 최초 공고로 시점과 상품이 다릅니다. 적정 분양가·저평가·투자수익으로 해석하지 않습니다.', '',
+        '## 다음 검토', '',
+        '- 수집된 시점별 표본은 분리 보관하고 당시 시장 참고값으로 사용합니다.',
+        '- 필요시 여러 달을 추가해 소표본을 보완합니다. 기간을 합치기 전에 시점 차이를 유지합니다.',
+        '- 신축 유사단지·실제 거리·면적·층·준공연도를 반영한 비교군을 별도로 정의합니다.',
+        '- 2026년 10월 거래는 신고·정정이 진행될 수 있어 나중에 다시 조회해야 합니다.', '',
+        '원천: https://www.data.go.kr/data/15126469/openapi.do',
+        '최초 분양공고: data/sources.csv의 S01.']
     (ROOT / f'notes/market_review_{month}.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print(json.dumps(result, ensure_ascii=True))
 

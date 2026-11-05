@@ -1,4 +1,4 @@
-?price_row_id,notice_type,floor_group,units,unit_price_krw,source_id,source_page,reference_date,status,extraction_method
+﻿price_row_id,notice_type,floor_group,units,unit_price_krw,source_id,source_page,reference_date,status,extraction_method
 G4-001,59A,2,1,957700000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-002,59A,3,1,967800000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-003,59A,4,1,977800000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
@@ -10,8 +10,8 @@ G4-008,59B,4,16,942000000,S01,6,2025-05-08,observed,manual_transcription_from_pd
 G4-009,59B,5-10,96,951700000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-010,59B,11-20,160,961400000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-011,59B,21+,33,971100000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
-G4-012,59B,2(107��4ȣ),1,908700000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
-G4-013,59B,3(107��4ȣ),1,918300000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
+G4-012,59B,2(107동4호),1,908700000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
+G4-013,59B,3(107동4호),1,918300000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-014,59C,2,4,920200000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-015,59C,3,4,929900000,S01,6,2025-05-08,observed,manual_transcription_from_pdf
 G4-016,59C,4,4,939600000,S01,6,2025-05-08,observed,manual_transcription_from_pdf

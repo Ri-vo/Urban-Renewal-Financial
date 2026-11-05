@@ -27,10 +27,10 @@
     "actual_financing_fees"
   ],
   "cases": [
-    {"id": "base", "label": "���� ����", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
-    {"id": "rate_up", "label": "�ݸ� 2%p ���", "rate_addition": "0.02", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
-    {"id": "cost_up", "label": "����� 10% ����", "rate_addition": "0", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 0},
-    {"id": "receipts_delayed", "label": "��ü ���� 3���� ����", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 3},
-    {"id": "combined", "label": "�� ���� ���� ��ȭ", "rate_addition": "0.02", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 3}
+    {"id": "base", "label": "기준 가정", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
+    {"id": "rate_up", "label": "금리 2%p 상승", "rate_addition": "0.02", "construction_cost_multiplier": "1", "all_receipts_delay_months": 0},
+    {"id": "cost_up", "label": "공사비 10% 증가", "rate_addition": "0", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 0},
+    {"id": "receipts_delayed", "label": "전체 수납 3개월 지연", "rate_addition": "0", "construction_cost_multiplier": "1", "all_receipts_delay_months": 3},
+    {"id": "combined", "label": "세 조건 동시 악화", "rate_addition": "0.02", "construction_cost_multiplier": "1.10", "all_receipts_delay_months": 3}
   ]
 }

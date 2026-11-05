@@ -14,7 +14,7 @@
       "unit": "KRW",
       "approximate": true,
       "purpose": "project_total",
-      "reference_basis": "����ó�а�ȹ�����ΰ� ���� ���� ���",
+      "reference_basis": "관리처분계획변경인가 기준 공고 약액",
       "status": "observed"
     },
     {
@@ -23,7 +23,7 @@
       "unit": "KRW",
       "approximate": false,
       "purpose": "project_expenses",
-      "reference_basis": "�����Ը�",
+      "reference_basis": "모집규모",
       "status": "observed"
     },
     {
@@ -32,7 +32,7 @@
       "unit": "KRW",
       "approximate": true,
       "purpose": "project_expenses",
-      "reference_basis": "2025�� 9�� ���� �� ��ǥ��. ��ǥ �ǹ̡����� �ܾ��� ���� ���� �ʿ�",
+      "reference_basis": "2025년 9월 기준 약 기표액. 기표 의미·실제 잔액은 원장 대조 필요",
       "status": "observed"
     },
     {
@@ -41,7 +41,7 @@
       "unit": "KRW",
       "approximate": true,
       "purpose": "relocation",
-      "reference_basis": "����� PF�� ���֡��뵵�� �ٸ� �� �־� �ڵ��ջ� ����",
+      "reference_basis": "사업비 PF와 차주·용도가 다를 수 있어 자동합산 금지",
       "status": "observed"
     }
   ],
@@ -69,9 +69,9 @@
     "actual_outstanding_as_of_20261105": null
   },
   "limitations": [
-    "���� ���� �����̸� ü�ᡤ��ȯ���ࡤ���� �ܾ��� �������� ����",
-    "�ѻ���� ���� �׸�� ���ؽ����� ����ǥ�� ��ġ�ϴ��� �̰���",
-    "�Ϲݺо� �����Ѿװ� �ѻ���� ���̸� ���� �������� ������� ����"
+    "과거 모집 공고이며 체결·대환실행·현재 잔액을 입증하지 않음",
+    "총사업비 포함 항목과 기준시점이 수입표와 일치하는지 미검증",
+    "일반분양 공급총액과 총사업비 차이를 실제 손익으로 계산하지 않음"
   ],
   "source_file": "raw/source_documents/S04_refinancing_invitation_20250916.html",
   "source_sha256": "9fa845e95c37008fb48bbb8eb1a1da128008191762239f94c2902aa2f7ff38ed",

@@ -28,6 +28,15 @@ basement 0/8000/9000, site 10000/20000). Exact input/code SHA-256 hashes and
 machine Python version are in results.json. Detailed individual test names
 are in test_results.txt. No external packages or live API dependencies.
 
+Clean export replay: commit `50d3b90edcfcdc22d0e358ec06ee7cea1d728cdd`
+was exported with git archive into a fresh isolated directory and run from the
+exported repository root on Python 3.13.5. All 46 tests and 24 integer cases
+passed; normalized source/input hashes exactly matched the committed report.
+See clean_replay.json. Earlier replays also passed arithmetic tests but exposed
+two evidence portability issues (CRLF/LF bytes and ignored replay-directory
+enumeration); both were fixed before the successful hash-equality replay.
+Subsequent report-only changes do not change the tested implementation.
+
 Successful command on authoring machine:
 
 ```powershell

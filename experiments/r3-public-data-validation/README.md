@@ -1,10 +1,12 @@
 # R3 · 공공 데이터 실호출·품질 검증
 
+**현재 판정(근거 재검토):** VWorld 인증과 개별 geometry 조회는 정상이며, 정확한 **15126469 실거래 API도 새 키로4페이지302건 수집 완료**(유효296/취소6). 공식2018 고척4 구역결정도도 확보했다. 미완료는 API 전체 차단이 아니라 **6개 PNU의 이력 대조·보고된202필지 현행 목록·사업구역 좌표화/독립 검증**이다. [현재 검증 보고서](reports/review-20261105/validation_report.md), `remaining_actions.csv`와 DoD 판정을 우선한다. 아래는 날짜별 과거 관찰이다.
+
 **최신 localhost 검증:** 등록 서비스 URL에 맞춰 `domain=http://localhost`를 넣으면 VWorld 인증이 정상 처리된다(같은 요청에서 domain 없으면 INCORRECT_KEY). 필지3건·도시지역13건 확보 및 실제 EPSG5179 공간 교차 완료. 9개 후보 PNU 중3개 일치이며 고척4 전체 구역 검증은 아니다. `reports/localhost-20261105/validation_report.md` 참조. `run.py`도 VWorld에 이 domain을 기본 전달한다.
 
 **이전 따옴표 재시도:** .env로 건축HUB 고척동 표제부 **10건 정상 수신(totalCount 2,978)**. 당시 표본과 품질 지표는 `reports/quoted-20261105/validation_report.md` 참조. 따옴표 유무의 파싱 결과가 동일해 성공 원인을 따옴표로 단정하지 않는다. 당시 VWorld 오류는 위 최신 localhost 실측으로 추가 진단했다.
 
-2026-11-05 KST 실험. **부분 실행 / 외부 접근 차단. 제품용 공간 데이터 검증 완료 아님.**
+2026-11-05 KST 실험. **부분 검증 / 핵심 API 접근 확인, 고척4 전체 구역의 독립 검증 미완료.**
 
 **이전 인증키 재시도(12:54 KST):** `.env` 키를 적용하고 URL 중복 인코딩도 수정했으나 VWorld INCORRECT_KEY, 실거래 HTTP403/30, 건축HUB 연결실패/불완전·빈 응답으로 당시 실제 API 데이터는 미확보였다. 증거는 `reports/keyed-20261105/validation_report.md`에 보존했다. 관찰별 분모를 합치지 않는다.
 독립 실험이며 기존 앱·공통 의존성·루트 설정을 변경하지 않는다. 시작 시 저장소는 README와 Python .gitignore만 보유했다.
@@ -73,4 +75,24 @@ raw는 Git 제외. 공개 오류 본문·소규모 실제 샘플·해시/요청 
 
 ## 다음 단계 / 병합 Gate
 
-현재 인증과 독립 필지 경계가 없어 **R3 Done=false, main 병합 보류**다. 허가된 키와 승인 범위, 고척제4구역의 공식 경계·전체 PNU·동일 기준 면적 원문이 필요하다. 이후 정상/빈 응답의 실제 증거, feature/건축물 페이지와 다중 관계, 시장 전체 페이지, 독립 면적/용도 검산을 추가한다. 이 자료를 확보하기 전 Atlas는 B 수준 목록 샘플만, Screening 자동 법규/가격은 D, 적법한 수동 CSV/GeoJSON 확보 시 C를 권고한다.
+**R3 Done=false, main 병합 보류**다. VWorld와 실거래의 접근 증거는 확보했고 시장 전체4페이지도 수집했다. 공식 구역결정도는2018 시보에서 확보했으나 현행202개 PNU를 열거한 원문·이력 crosswalk·검증된 좌표 경계·같은 의미의 면적/용도 원문 대조가 남았다. 원인·증거·다음 작업·담당은 `reports/review-20261105/remaining_actions.csv` 참조. 자료가 없는 것과 R3가 아직 정규화/조사하지 않은 것을 구분한다. 후속 제품 어댑터 개발은 X1/DEV2/D1 소관이며 R3의 미완료 연구를 숨기는 사유로 사용하지 않는다.
+
+## 이번 근거 재검토 재현
+
+실거래는 legacy 진단 `run.py`의 첫 페이지·null 인계값 대신 아래 정확 서비스 수집기를 사용한다. 루트 Source Matrix/Dictionary는 현재 판정이며 최초 버전은 `*-initial.csv`로 보존했다.
+
+```powershell
+# 해당 R3 브랜치/worktree의 실험 폴더에서 실행
+$r3_env_file = 'E:\algorithm\hw\Urban-Renewal-Financial\.env'
+.\.venv\Scripts\python.exe -m pip install -r requirements-review.txt
+.\.venv\Scripts\python.exe validation\review_market.py --env-file $r3_env_file --output runs\review-new
+.\.venv\Scripts\python.exe validation\review_parcels.py --env-file $r3_env_file --output runs\review-new
+.\.venv\Scripts\python.exe validation\review_parcels.py --prefix --env-file $r3_env_file --output runs\review-new
+.\.venv\Scripts\python.exe validation\review_alternatives.py --env-file $r3_env_file --output runs\review-new
+# 공개 고시의 첨부 오류와 서울시 공식 시보의 대체 도면 확보를 재현(시보 약34MB;Git 제외)
+.\.venv\Scripts\python.exe validation\review_documents.py --output runs\documents-new --gazette
+.\.venv\Scripts\python.exe validation\extract_hwp.py runs\documents-new\data\raw\guro2025.hwp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp runs\pytest-review-new
+```
+
+최초 로컬 관찰은 `runs/review-20261105`, 문서 재현은 `runs/review-documents-20261105`에 보존되어 `validation/export_review.py`로 다시 내보낼 수 있다. 새로운 원격 관찰을 보존된 최초 보고서에 조용히 덮어쓰지 않는다. 이력 대용량 파일은 아직 수집하지 않았고 catalogue만 확인한 상태다. `.env`가 없는 새 clone도 커밋된 소규모 원문으로61개 테스트와1개 의도적 skip을 재현할 수 있다.

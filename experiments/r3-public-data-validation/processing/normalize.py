@@ -126,7 +126,7 @@ def aggregate_market(items, region, period):
             date = dt.date(int(item['dealYear']), int(item['dealMonth']), int(item['dealDay']))
             amount = int(item['dealAmount'].replace(',', '').strip()) * 10000
             area = float(item['excluUseAr'])
-            if date.strftime('%Y%m') != period or item.get('sggCd') != region or amount <= 0 or area <= 0:
+            if date.strftime('%Y%m') != period or item.get('sggCd') != region or amount <= 0 or not math.isfinite(area) or area <= 0:
                 raise ValueError('scope or units')
             amounts.append(amount)
         except (KeyError, ValueError, TypeError):

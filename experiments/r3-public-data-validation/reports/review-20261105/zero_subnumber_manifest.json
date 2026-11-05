@@ -1,0 +1,35 @@
+[
+  {
+    "source": "gocheok-zero-subnumber-control",
+    "endpoint": "https://api.vworld.kr/req/wfs",
+    "params": {
+      "service": "WFS",
+      "request": "GetFeature",
+      "version": "1.1.0",
+      "typeName": "lp_pa_cbnd_bubun",
+      "outputFormat": "application/json",
+      "srsName": "EPSG:4326",
+      "maxFeatures": "5",
+      "domain": "http://localhost",
+      "key": "[REDACTED]",
+      "filter": "<ogc:Filter xmlns:ogc=\"http://www.opengis.net/ogc\"><ogc:PropertyIsLike wildCard=\"*\" singleChar=\"?\" escapeChar=\"!\"><ogc:PropertyName>pnu</ogc:PropertyName><ogc:Literal>11530106001*0000</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>"
+    },
+    "requested_at": "2026-11-05T09:22:09.845106+00:00",
+    "kind": "features",
+    "retry": 0,
+    "authentication": "provided",
+    "http_status": 200,
+    "record_count": 5,
+    "content_type": "application/json;charset=UTF-8",
+    "response_bytes": 5814,
+    "response_sha256": "08150046735e75644ecab7b6ff959ef060cc6c203ce865e7f2d73434afc24617",
+    "outcome": "success",
+    "service_code": null,
+    "total_count": 87,
+    "saved_path": "zero-subnumber-control.json",
+    "saved_sha256": "08150046735e75644ecab7b6ff959ef060cc6c203ce865e7f2d73434afc24617",
+    "body_redacted": false,
+    "retrieved_at": "2026-11-05T09:22:10.062320+00:00",
+    "sample_path": "data/samples/review-zero-subnumber-control.json"
+  }
+]

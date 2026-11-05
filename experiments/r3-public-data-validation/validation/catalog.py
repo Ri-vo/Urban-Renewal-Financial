@@ -38,7 +38,7 @@ def main():
                      'quota':'not_applicable_download' if source_id=='OA-22856' else 'not_verified',
                      'operation_approval':'not_applicable_download' if source_id=='OA-22856' else 'not_verified',
                      'freshness':note,'owner':'R3','notes':'manual_fallback_file_not_yet_obtained' if fallback=='C' else note})
-    table(ROOT/'reports/source_matrix.csv',rows)
+    table(ROOT/'reports/source_matrix-initial.csv',rows)
     dictionary = []
     headers = ['CODE','순번','자치구','구역명','위치1(지번주소)','위치2(도로명주소)','사업방법:공공/민간','사업방법:일반/재촉지구','사업유형','사업추진단계','기존가구수(멸실량)',
                '구역지정:최초','구역지정:변경최종','추진위원회','조합설립인가','건축심의','사업시행인가:최초','사업시행인가:변경최종','관리처분:최초','관리처분:변경최종',
@@ -59,7 +59,7 @@ def main():
         ('market','cdealType/cdealDay','cancelled','','exclude_cancelled')]:
         dictionary.append({'source_id':source,'raw_field':raw,'position_1_based':'','normalized_field':canonical,'type':'candidate_schema',
                            'unit':unit,'null_policy':'unknown_not_zero','join_role':role,'evidence':'NOT_OBSERVED_SCHEMA_CANDIDATE','crs':'must_be_explicit_for_geometry'})
-    table(ROOT/'reports/data_dictionary.csv',dictionary)
+    table(ROOT/'reports/data_dictionary-initial.csv',dictionary)
 
 
 if __name__=='__main__':

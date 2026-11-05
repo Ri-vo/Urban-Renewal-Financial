@@ -1,0 +1,202 @@
+[
+  {
+    "name": "eum2014.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/332000/332359/서울특별시2014-87.PDF"
+    },
+    "requested_at": "2026-11-05T06:37:00.910418+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr"
+  },
+  {
+    "name": "eum2018.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20181109/webcommon/mapboard/WcBdMapForm.jsp/서울특별시고시 제2018-275호 고척 제4주택재개발정비구역 정비계획(경미한 사항) 변경 지정 및 지형도면 고시.pdf"
+    },
+    "requested_at": "2026-11-05T06:37:01.125180+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr"
+  },
+  {
+    "name": "guro2025.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T06:37:01.361535+00:00",
+    "http_status": 200,
+    "bytes": 114176,
+    "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+    "content_type": "application/octet-stream"
+  },
+  {
+    "name": "eum2014",
+    "seq": "332359",
+    "file": "/2019/12/31/332000/332359/서울특별시2014-87.PDF",
+    "requested_at": "2026-11-05T06:38:38.017701+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "pdf_header": false
+  },
+  {
+    "name": "eum2018",
+    "seq": "36117",
+    "file": "/20181109/webcommon/mapboard/WcBdMapForm.jsp/서울특별시고시 제2018-275호 고척 제4주택재개발정비구역 정비계획(경미한 사항) 변경 지정 및 지형도면 고시.pdf",
+    "requested_at": "2026-11-05T06:38:38.066784+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "pdf_header": false
+  },
+  {
+    "name": "seoul3480.pdf",
+    "url": "https://event.seoul.go.kr/snews/data/CN_MST/2018-%C1%A63480%C8%A3-pdf.pdf",
+    "http_status": 200,
+    "bytes": 34267825,
+    "sha256": "3dadcba08d26723ad08298ffc0609f1f0ca66a60a0568e45f1a014b8f87b0632",
+    "reviewed_pdf_pages": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93
+    ],
+    "boundary_drawing_pdf_page": 90,
+    "printed_page": 89,
+    "not_machine_georeferenced": true
+  },
+  {
+    "name": "eum2014.html",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=332359",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:09.812505+00:00",
+    "http_status": 200,
+    "bytes": 27469,
+    "sha256": "4ddeaf95dd5e20d354e3629c7ea360947d11339d6be1d5f900a74cfd7df0331c",
+    "saved_sha256": "14be09403471738506d8fa7b7c41d1f7f31ac1009e94c22335289b950e119d66",
+    "content_type": "text/html; charset=euc-kr",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "eum2018.html",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=36117",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:10.070842+00:00",
+    "http_status": 200,
+    "bytes": 33352,
+    "sha256": "50fdfb31aed27b6b7c1c199e9c9d6ebbc45b730ae48cd630cf4c7137839fa9fb",
+    "saved_sha256": "d7441bef5a04993e90542b7f70678ace76328d7549d53146227f943e94d8db10",
+    "content_type": "text/html; charset=euc-kr",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "guro2025.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:10.307361+00:00",
+    "http_status": 200,
+    "bytes": 436391,
+    "sha256": "e290871f20c9ca5af4c437cff968204bbc1522b28bb9738b149515f512e2ef4d",
+    "saved_sha256": "e290871f20c9ca5af4c437cff968204bbc1522b28bb9738b149515f512e2ef4d",
+    "content_type": "text/html;charset=UTF-8",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "guro202.html",
+    "url": "https://www.guro.go.kr/www/contents.do?key=2591",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:10.998800+00:00",
+    "http_status": 200,
+    "bytes": 569370,
+    "sha256": "908dcfb133bebb0ef1a348a2811cb03e9f5f6b33ae3caca73a8bc833b39ccc5e",
+    "saved_sha256": "908dcfb133bebb0ef1a348a2811cb03e9f5f6b33ae3caca73a8bc833b39ccc5e",
+    "content_type": "text/html;charset=UTF-8",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "seoul3480.html",
+    "url": "https://event.seoul.go.kr/seoulsibo/detailview.do?cn_seq=MTQ3MjI%3D&tr_code=snews&tr_code=tcontents",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:11.578527+00:00",
+    "http_status": 200,
+    "bytes": 75113,
+    "sha256": "61a9f0cd0c48ca9f7f9d583920a80991027af004eb6851129ce39db50466d55b",
+    "saved_sha256": "61a9f0cd0c48ca9f7f9d583920a80991027af004eb6851129ce39db50466d55b",
+    "content_type": "text/html;charset=UTF-8",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "eum2014.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/332000/332359/서울특별시2014-87.PDF"
+    },
+    "requested_at": "2026-11-05T09:09:11.761221+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "saved_sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "pdf_signature_valid": false
+  },
+  {
+    "name": "eum2018.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20181109/webcommon/mapboard/WcBdMapForm.jsp/서울특별시고시 제2018-275호 고척 제4주택재개발정비구역 정비계획(경미한 사항) 변경 지정 및 지형도면 고시.pdf"
+    },
+    "requested_at": "2026-11-05T09:09:11.907308+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "saved_sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "pdf_signature_valid": false
+  },
+  {
+    "name": "guro2025.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:12.154398+00:00",
+    "http_status": 200,
+    "bytes": 114176,
+    "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+    "saved_sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+    "content_type": "application/octet-stream",
+    "pdf_signature_valid": null
+  },
+  {
+    "name": "seoul3480.pdf",
+    "url": "https://event.seoul.go.kr/snews/data/CN_MST/2018-%C1%A63480%C8%A3-pdf.pdf",
+    "method": "GET",
+    "params": null,
+    "requested_at": "2026-11-05T09:09:12.423544+00:00",
+    "http_status": 200,
+    "bytes": 34267825,
+    "sha256": "3dadcba08d26723ad08298ffc0609f1f0ca66a60a0568e45f1a014b8f87b0632",
+    "saved_sha256": "3dadcba08d26723ad08298ffc0609f1f0ca66a60a0568e45f1a014b8f87b0632",
+    "content_type": "application/pdf",
+    "pdf_signature_valid": true
+  }
+]

@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local B1 test temporary storage
+.test-tmp/
+.test-deps/

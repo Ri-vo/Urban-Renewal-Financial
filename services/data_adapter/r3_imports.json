@@ -1,0 +1,145 @@
+{
+  "source_repository": "Ri-vo/Urban-Renewal-Financial",
+  "source_commit": "0897c9b2bb1abd2836e262c708df1869ca38680d",
+  "source_prefix": "experiments/r3-public-data-validation/",
+  "imports": [
+    {
+      "path": "acquisition/http.py",
+      "original_sha256": "69ffe1d0228efcd4cd05ffeab9e8b5a1598f64f5a8ef5925142a9a31674b4419",
+      "imported_sha256": "8baecb0a6e6d59c3456cec6c7e237d055143db994f3fc4bd2a0a9907678cfab1",
+      "change": "add structured timeout type only"
+    },
+    {
+      "path": "data/processed/atlas_contract_sample.json",
+      "original_sha256": "cb4380fdfb4042afc2e5eadaeba8519294ded7da3f6a0ce5f7bcb04fe00a5b96",
+      "imported_sha256": "cb4380fdfb4042afc2e5eadaeba8519294ded7da3f6a0ce5f7bcb04fe00a5b96",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/processed/building_dong_observed_sample.json",
+      "original_sha256": "d42cca42f20c14f6868bb7d95a22c65d13b808cf9c7fd7b8afec5b3c4f67df4c",
+      "imported_sha256": "d42cca42f20c14f6868bb7d95a22c65d13b808cf9c7fd7b8afec5b3c4f67df4c",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/processed/localhost_parcel_zone_sample.json",
+      "original_sha256": "f08783552d0309baf8f0ec21b02c377764d283ab4f202fe418584c5607407d2a",
+      "imported_sha256": "f08783552d0309baf8f0ec21b02c377764d283ab4f202fe418584c5607407d2a",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100010003.txt",
+      "original_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+      "imported_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100090000.txt",
+      "original_sha256": "e842cb2df6d444fc3495216b2c5ff4d99fa7cd8f13a750737b53f79269fcc6e5",
+      "imported_sha256": "e842cb2df6d444fc3495216b2c5ff4d99fa7cd8f13a750737b53f79269fcc6e5",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100160000.txt",
+      "original_sha256": "b36cb1941d0d2b25efa6885941bdf80a3e3be2a503206660c81c19c58a288083",
+      "imported_sha256": "b36cb1941d0d2b25efa6885941bdf80a3e3be2a503206660c81c19c58a288083",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100260000.txt",
+      "original_sha256": "93a11bb899a20a08b5f61abb6fa53e762a594c182b31197d4805ed173a7dd68e",
+      "imported_sha256": "93a11bb899a20a08b5f61abb6fa53e762a594c182b31197d4805ed173a7dd68e",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100260012.txt",
+      "original_sha256": "4e11377d55510bbddd177ebe91a1e15e9d114e50ea0a9de62b2f6254c06c7096",
+      "imported_sha256": "4e11377d55510bbddd177ebe91a1e15e9d114e50ea0a9de62b2f6254c06c7096",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100310000.txt",
+      "original_sha256": "f27e574a80ccdc97696be8f1f4a510bd942d13fbe126ef7c2e6da83e8c00768d",
+      "imported_sha256": "f27e574a80ccdc97696be8f1f4a510bd942d13fbe126ef7c2e6da83e8c00768d",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100360002.txt",
+      "original_sha256": "a4356dcaa2ba0da1f8a8e77c44f82ffff69c07916a30915ac919e26b05207402",
+      "imported_sha256": "a4356dcaa2ba0da1f8a8e77c44f82ffff69c07916a30915ac919e26b05207402",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100370000.txt",
+      "original_sha256": "5dc3f7429ce17592a9076f7c723807ab66483ddb38b422813b0274d8dd6fe49c",
+      "imported_sha256": "5dc3f7429ce17592a9076f7c723807ab66483ddb38b422813b0274d8dd6fe49c",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-features-20261105-1153010600100380008.txt",
+      "original_sha256": "f3fca4b5d563c5ce95188a77521ba9c449a515d0de221e81fe62460a41af2270",
+      "imported_sha256": "f3fca4b5d563c5ce95188a77521ba9c449a515d0de221e81fe62460a41af2270",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-zones-20261105-land-use.txt",
+      "original_sha256": "91f187f302989e5e5e544bccc8796b63e665296f30d0b56bebdf272915598d53",
+      "imported_sha256": "91f187f302989e5e5e544bccc8796b63e665296f30d0b56bebdf272915598d53",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/localhost-zones-20261105-zone.txt",
+      "original_sha256": "4dab3ac00e0189190765c61f34bdc6816fbfa1f087089c0078995b8fdb460a91",
+      "imported_sha256": "4dab3ac00e0189190765c61f34bdc6816fbfa1f087089c0078995b8fdb460a91",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/quoted-building-gocheok-dong.txt",
+      "original_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+      "imported_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/quoted-building.txt",
+      "original_sha256": "1d579cc8cf5140cbc12f3a38981edcea170c58d3158ca2eaac02cc9c226f37e6",
+      "imported_sha256": "1d579cc8cf5140cbc12f3a38981edcea170c58d3158ca2eaac02cc9c226f37e6",
+      "change": "byte-identical"
+    },
+    {
+      "path": "data/samples/quoted-market.txt",
+      "original_sha256": "a98fd7d4dd59ed58489d5166ba08fc4cbeca743788441a0994d151b1c0e0b020",
+      "imported_sha256": "a98fd7d4dd59ed58489d5166ba08fc4cbeca743788441a0994d151b1c0e0b020",
+      "change": "byte-identical"
+    },
+    {
+      "path": "processing/normalize.py",
+      "original_sha256": "e02cd8484cec2f814da24e49a1f714436eb5fc942fd926a3b3b6726127d15cef",
+      "imported_sha256": "e02cd8484cec2f814da24e49a1f714436eb5fc942fd926a3b3b6726127d15cef",
+      "change": "byte-identical"
+    },
+    {
+      "path": "reports/localhost-20261105/raw_manifest.json",
+      "original_sha256": "dbd3ba96e0921dcd9c7f70d34165d64b6fd7161e04972267e43bfcc8b27d7f44",
+      "imported_sha256": "dbd3ba96e0921dcd9c7f70d34165d64b6fd7161e04972267e43bfcc8b27d7f44",
+      "change": "byte-identical"
+    },
+    {
+      "path": "reports/quoted-20261105/raw_manifest.json",
+      "original_sha256": "0f1b4230a33808b942cf36e36e5ad2e032fa3fb249b43dcdbdb3fba63d48d53b",
+      "imported_sha256": "0f1b4230a33808b942cf36e36e5ad2e032fa3fb249b43dcdbdb3fba63d48d53b",
+      "change": "byte-identical"
+    }
+  ],
+  "runtime_sha256": {
+    "data/processed/atlas_contract_sample.json": "cb4380fdfb4042afc2e5eadaeba8519294ded7da3f6a0ce5f7bcb04fe00a5b96",
+    "data/processed/building_dong_observed_sample.json": "d42cca42f20c14f6868bb7d95a22c65d13b808cf9c7fd7b8afec5b3c4f67df4c",
+    "data/processed/localhost_parcel_zone_sample.json": "f08783552d0309baf8f0ec21b02c377764d283ab4f202fe418584c5607407d2a",
+    "reports/localhost-20261105/raw_manifest.json": "dbd3ba96e0921dcd9c7f70d34165d64b6fd7161e04972267e43bfcc8b27d7f44",
+    "reports/quoted-20261105/raw_manifest.json": "0f1b4230a33808b942cf36e36e5ad2e032fa3fb249b43dcdbdb3fba63d48d53b"
+  },
+  "extracted_logic": {
+    "service.rest_items": "validation/probe_building.py response extraction; namespace-safe XML tags; no acquisition duplication",
+    "service.feature_items": "validation/export_localhost.py feature extraction; response shape retained"
+  },
+  "notes": "Original R3 branch and evidence are unchanged. __init__.py package markers are B1 additions."
+}

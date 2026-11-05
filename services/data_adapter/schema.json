@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:urban-renewal:b1-data-v1",
+  "title": "B1 DataService v1",
+  "allOf": [{"$ref": "#/$defs/result"}],
+  "required": ["contract_version", "snapshot_id", "source_version"],
+  "properties": {
+    "contract_version": {"const": "b1-data-v1"},
+    "snapshot_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "source_version": {"type": "string"}
+  },
+  "$defs": {
+    "nullableString": {"type": ["string", "null"]},
+    "evidence": {
+      "type": "object",
+      "required": ["status", "source_id", "source_url", "reference_date", "retrieved_at", "spatial_scope", "unit", "transformation_version", "source_version", "source_record_id", "response_sha256", "saved_sha256", "limitations"],
+      "properties": {
+        "status": {"enum": ["observed", "derived", "assumed", "unknown"]},
+        "source_id": {"$ref": "#/$defs/nullableString"},
+        "source_url": {"$ref": "#/$defs/nullableString"},
+        "reference_date": {"$ref": "#/$defs/nullableString"},
+        "retrieved_at": {"$ref": "#/$defs/nullableString"},
+        "spatial_scope": {"$ref": "#/$defs/nullableString"},
+        "unit": {"$ref": "#/$defs/nullableString"},
+        "transformation_version": {"type": "string"},
+        "source_version": {"type": "string"},
+        "source_record_id": {"type": ["string", "integer", "null"]},
+        "response_sha256": {"$ref": "#/$defs/nullableString"},
+        "saved_sha256": {"$ref": "#/$defs/nullableString"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object", "required": ["value", "evidence"],
+      "properties": {"value": {}, "evidence": {"$ref": "#/$defs/evidence"}},
+      "additionalProperties": false,
+      "if": {"properties": {"value": {"type": "null"}}},
+      "then": {"properties": {"evidence": {"properties": {"status": {"const": "unknown"}}}}}
+    },
+    "site": {
+      "type": "object", "required": ["site_id", "version", "fields"],
+      "properties": {
+        "site_id": {"type": "string"}, "version": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "fields": {"type": "object", "required": ["parcel_ids", "geometry", "legal_site_area_m2", "land_price_krw_m2", "development_revenue_krw", "authoritative_rule"], "additionalProperties": {"$ref": "#/$defs/field"}}
+      },
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {"properties": {"type": "object", "additionalProperties": {"$ref": "#/$defs/field"}}},
+      "additionalProperties": {"$ref": "#/$defs/field"}
+    },
+    "result": {
+      "type": "object",
+      "required": ["source", "mode", "state", "records", "duplicates", "freshness", "limitations"],
+      "properties": {
+        "source": {"enum": ["sites", "buildings", "parcels", "zones", "land_use", "market"]},
+        "mode": {"enum": ["mock", "recorded", "live"]},
+        "state": {"enum": ["ready", "empty", "partial", "auth_error", "timeout", "malformed_response", "missing_fields", "stale", "version_changed", "source_failure", "disabled", "unsupported"]},
+        "records": {"type": ["array", "null"], "items": {"oneOf": [{"$ref": "#/$defs/site"}, {"$ref": "#/$defs/reference"}]}},
+        "duplicates": {"type": "array"},
+        "freshness": {
+          "type": "object", "required": ["retrieval", "reference"],
+          "properties": {"retrieval": {"enum": ["current", "stale", "unknown"]}, "reference": {"enum": ["current", "stale", "unknown"]}}, "additionalProperties": false
+        },
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "fallback": {"$ref": "#/$defs/result"},
+        "lookups": {"type": "array", "items": {"$ref": "#/$defs/result"}},
+        "issues": {"type": "array", "items": {"type": "string"}},
+        "retrieved_count": {"type": "integer", "minimum": 0},
+        "total_count": {"type": ["integer", "null"], "minimum": 0},
+        "service_code": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

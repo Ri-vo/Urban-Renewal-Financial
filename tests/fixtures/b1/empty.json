@@ -1,0 +1,20 @@
+{
+  "source": "land_use",
+  "mode": "recorded",
+  "state": "empty",
+  "records": [],
+  "duplicates": [],
+  "freshness": {
+    "retrieval": "current",
+    "reference": "unknown"
+  },
+  "limitations": [
+    "reference only; site membership, legal rules and prices unverified"
+  ],
+  "issues": [],
+  "retrieved_count": 0,
+  "total_count": 0,
+  "contract_version": "b1-data-v1",
+  "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+  "snapshot_id": "e40161539da67b4734ee8d853d727ce7cdc944f096991bb9be888f07681bc6b8"
+}

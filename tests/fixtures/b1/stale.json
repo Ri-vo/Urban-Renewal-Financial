@@ -1,0 +1,684 @@
+{
+  "source": "sites",
+  "mode": "recorded",
+  "state": "stale",
+  "records": [
+    {
+      "site_id": "seoul:OA-22856:1081",
+      "version": "07fc3b2ee27f98099fa661ede66c2dcfc363a9f80bfc0e0d0f323df23a0f1bcd",
+      "fields": {
+        "source_code": {
+          "value": "1081",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "ordinal": {
+          "value": 292,
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "district": {
+          "value": "구로구",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "site_name": {
+          "value": "고척4",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "lot_address": {
+          "value": "고척동148",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "road_address": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "public_private": {
+          "value": "민간",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "project_area_type": {
+          "value": "일반",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "project_type": {
+          "value": "주택정비형 재개발",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "stage": {
+          "value": "착공",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "existing_households": {
+          "value": 359,
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": "households",
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "designation_first": {
+          "value": "2014-03-13",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "designation_latest": {
+          "value": "2023-07-24",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "committee_date": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "association_date": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "architecture_review": {
+          "value": "2018-02-01",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "implementation_first": {
+          "value": "2018-12-20",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "implementation_latest": {
+          "value": "2025-03-17",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "disposal_first": {
+          "value": "2021-06-10",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "disposal_latest": {
+          "value": "2024-08-26",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "relocation_start": {
+          "value": "2021-12-01",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "relocation_end": {
+          "value": "2023-01-30",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "construction_start": {
+          "value": "2025-05-01",
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "housing_total": {
+          "value": 983,
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": "households",
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "housing_sale": {
+          "value": 835,
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": "households",
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "housing_rental": {
+          "value": 148,
+          "evidence": {
+            "status": "observed",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": "households",
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "pnu": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": "2026-06-30",
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "r3-v1",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": "1081",
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "geometry": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "parcel_ids": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "legal_site_area_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "land_price_krw_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "development_revenue_krw": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "authoritative_rule": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "OA-22856",
+            "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+            "reference_date": null,
+            "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+            "spatial_scope": "project_statistics_row",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+            "source_record_id": null,
+            "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+            "saved_sha256": null,
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "duplicates": [],
+  "freshness": {
+    "retrieval": "stale",
+    "reference": "stale"
+  },
+  "limitations": [
+    "reference only; site membership, legal rules and prices unverified"
+  ],
+  "contract_version": "b1-data-v1",
+  "source_version": "r3-recording@0897c9b2bb1abd2836e262c708df1869ca38680d",
+  "snapshot_id": "1eaf1087dba9725c3a43057409eebf1479fe393c340751b54c5f164ca29043eb"
+}

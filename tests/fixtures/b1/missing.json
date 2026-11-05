@@ -1,0 +1,106 @@
+{
+  "source": "parcels",
+  "mode": "live",
+  "state": "missing_fields",
+  "records": [
+    {
+      "feature_id": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": "parcels",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T10:00:00+00:00",
+          "spatial_scope": "caller_supplied_pnu_lookup_not_site_boundary",
+          "unit": null,
+          "transformation_version": "b1-v1: identity",
+          "source_version": "WFS-1.1.0",
+          "source_record_id": "row:0",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "source observation; legal accuracy and operating terms unverified"
+          ]
+        }
+      },
+      "geometry": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": "parcels",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T10:00:00+00:00",
+          "spatial_scope": "caller_supplied_pnu_lookup_not_site_boundary",
+          "unit": null,
+          "transformation_version": "b1-v1: identity",
+          "source_version": "WFS-1.1.0",
+          "source_record_id": "row:0",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "source observation; legal accuracy and operating terms unverified"
+          ]
+        }
+      },
+      "pnu": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": "parcels",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T10:00:00+00:00",
+          "spatial_scope": "caller_supplied_pnu_lookup_not_site_boundary",
+          "unit": null,
+          "transformation_version": "b1-v1: identity",
+          "source_version": "WFS-1.1.0",
+          "source_record_id": "row:0",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "source observation; legal accuracy and operating terms unverified"
+          ]
+        }
+      },
+      "crs": {
+        "value": "EPSG:4326",
+        "evidence": {
+          "status": "observed",
+          "source_id": "parcels",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T10:00:00+00:00",
+          "spatial_scope": "caller_supplied_pnu_lookup_not_site_boundary",
+          "unit": null,
+          "transformation_version": "b1-v1: identity",
+          "source_version": "WFS-1.1.0",
+          "source_record_id": "row:0",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "source observation; legal accuracy and operating terms unverified"
+          ]
+        }
+      },
+      "properties": {}
+    }
+  ],
+  "duplicates": [],
+  "freshness": {
+    "retrieval": "current",
+    "reference": "unknown"
+  },
+  "limitations": [
+    "reference only; site membership, legal rules and prices unverified"
+  ],
+  "issues": [
+    "missing_fields"
+  ],
+  "retrieved_count": 1,
+  "total_count": null,
+  "contract_version": "b1-data-v1",
+  "source_version": "WFS-1.1.0",
+  "snapshot_id": "db85ad071bf79eeadcf743d30a7b26fd9d89fcb10a1044318902a83a84697341"
+}

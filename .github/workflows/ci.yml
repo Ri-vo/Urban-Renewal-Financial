@@ -37,6 +37,9 @@ jobs:
           if [ -f requirements.txt ]; then
             python -m pip install -r requirements.txt
           fi
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          fi
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: C1 regression tests (if present)
@@ -46,6 +49,14 @@ jobs:
             PYTHONPATH=experiments/c1-quantity-validation python -m unittest discover -s experiments/c1-quantity-validation/tests -v
           else
             echo 'No C1 tests on this branch'
+          fi
+      - name: DEV1 regression tests (if present)
+        shell: bash
+        run: |
+          if [ -d urban-renewal-data/tests ]; then
+            python -m unittest discover -s urban-renewal-data/tests -v
+          else
+            echo 'No DEV1 tests on this branch'
           fi
       - name: R2 screening tests (if present)
         shell: bash
@@ -75,7 +86,7 @@ jobs:
       - name: Report validation scope
         shell: bash
         run: |
-          echo 'The CI gate covers compile checks and discovered C1/R2/R3/root tests.'
+          echo 'The CI gate covers compile checks and discovered C1/DEV1/R2/R3/root tests.'
           echo 'No external API or legal/financial ground-truth verification is performed.'
 
   node-validation:

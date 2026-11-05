@@ -65,14 +65,16 @@ association is required before calculation. A B2 synthetic precheck_pass does no
 approve a project or unlock missing financial costs. Financial scenarios may be
 computed with needs_expert/unknown legal results; they remain assumed simulations.
 
-This branch incorporates the exact ten new files from B2 Draft PR #12, commit
-bf0f996ae3daa7b1aad1d6f2832b8d3a63fa2930, without modifying them. PR #11 and #12
+This branch incorporates the ten base files from B2 Draft PR #12, commit
+bf0f996ae3daa7b1aad1d6f2832b8d3a63fa2930, plus the shared B2 strict transport/schema
+increment. The engine/fixtures remain exact unchanged blobs. PR #11 and #12
 therefore overlap on those files; they are not two independent merge candidates.
 No merge is authorized by this integration. Upstream B1/C1/DEV1 and shared CI are
 unchanged. See B2 PROVENANCE.json for the pinned unchanged R2 dependency.
 
 `schema.json` is a candidate consumer-view JSON Schema, referencing the actual
-`urn:urban-renewal:b1-data-v1` schema (register services/data_adapter/schema.json).
+`urn:urban-renewal:b1-data-v1` and `urn:urban-renewal:b2-screening-1` schemas
+(register services/data_adapter/schema.json and services/screening_adapter/schema.json).
 It does not replace domain-owned B1/B2/DEV1 schemas or approve shared Product Spec.
 
 ### Local offline consumer API
@@ -92,12 +94,58 @@ fixture with explicit unverified cross-fixture mapping; it is NOT a verified
 Gocheok financial model. HTTP Decimal values are exact decimal strings, null stays
 null and B1's retrieval/reference freshness object is preserved. No CORS, account
 data, credential use, production deployment or frontend modification is included.
-The server binds only 127.0.0.1. These read-only examples create fresh sessions per
-request; session persistence, authentication and interactive edit transport are not
-implemented. Domain edit/undo lifecycle is tested through Pipeline itself.
+The server binds only 127.0.0.1. The example GET routes create fresh sessions;
+interactive POST routes below retain bounded in-memory sessions. Durable storage,
+account authentication and actual DEV2 UI adoption remain outside this increment.
 
-47 discovered tests: B2 17, original Session 12, Pipeline 13, schema/HTTP 5.
+73 discovered tests: B2 27, original Session 12, Pipeline 13, schema/HTTP 5,
+session store/HTTP 12, and consumer ordering guard 4.
 HTTP tests use a real ephemeral loopback port and validate every response against
 the X1 schema plus registered B1 schema. Invalid routes/queries, same-version rule
 changes, null legal area, missing financial cost, edit/undo and forged screening
 numbers are covered. Existing R2 38 tests were separately verified in PR #12.
+
+### Stateful offline transport
+
+`POST /api/x1/sessions` with `{"case":"synthetic"}` creates an attached, uncalculated
+offline session; response includes session_id, event_version and view. GET/DELETE
+`/api/x1/sessions/{session_id}` reads/releases it. Storage is process-local, not a
+database, and resets on server restart. Limits are 128 sessions, 512 successful
+commands per session and 64 outstanding jobs per session; delete to release them.
+
+POST `/api/x1/sessions/{session_id}/commands` with an object containing operation,
+operation_id (nonempty string up to 128 characters), revision (strict integer), and:
+
+| operation | Additional fields | Behavior |
+| --- | --- | --- |
+| edit | request (full DEV1 input) | Advance Plan/revision, detach Screening, invalidate both results |
+| undo | none | Restore prior request under a newer Plan/revision; Screening remains detached |
+| attach_screening | input, rule_id, mapping | Explicitly bind legal input to current Site/Plan snapshot |
+| begin | none | Capture server-owned job, return job_id and calculating/null view |
+| complete | job_id | Execute pinned B2/DEV1; reject old job; return current results |
+| calculate | none | Begin and execute in one command |
+
+Revision mismatch -> HTTP 409. Invalid domain input -> 422 without exposing raw
+exceptions; malformed JSON/duplicate keys/nonfinite constants -> 400; wrong media
+type -> 415; missing/deleted session -> 404; capacity -> 503. JSON bodies are at
+most 1 MiB. Cross-origin mutations are rejected; no CORS access is granted.
+operation_id replays return the original frozen response without a second mutation;
+reusing it for a different command returns 409. Failed commands are not cached.
+
+Each successful command advances event_version, independently of Plan revision
+and calculation request_sequence. `client.ViewConsumer(session_id).accept(reply)`
+consumes serialized responses, rejects old/duplicate/cross-session snapshots and
+wrong bindings, and prevents a delayed calculating view or replay from overwriting
+a newer current/edited view. Read back current state via GET after ambiguous network
+failures. This is lifecycle consistency, not authenticated response verification.
+
+The loopback API also exposes GET `/api/x1/source-schema`, GET `/api/b2/schema`,
+and POST `/api/b2/evaluate` via the B2 strict transport. The direct B2 route uses
+only server-owned inactive real rules; requests cannot enable synthetic or legal
+rules. It accepts input, rule_id and optional nonempty string expected_site_version/
+expected_plan_version. Explicit null versions and extra activation/rule fields are
+rejected. Version mismatch returns stale with null numeric values.
+
+No real network data acquisition runs in these examples or tests. Both tasks stay
+in progress pending real DEV2 UI adoption, R2 legal evidence and V1 independent
+validation. This increment does not silently implement or change those tasks.

@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
-from .api import CASES, Handler, example
+from .api import CASES, Handler, example, decimal_json
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -22,6 +22,8 @@ class ApiTests(unittest.TestCase):
         schema=json.loads((ROOT/'services/x1_consumer/schema.json').read_text())
         b1=json.loads((ROOT/'services/data_adapter/schema.json').read_text())
         registry=Registry().with_resource(b1['$id'],Resource.from_contents(b1))
+        b2=json.loads((ROOT/'services/screening_adapter/schema.json').read_text())
+        registry=registry.with_resource(b2['$id'],Resource.from_contents(b2))
         Draft202012Validator.check_schema(schema)
         cls.validator=Draft202012Validator(schema,registry=registry)
 
@@ -31,11 +33,14 @@ class ApiTests(unittest.TestCase):
 
     def test_all_example_states_conform_to_actual_b1_and_x1_schema(self):
         for case in CASES:
-            with self.subTest(case=case): self.validator.validate(example(case))
+            with self.subTest(case=case):
+                self.validator.validate(json.loads(json.dumps(example(case),default=decimal_json)))
 
     def test_schema_rejects_unknown_as_zero_and_legal_promotion(self):
         for key,value in [('legal_status','approved'),('mapping_verified',True),('revision',True)]:
-            state=example();state[key]=value
+            state=json.loads(json.dumps(example(),default=decimal_json))
+            self.validator.validate(state)
+            state[key]=value
             self.assertTrue(list(self.validator.iter_errors(state)))
         state=example('edited');state['result']={}
         self.assertTrue(list(self.validator.iter_errors(state)))

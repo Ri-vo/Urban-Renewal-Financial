@@ -4,10 +4,11 @@
   "title": "X1 integrated consumer view (candidate)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["contract_version", "revision", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
+  "required": ["contract_version", "revision", "request_sequence", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
   "properties": {
     "contract_version": {"const": "x1-session-candidate-1"},
     "revision": {"type": "integer", "minimum": 1},
+    "request_sequence": {"type": "integer", "minimum": 0},
     "mode": {"enum": ["mock", "recorded", "live"]},
     "source_state": {"enum": ["ready", "empty", "partial", "auth_error", "timeout", "malformed_response", "missing_fields", "stale", "version_changed", "source_failure", "disabled", "unsupported"]},
     "freshness": {"$ref": "urn:urban-renewal:b1-data-v1#/$defs/result/properties/freshness"},
@@ -16,17 +17,13 @@
     "source": {"$ref": "urn:urban-renewal:b1-data-v1"},
     "request": {"type": "object", "required": ["contract_version", "model_version", "plan", "scenario", "budget", "finance"]},
     "result": {"type": ["object", "null"]},
-    "calculation_state": {"enum": ["current", "stale"]},
-    "screening_state": {"enum": ["needs_data", "precheck_pass", "precheck_fail", "unknown", "conditional", "needs_expert", "stale", "error"]},
+    "calculation_state": {"enum": ["current", "stale", "calculating"]},
+    "screening_state": {"enum": ["needs_data", "precheck_pass", "precheck_fail", "unknown", "conditional", "needs_expert", "not_applicable", "stale", "error"]},
     "legal_status": {"const": "needs_expert"},
     "screening": {
       "oneOf": [
         {"type": "null"},
-        {"type": "object", "required": ["contract_version", "state", "outcome", "freshness", "result", "binding", "rule_scope", "hold", "errors"],
-         "properties": {"contract_version": {"const": "b2-screening-1"},
-           "hold": {"type": "object", "required": ["active", "merge_allowed", "legal_approval"],
-             "properties": {"active": {"const": true}, "merge_allowed": {"const": false}, "legal_approval": {"const": false}}},
-           "rule_scope": {"type": "object", "required": ["active_real_rules"], "properties": {"active_real_rules": {"const": 0}}}}}
+        {"$ref": "urn:urban-renewal:b2-screening-1"}
       ]
     },
     "screening_mapping": {"type": ["object", "null"]},
@@ -37,7 +34,7 @@
     "actual_project_verified": {"const": false}
   },
   "allOf": [
-    {"if": {"properties": {"calculation_state": {"const": "stale"}}}, "then": {"properties": {"result": {"type": "null"}}}},
+    {"if": {"properties": {"calculation_state": {"enum": ["stale", "calculating"]}}}, "then": {"properties": {"result": {"type": "null"}}}},
     {"if": {"properties": {"screening_state": {"const": "needs_data"}}}, "then": {"properties": {"screening": {"type": "null"}}}}
   ]
 }

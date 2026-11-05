@@ -68,3 +68,25 @@ pending. No production activation, main merge, legal accuracy, or V1 completion 
 claimed. B2 remains in progress: DEV2/UI and full X1 integration evidence remain.
 Shared CI and other people's code are unchanged. A new root discovery shim
 `tests/test_b2_screening_adapter.py` imports these 17 tests into existing CI.
+
+## Strict transport and serialized schema
+
+`transport.evaluate_request(body, server_owned_service)` accepts input and rule_id,
+plus optional nonempty string expected_site_version/expected_plan_version. Explicit
+null, Boolean or numeric versions and unrecognized outer/input fields are rejected
+with sanitized ValueError codes. Caller-supplied rules/activation/previous results
+cannot enter this boundary. Valid domain input is evaluated by the existing service
+without changing its envelope, statuses, provenance or arithmetic.
+
+`schema.json` (urn:urban-renewal:b2-screening-1) validates the JSON-serialized
+envelope, including version, states, binding/provenance fields, HOLD, active rules 0,
+and stale null masking. Convert tuples through a JSON roundtrip before validating
+in-process dataclasses. Schema does not prove binding equality or legal correctness;
+the existing accept guard and X1 consumer handle lifecycle consistency.
+
+10 transport/schema regression tests plus 17 adapter tests pass. New root shims
+tests/test_b2_transport.py and tests/test_b2_screening_adapter.py make all 27 visible
+to existing CI without modifying its configuration. X1 PR #11 consumes this exact
+transport/schema increment in a loopback HTTP API and tests real HTTP response
+serialization, stale/null and activation injection rejection. The B2 branch remains
+independent of X1 implementation files; it contains no server deployment or UI.

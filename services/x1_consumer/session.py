@@ -45,11 +45,11 @@ class Session:
         self.history, self.pending, self.current = [], None, None
 
     def view(self):
-        return deepcopy(dict(contract_version=CONTRACT, revision=self.revision, mode=self.response['mode'],
+        return deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
-            calculation_state='current' if self.current is not None else 'stale',
+            calculation_state='current' if self.current is not None else ('calculating' if self.pending else 'stale'),
             screening_state='needs_data', legal_status='needs_expert'))
 
     def _check(self, expected):

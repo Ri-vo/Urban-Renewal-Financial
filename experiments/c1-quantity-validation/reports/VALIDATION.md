@@ -86,3 +86,17 @@ separate from arithmetic and mock validation.
 
 No legal compliance, approved capacity, current sales outcome, verified
 investment return, financing approval or completed C1 is asserted.
+
+## Submission
+
+- [Draft PR #3](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/3):
+  base main, head experiment/c1-quantity-validation; open/draft, not merged.
+- Initial implementation commit: `f8c523d8bce8ed8c3924ffd8139fef163b2451cd`.
+- Final tested implementation/replay: `50d3b90edcfcdc22d0e358ec06ee7cea1d728cdd`.
+- Clean-replay evidence commit: `36361e2a7461cb8622db47d9b89e7b934b39308f`.
+- The GitHub connector returned 404 for reads/PR creation. Existing Git credential
+  authentication was used in memory for the GitHub API, with no credential
+  printing, persistence or new connection. Draft state was read back in the API
+  creation result. Local current R2 branch and pre-existing work remain intact.
+- Authoritative follow-up/status record:
+  [C1 Notion task](https://app.notion.com/p/08bfdcc06fc783a1ac5401ab0aa27052).

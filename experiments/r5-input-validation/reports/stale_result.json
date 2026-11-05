@@ -1,0 +1,32 @@
+{
+  "binding": {
+    "contract_version": "dev1-financial-1.0",
+    "model_version": "dev1-monthly-1.0",
+    "quantity_model_version": "c1-proposal-1",
+    "site_id": "gocheok4",
+    "plan_id": "R5-notice-subset-assumed-cost",
+    "plan_version": 1,
+    "source_version": "r5-gocheok4-1",
+    "scenario_id": "R5-hybrid-500",
+    "scenario_version": 1,
+    "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+    "scenario_hash": "1eeebc2602c988483f8a265e25d634301257db80b601ed54ec1879d237e083b8",
+    "input_hash": "b2ddbfed7f5033373a92ad193a3aa52cad9ab130a854cff1cc9c9da200173f9a"
+  },
+  "currency": "KRW",
+  "period_unit": "month",
+  "actual_project_verified": false,
+  "product_contract_approved": false,
+  "limitations": [
+    "Scenario budget profit, not accounting or realized profit; no IRR.",
+    "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+    "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+    "Aggregate equity cash flow is not any individual participant entitlement.",
+    "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+    "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+  ],
+  "status": "stale",
+  "economics": null,
+  "periods": null,
+  "reason": "binding_mismatch"
+}

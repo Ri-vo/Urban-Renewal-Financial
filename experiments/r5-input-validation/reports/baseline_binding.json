@@ -1,0 +1,14 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "quantity_model_version": "c1-proposal-1",
+  "site_id": "gocheok4",
+  "plan_id": "R5-notice-subset-assumed-cost",
+  "plan_version": 1,
+  "source_version": "r5-gocheok4-1",
+  "scenario_id": "R5-hybrid-500",
+  "scenario_version": 1,
+  "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+  "scenario_hash": "1eeebc2602c988483f8a265e25d634301257db80b601ed54ec1879d237e083b8",
+  "input_hash": "12c72c6616e566c1637316d836445fb12fd9ec13c713051107eea5457326484f"
+}

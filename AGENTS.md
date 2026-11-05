@@ -14,20 +14,26 @@ Scope: code-changing tasks in this repository. This is an instruction for compat
 2. Create a new scoped branch off `main` (`feature/<task>-<scope>`, `fix/<task>-<scope>`, `chore/<scope>`, or `experiment/<task>-<scope>`). Never implement directly on `main`.
 3. Implement the smallest approved scope, with deterministic regression tests and independent expected values for financial/quantity/legal calculations where available.
 4. Run relevant local tests plus applicable build/type checks. Record commands, pass/fail, fixture provenance, and untested boundaries. Never claim real API or legal verification from synthetic mocks.
-5. Commit and push the branch; open a pull request against `main` with the Notion task URL, change scope, tests, limitations, and explicit DoD status.
+5. Commit and push the branch; open a pull request with the Notion task URL, owned file paths, directly tested contracts, CI, limitations, explicit merge criteria, downstream owner, and DoD status. Target `main` after prerequisite PRs have merged; otherwise use an explicit stacked PR base. Do not copy all prerequisite files into a second independent `main` PR.
 6. Inspect GitHub CI. Fix failed checks. Set auto-merge only when available and when the task is **eligible to merge**.
-7. Merge eligibility: CI passes, changes are appropriately scoped, no conflicts, and there is **no documented hold** (draft PR, unresolved external dependency, unapproved spec change, missing required real-world evidence, or explicit user hold). A passing CI does **not** remove a hold. No human approval is required by project policy.
+7. Merge eligibility is scoped to the proposed code: applicable CI/regression/contract tests pass, the diff has clear ownership, no conflicts/secret leaks or unsafe behavior, and the PR does not introduce an unapproved product/spec change. An explicit *code-merge* hold requires a concrete failing check or unsafe change in the PR's own scope. A downstream UI/E2E task, unavailable real-project evidence, or inactive legal rule does **not** automatically hold an offline, assumption-based, fail-closed adapter/contract PR. Draft PRs require an explicit readiness decision; passing CI alone never automatically flips a draft to ready. No human review approval is required by project policy.
 8. Verify the PR is actually merged and capture merge SHA. Update the Notion task evidence. Mark Done only when its entire DoD has independently verifiable evidence; a merged PR alone does not imply Done.
-9. If merging is blocked, leave an open/draft PR with exact blocker and next action; do not force-push, bypass protection, or falsely report completion.
+9. If a PR's own checks or safety contract block merging, leave it open/draft with the exact blocker and next action. If only downstream validation remains, record that under its owning task instead of inventing a code-merge hold. Do not force-push, bypass protection, or falsely report completion.
 
 ## Validation boundary
 - CI is a reproducible code gate, not proof of production data coverage, project feasibility, legal correctness, or PF model validity.
 - For financial/risk/regulatory models, retain assumptions, source versions, boundary and missing-value cases, reproducible expected outputs, and limitations.
 - Never commit credentials, `.env`, raw restricted data, or key-bearing response bodies.
 - Do not run real external data acquisition in routine CI. Use deterministic offline tests; run authorized live validation separately.
-- Changes to shared contracts/specifications require cross-module impact checks and decision records.
+- Changes to shared contracts/specifications require relevant producer/consumer compatibility checks and decision records. Handoff to a downstream consumer is required when part of the task; completed downstream UI adoption or release E2E is not a prerequisite for merging a safe contract implementation.
+
+## Separate gates and bounded holds
+- **Code merge:** the proposed implementation and its own safety/contract/regression checks. **Task Done:** only that task's approved DoD and handoff. **Feature activation:** real-world regulatory/financial validation and the named owner approval. **Product release:** actual browser/end-to-end evidence and release checks. These are four distinct decisions.
+- A legal or financial **activation HOLD** must remain effective in code: unapproved Gocheok BCR/FAR rules remain inactive, legal verdicts remain `needs_expert`, and unsupported values stay `null`. Such a HOLD is **not a blanket ban on merging the safe inactive implementation**. Conversely, never merge a PR that itself activates unapproved real-world pass/underwriting outputs, bypasses the guard, or mishandles stale/unknown/secret data.
+- Before starting a PR, record the smallest owned diff, explicit upstream version/contract, direct test/CI criteria, and deferred downstream owner. Prefer one scoped PR per module. For dependent work, either merge the upstream PR first, or use stacked PRs with the upstream branch as base and rebase/retarget after its merge. Do not create multiple independent `main` PRs with the same prerequisite code/files.
+- **Existing X1/B2 exception (2026-11-05):** B2 PR #14's 14 files are contained identically in X1 PR #15; UI PR #16 also contains all #15 files. Treat #15 as the single B2+X1 technical merge candidate for this case, not #14 and #15 as duplicate independent merges. Once #15 actually lands in `main`, prepare the UI PR with only UI-owned changes and fresh CI. Separate X1/B2 task ownership remains intact. This paragraph is not authorization to merge, change Draft status, or activate legal rules.
 
 ## Practical operation
 - A coding agent must have GitHub permission to push branches and open PRs; this file cannot give permissions or trigger work by itself.
 - Keep the rule short; do not request redundant agent reviews. GitHub Actions checks enforce machine-verifiable conditions.
-- Never auto-merge an existing draft/held R2, R3 or C1 PR solely because tests pass.
+- Never auto-merge any existing draft/held PR solely because tests pass. Re-evaluate a hold by its specific target (technical code safety vs. real legal activation vs. release) and document whether its cause still applies to the PR. Historical R2/R3/C1 notes do not become permanent prohibitions on unrelated, safely disabled technical PRs.

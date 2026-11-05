@@ -11,6 +11,7 @@ from datetime import datetime, date, timezone, timedelta
 from pathlib import Path
 from acquisition.http import capture
 from processing.normalize import FIELDS, parse_workbook
+from config.env import load_credentials
 
 ROOT = Path(__file__).resolve().parent
 
@@ -67,8 +68,10 @@ def acquire(raw, report, contract):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--acquire', action='store_true')
+    parser.add_argument('--env-file', type=Path, help='explicit secret file; never copied to outputs')
     parser.add_argument('--output', type=Path, default=ROOT)
     args = parser.parse_args()
+    load_credentials(args.env_file)
     raw, processed, report = [args.output / p for p in ['data/raw', 'data/processed', 'reports']]
     for p in (raw, processed, report):
         p.mkdir(parents=True, exist_ok=True)

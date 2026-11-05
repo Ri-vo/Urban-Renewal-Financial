@@ -1,5 +1,7 @@
 # R3 실측 보고서 · 2026-11-05 KST
 
+후속: `.env` 인증키 재시도 및 인코딩 보완 결과는 `keyed-20261105/validation_report.md` 참조. 본 보고서는 최초 무인증 관찰을 보존한다.
+
 ## 판정과 실행 계약
 
 **실행: PARTIAL / 인증·공식 경계 미확보. 판정: INSUFFICIENT_EVIDENCE (필지 기반 서비스). R3 완료 및 main 병합 보류.**

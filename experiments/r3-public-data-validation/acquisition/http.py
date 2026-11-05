@@ -48,7 +48,23 @@ def classify(status, content, kind):
         body = json.loads(content)
         response = body.get('response', body)
         if response.get('status') == 'ERROR' or 'error' in response:
-            return {'outcome': 'service_error', 'service_code': response.get('error', {}).get('code'), 'record_count': None}
+            return {'outcome': 'service_error', 'service_code': response.get('error', {}).get('code'),
+                    'message': response.get('error', {}).get('text'), 'record_count': None}
+        header = response.get('header', {})
+        code = str(header.get('resultCode', ''))
+        if code:
+            if code not in ('00','000','0'):
+                return {'outcome':'service_error','service_code':code,'message':header.get('resultMsg'),'record_count':None}
+            body = response.get('body', {})
+            if 'totalCount' not in body:
+                return {'outcome':'invalid_schema','service_code':code,'message':header.get('resultMsg'),'record_count':None}
+            count = int(body['totalCount'])
+            items = body.get('items') or {}
+            items = items.get('item', []) if isinstance(items, dict) else items
+            items = [items] if isinstance(items,dict) else items
+            if count < 0 or not isinstance(items,list) or len(items)>count or (count>0 and not items):
+                return {'outcome':'invalid_schema','service_code':code,'record_count':None}
+            return {'outcome':'empty' if count==0 else 'success','service_code':code,'record_count':len(items),'total_count':count}
     except (ValueError, AttributeError, TypeError):
         pass
     return {'outcome': 'invalid_schema', 'service_code': None, 'record_count': None}
@@ -66,7 +82,7 @@ def capture(source, endpoint, params, kind, output, secrets=()):
     start = datetime.now(timezone.utc).isoformat()
     safe_params = {k: '[REDACTED]' if k.lower() in ('key', 'servicekey', 'apikey') else v for k, v in params.items()}
     record = {'source': source, 'endpoint': endpoint, 'params': safe_params, 'requested_at': start,
-              'kind': kind, 'retry': 0, 'authentication': 'provided' if any(secrets) else 'absent',
+              'kind': kind, 'retry': 0, 'authentication': 'provided' if any(k.lower() in ('key','servicekey','apikey') and v for k,v in params.items()) else 'absent',
               'http_status': None, 'record_count': None}
     try:
         response = requests.get(endpoint, params=params, timeout=(10, 30))
@@ -82,4 +98,5 @@ def capture(source, endpoint, params, kind, output, secrets=()):
     except requests.RequestException as exc:
         record.update(outcome='transport_error', error=redact(str(exc), secrets))
     record['retrieved_at'] = datetime.now(timezone.utc).isoformat()
+    record = {k: redact(v, secrets) if isinstance(v, str) else v for k,v in record.items()}
     return record

@@ -1,0 +1,317 @@
+[
+  {
+    "name": "2014.html",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=332359",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:37.195969+00:00",
+    "status": 200,
+    "bytes": 27469,
+    "sha256": "58a8f11126e64069c1b9c32f185abe60d87cd7c7ff94372ba4d550921f5211aa",
+    "content_type": "text/html; charset=euc-kr",
+    "local_raw_only": true
+  },
+  {
+    "name": "2014.hwp",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/332000/332359/����Ư���ð��� ��2014-87ȣ ��ô��4�����簳�� �⺻��ȹ����, ���񱸿����� �� �����������.hwp"
+    },
+    "retrieved_at": "2026-11-05T15:22:37.362899+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_raw_only": true
+  },
+  {
+    "name": "2014.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/332000/332359/����Ư����2014-87.PDF"
+    },
+    "retrieved_at": "2026-11-05T15:22:37.483901+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_raw_only": true
+  },
+  {
+    "name": "2018.html",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=36117",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:37.713909+00:00",
+    "status": 200,
+    "bytes": 33353,
+    "sha256": "e0593f6dc46ebaf330586a8a661de0c2bc200c926c2c2493ebc185005510569c",
+    "content_type": "text/html; charset=euc-kr",
+    "local_raw_only": true
+  },
+  {
+    "name": "2018.pdf",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20181109/webcommon/mapboard/WcBdMapForm.jsp/����Ư���ð��� ��2018-275ȣ ��ô ��4�����簳�����񱸿� �����ȹ(����� ����) ���� ���� �� �������� ����.pdf"
+    },
+    "retrieved_at": "2026-11-05T15:22:37.863201+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_raw_only": true
+  },
+  {
+    "name": "2018dec.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=25457",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:38.682522+00:00",
+    "status": 200,
+    "bytes": 435639,
+    "sha256": "3b69797352e18537ea7f5a0b505f78cd23ddaaba1562e834cc9b6b5d3767cb22",
+    "content_type": "text/html;charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "2018dec-2.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고시문(안).hwp&sys_file_nm=고시문(안)_ofr_ofr_tTIOVSSnle3GjQBO_20181210112407309_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20181210",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:41.149975+00:00",
+    "status": 200,
+    "bytes": 48640,
+    "sha256": "78215a525b024684f7cd55a8c833b7cad78bd33060f2c74dc12ca065cdd4549a",
+    "content_type": "application/octet-stream",
+    "local_raw_only": true
+  },
+  {
+    "name": "2023.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=192255&pageIndex=1&pageUnit=10",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:41.818484+00:00",
+    "status": 200,
+    "bytes": 437539,
+    "sha256": "da425890912a6af1472f2a224e1a3500314c09d06adcd865d845e10321f9f9ea",
+    "content_type": "text/html;charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "2023-2.hwp",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=306004&bbsNo=667&nttNo=192255&&pageUnit=10&key=1795&pageIndex=1",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:47.616573+00:00",
+    "status": 200,
+    "bytes": 2879488,
+    "sha256": "301734dc302ac4adbceaa3023c2766f229e460c85f71666b7f827616e7e32de1",
+    "content_type": "application/octet-stream;charset=utf-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "2023-3.pdf",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=306005&bbsNo=667&nttNo=192255&&pageUnit=10&key=1795&pageIndex=1",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:49.465903+00:00",
+    "status": 200,
+    "bytes": 1051794,
+    "sha256": "6c349fa35080457da8e431b5a08956a2e6768553d2eefc90ecb1a99a680d5491",
+    "content_type": "application/octet-stream;charset=utf-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "2025.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:50.203456+00:00",
+    "status": 200,
+    "bytes": 436393,
+    "sha256": "4ad64e4467701408f20e184a912d0a323db5ec1fc04a20877e3dc6bd54dd36d4",
+    "content_type": "text/html;charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "2025-2.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:52.350548+00:00",
+    "status": 200,
+    "bytes": 114176,
+    "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+    "content_type": "application/octet-stream",
+    "local_raw_only": true
+  },
+  {
+    "name": "2026.html",
+    "url": "https://www.open.go.kr/othicInfo/infoList/infoListDetl.do?nstSeCd=B&prdnDt=20260828174107&prdnNstRgstNo=DCT9EC644C4B98B238922055DEFB2741E4C",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:52.647409+00:00",
+    "status": 200,
+    "bytes": 118184,
+    "sha256": "1efa373e99bcd782cff85540207e06de38cc7bfc971252c76a5dee3d5c9cb57f",
+    "content_type": "text/html; charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "shp.html",
+    "url": "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:52.806435+00:00",
+    "status": 200,
+    "bytes": 91267,
+    "sha256": "f19c8450fc57437a784eba434f553981262e57296084d8b039261c2f52562284",
+    "content_type": "text/html;charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "progress.html",
+    "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=102",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:22:52.941414+00:00",
+    "status": 200,
+    "bytes": 37327,
+    "sha256": "c80ae01e9e2f60a991832630e0d6a00972e7bb2946fdcfaae84537246b20d3a4",
+    "content_type": "text/html; charset=UTF-8",
+    "local_raw_only": true
+  },
+  {
+    "name": "seoul3480.pdf",
+    "url": "https://event.seoul.go.kr/snews/data/CN_MST/2018-%C1%A63480%C8%A3-pdf.pdf",
+    "method": "GET",
+    "params": null,
+    "retrieved_at": "2026-11-05T15:23:06.919567+00:00",
+    "status": 200,
+    "bytes": 34267825,
+    "sha256": "3dadcba08d26723ad08298ffc0609f1f0ca66a60a0568e45f1a014b8f87b0632",
+    "content_type": "application/pdf",
+    "local_raw_only": true
+  },
+  {
+    "name": "plan-5.zip",
+    "url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false",
+    "method": "POST",
+    "params": {
+      "infId": "OA-22712",
+      "seqNo": "",
+      "seq": "5",
+      "infSeq": "1"
+    },
+    "retrieved_at": "2026-11-05T15:24:19.297913+00:00",
+    "status": 200,
+    "bytes": 2516298,
+    "sha256": "7788af6b3a2815bcbf529b1e005c9fb6d9828288fbedeec586a13e706c301703",
+    "content_type": "application/x-msdownload",
+    "local_raw_only": true
+  },
+  {
+    "name": "plan-4.zip",
+    "url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false",
+    "method": "POST",
+    "params": {
+      "infId": "OA-22712",
+      "seqNo": "",
+      "seq": "4",
+      "infSeq": "1"
+    },
+    "retrieved_at": "2026-11-05T15:24:19.539775+00:00",
+    "status": 200,
+    "bytes": 2288957,
+    "sha256": "eb12cab519544041b10b7160862dd80c5e5ca8014435911db5ecfefc3ab8d144",
+    "content_type": "application/x-msdownload",
+    "local_raw_only": true
+  },
+  {
+    "name": "search-663.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttList.do?bbsNo=663&key=1791&searchCnd=SJ&searchKrwd=%EA%B3%A0%EC%B2%99%EC%A0%9C4&pageUnit=50",
+    "method": "GET",
+    "status": 200,
+    "bytes": 446157,
+    "sha256": "ef9358187b4cb5bc9acb51b666fbcb8862fb1669444726d036d44f486f593706",
+    "retrieved_at": "2026-11-05T15:25:11.433651+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "search-667.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttList.do?bbsNo=667&key=1795&searchCnd=SJ&searchKrwd=1949&pageUnit=50",
+    "method": "GET",
+    "status": 200,
+    "bytes": 435943,
+    "sha256": "300e4cb8ff2f9e765c8a39319c9cdbac876fee5ecdaabf0d9f3260d9971d3e70",
+    "retrieved_at": "2026-11-05T15:25:12.235739+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "compensation.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=32932",
+    "status": 200,
+    "bytes": 435672,
+    "sha256": "9c64306fb4457487cf7709d7ee753b0266512d46d1daff66bc3804ace64a9858",
+    "retrieved_at": "2026-11-05T15:25:48.773385+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "compensation-1545.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호).hwp&sys_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호)_ofr_ofr_vtJ_xKE4xQP85gIH_20210412163756198_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20210412",
+    "status": 200,
+    "bytes": 17920,
+    "sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+    "retrieved_at": "2026-11-05T15:25:49.098428+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "access.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=33455",
+    "status": 200,
+    "bytes": 435577,
+    "sha256": "0598f3e4c9aba694c46a54825f7e9fa907546934a400701a7314038d7b32f1a8",
+    "retrieved_at": "2026-11-05T15:25:49.881562+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "access-1545.hwp",
+    "url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=공고문(안).hwp&sys_file_nm=공고문(안)_ofr_ofr_6v6yQmK21LWoyQAl_20210604104905609_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20210604",
+    "status": 200,
+    "bytes": 12800,
+    "sha256": "b0fbfff87ee04e80c5f7d22a9f0622e2b82f7a2dadf64810defea64c17d95f40",
+    "retrieved_at": "2026-11-05T15:25:50.083411+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "gazette1949.html",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=42427",
+    "status": 200,
+    "bytes": 436792,
+    "sha256": "b11cdf35999705a83305bd2e43265b1ad04d6ea8c4c2d2a3a905699ffc12790f",
+    "retrieved_at": "2026-11-05T15:25:50.905839+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "gazette1949-1545.pdf",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=178518&bbsNo=667&nttNo=42427&&pageUnit=10&key=1795&pageIndex=1",
+    "status": 200,
+    "bytes": 897592,
+    "sha256": "4b6c113d4718a6ab5c7bec1528c78068c7c2df65e741502dc72292750262168f",
+    "retrieved_at": "2026-11-05T15:25:51.991598+00:00",
+    "local_raw_only": true
+  },
+  {
+    "name": "gazette1949-1547.hwp",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=178519&bbsNo=667&nttNo=42427&&pageUnit=10&key=1795&pageIndex=1",
+    "status": 200,
+    "bytes": 229376,
+    "sha256": "541debc57221c0f4c1dab47b04d8bff458c321d523c9718b6bbc355b240ba7d3",
+    "retrieved_at": "2026-11-05T15:25:52.642482+00:00",
+    "local_raw_only": true
+  }
+]

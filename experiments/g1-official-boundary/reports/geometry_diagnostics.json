@@ -1,0 +1,159 @@
+{
+  "tool_versions": {
+    "pyshp": "3.1.6",
+    "shapely": "2.2.0",
+    "pyproj": "3.8.0",
+    "proj": "9.8.1"
+  },
+  "restricted_geometry_exported": false,
+  "boundaries": [
+    {
+      "source_file": "plan-4.zip",
+      "source_feature_index_0": 1689,
+      "source_record_id": "11000UQ120PS202411014423",
+      "feature_count": 1,
+      "source_crs_epsg": 5174,
+      "source_crs_wkt": "PROJCRS[\"Korean 1985 / Modified Central Belt\",BASEGEOGCRS[\"Korean 1985\",DATUM[\"Korean Datum 1985\",ELLIPSOID[\"Bessel 1841\",6377397.155,299.1528128,LENGTHUNIT[\"metre\",1]],ID[\"EPSG\",6162]],PRIMEM[\"Greenwich\",0,ANGLEUNIT[\"Degree\",0.0174532925199433]]],CONVERSION[\"unnamed\",METHOD[\"Transverse Mercator\",ID[\"EPSG\",9807]],PARAMETER[\"Latitude of natural origin\",38,ANGLEUNIT[\"Degree\",0.0174532925199433],ID[\"EPSG\",8801]],PARAMETER[\"Longitude of natural origin\",127.002890277778,ANGLEUNIT[\"Degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"Scale factor at natural origin\",1,SCALEUNIT[\"unity\",1],ID[\"EPSG\",8805]],PARAMETER[\"False easting\",200000,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",500000,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"(E)\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"(N)\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+      "unit": "metre",
+      "geometry_type": "Polygon",
+      "is_valid": true,
+      "validity": "Valid Geometry",
+      "is_empty": false,
+      "finite_coordinates": true,
+      "parts": 1,
+      "holes": 0,
+      "computed_projected_area_m2": 41675.20310167089,
+      "attribute_shape_area_m2": 41675.2031017,
+      "display_area_attribute_m2": 42207.9,
+      "record_create_date": "2025-12-31",
+      "notice_id_attribute": null,
+      "drawing_id_attribute": null,
+      "wgs84_seoul_sanity": true,
+      "roundtrip_hausdorff_m": 0.005486878149383523,
+      "legal_boundary_effective_at": null,
+      "legal_area_relative_error": null,
+      "null_reason": "same_date_same_definition_independent_legal_geometry_missing",
+      "usage_decision": "internal_inspection_only_no_service_geometry"
+    },
+    {
+      "source_file": "plan-5.zip",
+      "source_feature_index_0": 1487,
+      "source_record_id": "11000UQ120PS202411014423",
+      "feature_count": 1,
+      "source_crs_epsg": 5174,
+      "source_crs_wkt": "PROJCRS[\"Korean 1985 / Modified Central Belt\",BASEGEOGCRS[\"Korean 1985\",DATUM[\"Korean Datum 1985\",ELLIPSOID[\"Bessel 1841\",6377397.155,299.1528128,LENGTHUNIT[\"metre\",1]],ID[\"EPSG\",6162]],PRIMEM[\"Greenwich\",0,ANGLEUNIT[\"Degree\",0.0174532925199433]]],CONVERSION[\"unnamed\",METHOD[\"Transverse Mercator\",ID[\"EPSG\",9807]],PARAMETER[\"Latitude of natural origin\",38,ANGLEUNIT[\"Degree\",0.0174532925199433],ID[\"EPSG\",8801]],PARAMETER[\"Longitude of natural origin\",127.002890277778,ANGLEUNIT[\"Degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"Scale factor at natural origin\",1,SCALEUNIT[\"unity\",1],ID[\"EPSG\",8805]],PARAMETER[\"False easting\",200000,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",500000,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"(E)\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"(N)\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+      "unit": "metre",
+      "geometry_type": "Polygon",
+      "is_valid": true,
+      "validity": "Valid Geometry",
+      "is_empty": false,
+      "finite_coordinates": true,
+      "parts": 1,
+      "holes": 0,
+      "computed_projected_area_m2": 41675.20310167089,
+      "attribute_shape_area_m2": 41675.2031017,
+      "display_area_attribute_m2": 42207.9,
+      "record_create_date": "2025-12-31",
+      "notice_id_attribute": null,
+      "drawing_id_attribute": null,
+      "wgs84_seoul_sanity": true,
+      "roundtrip_hausdorff_m": 0.005486878149383523,
+      "legal_boundary_effective_at": null,
+      "legal_area_relative_error": null,
+      "null_reason": "same_date_same_definition_independent_legal_geometry_missing",
+      "usage_decision": "internal_inspection_only_no_service_geometry"
+    }
+  ],
+  "parcels": [
+    {
+      "pnu": "1153010600101480001",
+      "official_lot": "148-1",
+      "returned_count": 1,
+      "exact_pnu_count": 1,
+      "official_membership_as_of": "2021-04-14",
+      "current_membership": null,
+      "current_membership_reason": "current_dated_schedule_missing",
+      "crs_response": {
+        "type": "name",
+        "properties": {
+          "name": "urn:ogc:def:crs:EPSG::4326"
+        }
+      },
+      "geometry_effective_at": null,
+      "geometry_date_reason": "land_price_gosi_year_month_is_not_geometry_version",
+      "area_relative_error": null,
+      "area_error_reason": "independent_parcel_area_missing",
+      "building_relation": null,
+      "building_reason": "no_parcel_specific_building_evidence_in_reused_sample",
+      "geometry_type": "MultiPolygon",
+      "is_valid": true,
+      "validity": "Valid Geometry",
+      "is_empty": false,
+      "finite_coordinates": true,
+      "lon_lat_axis_sanity": true,
+      "land_price_reference_year_month": "2025-01"
+    },
+    {
+      "pnu": "1153010600101720205",
+      "official_lot": "172-205",
+      "returned_count": 1,
+      "exact_pnu_count": 1,
+      "official_membership_as_of": "2021-04-14",
+      "current_membership": null,
+      "current_membership_reason": "current_dated_schedule_missing",
+      "crs_response": {
+        "type": "name",
+        "properties": {
+          "name": "urn:ogc:def:crs:EPSG::4326"
+        }
+      },
+      "geometry_effective_at": null,
+      "geometry_date_reason": "land_price_gosi_year_month_is_not_geometry_version",
+      "area_relative_error": null,
+      "area_error_reason": "independent_parcel_area_missing",
+      "building_relation": null,
+      "building_reason": "no_parcel_specific_building_evidence_in_reused_sample",
+      "geometry_type": "MultiPolygon",
+      "is_valid": true,
+      "validity": "Valid Geometry",
+      "is_empty": false,
+      "finite_coordinates": true,
+      "lon_lat_axis_sanity": true,
+      "land_price_reference_year_month": "2025-01"
+    },
+    {
+      "pnu": "1153010600200300022",
+      "official_lot": "산30-22",
+      "returned_count": 1,
+      "exact_pnu_count": 1,
+      "official_membership_as_of": "2021-04-14",
+      "current_membership": null,
+      "current_membership_reason": "current_dated_schedule_missing",
+      "crs_response": {
+        "type": "name",
+        "properties": {
+          "name": "urn:ogc:def:crs:EPSG::4326"
+        }
+      },
+      "geometry_effective_at": null,
+      "geometry_date_reason": "land_price_gosi_year_month_is_not_geometry_version",
+      "area_relative_error": null,
+      "area_error_reason": "independent_parcel_area_missing",
+      "building_relation": null,
+      "building_reason": "no_parcel_specific_building_evidence_in_reused_sample",
+      "geometry_type": "MultiPolygon",
+      "is_valid": true,
+      "validity": "Valid Geometry",
+      "is_empty": false,
+      "finite_coordinates": true,
+      "lon_lat_axis_sanity": true,
+      "land_price_reference_year_month": "2025-01"
+    }
+  ],
+  "boundary_snapshot_comparison": {
+    "topologically_equal": true,
+    "symmetric_difference_m2": 0.0,
+    "hausdorff_m": 0.0,
+    "interpretation": "two_reference_snapshots_only_not_legal_currentness"
+  }
+}

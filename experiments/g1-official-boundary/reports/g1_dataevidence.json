@@ -1,0 +1,244 @@
+{
+  "artifact_kind": "research_handoff_field_examples_not_full_b1_response",
+  "contract_reference": "services/data_adapter/schema.json#/$defs/field",
+  "upstream_main": "ea8aca03b7fd44e6dd6539391f3a097fcf708f9f",
+  "site_id": "gocheok4",
+  "project_source_id": "OA-22856 CODE1081 not PNU",
+  "closure": "Conditional: bounded research complete; operational geometry unavailable",
+  "fields": {
+    "geometry": {
+      "value": null,
+      "evidence": {
+        "status": "unknown",
+        "source_id": "g1:plan-5.zip",
+        "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?&useCache=false",
+        "reference_date": null,
+        "retrieved_at": "2026-11-05T15:24:19.297913+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": null,
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "11000UQ120PS202411014423",
+        "response_sha256": "7788af6b3a2815bcbf529b1e005c9fb6d9828288fbedeec586a13e706c301703",
+        "saved_sha256": "7788af6b3a2815bcbf529b1e005c9fb6d9828288fbedeec586a13e706c301703",
+        "limitations": [
+          "official_current_boundary_unverified",
+          "OA-22712 KOGL4 noncommercial no derivatives; no service geometry supplied",
+          "coordinate data acquired internally but nonlegal undated geometry; display area differs",
+          "B/C/D fallback; no automatic legal or area overlay"
+        ]
+      }
+    },
+    "parcel_ids": {
+      "value": null,
+      "evidence": {
+        "status": "unknown",
+        "source_id": "g1:compensation-1545.hwp",
+        "source_url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호).hwp&sys_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호)_ofr_ofr_vtJ_xKE4xQP85gIH_20210412163756198_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20210412",
+        "reference_date": "2021-04-14",
+        "retrieved_at": "2026-11-05T15:25:49.098428+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": null,
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "2021-793 section2",
+        "response_sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+        "saved_sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+        "limitations": [
+          "three historical examples are not a current or complete site parcel population"
+        ]
+      }
+    },
+    "legal_site_area_m2": {
+      "value": null,
+      "evidence": {
+        "status": "unknown",
+        "source_id": "g1:2025-2.hwp",
+        "source_url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-05T15:22:52.350548+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": null,
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "2025-134 section2",
+        "response_sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "saved_sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "limitations": [
+          "42207.9m2 is historical observed zone area; not current independent legal area; no area-error comparator"
+        ]
+      }
+    },
+    "historical_notice_zone_area_m2": {
+      "value": 42207.9,
+      "evidence": {
+        "status": "observed",
+        "source_id": "g1:2025-2.hwp",
+        "source_url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-05T15:22:52.350548+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": "m2",
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "2025-134 section2",
+        "response_sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "saved_sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "limitations": [
+          "zone not net building site; unchanged per notice; post-approval currentness unresolved"
+        ]
+      }
+    },
+    "authoritative_rule": {
+      "value": null,
+      "evidence": {
+        "status": "unknown",
+        "source_id": "g1:2026.html",
+        "source_url": "https://www.open.go.kr/othicInfo/infoList/infoListDetl.do?nstSeCd=B&prdnDt=20260828174107&prdnNstRgstNo=DCT9EC644C4B98B238922055DEFB2741E4C",
+        "reference_date": null,
+        "retrieved_at": "2026-11-05T15:22:52.647409+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": null,
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "도시개발과-8442",
+        "response_sha256": "1efa373e99bcd782cff85540207e06de38cc7bfc971252c76a5dee3d5c9cb57f",
+        "saved_sha256": "1efa373e99bcd782cff85540207e06de38cc7bfc971252c76a5dee3d5c9cb57f",
+        "limitations": [
+          "needs_expert; no approved rule activation; G1 does not establish legal ceilings"
+        ]
+      }
+    },
+    "historical_parcel_examples": {
+      "value": [
+        "1153010600101480001",
+        "1153010600101720205",
+        "1153010600200300022"
+      ],
+      "evidence": {
+        "status": "derived",
+        "source_id": "g1:compensation-1545.hwp",
+        "source_url": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호).hwp&sys_file_nm=보상계획 열람 공고문 (구로구 공고 제2021-793호)_ofr_ofr_vtJ_xKE4xQP85gIH_20210412163756198_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20210412",
+        "reference_date": "2021-04-14",
+        "retrieved_at": "2026-11-05T15:25:49.098428+00:00",
+        "spatial_scope": "Gocheok4 historical reference only",
+        "unit": null,
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "2021-793 section2",
+        "response_sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+        "saved_sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+        "limitations": [
+          "PNU derived from dated official lot list using R3 legal-dong code1153010600; flag1ordinary/2mountain",
+          "not a complete/current site population; future serving requires source-specific rights review"
+        ]
+      }
+    }
+  },
+  "parcel_exact_match_count_fields": {
+    "1153010600101480001": {
+      "value": 1,
+      "evidence": {
+        "status": "observed",
+        "source_id": "vworld:lp_pa_cbnd_bubun",
+        "source_url": "https://api.vworld.kr/req/wfs",
+        "reference_date": null,
+        "retrieved_at": "2026-11-05T15:27:12.405230+00:00",
+        "spatial_scope": "one exact parcel key",
+        "unit": "count",
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "1153010600101480001",
+        "response_sha256": "97b8c134c92c6e8d1d335f76ca8736d0927b028f1c1db2db3f6de62abf621b3d",
+        "saved_sha256": "97b8c134c92c6e8d1d335f76ca8736d0927b028f1c1db2db3f6de62abf621b3d",
+        "limitations": [
+          "exact key returned once in WFS; reference_date null because geometry vintage absent",
+          "source_url below describes official membership; actual WFS response provenance is in wfs_manifest.json",
+          "land-price gosi2025-01 is not geometry vintage; no building/zone containment assertion"
+        ]
+      }
+    },
+    "1153010600101720205": {
+      "value": 1,
+      "evidence": {
+        "status": "observed",
+        "source_id": "vworld:lp_pa_cbnd_bubun",
+        "source_url": "https://api.vworld.kr/req/wfs",
+        "reference_date": null,
+        "retrieved_at": "2026-11-05T15:27:12.477166+00:00",
+        "spatial_scope": "one exact parcel key",
+        "unit": "count",
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "1153010600101720205",
+        "response_sha256": "c48ea89670ca0990bf751b0b208a1b90577b327896fa68e4c416759bfb883100",
+        "saved_sha256": "c48ea89670ca0990bf751b0b208a1b90577b327896fa68e4c416759bfb883100",
+        "limitations": [
+          "exact key returned once in WFS; reference_date null because geometry vintage absent",
+          "source_url below describes official membership; actual WFS response provenance is in wfs_manifest.json",
+          "land-price gosi2025-01 is not geometry vintage; no building/zone containment assertion"
+        ]
+      }
+    },
+    "1153010600200300022": {
+      "value": 1,
+      "evidence": {
+        "status": "observed",
+        "source_id": "vworld:lp_pa_cbnd_bubun",
+        "source_url": "https://api.vworld.kr/req/wfs",
+        "reference_date": null,
+        "retrieved_at": "2026-11-05T15:27:12.531585+00:00",
+        "spatial_scope": "one exact parcel key",
+        "unit": "count",
+        "transformation_version": "g1-evidence-20261106-v1",
+        "source_version": "g1-20261106",
+        "source_record_id": "1153010600200300022",
+        "response_sha256": "9ac0ead2c3aeb07ad1c31437215b9392a8ada230003e5c4567dfab6e22272e3b",
+        "saved_sha256": "9ac0ead2c3aeb07ad1c31437215b9392a8ada230003e5c4567dfab6e22272e3b",
+        "limitations": [
+          "exact key returned once in WFS; reference_date null because geometry vintage absent",
+          "source_url below describes official membership; actual WFS response provenance is in wfs_manifest.json",
+          "land-price gosi2025-01 is not geometry vintage; no building/zone containment assertion"
+        ]
+      }
+    }
+  },
+  "boundary_geometry": null,
+  "boundary_reason": "nonlegal_restricted_reference_not_approved_current_geometry",
+  "geometry_crs": null,
+  "candidate_source_crs": "EPSG:5174",
+  "parcel_response_crs": "EPSG:4326",
+  "parcel_geometry_exported": false,
+  "area_relative_error": null,
+  "area_error_reason": "same_date_same_definition_independent_truth_missing",
+  "current_site_membership": null,
+  "current_membership_reason": "latest_dated_parcel_schedule_unavailable",
+  "commercial_reuse_approved": null,
+  "reuse_reason": "OA22712 expressly restricted; other source-specific serving rights not reviewed",
+  "fallback": {
+    "A": "historical limited parcel examples only after B1 permissions and freshness decision; no zone membership extrapolation",
+    "B": "source-labeled project list and administrative region",
+    "C": "user supplied source/date/rights checked manual GeoJSON; none supplied here",
+    "D": "disable authoritative boundary legal overlay and precise legal area"
+  },
+  "handoff": {
+    "X1": "retain field evidence/null reasons; do not promote historical examples to parcel_ids",
+    "B1": "keep new dated snapshot separate from existing R3 vendor; do not ingest restricted zone ZIP; verify rights before serving parcel geometry",
+    "DEV2": "show historical reference and missing boundary; preserve needs_expert and manual/administrative fallback"
+  },
+  "followup": {
+    "owner": "G1 ML owner with R1 source liaison; X1/B1/DEV2 own adoption",
+    "request_required": true,
+    "request_submitted": false,
+    "route": "구로구 도시개발과02-860-2963: inspect dated relation drawings, land schedule and coordinate/survey outputs; Open.go document 도시개발과-8442 partial disclosure request after user approval; Seoul OA22712 02-2133-8339 separate use permission if needed",
+    "trigger": "authoritative dated geometry/parcel schedule or explicit source reuse permission becomes available",
+    "scope": "recheck one boundary and these three parcels; no202parcel reconstruction"
+  },
+  "legal_status": "needs_expert",
+  "actual_project_verified": false,
+  "finance_is_legal_approval": false,
+  "area_difference_m2": null,
+  "area_difference_reason": "same_date_same_definition_independent_truth_missing",
+  "boundary_effective_at": null,
+  "boundary_effective_reason": "reference_geometry_has_no_verified_notice_date"
+}

@@ -1,0 +1,18 @@
+{
+  "command": "python -m unittest discover -s experiments/g1-official-boundary/tests -v",
+  "exit_code": 0,
+  "tests_passed": 9,
+  "b1_schema_ref": "services/data_adapter/schema.json#/$defs/field",
+  "GIS_replay": "python experiments/g1-official-boundary/validate_gis.py --raw-dir tmp/g1-research --output experiments/g1-official-boundary/reports/geometry_diagnostics.json",
+  "GIS_replay_exit_code": 0,
+  "syntax_command": "python -m py_compile experiments/g1-official-boundary/validate_gis.py",
+  "syntax_exit_code": 0,
+  "raw_geometry_and_zip_committed": false,
+  "credential_scan": "no configured credentials in owned text outputs",
+  "not_tested": [
+    "legal surveying accuracy",
+    "current official zone/parcel membership",
+    "commercial serving rights",
+    "downstream UI adoption/E2E"
+  ]
+}

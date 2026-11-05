@@ -1,6 +1,8 @@
 # R3 · 공공 데이터 실호출·품질 검증
 
 2026-11-05 KST 실험. **부분 실행 / 외부 접근 차단. 제품용 공간 데이터 검증 완료 아님.**
+
+**인증키 재시도:** `.env` 키를 적용하고 URL 중복 인코딩도 수정했으나 VWorld INCORRECT_KEY, 실거래 HTTP403/30, 건축HUB 연결실패/불완전·빈 응답으로 실제 API 데이터는 미확보다. 최신 증거는 `reports/keyed-20261105/validation_report.md`에 별도로 보존했다. 아래 최초 무인증 관찰과 분모를 합치지 않는다.
 독립 실험이며 기존 앱·공통 의존성·루트 설정을 변경하지 않는다. 시작 시 저장소는 README와 Python .gitignore만 보유했다.
 
 - [R3 원문](https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787)
@@ -34,6 +36,16 @@ python -m venv .venv
 ## 인증·공간·시장 범위
 
 선택적 환경변수는 `VWORLD_API_KEY`, `DATA_GO_KR_SERVICE_KEY`다. 후자는 디코딩된 원 키를 전달한다. 키를 CLI 인자·파일·Notion에 쓰지 않는다. 현재 관찰에는 키가 없었다. 인증·공식 PK/필지 목록을 확보한 뒤에도 이 진단 실행기를 완성된 공급 어댑터로 간주하지 않는다.
+
+최신 실행기는 `--env-file`로 사용자가 제공한 로컬 비밀 파일을 명시적으로 읽는다. `v_world_api` → VWorld, `data_go_api` → 공공데이터포털 alias도 지원한다. 공공데이터포털 encoded/decoded 키 모두 URL 인코딩을 한 번만 적용한다. 위 문단의 키 부재는 최초 관찰에 한정한다.
+
+```powershell
+# 실험 폴더에서 실행 (.env는 저장소 루트에 유지하고 커밋하지 않음)
+.\.venv\Scripts\python.exe run.py --env-file ..\..\.env --acquire --output runs\keyed-new
+.\.venv\Scripts\python.exe validation\probe_building.py --env-file ..\..\.env --output runs\building-new
+# 샌드박스 임시 폴더 접근이 제한되면 작업 폴더 내 새 테스트 디렉터리 지정
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp runs\pytest-new
+```
 
 - WFS/WMS는 GetCapabilities 진단이다. WMS 이미지나 capabilities는 필지 조회 성공이 아니다.
 - Zone/Land-use는 VWorld 데이터 서비스 인증 진단만 수행한다. 지정한 후보 layer의 제공 여부·상세 스키마는 미검증이며 geomFilter가 없으므로 키 발급 후 정상 쿼리를 완성해야 한다.

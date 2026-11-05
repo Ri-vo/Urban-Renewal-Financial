@@ -3,3 +3,4 @@ openpyxl==3.1.5
 shapely==2.1.2
 pyproj==3.7.2
 pytest==9.0.2
+python-dotenv==1.1.1

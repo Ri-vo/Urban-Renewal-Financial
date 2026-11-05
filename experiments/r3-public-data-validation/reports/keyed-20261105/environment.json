@@ -1,0 +1,19 @@
+{
+  "python": "3.12.12 | packaged by conda-forge | (main, Oct 22 2025, 23:13:34) [MSC v.1944 64 bit (AMD64)]",
+  "packages": {
+    "requests": "2.32.5",
+    "openpyxl": "3.1.5",
+    "pyproj": "3.7.2",
+    "shapely": "2.1.2",
+    "pytest": "9.0.2",
+    "python-dotenv": "1.1.1"
+  },
+  "code_sha256": {
+    "run.py": "929101517a6896f2d1d79bf39b4e838a902d61b85014780c5102d08e382b7b70",
+    "config/env.py": "db7b6a1eb2533be6d4c6d12d9fb3ffc6a6697eacadefa47c6b018dc55d728f00",
+    "config/building_probe.json": "21650bc642e71c37572b1b8d0cc5689fa66dbbe4586b456483904e067ca313fd",
+    "acquisition/http.py": "82b420680f0b51fdf91fae39994e5664edc917a4dc195e1aea38e1ace202a61a",
+    "validation/probe_building.py": "9432b875b2487f1a300109403212e8d78ee09a049a7d48c8098b0bb9ae14bec3",
+    "validation/export_keyed.py": "dbc062bf673bcf5b7746303dc734a5d62a433a3ec4d25aea4b10fbcee0b6863b"
+  }
+}

@@ -1,0 +1,6 @@
+﻿metric,stage,numerator,denominator,value,region,reference_period
+data_request_success,bounded_retry,0,1,0.0,Guro/Gocheok authentication or dong diagnostic only,202606 market; other data reference unknown
+data_request_success,decoded,0,6,0.0,Guro/Gocheok authentication or dong diagnostic only,202606 market; other data reference unknown
+data_request_success,initial_encoded,0,6,0.0,Guro/Gocheok authentication or dong diagnostic only,202606 market; other data reference unknown
+data_request_success,required_dong_query,0,1,0.0,Guro/Gocheok authentication or dong diagnostic only,202606 market; other data reference unknown
+data_request_success,all_keyed_attempts,0,14,0.0,mixed diagnostics; not population coverage,mixed; no records

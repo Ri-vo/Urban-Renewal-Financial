@@ -2,7 +2,7 @@
 import argparse
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from services.x1_consumer.api import Handler as ApiHandler
 
 HERE = Path(__file__).resolve().parent
@@ -12,7 +12,15 @@ ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascri
 
 class Handler(ApiHandler):
     def do_GET(self):
-        asset = ASSETS.get(urlsplit(self.path).path)
+        parsed=urlsplit(self.path)
+        if parsed.path=='/api/review/source':
+            from .sources import inspect
+            query=parse_qs(parsed.query)
+            if set(query)-{'case'} or len(query.get('case',['mock']))!=1:
+                return self.respond(400,{'error':'invalid_source_query'})
+            try:return self.respond(200,inspect(query.get('case',['mock'])[0]))
+            except ValueError:return self.respond(400,{'error':'invalid_source_case'})
+        asset = ASSETS.get(parsed.path)
         if asset is None:
             return super().do_GET()
         body = (HERE / asset[0]).read_bytes()

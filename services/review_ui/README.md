@@ -21,8 +21,11 @@ reconstruct both sessions explicitly, then recalculate. Source/model/contract mi
 closed through the server. Corrupt context is ignored. No permanent DB/export/auth is claimed.
 
 The interface is a provisional functional layout, not completion of D1/D2/D4 design tasks.
-It uses mock synthetic source fixtures only: no live fetch, recorded fallback or actual-site
-financial output. gocheok_hold means actual legal fixture + unverified synthetic finance mapping.
+The finance path uses mock synthetic fixtures only. A separate source inspector consumes B1's
+actual recorded Site evidence and explicit offline empty/auth/timeout/failure/stale/version-change
+fixtures. Error fixtures offer recorded data only after an explicit click; original error, dates,
+scope and Unknown fields remain visible. This never maps recorded data into finance automatically.
+No live fetch or actual-site financial output. gocheok_hold means actual legal fixture + unverified synthetic finance mapping.
 Existing legal/HOLD state is preserved. Official atlas polygons remain hidden pending evidence.
 Whole-product integration/release belongs to I1/I2.
 

@@ -67,3 +67,20 @@ $('note').oninput=()=>{state.note=$('note').value;save();};
 $('reviewUndo').onclick=()=>{const prev=reviewHistory.pop();if(prev){Object.assign(state,prev);save();render();message('직전 검토 판단·메모 복원');}};
 try{const restored=H.restore(sessionStorage.getItem(KEY));if(restored){Object.assign(state,restored);$('case').value=state.case;fill();message('동일 탭 입력·판단·메모 복원. 과거 Run은 복원하지 않았습니다. 세션 재구성 후 재계산하세요.');}}catch{message('탭 저장소 사용 불가. 새 검토를 시작하세요.');}
 render();
+// Source inspection deliberately does not mutate the selected financial scenario.
+let inspected=null, sourceSequence=0;
+function showSource(selectFallback=false){
+ const holder=$('sourcePreview');holder.replaceChildren();if(!inspected)return;
+ const original=inspected.response,r=selectFallback?original.fallback:original;
+ if(!r){holder.append(node('p','기록 후보 없음 · 미확인을 0건으로 처리하지 않습니다.','bad'));return;}
+ holder.append(node('p',`${inspected.simulated?'상태 시험 / 외부 조회 없음':'저장·합성 자료'} · 원 조회 ${original.mode}/${original.state}`));
+ if(selectFallback)holder.append(node('p',`명시적으로 선택한 기록 후보: ${r.mode}/${r.state}. 원 조회의 ${original.state}는 해소된 것으로 표시하지 않습니다.`,'bad'));
+ holder.append(node('p',`상태 ${r.state} · 조회 freshness ${r.freshness.retrieval} · 기준일 freshness ${r.freshness.reference}`));
+ if(r.records===null)holder.append(node('p','조회 실패/미확인 · 건수 미산정','bad'));
+ else if(r.records.length===0)holder.append(node('p','정상 조회 0건 · 금액/면적이 0이라는 뜻은 아닙니다.'));
+ else for(const record of r.records){holder.append(node('h3',record.fields?.site_name?.value||record.site_id));for(const [key,field] of Object.entries(record.fields||{})){const e=field.evidence;holder.append(node('p',`${key}: ${field.value===null?'Unknown':JSON.stringify(field.value)} · ${e.status} · 기준 ${e.reference_date??'미확인'} · 조회 ${e.retrieved_at??'미확인'} · 범위 ${e.spatial_scope??'미확인'}`,'muted'));}}
+ const details=document.createElement('details');details.append(node('summary','원천 버전·snapshot·제약'),node('pre',JSON.stringify({contract:r.contract_version,source_version:r.source_version,snapshot:r.snapshot_id,limitations:r.limitations},null,2)));holder.append(details);
+ $('fallbackSource').hidden=!original.fallback||selectFallback;
+}
+$('inspectSource').onclick=()=>task(async()=>{const seq=++sourceSequence;inspected=null;$('sourcePreview').replaceChildren(node('p','조회 중 · 이전 후보 숨김'));$('fallbackSource').hidden=true;const reply=await api('/api/review/source?case='+encodeURIComponent($('sourceCase').value));if(seq!==sourceSequence)return;inspected=reply;showSource();message('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');});
+$('fallbackSource').onclick=()=>{showSource(true);message('기록 후보를 명시적으로 열었습니다. 원 조회 오류·원래 날짜를 유지합니다.');};

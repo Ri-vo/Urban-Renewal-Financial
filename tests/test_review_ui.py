@@ -5,6 +5,7 @@ from threading import Thread
 from urllib.request import Request, urlopen
 import unittest
 from services.review_ui.server import Handler
+from services.review_ui.sources import inspect
 
 
 class ReviewUiTests(unittest.TestCase):
@@ -56,6 +57,31 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(s['view']['legal_status'],'needs_expert')
         self.assertFalse(s['view']['actual_project_verified'])
         self.assertEqual(s['view']['screening']['rule_scope']['active_real_rules'],0)
+
+    def test_source_empty_failure_stale_and_explicit_fallback_are_distinct(self):
+        self.assertEqual(inspect('empty')['response']['records'],[])
+        for case in ('auth_error','timeout','source_failure'):
+            r=inspect(case)
+            self.assertTrue(r['simulated'])
+            self.assertEqual(r['response']['state'],case)
+            self.assertIsNone(r['response']['records'])
+            self.assertFalse(r['view']['can_select'])
+            self.assertEqual(r['response']['fallback']['mode'],'recorded')
+            self.assertFalse(r['financial_mapping_verified'])
+        r=inspect('stale')
+        self.assertEqual(r['response']['freshness']['retrieval'],'stale')
+        self.assertFalse(r['view']['can_select'])
+        self.assertFalse(inspect('version_changed')['view']['can_select'])
+
+    def test_recorded_evidence_keeps_dates_scope_and_unknown_geometry(self):
+        r=inspect('recorded')
+        self.assertFalse(r['simulated'])
+        record=r['response']['records'][0]
+        self.assertTrue(record['fields']['site_name']['evidence']['retrieved_at'])
+        self.assertEqual(record['fields']['site_name']['evidence']['status'],'observed')
+        self.assertIsNone(record['fields']['geometry']['value'])
+        with urlopen(self.url+'/api/review/source?case=recorded',timeout=3) as http:
+            self.assertEqual(json.load(http)['response']['snapshot_id'],r['response']['snapshot_id'])
 
 
 if __name__=='__main__':unittest.main()

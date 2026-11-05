@@ -46,6 +46,6 @@ test_wrong_finance_binding_rejected (test_contract.SessionTests.test_wrong_finan
 test_wrong_snapshot_response_rejected (test_contract.SessionTests.test_wrong_snapshot_response_rejected) ... ok
 
 ----------------------------------------------------------------------
-Ran 46 tests in 0.026s
+Ran 46 tests in 0.025s
 
 OK

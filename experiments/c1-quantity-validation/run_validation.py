@@ -46,13 +46,14 @@ def main():
                     periods=None, receipt_weights=None, payment_weights=None, opening_cash_krw=None)
     cases['gocheok_notice_documented_transcription'] = {'quantity': q, 'mock_finance': mock_finance(q, scenario)}
     cases['gocheok_permit_separate_version'] = {'quantity': calculate(load('gocheok_permit')['plan'])}
-    hashes = {str(p.relative_to(ROOT)).replace('\\', '/'): hashlib.sha256(p.read_bytes()).hexdigest()
+    hashes = {str(p.relative_to(ROOT)).replace('\\', '/'): hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
               for p in sorted(ROOT.rglob('*')) if p.is_file() and '__pycache__' not in p.parts
               and 'reports' not in p.relative_to(ROOT).parts}
     summary = {'model_version': MODEL, 'python': platform.python_version(),
                'test_count': result.testsRun, 'failures': len(result.failures), 'errors': len(result.errors),
                'independent_integer_grid_count': len(checks), 'independent_integer_grid': checks,
-               'cases': cases, 'input_and_code_sha256': hashes,
+               'cases': cases, 'hash_convention': 'SHA-256 of text bytes normalized to LF, matching Git text blobs',
+               'input_and_code_sha256': hashes,
                'disposition': 'PARTIAL: mock validated; production DEV1/X1/DEV2 integration absent'}
     def serialize(value):
         if isinstance(value, Decimal):

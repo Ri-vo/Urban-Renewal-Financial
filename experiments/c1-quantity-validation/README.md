@@ -24,7 +24,7 @@ On the authoring machine the Windows Python alias was inaccessible inside the
 restricted execution environment; `E:\miniconda3\python.exe run_validation.py`
 is the actual successful command. `reports/test_results.txt` and `results.json`
 are regenerated on every successful run. Results serialize Decimals as strings;
-money is integer KRW. The JSON contains hashes of fixtures, source snapshots,
+money is integer KRW. The JSON contains LF-normalized SHA-256 hashes of fixtures, source snapshots,
 implementation and checks. Test timings are observational and may vary.
 
 ## Files and evidence

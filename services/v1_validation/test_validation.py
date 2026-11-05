@@ -1,0 +1,41 @@
+from copy import deepcopy
+from fractions import Fraction as F
+import unittest
+from .oracle import expected
+from .run import audit
+
+
+class V1Tests(unittest.TestCase):
+    def test_baseline_hand_ledger_and_two_independent_perturbations(self):
+        base=expected('base')
+        self.assertEqual(base['economics']['revenue'],1350)
+        self.assertEqual([r['closing_cash'] for r in base['periods']],[27,169,192])
+        self.assertEqual(base['economics']['project_profit'],562)
+        self.assertEqual(expected('sale_minus_10pct')['closing_cash'],92)
+        adverse=expected('construction_plus_50pct')
+        self.assertEqual(adverse['closing_cash'],-98)
+        self.assertEqual(adverse['maximum_cash_deficit'],118)
+        self.assertEqual(adverse['periods'][1]['closing_cash'],-49)
+        self.assertEqual([r['payments'] for r in adverse['periods']],[635,218,217])
+
+    def test_real_implementations_match_independent_controls_without_legal_promotion(self):
+        report=audit()
+        self.assertEqual(report['passed'],report['total'])
+        self.assertGreater(report['total'],170)
+        self.assertIsNone(report['legal_false_pass_rate'])
+        self.assertEqual(report['legal_ground_truth_count'],0)
+        self.assertFalse(report['separate_human_review_completed'])
+
+    def test_deliberate_financial_miscalculation_is_detected(self):
+        import sys
+        from .run import ROOT
+        sys.path.insert(0,str(ROOT/'urban-renewal-data/scripts'))
+        from dev1_model import calculate
+        def wrong(request,binding):
+            result=deepcopy(calculate(request,binding))
+            if 'closing_cash' in result:result['closing_cash']+=1
+            return result
+        report=audit(calculate_fn=wrong)
+        failures=[r for r in report['checks'] if not r['passed']]
+        self.assertEqual(len(failures),4)
+        self.assertTrue(all(r['field']=='closing_cash' for r in failures))

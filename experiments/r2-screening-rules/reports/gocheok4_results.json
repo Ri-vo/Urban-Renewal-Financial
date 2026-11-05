@@ -1,0 +1,133 @@
+[
+  {
+    "contract_version": "r2-contract-1",
+    "engine_version": "r2-1.0",
+    "site_id": "gocheok4",
+    "parcel_ids": [],
+    "site_version": "r2-source-observation-1",
+    "plan_version": "2025-134-observed-unreconciled",
+    "rule_id": "SC-03",
+    "rule_version": "candidate-20261105",
+    "jurisdiction_code": "11530",
+    "review_as_of": "2026-11-05",
+    "checked_at": "2026-11-04T15:38:09.263401+00:00",
+    "outcome": "needs_expert",
+    "freshness": "unverified",
+    "reasons": [
+      "incomplete_application_review",
+      "incomplete_review_metadata",
+      "invalid_date",
+      "missing_or_duplicate_parcels",
+      "missing_or_invalid_threshold",
+      "mixed_or_unverified_zoning",
+      "plan_chain_unverified",
+      "rule_not_activated",
+      "special_provision_review_required"
+    ],
+    "input_evidence_ids": [
+      "guro_gazette_attachment_2",
+      "guro_notice_attachment_1"
+    ],
+    "legal_evidence_ids": [
+      "guro_gazette_attachment_2",
+      "guro_notice_attachment_1"
+    ],
+    "source_trace": [
+      {
+        "evidence_id": "guro_gazette_attachment_2",
+        "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+        "locator": "PDF pp.3-4, §6",
+        "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+        "state": "observed",
+        "site_id": "gocheok4",
+        "plan_version": "2025-134-observed-unreconciled"
+      },
+      {
+        "evidence_id": "guro_notice_attachment_1",
+        "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+        "locator": "HWP §6",
+        "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+        "state": "observed",
+        "site_id": "gocheok4",
+        "plan_version": "2025-134-observed-unreconciled"
+      }
+    ],
+    "observed_value": null,
+    "threshold": null,
+    "unit": "%",
+    "comparison": null,
+    "snapshot_digest": "334d2bb64a58c4ee04b01d97367312a8359b56d10cffc5bf5f182c69dd5fe05a",
+    "next_action": "원문·법정 면적·계획 변경·특례를 확인하고 적용 검토 후 재평가하세요.",
+    "disclaimer": "해당 정량조건의 사전검토이며 인허가·법적 적합성·투자·PF 승인을 보증하지 않습니다."
+  },
+  {
+    "contract_version": "r2-contract-1",
+    "engine_version": "r2-1.0",
+    "site_id": "gocheok4",
+    "parcel_ids": [],
+    "site_version": "r2-source-observation-1",
+    "plan_version": "2025-134-observed-unreconciled",
+    "rule_id": "SC-04",
+    "rule_version": "candidate-20261105",
+    "jurisdiction_code": "11530",
+    "review_as_of": "2026-11-05",
+    "checked_at": "2026-11-04T15:38:09.263401+00:00",
+    "outcome": "needs_expert",
+    "freshness": "unverified",
+    "reasons": [
+      "incomplete_application_review",
+      "incomplete_review_metadata",
+      "invalid_area:far_counted_gfa_m2",
+      "invalid_date",
+      "missing_or_duplicate_parcels",
+      "missing_or_invalid_threshold",
+      "mixed_or_unverified_zoning",
+      "plan_chain_unverified",
+      "rule_not_activated",
+      "special_provision_review_required"
+    ],
+    "input_evidence_ids": [
+      "guro_gazette_attachment_2",
+      "guro_notice_attachment_1"
+    ],
+    "legal_evidence_ids": [
+      "guro_gazette_attachment_2",
+      "guro_notice_attachment_1"
+    ],
+    "source_trace": [
+      {
+        "evidence_id": "guro_gazette_attachment_2",
+        "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+        "locator": "PDF pp.3-4, §6",
+        "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+        "state": "observed",
+        "site_id": "gocheok4",
+        "plan_version": "2025-134-observed-unreconciled"
+      },
+      {
+        "evidence_id": "guro_notice_attachment_1",
+        "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+        "locator": "HWP §6",
+        "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+        "reference_date": "2025-08-14",
+        "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+        "state": "observed",
+        "site_id": "gocheok4",
+        "plan_version": "2025-134-observed-unreconciled"
+      }
+    ],
+    "observed_value": null,
+    "threshold": null,
+    "unit": "%",
+    "comparison": null,
+    "snapshot_digest": "ffc1fd115f7070838d61178d04632da459f4a87ae932e952b7553296c72376a3",
+    "next_action": "원문·법정 면적·계획 변경·특례를 확인하고 적용 검토 후 재평가하세요.",
+    "disclaimer": "해당 정량조건의 사전검토이며 인허가·법적 적합성·투자·PF 승인을 보증하지 않습니다."
+  }
+]

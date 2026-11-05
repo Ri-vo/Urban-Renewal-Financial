@@ -1,0 +1,105 @@
+{
+  "synthetic_cases": [
+    {
+      "case_id": "T01_BCR_normal",
+      "expected": "precheck_pass",
+      "actual": "precheck_pass",
+      "match": true
+    },
+    {
+      "case_id": "T02_BCR_boundary",
+      "expected": "precheck_pass",
+      "actual": "precheck_pass",
+      "match": true
+    },
+    {
+      "case_id": "T03_BCR_excess",
+      "expected": "precheck_fail",
+      "actual": "precheck_fail",
+      "match": true
+    },
+    {
+      "case_id": "T01_FAR_normal",
+      "expected": "precheck_pass",
+      "actual": "precheck_pass",
+      "match": true
+    },
+    {
+      "case_id": "T02_FAR_boundary",
+      "expected": "precheck_pass",
+      "actual": "precheck_pass",
+      "match": true
+    },
+    {
+      "case_id": "T03_FAR_excess",
+      "expected": "precheck_fail",
+      "actual": "precheck_fail",
+      "match": true
+    },
+    {
+      "case_id": "precision_excess",
+      "expected": "precheck_fail",
+      "actual": "precheck_fail",
+      "match": true
+    },
+    {
+      "case_id": "zero_footprint",
+      "expected": "precheck_pass",
+      "actual": "precheck_pass",
+      "match": true
+    },
+    {
+      "case_id": "missing",
+      "expected": "unknown",
+      "actual": "unknown",
+      "match": true
+    },
+    {
+      "case_id": "negative",
+      "expected": "unknown",
+      "actual": "unknown",
+      "match": true
+    },
+    {
+      "case_id": "nan",
+      "expected": "unknown",
+      "actual": "unknown",
+      "match": true
+    },
+    {
+      "case_id": "float",
+      "expected": "unknown",
+      "actual": "unknown",
+      "match": true
+    }
+  ],
+  "counts": {
+    "precheck_pass": 5,
+    "precheck_fail": 3,
+    "unknown": 4
+  },
+  "synthetic_quantitative_coverage": {
+    "numerator": 8,
+    "denominator": 12
+  },
+  "synthetic_false_pass": {
+    "numerator": 0,
+    "denominator": 3
+  },
+  "real_site_count": 1,
+  "real_rule_results": {
+    "needs_expert": 2,
+    "calculated": 0,
+    "denominator": 2
+  },
+  "real_legal_false_pass": {
+    "numerator": null,
+    "denominator": 0,
+    "reason": "no independently confirmed legal-negative cases"
+  },
+  "complete_real_application_chain": {
+    "numerator": 0,
+    "denominator": 2
+  },
+  "active_real_rules": 0
+}

@@ -1,0 +1,4 @@
+# Optional only for independent HWP/PDF source re-extraction.
+# Engine, offline case replay and tests use Python 3.12 standard library only.
+pypdf==6.16.2
+olefile==0.47

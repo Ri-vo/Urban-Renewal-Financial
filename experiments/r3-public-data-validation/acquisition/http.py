@@ -27,6 +27,10 @@ def classify(status, content, kind):
             return {'outcome': 'invalid_schema', 'service_code': None, 'record_count': None}
     try:
         root = ET.fromstring(content)
+        if kind == 'capabilities' and root.tag.split('}')[-1] in ('WFS_Capabilities', 'WMS_Capabilities', 'WMT_MS_Capabilities'):
+            return {'outcome': 'capabilities', 'service_code': None, 'record_count': None}
+        if kind == 'schema' and root.tag.split('}')[-1] == 'schema':
+            return {'outcome':'schema','service_code':None,'record_count':None}
         entries = {e.tag.split('}')[-1]: (e.text or '').strip() for e in root.iter()}
         code = entries.get('resultCode') or entries.get('returnReasonCode') or entries.get('exceptionCode')
         code = code or next((e.attrib.get('code') or e.attrib.get('exceptionCode') for e in root.iter() if e.attrib.get('code') or e.attrib.get('exceptionCode')), None)
@@ -46,7 +50,21 @@ def classify(status, content, kind):
         pass
     try:
         body = json.loads(content)
+        if kind == 'features' and body.get('type') == 'FeatureCollection' and isinstance(body.get('features'),list):
+            features=body['features']
+            if all(isinstance(f,dict) and f.get('type')=='Feature' and isinstance(f.get('properties'),dict) for f in features):
+                return {'outcome':'success' if features else 'empty','service_code':None,
+                        'record_count':len(features),'total_count':body.get('totalFeatures')}
         response = body.get('response', body)
+        if kind == 'features' and response.get('status') in ('OK','NOT_FOUND'):
+            if response.get('status')=='NOT_FOUND' and str(response.get('record',{}).get('total'))=='0' and str(response.get('record',{}).get('current'))=='0':
+                return {'outcome':'empty','service_code':'NOT_FOUND','record_count':0,'total_count':0}
+            collection=response.get('result',{}).get('featureCollection',{})
+            features=collection.get('features')
+            if isinstance(features,list) and all(isinstance(f,dict) and f.get('type')=='Feature' and isinstance(f.get('properties'),dict) for f in features):
+                total=response.get('record',{}).get('total')
+                return {'outcome':'success' if features else 'empty','service_code':None,
+                        'record_count':len(features),'total_count':int(total) if total is not None else None}
         if response.get('status') == 'ERROR' or 'error' in response:
             return {'outcome': 'service_error', 'service_code': response.get('error', {}).get('code'),
                     'message': response.get('error', {}).get('text'), 'record_count': None}
@@ -89,7 +107,7 @@ def capture(source, endpoint, params, kind, output, secrets=()):
         content = response.content
         record.update(http_status=response.status_code, content_type=response.headers.get('Content-Type'),
                       response_bytes=len(content), response_sha256=hashlib.sha256(content).hexdigest(),
-                      **classify(response.status_code, content, kind))
+                      **classify(response.status_code, content if kind == 'xlsx' else response.text.encode('utf8'), kind))
         # Valid XLSX cannot echo API credentials (only public file endpoint uses this kind).
         saved = content if kind == 'xlsx' and record['outcome'] == 'success' else redact(response.text, secrets).encode('utf8')
         output.write_bytes(saved)

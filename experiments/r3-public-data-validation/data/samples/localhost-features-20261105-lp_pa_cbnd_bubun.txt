@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><xsd:schema xmlns:gml="http://www.opengis.net/gml" xmlns:sop="https://www.vworld.kr" xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="https://www.vworld.kr">
+  <xsd:import namespace="http://www.opengis.net/gml" schemaLocation="http://10.10.21.6:8080/geoserver/schemas/gml/3.1.1/base/gml.xsd"/>
+  <xsd:complexType name="lp_pa_cbnd_bubunType">
+    <xsd:complexContent>
+      <xsd:extension base="gml:AbstractFeatureType">
+        <xsd:sequence>
+          <xsd:element maxOccurs="1" minOccurs="0" name="pnu" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>í ì§ì½ë</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="jibun" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ì§ë²íê¸ëª</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="bchk" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ë¶í ê²ì¬</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="std_sggcd" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ìêµ°êµ¬ì½ë</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="bubun" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ë¶ë²</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="bonbun" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ë³¸ë²</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="addr" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ì£¼ì</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="ctp_nm" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ìëëª</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="sig_nm" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ìêµ°êµ¬ëª</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="emd_nm" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ìë©´ëëª</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="li_nm" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ë¦¬ëª</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="gosi_year" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ê³ ìëë</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="gosi_month" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ê³ ìì</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="jiga" nillable="true" type="xsd:string">
+            <xsd:annotation>
+              <xsd:documentation>ê³µìì§ê°</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element maxOccurs="1" minOccurs="0" name="ag_geom" nillable="true" type="gml:MultiSurfacePropertyType">
+            <xsd:annotation>
+              <xsd:documentation>ì§ì¤ë©í¸ë¦¬</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+        </xsd:sequence>
+      </xsd:extension>
+    </xsd:complexContent>
+  </xsd:complexType>
+  <xsd:element name="lp_pa_cbnd_bubun" substitutionGroup="gml:_Feature" type="sop:lp_pa_cbnd_bubunType"/>
+</xsd:schema>

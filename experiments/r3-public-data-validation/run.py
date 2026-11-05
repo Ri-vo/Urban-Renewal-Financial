@@ -29,7 +29,7 @@ def table(path, rows):
         writer.writerows(rows)
 
 
-def acquire(raw, report, contract):
+def acquire(raw, report, contract, vworld_domain='http://localhost'):
     jobs = [('OA-catalog', 'https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do', {}, 'catalog')]
     for snap in contract['snapshots']:
         jobs.append(('OA-' + snap['seq'], 'https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do',
@@ -56,6 +56,9 @@ def acquire(raw, report, contract):
         market['serviceKey'] = servicekey
     jobs.extend([('building', 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo', build, 'auth_probe'),
                  ('market', 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade', market, 'rest')])
+    for _,endpoint,params,_ in jobs:
+        if endpoint.startswith('https://api.vworld.kr/') and vworld_domain:
+            params['domain']=vworld_domain
     entries = []
     for name, endpoint, params, kind in jobs:
         suffix = '.xlsx' if kind == 'xlsx' else '.txt'
@@ -69,6 +72,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--acquire', action='store_true')
     parser.add_argument('--env-file', type=Path, help='explicit secret file; never copied to outputs')
+    parser.add_argument('--vworld-domain', default='http://localhost',help='actual user-registered service URL; only sent to VWorld')
     parser.add_argument('--output', type=Path, default=ROOT)
     args = parser.parse_args()
     load_credentials(args.env_file)
@@ -79,7 +83,7 @@ def main():
     if args.acquire:
         if (report / 'raw_manifest.json').exists():
             raise SystemExit('Preserve previous acquisition: use --output runs/<new-id>')
-        acquire(raw, report, contract)
+        acquire(raw, report, contract, args.vworld_domain)
     manifest = json.loads((report / 'raw_manifest.json').read_text(encoding='utf8'))
     records_by_seq, workbook_audit, metrics, joins = {}, {}, [], []
 

@@ -1,15 +1,17 @@
 # R3 · 공공 데이터 실호출·품질 검증
 
+**최신 재시도:** 따옴표를 적용한 .env로 건축HUB 고척동 표제부 **10건 정상 수신(totalCount 2,978)**. 실제 표본과 품질 지표는 `reports/quoted-20261105/validation_report.md` 참조. VWorld/실거래 키 오류와 고척4 구역 결합 제한은 유지된다. 따옴표 유무의 파싱 결과가 동일해 성공 원인을 따옴표로 단정하지 않는다.
+
 2026-11-05 KST 실험. **부분 실행 / 외부 접근 차단. 제품용 공간 데이터 검증 완료 아님.**
 
-**인증키 재시도:** `.env` 키를 적용하고 URL 중복 인코딩도 수정했으나 VWorld INCORRECT_KEY, 실거래 HTTP403/30, 건축HUB 연결실패/불완전·빈 응답으로 실제 API 데이터는 미확보다. 최신 증거는 `reports/keyed-20261105/validation_report.md`에 별도로 보존했다. 아래 최초 무인증 관찰과 분모를 합치지 않는다.
+**이전 인증키 재시도(12:54 KST):** `.env` 키를 적용하고 URL 중복 인코딩도 수정했으나 VWorld INCORRECT_KEY, 실거래 HTTP403/30, 건축HUB 연결실패/불완전·빈 응답으로 당시 실제 API 데이터는 미확보였다. 증거는 `reports/keyed-20261105/validation_report.md`에 보존했다. 관찰별 분모를 합치지 않는다.
 독립 실험이며 기존 앱·공통 의존성·루트 설정을 변경하지 않는다. 시작 시 저장소는 README와 Python .gitignore만 보유했다.
 
 - [R3 원문](https://app.notion.com/p/cb2fdcc06fc7839e9b12812d9a5e8787)
 - [R02 소스 연구](https://app.notion.com/p/942fdcc06fc7821eb1bd01589e18ca1d)
 - [R1](https://app.notion.com/p/d97fdcc06fc78391a24d012b49a946d3) / [P1 사례](https://app.notion.com/p/96cfdcc06fc78272af2d81c2b6e19308)
 
-## 결과
+## 최초 무인증 결과
 
 서울시 OA-22856 XLSX 두 개 다운로드·파싱: 3월 472행, 6월 496행. 고척4 통계 행 확인.
 키 없는 공공 API 진단 6건은 오류 응답을 확보했다. PNU 모집단·구역 경계·정상 feature/건축물/시장 응답은 없다.

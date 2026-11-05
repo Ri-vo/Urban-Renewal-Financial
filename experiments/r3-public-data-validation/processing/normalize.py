@@ -1,6 +1,7 @@
 """Pure transforms. No inferred parcel identity or legal conclusions."""
 import datetime as dt
 import re
+import math
 from collections import defaultdict
 from statistics import median
 
@@ -134,3 +135,36 @@ def aggregate_market(items, region, period):
             'retrieved_count': len(items), 'valid_count': len(amounts), 'cancelled_count': cancelled,
             'invalid_count': invalid, 'median_amount_krw': median(amounts) if amounts else None,
             'population_coverage': None, 'note': 'retrieved records only; not site/new-sale price'}
+
+
+def normalize_buildings(items, evidence):
+    """Source-backed PNU derivation is distinct from independent PNU/site validation."""
+    result=[]
+    for item in items:
+        values={k:clean(v) for k,v in item.items()}
+        derived=None
+        try:
+            land_type={'0':'1','1':'2'}[values['platGbCd']]
+            derived=make_pnu(values['sigunguCd']+values['bjdongCd'],land_type,int(values['bun']),int(values['ji']))
+        except (ValueError,TypeError,KeyError):
+            pass
+        areas={}
+        for source,canonical in [('platArea','site_area_m2'),('archArea','building_area_m2'),('totArea','gross_floor_area_m2')]:
+            try:
+                number=float(values[source])
+                areas[canonical]=number if math.isfinite(number) and number>=0 else None
+            except (ValueError,TypeError,KeyError):
+                areas[canonical]=None
+        result.append({'source_id':'15134735','building_pk':values.get('mgmBldrgstPk'),
+                       'address':values.get('platPlc'),'road_address':values.get('newPlatPlc'),
+                       'main_use':values.get('mainPurpsCdNm'),'building_name':values.get('bldNm'),
+                       'register_type':values.get('regstrKindCd'),'main_attached_type':values.get('mainAtchGbCd'),
+                       'additional_lot_count':values.get('bylotCnt'),
+                       'pnu':derived,'pnu_status':'derived' if derived else 'unknown',
+                       'independent_pnu_match':None,'site_membership':'not_verified',
+                       'geometry':None,**areas,'source_record_created_date':values.get('crtnDay'),
+                       'source_reference_date':None,'retrieved_at':evidence['retrieved_at'],
+                       'source_url':evidence['endpoint'],'source_sha256':evidence['response_sha256'],
+                       'transform':'r3-building-v1: trim/null; finite nonnegative m2; provider lot components to PNU',
+                       'raw_values':item})
+    return result

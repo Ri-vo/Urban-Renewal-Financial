@@ -1,0 +1,17 @@
+{
+  "requests": 19,
+  "domain_parameter": "http://localhost",
+  "domainless_control": "INCORRECT_KEY",
+  "capabilities_successes": 2,
+  "schema_successes": 3,
+  "candidate_pnus": 9,
+  "matched_pnus": 3,
+  "returned_parcel_features": 3,
+  "urban_zone_features": 13,
+  "valid_parcel_geometries": 3,
+  "valid_zone_geometries": 13,
+  "matched_building_records": 3,
+  "land_use_outcome": "empty",
+  "site_boundary": null,
+  "note": "Controlled domain parameter comparison resolves VWorld authentication. API URL remains https://api.vworld.kr; no fake Origin/Referer headers or unrelated domains were used."
+}

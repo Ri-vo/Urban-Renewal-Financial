@@ -1,6 +1,8 @@
 # R3 · 공공 데이터 실호출·품질 검증
 
-**최신 재시도:** 따옴표를 적용한 .env로 건축HUB 고척동 표제부 **10건 정상 수신(totalCount 2,978)**. 실제 표본과 품질 지표는 `reports/quoted-20261105/validation_report.md` 참조. VWorld/실거래 키 오류와 고척4 구역 결합 제한은 유지된다. 따옴표 유무의 파싱 결과가 동일해 성공 원인을 따옴표로 단정하지 않는다.
+**최신 localhost 검증:** 등록 서비스 URL에 맞춰 `domain=http://localhost`를 넣으면 VWorld 인증이 정상 처리된다(같은 요청에서 domain 없으면 INCORRECT_KEY). 필지3건·도시지역13건 확보 및 실제 EPSG5179 공간 교차 완료. 9개 후보 PNU 중3개 일치이며 고척4 전체 구역 검증은 아니다. `reports/localhost-20261105/validation_report.md` 참조. `run.py`도 VWorld에 이 domain을 기본 전달한다.
+
+**이전 따옴표 재시도:** .env로 건축HUB 고척동 표제부 **10건 정상 수신(totalCount 2,978)**. 당시 표본과 품질 지표는 `reports/quoted-20261105/validation_report.md` 참조. 따옴표 유무의 파싱 결과가 동일해 성공 원인을 따옴표로 단정하지 않는다. 당시 VWorld 오류는 위 최신 localhost 실측으로 추가 진단했다.
 
 2026-11-05 KST 실험. **부분 실행 / 외부 접근 차단. 제품용 공간 데이터 검증 완료 아님.**
 
@@ -45,6 +47,12 @@ python -m venv .venv
 # 실험 폴더에서 실행 (.env는 저장소 루트에 유지하고 커밋하지 않음)
 .\.venv\Scripts\python.exe run.py --env-file ..\..\.env --acquire --output runs\keyed-new
 .\.venv\Scripts\python.exe validation\probe_building.py --env-file ..\..\.env --output runs\building-new
+# 등록 서비스 URL을 명시한 VWorld 실행 (키는 .env에서만 읽음)
+.\.venv\Scripts\python.exe run.py --env-file ..\..\.env --vworld-domain http://localhost --acquire --output runs\localhost-new
+.\.venv\Scripts\python.exe validation\probe_localhost.py --env-file ..\..\.env --output runs\domain-new
+.\.venv\Scripts\python.exe validation\probe_localhost_features.py --env-file ..\..\.env --output runs\features-new
+.\.venv\Scripts\python.exe validation\probe_localhost_features.py --features --env-file ..\..\.env --output runs\features-new
+.\.venv\Scripts\python.exe validation\probe_localhost_zones.py --env-file ..\..\.env --parcel-output runs\features-new --output runs\zones-new
 # 샌드박스 임시 폴더 접근이 제한되면 작업 폴더 내 새 테스트 디렉터리 지정
 .\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp runs\pytest-new
 ```

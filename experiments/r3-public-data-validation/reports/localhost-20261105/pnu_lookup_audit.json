@@ -1,0 +1,56 @@
+[
+  {
+    "candidate_pnu": "1153010600100010003",
+    "returned_count": 1,
+    "exact_match_count": 1,
+    "reason": "matched"
+  },
+  {
+    "candidate_pnu": "1153010600100090000",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100160000",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100260000",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100260012",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100310000",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100360002",
+    "returned_count": 1,
+    "exact_match_count": 1,
+    "reason": "matched"
+  },
+  {
+    "candidate_pnu": "1153010600100370000",
+    "returned_count": 0,
+    "exact_match_count": 0,
+    "reason": "source_returned_zero_features;reason_unknown"
+  },
+  {
+    "candidate_pnu": "1153010600100380008",
+    "returned_count": 1,
+    "exact_match_count": 1,
+    "reason": "matched"
+  }
+]

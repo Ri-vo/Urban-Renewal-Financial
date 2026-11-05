@@ -1,0 +1,134 @@
+"""Transport/lifecycle adapter around the pinned R2 engine, never a legal engine.
+
+Rule selection is server-owned. The request contains input only. Synthetic
+registries are an explicit test-only constructor option and cannot target real sites.
+"""
+from copy import deepcopy
+from dataclasses import asdict, replace
+import json
+from pathlib import Path
+
+from ._r2.screening import evaluate, from_payload, digest
+
+CONTRACT_VERSION = "b2-screening-1"
+UPSTREAM_COMMIT = "751d028c58c161b4c0880fe150ace6e8199fd3d8"
+
+
+class UnsupportedScope(Exception):
+    pass
+
+
+class ScreeningService:
+    def __init__(self, *, synthetic_rules=()):
+        cases = json.loads((Path(__file__).parent / "fixtures/gocheok4.json").read_text(encoding="utf-8"))
+        self._rules = {(x["rule"]["site_id"], x["rule"]["rule_id"]): deepcopy(x["rule"]) for x in cases}
+        for rule in synthetic_rules:
+            if rule.get("activation") != "synthetic" or not rule.get("site_id", "").startswith("synthetic:"):
+                raise ValueError("Only explicit synthetic test rules may be added; real rules remain inactive")
+            key = (rule["site_id"], rule["rule_id"])
+            if key in self._rules:
+                raise ValueError("Duplicate server rule")
+            self._rules[key] = deepcopy(rule)
+
+    @property
+    def active_real_rule_count(self):
+        return 0
+
+    def _construct(self, input_payload, rule_id):
+        if not isinstance(input_payload, dict) or not isinstance(rule_id, str):
+            raise ValueError("Input object and rule ID required")
+        if not isinstance(input_payload.get("site_id"), str):
+            raise ValueError("Site ID required")
+        rule = self._rules.get((input_payload["site_id"], rule_id))
+        if rule is None:
+            raise UnsupportedScope("Unsupported site/rule scope")
+        if (not isinstance(input_payload.get("parcel_ids"), (list, tuple))
+                or not isinstance(input_payload.get("zoning"), (list, tuple))
+                or not isinstance(input_payload.get("areas"), dict)
+                or not isinstance(input_payload.get("evidence"), (list, tuple))):
+            raise ValueError("Invalid input collection")
+        rule, data = from_payload({"rule": deepcopy(rule), "input": deepcopy(input_payload)})
+        for value in (data.site_id, data.plan_version, data.site_version, data.redevelopment_type,
+                      data.review_as_of, data.plan_chain_status, data.exceptions_status):
+            if not isinstance(value, str):
+                raise ValueError("Text field has invalid type")
+        if data.jurisdiction_code is not None and not isinstance(data.jurisdiction_code, str):
+            raise ValueError("Invalid jurisdiction type")
+        if type(data.source_conflict) is not bool:
+            raise ValueError("Invalid conflict flag")
+        for values in (data.parcel_ids, data.zoning):
+            if not all(isinstance(x, str) and x for x in values):
+                raise ValueError("Invalid scope list")
+        for area in data.areas.values():
+            if not all(isinstance(x, str) for x in (area.unit, area.evidence_id, area.legal_definition)):
+                raise ValueError("Invalid area metadata")
+            if area.value is not None and not isinstance(area.value, str):
+                raise ValueError("Area values must be decimal strings or null")
+        for evidence in data.evidence:
+            if not all(isinstance(x, str) for x in asdict(evidence).values()):
+                raise ValueError("Invalid evidence metadata")
+        return rule, data
+
+    def _envelope(self, result=None, *, state=None, errors=(), rule=None):
+        payload = asdict(result) if result is not None else None
+        binding = None if result is None else {key: payload[key] for key in
+                    ("site_id", "site_version", "plan_version", "rule_id", "rule_version", "snapshot_digest")}
+        outcome = "unknown" if result is None else result.outcome
+        scope = {"upstream_commit": UPSTREAM_COMMIT, "active_real_rules": 0}
+        if rule is not None:
+            scope.update({key: getattr(rule, key) for key in ("jurisdiction_code", "notice_id", "effective_from",
+                         "effective_to", "reviewed_until", "activation", "redevelopment_type")})
+        return {"contract_version": CONTRACT_VERSION, "state": state or outcome,
+                "outcome": outcome, "freshness": "unverified" if result is None else result.freshness,
+                "result": payload, "binding": binding, "errors": list(errors),
+                "rule_scope": scope,
+                "hold": {"active": True, "reasons": ["R2_legal_evidence_pending", "V1_independent_validation_pending"],
+                         "merge_allowed": False, "legal_approval": False}}
+
+    def evaluate(self, input_payload, rule_id, *, expected_site_version=None,
+                 expected_plan_version=None, previous=None):
+        """Evaluate one condition; previous enables exact-snapshot invalidation.
+
+        Re-evaluation after a stale signal must be an explicit new request without
+        previous. Errors never reuse a previous numeric result or threshold.
+        """
+        try:
+            rule, data = self._construct(input_payload, rule_id)
+            result = evaluate(rule, data, allow_synthetic=rule.activation == "synthetic")
+            mismatch = ((expected_site_version is not None and data.site_version != expected_site_version)
+                        or (expected_plan_version is not None and data.plan_version != expected_plan_version))
+            if previous is not None:
+                # Only compare the opaque digest; do not deserialize untrusted result fields.
+                old = previous.get("binding") if isinstance(previous, dict) else None
+                if not isinstance(old, dict) or old.get("snapshot_digest") != digest(rule, data):
+                    mismatch = True
+            if mismatch:
+                result = replace(result, outcome="unknown", freshness="stale", observed_value=None,
+                                 threshold=None, comparison=None, reasons=("request_snapshot_changed",),
+                                 next_action="Recheck the changed input, evidence and rule snapshot; request a new evaluation.")
+            return self._envelope(result, state="stale" if result.freshness == "stale" else None, rule=rule)
+        except UnsupportedScope:
+            return self._envelope(state="unknown", errors=("unsupported_scope",))
+        except (KeyError, TypeError, ValueError, AttributeError, ArithmeticError, RecursionError):
+            return self._envelope(state="error", errors=("invalid_screening_input",))
+        except Exception:
+            return self._envelope(state="error", errors=("screening_engine_error",))
+
+    def accept(self, response, input_payload, rule_id):
+        """Consumer guard for late results, including changes hidden by equal versions.
+
+        This checks lifecycle binding for trusted service output, not authentication.
+        Consumers must also enforce their own monotonic request/session sequence.
+        """
+        current = self.evaluate(input_payload, rule_id, previous=response)
+        if current["state"] in ("error", "stale") or current["result"] is None:
+            return current
+        try:
+            if (response["contract_version"] != CONTRACT_VERSION
+                    or response["binding"] != current["binding"]
+                    or response["result"]["snapshot_digest"] != current["binding"]["snapshot_digest"]):
+                return self._envelope(state="error", errors=("invalid_response_binding",))
+        except (KeyError, TypeError):
+            return self._envelope(state="error", errors=("invalid_response_binding",))
+        # Return a newly checked result; never trust caller-supplied numbers or outcome.
+        return current

@@ -1,0 +1,23 @@
+{
+  "source_file": "raw/source_documents/20261105_1339_입찰공고목록.xlsx",
+  "source_sheet_xml": "xl/worksheets/sheet1.xml",
+  "source_range": "B8:N8",
+  "evidence_scope": "exported_notice_listing_not_bid_guidelines_or_executed_contract",
+  "notice_number_as_exported": "R25BK01062234000",
+  "notice_number_base": "R25BK01062234",
+  "notice_revision": "000",
+  "title": "이주비, 사업비 대출 리파이낸싱을 위한 금융기관 선정 입찰공고",
+  "document_number": "고척4조합 제2025-10호",
+  "notice_organization": "고척제4주택재개발정비사업조합",
+  "published_at_local": "2025-09-16T17:21:00+09:00",
+  "deadline_local": "2025-09-24T17:00:00+09:00",
+  "listing_state": "개찰완료",
+  "guidelines_acquired": true,
+  "successful_bidder_identified": false,
+  "executed_pf_rate_verified": false,
+  "guidelines_data_file": "data/refinancing_guidelines_202509.json",
+  "api_collection_verified": true,
+  "opening_participant_count": 10,
+  "api_opening_top_rank_company": "주식회사 비엔케이투자증권",
+  "latest_verified_api_directory": "data/procurement/R25BK01062234/20261105T051233414277Z"
+}

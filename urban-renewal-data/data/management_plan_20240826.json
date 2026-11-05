@@ -1,0 +1,65 @@
+{
+  "source_id": "S11_PDF_1",
+  "source_file": "raw/source_documents/S11_attachment_1.pdf",
+  "source_pages": [
+    15,
+    16,
+    17
+  ],
+  "publication_date": "2024-08-29",
+  "approval_date": "2024-08-26",
+  "notice_number": "구로구 고시 제2024-161호",
+  "scope": "management_disposal_plan_snapshot_not_actual_cashflow",
+  "status": "observed",
+  "amounts": {
+    "original_unit": "KRW_thousand",
+    "planned_income_krw": 754988581000,
+    "planned_expenditure_krw": 645414444000,
+    "previous_asset_value_krw": 102604884000,
+    "published_proportional_ratio_pct": "106.79"
+  },
+  "allocation": {
+    "housing_total_units": 983,
+    "landowners_units": 253,
+    "reserved_units": 6,
+    "general_sale_units": 576,
+    "rental_units": 148,
+    "retail_total_supply_area_m2": "861.9062",
+    "retail_landowners_supply_area_m2": "166.8574",
+    "retail_general_sale_supply_area_m2": "695.0488",
+    "retail_sale_price_krw": null
+  },
+  "plan": {
+    "zone_area_m2": "42207.90",
+    "site_area_m2": "33672.8",
+    "footprint_m2": "6758.6927",
+    "gross_floor_area_m2": "147239.5269",
+    "floor_area_ratio_pct": "269.80",
+    "building_coverage_ratio_pct": "20.07"
+  },
+  "unavailable": {
+    "income_breakdown": null,
+    "expenditure_breakdown": null,
+    "monthly_receipts": null,
+    "monthly_payments": null,
+    "executed_loan_terms": null,
+    "latest_updated_budget": null
+  },
+  "quality_issues": [
+    {
+      "field": "retail_first_floor_land_share_subtotal_m2",
+      "published": "17.95",
+      "sum_of_4_unit_values": "66.55",
+      "source_page": 17,
+      "status": "source_internal_inconsistency_do_not_silently_correct"
+    }
+  ],
+  "notes": [
+    "수입-지출은 비례율 산정용 계획잔여액. 회계상 순이익·분배가능 이익·자기자본 수익률로 간주하지 않음",
+    "2025 일반분양 공급가격과 2024 전체수입의 차이를 조합원 분담금으로 계산하지 않음",
+    "2024관리처분과 2025사업시행 변경의 연면적·건축면적은 버전별 보존",
+    "상가 분양면적만 확인. 상가가격·수금 미확보",
+    "최근 문서목록의 일반분양/조합원 중도금 이자 요청은 개인대출일 수 있어 사업비 PF 이자로 혼합하지 않음"
+  ],
+  "source_sha256": "5e8c8dedbb19aa642df0c1ec1be9fa57fe65d9fd99419433d2899984c625b440"
+}

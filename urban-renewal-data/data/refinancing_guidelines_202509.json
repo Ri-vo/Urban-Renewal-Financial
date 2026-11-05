@@ -1,0 +1,76 @@
+{
+  "source_id": "S16",
+  "notice_number": "R25BK01062234-000",
+  "document_date": "2025-09",
+  "scope": "bid_guidelines_requirements_and_reported_history_not_executed_agreement",
+  "source_file": "raw/source_documents/금융기관 입찰 지침서(사업비,이주비).hwp",
+  "extracted_text": "derived/source_text/금융기관 입찰 지침서(사업비,이주비).txt",
+  "construction_cost": {
+    "value_krw": 317569000000,
+    "vat_included": false,
+    "original_value": 317569,
+    "original_unit": "KRW_million",
+    "source_section": "Ⅰ. 일반사항 / 2. 사업개요",
+    "status": "observed_guideline_statement",
+    "actual_paid_amount": null
+  },
+  "reported_project_pf": {
+    "facility_krw": 220000000000,
+    "booked_krw_approx": 170200000000,
+    "remaining_limit_krw": 49800000000,
+    "reference_month": "2025-09",
+    "source_section": "Ⅱ. 입찰참여규정 / 1. 다. 사업비",
+    "remaining_limit_is_cash_balance": false,
+    "actual_outstanding_on_current_date": null
+  },
+  "reported_relocation_loan": {
+    "existing_lender": "국민은행",
+    "executed_amount_krw_approx": 20000000000,
+    "existing_maturity_date": "2025-11-28",
+    "prior_guarantee_limit_krw": 41000000000,
+    "base_previous_asset_fraction": 0.4,
+    "source_section": "Ⅱ. 입찰참여규정 / 1. 나. 조합원 이주비",
+    "new_refinancing_lender": null,
+    "actual_outstanding_on_current_date": null
+  },
+  "tender_requirements": {
+    "guarantee_basis": "HUG",
+    "loan_structure_preferred": "direct_loan",
+    "fixed_or_floating_rate_permitted": true,
+    "rate_benchmark_reference": "입찰마감 전일 종가",
+    "cofix_reset_month_options": [
+      6,
+      12
+    ],
+    "cofix_balance_or_new_options": true,
+    "project_proposed_start": "2025-11-30",
+    "project_proposed_end": "2028-11-30",
+    "relocation_proposed_start": "2025-11-28",
+    "relocation_proposed_end": "2028-11-30",
+    "draw_method": "건별 분할기표, 원단위 가능 조건",
+    "early_repayment_fee_requested_formula": "중도상환금액 × 해약금요율 × (3년 - 실행 후 경과기간) / 3년; 3년 이후 면제",
+    "early_repayment_fee_rate": null,
+    "all_in_cost_separately_requested": true,
+    "legal_and_feasibility_fees_separately_requested": true,
+    "executed_rate": null,
+    "executed_fees": null,
+    "executed_repayment_schedule": null
+  },
+  "reported_sales_statement": {
+    "statement": "현재 일반분양 완료 후 공사 진행",
+    "source_section": "Ⅰ. 일반사항 / 2. 사업개요 주석",
+    "scope": "조합 입찰안내서의 2025년 9월 서술",
+    "verified_contract_count": null,
+    "verified_collection_amount": null
+  },
+  "quality_issues": [
+    "본문 주석은 2025년 5월 착공, 예상일정 표는 2025.03 착공으로 문서 내부 불일치가 있다.",
+    "사업비 제안서의 0.00%와 All-in-cost 0.000%는 미작성 양식의 예시이다. 실제 금리 또는 수수료가 아니다.",
+    "사업비 제안서 서명란에 2024년이 인쇄되어 있으나 안내서와 공고는 2025년이다.",
+    "지침서의 대지면적 42,207.90㎡는 기존 공식 승인자료의 구역면적과 일치하며, 승인자료의 대지면적 33,672.8㎡와 구분한다.",
+    "기존 HUG 이주비 보증한도 410억원과 실행액 약 200억원은 다른 개념이다.",
+    "소송 기재는 당시 상태이며 현재 진행·종결 또는 공사중단 여부를 확정하지 않는다.",
+    "전체 사업비와 공사비의 VAT 및 포함범위가 다르므로 단순 차액을 기타사업비로 확정하지 않는다."
+  ],
+  "source_sha256": "9917fc80aac773ea63e5f190c8fb60295b4c6542230bb9a497f2bcec3e51e11e"
+}

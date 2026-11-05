@@ -1,0 +1,163 @@
+{
+  "scenario_id": "synthetic_ledger_3_months_v1",
+  "input_kind": "synthetic_test_only",
+  "currency": "KRW",
+  "period_unit": "month",
+  "opening_cash": {
+    "value": 0,
+    "status": "assumed",
+    "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+  },
+  "opening_debt": {
+    "value": 0,
+    "status": "assumed",
+    "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+  },
+  "schedule": [
+    {
+      "month": "2025-01",
+      "sale_receipts": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "member_other_receipts": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "project_payments": {
+        "value": 50000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_injection": {
+        "value": 20000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "debt_draw": {
+        "value": 50000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "principal_repayment": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "interest_paid": {
+        "value": 500000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "fees_paid": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_distribution": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      }
+    },
+    {
+      "month": "2025-02",
+      "sale_receipts": {
+        "value": 40000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "member_other_receipts": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "project_payments": {
+        "value": 60000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_injection": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "debt_draw": {
+        "value": 20000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "principal_repayment": {
+        "value": 10000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "interest_paid": {
+        "value": 700000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "fees_paid": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_distribution": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      }
+    },
+    {
+      "month": "2025-03",
+      "sale_receipts": {
+        "value": 100000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "member_other_receipts": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "project_payments": {
+        "value": 10000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_injection": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "debt_draw": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "principal_repayment": {
+        "value": 60000000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "interest_paid": {
+        "value": 600000,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "fees_paid": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      },
+      "equity_distribution": {
+        "value": 0,
+        "status": "assumed",
+        "note": "계산 검증 전용 합성값. 고척제4구역 실사업 입력이 아님."
+      }
+    }
+  ]
+}
+

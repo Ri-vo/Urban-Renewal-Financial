@@ -1,0 +1,44 @@
+{
+  "source_id": "S15",
+  "title": "고척 푸르지오 힐스테이트 중도금 대출 안내",
+  "source_url": "https://prugio.com/hb/2025/gocheok/assets/pdf/2025-14340-1_%EC%A4%91%EB%8F%84%EA%B8%88%28%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%29%206%EC%8B%9C.pdf",
+  "checked_date": "2026-11-05",
+  "evidence_method": "official_local_pdf_text_verified",
+  "raw_file_downloaded": true,
+  "loan_scope": "buyer_interim_payment_loan_not_project_pf",
+  "lender": "신한은행",
+  "maximum_sale_price_fraction": 0.6,
+  "maturity_date": "2028-11-30",
+  "repayment": "bullet",
+  "illustrative_rate": {
+    "as_of": "2025-09-18",
+    "benchmark": "COFIX 신규취급액",
+    "reset_months": 6,
+    "benchmark_fraction": 0.0249,
+    "spread_fraction": 0.008,
+    "total_fraction": 0.0329,
+    "actual_disbursement_rate": null
+  },
+  "interest_cash_treatment": {
+    "description": "사업주체 대납 후 입주시 일괄정산하는 이자후불제",
+    "exception": "공급계약서상 입주지정기간 직전 대출이자 납부일 이후 발생 이자는 고객이 은행에 직접 납부",
+    "actual_loan_participation": null,
+    "monthly_draw_schedule": null,
+    "actual_interest_paid_by_project": null,
+    "actual_recovery_at_occupancy": null
+  },
+  "hug_guarantee_fee_fraction_per_year": 0.0013,
+  "guarantee_fee_bearer": "customer",
+  "model_application": "reference_only_not_automatically_included",
+  "cautions": [
+    "3.29%는 2025-09-18 기준 예시로 현재 금리나 실제 실행금리가 아니다.",
+    "사업비 PF 금리로 사용하지 않는다.",
+    "분양대금과 중도금 대출을 별도 매출로 중복 계상하지 않는다.",
+    "대출참여율, 실행잔액, 금리변경, 대납 및 회수 시점이 확인되기 전에는 실제 월별 비용으로 확정하지 않는다.",
+    "대출 만기와 입주예정일은 다른 날짜이다."
+  ],
+  "source_file": "raw/source_documents/S15_buyer_interim_loan_202509.pdf",
+  "source_sha256": "37e4f05609725eeb67748a380bd3decae5d3323c90c23506b8b29a176b4a949a",
+  "source_page": 1,
+  "verified_against_local_pdf": true
+}

@@ -1,0 +1,80 @@
+{
+  "source_id": "S04",
+  "source_url": "https://cleanup.seoul.go.kr/assc/bidpblanc/vscr.do?cafeId=530900000056X73&cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
+  "retrieved_date": "2026-11-05",
+  "reference_date": "2025-09-16",
+  "document_type": "refinancing_lender_invitation",
+  "direct_official_page_verified": true,
+  "executed_loan_agreement_verified": false,
+  "currency": "KRW",
+  "facts": [
+    {
+      "field": "advertised_total_project_cost",
+      "value": 645400000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "project_total",
+      "reference_basis": "관리처분계획변경인가 기준 공고 약액",
+      "status": "observed"
+    },
+    {
+      "field": "advertised_project_pf_facility",
+      "value": 220000000000,
+      "unit": "KRW",
+      "approximate": false,
+      "purpose": "project_expenses",
+      "reference_basis": "모집규모",
+      "status": "observed"
+    },
+    {
+      "field": "reported_booked_project_pf",
+      "value": 170200000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "project_expenses",
+      "reference_basis": "2025년 9월 기준 약 기표액. 기표 의미·실제 잔액은 원장 대조 필요",
+      "status": "observed"
+    },
+    {
+      "field": "advertised_relocation_financing",
+      "value": 20000000000,
+      "unit": "KRW",
+      "approximate": true,
+      "purpose": "relocation",
+      "reference_basis": "사업비 PF와 차주·용도가 다를 수 있어 자동합산 금지",
+      "status": "observed"
+    }
+  ],
+  "advertised_periods": [
+    {
+      "purpose": "project_expenses",
+      "start_date": "2025-11-30",
+      "end_date": "2028-11-30",
+      "label_months": 36
+    },
+    {
+      "purpose": "relocation",
+      "start_date": "2025-11-28",
+      "end_date": "2028-11-30",
+      "label_months": 36
+    }
+  ],
+  "unknown_terms": {
+    "executed_lender": null,
+    "executed_loan_amount": null,
+    "annual_rate": null,
+    "fees": null,
+    "draw_schedule": null,
+    "repayment_schedule": null,
+    "actual_outstanding_as_of_20261105": null
+  },
+  "limitations": [
+    "과거 모집 공고이며 체결·대환실행·현재 잔액을 입증하지 않음",
+    "총사업비 포함 항목과 기준시점이 수입표와 일치하는지 미검증",
+    "일반분양 공급총액과 총사업비 차이를 실제 손익으로 계산하지 않음"
+  ],
+  "source_file": "raw/source_documents/S04_refinancing_invitation_20250916.html",
+  "source_sha256": "9fa845e95c37008fb48bbb8eb1a1da128008191762239f94c2902aa2f7ff38ed",
+  "local_official_html_verified": true,
+  "download_links_detected_in_html": 0
+}

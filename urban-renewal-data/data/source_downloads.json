@@ -1,0 +1,75 @@
+[
+  {
+    "source_id": "S06",
+    "url": "https://kind.krx.co.kr/external/2025/11/14/001729/20251114003889/11013.htm",
+    "filename": "S06_daewoo_filing.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S07",
+    "url": "https://kind.krx.co.kr/external/2026/03/18/001387/20260318006450/11011.htm",
+    "filename": "S07_daewoo_filing.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S08",
+    "url": "https://kind.krx.co.kr/external/2026/05/15/002091/20260515004630/11013.htm",
+    "filename": "S08_daewoo_filing.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S01",
+    "url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
+    "filename": "S01_gocheok_20250508_notice.pdf",
+    "expected_type": "pdf"
+  },
+  {
+    "source_id": "S09",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=222799&pageIndex=4&pageUnit=10",
+    "filename": "S09_guro_gazette_2330_index.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S10",
+    "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=4",
+    "filename": "S10_guro_gazette_2330.pdf",
+    "expected_type": "pdf"
+  },
+  {
+    "source_id": "S11",
+    "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=208016&pageIndex=11&pageUnit=10",
+    "filename": "S11_guro_gazette_2279_index.html",
+    "expected_type": "html",
+    "follow_pdf_attachments": true
+  },
+  {
+    "source_id": "S12",
+    "url": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/RecentlscrOpen.do?cafeId=530900000056X73",
+    "filename": "S12_recent_project_documents.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S13",
+    "url": "https://cleanup.seoul.go.kr/cafe/cleanup-infoothbcrt/executeNew.do?cafeId=530900000056X73&ctznOthbcAt=Y",
+    "filename": "S13_disclosure_availability.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S14",
+    "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=44280&pageIndex=1&pageUnit=10&rowNum=3",
+    "filename": "S14_management_plan_notice_20240829_index.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S04",
+    "url": "https://cleanup.seoul.go.kr/cleanup/bidpblanc/vscr.do?cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
+    "filename": "S04_refinancing_invitation_20250916.html",
+    "expected_type": "html"
+  },
+  {
+    "source_id": "S15",
+    "url": "https://prugio.com/hb/2025/gocheok/assets/pdf/2025-14340-1_%EC%A4%91%EB%8F%84%EA%B8%88%28%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%29%206%EC%8B%9C.pdf",
+    "filename": "S15_buyer_interim_loan_202509.pdf",
+    "expected_type": "pdf"
+  }
+]

@@ -1,5 +1,9 @@
 # R3 현재 검증 요약 · 2026-11-05
 
+**현행 Current Scope & Acceptance(2026-11-05) 종료 판정: ACCEPT / 5개 DoD PASS.** [Alpha closure 보고서](closure-20261105/validation_report.md)가 현재 판정이다. 전체구역/202 PNU/법적 정답은 G1 후속이며 R3 완료 선행조건이 아니다. 개발과 운영 권한을 구분하고 미확인 운영 제약의 담당자/확인시점, B1/X1/DEV2 field별 인계와 회귀 근거를 보완했다. 아래 수치/과거 HOLD는 삭제하지 않고 당시 판정으로 보존한다.
+
+## Historical — 개편 전 판정
+
 현재 기준은 [근거 재검토 보고서](review-20261105/validation_report.md)다. **VWorld 인증·개별 필지 조회 정상, 정확한15126469 실거래4페이지302건 정상, 공식2018 고척4 경계도 확보**. 현재 미완료는6개 PNU 이력/현행202필지 목록·좌표 경계·독립 검증 연구이며 전면적 API/geometry 접근 불가가 아니다. Source Matrix와 Dictionary도 현재 응답 근거로 갱신했다.
 
 실거래 유효296/취소6, 기존9개 대조 PNU 중3개 정확 조회. 후자는 고척4 전체202필지 Coverage가 아니다. 보고된202개를 열거한 현재 목록과 좌표화된 전체 경계는 아직 검증하지 않았다. `remaining_actions.csv`가 원인·근거·책임을 구분하며 DoD의 부분 항목 때문에 **진행 중 / Done=false, main 미병합**을 유지한다.

@@ -1,5 +1,7 @@
 # R3 현재 판정 · 실거래 재검증과 필지/구역 근거 재검토
 
+> Historical report: 아래 관측 수치와 당시 HOLD는 보존한다. 개편된 R3 현행 DoD/최종 판정은 [Alpha closure](../closure-20261105/validation_report.md)를 따른다. 아래의 R3 GIS/202개 전수/경계 복원 책임은 G1 후속으로 이관됐으며 R3 완료 또는 코드 병합 Gate가 아니다. source 별 생산 운영 미확인도 owner/출시 전 Gate로 별도 관리한다.
+
 2026-11-05 KST. **Status=진행 중 / Done=false. API 접근 불가가 아니라 사업구역 식별·독립 검증 연구가 미완료다.** 이전 시점별 실패는 역사적 관찰로 보존하고 이 보고서·루트 Source Matrix를 현재 판정으로 사용한다.
 
 ## Verified

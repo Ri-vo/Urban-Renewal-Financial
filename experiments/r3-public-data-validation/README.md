@@ -1,5 +1,13 @@
 # R3 · 공공 데이터 실호출·품질 검증
 
+**현재 판정: ACCEPT / R3 완료(개편된 Alpha 범위).** [현행 DoD 5/5 PASS 보고서](reports/closure-20261105/validation_report.md), [Source Matrix](reports/source_matrix.csv), [B1/X1/DEV2 인계](reports/closure-20261105/integration_handoff.md)를 우선한다. 개별 geometry·15126469 실거래302건 등 기존 실측을 재사용하고63개 응답/정규화/교차/계약을 오프라인 검산했다. 공식 전체구역 GIS·독립 법적 정합성은 G1 소유이며 R3 종료 조건이 아니다. 운영 권한/재배포 미확인은 담당자·출시 전 확인 Gate로 명시했다. 조건부 내부 참고 사용만 허용하며 운영 승인이나 법적 정확성을 뜻하지 않는다.
+
+키 없는 오프라인 재현: 저장소 root에서 `python experiments/r3-public-data-validation/validation/close_alpha.py`, `python -m pytest experiments/r3-public-data-validation/tests -q -p no:cacheprovider`. OA 원본 선택 재생과 상세 절차는 현행 보고서 참조. 과거 live runner는 명시적 신규 관찰에만 사용한다.
+
+## Historical — 아래는 개편 전 관찰/판정/절차
+
+아래의 전체 GIS 미완료·Done=false·인증 차단 서술은 당시 관찰로 보존한다. 현재 판정·책임은 위 현행 보고서가 우선한다. 최초 unkeyed 출력과 legacy null fixture를 최신 공급 계약으로 취급하지 않는다.
+
 **현재 판정(근거 재검토):** VWorld 인증과 개별 geometry 조회는 정상이며, 정확한 **15126469 실거래 API도 새 키로4페이지302건 수집 완료**(유효296/취소6). 공식2018 고척4 구역결정도도 확보했다. 미완료는 API 전체 차단이 아니라 **6개 PNU의 이력 대조·보고된202필지 현행 목록·사업구역 좌표화/독립 검증**이다. [현재 검증 보고서](reports/review-20261105/validation_report.md), `remaining_actions.csv`와 DoD 판정을 우선한다. 아래는 날짜별 과거 관찰이다.
 
 **최신 localhost 검증:** 등록 서비스 URL에 맞춰 `domain=http://localhost`를 넣으면 VWorld 인증이 정상 처리된다(같은 요청에서 domain 없으면 INCORRECT_KEY). 필지3건·도시지역13건 확보 및 실제 EPSG5179 공간 교차 완료. 9개 후보 PNU 중3개 일치이며 고척4 전체 구역 검증은 아니다. `reports/localhost-20261105/validation_report.md` 참조. `run.py`도 VWorld에 이 domain을 기본 전달한다.

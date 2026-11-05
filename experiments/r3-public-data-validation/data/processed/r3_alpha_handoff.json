@@ -1,0 +1,497 @@
+{
+  "contract_version": "r3-alpha-validation-v1",
+  "field_schema": "services/data_adapter/schema.json#/$defs/field",
+  "purpose": "R3 validation handoff;not_a_B1_service_response_or_global_X1_schema_change",
+  "consumers": [
+    "B1",
+    "X1",
+    "DEV2"
+  ],
+  "consumer_adoption": "B1_existing_vendor_not_modified;new_market_sample_handoff_for_followup_adoption",
+  "field_examples": {
+    "site": {
+      "site_name": {
+        "value": "고척4",
+        "evidence": {
+          "status": "observed",
+          "source_id": "OA-22856",
+          "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "reference_date": "2026-06-30",
+          "retrieved_at": "2026-11-04T15:18:08.823483+00:00",
+          "spatial_scope": "project_statistics_row",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "1081",
+          "response_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+          "saved_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+          "limitations": []
+        }
+      },
+      "parcel_ids": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": "OA-22856",
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "official_Gocheok4",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "not_in_statistics;G1"
+          ]
+        }
+      },
+      "geometry": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": "OA-22856",
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "official_Gocheok4",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "no_validated_official_site_polygon;G1"
+          ]
+        }
+      },
+      "legal_site_area_m2": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "official_Gocheok4",
+          "unit": "m2",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "legal_area_not_R3_assertion;G1"
+          ]
+        }
+      },
+      "authoritative_rule": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "official_Gocheok4",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "reference_zone_not_legal_rule"
+          ]
+        }
+      },
+      "land_price_krw_m2": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "parcel",
+          "unit": "KRW/m2",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "market_aggregate_not_land_price"
+          ]
+        }
+      },
+      "development_revenue_krw": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "project",
+          "unit": "KRW",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "transaction_price_not_PF_revenue"
+          ]
+        }
+      }
+    },
+    "parcel": {
+      "pnu": {
+        "value": "1153010600100010003",
+        "evidence": {
+          "status": "observed",
+          "source_id": "15123899",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T04:24:42.754224+00:00",
+          "spatial_scope": "bounded_reference_parcel",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "1153010600100010003",
+          "response_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+          "saved_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+          "limitations": [
+            "provider_assertion;not_site_membership"
+          ]
+        }
+      },
+      "geometry": {
+        "value": {
+          "type": "MultiPolygon",
+          "coordinates": [
+            [
+              [
+                [
+                  126.85798487,
+                  37.50988882
+                ],
+                [
+                  126.85816233,
+                  37.50959477
+                ],
+                [
+                  126.85811855,
+                  37.50941794
+                ],
+                [
+                  126.85779334,
+                  37.50932069
+                ],
+                [
+                  126.85704244,
+                  37.50909606
+                ],
+                [
+                  126.85686324,
+                  37.50917476
+                ],
+                [
+                  126.85684167,
+                  37.509216
+                ],
+                [
+                  126.85683362,
+                  37.50922915
+                ],
+                [
+                  126.85682934,
+                  37.50927951
+                ],
+                [
+                  126.85681637,
+                  37.50931905
+                ],
+                [
+                  126.85686293,
+                  37.50957147
+                ],
+                [
+                  126.85758412,
+                  37.50978292
+                ],
+                [
+                  126.85798487,
+                  37.50988882
+                ]
+              ]
+            ]
+          ]
+        },
+        "evidence": {
+          "status": "observed",
+          "source_id": "15123899",
+          "source_url": "https://api.vworld.kr/req/wfs",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T04:24:42.754224+00:00",
+          "spatial_scope": "bounded_reference_parcel",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "1153010600100010003",
+          "response_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+          "saved_sha256": "16c4bea6a5bd65d93c7c9903c47c6cf5597b32e7a7cf714711d06599160685c8",
+          "limitations": [
+            "EPSG4326;reference_not_survey"
+          ]
+        }
+      }
+    },
+    "building": {
+      "pnu": {
+        "value": "1153010600100010003",
+        "evidence": {
+          "status": "derived",
+          "source_id": "15134735",
+          "source_url": "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T04:07:16.028698+00:00",
+          "spatial_scope": "Gocheok_first_page",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "101817087",
+          "response_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+          "saved_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+          "limitations": [
+            "derived_from_provider_components;not_official_site_identity"
+          ]
+        }
+      },
+      "site_area_m2": {
+        "value": 2609.0,
+        "evidence": {
+          "status": "observed",
+          "source_id": "15134735",
+          "source_url": "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo",
+          "reference_date": null,
+          "retrieved_at": "2026-11-05T04:07:16.028698+00:00",
+          "spatial_scope": "building_register",
+          "unit": "m2",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "101817087",
+          "response_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+          "saved_sha256": "879da34cd3730ac32354702656481452b524c49f2931079e6e497d06e7798497",
+          "limitations": [
+            "zero_is_observed_not_unknown;not_development_land_area"
+          ]
+        }
+      }
+    },
+    "market": {
+      "valid_count": {
+        "value": 296,
+        "evidence": {
+          "status": "derived",
+          "source_id": "15126469",
+          "source_url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+          "reference_date": "2026-06",
+          "retrieved_at": "2026-11-05T06:33:19.810338+00:00",
+          "spatial_scope": "district11530/contract202606",
+          "unit": "transactions",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "11530/202606",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "derived_from_four_pages;hashes_in_reports/review-20261105/market_manifest.json",
+            "not_new_sale_site_price_or_revenue"
+          ]
+        }
+      },
+      "cancelled_count": {
+        "value": 6,
+        "evidence": {
+          "status": "derived",
+          "source_id": "15126469",
+          "source_url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+          "reference_date": "2026-06",
+          "retrieved_at": "2026-11-05T06:33:19.810338+00:00",
+          "spatial_scope": "district11530/contract202606",
+          "unit": "transactions",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "11530/202606",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "derived_from_four_pages;hashes_in_reports/review-20261105/market_manifest.json",
+            "not_new_sale_site_price_or_revenue"
+          ]
+        }
+      },
+      "median_amount_krw": {
+        "value": 731500000.0,
+        "evidence": {
+          "status": "derived",
+          "source_id": "15126469",
+          "source_url": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+          "reference_date": "2026-06",
+          "retrieved_at": "2026-11-05T06:33:19.810338+00:00",
+          "spatial_scope": "district11530/contract202606",
+          "unit": "KRW",
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": "11530/202606",
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "derived_from_four_pages;hashes_in_reports/review-20261105/market_manifest.json",
+            "not_new_sale_site_price_or_revenue"
+          ]
+        }
+      }
+    },
+    "unavailable": {
+      "independent_pnu_match": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "not_measured",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "no_independent_site_truth;G1_scope"
+          ]
+        }
+      },
+      "site_spatial_coverage": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "not_measured",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "control9_is_not_official202_population;G1_scope"
+          ]
+        }
+      },
+      "area_relative_error": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "not_measured",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "no_same_meaning_date_independent_area;G1_scope"
+          ]
+        }
+      },
+      "api_source_freshness": {
+        "value": null,
+        "evidence": {
+          "status": "unknown",
+          "source_id": null,
+          "source_url": null,
+          "reference_date": null,
+          "retrieved_at": null,
+          "spatial_scope": "not_measured",
+          "unit": null,
+          "transformation_version": "r3-alpha-validation-v1",
+          "source_version": "R3-recorded-through-87be0fc",
+          "source_record_id": null,
+          "response_sha256": null,
+          "saved_sha256": null,
+          "limitations": [
+            "source_as_of_missing;record_creation_or_query_month_not_update_date"
+          ]
+        }
+      }
+    }
+  },
+  "policies": {
+    "candidate_list": {
+      "class": "B",
+      "allowed": "dated_statistics_list",
+      "forbidden": "coordinates_or_current_status_inference"
+    },
+    "parcel_reference": {
+      "class": "A",
+      "allowed": "only_returned_valid_reference_geometry_with_source_and_scope",
+      "forbidden": "whole_district_or_legal_accuracy_claim"
+    },
+    "zone_reference": {
+      "class": "A",
+      "allowed": "bounded_reference_overlay_preserve_multiple_intersections",
+      "forbidden": "automatic_legal_zoning_decision"
+    },
+    "market_summary": {
+      "class": "B",
+      "allowed": "district_contract_month_eligible_trade_summary",
+      "forbidden": "new_sale_price_land_price_PF_revenue"
+    },
+    "missing_official_site": {
+      "class": "C",
+      "allowed": "authorized_official_manual_input;otherwise_hide",
+      "forbidden": "invented_or_nearest_polygon"
+    },
+    "legal_decision_and_missing_source": {
+      "class": "D",
+      "allowed": "disabled_or_unknown",
+      "forbidden": "null_to_zero_safe_compliant"
+    }
+  },
+  "production_enabled": false,
+  "error_scenarios": {
+    "auth_error": "observed_historical_401_403_and_domainless_key_error;explicit_recorded_fallback_or_disable",
+    "empty": "observed_WFS_zero_and_land_use_NOT_FOUND;not_no_regulation",
+    "malformed_response": "observed_header00_body_without_totalCount;never_valid_zero",
+    "service_timeout": "observed_HTTP503_code05;not_transport_timeout",
+    "transport_timeout": "synthetic_transport_test_only;no_live_claim",
+    "partial": "observed3_of9_lookup;never_force_match_remaining6",
+    "stale": "clock_policy_tested_by_B1;source_reference_unknown_stays_unknown"
+  },
+  "g1_handoff": {
+    "task": "https://app.notion.com/p/40ffdcc06fc781bc9654f4030c94f6fa",
+    "evidence": "reports/review-20261105/pnu_diagnosis.json;source_documents.json",
+    "items": [
+      "official_site_boundary_and_date",
+      "reported202_population_identity",
+      "bounded_history_for_unmatched6",
+      "legal_area_or_zoning_truth"
+    ],
+    "blocks_r3": false
+  }
+}

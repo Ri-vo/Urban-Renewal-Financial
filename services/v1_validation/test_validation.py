@@ -1,7 +1,7 @@
 from copy import deepcopy
 from fractions import Fraction as F
 import unittest
-from .oracle import expected
+from .oracle import expected, CASES
 from .run import audit
 
 
@@ -48,5 +48,17 @@ class V1Tests(unittest.TestCase):
             return result
         report=audit(calculate_fn=wrong)
         failures=[r for r in report['checks'] if not r['passed']]
-        self.assertEqual(len(failures),8)
+        self.assertEqual(len(failures),len(CASES)+1)
         self.assertTrue(all(r['field']=='closing_cash' for r in failures))
+
+    def test_explicit_zero_revenue_and_construction_are_not_missing(self):
+        sale=expected('zero_sale')
+        self.assertEqual(sale['economics']['project_profit'],-438)
+        self.assertEqual([r['closing_cash'] for r in sale['periods']],[-73,-231,-808])
+        self.assertEqual(sale['maximum_cash_deficit'],808)
+        cost=expected('zero_construction')
+        self.assertEqual(cost['economics']['project_profit'],1142)
+        self.assertEqual(cost['closing_cash'],772)
+        large=expected('large_sale')
+        self.assertEqual(large['economics']['project_profit'],99999999999562)
+        self.assertEqual(large['closing_cash'],99999999999192)

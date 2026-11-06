@@ -11,7 +11,8 @@ from fractions import Fraction as F
 CASES = {'base':('10','0.02'), 'sale_minus_10pct':('9','0.02'),
          'sale_plus_10pct':('11','0.02'), 'construction_plus_50pct':('10','0.03'),
          'interest_double':('10','0.02'), 'receipts_delayed':('10','0.02'),
-         'zero_interest':('10','0.02')}
+         'zero_interest':('10','0.02'), 'zero_sale':('0','0.02'),
+         'zero_construction':('10','0'), 'large_sale':('1000000000000','0.02')}
 
 
 def case_terms(case):

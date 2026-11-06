@@ -79,6 +79,55 @@ def catalog_row(record, manifest):
             'pnu':None,'geometry':None,'investment_availability':None,'financial_feasibility':None,
             'verification':'unverified','legal_verdict':'needs_expert'}
 
+def load_review_registry(records, registry=None, manifest=None):
+    """Fail closed if reviewed identities are detached from the pinned raw and independent evidence."""
+    if registry is None:
+        registry = json.loads((ROOT/'review_evidence.json').read_text(encoding='utf8'))
+    if manifest is None:
+        manifest = json.loads((ROOT/'source_manifest.json').read_text(encoding='utf8'))
+    sources = {source['file']: source for source in manifest}
+    csv_source = sources['molit.csv']
+    if (registry.get('schema_version') != 'r6-review-evidence-v1'
+            or registry.get('dataset_id') != '15160169'
+            or registry.get('snapshot_sha256') != csv_source['sha256']
+            or sha(ROOT/'raw/molit.csv') != csv_source['sha256']):
+        raise ValueError('review registry snapshot/hash drift')
+    by_row = {r['source_row']: r for r in records}
+    reviews = {}
+    for entry in registry['reviews']:
+        ordinal = entry['source_row']
+        if ordinal in reviews or ordinal not in by_row:
+            raise ValueError('duplicate or absent reviewed ordinal')
+        if entry['status'] not in ('confirmed_identity_only', 'ambiguous'):
+            raise ValueError('unsupported review status')
+        if entry['raw_identity'] != {field: by_row[ordinal]['raw'][field] for field in FIELDS[:3]}:
+            raise ValueError('review raw identity drift')
+        evidence = entry['evidence']
+        source = sources.get(evidence['source_file'])
+        if (source is None or evidence['source_url'] != source['url']
+                or evidence['source_sha256'] != source['sha256']
+                or sha(ROOT/'raw'/source['file']) != source['sha256']
+                or not evidence.get('locator')):
+            raise ValueError('unverifiable review source/provenance')
+        if entry['status'] == 'confirmed_identity_only':
+            if evidence['source_file'] == 'molit.csv' or evidence.get('scope') != 'dated_identity_only':
+                raise ValueError('catalog cannot independently confirm its own identity')
+            if entry.get('peer_row') is not None:
+                raise ValueError('confirmed row has unexpected conflict peer')
+        else:
+            if evidence['source_file'] != 'molit.csv' or evidence.get('scope') != 'catalog_conflict_only':
+                raise ValueError('ambiguous row must cite the pinned conflicting catalog')
+        reviews[ordinal] = entry
+    for ordinal, entry in reviews.items():
+        if entry['status'] == 'ambiguous':
+            peer = entry.get('peer_row')
+            if peer not in reviews or reviews[peer].get('peer_row') != ordinal or reviews[peer]['status'] != 'ambiguous':
+                raise ValueError('one-sided ambiguity evidence')
+            a, b = by_row[ordinal]['raw'], by_row[peer]['raw']
+            if any(norm(a[f]) != norm(b[f]) for f in FIELDS[:3]) or all(a[f].strip() == b[f].strip() for f in FIELDS[3:]):
+                raise ValueError('purported identity conflict not reproducible')
+    return reviews
+
 def main():
     import sys
     sys.path.insert(0,str(ROOT.parents[1]/'services/data_adapter/_r3'))
@@ -97,9 +146,11 @@ def main():
         identities[tuple(norm(record['raw'][f]) for f in FIELDS[:3])].append(record)
     conflicts=[{'key':key,'records':items,'conflicting':len({tuple(x['raw'][f].strip() for f in FIELDS[3:]) for x in items})>1} for key,items in identities.items() if len(items)>1]
     (out/'identity_collisions.json').write_text(json.dumps(conflicts,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-    confirmed={26,28,29,762,763,769,1558}
-    ambiguous={354,360,362,365}
-    reviews=[{'source_row':r['source_row'],'status':'confirmed_identity_only' if r['source_row'] in confirmed else 'ambiguous' if r['source_row'] in ambiguous else 'unverified','review_basis':'README reviewed samples; dated historical identity only' if r['source_row'] in confirmed|ambiguous else None} for r in records]
+    reviewed = load_review_registry(records)
+    reviews=[{'source_row':r['source_row'],
+              'status':reviewed[r['source_row']]['status'] if r['source_row'] in reviewed else 'unverified',
+              'review_basis':reviewed[r['source_row']]['review_basis'] if r['source_row'] in reviewed else None}
+             for r in records]
     (out/'review_dispositions.json').write_text(json.dumps(reviews,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     for name,value in [('quality.json',report),('seoul_crosswalk.json',matches),('records.json',records)]:
         (out/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

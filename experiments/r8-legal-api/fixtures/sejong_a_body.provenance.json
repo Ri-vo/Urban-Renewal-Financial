@@ -1,0 +1,12 @@
+{
+  "raw_response_sha256": "947186470720c2183238d6800da7d24de4c6e64cf850cfe29993d00b97709bce",
+  "excerpt_sha256": "9ce434f42df9a4d2335db25969953ced7b95eae1e312fd169d447d8d45d832b3",
+  "capture_id": "sejong_a_body",
+  "coverage": "selected provisions only; supplementary provisions/tables omitted from excerpt",
+  "source_reference": {
+    "target": "ordin",
+    "type": "XML",
+    "MST": "2113473"
+  },
+  "retrieved_at": "2026-11-06T15:43:45.849196+00:00"
+}

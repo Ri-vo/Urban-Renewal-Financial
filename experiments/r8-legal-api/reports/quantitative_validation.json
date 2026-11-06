@@ -1,0 +1,368 @@
+[
+  {
+    "source": "planning_decree_a_body",
+    "provision": "84",
+    "parameter": "BCR",
+    "zone": "제3종일반주거지역",
+    "value": "50",
+    "unit": "퍼센트",
+    "kind": "general_statutory_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "500",
+    "original_source_line": "5. 제3종일반주거지역 : 50퍼센트 이하",
+    "extracted": {
+      "value": "50",
+      "unit": "퍼센트",
+      "span": [
+        15,
+        20
+      ],
+      "original": "50퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+    "evidence": {
+      "evidence_id": "r8b:e33c04b895657d95:84",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"288857\", \"efYd\": \"20260918\"} provision=84",
+      "sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:41.614332+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "대한민국",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 167,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  },
+  {
+    "source": "planning_decree_a_body",
+    "provision": "85",
+    "parameter": "FAR",
+    "zone": "제3종일반주거지역",
+    "value": "300",
+    "unit": "퍼센트",
+    "kind": "general_statutory_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "3000",
+    "original_source_line": "5. 제3종일반주거지역 : 100퍼센트 이상 300퍼센트 이하",
+    "extracted": {
+      "value": "300",
+      "unit": "퍼센트",
+      "span": [
+        25,
+        31
+      ],
+      "original": "300퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+    "evidence": {
+      "evidence_id": "r8b:e33c04b895657d95:85",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"288857\", \"efYd\": \"20260918\"} provision=85",
+      "sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:41.614332+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "대한민국",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 167,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  },
+  {
+    "source": "seoul_a_body",
+    "provision": "004400",
+    "parameter": "BCR",
+    "zone": "제3종일반주거지역",
+    "value": "50",
+    "unit": "퍼센트",
+    "kind": "municipal_ordinance_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "500",
+    "original_source_line": "5. 제3종일반주거지역: 50퍼센트",
+    "extracted": {
+      "value": "50",
+      "unit": "퍼센트",
+      "span": [
+        14,
+        19
+      ],
+      "original": "50퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+    "evidence": {
+      "evidence_id": "r8b:df7438251d39e5d7:004400",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"ordin\", \"type\": \"XML\", \"MST\": \"2149501\"} provision=004400",
+      "sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:45.006560+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "서울특별시",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 1,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  },
+  {
+    "source": "seoul_a_body",
+    "provision": "004800",
+    "parameter": "FAR",
+    "zone": "제3종일반주거지역",
+    "value": "250",
+    "unit": "퍼센트",
+    "kind": "municipal_ordinance_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "2500",
+    "original_source_line": "5. 제3종일반주거지역: 250퍼센트",
+    "extracted": {
+      "value": "250",
+      "unit": "퍼센트",
+      "span": [
+        14,
+        20
+      ],
+      "original": "250퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+    "evidence": {
+      "evidence_id": "r8b:df7438251d39e5d7:004800",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"ordin\", \"type\": \"XML\", \"MST\": \"2149501\"} provision=004800",
+      "sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:45.006560+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "서울특별시",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 1,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  },
+  {
+    "source": "sejong_a_body",
+    "provision": "005000",
+    "parameter": "BCR",
+    "zone": "제3종일반주거지역",
+    "value": "50",
+    "unit": "퍼센트",
+    "kind": "municipal_ordinance_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "500",
+    "original_source_line": "5. 제3종일반주거지역 : 50퍼센트 이하",
+    "extracted": {
+      "value": "50",
+      "unit": "퍼센트",
+      "span": [
+        15,
+        20
+      ],
+      "original": "50퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "947186470720c2183238d6800da7d24de4c6e64cf850cfe29993d00b97709bce",
+    "evidence": {
+      "evidence_id": "r8b:947186470720c218:005000",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"ordin\", \"type\": \"XML\", \"MST\": \"2113473\"} provision=005000",
+      "sha256": "947186470720c2183238d6800da7d24de4c6e64cf850cfe29993d00b97709bce",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:45.849196+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "세종특별자치시",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 1,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  },
+  {
+    "source": "sejong_a_body",
+    "provision": "005400",
+    "parameter": "FAR",
+    "zone": "제3종일반주거지역",
+    "value": "300",
+    "unit": "퍼센트",
+    "kind": "municipal_ordinance_limit",
+    "denominator_m2": "1000",
+    "independent_max_m2": "3000",
+    "original_source_line": "5. 제3종일반주거지역 : 300퍼센트 이하. 다만, 해제지역은 해당 지구단위계획을 따른다.<개정, 2020. 12. 18.><개정, 2024. 12. 13.>",
+    "extracted": {
+      "value": "300",
+      "unit": "퍼센트",
+      "span": [
+        15,
+        21
+      ],
+      "original": "300퍼센트",
+      "status": "candidate_only"
+    },
+    "extraction_matches_manual": true,
+    "independent_rational_check": true,
+    "comparison": {
+      "within_documented_limit": true,
+      "scope": "document_arithmetic_only",
+      "legal_outcome": "needs_expert",
+      "current_legal_threshold": null,
+      "activation_enabled": false
+    },
+    "raw_sha256": "947186470720c2183238d6800da7d24de4c6e64cf850cfe29993d00b97709bce",
+    "evidence": {
+      "evidence_id": "r8b:947186470720c218:005400",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"ordin\", \"type\": \"XML\", \"MST\": \"2113473\"} provision=005400",
+      "sha256": "947186470720c2183238d6800da7d24de4c6e64cf850cfe29993d00b97709bce",
+      "reference_date": "2026-11-07",
+      "retrieved_at": "2026-11-06T15:43:45.849196+00:00",
+      "state": "observed",
+      "site_id": "research:unassigned",
+      "plan_version": "unassigned"
+    },
+    "status": "VERIFIED",
+    "verified_scope": "document_value_and_arithmetic_only",
+    "applicability_conditions": {
+      "jurisdiction": "세종특별자치시",
+      "zone": "제3종일반주거지역",
+      "project_legal_site_scope": null,
+      "area_definition_reviewed": false
+    },
+    "exceptions": {
+      "status": "unresolved",
+      "reason": "full_project_priority_incentive_and_transition_review_not_performed"
+    },
+    "supplementary_provisions": {
+      "nodes_observed": 1,
+      "applicability_reviewed": false
+    },
+    "applicability": "BLOCKED",
+    "reason": "project_scope_area_definition_exceptions_transitions_unreviewed"
+  }
+]

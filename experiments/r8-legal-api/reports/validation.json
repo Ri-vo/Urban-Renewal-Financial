@@ -1,0 +1,31 @@
+{
+  "focused": {
+    "command": "python -m unittest discover -s experiments/r8-legal-api/tests -q",
+    "passed": 29
+  },
+  "r2": {
+    "command": "python -m unittest discover -s experiments/r2-screening-rules/tests -q",
+    "passed": 38
+  },
+  "compatibility": {
+    "command": "PYTHONPATH=. python -m pytest tests -q -p no:cacheprovider",
+    "passed": 138,
+    "subtests_passed": 8
+  },
+  "compile": {
+    "command": "python -m compileall -q experiments/r8-legal-api",
+    "outcome": "passed"
+  },
+  "secret_scan": {
+    "outcome": "passed",
+    "scope": "all public owned artifacts against locally configured raw/encoded credential values and unredacted OC URLs"
+  },
+  "local_setup_limitations": [
+    "default Windows TEMP denied; use workspace .test-tmp",
+    "explicit PYTHONPATH required",
+    "four pinned source/fixture checkouts had CRLF-only differences, verified against HEAD and restored original LF bytes for tests; no content changes",
+    "initial restricted loopback failed; full 138-test rerun with loopback access passed"
+  ],
+  "legal_correctness": "not_established_by_tests",
+  "live_requests_in_ci": false
+}

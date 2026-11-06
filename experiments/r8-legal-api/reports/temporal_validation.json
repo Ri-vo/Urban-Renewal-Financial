@@ -1,0 +1,376 @@
+[
+  {
+    "title": "도시 및 주거환경정비법",
+    "document_id": "009410",
+    "current_version": {
+      "MST": "284065",
+      "efYd": "20260701"
+    },
+    "historical_version": {
+      "MST": "286549",
+      "efYd": "20260602"
+    },
+    "current_effective": "2026-07-01",
+    "historical_effective": "2026-06-02",
+    "current_promulgation": "2026-03-05",
+    "historical_promulgation": "2026-06-02",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "2",
+        "0002001",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 43,
+    "historical_supplement_nodes": 42,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "도시 및 주거환경정비법 시행령",
+    "document_id": "009521",
+    "current_version": {
+      "MST": "287285",
+      "efYd": "20260701"
+    },
+    "historical_version": {
+      "MST": "287407",
+      "efYd": "20260630"
+    },
+    "current_effective": "2026-07-01",
+    "historical_effective": "2026-06-30",
+    "current_promulgation": "2026-06-23",
+    "historical_promulgation": "2026-06-30",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "2",
+        "0002001",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 33,
+    "historical_supplement_nodes": 32,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "도시 및 주거환경정비법 시행규칙",
+    "document_id": "009524",
+    "current_version": {
+      "MST": "283327",
+      "efYd": "20260211"
+    },
+    "historical_version": {
+      "MST": "272965",
+      "efYd": "20250729"
+    },
+    "current_effective": "2026-02-11",
+    "historical_effective": "2025-07-29",
+    "current_promulgation": "2026-02-11",
+    "historical_promulgation": "2025-07-29",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "13",
+        "0013021",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 14,
+    "historical_supplement_nodes": 13,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "국토의 계획 및 이용에 관한 법률",
+    "document_id": "009294",
+    "current_version": {
+      "MST": "284013",
+      "efYd": "20260701"
+    },
+    "historical_version": {
+      "MST": "280113",
+      "efYd": "20260603"
+    },
+    "current_effective": "2026-07-01",
+    "historical_effective": "2026-06-03",
+    "current_promulgation": "2026-03-05",
+    "historical_promulgation": "2025-12-02",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "29",
+        "0029001",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 114,
+    "historical_supplement_nodes": 113,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "국토의 계획 및 이용에 관한 법률 시행령",
+    "document_id": "009419",
+    "current_version": {
+      "MST": "288857",
+      "efYd": "20260918"
+    },
+    "historical_version": {
+      "MST": "289497",
+      "efYd": "20260908"
+    },
+    "current_effective": "2026-09-18",
+    "historical_effective": "2026-09-08",
+    "current_promulgation": "2026-08-18",
+    "historical_promulgation": "2026-09-08",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "61",
+        "0061001",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 167,
+    "historical_supplement_nodes": 166,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "국토의 계획 및 이용에 관한 법률 시행규칙",
+    "document_id": "009469",
+    "current_version": {
+      "MST": "289249",
+      "efYd": "20260918"
+    },
+    "historical_version": {
+      "MST": "289849",
+      "efYd": "20260915"
+    },
+    "current_effective": "2026-09-18",
+    "historical_effective": "2026-09-15",
+    "current_promulgation": "2026-08-31",
+    "historical_promulgation": "2026-09-15",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "6",
+        "0006001",
+        "조문"
+      ]
+    ],
+    "current_supplement_nodes": 52,
+    "historical_supplement_nodes": 51,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "서울특별시 도시계획 조례",
+    "document_id": "2000719",
+    "current_version": {
+      "MST": "2149501"
+    },
+    "historical_version": {
+      "MST": "2116657"
+    },
+    "current_effective": "2026-07-13",
+    "historical_effective": "2026-03-30",
+    "current_promulgation": "2026-07-13",
+    "historical_promulgation": "2026-03-30",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "004500",
+        "004500",
+        "Y"
+      ],
+      [
+        "006800",
+        "006800",
+        "Y"
+      ],
+      [
+        "005600",
+        "005600",
+        "Y"
+      ],
+      [
+        "004900",
+        "004900",
+        "Y"
+      ],
+      [
+        "001700",
+        "001700",
+        "Y"
+      ]
+    ],
+    "current_supplement_nodes": 1,
+    "historical_supplement_nodes": 1,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "title": "세종특별자치시 도시계획 조례",
+    "document_id": "2152896",
+    "current_version": {
+      "MST": "2113473"
+    },
+    "historical_version": {
+      "MST": "2019379"
+    },
+    "current_effective": "2026-02-27",
+    "historical_effective": "2025-03-07",
+    "current_promulgation": "2026-02-27",
+    "historical_promulgation": "2025-03-07",
+    "distinct_older_version": true,
+    "changed_text_provisions": [
+      [
+        "005300",
+        "005300",
+        "Y"
+      ],
+      [
+        "001600",
+        "001600",
+        "Y"
+      ],
+      [
+        "007800",
+        "007800",
+        "Y"
+      ],
+      [
+        "003003",
+        "003003",
+        "Y"
+      ],
+      [
+        "005100",
+        "005100",
+        "Y"
+      ],
+      [
+        "001900",
+        "001900",
+        "Y"
+      ],
+      [
+        "005400",
+        "005400",
+        "Y"
+      ],
+      [
+        "002800",
+        "002800",
+        "Y"
+      ],
+      [
+        "002200",
+        "002200",
+        "Y"
+      ],
+      [
+        "003004",
+        "003004",
+        "Y"
+      ],
+      [
+        "004702",
+        "004702",
+        "Y"
+      ],
+      [
+        "002100",
+        "002100",
+        "Y"
+      ],
+      [
+        "003100",
+        "003100",
+        "Y"
+      ],
+      [
+        "007600",
+        "007600",
+        "Y"
+      ],
+      [
+        "001300",
+        "001300",
+        "Y"
+      ]
+    ],
+    "current_supplement_nodes": 1,
+    "historical_supplement_nodes": 1,
+    "applicability": {
+      "status": "blocked",
+      "reference_date": "2026-11-07",
+      "reasons": [
+        "project_scope_exceptions_transitions_unreviewed",
+        "version_interval_unverified"
+      ],
+      "applicable_value": null,
+      "activation_enabled": false
+    }
+  }
+]

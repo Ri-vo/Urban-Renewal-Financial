@@ -1,0 +1,194 @@
+[
+  {
+    "query": "도시 및 주거환경정비법",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 3,
+    "b_records": 3,
+    "a_total": 3,
+    "b_total": 3,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "b68ee02887e7958d33b32f71b0614cb2c077d48c59da8ff54d962aaa5fcbd344",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "도시 및 주거환경정비법 시행령",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 1,
+    "b_records": 1,
+    "a_total": 1,
+    "b_total": 1,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "887a47255b97df2b0ee56813246de1916e8be780dae7959b36fab4527117e8a6",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "도시 및 주거환경정비법 시행규칙",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 1,
+    "b_records": 1,
+    "a_total": 1,
+    "b_total": 1,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "55dab3303ed7de7c88f5cd8b59fc0668a29262b5c698fc78b0d4ed8bd18a7885",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "국토의 계획 및 이용에 관한 법률",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 3,
+    "b_records": 3,
+    "a_total": 3,
+    "b_total": 3,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "d024449e98f68c6db77590cd979a974910fd321b34284079315ab0baba88ef0e",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "국토의 계획 및 이용에 관한 법률 시행령",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 1,
+    "b_records": 1,
+    "a_total": 1,
+    "b_total": 1,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "ce738edbbecb2f2f3a1e5eb8af82d46a65d6664cf45088ad8a05b2c88d3825cd",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "국토의 계획 및 이용에 관한 법률 시행규칙",
+    "target": "law",
+    "operation": "search",
+    "verified": true,
+    "a_records": 1,
+    "b_records": 1,
+    "a_total": 1,
+    "b_total": 1,
+    "fields": [
+      "법령ID",
+      "법령일련번호",
+      "법령명한글",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "7e1d0d7822d7659dc0a0b6373d073b920ecd9e77093f98da115ccd8136c115d9",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "서울특별시 도시계획 조례",
+    "target": "ordin",
+    "operation": "search",
+    "verified": true,
+    "a_records": 20,
+    "b_records": 20,
+    "a_total": 30,
+    "b_total": 30,
+    "fields": [
+      "자치법규ID",
+      "자치법규일련번호",
+      "자치법규명",
+      "지자체기관명",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "b1e67c67dbf1e0bcef07d0f52ab6eb25cbfba786b80c75426bfb16cd762c5bf4",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "세종특별자치시 도시계획 조례",
+    "target": "ordin",
+    "operation": "search",
+    "verified": true,
+    "a_records": 2,
+    "b_records": 2,
+    "a_total": 2,
+    "b_total": 2,
+    "fields": [
+      "자치법규ID",
+      "자치법규일련번호",
+      "자치법규명",
+      "지자체기관명",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "bd7c8b0a93bc3fce5a2e49612b9f89ade3372597b2ec650cf314a8834b31f025",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": null
+  },
+  {
+    "query": "도시ㆍ군관리계획수립지침",
+    "target": "admrul",
+    "operation": "search",
+    "verified": false,
+    "a_records": 0,
+    "b_records": 2,
+    "a_total": null,
+    "b_total": 2,
+    "fields": [
+      "자치법규ID",
+      "자치법규일련번호",
+      "자치법규명",
+      "지자체기관명",
+      "공포일자",
+      "시행일자",
+      "공포번호"
+    ],
+    "comparison_hash": "57079e6916907f3c0f4daecfe820ee05bbc33cc3ecc55fa19e36829e46a206cd",
+    "scope": "returned page at capture time only; no independent legal corroboration",
+    "limitation": "no equivalent A admin permission; no fallback equivalence"
+  }
+]

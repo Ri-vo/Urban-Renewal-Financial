@@ -35,4 +35,20 @@ class ContractTests(unittest.TestCase):
   self.assertIn('사직1구역',t);self.assertIn('청주시',t);self.assertIn('2016-12',t)
   t=(v.ROOT/'raw/gyeonggi.html').read_text(encoding='utf8')
   self.assertIn('115-10',t);self.assertIn('113-6',t);self.assertIn('영통2',t)
+ def test_review_registry_traceability_and_fail_closed(self):
+  r,_=v.parse((v.ROOT/'raw/molit.csv').read_bytes())
+  review=v.load_review_registry(r)
+  self.assertEqual(len(review),11)
+  self.assertEqual(sum(x['status']=='confirmed_identity_only' for x in review.values()),7)
+  self.assertEqual(sum(x['status']=='ambiguous' for x in review.values()),4)
+  original=json.loads((v.ROOT/'review_evidence.json').read_text(encoding='utf8'))
+  broken=json.loads(json.dumps(original))
+  broken['reviews'][0]['raw_identity']['구역명칭']='wrong project'
+  with self.assertRaises(ValueError):v.load_review_registry(r,registry=broken)
+  broken=json.loads(json.dumps(original))
+  broken['snapshot_sha256']='stale'
+  with self.assertRaises(ValueError):v.load_review_registry(r,registry=broken)
+  broken=json.loads(json.dumps(original))
+  broken['reviews'][-1]['peer_row']=999999
+  with self.assertRaises(ValueError):v.load_review_registry(r,registry=broken)
 if __name__=='__main__':unittest.main()

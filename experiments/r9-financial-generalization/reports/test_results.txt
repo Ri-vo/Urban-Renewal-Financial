@@ -1,0 +1,15 @@
+test_actual_cases_schema_and_independent_exact_values (test_financial_generalization.FinancialGeneralization.test_actual_cases_schema_and_independent_exact_values) ... ok
+test_boundaries_and_semantic_gaps_are_reported_separately (test_financial_generalization.FinancialGeneralization.test_boundaries_and_semantic_gaps_are_reported_separately) ... ok
+test_evidence_bindings_and_unchanged_target_contracts (test_financial_generalization.FinancialGeneralization.test_evidence_bindings_and_unchanged_target_contracts) ... ok
+test_explicit_interest_is_exogenous_not_rate_prediction (test_financial_generalization.FinancialGeneralization.test_explicit_interest_is_exogenous_not_rate_prediction) ... ok
+test_frozen_inputs_and_case_independence (test_financial_generalization.FinancialGeneralization.test_frozen_inputs_and_case_independence) ... ok
+test_hand_calculated_summary_and_monthly_oracles (test_financial_generalization.FinancialGeneralization.test_hand_calculated_summary_and_monthly_oracles) ... ok
+test_one_won_errors_are_detected_for_both_cases (test_financial_generalization.FinancialGeneralization.test_one_won_errors_are_detected_for_both_cases) ... ok
+test_oracle_has_no_application_imports_or_input_reads (test_financial_generalization.FinancialGeneralization.test_oracle_has_no_application_imports_or_input_reads) ... ok
+test_partial_does_not_become_whole_project_profit (test_financial_generalization.FinancialGeneralization.test_partial_does_not_become_whole_project_profit) ... ok
+test_saved_reports_replay_and_real_accuracy_stays_unmeasured (test_financial_generalization.FinancialGeneralization.test_saved_reports_replay_and_real_accuracy_stays_unmeasured) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.074s
+
+OK

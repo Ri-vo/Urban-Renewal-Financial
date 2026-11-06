@@ -1,0 +1,183 @@
+{
+  "production_modified": false,
+  "boundary_cases": 12,
+  "semantic_gaps": 3,
+  "cases": [
+    {
+      "case": "unknown_rate",
+      "classification": "verified_boundary",
+      "expected_status": "blocked_missing_inputs",
+      "observed": {
+        "status": "blocked_missing_inputs",
+        "missing_inputs": [
+          "loan.annual_rate_bps"
+        ],
+        "economics": null
+      }
+    },
+    {
+      "case": "unknown_fees",
+      "classification": "verified_boundary",
+      "expected_status": "blocked_missing_inputs",
+      "observed": {
+        "status": "blocked_missing_inputs",
+        "missing_inputs": [
+          "2026-11.fees_paid"
+        ],
+        "economics": null
+      }
+    },
+    {
+      "case": "stale_input",
+      "classification": "verified_boundary",
+      "expected_status": "stale",
+      "observed": {
+        "status": "stale",
+        "reason": "binding_mismatch",
+        "economics": null
+      }
+    },
+    {
+      "case": "wrong_money_unit",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "unit_mismatch:opening_debt"
+      }
+    },
+    {
+      "case": "draw_exceeds_limit",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "loan_limit_exceeded"
+      }
+    },
+    {
+      "case": "draw_before_available",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "draw_outside_loan_window"
+      }
+    },
+    {
+      "case": "repayment_exceeds_principal",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "repayment_exceeds_debt"
+      }
+    },
+    {
+      "case": "nonrevolving_capacity_reuse",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "loan_limit_exceeded"
+      }
+    },
+    {
+      "case": "unsupported_tranches",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "exact_fields_required:loan"
+      }
+    },
+    {
+      "case": "unsupported_rights_ratio",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "exact_fields_required:revenue.member"
+      }
+    },
+    {
+      "case": "unsupported_covenants",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "exact_fields_required:loan"
+      }
+    },
+    {
+      "case": "unsupported_waterfall",
+      "classification": "verified_boundary",
+      "expected_status": "contract_error",
+      "observed": {
+        "error": "exact_fields_required:finance"
+      }
+    },
+    {
+      "case": "gap_refundable_deposit_in_income",
+      "classification": "semantic_gap",
+      "expected_status": "calculated",
+      "observed": {
+        "status": "calculated",
+        "missing_inputs": [],
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 940000000,
+          "cost_before_finance": 670000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 270000000,
+          "scoped_margin_after_finance": 265250000,
+          "project_profit": 265250000,
+          "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+        },
+        "closing_cash": 280250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "terminal_debt_unpaid": false
+      }
+    },
+    {
+      "case": "gap_semantic_double_count",
+      "classification": "semantic_gap",
+      "expected_status": "calculated",
+      "observed": {
+        "status": "calculated",
+        "missing_inputs": [],
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 940000000,
+          "cost_before_finance": 672000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 268000000,
+          "scoped_margin_after_finance": 263250000,
+          "project_profit": 263250000,
+          "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+        },
+        "closing_cash": 278250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "terminal_debt_unpaid": false
+      }
+    },
+    {
+      "case": "gap_distribution_while_underfunded",
+      "classification": "semantic_gap",
+      "expected_status": "calculated",
+      "observed": {
+        "status": "calculated",
+        "missing_inputs": [],
+        "economics": {
+          "scope": "partial",
+          "revenue": 950000000,
+          "cost_before_finance": 940000000,
+          "finance_cost": 12300000,
+          "scoped_margin_before_finance": 10000000,
+          "scoped_margin_after_finance": -2300000,
+          "project_profit": null,
+          "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+        },
+        "closing_cash": 306700000,
+        "closing_debt": 60000000,
+        "maximum_cash_deficit": 13200000,
+        "terminal_debt_unpaid": true
+      }
+    }
+  ],
+  "meaning": "Rejections apply to typed/known validation conditions only. Semantic gaps are observed, not fixed or approved for product use."
+}

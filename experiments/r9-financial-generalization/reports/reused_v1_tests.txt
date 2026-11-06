@@ -1,0 +1,12 @@
+test_baseline_hand_ledger_and_two_independent_perturbations (services.v1_validation.test_validation.V1Tests.test_baseline_hand_ledger_and_two_independent_perturbations) ... ok
+test_deliberate_financial_miscalculation_is_detected (services.v1_validation.test_validation.V1Tests.test_deliberate_financial_miscalculation_is_detected) ... ok
+test_explicit_zero_revenue_and_construction_are_not_missing (services.v1_validation.test_validation.V1Tests.test_explicit_zero_revenue_and_construction_are_not_missing) ... ok
+test_interest_and_receipt_timing_have_independent_expected_values (services.v1_validation.test_validation.V1Tests.test_interest_and_receipt_timing_have_independent_expected_values) ... ok
+test_real_implementations_match_independent_controls_without_legal_promotion (services.v1_validation.test_validation.V1Tests.test_real_implementations_match_independent_controls_without_legal_promotion) ... ok
+test_actual_comparison_matches_separately_derived_ledger (services.v1_validation.test_comparison_audit.IndependentDeltaTests.test_actual_comparison_matches_separately_derived_ledger) ... ok
+test_incorrect_comparison_delta_is_detected_in_every_financial_case (services.v1_validation.test_comparison_audit.IndependentDeltaTests.test_incorrect_comparison_delta_is_detected_in_every_financial_case) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.780s
+
+OK

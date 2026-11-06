@@ -1,0 +1,72 @@
+{
+  "reviewed_at": "2026-11-06",
+  "source_manifest": "source_manifest.json",
+  "original_pdf_acquired": 4,
+  "empirical_dev1_project_ground_truth_n": 0,
+  "papers": [
+    {
+      "id": "choi2025",
+      "source_id": "choi_pdf",
+      "sha256": "cc336d0f6eb2de65d688584918df94643b8403368ebdf9d9a722b1059cf53e4a",
+      "title": "최진·진창하(2025), 정비사업 유형별 경제성 영향 요인 분석",
+      "url": "https://www.ejrea.org/archive/view_article?pid=jrea-11-1-153",
+      "review_depth": "Public original HTML and selected PDF methods/tables/results; PDF26 pages. Visual PDF p9 (printed161) formula/table2.",
+      "sample": "One Imdong2 project, Gwangju Buk-gu; management disposition2017, occupancy2020. A observed historical private plan, B/C hypothetical policy plans; not three independent projects.",
+      "locators": ["PDF p9-10 / printed161-162 eq1-4", "PDF p11-12 / printed163-164 sample", "HTML Table10", "PDF p20-22 / printed172-174 Tables15-18"],
+      "equations": ["proportional_ratio_percent = (TR - TC) / TB * 100", "eta = 0.5 - (rf-y)/sigma^2 + sqrt(((rf-y)/sigma^2-0.5)^2+2*rf/sigma^2)", "V_star = eta/(eta-1)*I", "L(V) = (V_star-I)*(V/V_star)^eta if V<=V_star; otherwise V-I"],
+      "variables_units": {"TR_TC_TB": "million KRW in Table10; after-project asset/revenue, total cost including finance, prior appraised assets", "V_I": "mean per-unit million KRW in option analysis", "y_rf_sigma": "annual fractional inputs; paper uses 6%, 4.32%, 8.7% respectively; eta dimensionless"},
+      "assumptions": "Option cash yield uses 2014-17 conversion-yield average; rf historical3-year treasury mean plus1.1% spread; sigma historical10-year apartment-index changes. Perpetual timing option and policy supply/contribution assumptions, not signed PF terms.",
+      "limitations": "One historical site, hypothetical B/C, uncertain timing/proxies; deferment can itself raise financing/policy/participant risks. Policy assumptions not2026 legal rules.",
+      "original_data": "Published tables accessible; complete management-disposition sourcebooks, actual monthly receipts/costs and signed PF loan cash flows not obtained. Availability beyond this public article unknown.",
+      "transfer": "Conditional account/scope dimensions only; proportional rights, option value and policy allocation unsupported by DEV1. No proxy/ratio promoted to defaults."
+    },
+    {
+      "id": "kdi2025report",
+      "source_id": "kdi19189_pdf",
+      "sha256": "53e4f444827ad135f02551aa26549abcee47df158b605f66b90d68f4aee697ab",
+      "title": "황순주 외(2025), 부동산 PF 구조개선 방안에 관한 연구, 연구보고서2025-07",
+      "url": "https://www.kdi.re.kr/research/reportView?pub_no=19189",
+      "review_depth": "Original291-page PDF acquired. Selected Chapter2 sample/variables/equations/tables directly inspected; Chapters3/4 not independently reproduced. Visual PDF p167 / printed152 Table2-17.",
+      "sample": "Proprietary rating-agency2013-2025.01 pre-loan/preconstruction assessments. Raw799; text p146 says573 complete/trimmed; Table2-17 senior Exit regression n384/384/383/383. Not final realized outcomes.",
+      "locators": ["PDF p121 / printed106 provenance", "PDF p139 / printed124 equity denominator", "PDF p161-162 / printed146-147 sample/Table2-16", "PDF p164-167 / printed149-152 Exit definition/eq/Table2-17"],
+      "equations": ["y_i = alpha + beta*x_i + Z_i + epsilon_i", "equity_share_percent = sponsor_equity / total_project_cost * 100", "senior Exit sale rate equates sales proceeds less project-cost funding with senior principal+interest; not derivable from cost and equity share alone"],
+      "variables_units": {"x_y": "equity share and senior Exit sale rate, percentages; beta percentage-points per percentage-point", "project_size": "total cost in100million KRW; log size in regression", "controls": "year, region/use fixed effects, builder capacity category, prepaid-sale dummy, ROI percent, land-cost share percent"},
+      "assumptions": "Selected agency-assessed projects; planned budgets. Observational controlled linear regressions, not DEV1 cash-flow forecasts or regulatory rules.",
+      "limitations": "Internal denominator discrepancy: text573, Table2-16 cells574 and note709; do not silently reconcile. Table-specific regression support383-384 used for that claim. No causal effect/default probability transferred.",
+      "original_data": "Individual project assessment data nonpublic under exclusive agency agreement; not acquired. Author notes absent monthly detailed cost funding and senior loan terms prevent independent Exit-rate reconstruction.",
+      "transfer": "Equity/debt/cost-scope/financing-risk axes; DEV1 has cash-account inputs, no statistical risk/Exit-rate/guarantee model."
+    },
+    {
+      "id": "kdi2025focus",
+      "source_id": "kdi18876_pdf",
+      "sha256": "460609f11ca344f91af71fe3d30bf3a2f0fbff3a1628ed47308da46b1a5e6f80",
+      "title": "황순주(2025), 부동산 PF 자본확충의 효과와 제도개선 방안, KDI FOCUS145",
+      "url": "https://www.kdi.re.kr/research/reportView?pub_no=18876",
+      "review_depth": "Original12-page PDF; pp2-6 narrative/figures/controls and p3 rendered figure+notes inspected.",
+      "sample": "Approximately800 residential/commercial/industrial PF projects2013-2025; Figure1 cites Hwang et al2025. Overlapping evidence family with KDI report, not an independent replication.",
+      "locators": ["PDF p2-3 sample/Figure1 and controls", "PDF p4-6 risk/cost findings"],
+      "equations": ["Controlled regressions of project risk/cost outcomes on equity share; full separate coefficient table and fitted model not supplied in this brief"],
+      "variables_units": {"equity_change": "percentage points; paper illustration3% to20% is a policy comparison, not an input recommendation", "Exit": "minimum sale rate to repay loan, percent", "costs": "construction/finance/other cost outcomes, not DEV1 fee schedules"},
+      "assumptions": "Controlled observational association and policy design proposals; borrowing/guarantee incentives beyond a deterministic single-account ledger.",
+      "limitations": "A summary-policy brief cannot supply a calibrated project approval/default model. Risk categories are not observed DEV1 errors.",
+      "original_data": "No individual monthly cash/loan data or independent new dataset acquired; dataset family shared with report.",
+      "transfer": "Hypotheses and scenario dimensions only; no production coefficient or20% default."
+    },
+    {
+      "id": "kim2017",
+      "source_id": "kim_pdf",
+      "sha256": "6da292e6f1d96648630f4a91c0d268a39c285f5d934355c5f48446b29b2003b0",
+      "title": "김진수(2017), 재건축 재개발사업 개발이익 실증분석 연구",
+      "url": "https://www.reacademy.org/rboard/data/krea2_new/69_14.pdf",
+      "review_depth": "Original14-page PDF obtained by ordinary public HTTP GET; web reader returned403 but direct request200. Methods PDFp2 and income/cost definitions p8, p9 table3 visual inspected.",
+      "sample": "35 management-disposition-approved projects2010-2012:17 reconstruction/18 redevelopment. Association meeting books; group mean comparison, not a monthly forecasting dataset.",
+      "locators": ["PDF p2 / printed191 sample", "PDF p8 / printed197 cost/revenue definitions", "PDF p9-10 / printed198-199 Table3 and group comparisons"],
+      "equations": ["development_gain = appraised_after_project_asset_value - total_expenditure", "association_gain = total_development_gain - total_prior_appraisal (Table3 heading)", "rights_value = proportional_ratio * prior_appraisal (footnote23; ratio scaling must be explicit)"],
+      "variables_units": {"table3": "1000 KRW; aggregate/appraised amounts, not collected cash", "proportional_ratio": "percent", "public_gain": "infrastructure contribution, mandatory rentals, charges; beneficiary/category must stay separate"},
+      "assumptions": "Management-disposition appraisal and cost scopes; historic institutions/prices; no finalized monthly debt-service control.",
+      "limitations": "Small selected historical sample and group accounting definitions; after-asset residual differs from association benefit and developer profit. No2026 unit-cost transfer.",
+      "original_data": "Published project-level aggregate Table3 accessible; complete original association books and monthly signed-PF data not obtained. Underlying availability unknown, not asserted nonexistent.",
+      "transfer": "Account/beneficiary boundaries and cost taxonomy; no DEV1 participant rights/public benefit default."
+    }
+  ]
+}

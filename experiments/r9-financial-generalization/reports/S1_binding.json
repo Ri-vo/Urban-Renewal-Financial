@@ -1,0 +1,14 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "quantity_model_version": "c1-proposal-1",
+  "site_id": "R9-S1",
+  "plan_id": "S1-plan",
+  "plan_version": 1,
+  "source_version": "R9-synthetic-v1",
+  "scenario_id": "R9-S1",
+  "scenario_version": 1,
+  "quantity_hash": "29eb56241a9f9ce2af9459abdaa261bc90c5684d6207cfe7a246ea3938bd314f",
+  "scenario_hash": "09f0caf864000cbd7a82b1e73e634b27fde20712bd85d4dbda2b6e3c68ea6b51",
+  "input_hash": "992864390d469be84ae84fcbc8de551ff83663f76dff2f3f3be46da6edfca4ad"
+}

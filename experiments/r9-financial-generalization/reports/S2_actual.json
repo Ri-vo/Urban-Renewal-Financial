@@ -1,0 +1,1379 @@
+{
+  "binding": {
+    "contract_version": "dev1-financial-1.0",
+    "model_version": "dev1-monthly-1.0",
+    "quantity_model_version": "c1-proposal-1",
+    "site_id": "R9-S2",
+    "plan_id": "S2-plan",
+    "plan_version": 1,
+    "source_version": "R9-synthetic-v1",
+    "scenario_id": "R9-S2",
+    "scenario_version": 1,
+    "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+    "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+    "input_hash": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc"
+  },
+  "currency": "KRW",
+  "period_unit": "month",
+  "actual_project_verified": false,
+  "product_contract_approved": false,
+  "limitations": [
+    "Scenario budget profit, not accounting or realized profit; no IRR.",
+    "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+    "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+    "Aggregate equity cash flow is not any individual participant entitlement.",
+    "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+    "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+  ],
+  "quantity": {
+    "site_id": "R9-S2",
+    "plan_id": "S2-plan",
+    "plan_version": 1,
+    "source_version": "R9-synthetic-v1",
+    "reference_date": "2026-11-06",
+    "model_version": "c1-proposal-1",
+    "input_snapshot_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+    "area_unit": "m2",
+    "evidence_status": "assumed",
+    "evidence_ids": [
+      "R9-S2-assumptions"
+    ],
+    "legal_status": "needs_expert",
+    "products": [
+      {
+        "type_id": "S2-sale",
+        "permit_type_id": "invented",
+        "units": "6",
+        "private_m2": "60",
+        "common_m2": "30",
+        "supply_m2": "90",
+        "other_common_m2": "0",
+        "contract_m2": "90"
+      }
+    ],
+    "values": {
+      "private_m2": "360",
+      "common_m2": "180",
+      "supply_m2": "540",
+      "other_common_m2": "0",
+      "contract_m2": "540",
+      "general_sale_units": "6",
+      "legal_site_area_m2": "2000",
+      "building_footprint_m2": "300",
+      "other_residential_far_m2": "360",
+      "commercial_far_m2": "0",
+      "above_grade_excluded_m2": "100",
+      "below_grade_gfa_m2": "200",
+      "observed_total_gfa_m2": null,
+      "total_units": null,
+      "far_counted_gfa_m2": "900",
+      "total_gfa_m2": "1200",
+      "bcr_percent": "15.00",
+      "mathematical_far_percent": "45.00",
+      "construction_basis_area_m2": "1200"
+    },
+    "issues": {
+      "observed_total_gfa_m2": "unknown input, incomplete classification, or unselected basis",
+      "total_units": "unknown input, incomplete classification, or unselected basis"
+    }
+  },
+  "lines": [
+    {
+      "id": "general_sale",
+      "side": "revenue",
+      "economic_total": 900000000,
+      "cash_total": 900000000,
+      "allocations": [
+        0,
+        0,
+        90000000,
+        180000000,
+        270000000,
+        360000000
+      ],
+      "provenance": {
+        "status": "assumed",
+        "source_ref": "R9-S2-assumptions",
+        "note": "Invented valuation; no empirical/legal approval.",
+        "as_of": "2026-11-06",
+        "vat_basis": "not_applicable",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "R9-S2",
+          "plan_id": "S2-plan",
+          "plan_version": 1,
+          "source_version": "R9-synthetic-v1",
+          "scenario_id": "R9-S2",
+          "scenario_version": 1,
+          "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+          "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+          "input_hash": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc"
+        }
+      }
+    },
+    {
+      "id": "commercial",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "status": "assumed",
+        "source_ref": "R9-S2-assumptions",
+        "note": "Invented valuation; no empirical/legal approval.",
+        "as_of": "2026-11-06",
+        "vat_basis": "not_applicable",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "R9-S2",
+          "plan_id": "S2-plan",
+          "plan_version": 1,
+          "source_version": "R9-synthetic-v1",
+          "scenario_id": "R9-S2",
+          "scenario_version": 1,
+          "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+          "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+          "input_hash": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc"
+        }
+      }
+    },
+    {
+      "id": "construction",
+      "side": "cost",
+      "economic_total": 720000000,
+      "cash_total": 720000000,
+      "allocations": [
+        144000000,
+        144000000,
+        144000000,
+        144000000,
+        72000000,
+        72000000
+      ],
+      "provenance": {
+        "status": "assumed",
+        "source_ref": "R9-S2-assumptions",
+        "note": "Invented valuation; no empirical/legal approval.",
+        "as_of": "2026-11-06",
+        "vat_basis": "not_applicable",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "R9-S2",
+          "plan_id": "S2-plan",
+          "plan_version": 1,
+          "source_version": "R9-synthetic-v1",
+          "scenario_id": "R9-S2",
+          "scenario_version": 1,
+          "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+          "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+          "input_hash": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc"
+        }
+      }
+    },
+    {
+      "id": "revenue.member",
+      "side": "revenue",
+      "economic_total": 50000000,
+      "cash_total": 50000000,
+      "allocations": [
+        25000000,
+        25000000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 50000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 50000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "0.5",
+          "0.5",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Assumed member cash; rights allocation not calculated.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "revenue.rental",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Rental excluded, explicit zero assumption; no refundable liabilities.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "revenue.other",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Other revenue explicitly excluded.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.land_rights",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint category explicitly zero in this scoped assumption.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.relocation",
+      "side": "cost",
+      "economic_total": 30000000,
+      "cash_total": 30000000,
+      "allocations": [
+        30000000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.indirect",
+      "side": "cost",
+      "economic_total": 60000000,
+      "cash_total": 60000000,
+      "allocations": [
+        6000000,
+        12000000,
+        6000000,
+        12000000,
+        6000000,
+        18000000
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 60000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 60000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "0.1",
+          "0.2",
+          "0.1",
+          "0.2",
+          "0.1",
+          "0.3"
+        ],
+        "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.tax",
+      "side": "cost",
+      "economic_total": 20000000,
+      "cash_total": 20000000,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        20000000
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 20000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 20000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.contingency",
+      "side": "cost",
+      "economic_total": 30000000,
+      "cash_total": 30000000,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        30000000
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.other",
+      "side": "cost",
+      "economic_total": 80000000,
+      "cash_total": 80000000,
+      "allocations": [
+        0,
+        80000000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 80000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "cash_total": {
+          "value": 80000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "weights": [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+        "vat_basis": "not_applicable"
+      }
+    }
+  ],
+  "input_snapshot": {
+    "contract_version": "dev1-financial-1.0",
+    "model_version": "dev1-monthly-1.0",
+    "plan": {
+      "site_id": "R9-S2",
+      "plan_id": "S2-plan",
+      "version": 1,
+      "source_version": "R9-synthetic-v1",
+      "reference_date": "2026-11-06",
+      "area_unit": "m2",
+      "evidence_status": "assumed",
+      "evidence_ids": [
+        "R9-S2-assumptions"
+      ],
+      "scope": "general_sale_notice",
+      "products": [
+        {
+          "type_id": "S2-sale",
+          "permit_type_id": "invented",
+          "units": 6,
+          "private_m2": "60",
+          "common_m2": "30",
+          "supply_m2": "90",
+          "other_common_m2": "0",
+          "contract_m2": "90",
+          "allocation": "general_sale"
+        }
+      ],
+      "total_units": null,
+      "allocations": null,
+      "areas": {
+        "legal_site_area_m2": "2000",
+        "building_footprint_m2": "300",
+        "other_residential_far_m2": "360",
+        "commercial_far_m2": "0",
+        "above_grade_excluded_m2": "100",
+        "below_grade_gfa_m2": "200"
+      },
+      "area_partition": "synthetic_assumed",
+      "construction_basis": "total_gfa_m2"
+    },
+    "scenario": {
+      "site_id": "R9-S2",
+      "plan_id": "S2-plan",
+      "scenario_id": "R9-S2",
+      "version": 1,
+      "plan_version": 1,
+      "currency": "KRW",
+      "price_rows": [
+        {
+          "row_id": "S2-price",
+          "type_id": "S2-sale",
+          "units": 6,
+          "price_krw": 150000000
+        }
+      ],
+      "commercial_price_krw_m2": "0",
+      "construction_rate_krw_m2": "600000",
+      "periods": [
+        "2027-02",
+        "2027-03",
+        "2027-04",
+        "2027-05",
+        "2027-06",
+        "2027-07"
+      ],
+      "receipt_weights": [
+        "0",
+        "0",
+        "0.1",
+        "0.2",
+        "0.3",
+        "0.4"
+      ],
+      "payment_weights": [
+        "0.2",
+        "0.2",
+        "0.2",
+        "0.2",
+        "0.1",
+        "0.1"
+      ],
+      "opening_cash_krw": 0
+    },
+    "budget": {
+      "scope_note": "Reconstruction account; public-contribution cost assumption. Existing land/history excluded; partial scope, no public subsidy or liability model.",
+      "coverage": "partial",
+      "base_evidence": {
+        "general_sale": {
+          "status": "assumed",
+          "source_ref": "R9-S2-assumptions",
+          "note": "Invented valuation; no empirical/legal approval.",
+          "as_of": "2026-11-06",
+          "vat_basis": "not_applicable"
+        },
+        "commercial": {
+          "status": "assumed",
+          "source_ref": "R9-S2-assumptions",
+          "note": "Invented valuation; no empirical/legal approval.",
+          "as_of": "2026-11-06",
+          "vat_basis": "not_applicable"
+        },
+        "construction": {
+          "status": "assumed",
+          "source_ref": "R9-S2-assumptions",
+          "note": "Invented valuation; no empirical/legal approval.",
+          "as_of": "2026-11-06",
+          "vat_basis": "not_applicable"
+        }
+      },
+      "revenues": {
+        "member": {
+          "economic_total": {
+            "value": 50000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 50000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "0.5",
+            "0.5",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Assumed member cash; rights allocation not calculated.",
+          "vat_basis": "not_applicable"
+        },
+        "rental": {
+          "economic_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Rental excluded, explicit zero assumption; no refundable liabilities.",
+          "vat_basis": "not_applicable"
+        },
+        "other": {
+          "economic_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Other revenue explicitly excluded.",
+          "vat_basis": "not_applicable"
+        }
+      },
+      "costs": {
+        "land_rights": {
+          "economic_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Disjoint category explicitly zero in this scoped assumption.",
+          "vat_basis": "not_applicable"
+        },
+        "relocation": {
+          "economic_total": {
+            "value": 30000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 30000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+          "vat_basis": "not_applicable"
+        },
+        "indirect": {
+          "economic_total": {
+            "value": 60000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 60000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "0.1",
+            "0.2",
+            "0.1",
+            "0.2",
+            "0.1",
+            "0.3"
+          ],
+          "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+          "vat_basis": "not_applicable"
+        },
+        "tax": {
+          "economic_total": {
+            "value": 20000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 20000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "1"
+          ],
+          "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+          "vat_basis": "not_applicable"
+        },
+        "contingency": {
+          "economic_total": {
+            "value": 30000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 30000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "1"
+          ],
+          "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+          "vat_basis": "not_applicable"
+        },
+        "other": {
+          "economic_total": {
+            "value": 80000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "cash_total": {
+            "value": 80000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "weights": [
+            "0",
+            "1",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Invented S2 cost; other=public-contribution cash assumption, not a regulatory quota; disjoint from construction.",
+          "vat_basis": "not_applicable"
+        }
+      }
+    },
+    "finance": {
+      "opening_cash": {
+        "value": 0,
+        "status": "assumed",
+        "unit": "KRW",
+        "as_of": "2026-11-06",
+        "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+      },
+      "opening_debt": {
+        "value": 100000000,
+        "status": "assumed",
+        "unit": "KRW",
+        "as_of": "2026-11-06",
+        "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+      },
+      "opening_balance_date": "2027-02-01",
+      "loan": {
+        "facility_id": "S2-single-loan",
+        "borrower_id": "S2-project-account",
+        "purpose": "Synthetic project finance only",
+        "limit": {
+          "value": 300000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "annual_rate_bps": {
+          "value": 900,
+          "status": "assumed",
+          "unit": "bps_per_year",
+          "as_of": "2026-11-06",
+          "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+        },
+        "available_from": "2027-02",
+        "maturity": "2027-05",
+        "revolving": false,
+        "interest_mode": "explicit_schedule",
+        "terms_note": "Caller schedules only; no guarantee, covenant, tranche or automatic refinance. S2 interest is supplied, not inferred from its metadata rate."
+      },
+      "schedule": [
+        {
+          "month": "2027-02",
+          "equity_injection": {
+            "value": 350000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 100000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 3000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 1000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        },
+        {
+          "month": "2027-03",
+          "equity_injection": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 1700000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        },
+        {
+          "month": "2027-04",
+          "equity_injection": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 50000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 2200000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        },
+        {
+          "month": "2027-05",
+          "equity_injection": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 100000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 2300000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        },
+        {
+          "month": "2027-06",
+          "equity_injection": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 1200000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        },
+        {
+          "month": "2027-07",
+          "equity_injection": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "debt_draw": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "principal_repayment": {
+            "value": 90000000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "fees_paid": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          },
+          "interest_paid": {
+            "value": 900000,
+            "status": "assumed",
+            "unit": "KRW",
+            "as_of": "2026-11-06",
+            "note": "R9 invented evaluation assumption; not a paper coefficient or actual project observation."
+          }
+        }
+      ]
+    }
+  },
+  "status": "calculated",
+  "missing_inputs": [],
+  "economics": {
+    "scope": "partial",
+    "revenue": 950000000,
+    "cost_before_finance": 940000000,
+    "finance_cost": 12300000,
+    "scoped_margin_before_finance": 10000000,
+    "scoped_margin_after_finance": -2300000,
+    "project_profit": null,
+    "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+  },
+  "periods": [
+    {
+      "month": "2027-02",
+      "opening_cash": 0,
+      "opening_debt": 100000000,
+      "equity_injection": 350000000,
+      "debt_draw": 100000000,
+      "principal_repayment": 0,
+      "fees_paid": 3000000,
+      "equity_distribution": 0,
+      "interest_paid": 1000000,
+      "receipts": 25000000,
+      "payments": 180000000,
+      "project_cf": -155000000,
+      "financing_cf": 96000000,
+      "equity_cf": 350000000,
+      "investor_cf": -350000000,
+      "closing_cash": 291000000,
+      "closing_debt": 200000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    },
+    {
+      "month": "2027-03",
+      "opening_cash": 291000000,
+      "opening_debt": 200000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 1700000,
+      "receipts": 25000000,
+      "payments": 236000000,
+      "project_cf": -211000000,
+      "financing_cf": -1700000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 78300000,
+      "closing_debt": 200000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    },
+    {
+      "month": "2027-04",
+      "opening_cash": 78300000,
+      "opening_debt": 200000000,
+      "equity_injection": 0,
+      "debt_draw": 50000000,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 2200000,
+      "receipts": 90000000,
+      "payments": 150000000,
+      "project_cf": -60000000,
+      "financing_cf": 47800000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 66100000,
+      "closing_debt": 250000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    },
+    {
+      "month": "2027-05",
+      "opening_cash": 66100000,
+      "opening_debt": 250000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 100000000,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 2300000,
+      "receipts": 180000000,
+      "payments": 156000000,
+      "project_cf": 24000000,
+      "financing_cf": -102300000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": -12200000,
+      "closing_debt": 150000000,
+      "cash_deficit": 12200000,
+      "maturity_unpaid": true,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    },
+    {
+      "month": "2027-06",
+      "opening_cash": -12200000,
+      "opening_debt": 150000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 1200000,
+      "receipts": 270000000,
+      "payments": 78000000,
+      "project_cf": 192000000,
+      "financing_cf": -1200000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 178600000,
+      "closing_debt": 150000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": true,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    },
+    {
+      "month": "2027-07",
+      "opening_cash": 178600000,
+      "opening_debt": 150000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 90000000,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 900000,
+      "receipts": 360000000,
+      "payments": 140000000,
+      "project_cf": 220000000,
+      "financing_cf": -90900000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 307700000,
+      "closing_debt": 60000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": true,
+      "interest_provenance": {
+        "mode": "explicit_schedule",
+        "source_ref": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc:finance.loan"
+      }
+    }
+  ],
+  "closing_cash": 307700000,
+  "closing_debt": 60000000,
+  "maximum_cash_deficit": 12200000,
+  "financing_sufficient": false,
+  "terminal_debt_unpaid": true
+}

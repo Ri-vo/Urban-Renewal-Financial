@@ -1,0 +1,16 @@
+{
+  "base_commit": "9ee53654d43d1c04e8edf98b5080d810b0023ca0",
+  "hash_convention": "SHA256 canonical LF text bytes; original PDF hashes in source_manifest are raw bytes",
+  "python": "3.12.12",
+  "files": {
+    "urban-renewal-data/scripts/dev1_model.py": "60d737e7dfe93cff00e77d8e965c00333569629526d5aead3698fe99f8374d89",
+    "urban-renewal-data/contracts/dev1-v1.schema.json": "78a6c413bce718a122049ddf9f79ab89bbd7c5614d3fe9d08f4f11bdedde83b9",
+    "urban-renewal-data/notes/DEV1_CONTRACT.md": "065f49584550bd72a1e903365e4656e0f744380313501862252cf01237c64876",
+    "urban-renewal-data/scripts/quantity_finance_adapter.py": "95d5b2c7ba6eb3529393ed2363081ba8ed6d6373c7e86c95799cf195e0af9a16",
+    "experiments/c1-quantity-validation/quantity.py": "dc36c7cd6680603b8c3dba49b17ea80e5b7dd33b100b5cb750859565d2cb77dd",
+    "services/v1_validation/oracle.py": "090176ec9e90e8907d2977a8f11953d1ffdbbb3559fdd133f213db47ece2443e",
+    "services/v1_validation/run.py": "e61307c15f9a1bade91dcfac3b6bc99152a19d51777f0c3e87f1c54e1bb42d29",
+    "services/v1_validation/comparison_audit.py": "df3f4255055606f70a7d12b3ce42142c503fc8a636f4322b42ea9cdc694a8966",
+    "experiments/r5-input-validation/source_lock.json": "7fef3c854948ea730956ca35fac30dc924bafd00701abf297c8a7340b2eb68c6"
+  }
+}

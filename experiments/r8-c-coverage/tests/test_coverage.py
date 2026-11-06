@@ -158,6 +158,10 @@ class CoverageContracts(unittest.TestCase):
 
     def test_holdouts_frozen_with_coverage_and_no_prior_case_leakage(self):
         protocol=m.load(HERE/'protocol.json'); samples=protocol['holdouts']
+        frozen_hash=m.digest((HERE/'protocol.json').read_bytes())
+        self.assertEqual(frozen_hash,m.load(HERE/'source_manifest.json')['protocol_sha256'])
+        self.assertEqual(frozen_hash,m.load(HERE/'reports/sample_measurements.json')['input_hashes']['protocol.json'])
+        self.assertEqual(frozen_hash,m.load(HERE/'reports/request_manifest.json')['protocol_sha256'])
         self.assertEqual({x['source_row'] for x in samples},{1481,447,1443,691,1317})
         for i in range(3): self.assertEqual(len({x['stratum'][i] for x in samples}),3)
         self.assertFalse(set(protocol['excluded_rows'])&{x['source_row'] for x in samples})

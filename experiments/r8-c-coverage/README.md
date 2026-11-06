@@ -255,6 +255,9 @@ failures, not synthetic evidence of a live service problem. Compile passed.
 
 The new stacked-base-compatible CI runs these offline contracts and asserts that
 regenerating the public matrices creates no diff. It performs no live acquisition.
+The first CI passed every test but caught Git's line-ending normalization of the
+already-frozen Windows protocol. `protocol.json -text` now preserves its exact original
+bytes/hash across platforms; no holdout selection, observed input or response was changed.
 Fixtures combine independent synthetic denominator/geometry/empty/error/version/cache
 oracles and recorded source scalar counts. Offline tests do not certify legal accuracy.
 

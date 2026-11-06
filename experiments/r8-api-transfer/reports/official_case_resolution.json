@@ -1,0 +1,955 @@
+{
+  "schema_version": "r8-official-resolution-v1",
+  "recorded_at": "2026-11-06T13:00:05.398274+00:00",
+  "task": "R8 umbrella official identity/boundary/complete-PNU blocker resolution",
+  "base_commit": "258d0f5bd0786ead2b0b09a3ad9377b74be5c7f7",
+  "R8C_closure": "intact; no fixed population or measurement edits; not reopened",
+  "closed_measurement_sha256": {
+    "experiments/r8-c-coverage/protocol.json": "85af06e7afc1cfbaaf62708080cd359d72aa5da38549ccb1ce54d08f152838fb",
+    "experiments/r8-c-coverage/reports/coverage_matrix.json": "79611d5c1725ff6cdfc6f5a6774e9b1fc5b196063747accb3eaeb5a9a42a4d98",
+    "experiments/r8-c-coverage/reports/summary.json": "8a43b00b21b4abf06a2e2140651a336bc28f2107d3ba6f530f147ab10d64df62"
+  },
+  "reuse": "Existing R8-C source capture/adaptive official downloader and R8-A request/CRS/geometry/overlap/complete-set validators; no new clients/runners/validators/architecture.",
+  "retrieval_blockers": [
+    {
+      "source_row": 1443,
+      "filename": "고시문(송도영남_관리처분변경).pdf",
+      "retrieval_state": "retrieval_resolved",
+      "active_access_blocker": false,
+      "successful_alternative_event": "R8E-S040",
+      "successful_original_sha256": "115ff27470e94d74f29fc5a484fdde2b1039cd9af306938d21352492d6929725",
+      "original_POST_observations": [
+        {
+          "source_row": 1443,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250908/webcommon/mapboard/WcBdMapForm.jsp/고시문(송도영남_관리처분변경).pdf",
+            "gosi": "Y",
+            "seq": "617384",
+            "mobile_yn": ""
+          },
+          "attempt": 0,
+          "requested_at": "2026-11-06T10:27:50.980961+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-2848fdd0b36424931877-0",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:51.099500+00:00"
+        },
+        {
+          "source_row": 1443,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250908/webcommon/mapboard/WcBdMapForm.jsp/고시문(송도영남_관리처분변경).pdf",
+            "gosi": "Y",
+            "seq": "617384",
+            "mobile_yn": ""
+          },
+          "attempt": 1,
+          "requested_at": "2026-11-06T10:27:52.101747+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-2848fdd0b36424931877-1",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:52.239788+00:00"
+        }
+      ],
+      "original_POST_handler_state": "failed_as_observed",
+      "server_root_cause": "unknown",
+      "verification_promotion": false
+    },
+    {
+      "source_row": 691,
+      "filename": "부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+      "retrieval_state": "retrieval_resolved",
+      "active_access_blocker": false,
+      "successful_alternative_event": "R8E-S041",
+      "successful_original_sha256": "6d2bc4751f24c6b33ce7384192915e3c159cf3cc8c5fc674aca6a8d4a11821e3",
+      "original_POST_observations": [
+        {
+          "source_row": 691,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+            "gosi": "Y",
+            "seq": "517790",
+            "mobile_yn": ""
+          },
+          "attempt": 0,
+          "requested_at": "2026-11-06T10:27:53.242062+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-6f23605fc8d492a1ae18-0",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:53.405649+00:00"
+        },
+        {
+          "source_row": 691,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+            "gosi": "Y",
+            "seq": "517790",
+            "mobile_yn": ""
+          },
+          "attempt": 1,
+          "requested_at": "2026-11-06T10:27:54.408184+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-6f23605fc8d492a1ae18-1",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:54.574188+00:00"
+        }
+      ],
+      "original_POST_handler_state": "failed_as_observed",
+      "server_root_cause": "unknown",
+      "verification_promotion": false
+    },
+    {
+      "source_row": 691,
+      "filename": "부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+      "retrieval_state": "retrieval_resolved",
+      "active_access_blocker": false,
+      "successful_alternative_event": "R8E-S042",
+      "successful_original_sha256": "427e8ae4fb212567f64d35f0729fba4ccd4b482ce36b7685272d54fc5d2a0d7c",
+      "original_POST_observations": [
+        {
+          "source_row": 691,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+            "gosi": "Y",
+            "seq": "517790",
+            "mobile_yn": ""
+          },
+          "attempt": 0,
+          "requested_at": "2026-11-06T10:27:55.576459+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-9dc925b8288d9b778000-0",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:55.706031+00:00"
+        },
+        {
+          "source_row": 691,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+            "gosi": "Y",
+            "seq": "517790",
+            "mobile_yn": ""
+          },
+          "attempt": 1,
+          "requested_at": "2026-11-06T10:27:56.708559+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-9dc925b8288d9b778000-1",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:56.844616+00:00"
+        }
+      ],
+      "original_POST_handler_state": "failed_as_observed",
+      "server_root_cause": "unknown",
+      "verification_promotion": false
+    },
+    {
+      "source_row": 1317,
+      "filename": "서울특별시_제2025-385호_고시.pdf",
+      "retrieval_state": "retrieval_resolved",
+      "active_access_blocker": false,
+      "successful_alternative_event": "R8E-S043",
+      "successful_original_sha256": "abb71406be5a304b1361b08b5eb18fec6fe771f2eed1f4615ce187f08ddade28",
+      "original_POST_observations": [
+        {
+          "source_row": 1317,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_제2025-385호_고시.pdf",
+            "gosi": "Y",
+            "seq": "618059",
+            "mobile_yn": ""
+          },
+          "attempt": 0,
+          "requested_at": "2026-11-06T10:27:57.847579+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-87148d3151cdc4f89e38-0",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:57.997185+00:00"
+        },
+        {
+          "source_row": 1317,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_제2025-385호_고시.pdf",
+            "gosi": "Y",
+            "seq": "618059",
+            "mobile_yn": ""
+          },
+          "attempt": 1,
+          "requested_at": "2026-11-06T10:27:58.999580+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-87148d3151cdc4f89e38-1",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:27:59.153132+00:00"
+        }
+      ],
+      "original_POST_handler_state": "failed_as_observed",
+      "server_root_cause": "unknown",
+      "verification_promotion": false
+    },
+    {
+      "source_row": 1317,
+      "filename": "서울특별시_2025-395_01_정비구역 결정도.jpg",
+      "retrieval_state": "retrieval_resolved",
+      "active_access_blocker": false,
+      "successful_alternative_event": "R8E-S044",
+      "successful_original_sha256": "ea8599e1a182d696804923243883338c745ccc3da5a54a3d06f887c8f3ef5dee",
+      "original_POST_observations": [
+        {
+          "source_row": 1317,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_2025-395_01_정비구역 결정도.jpg",
+            "gosi": "Y",
+            "seq": "618059",
+            "mobile_yn": ""
+          },
+          "attempt": 0,
+          "requested_at": "2026-11-06T10:28:00.155831+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-d58cc78df6304859dbdf-0",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:28:00.386528+00:00"
+        },
+        {
+          "source_row": 1317,
+          "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+          "method": "POST",
+          "params": {
+            "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_2025-395_01_정비구역 결정도.jpg",
+            "gosi": "Y",
+            "seq": "618059",
+            "mobile_yn": ""
+          },
+          "attempt": 1,
+          "requested_at": "2026-11-06T10:28:01.389251+00:00",
+          "http_status": 500,
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "content_type": "text/html; charset=euc-kr",
+          "private_path": "attachment-d58cc78df6304859dbdf-1",
+          "outcome": "http_failure",
+          "retrieved_at": "2026-11-06T10:28:01.523036+00:00"
+        }
+      ],
+      "original_POST_handler_state": "failed_as_observed",
+      "server_root_cause": "unknown",
+      "verification_promotion": false
+    }
+  ],
+  "lineage": [
+    {
+      "source_row": 1481,
+      "notice_id": "incheon:2025-309",
+      "publication_date": "2025-10-27",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation",
+      "evidence_state": "original_and_municipal_publication_checked",
+      "source_events": [
+        "R8E-S001",
+        "R8E-S002",
+        "R8E-S011",
+        "R8E-S012"
+      ],
+      "index_date": "2025-10-30",
+      "date_resolution": "Printed municipal original date27; Eum index30 retained as metadata discrepancy, not effective date.",
+      "published_area_m2": "13998.5"
+    },
+    {
+      "source_row": 447,
+      "notice_id": null,
+      "publication_date": "1993-03-26",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "council_proposal_approval",
+      "evidence_state": "historical_identity_context_not_designation",
+      "source_events": [
+        "R8E-S005"
+      ],
+      "record_id": "CLIKC1180703927188818",
+      "location": "서구 원대동3가 1300 일대",
+      "published_area_m2": "119224",
+      "limitation": "Council approval of an improvement-district proposal is not the final designation notice or a contemporary project registry ID."
+    },
+    {
+      "source_row": 447,
+      "notice_id": "daegu:2023-215",
+      "publication_date": null,
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "rejected_wrong_project_link",
+      "evidence_state": "different_name_type_and_location",
+      "source_events": [
+        "R8E-S034"
+      ],
+      "actual_catalog_row": 396,
+      "actual_project": "원대동2가 / 재개발 / 원대동2가98",
+      "accepted_for_holdout": false
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "incheon:2009-91",
+      "publication_date": "2009-03-30",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation_or_spatial_amendment",
+      "evidence_state": "cited_in_acquired_official_successor_not_original_retrieved",
+      "source_events": [
+        "R8E-S006",
+        "R8E-S007"
+      ]
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "incheon:2010-260",
+      "publication_date": "2010-09-13",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation_or_spatial_amendment",
+      "evidence_state": "cited_in_acquired_official_successor_not_original_retrieved",
+      "source_events": [
+        "R8E-S006",
+        "R8E-S007"
+      ]
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "incheon:2012-35",
+      "publication_date": "2012-04-16",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation_or_spatial_amendment",
+      "evidence_state": "cited_in_acquired_official_successor_not_original_retrieved",
+      "source_events": [
+        "R8E-S006",
+        "R8E-S007"
+      ]
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "incheon:2020-295",
+      "publication_date": "2020-07-20",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation_or_spatial_amendment",
+      "evidence_state": "cited_in_acquired_official_successor_not_original_retrieved",
+      "source_events": [
+        "R8E-S006",
+        "R8E-S007"
+      ]
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "yeonsu:2021-89",
+      "publication_date": "2021-09-28",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "spatial_amendment",
+      "evidence_state": "original_acquired",
+      "source_events": [
+        "R8E-S006"
+      ],
+      "published_area_m2": "26979.1",
+      "original_id": "alternate-1443-043943c1fd",
+      "drawing_id": "alternate-1443-90ff5c2611"
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "yeonsu:2021-109",
+      "publication_date": "2021-11-19",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "survey_area_amendment",
+      "evidence_state": "original_and_registry_area_crosscheck",
+      "source_events": [
+        "R8E-S007",
+        "R8E-S016",
+        "R8E-S019"
+      ],
+      "published_area_m2": "26984.1",
+      "delta_m2": "5.0",
+      "original_id": "alternate-1443-c8fd694b5a"
+    },
+    {
+      "source_row": 1443,
+      "notice_id": "yeonsu:2025-26",
+      "publication_date": null,
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "management_plan_amendment",
+      "evidence_state": "original_acquired_not_boundary_notice",
+      "source_events": [
+        "R8E-S035"
+      ],
+      "limitation": "Management/disposal-plan approval does not replace a boundary-version notice."
+    },
+    {
+      "source_row": 691,
+      "notice_id": "busan:2021-457",
+      "publication_date": "2021-11-17",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation",
+      "evidence_state": "inherited_original_and_registry_checked",
+      "source_events": [
+        "R8E-S008",
+        "R8E-S009",
+        "R8E-S036"
+      ],
+      "published_area_m2": "95890"
+    },
+    {
+      "source_row": 691,
+      "notice_id": "busan:2025-48",
+      "publication_date": "2025-02-12",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "spatial_and_name_amendment",
+      "evidence_state": "original_municipal_and_Eum_bytes_identical",
+      "source_events": [
+        "R8E-S004",
+        "R8E-S018",
+        "R8E-S021",
+        "R8E-S038"
+      ],
+      "published_area_m2": "96036.4",
+      "delta_m2": "146.4",
+      "original_id": "alternate-691-c0cd054dd1",
+      "drawing_id": "alternate-691-ba58434ea9"
+    },
+    {
+      "source_row": 691,
+      "notice_id": "busan:2025-333",
+      "publication_date": "2025-08-27",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "release_deadline_extension",
+      "evidence_state": "municipal_notice_body_checked_attachment_not_tested",
+      "source_events": [
+        "R8E-S017",
+        "R8E-S020"
+      ],
+      "limitation": "Later non-spatial-title notice; full attachment/effective period not independently reviewed. Not substituted as a new geometric boundary."
+    },
+    {
+      "source_row": 1317,
+      "notice_id": null,
+      "publication_date": "2025-04-28",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "planning_committee_review",
+      "evidence_state": "cited_in_acquired_designation",
+      "source_events": [
+        "R8E-S037"
+      ]
+    },
+    {
+      "source_row": 1317,
+      "notice_id": "seoul:2025-385",
+      "publication_date": "2025-07-17",
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "designation",
+      "evidence_state": "original_and_municipal_project_summary_checked",
+      "source_events": [
+        "R8E-S010",
+        "R8E-S014",
+        "R8E-S037",
+        "R8E-S039"
+      ],
+      "published_area_m2": "12271.1"
+    },
+    {
+      "source_row": 1317,
+      "notice_id": "filename:2025-395",
+      "publication_date": null,
+      "effective_at": null,
+      "effective_date_status": "not_independently_verified",
+      "role": "attachment_filename_anomaly",
+      "evidence_state": "unresolved_version_linkage",
+      "source_events": [
+        "R8E-S037"
+      ],
+      "limitation": "No independent correction notice or authoritative vector version established; do not relabel file395 as verified version385."
+    }
+  ],
+  "cases": [
+    {
+      "source_row": 1481,
+      "name": "구월3동주거환경개선사업",
+      "official_registry": {
+        "authority": "Incheon municipal project registry",
+        "project_id": "BARA_0000000000524",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_events": [
+        "R8E-S001",
+        "R8E-S002",
+        "R8E-S003",
+        "R8E-S011",
+        "R8E-S012",
+        "R8E-S022",
+        "R8E-S028",
+        "R8E-S029",
+        "R8E-S030",
+        "R8E-S031",
+        "R8E-S032",
+        "R8E-S033"
+      ],
+      "lineage_node_indices": [
+        0
+      ],
+      "reference_GIS": {
+        "stable_source_object_id": "dt_d029|62800002820020250309UDT1000001001|2446",
+        "properties": {
+          "src_objectid": 2446,
+          "manage_no": "62800002820020250309UDT1000001001",
+          "last_updt_dt": "2026-10-05Z",
+          "src_signgu_code": "28200",
+          "spfc_dstrc_code": "UDT100",
+          "spfc_dstrc_code_nm": "정비구역",
+          "ntfc_de": "20251027",
+          "object_cn": "구월3동 주거환경개선사업",
+          "job_refrn_cn": null
+        },
+        "geometry_diagnostic": {
+          "valid": true,
+          "reason": null,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 14030.525358284116,
+          "geometry_type": "MultiPolygon"
+        },
+        "raw_geometry_sha256": "2fbd276a1003b6320b1b842a444d7f066fbd3332c7c5fbf5f7212949ba12f1b8",
+        "requested_at": "2026-11-06T10:22:43.932413+00:00",
+        "format": "GeoJSON",
+        "crs": "EPSG:4326",
+        "scope": "Existing NED reference geometry; independent current authoritative boundary/serving rights not established."
+      },
+      "resolved_items": [
+        "Notice2025-309 linked to municipal original/gazette; printed date2025-10-27 overrides Eum index as date provenance, not legal effect.",
+        "Municipal and Eum original normalized text equal across all10 pages, though raw PDF bytes differ.",
+        "37 residential parcel addresses retrieved37/37; valid geometries37/37 and positive reference intersections37/37."
+      ],
+      "executed_checks": [
+        "Original pages8/9 list residential blocks56/57 only:7155.9m2; whole zone13998.5m2 leaves6842.6m2 outside the partial list.",
+        "Reference theme14030.525358m2 differs by+32.025358m2; no independent legal accuracy/tolerance inferred.",
+        "Original page10 explicitly omits related drawings and names municipal document inspection locations."
+      ],
+      "primary_blocker": "missing_complete_schedule",
+      "remaining_blockers": [
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "diagnosis": [
+        "source_linkage",
+        "official_evidence_not_obtained"
+      ],
+      "next_technically_feasible_action": "Obtain notice2025-309 full official plan, same-version native boundary/CRS and nonpersonal complete road/park/residential incorporation schedule, including partial lots; rerun existing R8-A set/geometry validators.",
+      "complete_schedule_verified": false,
+      "official_boundary_verified": false,
+      "whole_geometry_to_PNU_crossvalidation": "not_executable_missing_independent_same_version_complete_evidence",
+      "partial_incorporation_verified": null,
+      "historical_parcel_lineage_verified": null,
+      "confirmed_absence": false,
+      "source_availability_statement": "Not obtained in inspected public paths; no jurisdiction-wide/nonexistence finding.",
+      "usage_rights": "attachment_specific_GIS_transformation_commercial_serving_not_verified",
+      "product_geometry": null,
+      "product_parcel_ids": null,
+      "legal_site_area_m2": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false
+    },
+    {
+      "source_row": 447,
+      "name": "원대2",
+      "official_registry": {
+        "authority": "Daegu historical council record; current project registry not located",
+        "project_id": null,
+        "identity_state": "historical_type_identity_supported_current_ID_missing",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_events": [
+        "R8E-S005",
+        "R8E-S034"
+      ],
+      "lineage_node_indices": [
+        1,
+        2
+      ],
+      "reference_GIS": null,
+      "resolved_items": [
+        "False join to Wondae2-ga redevelopment rejected by independent official1993 council evidence for Wondae2 improvement district, different legal dong/location.",
+        "Catalog separately contains redevelopment Wondae-dong2ga row396; no alias repair or type relabeling of frozen row447."
+      ],
+      "executed_checks": [
+        "Official council18th temporary session plenary3,1993-03-26, Wondae2 improvement proposal around Wondae3ga1300,119224m2.",
+        "Eum2023-215 concerns Wondae2ga98 redevelopment; no named Wondae object in the existing thematic inventory.",
+        "No parcel/PNU was constructed or queried from an unresolved identity; no API outage is inferred."
+      ],
+      "primary_blocker": "missing_official_id",
+      "remaining_blockers": [
+        "missing_official_id",
+        "missing_complete_schedule",
+        "untested_source"
+      ],
+      "diagnosis": [
+        "source_discovery",
+        "official_evidence_not_obtained"
+      ],
+      "next_technically_feasible_action": "Trace the final designation notice following the1993 council motion through Daegu/Seo-gu historical records, then establish a source-scoped current identity and same-version plan/schedule before any parcel query.",
+      "complete_schedule_verified": false,
+      "official_boundary_verified": false,
+      "whole_geometry_to_PNU_crossvalidation": "not_executable_missing_independent_same_version_complete_evidence",
+      "partial_incorporation_verified": null,
+      "historical_parcel_lineage_verified": null,
+      "confirmed_absence": false,
+      "source_availability_statement": "Not obtained in inspected public paths; no jurisdiction-wide/nonexistence finding.",
+      "usage_rights": "attachment_specific_GIS_transformation_commercial_serving_not_verified",
+      "product_geometry": null,
+      "product_parcel_ids": null,
+      "legal_site_area_m2": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false
+    },
+    {
+      "source_row": 1443,
+      "name": "송도영남아파트",
+      "official_registry": {
+        "authority": "Incheon municipal project registry",
+        "project_id": "BARA_0000000000083",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_events": [
+        "R8E-S006",
+        "R8E-S007",
+        "R8E-S013",
+        "R8E-S016",
+        "R8E-S019",
+        "R8E-S025",
+        "R8E-S026",
+        "R8E-S027",
+        "R8E-S035",
+        "R8E-S040"
+      ],
+      "lineage_node_indices": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reference_GIS": {
+        "stable_source_object_id": "dt_d029|35200002818520210089UDT1000001001|40",
+        "properties": {
+          "src_objectid": 40,
+          "manage_no": "35200002818520210089UDT1000001001",
+          "last_updt_dt": "2026-10-05Z",
+          "src_signgu_code": "28185",
+          "spfc_dstrc_code": "UDT100",
+          "spfc_dstrc_code_nm": "정비구역",
+          "ntfc_de": "20210928",
+          "object_cn": "송도영남아파트 재건축 정비구역",
+          "job_refrn_cn": null
+        },
+        "geometry_diagnostic": {
+          "valid": true,
+          "reason": null,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 27134.571980575143,
+          "geometry_type": "MultiPolygon"
+        },
+        "raw_geometry_sha256": "dc5987b9baa92965bfa27f65dafff6e66f1cb5945743f0827f3e6dfb49d119f8",
+        "requested_at": "2026-11-06T10:22:43.932413+00:00",
+        "format": "GeoJSON",
+        "crs": "EPSG:4326",
+        "scope": "Existing NED reference geometry; independent current authoritative boundary/serving rights not established."
+      },
+      "resolved_items": [
+        "Registry source ID and official detail root route independently located; failed /ires/html prefix corrected using observed JavaScript root path.",
+        "2021-89 original and PNG acquired;2021-109 original independently follows it and changes26979.1→26984.1m2. Municipal registry confirms26984.1m2."
+      ],
+      "executed_checks": [
+        "Existing native object links2021-89/2021-09-28, not acquired later2021-109; reference area27134.571981m2 is not the published latest-observed26984.1m2.",
+        "2025-26 inherited one-page PDF is management-plan amendment, not a substitute boundary notice.",
+        "Both acquired spatial notices omit related drawings/plan records beyond the published packet; no complete schedule or parcel transition chain verified."
+      ],
+      "primary_blocker": "conflicting_version",
+      "remaining_blockers": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "diagnosis": [
+        "source_linkage",
+        "official_evidence_not_obtained"
+      ],
+      "next_technically_feasible_action": "Obtain2021-109 or later applicable native boundary and full incorporation schedule from Yeonsu plan records; confirm later spatial amendments separately from management-plan approvals.",
+      "complete_schedule_verified": false,
+      "official_boundary_verified": false,
+      "whole_geometry_to_PNU_crossvalidation": "not_executable_missing_independent_same_version_complete_evidence",
+      "partial_incorporation_verified": null,
+      "historical_parcel_lineage_verified": null,
+      "confirmed_absence": false,
+      "source_availability_statement": "Not obtained in inspected public paths; no jurisdiction-wide/nonexistence finding.",
+      "usage_rights": "attachment_specific_GIS_transformation_commercial_serving_not_verified",
+      "product_geometry": null,
+      "product_parcel_ids": null,
+      "legal_site_area_m2": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false
+    },
+    {
+      "source_row": 691,
+      "name": "괴정7(재개발)",
+      "official_registry": {
+        "authority": "Busan municipal renewal registry",
+        "project_id": "BARA_0000000030069",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_events": [
+        "R8E-S004",
+        "R8E-S008",
+        "R8E-S009",
+        "R8E-S017",
+        "R8E-S018",
+        "R8E-S020",
+        "R8E-S021",
+        "R8E-S023",
+        "R8E-S024",
+        "R8E-S036",
+        "R8E-S038",
+        "R8E-S041",
+        "R8E-S042"
+      ],
+      "lineage_node_indices": [
+        10,
+        11,
+        12
+      ],
+      "reference_GIS": {
+        "stable_source_object_id": "dt_d029|62600002638020210457UDT1000001001|2775",
+        "properties": {
+          "src_objectid": 2775,
+          "manage_no": "62600002638020210457UDT1000001001",
+          "last_updt_dt": "2026-10-05Z",
+          "src_signgu_code": "26380",
+          "spfc_dstrc_code": "UDT100",
+          "spfc_dstrc_code_nm": "정비구역",
+          "ntfc_de": "20211117",
+          "object_cn": "괴정7 재개발정비구역",
+          "job_refrn_cn": "괴정7 재개발정비구역"
+        },
+        "geometry_diagnostic": {
+          "valid": true,
+          "reason": null,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 95871.0894143402,
+          "geometry_type": "MultiPolygon"
+        },
+        "raw_geometry_sha256": "b25e89ac0ef792b06218cce0fde53e6be8bb57c578fdca1f34cd6d98ab65f1ae",
+        "requested_at": "2026-11-06T10:21:55.381421+00:00",
+        "format": "GeoJSON",
+        "crs": "EPSG:4326",
+        "scope": "Existing NED reference geometry; independent current authoritative boundary/serving rights not established."
+      },
+      "resolved_items": [
+        "New official project ID linked to designation2021-457; amended2025-48 PDF and boundary JPG acquired.",
+        "Municipal Busan attachment and Eum2025-48 PDF are byte-identical, SHA256d55a28ee2c8f0f961b53e6fac2d10d74356877ae22ba5b160360ef8d6ec3a6b2.",
+        "Previously failed municipal archive route now succeeds; unknown historical transport cause remains unclaimed."
+      ],
+      "executed_checks": [
+        "2025-48 original page1/2 changes zone95890→96036.4m2, a146.4m2 survey-result adjustment; page12 states related drawings/records held municipally and map is reference-only.",
+        "All23 pages triaged visually; selected pages1/2/12 reviewed at readable resolution. Block/plot tables and reference maps are not complete per-parcel incorporation schedule.",
+        "Existing GIS object still identifies2021-457 with area95871.089414m2. Later2025-333 deadline extension is retained separately, not assumed to change geometry."
+      ],
+      "primary_blocker": "conflicting_version",
+      "remaining_blockers": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "diagnosis": [
+        "source_linkage",
+        "official_evidence_not_obtained"
+      ],
+      "next_technically_feasible_action": "Bind2025-48 native boundary or certified coordinates to municipal plan records and complete nonpersonal parcel/partial-incorporation schedule; inspect2025-333 attachment only for relevant temporal effect.",
+      "complete_schedule_verified": false,
+      "official_boundary_verified": false,
+      "whole_geometry_to_PNU_crossvalidation": "not_executable_missing_independent_same_version_complete_evidence",
+      "partial_incorporation_verified": null,
+      "historical_parcel_lineage_verified": null,
+      "confirmed_absence": false,
+      "source_availability_statement": "Not obtained in inspected public paths; no jurisdiction-wide/nonexistence finding.",
+      "usage_rights": "attachment_specific_GIS_transformation_commercial_serving_not_verified",
+      "product_geometry": null,
+      "product_parcel_ids": null,
+      "legal_site_area_m2": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false
+    },
+    {
+      "source_row": 1317,
+      "name": "방배임광3차",
+      "official_registry": {
+        "authority": "Seoul cleanup municipal project registry",
+        "project_id": "650900001379Z39",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_events": [
+        "R8E-S010",
+        "R8E-S014",
+        "R8E-S015",
+        "R8E-S037",
+        "R8E-S039",
+        "R8E-S043",
+        "R8E-S044"
+      ],
+      "lineage_node_indices": [
+        13,
+        14,
+        15
+      ],
+      "reference_GIS": {
+        "stable_source_object_id": "dt_d029|61100001165020250385UDT1000007017|3787",
+        "properties": {
+          "src_objectid": 3787,
+          "manage_no": "61100001165020250385UDT1000007017",
+          "last_updt_dt": "2026-10-05Z",
+          "src_signgu_code": "11650",
+          "spfc_dstrc_code": "UDT100",
+          "spfc_dstrc_code_nm": "정비구역",
+          "ntfc_de": null,
+          "object_cn": null,
+          "job_refrn_cn": null
+        },
+        "geometry_diagnostic": {
+          "valid": true,
+          "reason": null,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 12261.778304937277,
+          "geometry_type": "MultiPolygon"
+        },
+        "raw_geometry_sha256": "edef007ee08ec8096ffe8841a70c95a3f6186b0af43b9a25fdd4198a1d8bec04",
+        "requested_at": "2026-11-06T10:22:48.314972+00:00",
+        "format": "GeoJSON",
+        "crs": "EPSG:4326",
+        "scope": "Existing NED reference geometry; independent current authoritative boundary/serving rights not established."
+      },
+      "resolved_items": [
+        "Public project summary confirms redevelopment type reconstruction, Bangbae1011-1 and12271.1m2; independent municipal planning list gives designation2025-07-17.",
+        "Official notice385/Seoul gazette4079 is acquired; native object drawing identifier contains20250385, but this code alone is not independent boundary-version proof."
+      ],
+      "executed_checks": [
+        "Original page15 explicitly omits full plan documents and limits attached drawings to reference use; plot/block plan is not a complete incorporation schedule.",
+        "JPG filenames2025-395 conflict with notice/PDF2025-385; no independent official correction or certified same-version vector obtained.",
+        "Apartment ID A13785001, nearby1010-1 and316 owner count are not project ID, full parcel schedule or parcel count."
+      ],
+      "primary_blocker": "conflicting_version",
+      "remaining_blockers": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "untested_source"
+      ],
+      "diagnosis": [
+        "source_linkage",
+        "official_evidence_not_obtained"
+      ],
+      "next_technically_feasible_action": "Obtain Seoul/Seocho official drawing-version confirmation or correction and complete notice385 plan/parcel schedule; resolve filename395 before any official-boundary claim.",
+      "complete_schedule_verified": false,
+      "official_boundary_verified": false,
+      "whole_geometry_to_PNU_crossvalidation": "not_executable_missing_independent_same_version_complete_evidence",
+      "partial_incorporation_verified": null,
+      "historical_parcel_lineage_verified": null,
+      "confirmed_absence": false,
+      "source_availability_statement": "Not obtained in inspected public paths; no jurisdiction-wide/nonexistence finding.",
+      "usage_rights": "attachment_specific_GIS_transformation_commercial_serving_not_verified",
+      "product_geometry": null,
+      "product_parcel_ids": null,
+      "legal_site_area_m2": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false
+    }
+  ],
+  "summary": {
+    "retrieval_resolved": 5,
+    "retrieval_population": 5,
+    "source_scoped_project_IDs": 4,
+    "holdouts": 5,
+    "new_project_registry_IDs": 2,
+    "partial_crossvalidation_cases": 1,
+    "partial_rows_matched": 37,
+    "official_boundary_verified": 0,
+    "complete_PNU_verified": 0,
+    "whole_crossvalidation_executable": 0
+  },
+  "primary_determination": "SOURCE_LINKAGE_AND_OFFICIAL_EVIDENCE_GAP; remaining contemporary Wondae identity is SOURCE_DISCOVERY. No active transport/client blocker in the executed paths.",
+  "engineering_state": "Existing transport and validators execute; OCR/parsers cannot manufacture missing same-version official coordinates or full schedules.",
+  "official_evidence_availability": "Not obtained from the inspected public packets; several explicitly omit full plan documents. Not a claim that official records do not exist or cannot be obtained.",
+  "disposition": "INSUFFICIENT_EVIDENCE",
+  "disposition_scope": "Current official boundary + complete same-version PNU validation, not the already-closed R8-C research.",
+  "scope_completion": "Bounded investigation and supported resolutions delivered; R8 umbrella stays open, R8-C closure intact.",
+  "user_action_required_now": false,
+  "product_claims_activated": false,
+  "rule_activation": false,
+  "merge_or_auto_merge_permitted": false,
+  "source_manifest": "official_resolution_sources.json",
+  "partial_crosscheck": "official_partial_parcel_crosscheck.json"
+}

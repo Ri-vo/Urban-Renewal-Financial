@@ -1,0 +1,17 @@
+source_row,notice_id,publication_date,effective_at,role,evidence_state,published_area_m2,delta_m2,source_events,limitation
+1481,incheon:2025-309,2025-10-27,,designation,original_and_municipal_publication_checked,13998.5,,"[""R8E-S001"", ""R8E-S002"", ""R8E-S011"", ""R8E-S012""]",
+447,,1993-03-26,,council_proposal_approval,historical_identity_context_not_designation,119224,,"[""R8E-S005""]",Council approval of an improvement-district proposal is not the final designation notice or a contemporary project registry ID.
+447,daegu:2023-215,,,rejected_wrong_project_link,different_name_type_and_location,,,"[""R8E-S034""]",
+1443,incheon:2009-91,2009-03-30,,designation_or_spatial_amendment,cited_in_acquired_official_successor_not_original_retrieved,,,"[""R8E-S006"", ""R8E-S007""]",
+1443,incheon:2010-260,2010-09-13,,designation_or_spatial_amendment,cited_in_acquired_official_successor_not_original_retrieved,,,"[""R8E-S006"", ""R8E-S007""]",
+1443,incheon:2012-35,2012-04-16,,designation_or_spatial_amendment,cited_in_acquired_official_successor_not_original_retrieved,,,"[""R8E-S006"", ""R8E-S007""]",
+1443,incheon:2020-295,2020-07-20,,designation_or_spatial_amendment,cited_in_acquired_official_successor_not_original_retrieved,,,"[""R8E-S006"", ""R8E-S007""]",
+1443,yeonsu:2021-89,2021-09-28,,spatial_amendment,original_acquired,26979.1,,"[""R8E-S006""]",
+1443,yeonsu:2021-109,2021-11-19,,survey_area_amendment,original_and_registry_area_crosscheck,26984.1,5.0,"[""R8E-S007"", ""R8E-S016"", ""R8E-S019""]",
+1443,yeonsu:2025-26,,,management_plan_amendment,original_acquired_not_boundary_notice,,,"[""R8E-S035""]",Management/disposal-plan approval does not replace a boundary-version notice.
+691,busan:2021-457,2021-11-17,,designation,inherited_original_and_registry_checked,95890,,"[""R8E-S008"", ""R8E-S009"", ""R8E-S036""]",
+691,busan:2025-48,2025-02-12,,spatial_and_name_amendment,original_municipal_and_Eum_bytes_identical,96036.4,146.4,"[""R8E-S004"", ""R8E-S018"", ""R8E-S021"", ""R8E-S038""]",
+691,busan:2025-333,2025-08-27,,release_deadline_extension,municipal_notice_body_checked_attachment_not_tested,,,"[""R8E-S017"", ""R8E-S020""]",Later non-spatial-title notice; full attachment/effective period not independently reviewed. Not substituted as a new geometric boundary.
+1317,,2025-04-28,,planning_committee_review,cited_in_acquired_designation,,,"[""R8E-S037""]",
+1317,seoul:2025-385,2025-07-17,,designation,original_and_municipal_project_summary_checked,12271.1,,"[""R8E-S010"", ""R8E-S014"", ""R8E-S037"", ""R8E-S039""]",
+1317,filename:2025-395,,,attachment_filename_anomaly,unresolved_version_linkage,,,"[""R8E-S037""]",No independent correction notice or authoritative vector version established; do not relabel file395 as verified version385.

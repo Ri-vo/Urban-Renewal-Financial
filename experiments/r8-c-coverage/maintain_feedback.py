@@ -8,7 +8,7 @@ from feedback import validate, render
 
 def main():
     register=load(R8/'reports/error_feedback.json')
-    register['entries']=[x for x in register['entries'] if not x['id'].startswith('R8C-')]
+    register['entries']=[x for x in register['entries'] if not x['id'].startswith(('R8C-','R8E-'))]
     inv=load(HERE/'reports/thematic_inventory.json')
     requests=load(HERE/'reports/request_manifest.json')
     attachments=load(HERE/'reports/attachment_attempts.json')
@@ -139,6 +139,39 @@ def main():
             'Use actual observed official links and existing native vector source; leave WMS/GPKG/other regional SHP access untested.',
             'No user action required. Confirm absence only after authoritative scope-specific evidence, never from unsuccessful search or guessed URL.',failed,
             stamp=failed[0]['requested_at'])
+    followup=R8/'reports/official_case_resolution.json'
+    if followup.exists():
+        resolution=load(followup)
+        sources=load(R8/'reports/official_resolution_sources.json')['events']
+        recovered=resolution['retrieval_blockers']
+        if len(recovered)==5 and all(r['retrieval_state']=='retrieval_resolved' for r in recovered):
+            old=next(e for e in register['entries'] if e['id']=='R8C-08')
+            old.update(status='RESOLVED',title='Five official original-file blockers retrieval-resolved; original POST500s preserved',
+                       retrieval_state='retrieval_resolved',active_access_blocker=False,
+                       original_POST_handler_state='failed_as_observed_server_cause_unknown')
+            old['fixes_and_retests']='Five alternative official GETs succeeded and source bytes/formats were verified. R8 official follow-up reconciles all five per-file access blockers as retrieval-resolved. The ten original POST500 observations and unknown handler cause remain unchanged; document access is not official-boundary verification.'
+            old['next_action']='Do not repeat the resolved downloads. Resolve the case-specific official identity/version/full-schedule evidence in official_case_resolution.json.'
+            old['evidence'].append('official_case_resolution.json#retrieval_blockers')
+        municipal=[e for e in sources if e.get('acquisition_scope')=='new' and
+                   'upperNo=107464' in e.get('url','') and e.get('http_status')==200]
+        if municipal:
+            old=next(e for e in register['entries'] if e['id']=='R8C-11')
+            old.update(status='RESOLVED',title='Busan municipal original retrieved; historical transport failure retained',
+                       retrieval_state='retrieval_resolved',active_access_blocker=False)
+            old['confirmed_cause']='Historical archive GET transport failure retained; current official archive and municipal PDF GETs succeed. The historical server/proxy/certificate cause remains unknown.'
+            old['fixes_and_retests']='Official Busan archive and linked municipal PDF now HTTP200. Its2025-48 PDF is byte-identical to the acquired Eum copy; source hashes are in official_resolution_sources.json. Historical transport cause is unknown, not diagnosed as provider-wide absence.'
+            old['next_action']='Bind the2025-48 spatial amendment and complete schedule; a2021 GIS reference is not current-version verification.'
+            old['evidence'].append('official_resolution_sources.json')
+        for i,case in enumerate(resolution['cases'],1):
+            evidence=[e for e in sources if e['event_id'] in case['source_events'] and e.get('http_status')==200]
+            add('E'+str(i),case['name']+' — official boundary/full PNU evidence gap','BLOCKED',case['primary_blocker'],
+                '; '.join(case['executed_checks']),
+                ['No confirmed jurisdiction-wide absence; unacquired official full plan/parcel transitions and legal effective date remain unknown.'],
+                case['resolved_items'],'Preserve source-scoped identity, dated reference geometry and explicit nulls; no product activation.',
+                case['next_technically_feasible_action'],evidence,stamp=evidence[0].get('requested_at',evidence[0].get('retrieved_at')))
+            entry=register['entries'][-1];entry['id']='R8E-'+str(i).zfill(2)
+            entry['operation']='Current official boundary + complete same-version PNU evidence validation; other resolved claims are independent.'
+            entry['evidence']=['official_case_resolution.json#'+str(case['source_row']),'official_notice_lineage.csv','official_resolution_sources.json']
     register['updated_at']=now()
     register['current_user_action']='R8-C bounded research needs no new credential/user action. PR merge/auto-merge requires explicit user approval; product rights/activation remain separate.'
     validate(register)

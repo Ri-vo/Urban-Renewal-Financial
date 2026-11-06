@@ -1,7 +1,7 @@
 name: R8-C coverage measurement
 on:
   pull_request:
-    branches: [main, experiment/r8-a-api-transfer]
+    branches: [main, experiment/r8-a-api-transfer, experiment/r8-c-coverage]
   push:
     branches: [experiment/r8-c-coverage]
   workflow_dispatch:

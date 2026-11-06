@@ -1,4 +1,4 @@
-# V1 independent arithmetic controls (partial verification)
+# V1 independent Alpha arithmetic and comparison controls
 
 Task: https://app.notion.com/p/2defdcc06fc782e6b665013a620f935e
 
@@ -37,7 +37,7 @@ funding sufficiency must remain separate. Base monthly cash is27/169/192; base
 interest0/3/2 and fees3; member economic revenue200 versus collections120 explains
 the80 difference. Neither draws/repayments nor equity distributions enter profit.
 
-334 comparisons cover seven financial cases, quantity definitions, monthly ledger,
+The current report contains470 arithmetic/contract comparisons across ten cases, quantity definitions, monthly ledger,
 missing-cost blocking, synthetic ratio normal/boundary/excess/zero/null, and two
 Gocheok inactive-rule safety cases. The excess control is compared by independent
 cross multiplication; the real cases only check safe needs_expert/null behavior.
@@ -51,13 +51,29 @@ Delayed receipts keep revenue/profit/closing cash unchanged but monthly cash bec
 The loan is caller-scheduled: delayed receipts do not silently trigger automatic
 draws or invented extra interest. Financial rate/limit terms remain assumptions.
 
-Four regression tests check hand-calculated controls, actual module replay and
-injected incorrect closing cash (+1) detection in all seven financial cases plus
-the exact-limit case. These remain restricted controls, not a general risk model.
+Seven regression tests check hand-calculated controls, actual module replay,
+explicit zero sale/construction, a very large sale price and malformed inputs.
+The zero-sale case has profit-438 and monthly cash-73/-231/-808 (deficit808),
+while zero construction gives profit1142/cash772. Price1e12 gives
+profit99999999999562/cash99999999999192 without float arithmetic.
+Negative/Boolean prices, negative construction and reversed periods are rejected.
+Injected incorrect closing cash (+1) is detected in all ten cases plus exact-limit.
+
+comparison_audit.py derives all baseline/alternative/delta expected values from
+the independent Fraction ledger, not from the production comparison. It checks
+seven summary fields and nine monthly fields across ten cases, source/input
+immutability and stale/error/cross-Site/partial-profit suppression:1083/1083.
+Injecting +1 in reported profit delta is detected in all ten financial comparisons.
+Whole-KRW comparisons require actual integers, not numeric aliases. These remain
+restricted controls, not a general risk model or a financial forecast.
+results.json includes hashes of actual DEV1/comparison/R2 sources under test;
+candidate_origin is lineage only, not an assertion that the old head was tested.
 
 ```
 python -m services.v1_validation.run --output services/v1_validation/results.json
+python -m services.v1_validation.comparison_audit --output services/v1_validation/comparison_results.json
 python -m unittest services.v1_validation.test_validation -v
+python -m unittest services.v1_validation.test_comparison_audit -v
 python -m unittest discover -s tests -q
 ```
 
@@ -86,7 +102,10 @@ district areas cannot fill these gaps. The existing inactive Rule/HOLD is retain
 
 ## Completion boundary
 
-This is reproducible independent arithmetic, not separate human review, real
-project finance validation, bank/permit approval, or whole V1 completion. Actual
-legal ground truth and external financial benchmark data remain unavailable.
-V1 stays in progress. X1/B2/DEV2 task status is not closed by this report.
+Current P5/P6 Alpha scope is independently reproducible arithmetic, A/B deltas,
+invalid/missing inputs and inactive-legal-rule safety. Acceptance of this bounded
+scope is separate from real-project external financial benchmarks, separate human
+review, current legal ground truth or bank/permit approval. These limitations
+remain explicit; actual legal false-pass rate is null, not0. Real-source financial
+semantics belong to R5 and legal applicability/approval to RG1. This report does
+not close X1/B2/DEV2 or I1/I2, activate rules, merge or deploy anything.

@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), H=window.ReviewState, KEY='urban-review-context';
 const clone=x=>JSON.parse(JSON.stringify(x));
-let state={case:'synthetic',a:null,b:null,comparison:null,decision:'',note:'',restoreA:null,restoreB:null};
+let state={case:'synthetic',a:null,b:null,comparison:null,decision:'',note:'',restoreA:null,restoreB:null,sourceSelection:null};
 let busy=false, epoch=0, reviewHistory=[];
 const labels={revenue:'수입',cost_before_finance:'금융 전 비용',finance_cost:'금융비용',project_profit:'범위 내 이익',closing_cash:'최종 현금',maximum_cash_deficit:'최대 부족금액',peak_debt_before_repayment:'상환 전 최대 차입'};
 const num=x=>typeof x==='number'&&Number.isFinite(x)?x.toLocaleString('ko-KR'):'미산정';
@@ -17,7 +17,9 @@ function fill(){const r=state.b?.view.request||state.restoreB;if(!r)return;$('pr
 function render(){
  const a=state.a?.view,b=state.b?.view; $('source').replaceChildren();$('finance').replaceChildren();$('comparison').replaceChildren();$('brief').replaceChildren();
  $('restore').hidden=!(state.restoreA&&state.restoreB&&!state.a);$('run').textContent=b?`대안 revision ${b.revision} · event ${state.b.event_version} · ${b.calculation_state} · ${b.legal_status}`:'현재 Run 없음 · 입력을 재구성하고 재계산하세요.';
- if(b){const src=b.source; $('source').append(node('p',`${b.mapping.site_id} · ${b.mode} / ${b.source_state}`),node('p',`원천 ${src.source_version} · 조회 ${src.freshness.retrieval} / 기준일 ${src.freshness.reference}`,'muted'),node('p','법규: needs_expert · 실제 활성 Rule 0','bad'));
+ if(b){const src=b.source; $('source').append(node('p',`${b.mapping.site_id} · ${b.mode} / ${b.source_state}`),node('p',`원천 ${src.source_version} · 조회 ${src.freshness.retrieval} / 기준일 ${src.freshness.reference}`,'muted'),node('p',`법규: ${b.legal_status} · Screening ${b.screening_state} · 실제 활성 Rule 0`,'bad'));
+ if(state.sourceSelection)$('source').append(node('p',`명시 선택: ${state.sourceSelection.site_id}. 원천은 식별·근거만 사용하며 면적·세대수·가격·금융은 사용자 가정입니다. ${state.sourceSelection.use_fallback?'원 조회 오류 후 기록 후보를 명시 선택했습니다.':''}`,'bad'));
+ $('source').append(node('p',`Plan ${b.request.plan.plan_id} v${b.request.plan.version} · Site ${b.request.plan.site_id} · 금융 기준일 ${b.request.plan.reference_date}`,'muted'));
  const f=src.records[0]?.fields;if(f){Object.entries(f).forEach(([k,v])=>{const e=v.evidence;$('source').append(node('p',`${k}: ${v.value===null?'Unknown':JSON.stringify(v.value)} · ${e.status} · ${e.reference_date??'기준일 미확인'} · ${e.unit??'단위 없음'}`,'muted'));});}
  const d=document.createElement('details');d.append(node('summary','원천·매핑·버전 상세'),node('pre',JSON.stringify({mapping:b.mapping,screening_mapping:b.screening_mapping,snapshot:b.snapshot_id,contract:b.contract_version},null,2)));$('source').append(d);
  }
@@ -39,7 +41,9 @@ async function attach(which){const s=state[which],v=s.view; // Reuse the origina
  await command(which,'attach_screening',{input:template.screening_input,rule_id:template.rule_id,mapping});
 }
 async function create(restore){const token=++epoch;const old=[state.a?.session_id,state.b?.session_id];state.a=state.b=null;state.comparison=null;render();
- const aa=await api('/api/x1/sessions',{case:state.case}),bb=await api('/api/x1/sessions',{case:state.case});if(token!==epoch)return;
+ const endpoint=state.sourceSelection?'/api/review/sessions':'/api/x1/sessions';
+ const body=state.sourceSelection||{case:state.case};
+ const aa=await api(endpoint,body),bb=await api(endpoint,body);if(token!==epoch)return;
  state.a=aa;state.b=bb;state.templates={a:clone(aa.view),b:clone(bb.view)};
  if(restore){await command('a','edit',{request:state.restoreA});await command('b','edit',{request:state.restoreB});}
  state.restoreA=clone(state.a.view.request);state.restoreB=clone(state.b.view.request);fill();save();render();
@@ -47,7 +51,7 @@ async function create(restore){const token=++epoch;const old=[state.a?.session_i
  for(const sid of old.filter(Boolean))await fetch('/api/x1/sessions/'+sid,{method:'DELETE'});
  message(restore?'입력·메모 복원 완료. 현재 서버로 재계산해야 숫자가 표시됩니다.':'후보 선택 완료. 가정과 출처를 확인하고 재계산하세요.');
 }
-$('select').onclick=()=>task(async()=>{state.case=$('case').value;state.restoreA=state.restoreB=null;state.decision='';state.note='';reviewHistory=[];await create(false)});
+$('select').onclick=()=>task(async()=>{state.case=$('case').value;state.sourceSelection=null;state.restoreA=state.restoreB=null;state.decision='';state.note='';reviewHistory=[];await create(false)});
 $('restore').onclick=()=>task(()=>create(true));
 $('edit').onsubmit=e=>{e.preventDefault();task(async()=>{if(!state.b)throw Error('세션 재구성 필요');const r=clone(state.b.view.request);const price=Number($('price').value),rate=Number($('rate').value),cost=$('cost').value,footprint=$('footprint').value;
  if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(rate)||rate<0||!cost||!footprint)throw Error('유효한 입력 필요');
@@ -79,10 +83,10 @@ $('reviewUndo').onclick=()=>{const prev=reviewHistory.pop();if(prev){Object.assi
 try{const restored=H.restore(sessionStorage.getItem(KEY));if(restored){Object.assign(state,restored);$('case').value=state.case;fill();message('동일 탭 입력·판단·메모 복원. 과거 Run은 복원하지 않았습니다. 세션 재구성 후 재계산하세요.');}}catch{message('탭 저장소 사용 불가. 새 검토를 시작하세요.');}
 render();
 // Source inspection deliberately does not mutate the selected financial scenario.
-let inspected=null, sourceSequence=0;
+let inspected=null, inspectedFallback=false,sourceSequence=0;
 function showSource(selectFallback=false){
  const holder=$('sourcePreview');holder.replaceChildren();if(!inspected)return;
- const original=inspected.response,r=selectFallback?original.fallback:original;
+ const original=inspected.response,r=selectFallback?original.fallback:original;inspectedFallback=selectFallback;
  if(!r){holder.append(node('p','기록 후보 없음 · 미확인을 0건으로 처리하지 않습니다.','bad'));return;}
  holder.append(node('p',`${inspected.simulated?'상태 시험 / 외부 조회 없음':'저장·합성 자료'} · 원 조회 ${original.mode}/${original.state}`));
  if(selectFallback)holder.append(node('p',`명시적으로 선택한 기록 후보: ${r.mode}/${r.state}. 원 조회의 ${original.state}는 해소된 것으로 표시하지 않습니다.`,'bad'));
@@ -92,6 +96,20 @@ function showSource(selectFallback=false){
  else for(const record of r.records){holder.append(node('h3',record.fields?.site_name?.value||record.site_id));for(const [key,field] of Object.entries(record.fields||{})){const e=field.evidence;holder.append(node('p',`${key}: ${field.value===null?'Unknown':JSON.stringify(field.value)} · ${e.status} · 기준 ${e.reference_date??'미확인'} · 조회 ${e.retrieved_at??'미확인'} · 범위 ${e.spatial_scope??'미확인'}`,'muted'));}}
  const details=document.createElement('details');details.append(node('summary','원천 버전·snapshot·제약'),node('pre',JSON.stringify({contract:r.contract_version,source_version:r.source_version,snapshot:r.snapshot_id,limitations:r.limitations},null,2)));holder.append(details);
  $('fallbackSource').hidden=!original.fallback||selectFallback;
+ const selectable=!!r.records?.length&&['ready','partial','missing_fields'].includes(r.state);
+ $('selectSourcePlan').hidden=!selectable;$('ackAssumed').checked=false;
+ $('sourceSite').replaceChildren();
+ if(selectable){for(const site of r.records){const option=node('option',site.fields?.site_name?.value||site.site_id);option.value=site.site_id;$('sourceSite').append(option);}$('sourceSite').value=r.records[0].site_id;}
 }
-$('inspectSource').onclick=()=>task(async()=>{const seq=++sourceSequence;inspected=null;$('sourcePreview').replaceChildren(node('p','조회 중 · 이전 후보 숨김'));$('fallbackSource').hidden=true;const reply=await api('/api/review/source?case='+encodeURIComponent($('sourceCase').value));if(seq!==sourceSequence)return;inspected=reply;showSource();message('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');});
+$('inspectSource').onclick=()=>task(async()=>{const seq=++sourceSequence;inspected=null;$('sourcePreview').replaceChildren(node('p','조회 중 · 이전 후보 숨김'));$('fallbackSource').hidden=true;$('selectSourcePlan').hidden=true;const reply=await api('/api/review/source?case='+encodeURIComponent($('sourceCase').value));if(seq!==sourceSequence)return;inspected=reply;showSource();message('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');});
 $('fallbackSource').onclick=()=>{showSource(true);message('기록 후보를 명시적으로 열었습니다. 원 조회 오류·원래 날짜를 유지합니다.');};
+$('useSource').onclick=()=>{
+ if(!inspected||!$('ackAssumed').checked){message('미검증 가정 연결을 먼저 확인하세요. 기존 검토는 유지합니다.');return;}
+ return task(async()=>{
+ const r=inspectedFallback?inspected.response.fallback:inspected.response;
+ state.sourceSelection={source_case:inspected.fixture_case,source_snapshot:r.snapshot_id,site_id:$('sourceSite').value,
+  use_fallback:inspectedFallback,confirm_assumptions:true};
+ state.case=r.mode==='recorded'?'gocheok_hold':'synthetic';$('case').value=state.case;
+ state.restoreA=state.restoreB=null;state.note='';state.decision='';reviewHistory=[];
+ await create(false);message('선택한 사업지의 원천·버전을 Plan/Finance에 연결했습니다. 금액·면적 가정은 실측값이 아닙니다.');
+});};

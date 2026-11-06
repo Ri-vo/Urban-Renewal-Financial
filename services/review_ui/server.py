@@ -4,6 +4,8 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from services.x1_consumer.api import Handler as ApiHandler
+from services.x1_consumer.api import build_pipeline
+from services.x1_consumer.sessions import SessionStore,SessionError
 
 HERE = Path(__file__).resolve().parent
 ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
@@ -11,6 +13,33 @@ ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascri
 
 
 class Handler(ApiHandler):
+    def store(self):
+        if not hasattr(self.server,'sessions'):
+            self.server.review_sources={}
+            def factory(case):
+                if case.startswith('source:'):
+                    from .selection import build_selected
+                    return build_selected(self.server.review_sources[case])
+                return build_pipeline(case,calculate=False)
+            self.server.sessions=SessionStore(factory)
+        return self.server.sessions
+
+    def do_POST(self):
+        if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:raise SessionError('invalid_query')
+            from .selection import select_source
+            from uuid import uuid4
+            source,context=select_source(self.read_body())
+            store=self.store();key='source:'+uuid4().hex
+            self.server.review_sources[key]=source
+            try:result=store.create(key)
+            finally:self.server.review_sources.pop(key,None)
+            self.respond(201,{**result,'source_selection':context})
+        except SessionError as e:self.respond(e.status,{'error':e.code})
+        except Exception:self.respond(500,{'error':'source_selection_failed'})
+
     def do_GET(self):
         parsed=urlsplit(self.path)
         if parsed.path=='/api/review/source':

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit,parse_qs
 from services.x1_consumer.api import build_pipeline,decimal_json
 from services.x1_consumer.sessions import SessionStore,SessionError
 from services.review_ui.sources import inspect
+from services.review_ui.selection import select_source,build_selected
 
 
 class FrontendFlowTests(unittest.TestCase):
@@ -25,7 +26,14 @@ class FrontendFlowTests(unittest.TestCase):
                 path=msg['path'];options=msg['options'];body=json.loads(options.get('body','{}'))
                 status=200
                 try:
-                    if path=='/api/x1/sessions':reply=store.create(body.get('case','synthetic'))
+                    if path=='/api/review/sessions':
+                        source,context=select_source(body)
+                        factory=store.factory
+                        try:
+                            store.factory=lambda case:build_selected(source)
+                            reply={**store.create(),'source_selection':context}
+                        finally:store.factory=factory
+                    elif path=='/api/x1/sessions':reply=store.create(body.get('case','synthetic'))
                     elif path=='/api/x1/compare':
                         reply=store.compare(body['baseline_session_id'],body['alternative_session_id'],body['baseline_event_version'],body['alternative_event_version'])
                     elif path.startswith('/api/review/source'):

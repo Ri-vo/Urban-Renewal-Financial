@@ -47,6 +47,17 @@ async function run(){
  ui.get('sourceCase').value='auth_error';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  await click(ui,'fallbackSource');assert.match(ui.get('sourcePreview').textContent,/recorded/);assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  ui.get('sourceCase').value='empty';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/정상 조회 0건/);
+ ui.get('sourceCase').value='recorded';await click(ui,'inspectSource');ui.get('ackAssumed').checked=true;
+ await click(ui,'useSource');await click(ui,'calculate');
+ assert.match(ui.get('source').textContent,/seoul:OA-22856:1081/);
+ assert.match(ui.get('source').textContent,/recorded/);
+ assert.match(ui.get('finance').textContent,/192/);
+ ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});await settle(ui);await click(ui,'calculate');
+ assert.match(ui.get('comparison').textContent,/-100/);
+ ui=load();assert.match(ui.get('finance').textContent,/미산정/);
+ await click(ui,'restore');await click(ui,'calculate');
+ assert.match(ui.get('source').textContent,/seoul:OA-22856:1081/);
+ assert.match(ui.get('comparison').textContent,/-100/);
  process.stdout.write(JSON.stringify({done:true,checks:'edit,undo,recalculate,delta,note,refresh,restore,source,fallback'})+'\n');
  rl.close();
 }

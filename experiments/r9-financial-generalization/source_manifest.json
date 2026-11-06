@@ -1,0 +1,79 @@
+[
+  {
+    "id": "choi_html",
+    "url": "https://www.ejrea.org/archive/view_article?pid=jrea-11-1-153",
+    "collected_at": "2026-11-06T07:05:08.585206+00:00",
+    "status": 200,
+    "bytes": 296248,
+    "sha256": "32a531f0109c32ef76b3a978b86367650b8fe2264e77c0e9a4573f62db610f6a",
+    "content_type": "text/html; charset=UTF-8",
+    "local_file": "choi_html.html",
+    "acquired_pdf": false
+  },
+  {
+    "id": "choi_pdf",
+    "url": "https://www.ejrea.org/download/download_pdf?pid=jrea-11-1-153",
+    "collected_at": "2026-11-06T07:05:09.654868+00:00",
+    "status": 200,
+    "bytes": 750992,
+    "sha256": "cc336d0f6eb2de65d688584918df94643b8403368ebdf9d9a722b1059cf53e4a",
+    "content_type": "application/pdf",
+    "local_file": "choi_pdf.pdf",
+    "acquired_pdf": true
+  },
+  {
+    "id": "kdi19189",
+    "url": "https://www.kdi.re.kr/research/reportView?pub_no=19189",
+    "collected_at": "2026-11-06T07:05:10.270183+00:00",
+    "status": 200,
+    "bytes": 88364,
+    "sha256": "07bee33c2e574663c130829b83cdf721135d6f0baffa7a75fc5fa401b6627ea9",
+    "content_type": "text/html; charset=utf-8",
+    "local_file": "kdi19189.html",
+    "acquired_pdf": false
+  },
+  {
+    "id": "kdi18876",
+    "url": "https://www.kdi.re.kr/research/reportView?pub_no=18876",
+    "collected_at": "2026-11-06T07:05:10.868623+00:00",
+    "status": 200,
+    "bytes": 67816,
+    "sha256": "0d5137b6011581e30b1da1872f032153c93cd7dbce274e975b2ff297637b549c",
+    "content_type": "text/html; charset=utf-8",
+    "local_file": "kdi18876.html",
+    "acquired_pdf": false
+  },
+  {
+    "id": "kim_pdf",
+    "url": "https://www.reacademy.org/rboard/data/krea2_new/69_14.pdf",
+    "collected_at": "2026-11-06T07:05:11.222381+00:00",
+    "status": 200,
+    "bytes": 271863,
+    "sha256": "6da292e6f1d96648630f4a91c0d268a39c285f5d934355c5f48446b29b2003b0",
+    "content_type": "application/pdf",
+    "local_file": "kim_pdf.pdf",
+    "acquired_pdf": true
+  },
+  {
+    "id": "kdi19189_pdf",
+    "url": "https://www.kdi.re.kr/file/download?atch_no=uuop0lucJ8lsw3Mc%2FN0WqQ%3D%3D",
+    "collected_at": "2026-11-06T07:05:36.412096+00:00",
+    "status": 200,
+    "bytes": 4817737,
+    "sha256": "53e4f444827ad135f02551aa26549abcee47df158b605f66b90d68f4aee697ab",
+    "content_type": "application/octet-stream; charset=UTF-8",
+    "local_file": "kdi19189_pdf.pdf",
+    "acquired_pdf": true
+  },
+  {
+    "id": "kdi18876_pdf",
+    "url": "https://www.kdi.re.kr/file/download?atch_no=QbQtpOwfiBehRC6qAS8Teg%3D%3D",
+    "collected_at": "2026-11-06T07:05:37.978335+00:00",
+    "status": 200,
+    "bytes": 1447040,
+    "sha256": "460609f11ca344f91af71fe3d30bf3a2f0fbff3a1628ed47308da46b1a5e6f80",
+    "content_type": "application/octet-stream; charset=UTF-8",
+    "local_file": "kdi18876_pdf.pdf",
+    "acquired_pdf": true
+  }
+]

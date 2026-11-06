@@ -1,0 +1,60 @@
+{
+  "contract": "R9-financial-generalization-v1",
+  "cases": [
+    {
+      "case": "S1",
+      "input_sha256": "562d99b4977e455e8951455f15a809b6f914a7483f51d018dd0f3bd3c313f05a",
+      "difference_count": 0,
+      "cash_residuals": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "debt_residuals": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "closing_cash": 280250000,
+      "closing_debt": 0,
+      "maximum_cash_deficit": 0,
+      "interpretation": "scenario_only",
+      "coverage": "declared_complete"
+    },
+    {
+      "case": "S2",
+      "input_sha256": "d6b14e42615a32a8e023c32ff4497856cdef39c3feda866c83463c68f836d90c",
+      "difference_count": 0,
+      "cash_residuals": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "debt_residuals": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "closing_cash": 307700000,
+      "closing_debt": 60000000,
+      "maximum_cash_deficit": 12200000,
+      "interpretation": "scenario_only",
+      "coverage": "partial"
+    }
+  ],
+  "synthetic_cases": 2,
+  "empirical_project_n": 0,
+  "empirical_error_rate": "not_measured",
+  "financing_approval_accuracy": "not_measured",
+  "rights_allocation": "unsupported",
+  "actual_project_verified": false,
+  "product_activation": false
+}

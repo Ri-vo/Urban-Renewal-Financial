@@ -60,10 +60,21 @@ $('calculate').onclick=()=>task(async()=>{state.comparison=null;message('계산 
 $('refresh').onclick=()=>task(async()=>{state.comparison=null;for(const k of ['a','b']){if(!state[k])throw Error('세션 재구성 필요');const r=await api('/api/x1/sessions/'+state[k].session_id);if(r.event_version<state[k].event_version)throw Error('과거 응답');state[k]=r;}fill();render();message('현재 서버 상태 조회 완료. 비교는 재계산 후 갱신됩니다.');});
 function reviewChanged(){reviewHistory.push({decision:state.decision,note:state.note});if(reviewHistory.length>30)reviewHistory.shift();state.decision=$('decision').value;state.note=$('note').value;save();}
 $('decision').onchange=reviewChanged;
-let noteBefore='';
-$('note').onfocus=()=>{noteBefore=state.note;};
-$('note').onchange=()=>{reviewHistory.push({decision:state.decision,note:noteBefore});noteBefore=$('note').value;state.note=noteBefore;save();};
-$('note').oninput=()=>{state.note=$('note').value;save();};
+let noteEditing=false;
+$('note').onfocus=()=>{noteEditing=false;};
+$('note').oninput=()=>{
+ const value=$('note').value;
+ if(value!==state.note&&!noteEditing){
+  reviewHistory.push({decision:state.decision,note:state.note});
+  if(reviewHistory.length>30)reviewHistory.shift();
+  noteEditing=true;
+ }
+ state.note=value;save();
+};
+// Browser change can fire after input and again before Undo receives focus.
+// Commit persistence here, without adding a duplicate history snapshot.
+$('note').onchange=()=>{state.note=$('note').value;save();noteEditing=false;};
+$('note').onblur=()=>{noteEditing=false;};
 $('reviewUndo').onclick=()=>{const prev=reviewHistory.pop();if(prev){Object.assign(state,prev);save();render();message('직전 검토 판단·메모 복원');}};
 try{const restored=H.restore(sessionStorage.getItem(KEY));if(restored){Object.assign(state,restored);$('case').value=state.case;fill();message('동일 탭 입력·판단·메모 복원. 과거 Run은 복원하지 않았습니다. 세션 재구성 후 재계산하세요.');}}catch{message('탭 저장소 사용 불가. 새 검토를 시작하세요.');}
 render();

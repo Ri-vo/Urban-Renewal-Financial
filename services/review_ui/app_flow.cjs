@@ -34,6 +34,8 @@ async function run(){
  await click(ui,'calculate');assert.match(ui.get('finance').textContent,/92/);assert.match(ui.get('comparison').textContent,/-100/);
  ui.get('decision').value='hold';ui.get('decision').onchange();
  ui.get('note').onfocus();ui.get('note').value='verify VAT';ui.get('note').oninput();ui.get('note').onchange();
+ // Browser adapters may deliver a repeated change before the Undo click focuses.
+ ui.get('note').onchange();
  await click(ui,'reviewUndo');assert.equal(ui.get('note').value,'');
  ui.get('note').onfocus();ui.get('note').value='terms pending';ui.get('note').oninput();ui.get('note').onchange();
  // Reload JS/document with same tab storage; result and old sessions never reappear.

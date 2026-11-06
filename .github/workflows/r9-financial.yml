@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install jsonschema==4.23.0
+      - run: python -m pip install -r requirements.txt jsonschema==4.23.0
       - run: python -m unittest discover -s experiments/r9-financial-generalization/tests -v
       - run: python -m unittest services.v1_validation.test_validation services.v1_validation.test_comparison_audit -v
       - run: python experiments/r9-financial-generalization/validate.py

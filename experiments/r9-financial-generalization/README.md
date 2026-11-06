@@ -162,9 +162,11 @@ approved scenarios, safe underwriting or a reason to silently widen DEV1 scope.
 
 ## Reproduction and validation
 
-Python3.12, standard library plus `jsonschema==4.23.0`:
+Python3.12, `jsonschema==4.23.0` and existing root requirements (requests is
+imported by reused V1/X1 adapter tests; no live acquisition occurs):
 
 ```powershell
+python -m pip install -r requirements.txt jsonschema==4.23.0
 python -m unittest discover -s experiments/r9-financial-generalization/tests -v
 python -m unittest services.v1_validation.test_validation services.v1_validation.test_comparison_audit -v
 python experiments/r9-financial-generalization/validate.py
@@ -186,6 +188,10 @@ initially violated existing R2/V1 raw-byte locks; restored the **same HEAD blobs
 for the two pinned upstream files and used LF. Git records no upstream edits.
 New fixture locks use canonical-LF hashes. These were execution/serialization
 repairs, not outcome tuning or fixes to DEV1.
+The first dedicated CI run passed the new research tests but failed the reused
+V1 comparison imports because its job omitted the existing `requests` dependency.
+The workflow now installs root requirements; no test or production code was
+changed to bypass that failure.
 
 Explicit live literature reacquisition (excluded from CI):
 

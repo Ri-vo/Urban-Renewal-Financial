@@ -50,7 +50,7 @@ def dump(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + '.tmp')
     # Large row-level evidence stays reviewable as one JSON object per line.
-    if path.name in ('coverage_matrix.json','failure_matrix.json'):
+    if path.name in ('coverage_matrix.json','failure_matrix.json','source_format_jurisdiction_matrix.json','format_stage_coverage.json'):
         text='[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,allow_nan=False) for x in value)+'\n]\n'
     elif path.name=='thematic_inventory.json':
         header={k:v for k,v in value.items() if k!='objects'}
@@ -420,6 +420,10 @@ def main():
     if a.action=='freeze': freeze(HERE/'protocol.json')
     elif a.action=='scan':
         if not a.live or not a.env_file: p.error('scan requires --live and --env-file')
+        # Additional user requirement: finish format discovery before selecting any
+        # future national extraction. The earlier frozen scan is historical evidence.
+        from formats import require_preflight
+        require_preflight()
         scan(a.private_dir,load(HERE/'protocol.json'),read_env(a.env_file),a.retry)
     elif a.action=='replay':
         scan(a.private_dir,load(HERE/'protocol.json'),{},enable_live=False)

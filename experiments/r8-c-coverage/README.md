@@ -3,6 +3,9 @@
 Executed 2026-11-06 UTC. [Task / DoD](https://app.notion.com/p/410fdcc06fc7815ebfb0cffb5022d094).
 This is the executed report, reproduction guide and downstream evidence packet.
 It does not change P8 policy, R8-A architecture, legal activation or the November 17 Alpha.
+The additional source-format requirement is integrated below. The original nationwide
+reference scan predates that requirement; it is not retroactively called a format-informed
+official-boundary extraction. A completed format preflight now gates future national scans.
 
 ## Ownership and frozen inputs
 
@@ -157,10 +160,103 @@ have positive-area intersection with a returned thematic object, approximately 1
 See [sample_measurements.json](reports/sample_measurements.json). Independent positional,
 area, full membership and present-day legal accuracy remain **not_measured**.
 
+## Source Format × Jurisdiction × Verification Capability assessment
+
+The assessment inspected **22 real source objects**, including byte-pinned G1/R7/R8-A
+originals and nine bounded new format-discovery operations: three public directory/map
+routes, five alternative official attachment GETs, and one explicit target GML response
+on an already measured holdout bbox. No second nationwide extraction was performed.
+
+- [Jurisdiction capability matrix — CSV](reports/source_format_jurisdiction_matrix.csv)
+  and [JSON](reports/source_format_jurisdiction_matrix.json): **187 rows**, 17 provinces
+  × 11 source-family/format pathways. Includes actual availability, MIME, CRS, parser,
+  automation potential, limitations, absence status and manual effort estimates.
+- [Format × jurisdiction × stage coverage — CSV](reports/format_stage_coverage.csv)
+  and [JSON](reports/format_stage_coverage.json): **1,404 cells**, 13 formats ×
+  (17 provinces + overall) × six independent stages. Each has catalog and eligible
+  denominators, numerator, success/failure/blocked/untested and conditional/catalog rates.
+- [Actual file/response inspections](reports/format_inspections.json),
+  [requests](reports/format_discovery_requests.json),
+  [route failures](reports/format_discovery_failure_matrix.json),
+  [visual review and positional limits](reports/format_visual_review.json), and
+  [selected future strategy](reports/format_strategy.json).
+
+| Actually inspected source | Actual format / geometry | Verification boundary |
+| --- | --- | --- |
+| NED dt_d027/28/29, national representative leaf | GeoJSON, explicit EPSG:4326, polygon coordinates and source IDs/dates | Existing R8-A validators reused; notice/current legal effect still independent |
+| NED explicit GML2 request, frozen row1317 bbox | GML dt_d029, actual srsName and coordinate geometry | Same source, one bbox, not independent official-boundary or nationwide GML accuracy |
+| R8-A default response to ignored GetCapabilities | GML, EPSG900913, **dt_d022/23/24**, 1000 features | Non-target planning layers: format evidence only, never redevelopment coverage |
+| Exact cadastral / land-use attributes | GeoJSON polygons / JSON landUses metadata | Generic cadastral polygons and attributes do not define a redevelopment boundary |
+| G1 OA-22712 two official archives | SHP + SHX/DBF/PRJ, CP949, EPSG5174; 2585/2776 source records | Gocheok control has null notice/drawing IDs; KOGL4 restrictions and currentness remain; no geometry redistribution |
+| Goejeong7 original notice | 14-page PDF, outlined glyph/table vectors; map page14 has30 images | Vector primitives are not necessarily boundary vectors; actual notice limits attached map to reference use |
+| Imgwang3 original notice / decision map | 19-page mixed PDF / 1597×1107 JPG | Native text/table paths differ from map imagery; filename 395 vs notice/PDF385 conflict not resolved |
+| Songdo Yeongnam amendment | One-page text/table PDF | Administrative management-plan amendment, not a geometric boundary source |
+| R7 Yeongtong2 changed drawing | One-page raster PDF, one embedded image, zero text/line/curve/rectangle objects | Scale1:1500 is not CRS or independent georeferencing; zone/facility lines must remain distinct |
+| Goejeong7 separate decision drawing | 1766×2500 JPG | Pixels/labels/scale are reference imagery, not georeferenced legal polygons |
+
+All **five previously failed official originals are now acquired**: generic MIME
+`application/download;charset=Windows-31J`, actual magic/structure **three PDFs + two JPGs**.
+The R7-observed `DownloadBig.jsp` EUC-KR GET succeeds5/5. Original `FileDownload.do` POST
+HTTP500 observations remain true for those operations; the cause of that handler failure
+is still unknown. No longer describe these five originals as missing. Acquiring them
+does not resolve CRS, currentness, the conflicting publication version or full schedules.
+
+The inspected Eum SHP directory is **land-use zoning**, not evidence that its shapes are
+redevelopment boundaries. It was not substituted into the catalog. Two other directory/map
+URLs returned404; these are route-specific failures, not provincial or national absence.
+No inspected source confirms jurisdiction-wide absence of suitable authoritative vectors.
+WMS, GeoPackage, PNG and other regional SHP access remain explicitly **not_tested**;
+there is no actual file justifying a new production parser/adapter for those pathways.
+WMS would provide rendered images, not feature coordinates or legal-boundary proof.
+R8-A's JSON-oriented feature classifier labels a valid GML envelope `invalid_schema`;
+the format inspector separately confirms actual GML geometry. This is a parser-envelope
+limitation, not authentication failure or provider data absence. No extra GML adapter
+is needed while the existing target GeoJSON path works.
+
+Coverage attribution is format-conditioned, not a partition to sum across formats:
+GeoJSON contributes3 cadastral and3 reviewed reference-object successes; XLSX contributes
+3 dated source-ID successes and official HTML2. Newly acquired PDF access covers3 catalog
+rows, JPG2; the reused raster PDF covers1 (R7 row26), and SHP control access1 (G1 row806).
+These extra reused sources are not new independent holdouts. All formats still establish
+**zero official-boundary/full-PNU successes**. File availability is reported separately.
+GeoJSON cadastral eligibility is the three official-address cases; urban matching uses all
+1566 rows; HTML ID eligibility is the sampled/inherited HTML-reviewed rows; XLSX eligibility
+is the644 Seoul rows; document/SHP boundary eligibility is the linked inspected file rows.
+Outside assigned format eligibility is untested in this table; global blocked counts remain
+in the canonical Coverage Matrix. GeoJSON geometry acquisition still requires its JSON
+attribute companion; neither format alone supplies an official boundary.
+
+Vector extraction evaluation found that PDF paths can be glyph outlines, table rules or
+frames. The inspected map pages use image objects; no semantically isolated, georeferenced
+official boundary path was established. Raster georeferencing/parcel alignment has **0
+independent control points and0 withheld check points**. Positional RMSE, maximum error
+and parcel-alignment accuracy are `null/not_measurable`, never zero. Frame coordinate
+labels, DPI, scale bars, CRS roundtrip and agreement with the same provider's one parcel
+do not provide independent positional truth. No boundary was traced or synthesized.
+
+If independent same-version evidence is later obtained: an affine fit requires at least
+three noncollinear controls, plus the declared four independent withheld check points for
+error evaluation; report per-point residuals, RMSE/max error and source/version. No accepted
+meter threshold is invented. Any extracted boundary remains **reference geometry** until
+independently verified against official evidence and the existing P8 gates.
+
+Manual intervention estimates are engineering estimates, **not observed labor**:15–45
+minutes/case for native vector identity/version setup;30–120 for document/image semantic
+inspection and georeferencing setup after access. Missing independent controls, versions
+or rights can make effort unbounded. No national labor total or accuracy extrapolation.
+
+The selected strategy is **native vectors first, reference-only**. Independently current
+notice-linked authoritative vectors take precedence if actually obtained; existing
+GeoJSON/GML/SHP remain dated reference evidence. Image extraction and nationwide
+authoritative-boundary extraction stay disabled. Existing R8-A transport/validators and
+G1 SHP handling are reused; new code inspects evidence, not a duplicate acquisition or
+legal validation engine. `measure.py scan` requires a matching semantic assessment/visual
+review hash and a non-promoting strategy before any future live national request.
+
 ## Failures, actual corrections and remaining uncertainty
 
 The maintained [R8-A Error & Feedback Register](../r8-api-transfer/ERROR_FEEDBACK.md)
-now has R8C-01…13 entries in the same validated schema, preserving all 15 R8-A entries.
+now has R8C-01…16 entries in the same validated schema, preserving all 15 R8-A entries.
 Each contains sanitized operation/parameters/time/status, actual retests, confirmed
 cause versus hypothesis, fallback, limitation and explicit user action. The failure
 matrices link to this single register.
@@ -175,7 +271,8 @@ matrices link to this single register.
 - **Five original attachments across three holdouts return HTTP500 twice each** (10 POSTs).
   Their notice HTML succeeds. The underlying provider cause is unknown; shared HTML/hash
   is not proof of a national outage. Actual municipal archive alternative for Busan failed
-  transport, while historical Eum HTML succeeded. No claim that the original does not exist.
+  transport, while historical Eum HTML succeeded. Source-format follow-up recovered all
+  five files through the observed alternative GET path; original-route errors remain.
 - 원대2 housing-environment vs 원대2가 redevelopment remains an identity/type conflict.
   임광3차 HTML/PDF 2025-385 vs JPG filenames 2025-395 remains a version conflict.
   괴정7's observed thematic reference uses 2021-457; a later official 2025-48 amendment
@@ -186,7 +283,8 @@ matrices link to this single register.
   the same notice version, followed by the existing R8-A set/geometry comparison.
 
 No immediate user action is required for this bounded research. Continued official-data
-acquisition needs the named original files/municipal archive access. Production needs the
+acquisition needs independent current-version vectors/controls and complete nonpersonal
+parcel schedules, rather than repeating the five now-successful original downloads. Production needs the
 account owner's approved per-service quota/domain and display/cache/commercial terms to I2.
 No external contact, paid quota change or product permission approval was performed.
 
@@ -246,7 +344,8 @@ python -m compileall -q experiments/r8-c-coverage
 python experiments/r8-c-coverage/measure.py report
 ```
 
-Actual results: R8-C 15 tests passed; R8-A 23 passed; R6 11 passed; G1 9 passed;
+Actual results: R8-C original15 plus8 format contracts =23 tests passed; R8-A23,
+R6 11, G1 9 and root138 were verified in the previous CI; the expanded CI runs them again.
 B1/B2/X1 root suite 138 passed. Existing R8-A register test separately passed after the
 register extension. Root suite required local loopback permission; initial restricted
 R8-A temp-directory errors were resolved by a worktree-local TEMP/TMP, and an initial
@@ -255,6 +354,7 @@ failures, not synthetic evidence of a live service problem. Compile passed.
 
 The new stacked-base-compatible CI runs these offline contracts and asserts that
 regenerating the public matrices creates no diff. It performs no live acquisition.
+It additionally rebuilds the source-format matrices/strategy from sanitized inspections.
 The first CI passed every test but caught Git's line-ending normalization of the
 already-frozen Windows protocol. `protocol.json -text` now preserves its exact original
 bytes/hash across platforms; no holdout selection, observed input or response was changed.
@@ -291,3 +391,21 @@ Public matrix rebuild needs no keys/private geometry; full geometric replay requ
 privately retained matching source bytes. Missing private evidence is not substituted.
 Final code CI / PR / task closure are recorded on the existing R8-C Notion page.
 **Do not merge or enable auto-merge without explicit user approval.**
+
+Source-format reproduction (no raw originals committed):
+
+```powershell
+python -m pip install -r experiments/r8-c-coverage/requirements-formats.txt
+python experiments/r8-c-coverage/discover_formats.py --live
+python experiments/r8-c-coverage/discover_formats.py --live --probe-gml --env-file ../../.env
+python experiments/r8-c-coverage/formats.py inspect
+python experiments/r8-c-coverage/formats.py build
+```
+
+`inspect` reuses private G1 files at the main checkout's `tmp/g1-research`, R7's inspected
+files in `.r7-work/experiments/r7-data-purity`, R8-A's original private discovery response,
+and R8-C's existing sample/national checkpoints. Pass `--g1-raw`, `--r7-dir`,
+`--r8a-private` or `--private-dir` for other storage locations. Every original is hash-checked.
+Missing originals are a disclosed replay limitation, not permission to synthesize a file.
+`formats.py build` requires public reports only and makes zero network calls. The selected
+future strategy is generated **after** the completed inspection, never backdated.

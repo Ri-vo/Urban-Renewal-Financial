@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-06T10:37:26.055997+00:00",
+  "updated_at": "2026-11-06T12:14:36.618788+00:00",
   "status_definitions": "NOT_TESTED = no real execution of that service/scenario; FAILED = an executed operation failed; BLOCKED = a claim or intended step lacks sufficient evidence/input; RESOLVED = a confirmed fix or classification was retested successfully. RESOLVED does not certify legal correctness.",
   "current_user_action": "R8-C bounded research needs no new credential/user action. PR merge/auto-merge requires explicit user approval; product rights/activation remain separate.",
   "entries": [
@@ -1724,11 +1724,11 @@
         "Provider storage/session/path/back-end fault is unverified. Shared response bytes alone do not establish root cause."
       ],
       "fixes_and_retests": "10 actual POST attempts: identical form path each retry, all preserved with status/hash/time. Official notice HTML succeeds for all five sampled cases.",
-      "next_action": "B1/R8: obtain dated authoritative originals without changing failed cases; I2 confirms redistribution rights.",
-      "fallback": "Acquire original notice and boundary/schedule through municipality archive or official Eum alternate source; urban vectors remain reference-only.",
+      "next_action": "B1/R8: use the observed successful alternate path; independently resolve CRS/current version/complete schedule; I2 confirms redistribution rights.",
+      "fallback": "R8-C source-format follow-up retrieved all five originals via R7-observed DownloadBig GET. See R8C-14. Original POST failures remain path-specific observations; urban vectors and acquired map images remain reference-only.",
       "user_intervention": {
         "required_now": false,
-        "exact_request": "No immediate user action. If continuing beyond this bounded study, obtain the five named notice/boundary files and same-version nonpersonal complete parcel schedules from the responsible municipality; no external contact was sent."
+        "exact_request": "No immediate user action. Five files are now acquired through the alternate route; same-version independently verified geometry and nonpersonal complete schedules remain missing. No external contact was sent."
       },
       "evidence": [
         "../r8-c-coverage/reports/failure_matrix.json",
@@ -2129,6 +2129,234 @@
         "../r8-c-coverage/reports/official_source_manifest.json"
       ],
       "occurrences": []
+    },
+    {
+      "id": "R8C-14",
+      "title": "Format discovery recovered five official originals via alternate route",
+      "status": "RESOLVED",
+      "category": "source_format_and_alternative_retrieval",
+      "service": "R8-C measurement",
+      "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp",
+      "operation": "Evidence audit",
+      "timestamp": "2026-11-06T11:59:12.470797+00:00",
+      "env_variable": null,
+      "request_parameters": null,
+      "http_status": 200,
+      "provider_error_code": null,
+      "response_excerpt": null,
+      "actually_tested": true,
+      "reproducibility": {
+        "observed_occurrences": 5,
+        "details": "Five actual alternative GETs all HTTP200, magic verified: 3 PDFs and 2 JPGs. MIME is generic application/download; actual bytes/structure determine the format. Hashes and original failed POSTs are retained."
+      },
+      "confirmed_cause": "The five exact official PDF/JPG attachments are available via the R7-observed EUC-KR DownloadBig GET route, although the FileDownload POST route returned HTTP500.",
+      "hypotheses": [
+        "Underlying POST-handler/storage/session cause remains unverified; download success does not settle legal effect or a conflicting filename version."
+      ],
+      "fixes_and_retests": "Five actual alternative GETs all HTTP200, magic verified: 3 PDFs and 2 JPGs. MIME is generic application/download; actual bytes/structure determine the format. Hashes and original failed POSTs are retained.",
+      "next_action": "No new production format adapter. Native GeoJSON remains the reusable reference path; complete official versions/schedules still missing.",
+      "fallback": "Prefer independently notice-bound authoritative native vectors; inspect original image/PDF only as reference where CRS and independent controls are absent.",
+      "user_intervention": {
+        "required_now": false,
+        "exact_request": "None required to close this bounded research. Do not approve production from research results."
+      },
+      "evidence": [
+        "../r8-c-coverage/reports/failure_matrix.json",
+        "../r8-c-coverage/reports/request_manifest.json",
+        "../r8-c-coverage/reports/official_source_manifest.json"
+      ],
+      "occurrences": [
+        {
+          "id": "alternate-1443-2848fdd0b3",
+          "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%B0%ED%BD%C3%B9%AE%28%BC%DB%B5%B5%BF%B5%B3%B2_%B0%FC%B8%AE%C3%B3%BA%D0%BA%AF%B0%E6%29.pdf&filepath=%2F20250908%2Fwebcommon%2Fmapboard%2FWcBdMapForm.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:12.470797+00:00",
+          "method": "GET",
+          "source_family": "eum_official_notice",
+          "source_row": 1443,
+          "declared_filename": "고시문(송도영남_관리처분변경).pdf",
+          "corrective_experiment": "Same official attachment through R7-observed DownloadBig GET; preceding FileDownload POST failures are retained.",
+          "http_status": 200,
+          "content_type": "application/download;charset=Windows-31J",
+          "bytes": 70002,
+          "sha256": "115ff27470e94d74f29fc5a484fdde2b1039cd9af306938d21352492d6929725",
+          "saved_path": "alternate-1443-2848fdd0b3.bin",
+          "retrieved_at": "2026-11-06T11:59:12.667521+00:00"
+        },
+        {
+          "id": "alternate-691-6f23605fc8",
+          "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%BA%CE%BB%EA%B1%A4%BF%AA%BD%C3%B0%ED%BD%C3_%C1%A62021-457%C8%A3_2021-11-17_%B0%ED%BD%C3%B9%AE.pdf&filepath=%2F2021120%2Fwebcommon%2Fmapboard%2FWcBdMapForm.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:13.670657+00:00",
+          "method": "GET",
+          "source_family": "eum_official_notice",
+          "source_row": 691,
+          "declared_filename": "부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+          "corrective_experiment": "Same official attachment through R7-observed DownloadBig GET; preceding FileDownload POST failures are retained.",
+          "http_status": 200,
+          "content_type": "application/download;charset=Windows-31J",
+          "bytes": 5128112,
+          "sha256": "6d2bc4751f24c6b33ce7384192915e3c159cf3cc8c5fc674aca6a8d4a11821e3",
+          "saved_path": "alternate-691-6f23605fc8.bin",
+          "retrieved_at": "2026-11-06T11:59:17.799874+00:00"
+        },
+        {
+          "id": "alternate-691-9dc925b828",
+          "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%BA%CE%BB%EA%B1%A4%BF%AA%BD%C3%B0%ED%BD%C3_%C1%A62021-457%C8%A3_2021-11-17_%B1%AB%C1%A47+%C0%E7%B0%B3%C0%DF+%C1%A4%BA%F1%B0%E8%C8%B9_%B0%E1%C1%A4_%C1%A4%BA%F1%B1%B8%BF%AA+%B9%D7+%BF%EB%B5%B5%C1%F6%BF%AA+%B0%E1%C1%A4%B5%B5.jpg&filepath=%2F2021120%2Fwebcommon%2Fmapboard%2FWcBdMapForm.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:18.802264+00:00",
+          "method": "GET",
+          "source_family": "eum_official_notice",
+          "source_row": 691,
+          "declared_filename": "부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+          "corrective_experiment": "Same official attachment through R7-observed DownloadBig GET; preceding FileDownload POST failures are retained.",
+          "http_status": 200,
+          "content_type": "application/download;charset=Windows-31J",
+          "bytes": 412856,
+          "sha256": "427e8ae4fb212567f64d35f0729fba4ccd4b482ce36b7685272d54fc5d2a0d7c",
+          "saved_path": "alternate-691-9dc925b828.bin",
+          "retrieved_at": "2026-11-06T11:59:19.240104+00:00"
+        },
+        {
+          "id": "alternate-1317-87148d3151",
+          "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%BC%AD%BF%EF%C6%AF%BA%B0%BD%C3_%C1%A62025-385%C8%A3_%B0%ED%BD%C3.pdf&filepath=%2F20250916%2Fwebcommon%2Fmapboard%2FWcBdMapForm.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:20.244074+00:00",
+          "method": "GET",
+          "source_family": "eum_official_notice",
+          "source_row": 1317,
+          "declared_filename": "서울특별시_제2025-385호_고시.pdf",
+          "corrective_experiment": "Same official attachment through R7-observed DownloadBig GET; preceding FileDownload POST failures are retained.",
+          "http_status": 200,
+          "content_type": "application/download;charset=Windows-31J",
+          "bytes": 1068750,
+          "sha256": "abb71406be5a304b1361b08b5eb18fec6fe771f2eed1f4615ce187f08ddade28",
+          "saved_path": "alternate-1317-87148d3151.bin",
+          "retrieved_at": "2026-11-06T11:59:21.173283+00:00"
+        },
+        {
+          "id": "alternate-1317-d58cc78df6",
+          "endpoint": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%BC%AD%BF%EF%C6%AF%BA%B0%BD%C3_2025-395_01_%C1%A4%BA%F1%B1%B8%BF%AA+%B0%E1%C1%A4%B5%B5.jpg&filepath=%2F20250916%2Fwebcommon%2Fmapboard%2FWcBdMapForm.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:22.176462+00:00",
+          "method": "GET",
+          "source_family": "eum_official_notice",
+          "source_row": 1317,
+          "declared_filename": "서울특별시_2025-395_01_정비구역 결정도.jpg",
+          "corrective_experiment": "Same official attachment through R7-observed DownloadBig GET; preceding FileDownload POST failures are retained.",
+          "http_status": 200,
+          "content_type": "application/download;charset=Windows-31J",
+          "bytes": 345045,
+          "sha256": "ea8599e1a182d696804923243883338c745ccc3da5a54a3d06f887c8f3ef5dee",
+          "saved_path": "alternate-1317-d58cc78df6.bin",
+          "retrieved_at": "2026-11-06T11:59:22.606250+00:00"
+        }
+      ]
+    },
+    {
+      "id": "R8C-15",
+      "title": "PDF path availability does not supply georeferenced boundary geometry",
+      "status": "BLOCKED",
+      "category": "image_georeferencing_and_positional_validation",
+      "service": "R8-C measurement",
+      "endpoint": null,
+      "operation": "Evidence audit",
+      "timestamp": "2026-11-06T10:25:09.376981+00:00",
+      "env_variable": null,
+      "request_parameters": null,
+      "http_status": null,
+      "provider_error_code": null,
+      "response_excerpt": null,
+      "actually_tested": false,
+      "reproducibility": {
+        "observed_occurrences": 0,
+        "details": "22 real sources inspected; actual PDF pages and JPG/raster originals reviewed. Independent control/checkpoint count=0/0; positional RMSE/max error and parcel-alignment accuracy remain null, not zero. No geometry traced or repaired."
+      },
+      "confirmed_cause": "Inspected PDF vector paths include glyph outlines/table frames; raster maps/JPGs have no independently verified georeferencing. G1 SHP control lacks notice/drawing IDs. Default GML is non-target planning geometry in EPSG900913, not capabilities or redevelopment proof; an explicit target GML probe is separately recorded.",
+      "hypotheses": [
+        "Georeferencing and parcel alignment may be feasible with independent same-version control and check points, which are unavailable."
+      ],
+      "fixes_and_retests": "22 real sources inspected; actual PDF pages and JPG/raster originals reviewed. Independent control/checkpoint count=0/0; positional RMSE/max error and parcel-alignment accuracy remain null, not zero. No geometry traced or repaired.",
+      "next_action": "B1/X1: obtain native same-version vectors or independently surveyed GCPs/checkpoints and full parcel schedule; I1/I2 retain rights and activation gates.",
+      "fallback": "Source-format/jurisdiction matrix and vector-first strategy; any later derived boundary remains reference until independently verified.",
+      "user_intervention": {
+        "required_now": false,
+        "exact_request": "None required to close this bounded research. Do not approve production from research results."
+      },
+      "evidence": [
+        "../r8-c-coverage/reports/failure_matrix.json",
+        "../r8-c-coverage/reports/request_manifest.json",
+        "../r8-c-coverage/reports/official_source_manifest.json"
+      ],
+      "occurrences": []
+    },
+    {
+      "id": "R8C-16",
+      "title": "Two discovery routes returned 404; not a source-absence finding",
+      "status": "FAILED",
+      "category": "source_discovery_route_failure",
+      "service": "R8-C measurement",
+      "endpoint": "https://www.eum.go.kr/web/op/sv/svList.jsp",
+      "operation": "Evidence audit",
+      "timestamp": "2026-11-06T11:59:10.223323+00:00",
+      "env_variable": null,
+      "request_parameters": null,
+      "http_status": 404,
+      "provider_error_code": null,
+      "response_excerpt": null,
+      "actually_tested": true,
+      "reproducibility": {
+        "observed_occurrences": 2,
+        "details": "Official Eum svItemDet SHP metadata and existing Incheon listing succeed; national native vectors already acquired. The SHP directory inspected is land-use zoning, so it is not substituted as a redevelopment boundary."
+      },
+      "confirmed_cause": "The requested Eum directory and Incheon map URLs returned HTTP404. These routes, not all jurisdiction sources, failed.",
+      "hypotheses": [
+        "Unsupported or changed URL is possible; not independently diagnosed."
+      ],
+      "fixes_and_retests": "Official Eum svItemDet SHP metadata and existing Incheon listing succeed; national native vectors already acquired. The SHP directory inspected is land-use zoning, so it is not substituted as a redevelopment boundary.",
+      "next_action": "No user action required. Confirm absence only after authoritative scope-specific evidence, never from unsuccessful search or guessed URL.",
+      "fallback": "Use actual observed official links and existing native vector source; leave WMS/GPKG/other regional SHP access untested.",
+      "user_intervention": {
+        "required_now": false,
+        "exact_request": "None required to close this bounded research. Do not approve production from research results."
+      },
+      "evidence": [
+        "../r8-c-coverage/reports/failure_matrix.json",
+        "../r8-c-coverage/reports/request_manifest.json",
+        "../r8-c-coverage/reports/official_source_manifest.json"
+      ],
+      "occurrences": [
+        {
+          "id": "eum_directory",
+          "endpoint": "https://www.eum.go.kr/web/op/sv/svList.jsp",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:10.223323+00:00",
+          "method": "GET",
+          "source_family": "official_format_directory",
+          "jurisdiction": "national",
+          "http_status": 404,
+          "content_type": "text/html; charset=euc-kr",
+          "bytes": 1932,
+          "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+          "saved_path": "eum_directory.bin",
+          "retrieved_at": "2026-11-06T11:59:10.351243+00:00"
+        },
+        {
+          "id": "incheon_map",
+          "endpoint": "https://renewal.incheon.go.kr/ires/html/pop/pop_map.do",
+          "params": null,
+          "requested_at": "2026-11-06T11:59:11.362451+00:00",
+          "method": "GET",
+          "source_family": "official_format_directory",
+          "jurisdiction": "인천광역시",
+          "http_status": 404,
+          "content_type": "text/html;charset=UTF-8",
+          "bytes": 1660,
+          "sha256": "40a7e9ca1f7ca72db38aab186123d11b6bcb6f0662dc3a27a70a1f1d8b27b14a",
+          "saved_path": "incheon_map.bin",
+          "retrieved_at": "2026-11-06T11:59:11.466834+00:00"
+        }
+      ]
     }
   ]
 }

@@ -81,10 +81,10 @@ def main():
         'Eum FileDownload POST returned HTTP500 HTML for each of five selected PDF/JPG files, twice each.',
         ['Provider storage/session/path/back-end fault is unverified. Shared response bytes alone do not establish root cause.'],
         '10 actual POST attempts: identical form path each retry, all preserved with status/hash/time. Official notice HTML succeeds for all five sampled cases.',
-        'Acquire original notice and boundary/schedule through municipality archive or official Eum alternate source; urban vectors remain reference-only.',
-        'B1/R8: obtain dated authoritative originals without changing failed cases; I2 confirms redistribution rights.',
+        'R8-C source-format follow-up retrieved all five originals via R7-observed DownloadBig GET. See R8C-14. Original POST failures remain path-specific observations; urban vectors and acquired map images remain reference-only.',
+        'B1/R8: use the observed successful alternate path; independently resolve CRS/current version/complete schedule; I2 confirms redistribution rights.',
         attachments,endpoint='https://www.eum.go.kr/web/FileDownload.do',operation='POST original attachment + one retry',stamp=attachments[0]['requested_at'],
-        user='No immediate user action. If continuing beyond this bounded study, obtain the five named notice/boundary files and same-version nonpersonal complete parcel schedules from the responsible municipality; no external contact was sent.')
+        user='No immediate user action. Five files are now acquired through the alternate route; same-version independently verified geometry and nonpersonal complete schedules remain missing. No external contact was sent.')
     add('09','Holdout identity and publication conflicts remain unresolved','BLOCKED','temporal_or_version_inconsistency',
         '원대2 housing-environment record cannot be identified with 원대2가 redevelopment notice. 임광3차 HTML/PDF says 2025-385, JPG names say 2025-395. 괴정7 reference is 2021-457 while an official 2025-48 amendment was located.',
         ['Filename typo versus unrelated drawing version is unverified; no automatic fix. Historical parcel transition is not diagnosed.'],
@@ -115,6 +115,30 @@ def main():
         'Raw source codes retained; no remapping or inferred nationwide province coverage. Existing R8-A movement register/closed-register warnings reused.',
         'Obtain dated official code and parcel-lineage crosswalks before temporal joins.',
         'B1/X1 preserve source code and date; do not change 8/9 closed-register flags or construct current PNU membership.')
+    if (HERE/'reports/format_discovery_requests.json').exists():
+        discoveries=load(HERE/'reports/format_discovery_requests.json')
+        originals=[e for e in discoveries if e['id'].startswith('alternate-')]
+        add('14','Format discovery recovered five official originals via alternate route','RESOLVED','source_format_and_alternative_retrieval',
+            'The five exact official PDF/JPG attachments are available via the R7-observed EUC-KR DownloadBig GET route, although the FileDownload POST route returned HTTP500.',
+            ['Underlying POST-handler/storage/session cause remains unverified; download success does not settle legal effect or a conflicting filename version.'],
+            'Five actual alternative GETs all HTTP200, magic verified: 3 PDFs and 2 JPGs. MIME is generic application/download; actual bytes/structure determine the format. Hashes and original failed POSTs are retained.',
+            'Prefer independently notice-bound authoritative native vectors; inspect original image/PDF only as reference where CRS and independent controls are absent.',
+            'No new production format adapter. Native GeoJSON remains the reusable reference path; complete official versions/schedules still missing.',originals,
+            endpoint='https://www.eum.go.kr/web/ac/DownloadBig.jsp',stamp=originals[0]['requested_at'])
+        add('15','PDF path availability does not supply georeferenced boundary geometry','BLOCKED','image_georeferencing_and_positional_validation',
+            'Inspected PDF vector paths include glyph outlines/table frames; raster maps/JPGs have no independently verified georeferencing. G1 SHP control lacks notice/drawing IDs. Default GML is non-target planning geometry in EPSG900913, not capabilities or redevelopment proof; an explicit target GML probe is separately recorded.',
+            ['Georeferencing and parcel alignment may be feasible with independent same-version control and check points, which are unavailable.'],
+            '22 real sources inspected; actual PDF pages and JPG/raster originals reviewed. Independent control/checkpoint count=0/0; positional RMSE/max error and parcel-alignment accuracy remain null, not zero. No geometry traced or repaired.',
+            'Source-format/jurisdiction matrix and vector-first strategy; any later derived boundary remains reference until independently verified.',
+            'B1/X1: obtain native same-version vectors or independently surveyed GCPs/checkpoints and full parcel schedule; I1/I2 retain rights and activation gates.')
+        failed=[e for e in discoveries if e.get('http_status')!=200]
+        add('16','Two discovery routes returned 404; not a source-absence finding','FAILED','source_discovery_route_failure',
+            'The requested Eum directory and Incheon map URLs returned HTTP404. These routes, not all jurisdiction sources, failed.',
+            ['Unsupported or changed URL is possible; not independently diagnosed.'],
+            'Official Eum svItemDet SHP metadata and existing Incheon listing succeed; national native vectors already acquired. The SHP directory inspected is land-use zoning, so it is not substituted as a redevelopment boundary.',
+            'Use actual observed official links and existing native vector source; leave WMS/GPKG/other regional SHP access untested.',
+            'No user action required. Confirm absence only after authoritative scope-specific evidence, never from unsuccessful search or guessed URL.',failed,
+            stamp=failed[0]['requested_at'])
     register['updated_at']=now()
     register['current_user_action']='R8-C bounded research needs no new credential/user action. PR merge/auto-merge requires explicit user approval; product rights/activation remain separate.'
     validate(register)

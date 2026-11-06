@@ -26,6 +26,10 @@ jobs:
       - run: python -m unittest discover -s experiments/g1-official-boundary/tests -v
       - run: python -m pytest tests -q -p no:cacheprovider
       - run: python -m compileall -q experiments/r8-c-coverage
+      - name: Validate source-format capability and strategy
+        run: |
+          python experiments/r8-c-coverage/formats.py build
+          git diff --exit-code -- experiments/r8-c-coverage/reports/source_format_jurisdiction_matrix.json experiments/r8-c-coverage/reports/source_format_jurisdiction_matrix.csv experiments/r8-c-coverage/reports/format_stage_coverage.json experiments/r8-c-coverage/reports/format_stage_coverage.csv experiments/r8-c-coverage/reports/format_strategy.json
       - name: Rebuild public scalar matrices without live calls
         run: |
           python experiments/r8-c-coverage/measure.py report

@@ -53,5 +53,24 @@
     "No real legal accuracy is established by offline tests.",
     "Private raw source bytes are required for exact geometric replay.",
     "Real national API quota, commercial rights, temporal parcel lineage and UI E2E are unverified."
-  ]
+  ],
+  "source_format_extension": {
+    "recorded_at": "2026-11-06T12:17:21.901861+00:00",
+    "actual_inspected_sources": 22,
+    "actual_new_discovery_requests": 9,
+    "new_offline_test_command": "python -m unittest discover -s experiments/r8-c-coverage/tests -v",
+    "actual_result": "23 passed (15 existing + 8 format contracts)",
+    "new_compile_command": "python -m compileall -q experiments/r8-c-coverage",
+    "compile_result": "PASS",
+    "prior_root_regression": "138 passed, 8 subtests passed on prior CI; expanded CI reruns relevant suites",
+    "new_raw_geometry_exported": false,
+    "independent_control_points": 0,
+    "independent_checkpoints": 0,
+    "positional_rmse_m": null,
+    "limitations": [
+      "Only linked source files/cases are observed, not provincial format prevalence.",
+      "WMS/GPKG/PNG and uninspected regional SHP access are not tested; no confirmed jurisdiction-wide absence.",
+      "Native vectors/reference images do not establish independently current official boundary or complete PNU membership."
+    ]
+  }
 }

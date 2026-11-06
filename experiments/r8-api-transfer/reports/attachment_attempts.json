@@ -1,0 +1,34 @@
+[
+  {
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/395000/395228/1.정비구역(변경)지정및지형도면고시도(변경없음).jpg",
+      "gosi": "Y",
+      "seq": "395228",
+      "mobile_yn": ""
+    },
+    "retrieved_at": "2026-11-06T09:24:00.825939+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "content_type": "text/html; charset=euc-kr",
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "interpretation": "not yet interpreted"
+  },
+  {
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/395000/395228/0.고시문(대전광역시 고시 제2019-150호)(대흥2구역).pdf",
+      "gosi": "Y",
+      "seq": "395228",
+      "mobile_yn": ""
+    },
+    "retrieved_at": "2026-11-06T09:24:00.975868+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "content_type": "text/html; charset=euc-kr",
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "interpretation": "not yet interpreted"
+  }
+]

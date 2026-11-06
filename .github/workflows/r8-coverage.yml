@@ -1,0 +1,32 @@
+name: R8-C coverage measurement
+on:
+  pull_request:
+    branches: [main, experiment/r8-a-api-transfer]
+  push:
+    branches: [experiment/r8-c-coverage]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt -r experiments/r8-api-transfer/requirements.txt
+      - run: mkdir -p .test-tmp
+      - run: python -m unittest discover -s experiments/r8-c-coverage/tests -v
+      - run: python -m unittest discover -s experiments/r8-api-transfer/tests -v
+      - run: python -m unittest discover -s experiments/r6-nationwide-catalog -p test_r6.py -v
+      - run: python -m unittest discover -s experiments/g1-official-boundary/tests -v
+      - run: python -m pytest tests -q -p no:cacheprovider
+      - run: python -m compileall -q experiments/r8-c-coverage
+      - name: Rebuild public scalar matrices without live calls
+        run: |
+          python experiments/r8-c-coverage/measure.py report
+          git diff --exit-code -- experiments/r8-c-coverage/source_manifest.json experiments/r8-c-coverage/reports/coverage_matrix.json experiments/r8-c-coverage/reports/failure_matrix.json experiments/r8-c-coverage/reports/coverage_summaries.csv experiments/r8-c-coverage/reports/summary.json

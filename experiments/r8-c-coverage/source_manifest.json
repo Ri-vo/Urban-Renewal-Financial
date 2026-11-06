@@ -1,0 +1,31 @@
+{
+  "version": "r8-c-v1",
+  "source": {
+    "file": "molit.csv",
+    "url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+    "sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+    "bytes": 123933,
+    "retrieved_at": "2026-11-06T05:14:32.280794+00:00",
+    "encoding": "cp949",
+    "reference_date": "2026-05-18"
+  },
+  "canonical_path": "../r6-nationwide-catalog/raw/molit.csv",
+  "raw_rows": 1566,
+  "parsed_rows": 1566,
+  "source_schema": [
+    "시도",
+    "시군구",
+    "구역명칭",
+    "현 사업추진단계",
+    "사업유형",
+    "사업시행자",
+    "공급 예정 세대수"
+  ],
+  "encoding": "cp949",
+  "snapshot": "2026-05-18",
+  "catalog_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+  "protocol_sha256": "85af06e7afc1cfbaaf62708080cd359d72aa5da38549ccb1ce54d08f152838fb",
+  "base_commit": "bfeefcf820d4eaf125a79675cbc4842e76abba6f",
+  "scope": "Versioned source already tracked by R6; no duplicate CSV. Not a national census.",
+  "licenses": "Catalog source unrestricted per R6; combined spatial commercial/caching/redistribution rights unverified."
+}

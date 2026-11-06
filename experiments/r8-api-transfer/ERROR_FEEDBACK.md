@@ -1,10 +1,10 @@
 # R8-A Error & Feedback Register
 
-Updated: 2026-11-06T09:39:23.139111+00:00
+Updated: 2026-11-06T10:37:26.055997+00:00
 
 NOT_TESTED = no real execution of that service/scenario; FAILED = an executed operation failed; BLOCKED = a claim or intended step lacks sufficient evidence/input; RESOLVED = a confirmed fix or classification was retested successfully. RESOLVED does not certify legal correctness.
 
-**Current user action:** None required to finish R8-A; optional future evidence/permission requests are stated per entry.
+**Current user action:** R8-C bounded research needs no new credential/user action. PR merge/auto-merge requires explicit user approval; product rights/activation remain separate.
 
 Historical local failures without instrumented timestamps are explicitly marked. Recorded API events retain exact UTC timestamps; KST = UTC+09:00. Repeated occurrences are grouped without discarding their key-variable/request metadata.
 
@@ -2049,4 +2049,1763 @@ Version-controlled report and PR link; no content duplication or automatic upgra
 [
   "https://app.notion.com/p/410fdcc06fc781f4abe6c3c99f08e293"
 ]
+```
+
+## R8C-01 — RESOLVED — Local network denial recovered; not provider outage
+
+**service**
+
+city
+
+**endpoint**
+
+https://api.vworld.kr/ned/wfs/getCtySpceWFS
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:21:37.837119+00:00
+
+**env_variable**
+
+v_world_api_legal
+
+**request_parameters**
+
+```json
+{
+  "typename": "dt_d027,dt_d028,dt_d029",
+  "bbox": "32,124,39.5,132,EPSG:4326",
+  "maxFeatures": "1000",
+  "resultType": "results",
+  "srsName": "EPSG:4326",
+  "output": "application/json",
+  "domain": "http://localhost",
+  "key": "[REDACTED]"
+}
+```
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 2,
+  "details": "One actual corrective retry; first event transport_error, second HTTP200 with 1000/2680 objects. Both retained."
+}
+```
+
+**confirmed_cause**
+
+Initial restricted execution could not connect; the identical request succeeded under permitted execution.
+
+**hypotheses**
+
+```json
+[
+  "Provider-wide outage is not supported."
+]
+```
+
+**fixes_and_retests**
+
+One actual corrective retry; first event transport_error, second HTTP200 with 1000/2680 objects. Both retained.
+
+**next_action**
+
+No action.
+
+**fallback**
+
+Resume hash-pinned checkpoint, never repeat successful requests.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "32,124,39.5,132,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:21:37.837119+00:00",
+    "retry": 0,
+    "outcome": "transport_error",
+    "failure_category": "transport_error",
+    "error_type": "ConnectionError",
+    "retrieved_at": "2026-11-06T10:21:37.847125+00:00"
+  },
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "32,124,39.5,132,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:21:51.856273+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "80bcfe5a73e6365fe2af552b8166807b830ecb292a7563194121a926576cc17a",
+    "response_bytes": 3681906,
+    "saved_sha256": "80bcfe5a73e6365fe2af552b8166807b830ecb292a7563194121a926576cc17a",
+    "saved_path": "2c79e7fe91763192136c85fa-1.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 2680,
+    "retrieved_at": "2026-11-06T10:21:52.669782+00:00"
+  }
+]
+```
+
+## R8C-02 — RESOLVED — Documented 1000-object cap resolved by spatial subdivision
+
+**service**
+
+city
+
+**endpoint**
+
+https://api.vworld.kr/ned/wfs/getCtySpceWFS
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:21:51.856273+00:00
+
+**env_variable**
+
+v_world_api_legal
+
+**request_parameters**
+
+```json
+{
+  "typename": "dt_d027,dt_d028,dt_d029",
+  "bbox": "32,124,39.5,132,EPSG:4326",
+  "maxFeatures": "1000",
+  "resultType": "results",
+  "srsName": "EPSG:4326",
+  "output": "application/json",
+  "domain": "http://localhost",
+  "key": "[REDACTED]"
+}
+```
+
+**http_status**
+
+200
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 5,
+  "details": "Longest-axis bisection finished 6 leaves; 2680 unique objects; source root total=2680; no source-ID content conflicts."
+}
+```
+
+**confirmed_cause**
+
+Root response returned 1000 while total_count=2680; truncation is observed, not empty coverage.
+
+**hypotheses**
+
+```json
+[]
+```
+
+**fixes_and_retests**
+
+Longest-axis bisection finished 6 leaves; 2680 unique objects; source root total=2680; no source-ID content conflicts.
+
+**next_action**
+
+Retain scope: bbox/source snapshot only, not national catalog completeness.
+
+**fallback**
+
+Partition bbox; no undocumented pagination, concurrency=1, request ceiling=80.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "32,124,39.5,132,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:21:51.856273+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "80bcfe5a73e6365fe2af552b8166807b830ecb292a7563194121a926576cc17a",
+    "response_bytes": 3681906,
+    "saved_sha256": "80bcfe5a73e6365fe2af552b8166807b830ecb292a7563194121a926576cc17a",
+    "saved_path": "2c79e7fe91763192136c85fa-1.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 2680,
+    "retrieved_at": "2026-11-06T10:21:52.669782+00:00"
+  },
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "32,124,39.5,128.0,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:21:53.761703+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "6e7c9dbe25ae07f68adc2dfef4dd5c4ee8babd9d925b0074eb695ea5e7a6c9e0",
+    "response_bytes": 3546319,
+    "saved_sha256": "6e7c9dbe25ae07f68adc2dfef4dd5c4ee8babd9d925b0074eb695ea5e7a6c9e0",
+    "saved_path": "2e1558cddce5fdb1069921c8-0.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 1906,
+    "retrieved_at": "2026-11-06T10:21:54.286250+00:00"
+  },
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "35.75,124,39.5,128.0,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:22:01.034893+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "e4d2053bd8ce3b8530d02d6192e2e418d69f3e8e47994bc6b1d2cbaa87d9b142",
+    "response_bytes": 3493840,
+    "saved_sha256": "e4d2053bd8ce3b8530d02d6192e2e418d69f3e8e47994bc6b1d2cbaa87d9b142",
+    "saved_path": "adcdc6ccb3fe2dbb02c77274-0.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 1690,
+    "retrieved_at": "2026-11-06T10:22:01.539582+00:00"
+  },
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "35.75,126.0,39.5,128.0,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:22:39.033991+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "91f71b2be0ac57827e4505c450151e55772a69a0682c86258ee1aaba9aa262de",
+    "response_bytes": 3493840,
+    "saved_sha256": "91f71b2be0ac57827e4505c450151e55772a69a0682c86258ee1aaba9aa262de",
+    "saved_path": "1a54675f91946e432681e098-0.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 1690,
+    "retrieved_at": "2026-11-06T10:22:39.574496+00:00"
+  },
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "35.75,126.0,37.625,128.0,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:22:40.676803+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "5270de5964422e8e88127c29a4fa91a125655589f6cb78d90e789dda2325025e",
+    "response_bytes": 3516933,
+    "saved_sha256": "5270de5964422e8e88127c29a4fa91a125655589f6cb78d90e789dda2325025e",
+    "saved_path": "00ca76ab6f0c0fc976b0df82-0.json",
+    "outcome": "success",
+    "service_code": null,
+    "record_count": 1000,
+    "total_count": 1571,
+    "retrieved_at": "2026-11-06T10:22:41.171270+00:00"
+  }
+]
+```
+
+## R8C-03 — RESOLVED — Empty GeoJSON CRS null handled without geometry inference
+
+**service**
+
+city
+
+**endpoint**
+
+https://api.vworld.kr/ned/wfs/getCtySpceWFS
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+Not applicable / unavailable as explained in this entry.
+
+**env_variable**
+
+v_world_api_legal
+
+**request_parameters**
+
+```json
+{
+  "typename": "dt_d027,dt_d028,dt_d029",
+  "bbox": "35.75,124,39.5,126.0,EPSG:4326",
+  "maxFeatures": "1000",
+  "resultType": "results",
+  "srsName": "EPSG:4326",
+  "output": "application/json",
+  "domain": "http://localhost",
+  "key": "[REDACTED]"
+}
+```
+
+**http_status**
+
+200
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 1,
+  "details": "Initial local AttributeError interrupted orchestration; fixed empty branch and resumed cached responses without duplicate calls. Nonempty null/conflicting CRS remains rejected."
+}
+```
+
+**confirmed_cause**
+
+A normal empty sea tile has crs=null. R8-A response_crs assumes a CRS object for nonempty geometry.
+
+**hypotheses**
+
+```json
+[]
+```
+
+**fixes_and_retests**
+
+Initial local AttributeError interrupted orchestration; fixed empty branch and resumed cached responses without duplicate calls. Nonempty null/conflicting CRS remains rejected.
+
+**next_action**
+
+No action.
+
+**fallback**
+
+No parcel/geometry inference from empty features.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**timestamp_limitation**
+
+Local exception time was not separately instrumented. Exact API request times are preserved in the linked manifest; no invented exception timestamp.
+
+**occurrences**
+
+```json
+[
+  {
+    "source": "city",
+    "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+    "params": {
+      "typename": "dt_d027,dt_d028,dt_d029",
+      "bbox": "35.75,124,39.5,126.0,EPSG:4326",
+      "maxFeatures": "1000",
+      "resultType": "results",
+      "srsName": "EPSG:4326",
+      "output": "application/json",
+      "domain": "http://localhost",
+      "key": "[REDACTED]"
+    },
+    "env_variable": "v_world_api_legal",
+    "kind": "features",
+    "requested_at": "2026-11-06T10:22:02.623834+00:00",
+    "retry": 0,
+    "http_status": 200,
+    "content_type": "application/json;charset=UTF-8",
+    "response_sha256": "3f74f00cd5e96334602ce6ca6f49e64b99401546b6e574be106c49dad7ecd313",
+    "response_bytes": 148,
+    "saved_sha256": "3f74f00cd5e96334602ce6ca6f49e64b99401546b6e574be106c49dad7ecd313",
+    "saved_path": "40b72e58b6867cd704f9e36e-0.json",
+    "outcome": "empty",
+    "service_code": null,
+    "record_count": 0,
+    "total_count": 0,
+    "retrieved_at": "2026-11-06T10:22:02.680832+00:00"
+  }
+]
+```
+
+## R8C-04 — RESOLVED — Request-specific FIDs are not stable source identities
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:36:53.003531+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "Replayed existing bytes: 2711 leaf occurrences -> 2680 unique layer+manage_no+src_objectid objects, matching root total. Canonical properties+geometry hashes exclude transient FID."
+}
+```
+
+**confirmed_cause**
+
+Boundary tiles repeat objects with different GeoServer FIDs. src_objectid alone also collides across jurisdictions.
+
+**hypotheses**
+
+```json
+[]
+```
+
+**fixes_and_retests**
+
+Replayed existing bytes: 2711 leaf occurrences -> 2680 unique layer+manage_no+src_objectid objects, matching root total. Canonical properties+geometry hashes exclude transient FID.
+
+**next_action**
+
+Do not persist FID as a product project ID.
+
+**fallback**
+
+Missing source identifiers fall back to content hash, retained conflicts block claims.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-05 — FAILED — Six source polygons are invalid; no auto-repair
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+https://api.vworld.kr/ned/wfs/getCtySpceWFS
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:21:55.381421+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 6,
+  "details": "Offline replay reproduced six invalid objects; no buffer(0), tracing, replacements or geometry repairs."
+}
+```
+
+**confirmed_cause**
+
+Six acquired geometries fail Shapely validity with self-intersection/ring self-intersection.
+
+**hypotheses**
+
+```json
+[
+  "Authoritative survey correctness and geometry vintage cannot be inferred from source validity."
+]
+```
+
+**fixes_and_retests**
+
+Offline replay reproduced six invalid objects; no buffer(0), tracing, replacements or geometry repairs.
+
+**next_action**
+
+B1 source-quality remediation; I1/I2 validate any adopted layer.
+
+**fallback**
+
+Keep invalid objects out of usable reference claims; obtain corrected source or dated official geometry.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[
+  {
+    "object_id": "dt_d029|62600002641020250301UDT1000001001|1365",
+    "reason": "invalid_geometry:Ring Self-intersection[coordinates withheld]",
+    "source_request": "31017800615467e2473424a21aecd87964b9f6378e20b69f9f2587c13ea3ea71",
+    "requested_at": "2026-11-06T10:21:55.381421+00:00"
+  },
+  {
+    "object_id": "dt_d029|15000001215020040003UDT1000000003|417",
+    "reason": "invalid_geometry:Ring Self-intersection[coordinates withheld]",
+    "source_request": "1c7ea461adfb734594d81b169733e5260a7a079321e5175946cdf8752fdff0ca",
+    "requested_at": "2026-11-06T10:21:59.192814+00:00"
+  },
+  {
+    "object_id": "dt_d027|15000001144000000000UDR1000016016|474",
+    "reason": "invalid_geometry:Ring Self-intersection[coordinates withheld]",
+    "source_request": "e4cb838fb5af553fb733d5e76a4f820cb2e5ad7cdb72b7b430dff5eb300dd1d6",
+    "requested_at": "2026-11-06T10:22:43.932413+00:00"
+  },
+  {
+    "object_id": "dt_d029|62800002820020220389UDT1000001001|2408",
+    "reason": "invalid_geometry:Self-intersection[coordinates withheld]",
+    "source_request": "e4cb838fb5af553fb733d5e76a4f820cb2e5ad7cdb72b7b430dff5eb300dd1d6",
+    "requested_at": "2026-11-06T10:22:43.932413+00:00"
+  },
+  {
+    "object_id": "dt_d029|61100001159020150213UDT1000001001|1507",
+    "reason": "invalid_geometry:Self-intersection[coordinates withheld]",
+    "source_request": "e4cb838fb5af553fb733d5e76a4f820cb2e5ad7cdb72b7b430dff5eb300dd1d6",
+    "requested_at": "2026-11-06T10:22:43.932413+00:00"
+  },
+  {
+    "object_id": "dt_d029|63000003011020060109UDT1000001001|12",
+    "reason": "invalid_geometry:Ring Self-intersection[coordinates withheld]",
+    "source_request": "b3c1efd041f9a0153a64d15ded84cc0ba877a0a642deb45a9af342688dc189a0",
+    "requested_at": "2026-11-06T10:22:48.314972+00:00"
+  }
+]
+```
+
+## R8C-06 — BLOCKED — Catalog lacks official IDs/addresses/PNUs
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "All 1566 rows audited. Existing R6 exact crosswalk reused; 3 inherited reviewed IDs plus 2 frozen-holdout official IDs, no fuzzy auto-link."
+}
+```
+
+**confirmed_cause**
+
+Pinned CSV has seven fields, none an official project ID/address/PNU. Five reviewed dated source IDs supported; five row-level identity conflicts retained.
+
+**hypotheses**
+
+```json
+[
+  "Unreviewed matching names may refer to the same project, but are not confirmed."
+]
+```
+
+**fixes_and_retests**
+
+All 1566 rows audited. Existing R6 exact crosswalk reused; 3 inherited reviewed IDs plus 2 frozen-holdout official IDs, no fuzzy auto-link.
+
+**next_action**
+
+B1/X1: add independently reviewed source-scoped identity crosswalk and explicit versions before parcel onboarding.
+
+**fallback**
+
+Candidate-only catalog with stable snapshot/row identity.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-07 — BLOCKED — Exact-name/province matching is a low-recall candidate diagnostic
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "Exhaustive 1566-row matching against 2680 objects; 1767 objects lack object_cn. No candidate is promoted by fuzzy match."
+}
+```
+
+**confirmed_cause**
+
+28 catalog rows have exact whitespace-normalized names and province-code matches. With two reviewed aliases, 30 rows have candidates; only three district/name/geometry object claims are independently reviewed.
+
+**hypotheses**
+
+```json
+[
+  "Name differences, blank labels, stale codes, source coverage and vintage can each explain unmatched rows; proportions are not separately identified."
+]
+```
+
+**fixes_and_retests**
+
+Exhaustive 1566-row matching against 2680 objects; 1767 objects lack object_cn. No candidate is promoted by fuzzy match.
+
+**next_action**
+
+Do not label matcher no-hit as API outage, national nonexistence or measured false-negative ground truth.
+
+**fallback**
+
+Official regional project registers and source IDs; unlinked remains candidate-only.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-08 — FAILED — Official attachment HTTP500 reproduced on five files
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+https://www.eum.go.kr/web/FileDownload.do
+
+**operation**
+
+POST original attachment + one retry
+
+**timestamp**
+
+2026-11-06T10:27:50.980961+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+```json
+{
+  "file": "/20250908/webcommon/mapboard/WcBdMapForm.jsp/고시문(송도영남_관리처분변경).pdf",
+  "gosi": "Y",
+  "seq": "617384",
+  "mobile_yn": ""
+}
+```
+
+**http_status**
+
+500
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 10,
+  "details": "10 actual POST attempts: identical form path each retry, all preserved with status/hash/time. Official notice HTML succeeds for all five sampled cases."
+}
+```
+
+**confirmed_cause**
+
+Eum FileDownload POST returned HTTP500 HTML for each of five selected PDF/JPG files, twice each.
+
+**hypotheses**
+
+```json
+[
+  "Provider storage/session/path/back-end fault is unverified. Shared response bytes alone do not establish root cause."
+]
+```
+
+**fixes_and_retests**
+
+10 actual POST attempts: identical form path each retry, all preserved with status/hash/time. Official notice HTML succeeds for all five sampled cases.
+
+**next_action**
+
+B1/R8: obtain dated authoritative originals without changing failed cases; I2 confirms redistribution rights.
+
+**fallback**
+
+Acquire original notice and boundary/schedule through municipality archive or official Eum alternate source; urban vectors remain reference-only.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "No immediate user action. If continuing beyond this bounded study, obtain the five named notice/boundary files and same-version nonpersonal complete parcel schedules from the responsible municipality; no external contact was sent."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[
+  {
+    "source_row": 1443,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250908/webcommon/mapboard/WcBdMapForm.jsp/고시문(송도영남_관리처분변경).pdf",
+      "gosi": "Y",
+      "seq": "617384",
+      "mobile_yn": ""
+    },
+    "attempt": 0,
+    "requested_at": "2026-11-06T10:27:50.980961+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-2848fdd0b36424931877-0",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:51.099500+00:00"
+  },
+  {
+    "source_row": 1443,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250908/webcommon/mapboard/WcBdMapForm.jsp/고시문(송도영남_관리처분변경).pdf",
+      "gosi": "Y",
+      "seq": "617384",
+      "mobile_yn": ""
+    },
+    "attempt": 1,
+    "requested_at": "2026-11-06T10:27:52.101747+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-2848fdd0b36424931877-1",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:52.239788+00:00"
+  },
+  {
+    "source_row": 691,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+      "gosi": "Y",
+      "seq": "517790",
+      "mobile_yn": ""
+    },
+    "attempt": 0,
+    "requested_at": "2026-11-06T10:27:53.242062+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-6f23605fc8d492a1ae18-0",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:53.405649+00:00"
+  },
+  {
+    "source_row": 691,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_고시문.pdf",
+      "gosi": "Y",
+      "seq": "517790",
+      "mobile_yn": ""
+    },
+    "attempt": 1,
+    "requested_at": "2026-11-06T10:27:54.408184+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-6f23605fc8d492a1ae18-1",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:54.574188+00:00"
+  },
+  {
+    "source_row": 691,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+      "gosi": "Y",
+      "seq": "517790",
+      "mobile_yn": ""
+    },
+    "attempt": 0,
+    "requested_at": "2026-11-06T10:27:55.576459+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-9dc925b8288d9b778000-0",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:55.706031+00:00"
+  },
+  {
+    "source_row": 691,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2021120/webcommon/mapboard/WcBdMapForm.jsp/부산광역시고시_제2021-457호_2021-11-17_괴정7 재개잘 정비계획_결정_정비구역 및 용도지역 결정도.jpg",
+      "gosi": "Y",
+      "seq": "517790",
+      "mobile_yn": ""
+    },
+    "attempt": 1,
+    "requested_at": "2026-11-06T10:27:56.708559+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-9dc925b8288d9b778000-1",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:56.844616+00:00"
+  },
+  {
+    "source_row": 1317,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_제2025-385호_고시.pdf",
+      "gosi": "Y",
+      "seq": "618059",
+      "mobile_yn": ""
+    },
+    "attempt": 0,
+    "requested_at": "2026-11-06T10:27:57.847579+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-87148d3151cdc4f89e38-0",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:57.997185+00:00"
+  },
+  {
+    "source_row": 1317,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_제2025-385호_고시.pdf",
+      "gosi": "Y",
+      "seq": "618059",
+      "mobile_yn": ""
+    },
+    "attempt": 1,
+    "requested_at": "2026-11-06T10:27:58.999580+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-87148d3151cdc4f89e38-1",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:27:59.153132+00:00"
+  },
+  {
+    "source_row": 1317,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_2025-395_01_정비구역 결정도.jpg",
+      "gosi": "Y",
+      "seq": "618059",
+      "mobile_yn": ""
+    },
+    "attempt": 0,
+    "requested_at": "2026-11-06T10:28:00.155831+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-d58cc78df6304859dbdf-0",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:28:00.386528+00:00"
+  },
+  {
+    "source_row": 1317,
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/20250916/webcommon/mapboard/WcBdMapForm.jsp/서울특별시_2025-395_01_정비구역 결정도.jpg",
+      "gosi": "Y",
+      "seq": "618059",
+      "mobile_yn": ""
+    },
+    "attempt": 1,
+    "requested_at": "2026-11-06T10:28:01.389251+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "private_path": "attachment-d58cc78df6304859dbdf-1",
+    "outcome": "http_failure",
+    "retrieved_at": "2026-11-06T10:28:01.523036+00:00"
+  }
+]
+```
+
+## R8C-09 — BLOCKED — Holdout identity and publication conflicts remain unresolved
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "Official HTML inspected and attachment retrieval attempted; no current version or full parcel equality established."
+}
+```
+
+**confirmed_cause**
+
+원대2 housing-environment record cannot be identified with 원대2가 redevelopment notice. 임광3차 HTML/PDF says 2025-385, JPG names say 2025-395. 괴정7 reference is 2021-457 while an official 2025-48 amendment was located.
+
+**hypotheses**
+
+```json
+[
+  "Filename typo versus unrelated drawing version is unverified; no automatic fix. Historical parcel transition is not diagnosed."
+]
+```
+
+**fixes_and_retests**
+
+Official HTML inspected and attachment retrieval attempted; no current version or full parcel equality established.
+
+**next_action**
+
+Resolve through original same-version publication package and municipality archive before any official-boundary claim.
+
+**fallback**
+
+Preserve raw names/types/stages, source versions and null effective dates.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-10 — BLOCKED — Complete boundary/same-version PNU evidence absent
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "0/5 official-boundary and 0/5 full-PNU evidence established; 1561 rows outside expensive sample remain untested. Three exact vicinity parcels have successful geometry/attributes, not complete project membership."
+}
+```
+
+**confirmed_cause**
+
+No frozen holdout has an independently verified current boundary and same-version complete incorporation schedule.
+
+**hypotheses**
+
+```json
+[]
+```
+
+**fixes_and_retests**
+
+0/5 official-boundary and 0/5 full-PNU evidence established; 1561 rows outside expensive sample remain untested. Three exact vicinity parcels have successful geometry/attributes, not complete project membership.
+
+**next_action**
+
+B1/X1 preserve nulls and reasons; DEV2 display reference dates/limits; I1/I2 require adoption, rights and E2E.
+
+**fallback**
+
+Reference-spatial evidence only where reviewed; needs_expert, product geometry/parcel_ids/legal area null, rules OFF.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-11 — FAILED — Busan alternate official archive transport failed
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+https://www.busan.go.kr/news/gosiboard/view?dataNo=107464
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:05.770532+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 1,
+  "details": "Official search located the amendment; Eum 2021-457 HTML succeeded as a historical alternative. No amendment bytes were obtained."
+}
+```
+
+**confirmed_cause**
+
+Direct public Busan archive GET failed in this execution; exception type is retained.
+
+**hypotheses**
+
+```json
+[
+  "Certificate/proxy/server cause is unverified. Not evidence of absence of the 2025-48 amendment."
+]
+```
+
+**fixes_and_retests**
+
+Official search located the amendment; Eum 2021-457 HTML succeeded as a historical alternative. No amendment bytes were obtained.
+
+**next_action**
+
+Acquire the actual 2025-48 original before asserting current boundary.
+
+**fallback**
+
+Official Busan alternate archive or Eum same amendment lookup; retain currentness unresolved.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[
+  {
+    "source_row": 691,
+    "url": "https://www.busan.go.kr/news/gosiboard/view?dataNo=107464",
+    "endpoint": "https://www.busan.go.kr/news/gosiboard/view?dataNo=107464",
+    "method": "GET",
+    "requested_at": "2026-11-06T10:25:05.770532+00:00",
+    "outcome": "transport_error",
+    "error_type": "ConnectionError",
+    "retrieved_at": "2026-11-06T10:25:05.840189+00:00"
+  }
+]
+```
+
+## R8C-12 — NOT_TESTED — Authentication/quota/commercial rights are separate unmeasured gates
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "Existing service keys reused by name. Serial 11 successful/empty national calls and 9 sample calls plus bounded official documents. Synthetic negative tests distinguish auth/quota/HTTP/empty; these are not live failures."
+}
+```
+
+**confirmed_cause**
+
+Mapped spatial calls succeeded; no live credential rejection, permission rejection or quota exhaustion was observed. Portal documentation traffic is not measured account entitlement; urban commercial rights remain unverified.
+
+**hypotheses**
+
+```json
+[]
+```
+
+**fixes_and_retests**
+
+Existing service keys reused by name. Serial 11 successful/empty national calls and 9 sample calls plus bounded official documents. Synthetic negative tests distinguish auth/quota/HTTP/empty; these are not live failures.
+
+**next_action**
+
+I2 obtains written/display/caching/redistribution terms and actual approved account quota before product operation.
+
+**fallback**
+
+Retain conservative budget and stop on 401/403/429/provider quota. No paid quota purchase or commercial activation.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None needed for research. Product activation requires the account owner to provide approved per-service quota/domain and caching/display/commercial terms to I2; do not paste keys into Notion or PR."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
+```
+
+## R8C-13 — NOT_TESTED — Unknown jurisdiction-code lineage and parcel transitions
+
+**service**
+
+R8-C measurement
+
+**endpoint**
+
+Not applicable / unavailable as explained in this entry.
+
+**operation**
+
+Evidence audit
+
+**timestamp**
+
+2026-11-06T10:25:09.376981+00:00
+
+**env_variable**
+
+Not applicable / unavailable as explained in this entry.
+
+**request_parameters**
+
+Not applicable / unavailable as explained in this entry.
+
+**http_status**
+
+Not applicable / unavailable as explained in this entry.
+
+**provider_error_code**
+
+Not applicable / unavailable as explained in this entry.
+
+**response_excerpt**
+
+Not applicable / unavailable as explained in this entry.
+
+**reproducibility**
+
+```json
+{
+  "observed_occurrences": 0,
+  "details": "Raw source codes retained; no remapping or inferred nationwide province coverage. Existing R8-A movement register/closed-register warnings reused."
+}
+```
+
+**confirmed_cause**
+
+Some source src_signgu_code values start with 12 rather than current catalog province prefixes; full official code-vintage crosswalk is absent. Only current-feed sample PNUs were queried.
+
+**hypotheses**
+
+```json
+[
+  "Legacy jurisdiction coding may explain apparent missing provinces, but must not be assumed. Parcel split/merge linkage remains unmeasured."
+]
+```
+
+**fixes_and_retests**
+
+Raw source codes retained; no remapping or inferred nationwide province coverage. Existing R8-A movement register/closed-register warnings reused.
+
+**next_action**
+
+B1/X1 preserve source code and date; do not change 8/9 closed-register flags or construct current PNU membership.
+
+**fallback**
+
+Obtain dated official code and parcel-lineage crosswalks before temporal joins.
+
+**user_intervention**
+
+```json
+{
+  "required_now": false,
+  "exact_request": "None required to close this bounded research. Do not approve production from research results."
+}
+```
+
+**evidence**
+
+```json
+[
+  "../r8-c-coverage/reports/failure_matrix.json",
+  "../r8-c-coverage/reports/request_manifest.json",
+  "../r8-c-coverage/reports/official_source_manifest.json"
+]
+```
+
+**occurrences**
+
+```json
+[]
 ```

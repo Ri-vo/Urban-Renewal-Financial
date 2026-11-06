@@ -1,0 +1,57 @@
+{
+  "recorded_at": "2026-11-06T10:41:57.753281+00:00",
+  "note": "Results observed from actual commands during this execution; recorded_at is not an invented per-command start time. CI evidence is separately recorded on the PR and R8-C Notion page.",
+  "checks": [
+    {
+      "command": "python -m unittest discover -s experiments/r8-c-coverage/tests -v",
+      "status": "PASS",
+      "test_count": 15
+    },
+    {
+      "command": "python -m unittest discover -s experiments/r8-api-transfer/tests -v",
+      "status": "PASS",
+      "test_count": 23
+    },
+    {
+      "command": "python -m unittest discover -s experiments/r6-nationwide-catalog -p test_r6.py -v",
+      "status": "PASS",
+      "test_count": 11
+    },
+    {
+      "command": "python -m unittest discover -s experiments/g1-official-boundary/tests -v",
+      "status": "PASS",
+      "test_count": 9
+    },
+    {
+      "command": "python -m pytest tests -q -p no:cacheprovider",
+      "status": "PASS",
+      "test_count": 138
+    },
+    {
+      "command": "python -m unittest discover -s experiments/r8-api-transfer/tests -k feedback -v",
+      "status": "PASS",
+      "test_count": 1
+    },
+    {
+      "command": "python -m compileall -q experiments/r8-c-coverage",
+      "status": "PASS",
+      "test_count": null
+    },
+    {
+      "command": "configured-secret byte scan of owned public files",
+      "status": "PASS",
+      "test_count": null
+    }
+  ],
+  "files_secret_scanned": 24,
+  "environment": "Windows Python 3.12; explicit worktree PYTHONPATH and TEMP/TMP; root loopback tests executed with local socket permission.",
+  "initial_environment_failures": [
+    "R8-A default sandbox temp directory denied; rerun with worktree-local TEMP/TMP passed.",
+    "Root suite initial missing services import; explicit PYTHONPATH resolved before full suite passed."
+  ],
+  "boundaries": [
+    "No real legal accuracy is established by offline tests.",
+    "Private raw source bytes are required for exact geometric replay.",
+    "Real national API quota, commercial rights, temporal parcel lineage and UI E2E are unverified."
+  ]
+}

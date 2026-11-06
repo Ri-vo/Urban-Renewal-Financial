@@ -7,6 +7,11 @@ const labels={revenue:'수입',cost_before_finance:'금융 전 비용',finance_c
 const num=x=>typeof x==='number'&&Number.isFinite(x)?x.toLocaleString('ko-KR'):'미산정';
 function node(tag,text,className){const n=document.createElement(tag);n.textContent=text;if(className)n.className=className;return n;}
 function message(s){$('message').textContent=s;}
+function invalidateDisplay(keys){
+ state.comparison=null;
+ for(const key of keys){if(state[key]){state[key].view={...state[key].view,result:null,calculation_state:'stale'};}}
+ render();
+}
 function save(){try{sessionStorage.setItem(KEY,H.save(state));}catch{message('탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.');}}
 function controls(){document.querySelectorAll('button,input,select,textarea').forEach(x=>x.disabled=busy);}
 async function task(fn){if(busy)return;busy=true;controls();try{await fn();}catch(e){state.comparison=null;message('작업 실패: '+e.message+' · 이전 수치는 숨겼습니다. 다시 조회하거나 재계산하세요.');state.a=null;state.b=null;render();}finally{busy=false;controls();}}
@@ -56,9 +61,9 @@ $('restore').onclick=()=>task(()=>create(true));
 $('edit').onsubmit=e=>{e.preventDefault();task(async()=>{if(!state.b)throw Error('세션 재구성 필요');const r=clone(state.b.view.request);const price=Number($('price').value),rate=Number($('rate').value),cost=$('cost').value,footprint=$('footprint').value;
  if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(rate)||rate<0||!cost||!footprint)throw Error('유효한 입력 필요');
  r.scenario.price_rows[0].price_krw=price;r.scenario.construction_rate_krw_m2=cost;r.finance.loan.annual_rate_bps.value=rate;r.plan.areas.building_footprint_m2=footprint;
- state.comparison=null;await command('b','edit',{request:r});state.restoreB=clone(state.b.view.request);save();render();message('조건 적용 완료. 이전 결과를 숨겼습니다. 재계산하세요.');});};
-$('undo').onclick=()=>task(async()=>{state.comparison=null;await command('b','undo');state.restoreB=clone(state.b.view.request);fill();save();render();message('직전 대안 입력 복원. 결과는 재계산 전 미산정입니다.');});
-$('calculate').onclick=()=>task(async()=>{state.comparison=null;message('계산 중 · 이전 결과를 사용하지 않습니다.');$('finance').replaceChildren();$('comparison').replaceChildren();for(const k of ['a','b']){if(!state[k])throw Error('세션 재구성 필요');if(!state[k].view.screening_input)await attach(k);await command(k,'calculate');}
+ invalidateDisplay(['b']);await command('b','edit',{request:r});state.restoreB=clone(state.b.view.request);save();render();message('조건 적용 완료. 이전 결과를 숨겼습니다. 재계산하세요.');});};
+$('undo').onclick=()=>task(async()=>{invalidateDisplay(['b']);await command('b','undo');state.restoreB=clone(state.b.view.request);fill();save();render();message('직전 대안 입력 복원. 결과는 재계산 전 미산정입니다.');});
+$('calculate').onclick=()=>task(async()=>{invalidateDisplay(['a','b']);message('계산 중 · 이전 결과를 사용하지 않습니다.');for(const k of ['a','b']){if(!state[k])throw Error('세션 재구성 필요');if(!state[k].view.screening_input)await attach(k);await command(k,'calculate');}
  const a=state.a,b=state.b;const reply=await api('/api/x1/compare',{baseline_session_id:a.session_id,alternative_session_id:b.session_id,baseline_event_version:a.event_version,alternative_event_version:b.event_version});
  if(reply.baseline.event_version!==a.event_version||reply.alternative.event_version!==b.event_version)throw Error('비교 응답 버전 불일치');state.comparison=reply.comparison;save();render();message('현재 Run 재계산 완료 · 가정 기반 결과입니다.');});
 $('refresh').onclick=()=>task(async()=>{state.comparison=null;for(const k of ['a','b']){if(!state[k])throw Error('세션 재구성 필요');const r=await api('/api/x1/sessions/'+state[k].session_id);if(r.event_version<state[k].event_version)throw Error('과거 응답');state[k]=r;}fill();render();message('현재 서버 상태 조회 완료. 비교는 재계산 후 갱신됩니다.');});

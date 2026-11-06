@@ -1,0 +1,35 @@
+[
+  {
+    "id": "gaepo",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=573482",
+    "file": "raw/gaepo.html",
+    "status": 200,
+    "bytes": 32516,
+    "sha256": "634f1c8dcd81bb5786e5c33c7cb6b8981a7bf129e13616c115fe5ae3b485681a",
+    "collected_at": "2026-11-06T05:51:23.005424+00:00",
+    "encoding": "euc-kr",
+    "kind": "official_notice_metadata"
+  },
+  {
+    "id": "yeongtong",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628530",
+    "file": "raw/yeongtong.html",
+    "status": 200,
+    "bytes": 32656,
+    "sha256": "eb58f17839d5b4cc9b15a6d774cec5508906eab2d444b02233c641412f95d5dd",
+    "collected_at": "2026-11-06T05:51:23.218365+00:00",
+    "encoding": "euc-kr",
+    "kind": "official_notice_metadata"
+  },
+  {
+    "id": "sajik",
+    "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=353910",
+    "file": "raw/sajik.html",
+    "status": 200,
+    "bytes": 33870,
+    "sha256": "e9cd4af7c7a268fc6e210d8b5e525778de55998f46dfd0651e008d85b4a78b70",
+    "collected_at": "2026-11-06T05:51:23.394226+00:00",
+    "encoding": "euc-kr",
+    "kind": "official_notice_metadata"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "file": "raw/molit.csv",
+  "dataset_id": "15160169",
+  "provider": "국토교통부 / 공공데이터포털",
+  "source_url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+  "catalog_url": "https://www.data.go.kr/data/15160169/fileData.do",
+  "as_of": "2026-05-18",
+  "original_collected_at": "2026-11-06T05:14:32.280794+00:00",
+  "reused_from_commit": "87561cf7dbebc865b361fb82c56c8fdc9ea639ae",
+  "reused_from_path": "experiments/r6-nationwide-catalog/raw/molit.csv",
+  "sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+  "bytes": 123933,
+  "encoding": "cp949",
+  "row_count": 1566,
+  "usage_basis": "R6 pinned official catalog record: 이용허락범위 제한 없음. Does not license separately joined GIS attachments.",
+  "scope": "Reused source data only; no R6 implementation copied. Line ordinals include header. No current identity/legal/GIS warranty."
+}

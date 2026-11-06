@@ -1,0 +1,210 @@
+{
+  "analysis_date": "2026-11-06",
+  "research_disposition": "CONDITIONAL_CLOSURE",
+  "denominator": 3,
+  "jurisdictions": 3,
+  "dated_identity_verified": 3,
+  "spatial_verified": 0,
+  "quantitative_legal_verified": 0,
+  "product_activation": false,
+  "cases": [
+    {
+      "schema_version": "r7-purity-v1",
+      "id": "gaepo",
+      "jurisdiction": "서울특별시 강남구",
+      "identity_status": "identity_verified",
+      "identity_scope": "dated_document_only",
+      "identity_reasons": [],
+      "catalog": {
+        "state": "limited",
+        "grade": "A",
+        "reason_code": "catalog_only_snapshot",
+        "as_of": "2026-05-18"
+      },
+      "identity": {
+        "state": "limited",
+        "grade": "C",
+        "reason_code": "manual_dated_identity_only"
+      },
+      "spatial": {
+        "state": "blocked",
+        "grade": "D",
+        "reason_codes": [
+          "boundary_parcel_crosswalk_unverified",
+          "pnu_population_unverified",
+          "crs_unverified",
+          "area_basis_unverified",
+          "geometry_rights_unverified",
+          "attachment_access_failed"
+        ]
+      },
+      "legal": {
+        "state": "unknown",
+        "grade": "C",
+        "reason_codes": [
+          "quantitative_rules_unverified",
+          "transitional_rules_unverified",
+          "notice_chain_incomplete",
+          "latest_notice_unverified",
+          "effective_date_unverified",
+          "historical_notice_only"
+        ]
+      },
+      "geometry": null,
+      "pnu": null,
+      "legal_area_m2": null,
+      "bcr_limit": null,
+      "far_limit": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "source": {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=573482",
+        "sha256": "634f1c8dcd81bb5786e5c33c7cb6b8981a7bf129e13616c115fe5ae3b485681a",
+        "collected_at": "2026-11-06T05:51:23.005424+00:00",
+        "notice_id": "서울특별시 고시 제2023-310호",
+        "published_at": "2023-07-27",
+        "legal_effective_at": null,
+        "current_as_of": null
+      },
+      "usage_restrictions": [
+        "attributed_metadata_research_only",
+        "no_operational_geometry",
+        "no_commercial_map_redistribution_approval",
+        "no_legal_pass"
+      ],
+      "product_activation": false
+    },
+    {
+      "schema_version": "r7-purity-v1",
+      "id": "yeongtong",
+      "jurisdiction": "경기도 수원시",
+      "identity_status": "identity_verified",
+      "identity_scope": "dated_document_only",
+      "identity_reasons": [],
+      "catalog": {
+        "state": "limited",
+        "grade": "A",
+        "reason_code": "catalog_only_snapshot",
+        "as_of": "2026-05-18"
+      },
+      "identity": {
+        "state": "limited",
+        "grade": "C",
+        "reason_code": "manual_dated_identity_only"
+      },
+      "spatial": {
+        "state": "blocked",
+        "grade": "D",
+        "reason_codes": [
+          "boundary_parcel_crosswalk_unverified",
+          "pnu_population_unverified",
+          "crs_unverified",
+          "area_basis_unverified",
+          "geometry_rights_unverified",
+          "raster_not_georeferenced_polygon"
+        ]
+      },
+      "legal": {
+        "state": "unknown",
+        "grade": "C",
+        "reason_codes": [
+          "quantitative_rules_unverified",
+          "transitional_rules_unverified",
+          "notice_chain_incomplete",
+          "latest_notice_unverified",
+          "effective_date_unverified",
+          "historical_notice_only"
+        ]
+      },
+      "geometry": null,
+      "pnu": null,
+      "legal_area_m2": null,
+      "bcr_limit": null,
+      "far_limit": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "source": {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=628530",
+        "sha256": "eb58f17839d5b4cc9b15a6d774cec5508906eab2d444b02233c641412f95d5dd",
+        "collected_at": "2026-11-06T05:51:23.218365+00:00",
+        "notice_id": "경기도 수원시 고시 제2026-24호",
+        "published_at": "2026-01-26",
+        "legal_effective_at": null,
+        "current_as_of": null
+      },
+      "usage_restrictions": [
+        "attributed_metadata_research_only",
+        "no_operational_geometry",
+        "no_commercial_map_redistribution_approval",
+        "no_legal_pass"
+      ],
+      "product_activation": false
+    },
+    {
+      "schema_version": "r7-purity-v1",
+      "id": "sajik",
+      "jurisdiction": "충청북도 청주시",
+      "identity_status": "identity_verified",
+      "identity_scope": "dated_document_only",
+      "identity_reasons": [],
+      "catalog": {
+        "state": "limited",
+        "grade": "A",
+        "reason_code": "catalog_only_snapshot",
+        "as_of": "2026-05-18"
+      },
+      "identity": {
+        "state": "limited",
+        "grade": "C",
+        "reason_code": "manual_dated_identity_only"
+      },
+      "spatial": {
+        "state": "blocked",
+        "grade": "D",
+        "reason_codes": [
+          "boundary_parcel_crosswalk_unverified",
+          "pnu_population_unverified",
+          "crs_unverified",
+          "area_basis_unverified",
+          "geometry_rights_unverified",
+          "attachment_access_failed"
+        ]
+      },
+      "legal": {
+        "state": "unknown",
+        "grade": "C",
+        "reason_codes": [
+          "quantitative_rules_unverified",
+          "transitional_rules_unverified",
+          "notice_chain_incomplete",
+          "latest_notice_unverified",
+          "effective_date_unverified",
+          "historical_notice_only"
+        ]
+      },
+      "geometry": null,
+      "pnu": null,
+      "legal_area_m2": null,
+      "bcr_limit": null,
+      "far_limit": null,
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "source": {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=353910",
+        "sha256": "e9cd4af7c7a268fc6e210d8b5e525778de55998f46dfd0651e008d85b4a78b70",
+        "collected_at": "2026-11-06T05:51:23.394226+00:00",
+        "notice_id": "충청북도 청주시 고시 제2016-12호",
+        "published_at": "2016-01-15",
+        "legal_effective_at": null,
+        "current_as_of": null
+      },
+      "usage_restrictions": [
+        "attributed_metadata_research_only",
+        "no_operational_geometry",
+        "no_commercial_map_redistribution_approval",
+        "no_legal_pass"
+      ],
+      "product_activation": false
+    }
+  ]
+}

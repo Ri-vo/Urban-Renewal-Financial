@@ -1,0 +1,65 @@
+[
+  {
+    "file": "catalog.html",
+    "url": "https://www.data.go.kr/data/15160169/fileData.do",
+    "sha256": "a64ee1d869bfa90dee016033345085950f89c624c6046676309b8aa62eb483b6",
+    "bytes": 208777,
+    "retrieved_at": "2026-11-06T05:13:45.291639+00:00",
+    "encoding": "utf8",
+    "reference_date": null
+  },
+  {
+    "file": "chungbuk.html",
+    "url": "https://eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=353910",
+    "sha256": "983dabf0b9a3c98172baf7ac87269bf7dd4d8357cbb89d4ea82625d8d5211008",
+    "bytes": 34970,
+    "retrieved_at": "2026-11-06T05:15:16.872632+00:00",
+    "encoding": "euc-kr",
+    "reference_date": null
+  },
+  {
+    "file": "download-response.json",
+    "url": "https://www.data.go.kr/tcs/dss/selectFileDataDownload.do",
+    "sha256": "8ba38369186e369112db969130a5c53686ffb74a1f1ab67a691e3ba73863c219",
+    "bytes": 10588,
+    "retrieved_at": "2026-11-06T05:14:14.452983+00:00",
+    "encoding": "utf8",
+    "reference_date": null
+  },
+  {
+    "file": "download.js",
+    "url": "https://www.data.go.kr/js/biz/datset/script_fileDetail.js",
+    "sha256": "c0a16f78770cdc96f2698b1f13425696bd38b295dcda4b2a17f832bc65b6ce33",
+    "bytes": 14089,
+    "retrieved_at": "2026-11-06T05:14:02.607040+00:00",
+    "encoding": "utf8",
+    "reference_date": null
+  },
+  {
+    "file": "gyeonggi.html",
+    "url": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20231123091546836",
+    "sha256": "e6e32db521672bfdb87c1bebbe35acfe49b121943929e571eaaf58c4bd1f19c3",
+    "bytes": 435875,
+    "retrieved_at": "2026-11-06T05:15:17.972217+00:00",
+    "encoding": "utf8",
+    "reference_date": null
+  },
+  {
+    "file": "molit.csv",
+    "url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+    "sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+    "bytes": 123933,
+    "retrieved_at": "2026-11-06T05:14:32.280794+00:00",
+    "encoding": "cp949",
+    "reference_date": "2026-05-18"
+  },
+  {
+    "file": "seoul.xlsx",
+    "url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?useCache=false&infId=OA-22856&infSeq=2&seq=2",
+    "sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+    "bytes": 104354,
+    "retrieved_at": "2026-11-06T05:14:32.462512+00:00",
+    "encoding": "binary",
+    "reference_date": "2026-06-30"
+  }
+]

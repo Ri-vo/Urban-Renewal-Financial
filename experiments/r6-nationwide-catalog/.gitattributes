@@ -1,0 +1,2 @@
+raw/** -text -diff
+reports/test_results.txt -text

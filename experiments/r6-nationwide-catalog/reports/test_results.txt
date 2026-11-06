@@ -1,0 +1,15 @@
+test_bad_encoding (test_r6.ContractTests.test_bad_encoding) ... ok
+test_bad_width (test_r6.ContractTests.test_bad_width) ... ok
+test_full_parse (test_r6.ContractTests.test_full_parse) ... ok
+test_header_drift (test_r6.ContractTests.test_header_drift) ... ok
+test_independent_observed_totals (test_r6.ContractTests.test_independent_observed_totals) ... ok
+test_jurisdiction_and_ambiguity (test_r6.ContractTests.test_jurisdiction_and_ambiguity) ... ok
+test_no_unsafe_inference (test_r6.ContractTests.test_no_unsafe_inference) ... ok
+test_regional_evidence (test_r6.ContractTests.test_regional_evidence) ... ok
+test_snapshot (test_r6.ContractTests.test_snapshot) ... ok
+test_zero_is_not_missing (test_r6.ContractTests.test_zero_is_not_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.026s
+
+OK

@@ -1,0 +1,206 @@
+{
+  "schema_version": "r6-review-evidence-v1",
+  "dataset_id": "15160169",
+  "snapshot_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+  "statement": "Purposive historical identity audit only; no present-day legal status, official polygon, parcel, investment or finance claim.",
+  "reviews": [
+    {
+      "source_row": 26,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "경기도",
+        "시군구": "수원영통구",
+        "구역명칭": "영통2구역(매탄주공4,5단지)"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "gyeonggi.html",
+        "source_url": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20231123091546836",
+        "source_sha256": "e6e32db521672bfdb87c1bebbe35acfe49b121943929e571eaaf58c4bd1f19c3",
+        "locator": "수원시 2023-11-23 공식 발표: 영통2구역 재건축조합 명칭; 현 단계는 확인하지 않음",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 28,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "경기도",
+        "시군구": "수원권선구",
+        "구역명칭": "113-6"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "gyeonggi.html",
+        "source_url": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20231123091546836",
+        "source_sha256": "e6e32db521672bfdb87c1bebbe35acfe49b121943929e571eaaf58c4bd1f19c3",
+        "locator": "수원시 2023-11-23 공식 발표: 113-6 재개발조합 명칭",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 29,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "경기도",
+        "시군구": "수원팔달구",
+        "구역명칭": "115-10"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "gyeonggi.html",
+        "source_url": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20231123091546836",
+        "source_sha256": "e6e32db521672bfdb87c1bebbe35acfe49b121943929e571eaaf58c4bd1f19c3",
+        "locator": "수원시 2023-11-23 공식 발표: 115-10 재개발조합 명칭",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 762,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "서울특별시",
+        "시군구": "강남구",
+        "구역명칭": "개포주공5단지"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "seoul.xlsx",
+        "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?useCache=false&infId=OA-22856&infSeq=2&seq=2",
+        "source_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+        "locator": "OA-22856 CODE 1008 / workbook row 79: 개포주공5단지 identity candidate independently reviewed",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 763,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "서울특별시",
+        "시군구": "강남구",
+        "구역명칭": "개포주공6,7단지"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "seoul.xlsx",
+        "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?useCache=false&infId=OA-22856&infSeq=2&seq=2",
+        "source_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+        "locator": "OA-22856 CODE 1009 / workbook row 436: 개포주공6,7단지 identity candidate independently reviewed",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 769,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "서울특별시",
+        "시군구": "강남구",
+        "구역명칭": "은마아파트"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "seoul.xlsx",
+        "source_url": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do?useCache=false&infId=OA-22856&infSeq=2&seq=2",
+        "source_sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+        "locator": "OA-22856 CODE 1007 / workbook row 426: 은마아파트 identity candidate independently reviewed",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 1558,
+      "status": "confirmed_identity_only",
+      "raw_identity": {
+        "시도": "충청북도",
+        "시군구": "청주서원구",
+        "구역명칭": "사직1"
+      },
+      "peer_row": null,
+      "evidence": {
+        "source_file": "chungbuk.html",
+        "source_url": "https://eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=353910",
+        "source_sha256": "983dabf0b9a3c98172baf7ac87269bf7dd4d8357cbb89d4ea82625d8d5211008",
+        "locator": "청주시 고시 제2016-12호: 사직1구역의 과거 정비사업 식별만 확인",
+        "scope": "dated_identity_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 354,
+      "status": "ambiguous",
+      "raw_identity": {
+        "시도": "대구광역시",
+        "시군구": "남구",
+        "구역명칭": "대명3지구"
+      },
+      "peer_row": 360,
+      "evidence": {
+        "source_file": "molit.csv",
+        "source_url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+        "source_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+        "locator": "대구 남구 대명3지구: 다른 사업유형·추진단계·시행자·세대수",
+        "scope": "catalog_conflict_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 360,
+      "status": "ambiguous",
+      "raw_identity": {
+        "시도": "대구광역시",
+        "시군구": "남구",
+        "구역명칭": "대명3지구"
+      },
+      "peer_row": 354,
+      "evidence": {
+        "source_file": "molit.csv",
+        "source_url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+        "source_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+        "locator": "대구 남구 대명3지구: 다른 사업유형·추진단계·시행자·세대수",
+        "scope": "catalog_conflict_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 362,
+      "status": "ambiguous",
+      "raw_identity": {
+        "시도": "대구광역시",
+        "시군구": "남구",
+        "구역명칭": "봉덕1동"
+      },
+      "peer_row": 365,
+      "evidence": {
+        "source_file": "molit.csv",
+        "source_url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+        "source_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+        "locator": "대구 남구 봉덕1동: 시행자·세대수 충돌",
+        "scope": "catalog_conflict_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    },
+    {
+      "source_row": 365,
+      "status": "ambiguous",
+      "raw_identity": {
+        "시도": "대구광역시",
+        "시군구": "남구",
+        "구역명칭": "봉덕1동"
+      },
+      "peer_row": 362,
+      "evidence": {
+        "source_file": "molit.csv",
+        "source_url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003667489&fileDetailSn=1",
+        "source_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+        "locator": "대구 남구 봉덕1동: 시행자·세대수 충돌",
+        "scope": "catalog_conflict_only"
+      },
+      "review_basis": "README reviewed samples; dated historical identity only"
+    }
+  ]
+}

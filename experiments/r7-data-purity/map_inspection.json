@@ -1,0 +1,15 @@
+{
+  "source": "attachment_manifest.json / yeongtong / 지형도면고시(변경)도.pdf",
+  "source_sha256": "081b8c2a78e4e61aa28d2d305728a26b88e60f1d6f1e3b8f85fb5cb2ed9dcf77",
+  "pages": 1,
+  "text_extraction_characters": 0,
+  "visual_review": "Codex / rendered full page 2026-11-06",
+  "observed_title": "영통2주택재건축정비구역(매탄동 897번지 일원) 지형도면(변경)도",
+  "observed_notice": "2026-24호",
+  "observed_prepared_at": "2026-01-26",
+  "observed_scale": "1:1500",
+  "observed_content": "구역 경계 표시, 기정/변경 삽도, 용도지역·시설·지구단위계획 및 정비구역 범례. 도면과 정비사업 주거용 획지는 동일 객체가 아님.",
+  "not_verified": ["georeferencing", "CRS", "complete_parcel_population", "exact_PNU_crosswalk", "legal_area", "effective_date", "latestness", "attachment_specific_operational_rights"],
+  "result": "visual_reference_observed_only; output_geometry=null",
+  "replay": "python probe_attachments.py; verify source SHA; pdftoppm -f 1 -singlefile -scale-to 1800 -png local/yeongtong-2.pdf local/yeongtong-map; inspect page. Large public raster remains local, no product redistribution approved."
+}

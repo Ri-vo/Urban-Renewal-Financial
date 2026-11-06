@@ -1,0 +1,96 @@
+[
+  {
+    "case": "gaepo",
+    "label": "고시문(제2023-310호).pdf (2,223 KByte)",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2023/10/04/570000/573482/고시문(제2023-310호).pdf"
+    },
+    "collected_at": "2026-11-06T05:52:04.702153+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_file": "gaepo-0.html",
+    "acquired_expected_format": false
+  },
+  {
+    "case": "yeongtong",
+    "label": "영통2구역 정비계획 수립 및 정비구역 지정 변경 고시문.hwp (4,694 KByte)",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2026/01/26/620000/628530/영통2구역 정비계획 수립 및 정비구역 지정 변경 고시문.hwp"
+    },
+    "collected_at": "2026-11-06T05:52:04.834388+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_file": "yeongtong-0.html",
+    "acquired_expected_format": false
+  },
+  {
+    "case": "yeongtong",
+    "label": "지형도면고시(기정)도.pdf (285 KByte)",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2026/01/26/620000/628530/지형도면고시(기정)도.pdf"
+    },
+    "collected_at": "2026-11-06T05:52:04.960906+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_file": "yeongtong-1.html",
+    "acquired_expected_format": false
+  },
+  {
+    "case": "yeongtong",
+    "label": "지형도면고시(변경)도.pdf (23,044 KByte)",
+    "url": "https://www.eum.go.kr/web/ac/DownloadBig.jsp?isGosi=Y&filename=%C1%F6%C7%FC%B5%B5%B8%E9%B0%ED%BD%C3%28%BA%AF%B0%E6%29%B5%B5.pdf&filepath=%2F2026%2F01%2F26%2F620000%2F628530",
+    "method": "GET",
+    "params": null,
+    "collected_at": "2026-11-06T05:52:05.099018+00:00",
+    "status": 200,
+    "bytes": 23596655,
+    "sha256": "081b8c2a78e4e61aa28d2d305728a26b88e60f1d6f1e3b8f85fb5cb2ed9dcf77",
+    "content_type": "application/download;charset=Windows-31J",
+    "local_file": "yeongtong-2.pdf",
+    "acquired_expected_format": true
+  },
+  {
+    "case": "sajik",
+    "label": "청주시_2016-12_2016-01-15_사직1구역재개발사업에따른정비구역결정(변경)도.jpg (8,288 KByte)",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/353000/353910/청주시_2016-12_2016-01-15_사직1구역재개발사업에따른정비구역결정(변경)도.jpg"
+    },
+    "collected_at": "2026-11-06T05:52:23.819558+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_file": "sajik-0.html",
+    "acquired_expected_format": false
+  },
+  {
+    "case": "sajik",
+    "label": "고시문_청주시고시제2016-12호_고시.pdf (1,193 KByte)",
+    "url": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/353000/353910/고시문_청주시고시제2016-12호_고시.pdf"
+    },
+    "collected_at": "2026-11-06T05:52:23.947102+00:00",
+    "status": 500,
+    "bytes": 1932,
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "content_type": "text/html; charset=euc-kr",
+    "local_file": "sajik-13.html",
+    "acquired_expected_format": false
+  }
+]

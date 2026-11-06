@@ -1,0 +1,21 @@
+name: R7 Data Purity
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  r7-offline:
+    name: R7 offline provenance and fail-closed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s experiments/r7-data-purity/tests -v
+      - run: python -m py_compile experiments/r7-data-purity/purity.py
+      - run: python experiments/r7-data-purity/purity.py
+      - run: git diff --exit-code -- experiments/r7-data-purity/reports/results.json

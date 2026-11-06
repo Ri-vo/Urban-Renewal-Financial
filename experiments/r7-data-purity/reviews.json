@@ -1,0 +1,209 @@
+{
+  "schema_version": "r7-review-v1",
+  "analysis_date": "2026-11-06",
+  "r6_commit": "87561cf7dbebc865b361fb82c56c8fdc9ea639ae",
+  "source_row_convention": "physical CSV line including header, first data line=2",
+  "cases": [
+    {
+      "id": "gaepo",
+      "source_id": "gaepo",
+      "source_sha256": "634f1c8dcd81bb5786e5c33c7cb6b8981a7bf129e13616c115fe5ae3b485681a",
+      "jurisdiction": "서울특별시 강남구",
+      "official_name_anchor": "개포주공5단지",
+      "address_anchor": "개포동 187",
+      "identity_review": "dated_identity_verified",
+      "identity_conflict": false,
+      "reviewed_by": "Codex / R7 documentary review 2026-11-06",
+      "review_basis": "Independent comparison of frozen MOLIT raw row with official authority notice body; alias and dated scope reviewed manually. No stable project ID/merger approval inferred.",
+      "catalog": {
+        "physical_csv_line": 762,
+        "raw_fields": {
+          "시도": "서울특별시",
+          "시군구": "강남구",
+          "구역명칭": "개포주공5단지",
+          "현 사업추진단계": "6)관리처분인가",
+          "사업유형": "3)재건축(공동주택)",
+          "사업시행자": "1)조합",
+          "공급 예정 세대수": "1279 "
+        },
+        "snapshot_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6"
+      },
+      "source_anchors": [
+        "개포주공5단지",
+        "개포동 187",
+        "제2023-310호",
+        "2023-07-27"
+      ],
+      "notice": {
+        "id": "서울특별시 고시 제2023-310호",
+        "jurisdiction": "서울특별시 강남구",
+        "authority_anchor": "서울특별시",
+        "number_anchor": "제2023-310호",
+        "eum_seq": "573482",
+        "published_at": "2023-07-27",
+        "kind": "plan_change_and_topographic_notice",
+        "legal_effective_at": null,
+        "latest_verified": false,
+        "rule_version": "서울특별시:2023-310:cited-basis-only",
+        "cited_legal_basis": [
+          "도시 및 주거환경정비법 제15조·제16조",
+          "동법 시행령 제13조",
+          "서울특별시 도시 및 주거환경정비조례 제11조",
+          "토지이용규제기본법 제8조"
+        ],
+        "quantitative_applicability": "unverified",
+        "transitional_provisions": "unverified",
+        "prior_notices_cited_not_independently_acquired": [
+          "2002-135 / 2002-04-23",
+          "2017-319 / 2017-09-07"
+        ]
+      },
+      "spatial": {
+        "acquisition": "attachment_access_failed",
+        "geometry": null,
+        "pnu": null,
+        "crs": null,
+        "parcel_population": null,
+        "legal_area_m2": null,
+        "area_definition": "unknown; district/lot/site/total-GFA not interchangeable",
+        "rights": "unverified_for_operational_geometry",
+        "latest_boundary": false
+      },
+      "usage_rights": "metadata_attribution_only",
+      "next_action": "서울시 도시계획 담당 및 강남구 재건축사업과: 제2023-310호 전문·후속 판본·좌표/편입 필지·이용권한 확인"
+    },
+    {
+      "id": "yeongtong",
+      "source_id": "yeongtong",
+      "source_sha256": "eb58f17839d5b4cc9b15a6d774cec5508906eab2d444b02233c641412f95d5dd",
+      "jurisdiction": "경기도 수원시",
+      "official_name_anchor": "영통2구역",
+      "address_anchor": "매탄동 897",
+      "identity_review": "dated_identity_verified",
+      "identity_conflict": false,
+      "reviewed_by": "Codex / R7 documentary review 2026-11-06",
+      "review_basis": "Independent comparison of frozen MOLIT raw row with official authority notice body; alias and dated scope reviewed manually. No stable project ID/merger approval inferred.",
+      "catalog": {
+        "physical_csv_line": 26,
+        "raw_fields": {
+          "시도": "경기도",
+          "시군구": "수원영통구",
+          "구역명칭": "영통2구역(매탄주공4,5단지)",
+          "현 사업추진단계": "6)관리처분인가",
+          "사업유형": "3)재건축(공동주택)",
+          "사업시행자": "1)조합",
+          "공급 예정 세대수": "3642 "
+        },
+        "snapshot_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6"
+      },
+      "source_anchors": [
+        "영통2구역",
+        "매탄동 897",
+        "제2026-24호",
+        "2026-01-26"
+      ],
+      "notice": {
+        "id": "경기도 수원시 고시 제2026-24호",
+        "jurisdiction": "경기도 수원시",
+        "authority_anchor": "경기도 수원시",
+        "number_anchor": "제2026-24호",
+        "eum_seq": "628530",
+        "published_at": "2026-01-26",
+        "kind": "plan_change_and_topographic_notice",
+        "legal_effective_at": null,
+        "latest_verified": false,
+        "rule_version": "경기도 수원시:2026-24:cited-basis-only",
+        "cited_legal_basis": [
+          "도시 및 주거환경정비법 제8조",
+          "토지이용규제기본법 제8조"
+        ],
+        "quantitative_applicability": "unverified",
+        "transitional_provisions": "unverified",
+        "prior_notices_cited_not_independently_acquired": [
+          "2015-336 / 2015-12-16",
+          "2019-103 / 2019-04-10",
+          "2020-51 / 2020-02-20"
+        ]
+      },
+      "spatial": {
+        "acquisition": "raster_map_only",
+        "geometry": null,
+        "pnu": null,
+        "crs": null,
+        "parcel_population": null,
+        "legal_area_m2": null,
+        "area_definition": "unknown; district/lot/site/total-GFA not interchangeable",
+        "rights": "unverified_for_operational_geometry",
+        "latest_boundary": false
+      },
+      "usage_rights": "metadata_attribution_only",
+      "next_action": "수원시 도시정비과: 공개 비치 관계도서·경계 좌표·전체 편입 필지·후속 고시 및 도면 재사용 권한 확인"
+    },
+    {
+      "id": "sajik",
+      "source_id": "sajik",
+      "source_sha256": "e9cd4af7c7a268fc6e210d8b5e525778de55998f46dfd0651e008d85b4a78b70",
+      "jurisdiction": "충청북도 청주시",
+      "official_name_anchor": "사직1구역",
+      "address_anchor": "사직동 247-1",
+      "identity_review": "dated_identity_verified",
+      "identity_conflict": false,
+      "reviewed_by": "Codex / R7 documentary review 2026-11-06",
+      "review_basis": "Independent comparison of frozen MOLIT raw row with official authority notice body; alias and dated scope reviewed manually. No stable project ID/merger approval inferred.",
+      "catalog": {
+        "physical_csv_line": 1558,
+        "raw_fields": {
+          "시도": "충청북도",
+          "시군구": "청주서원구",
+          "구역명칭": "사직1",
+          "현 사업추진단계": "7)착공",
+          "사업유형": "1)재개발(주택정비)",
+          "사업시행자": "1)조합",
+          "공급 예정 세대수": "2271 "
+        },
+        "snapshot_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6"
+      },
+      "source_anchors": [
+        "사직1구역",
+        "사직동 247-1",
+        "제2016-12호",
+        "2016-01-15"
+      ],
+      "notice": {
+        "id": "충청북도 청주시 고시 제2016-12호",
+        "jurisdiction": "충청북도 청주시",
+        "authority_anchor": "충청북도 청주시",
+        "number_anchor": "제2016-12호",
+        "eum_seq": "353910",
+        "published_at": "2016-01-15",
+        "kind": "plan_change_and_topographic_notice",
+        "legal_effective_at": null,
+        "latest_verified": false,
+        "rule_version": "충청북도 청주시:2016-12:cited-basis-only",
+        "cited_legal_basis": [
+          "당시 도시 및 주거환경정비법 제4조·시행령 제12조",
+          "국토계획법 제32조",
+          "토지이용규제기본법 제8조·시행령 제7조"
+        ],
+        "quantitative_applicability": "unverified",
+        "transitional_provisions": "unverified",
+        "prior_notices_cited_not_independently_acquired": [
+          "2008-96 / 2008-09-19"
+        ]
+      },
+      "spatial": {
+        "acquisition": "attachment_access_failed",
+        "geometry": null,
+        "pnu": null,
+        "crs": null,
+        "parcel_population": null,
+        "legal_area_m2": null,
+        "area_definition": "unknown; district/lot/site/total-GFA not interchangeable",
+        "rights": "unverified_for_operational_geometry",
+        "latest_boundary": false
+      },
+      "usage_rights": "metadata_attribution_only",
+      "next_action": "청주시 도시재생 담당: 제2016-12호 전문과 후속 정비계획·편입조서·좌표계·권리 확인"
+    }
+  ]
+}

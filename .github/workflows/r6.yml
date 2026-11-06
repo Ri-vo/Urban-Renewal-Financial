@@ -1,0 +1,18 @@
+name: R6 catalog evidence
+on:
+  pull_request:
+    paths: ['experiments/r6-nationwide-catalog/**', '.github/workflows/r6.yml']
+permissions:
+  contents: read
+jobs:
+  offline-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - run: python -m unittest discover -s experiments/r6-nationwide-catalog -p 'test_r6.py' -v
+      - run: python experiments/r6-nationwide-catalog/validate.py
+      - run: git diff --exit-code -- experiments/r6-nationwide-catalog/reports

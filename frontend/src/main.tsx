@@ -1,22 +1,17 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createApiClient, LatestRequest } from './api';
+
+const api = createApiClient();
 
 function App() {
   const [status, setStatus] = useState('연결 확인 중');
   useEffect(() => {
-    const controller = new AbortController();
-    async function check() {
-      try {
-        const reply = await fetch('/health', { cache: 'no-store', signal: controller.signal });
-        const health = await reply.json();
-        if (!reply.ok || health?.status !== 'ok' || health.production !== false) throw Error();
-        setStatus('오프라인 검토 API 연결됨');
-      } catch {
-        if (!controller.signal.aborted) setStatus('오프라인 검토 API 연결 실패');
-      }
-    }
-    void check();
-    return () => controller.abort();
+    const request = new LatestRequest();
+    void request.run(api.health, outcome => {
+      setStatus('value' in outcome ? '오프라인 검토 API 연결됨' : '오프라인 검토 API 연결 실패');
+    });
+    return () => request.invalidate();
   }, []);
   return (
     <main>

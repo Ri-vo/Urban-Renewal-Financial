@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createApiClient } from '../src/api';
+
+const origin = process.argv[2];
+const send: typeof fetch = (path, options) => fetch(new URL(String(path), origin), options);
+const api = createApiClient({ fetch: send });
+
+assert.equal((await api.health()).production, false);
+const source = await api.source('auth_error');
+assert.equal(source.response.state, 'auth_error');
+assert.equal(source.response.records, null);
+const fallback = source.response.fallback!;
+const selected = await api.select({
+  source_case: 'auth_error', source_snapshot: fallback.snapshot_id,
+  site_id: fallback.records![0].site_id, use_fallback: true, confirm_assumptions: true,
+});
+assert.equal(selected.source_selection?.original_state, 'auth_error');
+assert.equal(selected.view.mode, 'recorded');
+await assert.rejects(api.select({
+  source_case: 'auth_error', source_snapshot: 'a'.repeat(64),
+  site_id: fallback.records![0].site_id, use_fallback: true, confirm_assumptions: true,
+}), { kind: 'http', status: 409, code: 'source_snapshot_changed' });
+
+const original = await api.create('synthetic');
+const other = await api.create('synthetic');
+assert.equal((await api.refresh(original)).event_version, 0);
+const key = randomUUID();
+const current = await api.command(original, { operation: 'calculate' }, undefined, key);
+assert.deepEqual(await api.command(original, { operation: 'calculate' }, undefined, key), current);
+assert.equal((await api.compare(current, other)).comparison.state, 'not_comparable');
+
+const edited = await api.command(current, { operation: 'edit', request: current.view.request });
+await assert.rejects(api.command(current, { operation: 'calculate' }),
+  { kind: 'http', status: 409, code: 'revision_conflict' });
+await assert.rejects(api.compare(current, other),
+  { kind: 'http', status: 409, code: 'comparison_snapshot_conflict' });
+
+const wrongSession = createApiClient({ fetch: async () => Response.json(other) });
+await assert.rejects(wrongSession.refresh(original), { kind: 'binding_mismatch' });
+const wrongSnapshot = structuredClone(edited);
+wrongSnapshot.view.snapshot_id = wrongSnapshot.view.source.snapshot_id =
+  wrongSnapshot.view.mapping.snapshot_id = wrongSnapshot.view.claim_boundary.source_snapshot = 'a'.repeat(64);
+await assert.rejects(createApiClient({
+  fetch: async () => Response.json(wrongSnapshot),
+}).refresh(original), { kind: 'binding_mismatch' });
+const wrongRevision = structuredClone(current);
+wrongRevision.view.revision += 1;
+await assert.rejects(createApiClient({
+  fetch: async () => Response.json(wrongRevision),
+}).command(original, { operation: 'calculate' }, undefined, key), { kind: 'binding_mismatch' });
+
+const undone = await api.command(edited, { operation: 'undo' });
+assert.equal(undone.view.calculation_state, 'stale');
+assert.equal(undone.view.result, null);
+assert.equal(undone.view.revision, edited.view.revision + 1);
+for (const session of [original, other, selected]) assert.equal((await api.delete(session)).deleted, true);
+console.log('RT1 HTTP session, revision, comparison, and snapshot checks passed');

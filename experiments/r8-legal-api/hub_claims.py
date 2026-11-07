@@ -5,7 +5,7 @@ from pathlib import Path
 from copy import deepcopy
 
 from buildinghub import arithmetic, match_parcel
-from administrative_crosswalk import AdministrativeCrosswalk, compare_quantities
+from administrative_crosswalk import AdministrativeCrosswalk, compare_quantities, identified_records
 from legal_api import document_comparison
 from real_site import HERE, ROOT, source_at_reference
 
@@ -81,14 +81,14 @@ class HubClaims:
             return dict(state='blocked',reason='no_project_scoped_comparable_administrative_quantities',
                         notice_id=view['notice_id'],approval_version=None)
         p=self.packet
-        parents=view['records']['housing_approval']['candidates']
-        permits=view['records']['building_permit']['candidates']
-        permit=[r for r in permits if r['record_id']==p['conditional']['permit_record_id']]
+        housing=view['records']['housing_approval']
+        parents=housing['candidates'] if housing['state']=='exact_parcel_candidates' else []
+        permit=identified_records(view['records']['building_permit']).get(p['conditional']['permit_record_id'])
         checked=[r for e in p['events'] if e['case']==config['permit_recheck_case']
                  for r in e['records'] if r['record_id']==p['conditional']['permit_record_id']]
         parent=parents[0] if len(parents)==1 else None
-        permit=(checked[0] if len(permit)==len(checked)==1
-                and permit[0]['provenance']['row_sha256']==checked[0]['provenance']['row_sha256'] else None)
+        permit=(checked[0] if permit and len(checked)==1
+                and permit['provenance']['row_sha256']==checked[0]['provenance']['row_sha256'] else None)
         if claim=='observation':
             result=self.crosswalk.observation(view)
             result.update(housing=deepcopy(parent),permit=deepcopy(permit))

@@ -2,6 +2,8 @@
 
 The three-site experiment verified documented project-to-notice identity, exact cadastral references, and provider parent-child relationships at their respective scopes. Official project-to-approval and controlling approval editions remain unresolved. Legal activation remains blocked and the task remains Done=false.
 
+The [feasibility boundary](FEASIBILITY_BOUNDARY.md) documents the institutional basis, tested source limits, and stopping and reopening criteria. The current evaluator distinguishes successful empty anchor queries from unavailable, incomplete or nonmatching results, and suppresses verified provider links for conflicting record IDs while preserving their source observations.
+
 | Gate | Result |
 | --- | --- |
 | Identity crosswalk | LIMITED. Three official project/notice pairs, three exact anchor matches, zero authority-issued project-to-HUB approval links. |

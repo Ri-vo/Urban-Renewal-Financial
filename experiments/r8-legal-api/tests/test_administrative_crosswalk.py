@@ -1,12 +1,14 @@
 import sys
 import unittest
+from copy import deepcopy
 from fractions import Fraction
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from administrative_crosswalk import compare_quantities
+from administrative_crosswalk import compare_quantities, missing_anchor_reason
 from hub_claims import HubClaims
 from run_hub_backend import execute, backend, post
+from services.data_adapter.service import digest
 from services.screening_adapter import ScreeningService
 
 class CrosswalkTests(unittest.TestCase):
@@ -63,6 +65,8 @@ class CrosswalkTests(unittest.TestCase):
             view=self.claim(f'{site}:observation')['crosswalk']
             self.assertEqual(view['state'],'limited')
             self.assertEqual(len(view['records']['register_title']['candidates']),1)
+            self.assertTrue(any(e['right_id']=='building_permit' and e['reason']=='no_record_at_tested_anchor'
+                                for e in view['relationships']))
             self.assertEqual(self.claim(f'{site}:consistency')['state'],'blocked')
             self.assertEqual(self.claim(f'{site}:arithmetic')['state'],'blocked')
         self.assertEqual(self.claim('myeonmok7:lot1:conditional')['scope'],'same_notice_displayed_values')
@@ -75,6 +79,46 @@ class CrosswalkTests(unittest.TestCase):
             status,result=post(endpoint,{'source_claim':{'site_id':'gocheok4','snapshot':claims.snapshot,'claim':'observation'}})
         self.assertEqual(status,200)
         self.assertEqual(result['source_result'],{'state':'stale','reason':'reviewed_evidence_binding_changed'})
+
+    def test_conflicting_housing_identity_and_failed_permit_query_over_http(self):
+        claims=HubClaims()
+        site='gocheok4'
+        case=claims.crosswalk.context['sites'][site]['case']
+        events={e['operation']:e for e in claims.packet['events'] if e['case']==case}
+        housing=events['housing_approval']['records']
+        conflict=deepcopy(housing[0])
+        conflict['provenance']['row_sha256']='0'*64
+        housing.append(conflict)
+        events['building_permit'].update(outcome='transport_failure',records=[],pagination=None)
+        claims.crosswalk.context['bindings']['hub']=digest(claims.packet)
+        with backend(ScreeningService(source_evaluator=claims)) as endpoint:
+            for claim in ('observation','arithmetic'):
+                status,body=post(endpoint,{'source_claim':{'site_id':site,'snapshot':claims.snapshot,'claim':claim}})
+                self.assertEqual(status,200)
+                self.assertFalse(body['activation_enabled'])
+                self.assertIsNone(body['legal_threshold'])
+                if claim=='arithmetic':
+                    self.assertEqual(body['source_result']['state'],'blocked')
+                    continue
+                result=body['source_result']
+                self.assertIsNone(result['housing'])
+                self.assertIsNone(result['permit'])
+                view=result['crosswalk']
+                self.assertEqual(len(view['records']['housing_approval']['candidates']),2)
+                self.assertEqual(view['provider_children']['housing_building'],[])
+                self.assertTrue(any(e['reason']=='source_record_identity_conflict' for e in view['relationships']))
+                self.assertTrue(any(e['right_id']=='building_permit' and e['reason']=='source_query_unavailable'
+                                    for e in view['relationships']))
+            status,body=post(endpoint,{'source_claim':{'site_id':'unreviewed-jurisdiction',
+                                                      'snapshot':claims.snapshot,'claim':'observation'}})
+            self.assertEqual(status,200)
+            self.assertEqual(body['source_result'],{'state':'blocked','reason':'unsupported_site_scope'})
+
+    def test_nonmatching_results_require_complete_anchor_query(self):
+        event=dict(outcome='success',records=[{}],pagination={'total':2})
+        self.assertEqual(missing_anchor_reason(event),'source_query_incomplete')
+        event['pagination']['total']=1
+        self.assertEqual(missing_anchor_reason(event),'no_exact_cadastral_match')
 
 if __name__=='__main__':
     unittest.main()

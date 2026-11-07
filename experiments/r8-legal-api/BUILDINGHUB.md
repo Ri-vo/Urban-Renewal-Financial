@@ -1,5 +1,7 @@
 # R8-B BuildingHUB: claim-specific deterministic validation
 
+The [feasibility boundary](FEASIBILITY_BOUNDARY.md) separates provider management keys, dates and area observations from authority-issued project linkage, controlling approval editions and legal area definitions. Any new acquisition needs a specific official source, identifier or edition that could resolve the named gap.
+
 **Outcome:** three services connected; deterministic record observations, arithmetic and conditional comparison demonstrated through existing HTTP. Actual legal applicability and activation remain BLOCKED, Rule OFF, Done=false. No production publication, no LLM in parsing, matching, selection or evaluation, no GIS reconstruction.
 
 ## 1. Methodology reassessment

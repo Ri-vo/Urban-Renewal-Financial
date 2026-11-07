@@ -1,5 +1,6 @@
 """Claim-scoped evidence over existing notice and BuildingHUB snapshots."""
 import json
+from collections import Counter
 from fractions import Fraction
 
 from buildinghub import match_parcel
@@ -41,6 +42,22 @@ def relationship(kind, left, right, state, method, sources, reason=None):
     return dict(relationship=kind, left_id=left, right_id=right, state=state,
                 method=method, evidence=sources, reason=reason)
 
+def identified_records(match):
+    """Keep unique row identities; observations still retain every candidate."""
+    candidates = match['candidates']
+    counts = Counter(row['record_id'] for row in candidates)
+    return {row['record_id']: row for row in candidates
+            if row['record_id'] and counts[row['record_id']] == 1}
+
+def missing_anchor_reason(event):
+    if event is None or event['outcome'] not in ('empty', 'success'):
+        return 'source_query_unavailable'
+    if event['outcome'] == 'empty':
+        return 'no_record_at_tested_anchor'
+    if (event.get('pagination') or {}).get('total') != len(event['records']):
+        return 'source_query_incomplete'
+    return 'no_exact_cadastral_match'
+
 def compare_quantities(left, right, *, same_version, comparable, decimal_places=None):
     """Keep exact agreement, display precision and version membership independent."""
     if left is None or right is None:
@@ -79,21 +96,26 @@ class AdministrativeCrosswalk:
         config = self.context['sites'][site]
         case, pnu = config['case'], config['pnu']
         events = [e for e in [*hub['events'],*self.plots] if e['case']==case]
-        records = {}
-        for event in events:
-            match = match_parcel(event['records'], pnu)
-            records[event['operation']] = match
+        queries = {event['operation']: event for event in events}
+        records = {operation: match_parcel(event['records'], pnu) for operation, event in queries.items()}
         official, notice = config['official_project_id'], config['notice_id']
         edges = [relationship('same_project',site,official,'verified','reviewed_authority_identity',config['identity_evidence']),
                  relationship('same_project',official,notice,'verified','authority_notice_subject',config['notice_evidence'])]
-        for operation in ('housing_approval','building_permit','register_title'):
-            match = records[operation]
+        for operation in ('housing_approval','building_permit','register_title','housing_plot','permit_plot'):
+            match = records.setdefault(operation, match_parcel([], pnu))
             if not match['candidates']:
                 edges.append(relationship('unresolved',official,operation,'blocked','exact_plot_query',
                     [{k:e.get(k) for k in ('operation','endpoint','response_sha256','retrieved_at','params','outcome')}
-                     for e in events if e['operation']==operation], 'no_record_at_tested_anchor'))
+                     for e in events if e['operation']==operation], missing_anchor_reason(queries.get(operation))))
+            identified = identified_records(match)
             for record in match['candidates']:
                 rid = record['record_id']
+                if rid not in identified:
+                    edges.append(relationship('unresolved',pnu,rid,'unresolved','exact_cadastral_tuple',
+                        [evidence(record),*config['anchor_evidence']], 'source_record_identity_conflict'))
+                    continue
+                if operation in ('housing_plot','permit_plot'):
+                    continue
                 edges.append(relationship('same_location',pnu,rid,'verified','exact_cadastral_tuple',
                     [evidence(record),*config['anchor_evidence']]))
                 edges.append(relationship('same_project',official,rid,'unresolved','parcel_candidate',
@@ -103,8 +125,8 @@ class AdministrativeCrosswalk:
                         [evidence(record),*config['notice_evidence']], 'authority_notice_to_record_edition_missing'))
         for op, parent_key, parent_op in (('housing_plot','mgmHsrgstPk','housing_approval'),
                                          ('permit_plot','mgmPmsrgstPk','building_permit')):
-            parents = {r['record_id']:r for r in records[parent_op]['candidates']}
-            for plot in records[op]['candidates']:
+            parents = identified_records(records[parent_op])
+            for plot in identified_records(records[op]).values():
                 parent_id = plot['identifiers'].get(parent_key)
                 if parent_id in parents:
                     edges.append(relationship('same_location',parent_id,plot['pnu'],'verified','provider_parent_id_and_plot_tuple',
@@ -123,11 +145,13 @@ class AdministrativeCrosswalk:
             ('housing_building','housing_approval','mgmHsrgstPk'),
             ('permit_building','building_permit','mgmPmsrgstPk'),
         ):
-            parents = {r['record_id']:r for r in records[parent_operation]['candidates']}
+            parents = identified_records(records[parent_operation])
             rows = [r for event in hub['events'] if event['case']==config.get('child_case') and event['operation']==operation
-                    for r in event['records'] if r['pnu']==pnu and r['identifiers'].get(key) in parents]
+                    for r in event['records']]
+            identified = identified_records(match_parcel(rows, pnu))
             children[operation]=[dict(child=evidence(row),parent=evidence(parents[row['identifiers'][key]]),
-                                      method='provider_parent_id_and_plot_tuple') for row in rows]
+                                      method='provider_parent_id_and_plot_tuple') for row in identified.values()
+                                 if row['identifiers'].get(key) in parents]
         return dict(state='limited',site_id=site,official_project_id=official,notice_id=notice,
                     reference_date=config['reference_date'],pnu=pnu,anchor_scope=config['anchor_scope'],
                     boundary_version=None,legal_effective_date=None,approval_version=None,

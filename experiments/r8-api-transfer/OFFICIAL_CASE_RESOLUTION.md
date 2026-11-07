@@ -49,3 +49,7 @@ The feedback command regenerates the maintained register from the immutable obse
 B1/X1 retain null product geometry/PNU/legal area and `needs_expert`; DEV2 may show dated reference evidence only; I1/I2 own serving permissions and adoption validation. No `official-boundary-verified`/`full-PNU-verified` promotion, legal rule activation, commercial approval, merge or auto-merge. R8-C closure stays intact; the umbrella R8 task remains open for official evidence. No user credential/action is required for this bounded research result. The next evidence acquisition is the named municipal full-plan/schedule pathway, not repeated resolved downloads. R8-B/R9 and the Alpha milestone are not blocked by this report.
 
 Local validation: R8-A29 tests and R8-C23 tests passed (including six new provenance/completeness regressions); compileall and git diff --check passed. Private scan against configured credential values found zero public-file hits. These offline checks do not establish legal accuracy or live coverage.
+
+## Integration disposition (2026-11-07)
+
+This final stacked branch includes the complete R8-A (#26), R8-C (#27), and official-evidence follow-up (#28) commit chain. Retargeting #28 to `main` is intended to integrate the research code once, avoiding duplicate dependency merges. This does not promote reference geometries into official boundaries or complete-PNU evidence; full legal/site validation stays null and Rule OFF. Retained research limitations and future evidence reopening criteria remain unchanged.

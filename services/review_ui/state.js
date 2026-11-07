@@ -2,9 +2,27 @@
 (function(root) {
   'use strict';
   const VERSION = 'review-ui-1';
+  const CLAIM_VERSION='x1-claim-boundary-1', FINANCE_SAFETY_VERSION='x1-finance-safety-1';
+  const CLAIM_AXES=['catalog','official_identity','spatial','administrative_edition','legal_applicability','finance_input','scenario'];
+  function boundary(envelope) {
+    const v=envelope?.view,c=v?.claim_boundary;
+    if (!c || c.version!==CLAIM_VERSION || c.source_snapshot!==v.snapshot_id ||
+        c.plan_version!==v.request?.plan?.version || c.legal_rule_active!==false || c.legal_threshold!==null ||
+        !CLAIM_AXES.every(k=>c.axes?.[k] && ['eligible','limited','blocked','unknown','not_tested'].includes(c.axes[k].state))) return null;
+    return c;
+  }
+  function financeSupport(envelope) {
+    const s=envelope?.view?.finance_safety;
+    return s?.version===FINANCE_SAFETY_VERSION && s.semantic_validation==='not_assessed' &&
+      ['limited','not_calculable'].includes(s.support) && typeof s.reason==='string' &&
+      Array.isArray(s.unsupported) && s.unsupported.every(x=>typeof x==='string') &&
+      Array.isArray(s.warnings) && s.warnings.every(x=>typeof x==='string') && typeof s.next_action==='string' &&
+      s.distribution_eligibility==='not_assessed' && s.actual_pf_eligibility==='not_assessed' ? s : null;
+  }
   function current(envelope) {
     const v = envelope?.view, b = v?.result?.binding, r = v?.request;
     return !!(v && r && b && v.calculation_state === 'current' &&
+      (!v.claim_boundary || boundary(envelope)) && (!v.finance_safety || financeSupport(envelope)?.support==='limited') &&
       v.result.status === 'calculated' && b.plan_version === r.plan.version &&
       b.scenario_version === r.scenario.version && b.site_id === r.plan.site_id &&
       ['ready','partial','missing_fields'].includes(v.source_state));
@@ -31,7 +49,7 @@
       return {case:x.case,restoreA:x.baseline,restoreB:x.alternative,decision:x.decision,note:x.note,sourceSelection:s,versionChanged:x.version!==VERSION};
     } catch { return null; }
   }
-  const api={VERSION,current,accept,save,restore};
+  const api={VERSION,CLAIM_VERSION,FINANCE_SAFETY_VERSION,CLAIM_AXES,boundary,financeSupport,current,accept,save,restore};
   if (typeof module !== 'undefined') module.exports=api;
   else root.ReviewState=api;
 })(typeof window !== 'undefined' ? window : this);

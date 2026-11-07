@@ -16,7 +16,7 @@
   function save(state) {
     // Deliberately persist inputs and review context only: no results, run or source copies.
     return JSON.stringify({version:VERSION,case:state.case,baseline:state.a?.view.request ?? state.restoreA,
-      alternative:state.b?.view.request ?? state.restoreB,decision:state.decision,note:state.note});
+      alternative:state.b?.view.request ?? state.restoreB,decision:state.decision,note:state.note,sourceSelection:state.sourceSelection??null});
   }
   function restore(raw) {
     try {
@@ -26,7 +26,9 @@
           !['','continue','revise','hold'].includes(x.decision)) return null;
       if (!x.baseline?.plan || !x.alternative?.scenario) return null;
       // Even a changed UI version preserves user inputs/notes, never historic numbers.
-      return {case:x.case,restoreA:x.baseline,restoreB:x.alternative,decision:x.decision,note:x.note,versionChanged:x.version!==VERSION};
+      const s=x.sourceSelection??null;
+      if(s&&(typeof s.site_id!=='string'||typeof s.source_snapshot!=='string'||typeof s.source_case!=='string'||typeof s.use_fallback!=='boolean'||s.confirm_assumptions!==true))return null;
+      return {case:x.case,restoreA:x.baseline,restoreB:x.alternative,decision:x.decision,note:x.note,sourceSelection:s,versionChanged:x.version!==VERSION};
     } catch { return null; }
   }
   const api={VERSION,current,accept,save,restore};

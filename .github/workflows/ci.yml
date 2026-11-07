@@ -132,3 +132,14 @@ jobs:
           if [ "$found" -eq 0 ]; then
             echo 'No Node project on this branch; Node checks not applicable.'
           fi
+
+      - uses: actions/setup-python@v5
+        if: ${{ hashFiles('frontend/package-lock.json') != '' }}
+        with:
+          python-version: '3.12'
+      - name: Review UI and React contract parity over loopback
+        if: ${{ hashFiles('frontend/package-lock.json') != '' }}
+        run: |
+          python -m pip install -r requirements-dev.txt
+          node --test services/review_ui/state.test.cjs
+          python -m tests.rt1_http_runner

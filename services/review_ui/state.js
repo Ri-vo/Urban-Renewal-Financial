@@ -50,6 +50,7 @@
     } catch { return null; }
   }
   const api={VERSION,CLAIM_VERSION,FINANCE_SAFETY_VERSION,CLAIM_AXES,boundary,financeSupport,current,accept,save,restore};
-  if (typeof module !== 'undefined') module.exports=api;
-  else root.ReviewState=api;
+  // A browser bundle may contain a CommonJS module binding from another dependency.
+  if (typeof window !== 'undefined') root.ReviewState=api;
+  else if (typeof module !== 'undefined') module.exports=api;
 })(typeof window !== 'undefined' ? window : this);

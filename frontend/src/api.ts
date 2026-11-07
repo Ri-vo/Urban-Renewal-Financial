@@ -1,0 +1,179 @@
+import type { z } from 'zod';
+import {
+  comparisonSchema, deletionSchema, healthSchema, sessionSchema, sourceSchema, viewSchema,
+} from './contracts';
+import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
+
+type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
+
+export class ApiError extends Error {
+  constructor(readonly kind: Failure, readonly status?: number, readonly code?: string) {
+    super(code ?? kind);
+    this.name = 'ApiError';
+  }
+}
+
+interface ClientOptions {
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}
+
+function sessionPath(session: Session) {
+  return '/api/x1/sessions/' + encodeURIComponent(session.session_id);
+}
+
+function checkBinding(condition: unknown): asserts condition {
+  if (!condition) throw new ApiError('binding_mismatch');
+}
+
+function sameSession(a: Session, b: Session) {
+  return a.session_id === b.session_id && a.view.snapshot_id === b.view.snapshot_id &&
+    a.view.mapping.site_id === b.view.mapping.site_id &&
+    a.view.mapping.site_version === b.view.mapping.site_version;
+}
+
+export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10_000 }: ClientOptions = {}) {
+  async function request<T>(
+    schema: z.ZodType<T>, path: string, signal?: AbortSignal,
+    method = 'GET', body?: object,
+  ): Promise<T> {
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(), timeoutMs);
+    const combined = signal ? AbortSignal.any([deadline.signal, signal]) : deadline.signal;
+    function checkCancellation() {
+      if (signal?.aborted) throw new ApiError('cancelled');
+      if (deadline.signal.aborted) throw new ApiError('timeout');
+    }
+    try {
+      checkCancellation();
+      const response = await send(path, {
+        method, signal: combined, cache: 'no-store',
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const raw = await response.text();
+      checkCancellation();
+      let payload: unknown;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        if (response.ok) throw new ApiError('invalid_response');
+      }
+      if (!response.ok) {
+        const code = payload && typeof payload === 'object' && 'error' in payload ? payload.error : null;
+        throw new ApiError('http', response.status, typeof code === 'string' ? code : undefined);
+      }
+      const parsed = schema.safeParse(payload);
+      if (!parsed.success) throw new ApiError('invalid_response');
+      return parsed.data;
+    } catch (error) {
+      checkCancellation();
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('network');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    health: (signal?: AbortSignal) => request(healthSchema, '/health', signal),
+    example: (exampleCase: ExampleCase, signal?: AbortSignal) =>
+      request(viewSchema, '/api/x1/examples?case=' + encodeURIComponent(exampleCase), signal),
+    async source(sourceCase: SourceCase, signal?: AbortSignal) {
+      const reply = await request(sourceSchema, '/api/review/source?case=' + encodeURIComponent(sourceCase), signal);
+      checkBinding(reply.fixture_case === sourceCase);
+      return reply;
+    },
+    async create(exampleCase: ExampleCase, signal?: AbortSignal) {
+      const reply = await request(sessionSchema, '/api/x1/sessions', signal, 'POST', { case: exampleCase });
+      checkBinding(reply.event_version === 0);
+      return reply;
+    },
+    async select(selection: SourceSelection, signal?: AbortSignal) {
+      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection);
+      const context = reply.source_selection;
+      checkBinding(reply.event_version === 0 && context &&
+        context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&
+        context.source_case === selection.source_case && context.use_fallback === selection.use_fallback &&
+        context.selected_mode === reply.view.mode &&
+        reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
+      return reply;
+    },
+    async refresh(session: Session, signal?: AbortSignal) {
+      const reply = await request(sessionSchema, sessionPath(session), signal);
+      checkBinding(sameSession(session, reply) && reply.event_version >= session.event_version &&
+        reply.view.revision >= session.view.revision &&
+        reply.view.request_sequence >= session.view.request_sequence);
+      if (reply.event_version === session.event_version) {
+        checkBinding(reply.view.revision === session.view.revision &&
+          reply.view.request_sequence === session.view.request_sequence);
+      }
+      return reply;
+    },
+    async command(session: Session, command: Command, signal?: AbortSignal, operationId = crypto.randomUUID()) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/commands', signal, 'POST', {
+        ...command, operation_id: operationId, revision: session.view.revision,
+      });
+      const { operation } = command;
+      const edits = operation === 'edit' || operation === 'undo' || operation === 'attach_screening';
+      const starts = operation === 'begin' || operation === 'calculate';
+      checkBinding(sameSession(session, reply) && reply.operation_id === operationId &&
+        reply.event_version === session.event_version + 1 &&
+        reply.view.revision === session.view.revision + Number(edits) &&
+        reply.view.request_sequence === session.view.request_sequence + Number(starts) &&
+        (operation !== 'begin' || reply.job_id));
+      return reply;
+    },
+    async compare(baseline: Session, alternative: Session, signal?: AbortSignal) {
+      const reply = await request(comparisonSchema, '/api/x1/compare', signal, 'POST', {
+        baseline_session_id: baseline.session_id, alternative_session_id: alternative.session_id,
+        baseline_event_version: baseline.event_version, alternative_event_version: alternative.event_version,
+      });
+      checkBinding(reply.baseline.session_id === baseline.session_id &&
+        reply.baseline.event_version === baseline.event_version &&
+        reply.alternative.session_id === alternative.session_id &&
+        reply.alternative.event_version === alternative.event_version);
+      if (reply.comparison.state === 'comparable') {
+        const { identities } = reply.comparison;
+        [baseline, alternative].forEach(({ view }, index) => {
+          const identity = identities[index];
+          checkBinding(identity.source_snapshot === view.snapshot_id && identity.revision === view.revision &&
+            identity.request_sequence === view.request_sequence &&
+            identity.binding.input_hash === view.result?.binding.input_hash);
+        });
+      }
+      return reply;
+    },
+    delete: (session: Session, signal?: AbortSignal) =>
+      request(deletionSchema, sessionPath(session), signal, 'DELETE'),
+  };
+}
+
+type Outcome<T> = { value: T } | { error: unknown };
+
+// One instance per UI slot. The synchronous publish closes the check/commit race.
+export class LatestRequest {
+  private pending?: AbortController;
+
+  invalidate() {
+    const previous = this.pending;
+    this.pending = undefined;
+    previous?.abort();
+  }
+
+  async run<T>(load: (signal: AbortSignal) => Promise<T>, publish: (outcome: Outcome<T>) => void) {
+    this.invalidate();
+    const controller = new AbortController();
+    this.pending = controller;
+    let outcome: Outcome<T>;
+    try {
+      outcome = { value: await load(controller.signal) };
+    } catch (error) {
+      outcome = { error };
+    }
+    if (this.pending === controller) {
+      this.pending = undefined;
+      publish(outcome);
+    }
+  }
+}

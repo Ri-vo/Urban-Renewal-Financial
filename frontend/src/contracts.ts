@@ -1,0 +1,222 @@
+import { z } from 'zod';
+
+const id = z.string().min(1);
+const snapshot = z.string().regex(/^[a-f0-9]{64}$/);
+const version = z.int().min(1);
+const counter = z.int().nonnegative();
+const object = z.record(z.string(), z.unknown());
+const mode = z.enum(['mock', 'recorded', 'live']);
+const sourceState = z.enum([
+  'ready', 'empty', 'partial', 'auth_error', 'timeout', 'malformed_response',
+  'missing_fields', 'stale', 'version_changed', 'source_failure', 'disabled', 'unsupported',
+]);
+const freshness = z.looseObject({ retrieval: id, reference: id });
+const legalStatus = z.literal('needs_expert');
+
+export const healthSchema = z.object({
+  status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),
+});
+export const exampleCase = z.enum(['synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
+export const sourceCase = z.enum([
+  'mock', 'recorded', 'empty', 'auth_error', 'timeout', 'source_failure', 'stale', 'version_changed',
+]);
+
+// Keep provider-owned fields for round trips. Validate the fields used at the UI boundary.
+const site = z.looseObject({ site_id: id, version: id, fields: object });
+const siteSource = z.looseObject({
+  contract_version: z.literal('b1-data-v1'),
+  source: z.literal('sites'),
+  source_version: id,
+  snapshot_id: snapshot,
+  mode, state: sourceState, freshness,
+  records: z.array(site).nullable(),
+  total_count: counter.nullable().optional(),
+});
+const sourceResponse = siteSource.extend({ fallback: siteSource.nullable().optional() });
+const sourceView = z.looseObject({
+  contract_version: z.literal('x1-session-candidate-1'),
+  mode, state: sourceState, freshness, snapshot_id: snapshot, source_version: id,
+  sites: z.array(site).nullable(), fallback: siteSource.nullable(), can_select: z.boolean(),
+  screening_state: z.literal('needs_data'), legal_status: legalStatus,
+});
+export const sourceSchema = z.looseObject({
+  contract_version: z.literal('review-source-1'),
+  fixture_case: sourceCase,
+  simulated: z.boolean(),
+  response: sourceResponse,
+  view: sourceView,
+  financial_mapping_verified: z.literal(false),
+}).refine(({ response, view }) => (
+  response.snapshot_id === view.snapshot_id && response.state === view.state &&
+  response.source_version === view.source_version && response.mode === view.mode &&
+  (response.fallback?.snapshot_id ?? null) === (view.fallback?.snapshot_id ?? null)
+), 'Source view does not match its snapshot');
+
+export const selectionSchema = z.object({
+  source_case: sourceCase,
+  source_snapshot: snapshot,
+  site_id: id,
+  use_fallback: z.boolean(),
+  confirm_assumptions: z.literal(true),
+});
+const selectionReply = selectionSchema.extend({
+  selected_mode: mode, original_state: sourceState, mapping_verified: z.literal(false),
+});
+
+const claimAxis = z.looseObject({
+  state: z.enum(['eligible', 'limited', 'blocked', 'unknown', 'not_tested']),
+  reason: id,
+  source: z.array(object),
+  as_of: z.array(z.string()),
+  scope: id,
+  next_action: id,
+});
+const claim = z.looseObject({
+  version: z.literal('x1-claim-boundary-1'),
+  source_snapshot: snapshot,
+  plan_version: version,
+  legal_rule_active: z.literal(false),
+  legal_threshold: z.null(),
+  source_state: sourceState,
+  mode, usage_rights: id,
+  axes: z.object({
+    catalog: claimAxis, official_identity: claimAxis, spatial: claimAxis,
+    administrative_edition: claimAxis, legal_applicability: claimAxis,
+    finance_input: claimAxis, scenario: claimAxis,
+  }),
+});
+const financeSafety = z.looseObject({
+  version: z.literal('x1-finance-safety-1'),
+  support: z.enum(['limited', 'not_calculable']),
+  reason: id,
+  semantic_validation: z.literal('not_assessed'),
+  unsupported: z.array(z.string()),
+  warnings: z.array(z.string()),
+  distribution_eligibility: z.literal('not_assessed'),
+  actual_pf_eligibility: z.literal('not_assessed'),
+  next_action: id,
+});
+
+export const requestSchema = z.looseObject({
+  contract_version: id, model_version: id,
+  plan: z.looseObject({ site_id: id, plan_id: id, version, source_version: id }),
+  scenario: z.looseObject({ site_id: id, plan_id: id, scenario_id: id, version, plan_version: version }),
+  budget: object, finance: object,
+  semantic_scope: object.optional(),
+});
+const binding = z.looseObject({
+  site_id: id, plan_id: id, plan_version: version, source_version: id,
+  scenario_id: id, scenario_version: version, model_version: id, input_hash: snapshot,
+});
+const period = z.looseObject({
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
+  interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
+});
+const result = z.discriminatedUnion('status', [
+  z.looseObject({
+    status: z.literal('calculated'), binding,
+    actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
+    currency: z.literal('KRW'), period_unit: z.literal('month'),
+    economics: z.looseObject({
+      revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
+      project_profit: z.int().nullable(),
+    }),
+    periods: z.array(period).min(1),
+    closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
+  }),
+  z.looseObject({
+    status: z.enum(['stale', 'blocked_missing_inputs']),
+    binding, economics: z.null(), periods: z.null(), reason: z.string().optional(),
+  }),
+]);
+const mapping = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });
+const screening = z.looseObject({
+  contract_version: z.literal('b2-screening-1'),
+  state: id,
+  rule_scope: z.looseObject({ active_real_rules: z.literal(0), activation: id }),
+  result: z.looseObject({ threshold: z.string().nullable() }).nullable(),
+}).refine(s => s.rule_scope.activation === 'synthetic' || s.result?.threshold == null);
+export const viewSchema = z.looseObject({
+  contract_version: z.literal('x1-session-candidate-1'),
+  revision: version, request_sequence: counter, snapshot_id: snapshot,
+  mode, source_state: sourceState, freshness, mapping, source: sourceResponse,
+  request: requestSchema,
+  result: result.nullable(),
+  calculation_state: z.enum(['current', 'stale', 'calculating', 'error']),
+  calculation_error: z.object({ code: id, retryable: z.literal(true) }).nullable(),
+  screening_state: id,
+  screening: screening.nullable(), screening_mapping: object.nullable(), screening_input: object.nullable(), rule_id: id.nullable(),
+  legal_status: legalStatus,
+  mapping_verified: z.literal(false), finance_is_legal_approval: z.literal(false),
+  actual_project_verified: z.literal(false),
+  claim_boundary: claim,
+  finance_safety: financeSafety,
+}).refine(view => (
+  view.snapshot_id === view.source.snapshot_id && view.snapshot_id === view.mapping.snapshot_id &&
+  view.source_state === view.source.state && view.mode === view.source.mode &&
+  view.claim_boundary.source_snapshot === view.snapshot_id &&
+  view.claim_boundary.source_state === view.source_state && view.claim_boundary.mode === view.mode &&
+  view.claim_boundary.plan_version === view.request.plan.version &&
+  view.mapping.plan_site_id === view.request.plan.site_id &&
+  view.request.scenario.site_id === view.request.plan.site_id &&
+  view.request.scenario.plan_id === view.request.plan.plan_id &&
+  view.request.scenario.plan_version === view.request.plan.version
+), 'Session evidence does not match its source or plan');
+
+const sessionRef = z.object({ session_id: id, event_version: counter });
+export const sessionSchema = sessionRef.extend({
+  view: viewSchema, operation_id: id.optional(), job_id: id.optional(), source_selection: selectionReply.optional(),
+});
+export const deletionSchema = z.object({ deleted: z.literal(true) });
+
+const metric = z.union([
+  z.object({ baseline: z.int(), alternative: z.int(), delta: z.int(), reason: z.null() }),
+  z.object({ baseline: z.null(), alternative: z.null(), delta: z.null(), reason: id }),
+]);
+const comparisonScope = {
+  contract_version: z.literal('x1-comparison-candidate-1'),
+  scope: z.literal('scenario_only'), legal_status: legalStatus,
+};
+const comparison = z.discriminatedUnion('state', [
+  z.object({
+    ...comparisonScope, state: z.literal('not_comparable'), reason: id,
+    pair_id: z.null(), metrics: z.null(), periods: z.null(),
+  }),
+  z.object({
+    ...comparisonScope, state: z.literal('comparable'), reason: z.null(), pair_id: snapshot,
+    currency: z.literal('KRW'), delta_definition: z.literal('alternative_minus_baseline'),
+    metrics: z.object({
+      revenue: metric, cost_before_finance: metric, finance_cost: metric, project_profit: metric,
+      closing_cash: metric, maximum_cash_deficit: metric, peak_debt_before_repayment: metric,
+    }),
+    periods: z.array(z.object({
+      month: period.shape.month,
+      metrics: z.object({
+        receipts: metric, payments: metric, project_cf: metric, financing_cf: metric,
+        closing_cash: metric, closing_debt: metric, principal_repayment: metric,
+        interest_paid: metric, fees_paid: metric,
+      }),
+    })),
+    changed_input_paths: z.array(z.string()),
+    identities: z.tuple([comparisonIdentity(), comparisonIdentity()]),
+  }),
+]);
+function comparisonIdentity() {
+  return z.object({ binding, revision: version, request_sequence: counter, source_snapshot: snapshot });
+}
+export const comparisonSchema = z.object({
+  comparison, baseline: sessionRef, alternative: sessionRef,
+});
+
+export type ExampleCase = z.infer<typeof exampleCase>;
+export type SourceCase = z.infer<typeof sourceCase>;
+export type SourceSelection = z.infer<typeof selectionSchema>;
+export type ReviewRequest = z.infer<typeof requestSchema>;
+export type Session = z.infer<typeof sessionSchema>;
+export type Comparison = z.infer<typeof comparisonSchema>;
+export type Command =
+  | { operation: 'edit'; request: ReviewRequest }
+  | { operation: 'attach_screening'; input: Record<string, unknown>; rule_id: string; mapping: Record<string, unknown> }
+  | { operation: 'undo' | 'begin' | 'calculate' }
+  | { operation: 'complete' | 'cancel'; job_id: string };

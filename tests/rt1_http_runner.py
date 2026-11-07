@@ -1,0 +1,39 @@
+"""Run RT1 fixture parity and HTTP checks with the existing offline provider."""
+from http.server import ThreadingHTTPServer
+import json
+from pathlib import Path
+import subprocess
+from threading import Thread
+
+from .rt1_contract_fixtures import fixtures
+from services.review_ui.server import Handler
+from services.x1_consumer.api import decimal_json
+
+
+FRONTEND = Path(__file__).resolve().parents[1] / 'frontend'
+
+
+def node_test(script, *args, payload=None):
+    subprocess.run(
+        ['node', '--import', 'tsx', f'tests/{script}.integration.ts', *args],
+        cwd=FRONTEND, input=payload, check=True, timeout=30,
+    )
+
+
+def run():
+    payload = json.dumps(fixtures(), default=decimal_json).encode()
+    for script in ('contracts', 'state'):
+        node_test(script, payload=payload)
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            node_test('api', f'http://127.0.0.1:{server.server_port}')
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+if __name__ == '__main__':
+    run()

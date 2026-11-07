@@ -1,22 +1,60 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection, CandidateSummary } from './candidate';
+import type { Source } from './candidate';
 import { Composition } from './composition';
 import { Finance } from './finance';
-import type { Command, Session } from './contracts';
+import { DecisionBrief, readReview, saveReview } from './decision-brief';
+import type { ReviewNote } from './decision-brief';
+import { selectable, selectionSchema } from './contracts';
+import type { Command, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult } from './state';
 import '../../services/review_ui/style.css';
 
 const api = createApiClient();
+const blankNote: ReviewNote = { decision: '', note: '' };
+
+function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
+  return saved.contract_version === current.contract_version && saved.model_version === current.model_version &&
+    saved.plan.site_id === current.plan.site_id && saved.plan.plan_id === current.plan.plan_id &&
+    saved.plan.source_version === current.plan.source_version && saved.scenario.site_id === current.scenario.site_id &&
+    saved.scenario.plan_id === current.scenario.plan_id && saved.scenario.scenario_id === current.scenario.scenario_id &&
+    saved.scenario.plan_version === saved.plan.version;
+}
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
-  const [message, setMessage] = useState('검토할 후보를 선택하세요.');
+  const [saved, setSaved] = useState(readReview);
+  const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
+  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
+  const [message, setMessage] = useState(saved
+    ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
+    : '검토할 후보를 선택하세요.');
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const [reviewKey, setReviewKey] = useState(0);
+  const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
+
+  useEffect(() => {
+    if (!session && !saved) return;
+    const restoreA = baseline.current ?? saved?.restoreA;
+    const restoreB = session?.view.request ?? saved?.restoreB;
+    if (!restoreA || !restoreB) return;
+    try {
+      saveReview({
+        ...review, case: caseName, restoreA, restoreB,
+        sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
+          : saved?.sourceSelection,
+      }, session?.view.snapshot_id ?? saved?.sourceSnapshot);
+      setStorageUnavailable(false);
+    } catch {
+      setStorageUnavailable(true);
+    }
+  }, [caseName, review, saved, session]);
 
   async function task(work: () => Promise<void>) {
     if (lock.current) return;
@@ -37,13 +75,66 @@ function App() {
     try { await api.delete(old); } catch { /* Server storage is bounded. */ }
   }
 
-  async function replace(load: () => Promise<Session>) {
+  async function selectSource(selection: SourceSelection, source: Source, original: Source) {
+    const site = source.records?.find(row => row.site_id === selection.site_id);
+    if (!site || !selectable(source) || source.snapshot_id !== selection.source_snapshot) {
+      throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
+    }
+    const next = await api.select(selection);
+    const rows = next.view.source.records;
+    if (next.view.mapping.site_version !== site.version ||
+        next.view.mapping.plan_site_id !== selection.site_id || rows?.length !== 1 ||
+        rows[0].site_id !== site.site_id || rows[0].version !== site.version ||
+        next.view.source.source_version !== source.source_version ||
+        next.view.mode !== source.mode || next.view.source_state !== source.state ||
+        next.source_selection?.original_state !== original.state) {
+      await release(next);
+      throw new ApiError('binding_mismatch');
+    }
+    return next;
+  }
+
+  async function replace(example: typeof caseName, load: () => Promise<Session>) {
     const next = await load();
     screeningTemplate.current = next.view;
+    baseline.current = next.view.request;
+    setCaseName(example);
+    setSaved(null);
+    setReview(blankNote);
+    setReviewKey(key => key + 1);
     setSession(next);
     setNeedsRefresh(false);
     setMessage('후보 선택 완료 · 원천과 가정을 확인하세요.');
     if (session) await release(session);
+  }
+
+  async function restore(inputs: NonNullable<typeof saved>) {
+    let next: Session;
+    const selection = inputs.sourceSelection;
+    if (selection) {
+      const { response } = await api.source(selection.source_case);
+      const source = selection.use_fallback ? response.fallback : response;
+      if (!source) throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
+      next = await selectSource(selection, source, response);
+    } else {
+      next = await api.create(inputs.case);
+    }
+    try {
+      if ((inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) ||
+          !sameInputContext(inputs.restoreA, next.view.request) ||
+          !sameInputContext(inputs.restoreB, next.view.request)) {
+        throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
+      }
+      const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
+      screeningTemplate.current = next.view;
+      baseline.current = inputs.restoreA;
+      publish(hideResult(reply), next);
+      setSaved(null);
+      setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
+    } catch (error) {
+      await release(next);
+      throw error;
+    }
   }
 
   function publish(reply: Session, previous: Session) {
@@ -97,25 +188,16 @@ function App() {
       <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1>정비사업 검토</h1>
         <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
       <p id="message" role="status">{message}</p>
-      <CandidateSelection api={api} busy={busy}
-        onExample={example => void task(() => replace(() => api.create(example)))}
-        onSource={(selection, source, original) => void task(() => replace(async () => {
-          const next = await api.select(selection);
-          const site = source.records?.find(row => row.site_id === selection.site_id);
-          if (!site || next.view.mapping.site_version !== site.version ||
-              next.view.mapping.plan_site_id !== selection.site_id ||
-              next.view.source.records?.length !== 1 ||
-              next.view.source.records[0].site_id !== site.site_id ||
-              next.view.source.records[0].version !== site.version ||
-              next.view.source.source_version !== source.source_version ||
-              next.view.mode !== source.mode || next.view.source_state !== source.state ||
-              next.source_selection?.original_state !== original.state) {
-            await release(next);
-            throw new ApiError('binding_mismatch');
-          }
-          return next;
-        }))} />
-      <section className="card"><h2>선택 사업지 · Screening</h2><CandidateSummary session={session} /></section>
+      {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+      <CandidateSelection api={api} busy={busy} activeExample={caseName}
+        onExample={example => void task(() => replace(example, () => api.create(example)))}
+        onSource={(selection, source, original) => void task(() =>
+          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} />
+      <section className="card"><h2>선택 사업지 · Screening</h2>
+        {saved && !session && <button className="secondary" disabled={busy}
+          onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
+        <CandidateSummary session={session} />
+      </section>
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>
@@ -131,6 +213,8 @@ function App() {
         </> : <p>후보를 먼저 선택하세요.</p>}
         <Finance session={session} />
       </section>
+      <DecisionBrief key={reviewKey} session={session} review={review} onChange={setReview}
+        busy={busy} editable={!!(session || saved)} />
     </main>
   </>;
 }

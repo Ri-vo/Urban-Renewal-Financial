@@ -6,7 +6,7 @@ import type { ExampleCase, Session, SourceCase, SourceSelection } from './contra
 import { reviewState } from './browser-state';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
-type Source = Inspection['response'];
+export type Source = Inspection['response'];
 
 const sourceLabels: Record<SourceCase, string> = {
   mock: 'Mock · 합성 후보',
@@ -89,12 +89,13 @@ export function CandidateSummary({ session }: { session: Session | null }) {
 interface Props {
   api: ReturnType<typeof createApiClient>;
   busy: boolean;
+  activeExample?: keyof typeof exampleLabels;
   onExample: (example: keyof typeof exampleLabels) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, onExample, onSource }: Props) {
-  const [caseName, setCaseName] = useState<keyof typeof exampleLabels>('synthetic');
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', onExample, onSource }: Props) {
+  const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('mock');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [fallback, setFallback] = useState(false);
@@ -103,6 +104,7 @@ export function CandidateSelection({ api, busy, onExample, onSource }: Props) {
   const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
   const [request] = useState(() => new LatestRequest());
   useEffect(() => () => request.invalidate(), [request]);
+  useEffect(() => setCaseName(activeExample), [activeExample]);
 
   const original = inspection?.response;
   const source = fallback ? original?.fallback : original;

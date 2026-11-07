@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection, CandidateSummary } from './candidate';
-import type { Session } from './contracts';
+import { Composition } from './composition';
+import type { Command, Session } from './contracts';
+import { hideResult } from './state';
 import '../../services/review_ui/style.css';
 
 const api = createApiClient();
@@ -10,6 +12,7 @@ const api = createApiClient();
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [message, setMessage] = useState('검토할 후보를 선택하세요.');
   const lock = useRef(false);
 
@@ -35,8 +38,31 @@ function App() {
   async function replace(load: () => Promise<Session>) {
     const next = await load();
     setSession(next);
+    setNeedsRefresh(false);
     setMessage('후보 선택 완료 · 원천과 가정을 확인하세요.');
     if (session) await release(session);
+  }
+
+  function publish(reply: Session, previous: Session) {
+    setSession({ ...reply, source_selection: previous.source_selection });
+    setNeedsRefresh(false);
+  }
+
+  async function mutate(base: Session, command: Command) {
+    setSession(hideResult(base));
+    setNeedsRefresh(true);
+    const reply = await api.command(base, command);
+    publish(reply, base);
+    setMessage(command.operation === 'undo'
+      ? '직전 대안 입력 복원 · 재계산 전 미산정'
+      : '조건 적용 완료 · 이전 결과를 숨겼습니다.');
+  }
+
+  async function refresh(base: Session) {
+    setSession(hideResult(base));
+    setNeedsRefresh(true);
+    publish(await api.refresh(base), base);
+    setMessage('현재 서버 상태 조회 완료.');
   }
 
   return <>
@@ -64,6 +90,17 @@ function App() {
           return next;
         }))} />
       <section className="card"><h2>선택 사업지 · Screening</h2><CandidateSummary session={session} /></section>
+      <section className="card">
+        <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
+        {session ? <>
+          <Composition key={session.session_id} session={session} busy={busy || needsRefresh}
+            onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
+            onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
+          <p className="muted">revision {session.view.revision} · event {session.event_version} · {session.view.calculation_state}</p>
+          {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
+          <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
+        </> : <p>후보를 먼저 선택하세요.</p>}
+      </section>
     </main>
   </>;
 }

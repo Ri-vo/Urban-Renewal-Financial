@@ -8,7 +8,37 @@ from services.data_adapter.service import digest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'urban-renewal-data/scripts'))
-from dev1_model import binding, calculate
+from dev1_model import binding as model_binding, calculate as model_calculate
+from .finance_input import model_request, reason as semantic_reason
+
+
+def binding(request):
+    token=model_binding(model_request(request))
+    token['input_hash']=digest(request)
+    return token
+
+
+def calculate(request,expected):
+    token=binding(request)
+    raw=model_request(request)
+    # Always preserve the raw validation/missing/binding behavior first.
+    result=model_calculate(raw,model_binding(raw))
+    result['binding']=token
+    result['input_snapshot']=deepcopy(request)
+    if expected!=token:
+        result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
+        for k in ('closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
+            result.pop(k,None)
+        return result
+    if result['status']=='calculated':
+        code=semantic_reason(request)
+        if code:
+            # No contaminated current totals, line allocations or deltas escape X1.
+            return dict(binding=token,status='blocked_missing_inputs',reason=code,
+                        missing_inputs=['semantic_scope'],economics=None,periods=None,
+                        actual_project_verified=False,product_contract_approved=False,
+                        currency='KRW',period_unit='month',limitations=result['limitations'])
+    return result
 
 CONTRACT = 'x1-session-candidate-1'
 
@@ -46,13 +76,16 @@ class Session:
         self.calculation_error = None
 
     def view(self):
-        return deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
+        value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
             calculation_state='error' if self.calculation_error else ('current' if self.current is not None else ('calculating' if self.pending else 'stale')),
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
+        from .finance_safety import finance_safety
+        value['finance_safety'] = finance_safety(value)
+        return value
 
     def _check(self, expected):
         if type(expected) is not int or expected != self.revision:
@@ -105,6 +138,8 @@ class Session:
 
     def accept(self, reply):
         if self.pending is None or reply.get('ticket_hash') != self.pending:
+            return False
+        if reply.get('result',{}).get('status')=='calculated' and semantic_reason(self.request):
             return False
         if (type(reply.get('sequence')) is not int or type(reply.get('revision')) is not int
                 or reply.get('sequence') != self.sequence or reply.get('revision') != self.revision

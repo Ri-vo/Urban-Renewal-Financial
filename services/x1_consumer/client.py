@@ -26,6 +26,10 @@ class ViewConsumer:
                 from .claims import claim_boundary
                 if view['claim_boundary'] != claim_boundary(view):
                     return False
+            if 'finance_safety' in view:
+                from .finance_safety import finance_safety
+                if view['finance_safety'] != finance_safety(view):
+                    return False
             if (view['snapshot_id']!=view['source']['snapshot_id'] or view['mode']!=view['source']['mode']
                     or view['legal_status']!='needs_expert'
                     or any(view[key] is not False for key in ('mapping_verified','finance_is_legal_approval','actual_project_verified'))):
@@ -39,6 +43,8 @@ class ViewConsumer:
                 if result is not None: return False
             elif view['calculation_state']=='current':
                 if not isinstance(result,dict) or result.get('binding')!=binding(view['request']): return False
+                from .finance_input import reason as semantic_reason
+                if result.get('status')=='calculated' and semantic_reason(view['request']): return False
             else:
                 return False
             error=view['calculation_error']

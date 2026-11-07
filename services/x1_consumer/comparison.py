@@ -21,6 +21,7 @@ def _basis(view):
         reference_date=request['plan']['reference_date'],model=request['model_version'],
         quantity_definition={k:request['plan'][k] for k in ('scope','area_unit','area_partition','construction_basis','source_version')},
         contract=request['contract_version'],scope_note=budget['scope_note'],coverage=budget['coverage'],
+        semantic_scope=request.get('semantic_scope'),
         base_definitions={k:(v['as_of'],v['vat_basis']) for k,v in budget['base_evidence'].items()},
         stream_definitions={kind:{k:(v['basis_note'],v['vat_basis'],v['economic_total']['as_of'],v['cash_total']['as_of']) for k,v in budget[kind].items()}
                             for kind in ('revenues','costs')},

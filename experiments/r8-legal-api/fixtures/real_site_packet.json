@@ -1,0 +1,171 @@
+{
+  "site_id": "myeonmok7:lot1",
+  "official_project_id": "260900001189v94",
+  "official_project_uri": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=260900001189v94&div=sumry&stepSeCode=102",
+  "identity_scope": "official notice MM7 Lot1 + prior RG2 reviewed city project identity; no cadastral membership claim",
+  "jurisdiction": "서울특별시 중랑구",
+  "jurisdiction_code": "11260",
+  "assessment_date": "2026-11-07",
+  "document_comparison_date": "2026-08-13",
+  "legally_controlling_reference_date": null,
+  "notice_id": "서울특별시 중랑구 고시 제2026-94호",
+  "plan_version": "MM7-N94-20260813-document-only",
+  "candidate_version": "r8b-mm7-source-candidate-v1",
+  "observed_zoning": [
+    "제3종일반주거지역"
+  ],
+  "observations": {
+    "district_area_m2": "58400.9",
+    "prior_lot_area_m2": "50580.4",
+    "lot_area_m2": "50565.4",
+    "type3_area_m2": "50565.4",
+    "document_bcr_limit_percent": "50",
+    "published_design_bcr_percent": "19.62",
+    "planning_far_limit_percent": "266.09",
+    "document_legal_upper_far_percent": "300.00",
+    "published_design_far_percent": "299.97",
+    "general_municipal_far_percent": "250",
+    "height_m": "120",
+    "height_storeys": "35",
+    "elevation_m": "149",
+    "planned_units": "1515",
+    "quantity_scope": "document observations only; survey caveat and approval-stage adjustments apply"
+  },
+  "legal_site_area_m2": null,
+  "legal_building_footprint_m2": null,
+  "legal_far_counted_gfa_m2": null,
+  "sources": [
+    {
+      "id": "mm7-notice-2026-94",
+      "source_uri": "https://news.seoul.go.kr/citybuild/files/2026/08/6a869c854ef2f9.97797245.zip",
+      "locator": "2026-94 / 면목7 PDF member pp1,2,7,16,20; Lot1 row; 25-page original",
+      "sha256": "21d75fb25edf3376b35c2c5b989ead1fd5fa2819584dd408fb6e08a0eb62fac4",
+      "reference_date": "2026-08-13",
+      "retrieved_at": "2026-11-07T02:45:00.339334+00:00",
+      "acquisition": "retained_RG2_original_reinspection_not_new_download",
+      "original_acquired_at": null,
+      "publication_date": "2026-08-13",
+      "legal_effective_date": null,
+      "excerpt_sha256": "b6d1ec0663c1b3d63872338c54052ceed7d87bf39634c1249e0c5b268c28c58d"
+    },
+    {
+      "id": "r8b:planning_decree_at_notice_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"287269\", \"efYd\": \"20260701\"} articles=84,85",
+      "sha256": "dbcc5cb996206751003cbd890db1bbdadd7968e202bdfdebe10ab8774afddac4",
+      "reference_date": "2026-07-01",
+      "retrieved_at": "2026-11-07T02:40:23.458160+00:00",
+      "acquisition": "bounded_historical_gap_call",
+      "effective_date": "2026-07-01",
+      "version": {
+        "MST": "287269",
+        "efYd": "20260701"
+      }
+    },
+    {
+      "id": "r8b:building_decree_at_notice_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"288339\", \"efYd\": \"20260728\"} articles=119",
+      "sha256": "aeb4d397e48a85d7cfd187dea9da4f5cb6680600533583a139ad4a31e2fac742",
+      "reference_date": "2026-07-28",
+      "retrieved_at": "2026-11-07T02:40:24.220831+00:00",
+      "acquisition": "bounded_historical_gap_call",
+      "effective_date": "2026-07-28",
+      "version": {
+        "MST": "288339",
+        "efYd": "20260728"
+      }
+    },
+    {
+      "id": "r8b:building_act_at_notice_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"273437\", \"efYd\": \"20260227\"} articles=55",
+      "sha256": "77a5dc0a3ee055a64d6bc64bfd409b3f993bc13d5a332c0a039f1bda4507893d",
+      "reference_date": "2026-02-27",
+      "retrieved_at": "2026-11-07T02:40:24.871455+00:00",
+      "acquisition": "bounded_historical_gap_call",
+      "effective_date": "2026-02-27",
+      "version": {
+        "MST": "273437",
+        "efYd": "20260227"
+      }
+    },
+    {
+      "id": "r8b:urban_act_a_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"284065\", \"efYd\": \"20260701\"} articles=16,17,54",
+      "sha256": "be41a65dc2491598601e8dca64583e5a1a08e57cb7f6f1aba3663109114af2ed",
+      "reference_date": "2026-07-01",
+      "retrieved_at": "2026-11-06T15:43:33.884405+00:00",
+      "acquisition": "existing_R8B_capture",
+      "effective_date": "2026-07-01",
+      "version": {
+        "MST": "284065",
+        "efYd": "20260701"
+      }
+    },
+    {
+      "id": "r8b:planning_act_a_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"eflaw\", \"type\": \"XML\", \"MST\": \"284013\", \"efYd\": \"20260701\"} articles=77,78",
+      "sha256": "fb9e57997b417bf3a829eae6ff06ab213b8737943c18c3b7f9c1d2c273ab71cd",
+      "reference_date": "2026-07-01",
+      "retrieved_at": "2026-11-06T15:43:39.227614+00:00",
+      "acquisition": "existing_R8B_capture",
+      "effective_date": "2026-07-01",
+      "version": {
+        "MST": "284013",
+        "efYd": "20260701"
+      }
+    },
+    {
+      "id": "r8b:seoul_a_body",
+      "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+      "locator": "{\"target\": \"ordin\", \"type\": \"XML\", \"MST\": \"2149501\"} articles=004400,004500,004600,004700,004800",
+      "sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+      "reference_date": "2026-07-13",
+      "retrieved_at": "2026-11-06T15:43:45.006560+00:00",
+      "acquisition": "existing_R8B_capture",
+      "effective_date": "2026-07-13",
+      "version": {
+        "MST": "2149501"
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "id": "B1",
+      "missing": "Same-version legal site-area ledger, statutory exclusions and Lot1/legal-site correspondence"
+    },
+    {
+      "id": "B2",
+      "missing": "Aggregate legally counted building footprint and FAR-counted GFA; per-building inclusion/exclusion schedule"
+    },
+    {
+      "id": "B3",
+      "missing": "BCR/FAR-relevant omitted decision book, drawings and attached conditions; notice PDF p20 verifies omission"
+    },
+    {
+      "id": "B4",
+      "missing": "Bounded subsequent amendment/correction chronology through assessment date; no absence inferred"
+    },
+    {
+      "id": "B5",
+      "missing": "Relevant application/review/approval event dates and design version, distinct from plan notice"
+    },
+    {
+      "id": "B6",
+      "missing": "Evidence-supported applicability/exclusion of relevant strengthening, relaxation and incentive pathways"
+    },
+    {
+      "id": "B7",
+      "missing": "Controlling historical editions/transitions linked to B5 events; notice-date candidate editions alone insufficient"
+    },
+    {
+      "id": "I1",
+      "missing": "No real-project legal oracle or approved RG3 ActivationRecord; current B2 real-rule activation API absent"
+    }
+  ],
+  "activation_enabled": false,
+  "real_project_legal_expected": null
+}

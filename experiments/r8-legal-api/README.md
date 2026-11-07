@@ -1,5 +1,12 @@
 # R8-B — Live legal API and bounded quantitative validation
 
+**Real-site followup:** [REAL_SITE.md](REAL_SITE.md) supersedes the original API-only
+stopping/completion assessment below. Done remains false until a real-site applicable
+rule is independently validated, executed through the backend and scoped-activated.
+Current result: actual X1/B2 HTTP integration verified with legal outputs blocked,
+no real-rule activation. Existing API metrics below describe the original51-call
+pass; the followup made6 separate bounded historical gap calls, all successful.
+
 **PARTIALLY VERIFIED.** Both approved authentication paths worked. Six national
 documents and Seoul/Sejong ordinances were retrieved with distinct older versions.
 Six BCR/FAR document values and their arithmetic were independently checked.

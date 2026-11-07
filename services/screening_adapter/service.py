@@ -22,13 +22,34 @@ class UnsupportedScope(Exception):
 
 
 class ScreeningService:
-    def __init__(self, *, synthetic_rules=()):
+    def __init__(self, *, synthetic_rules=(), inactive_rules=()):
         cases = json.loads((Path(__file__).parent / "fixtures/gocheok4.json").read_text(encoding="utf-8"))
         self._rules = {(x["rule"]["site_id"], x["rule"]["rule_id"]): deepcopy(x["rule"]) for x in cases}
         for rule in synthetic_rules:
             if rule.get("activation") != "synthetic" or not rule.get("site_id", "").startswith("synthetic:"):
                 raise ValueError("Only explicit synthetic test rules may be added; real rules remain inactive")
             key = (rule["site_id"], rule["rule_id"])
+            if key in self._rules:
+                raise ValueError("Duplicate server rule")
+            self._rules[key] = deepcopy(rule)
+
+        # Trusted server setup only, never accepted by the HTTP request schema.
+        # Reuse the existing collection; this is not an activation/approval path.
+        for rule in inactive_rules:
+            if not isinstance(rule, dict):
+                raise ValueError("Inactive candidate rule object required")
+            try:
+                candidate = _engine.RuleDefinition(**deepcopy(rule))
+            except TypeError:
+                raise ValueError("Invalid inactive candidate contract") from None
+            if (candidate.activation != "unverified" or candidate.threshold_percent is not None
+                    or candidate.reviewed_by is not None or candidate.reviewed_at is not None
+                    or not isinstance(candidate.site_id, str) or not candidate.site_id.strip()
+                    or candidate.site_id.startswith("synthetic:")
+                    or candidate.rule_id not in _engine.NUMERATORS
+                    or not isinstance(candidate.rule_version, str) or not candidate.rule_version.strip()):
+                raise ValueError("Only unverified real candidates with null legal thresholds may be added")
+            key = (candidate.site_id, candidate.rule_id)
             if key in self._rules:
                 raise ValueError("Duplicate server rule")
             self._rules[key] = deepcopy(rule)

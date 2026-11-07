@@ -30,7 +30,31 @@ and selected public-law source fixtures. Unresolved values remain null+reason,
 needs_expert, activation_enabled=false. Independently checked document arithmetic
 is separate from current legal applicability.
 
-Stop when seven requested deliverables and all DoD criteria have a supported
-disposition (including partial/blocked), not when nationwide coverage is reached.
+Initial API pass stopped after evaluating its seven deliverables. The real-site
+followup below supersedes that stopping/completion contract.
 Handoff: RG1/RG3/B2 source evidence and blockers; V1 independent real-site oracle;
 P8 promotion; I2 account quota/terms. No downstream implementation included.
+
+## Real-site followup authorized 2026-11-07
+
+Continue PR29 on its existing branch; no duplicate upstream/spatial patches.
+Additional owned production diff: services/screening_adapter/service.py only,
+adding an explicit server-constructor path for strictly inactive real candidates
+to its EXISTING rule collection. No new registry/ledger/activation mechanism or
+client registration/threshold capability. Production defaults unchanged.
+Reuse X1 Handler's actual /api/b2/evaluate HTTP route, B2 transport and R2 evaluator.
+R8 evidence mapping and execution tests stay under this experiment. Root tests
+exercise existing B1/B2/X1/RG fail-closed compatibility; dedicated CI includes
+real HTTP execution on loopback, no external API or financial scenario acquisition.
+
+Selection: compare named R8 cases plus RG2 MM7 and R7 cases by source readiness;
+primary MM7 Lot1, Gocheok4 negative transfer. A missing full PNU is not by itself
+an all-rule blocker; BCR/FAR need reliable same-site denominator/numerator and
+applicable conditions, which may be established by authoritative documents.
+Reuse original RG2 PDF and historical R8 law bodies before bounded new calls.
+No new task pages, spatial reconstruction or PF work.
+
+Done=true now requires a real-site applicable quantitative rule, independent
+oracle, actual backend execution and RG1/RG3 scoped activation, plus regressions.
+If any prerequisite remains, Rule OFF and Done=false; report strongest supported
+partial integration and specific acquisition requirements, then stop.

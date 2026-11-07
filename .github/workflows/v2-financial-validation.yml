@@ -1,0 +1,31 @@
+
+name: V2 financial validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/v2-financial-validation/**'
+      - '.github/workflows/v2-financial-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinned-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest experiments/v2-financial-validation/test_replay.py -q -p no:cacheprovider
+      - run: python -m unittest services.v1_validation.test_validation services.v1_validation.test_comparison_audit -q
+      - run: python -m compileall -q experiments/v2-financial-validation

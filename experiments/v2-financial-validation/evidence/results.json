@@ -1,0 +1,2144 @@
+{
+  "audited_main": "55e6de31837d5bfa49e0727e763827466e030aca",
+  "target_hashes": {
+    "urban-renewal-data/scripts/dev1_model.py": {
+      "r9": "60d737e7dfe93cff00e77d8e965c00333569629526d5aead3698fe99f8374d89",
+      "audited": "60d737e7dfe93cff00e77d8e965c00333569629526d5aead3698fe99f8374d89",
+      "identical": true
+    },
+    "urban-renewal-data/contracts/dev1-v1.schema.json": {
+      "r9": "78a6c413bce718a122049ddf9f79ab89bbd7c5614d3fe9d08f4f11bdedde83b9",
+      "audited": "78a6c413bce718a122049ddf9f79ab89bbd7c5614d3fe9d08f4f11bdedde83b9",
+      "identical": true
+    },
+    "urban-renewal-data/notes/DEV1_CONTRACT.md": {
+      "r9": "065f49584550bd72a1e903365e4656e0f744380313501862252cf01237c64876",
+      "audited": "065f49584550bd72a1e903365e4656e0f744380313501862252cf01237c64876",
+      "identical": true
+    },
+    "urban-renewal-data/scripts/quantity_finance_adapter.py": {
+      "r9": "95d5b2c7ba6eb3529393ed2363081ba8ed6d6373c7e86c95799cf195e0af9a16",
+      "audited": "95d5b2c7ba6eb3529393ed2363081ba8ed6d6373c7e86c95799cf195e0af9a16",
+      "identical": true
+    },
+    "experiments/c1-quantity-validation/quantity.py": {
+      "r9": "dc36c7cd6680603b8c3dba49b17ea80e5b7dd33b100b5cb750859565d2cb77dd",
+      "audited": "dc36c7cd6680603b8c3dba49b17ea80e5b7dd33b100b5cb750859565d2cb77dd",
+      "identical": true
+    },
+    "services/v1_validation/oracle.py": {
+      "r9": "090176ec9e90e8907d2977a8f11953d1ffdbbb3559fdd133f213db47ece2443e",
+      "audited": "090176ec9e90e8907d2977a8f11953d1ffdbbb3559fdd133f213db47ece2443e",
+      "identical": true
+    },
+    "services/v1_validation/run.py": {
+      "r9": "e61307c15f9a1bade91dcfac3b6bc99152a19d51777f0c3e87f1c54e1bb42d29",
+      "audited": "e61307c15f9a1bade91dcfac3b6bc99152a19d51777f0c3e87f1c54e1bb42d29",
+      "identical": true
+    },
+    "services/v1_validation/comparison_audit.py": {
+      "r9": "df3f4255055606f70a7d12b3ce42142c503fc8a636f4322b42ea9cdc694a8966",
+      "audited": "df3f4255055606f70a7d12b3ce42142c503fc8a636f4322b42ea9cdc694a8966",
+      "identical": true
+    },
+    "experiments/r5-input-validation/source_lock.json": {
+      "r9": "7fef3c854948ea730956ca35fac30dc924bafd00701abf297c8a7340b2eb68c6",
+      "audited": "7fef3c854948ea730956ca35fac30dc924bafd00701abf297c8a7340b2eb68c6",
+      "identical": true
+    }
+  },
+  "cases": {
+    "V2-01": {
+      "fixture_sha256": "f64d3a5b716532ea4f3906efb97ddb603aa88d8d1e23c27de7c31d0cedf4c94e",
+      "binding": {
+        "contract_version": "dev1-financial-1.0",
+        "model_version": "dev1-monthly-1.0",
+        "quantity_model_version": "c1-proposal-1",
+        "site_id": "R9-S1",
+        "plan_id": "S1-plan",
+        "plan_version": 1,
+        "source_version": "R9-synthetic-v1",
+        "scenario_id": "R9-S1",
+        "scenario_version": 1,
+        "quantity_hash": "29eb56241a9f9ce2af9459abdaa261bc90c5684d6207cfe7a246ea3938bd314f",
+        "scenario_hash": "09f0caf864000cbd7a82b1e73e634b27fde20712bd85d4dbda2b6e3c68ea6b51",
+        "input_hash": "b3def784845662d530c78ddb93f9357bbfbe489c9dea2dc9e408133be48857be"
+      },
+      "actual": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 940000000,
+          "cost_before_finance": 670000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 270000000,
+          "scoped_margin_after_finance": 265250000,
+          "project_profit": 265250000
+        },
+        "periods": [
+          {
+            "month": "2026-11",
+            "opening_cash": 5000000,
+            "opening_debt": 0,
+            "equity_injection": 100000000,
+            "debt_draw": 200000000,
+            "principal_repayment": 0,
+            "fees_paid": 2000000,
+            "equity_distribution": 0,
+            "interest_paid": 0,
+            "receipts": 100000000,
+            "payments": 317500000,
+            "project_cf": -217500000,
+            "financing_cf": 198000000,
+            "equity_cf": 100000000,
+            "investor_cf": -100000000,
+            "closing_cash": 85500000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2026-12",
+            "opening_cash": 85500000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "receipts": 190000000,
+            "payments": 167500000,
+            "project_cf": 22500000,
+            "financing_cf": -1000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 107000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-01",
+            "opening_cash": 107000000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 50000000,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "receipts": 260000000,
+            "payments": 107500000,
+            "project_cf": 152500000,
+            "financing_cf": -51000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 208500000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-02",
+            "opening_cash": 208500000,
+            "opening_debt": 150000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 150000000,
+            "fees_paid": 0,
+            "equity_distribution": 50000000,
+            "interest_paid": 750000,
+            "receipts": 350000000,
+            "payments": 77500000,
+            "project_cf": 272500000,
+            "financing_cf": -150750000,
+            "equity_cf": -50000000,
+            "investor_cf": 50000000,
+            "closing_cash": 280250000,
+            "closing_debt": 0,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          }
+        ],
+        "closing_cash": 280250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "financing_sufficient": true,
+        "terminal_debt_unpaid": false,
+        "actual_project_verified": false,
+        "quantity_total_gfa_m2": 1000
+      },
+      "expected": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "quantity_total_gfa_m2": 1000,
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 920000000,
+          "cost_before_finance": 670000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 250000000,
+          "scoped_margin_after_finance": 245250000,
+          "project_profit": 245250000
+        },
+        "periods": [
+          {
+            "month": "2026-11",
+            "opening_cash": 5000000,
+            "opening_debt": 0,
+            "receipts": 100000000,
+            "payments": 317500000,
+            "debt_draw": 200000000,
+            "principal_repayment": 0,
+            "equity_injection": 100000000,
+            "equity_distribution": 0,
+            "interest_paid": 0,
+            "fees_paid": 2000000,
+            "project_cf": -217500000,
+            "financing_cf": 198000000,
+            "equity_cf": 100000000,
+            "investor_cf": -100000000,
+            "closing_cash": 85500000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false,
+            "opening_refundable_liability": 0,
+            "refundable_receipt": 0,
+            "closing_refundable_liability": 0
+          },
+          {
+            "month": "2026-12",
+            "opening_cash": 85500000,
+            "opening_debt": 200000000,
+            "receipts": 180000000,
+            "payments": 167500000,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "fees_paid": 0,
+            "project_cf": 12500000,
+            "financing_cf": -1000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 107000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false,
+            "opening_refundable_liability": 0,
+            "refundable_receipt": 10000000,
+            "closing_refundable_liability": 10000000
+          },
+          {
+            "month": "2027-01",
+            "opening_cash": 107000000,
+            "opening_debt": 200000000,
+            "receipts": 260000000,
+            "payments": 107500000,
+            "debt_draw": 0,
+            "principal_repayment": 50000000,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "fees_paid": 0,
+            "project_cf": 152500000,
+            "financing_cf": -51000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 208500000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false,
+            "opening_refundable_liability": 10000000,
+            "refundable_receipt": 0,
+            "closing_refundable_liability": 10000000
+          },
+          {
+            "month": "2027-02",
+            "opening_cash": 208500000,
+            "opening_debt": 150000000,
+            "receipts": 340000000,
+            "payments": 77500000,
+            "debt_draw": 0,
+            "principal_repayment": 150000000,
+            "equity_injection": 0,
+            "equity_distribution": 50000000,
+            "interest_paid": 750000,
+            "fees_paid": 0,
+            "project_cf": 262500000,
+            "financing_cf": -150750000,
+            "equity_cf": -50000000,
+            "investor_cf": 50000000,
+            "closing_cash": 280250000,
+            "closing_debt": 0,
+            "cash_deficit": 0,
+            "maturity_unpaid": false,
+            "opening_refundable_liability": 10000000,
+            "refundable_receipt": 10000000,
+            "closing_refundable_liability": 20000000
+          }
+        ],
+        "closing_cash": 280250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "financing_sufficient": true,
+        "terminal_debt_unpaid": false,
+        "actual_project_verified": false,
+        "closing_refundable_liability": 20000000
+      },
+      "expected_actual_differences": {
+        "closing_refundable_liability": {
+          "expected": 20000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "economics.project_profit": {
+          "expected": 245250000,
+          "actual": 265250000,
+          "actual_minus_expected": 20000000
+        },
+        "economics.revenue": {
+          "expected": 920000000,
+          "actual": 940000000,
+          "actual_minus_expected": 20000000
+        },
+        "economics.scoped_margin_after_finance": {
+          "expected": 245250000,
+          "actual": 265250000,
+          "actual_minus_expected": 20000000
+        },
+        "economics.scoped_margin_before_finance": {
+          "expected": 250000000,
+          "actual": 270000000,
+          "actual_minus_expected": 20000000
+        },
+        "periods[0].closing_refundable_liability": {
+          "expected": 0,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[0].opening_refundable_liability": {
+          "expected": 0,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[0].refundable_receipt": {
+          "expected": 0,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[1].closing_refundable_liability": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[1].opening_refundable_liability": {
+          "expected": 0,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[1].project_cf": {
+          "expected": 12500000,
+          "actual": 22500000,
+          "actual_minus_expected": 10000000
+        },
+        "periods[1].receipts": {
+          "expected": 180000000,
+          "actual": 190000000,
+          "actual_minus_expected": 10000000
+        },
+        "periods[1].refundable_receipt": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[2].closing_refundable_liability": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[2].opening_refundable_liability": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[2].refundable_receipt": {
+          "expected": 0,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[3].closing_refundable_liability": {
+          "expected": 20000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[3].opening_refundable_liability": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        },
+        "periods[3].project_cf": {
+          "expected": 262500000,
+          "actual": 272500000,
+          "actual_minus_expected": 10000000
+        },
+        "periods[3].receipts": {
+          "expected": 340000000,
+          "actual": 350000000,
+          "actual_minus_expected": 10000000
+        },
+        "periods[3].refundable_receipt": {
+          "expected": 10000000,
+          "actual": null,
+          "actual_minus_expected": null
+        }
+      },
+      "delta_from_frozen_control": {},
+      "x1_comparison": {
+        "contract_version": "x1-comparison-candidate-1",
+        "state": "not_comparable",
+        "reason": "incompatible_definition_unit_or_horizon",
+        "pair_id": null,
+        "metrics": null,
+        "periods": null,
+        "scope": "scenario_only",
+        "legal_status": "needs_expert"
+      },
+      "result_keys": [
+        "actual_project_verified",
+        "binding",
+        "closing_cash",
+        "closing_debt",
+        "currency",
+        "economics",
+        "financing_sufficient",
+        "input_snapshot",
+        "limitations",
+        "lines",
+        "maximum_cash_deficit",
+        "missing_inputs",
+        "period_unit",
+        "periods",
+        "product_contract_approved",
+        "quantity",
+        "status",
+        "terminal_debt_unpaid"
+      ],
+      "economics_keys": [
+        "cost_before_finance",
+        "finance_cost",
+        "profit_basis",
+        "project_profit",
+        "revenue",
+        "scope",
+        "scoped_margin_after_finance",
+        "scoped_margin_before_finance"
+      ],
+      "limitations": [
+        "Scenario budget profit, not accounting or realized profit; no IRR.",
+        "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+        "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+        "Aggregate equity cash flow is not any individual participant entitlement.",
+        "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+        "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+      ]
+    },
+    "V2-02": {
+      "fixture_sha256": "e03128ad21b882a7afad6451e202f7a48b32af21ad56909b3c807c80469780a9",
+      "binding": {
+        "contract_version": "dev1-financial-1.0",
+        "model_version": "dev1-monthly-1.0",
+        "quantity_model_version": "c1-proposal-1",
+        "site_id": "R9-S1",
+        "plan_id": "S1-plan",
+        "plan_version": 1,
+        "source_version": "R9-synthetic-v1",
+        "scenario_id": "R9-S1",
+        "scenario_version": 1,
+        "quantity_hash": "29eb56241a9f9ce2af9459abdaa261bc90c5684d6207cfe7a246ea3938bd314f",
+        "scenario_hash": "09f0caf864000cbd7a82b1e73e634b27fde20712bd85d4dbda2b6e3c68ea6b51",
+        "input_hash": "a38997218d28d0f0b441ad47aecbfc4c3f09bd1f639c807892c6778f867463d4"
+      },
+      "actual": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 940000000,
+          "cost_before_finance": 672000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 268000000,
+          "scoped_margin_after_finance": 263250000,
+          "project_profit": 263250000
+        },
+        "periods": [
+          {
+            "month": "2026-11",
+            "opening_cash": 5000000,
+            "opening_debt": 0,
+            "equity_injection": 100000000,
+            "debt_draw": 200000000,
+            "principal_repayment": 0,
+            "fees_paid": 2000000,
+            "equity_distribution": 0,
+            "interest_paid": 0,
+            "receipts": 100000000,
+            "payments": 319500000,
+            "project_cf": -219500000,
+            "financing_cf": 198000000,
+            "equity_cf": 100000000,
+            "investor_cf": -100000000,
+            "closing_cash": 83500000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2026-12",
+            "opening_cash": 83500000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "receipts": 190000000,
+            "payments": 167500000,
+            "project_cf": 22500000,
+            "financing_cf": -1000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 105000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-01",
+            "opening_cash": 105000000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 50000000,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "receipts": 260000000,
+            "payments": 107500000,
+            "project_cf": 152500000,
+            "financing_cf": -51000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 206500000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-02",
+            "opening_cash": 206500000,
+            "opening_debt": 150000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 150000000,
+            "fees_paid": 0,
+            "equity_distribution": 50000000,
+            "interest_paid": 750000,
+            "receipts": 350000000,
+            "payments": 77500000,
+            "project_cf": 272500000,
+            "financing_cf": -150750000,
+            "equity_cf": -50000000,
+            "investor_cf": 50000000,
+            "closing_cash": 278250000,
+            "closing_debt": 0,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          }
+        ],
+        "closing_cash": 278250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "financing_sufficient": true,
+        "terminal_debt_unpaid": false,
+        "actual_project_verified": false,
+        "quantity_total_gfa_m2": 1000
+      },
+      "expected": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "quantity_total_gfa_m2": 1000,
+        "economics": {
+          "scope": "declared_complete",
+          "revenue": 940000000,
+          "cost_before_finance": 670000000,
+          "finance_cost": 4750000,
+          "scoped_margin_before_finance": 270000000,
+          "scoped_margin_after_finance": 265250000,
+          "project_profit": 265250000
+        },
+        "periods": [
+          {
+            "month": "2026-11",
+            "opening_cash": 5000000,
+            "opening_debt": 0,
+            "receipts": 100000000,
+            "payments": 317500000,
+            "debt_draw": 200000000,
+            "principal_repayment": 0,
+            "equity_injection": 100000000,
+            "equity_distribution": 0,
+            "interest_paid": 0,
+            "fees_paid": 2000000,
+            "project_cf": -217500000,
+            "financing_cf": 198000000,
+            "equity_cf": 100000000,
+            "investor_cf": -100000000,
+            "closing_cash": 85500000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2026-12",
+            "opening_cash": 85500000,
+            "opening_debt": 200000000,
+            "receipts": 190000000,
+            "payments": 167500000,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "fees_paid": 0,
+            "project_cf": 22500000,
+            "financing_cf": -1000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 107000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-01",
+            "opening_cash": 107000000,
+            "opening_debt": 200000000,
+            "receipts": 260000000,
+            "payments": 107500000,
+            "debt_draw": 0,
+            "principal_repayment": 50000000,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "fees_paid": 0,
+            "project_cf": 152500000,
+            "financing_cf": -51000000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 208500000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-02",
+            "opening_cash": 208500000,
+            "opening_debt": 150000000,
+            "receipts": 350000000,
+            "payments": 77500000,
+            "debt_draw": 0,
+            "principal_repayment": 150000000,
+            "equity_injection": 0,
+            "equity_distribution": 50000000,
+            "interest_paid": 750000,
+            "fees_paid": 0,
+            "project_cf": 272500000,
+            "financing_cf": -150750000,
+            "equity_cf": -50000000,
+            "investor_cf": 50000000,
+            "closing_cash": 280250000,
+            "closing_debt": 0,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          }
+        ],
+        "closing_cash": 280250000,
+        "closing_debt": 0,
+        "maximum_cash_deficit": 0,
+        "financing_sufficient": true,
+        "terminal_debt_unpaid": false,
+        "actual_project_verified": false
+      },
+      "expected_actual_differences": {
+        "closing_cash": {
+          "expected": 280250000,
+          "actual": 278250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.cost_before_finance": {
+          "expected": 670000000,
+          "actual": 672000000,
+          "actual_minus_expected": 2000000
+        },
+        "economics.project_profit": {
+          "expected": 265250000,
+          "actual": 263250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.scoped_margin_after_finance": {
+          "expected": 265250000,
+          "actual": 263250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.scoped_margin_before_finance": {
+          "expected": 270000000,
+          "actual": 268000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[0].closing_cash": {
+          "expected": 85500000,
+          "actual": 83500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[0].payments": {
+          "expected": 317500000,
+          "actual": 319500000,
+          "actual_minus_expected": 2000000
+        },
+        "periods[0].project_cf": {
+          "expected": -217500000,
+          "actual": -219500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[1].closing_cash": {
+          "expected": 107000000,
+          "actual": 105000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[1].opening_cash": {
+          "expected": 85500000,
+          "actual": 83500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[2].closing_cash": {
+          "expected": 208500000,
+          "actual": 206500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[2].opening_cash": {
+          "expected": 107000000,
+          "actual": 105000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[3].closing_cash": {
+          "expected": 280250000,
+          "actual": 278250000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[3].opening_cash": {
+          "expected": 208500000,
+          "actual": 206500000,
+          "actual_minus_expected": -2000000
+        }
+      },
+      "delta_from_frozen_control": {
+        "closing_cash": {
+          "expected": 280250000,
+          "actual": 278250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.cost_before_finance": {
+          "expected": 670000000,
+          "actual": 672000000,
+          "actual_minus_expected": 2000000
+        },
+        "economics.project_profit": {
+          "expected": 265250000,
+          "actual": 263250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.scoped_margin_after_finance": {
+          "expected": 265250000,
+          "actual": 263250000,
+          "actual_minus_expected": -2000000
+        },
+        "economics.scoped_margin_before_finance": {
+          "expected": 270000000,
+          "actual": 268000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[0].closing_cash": {
+          "expected": 85500000,
+          "actual": 83500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[0].payments": {
+          "expected": 317500000,
+          "actual": 319500000,
+          "actual_minus_expected": 2000000
+        },
+        "periods[0].project_cf": {
+          "expected": -217500000,
+          "actual": -219500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[1].closing_cash": {
+          "expected": 107000000,
+          "actual": 105000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[1].opening_cash": {
+          "expected": 85500000,
+          "actual": 83500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[2].closing_cash": {
+          "expected": 208500000,
+          "actual": 206500000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[2].opening_cash": {
+          "expected": 107000000,
+          "actual": 105000000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[3].closing_cash": {
+          "expected": 280250000,
+          "actual": 278250000,
+          "actual_minus_expected": -2000000
+        },
+        "periods[3].opening_cash": {
+          "expected": 208500000,
+          "actual": 206500000,
+          "actual_minus_expected": -2000000
+        }
+      },
+      "x1_comparison": {
+        "contract_version": "x1-comparison-candidate-1",
+        "state": "not_comparable",
+        "reason": "incompatible_definition_unit_or_horizon",
+        "pair_id": null,
+        "metrics": null,
+        "periods": null,
+        "scope": "scenario_only",
+        "legal_status": "needs_expert"
+      },
+      "result_keys": [
+        "actual_project_verified",
+        "binding",
+        "closing_cash",
+        "closing_debt",
+        "currency",
+        "economics",
+        "financing_sufficient",
+        "input_snapshot",
+        "limitations",
+        "lines",
+        "maximum_cash_deficit",
+        "missing_inputs",
+        "period_unit",
+        "periods",
+        "product_contract_approved",
+        "quantity",
+        "status",
+        "terminal_debt_unpaid"
+      ],
+      "economics_keys": [
+        "cost_before_finance",
+        "finance_cost",
+        "profit_basis",
+        "project_profit",
+        "revenue",
+        "scope",
+        "scoped_margin_after_finance",
+        "scoped_margin_before_finance"
+      ],
+      "limitations": [
+        "Scenario budget profit, not accounting or realized profit; no IRR.",
+        "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+        "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+        "Aggregate equity cash flow is not any individual participant entitlement.",
+        "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+        "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+      ]
+    },
+    "V2-03": {
+      "fixture_sha256": "95fb1ddab87d70342666bb864d4263926eeb71080fd817443dd53ef9ea05a937",
+      "binding": {
+        "contract_version": "dev1-financial-1.0",
+        "model_version": "dev1-monthly-1.0",
+        "quantity_model_version": "c1-proposal-1",
+        "site_id": "R9-S2",
+        "plan_id": "S2-plan",
+        "plan_version": 1,
+        "source_version": "R9-synthetic-v1",
+        "scenario_id": "R9-S2",
+        "scenario_version": 1,
+        "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+        "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+        "input_hash": "7a4e53a430aa4c557f138cf9c9af7de2783b3ad1a7e83acc9c110f4a32cafe0a"
+      },
+      "actual": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "economics": {
+          "scope": "partial",
+          "revenue": 950000000,
+          "cost_before_finance": 940000000,
+          "finance_cost": 12300000,
+          "scoped_margin_before_finance": 10000000,
+          "scoped_margin_after_finance": -2300000,
+          "project_profit": null
+        },
+        "periods": [
+          {
+            "month": "2027-02",
+            "opening_cash": 0,
+            "opening_debt": 100000000,
+            "equity_injection": 350000000,
+            "debt_draw": 100000000,
+            "principal_repayment": 0,
+            "fees_paid": 3000000,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "receipts": 25000000,
+            "payments": 180000000,
+            "project_cf": -155000000,
+            "financing_cf": 96000000,
+            "equity_cf": 350000000,
+            "investor_cf": -350000000,
+            "closing_cash": 291000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-03",
+            "opening_cash": 291000000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1700000,
+            "receipts": 25000000,
+            "payments": 236000000,
+            "project_cf": -211000000,
+            "financing_cf": -1700000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 78300000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-04",
+            "opening_cash": 78300000,
+            "opening_debt": 200000000,
+            "equity_injection": 0,
+            "debt_draw": 50000000,
+            "principal_repayment": 0,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 2200000,
+            "receipts": 90000000,
+            "payments": 150000000,
+            "project_cf": -60000000,
+            "financing_cf": 47800000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 66100000,
+            "closing_debt": 250000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-05",
+            "opening_cash": 66100000,
+            "opening_debt": 250000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 100000000,
+            "fees_paid": 0,
+            "equity_distribution": 1000000,
+            "interest_paid": 2300000,
+            "receipts": 180000000,
+            "payments": 156000000,
+            "project_cf": 24000000,
+            "financing_cf": -102300000,
+            "equity_cf": -1000000,
+            "investor_cf": 1000000,
+            "closing_cash": -13200000,
+            "closing_debt": 150000000,
+            "cash_deficit": 13200000,
+            "maturity_unpaid": true
+          },
+          {
+            "month": "2027-06",
+            "opening_cash": -13200000,
+            "opening_debt": 150000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1200000,
+            "receipts": 270000000,
+            "payments": 78000000,
+            "project_cf": 192000000,
+            "financing_cf": -1200000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 177600000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": true
+          },
+          {
+            "month": "2027-07",
+            "opening_cash": 177600000,
+            "opening_debt": 150000000,
+            "equity_injection": 0,
+            "debt_draw": 0,
+            "principal_repayment": 90000000,
+            "fees_paid": 0,
+            "equity_distribution": 0,
+            "interest_paid": 900000,
+            "receipts": 360000000,
+            "payments": 140000000,
+            "project_cf": 220000000,
+            "financing_cf": -90900000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 306700000,
+            "closing_debt": 60000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": true
+          }
+        ],
+        "closing_cash": 306700000,
+        "closing_debt": 60000000,
+        "maximum_cash_deficit": 13200000,
+        "financing_sufficient": false,
+        "terminal_debt_unpaid": true,
+        "actual_project_verified": false,
+        "quantity_total_gfa_m2": 1200
+      },
+      "expected": {
+        "status": "calculated",
+        "currency": "KRW",
+        "period_unit": "month",
+        "quantity_total_gfa_m2": 1200,
+        "economics": {
+          "scope": "partial",
+          "revenue": 950000000,
+          "cost_before_finance": 940000000,
+          "finance_cost": 12300000,
+          "scoped_margin_before_finance": 10000000,
+          "scoped_margin_after_finance": -2300000,
+          "project_profit": null
+        },
+        "periods": [
+          {
+            "month": "2027-02",
+            "opening_cash": 0,
+            "opening_debt": 100000000,
+            "receipts": 25000000,
+            "payments": 180000000,
+            "debt_draw": 100000000,
+            "principal_repayment": 0,
+            "equity_injection": 350000000,
+            "equity_distribution": 0,
+            "interest_paid": 1000000,
+            "fees_paid": 3000000,
+            "project_cf": -155000000,
+            "financing_cf": 96000000,
+            "equity_cf": 350000000,
+            "investor_cf": -350000000,
+            "closing_cash": 291000000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-03",
+            "opening_cash": 291000000,
+            "opening_debt": 200000000,
+            "receipts": 25000000,
+            "payments": 236000000,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1700000,
+            "fees_paid": 0,
+            "project_cf": -211000000,
+            "financing_cf": -1700000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 78300000,
+            "closing_debt": 200000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-04",
+            "opening_cash": 78300000,
+            "opening_debt": 200000000,
+            "receipts": 90000000,
+            "payments": 150000000,
+            "debt_draw": 50000000,
+            "principal_repayment": 0,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 2200000,
+            "fees_paid": 0,
+            "project_cf": -60000000,
+            "financing_cf": 47800000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 66100000,
+            "closing_debt": 250000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": false
+          },
+          {
+            "month": "2027-05",
+            "opening_cash": 66100000,
+            "opening_debt": 250000000,
+            "receipts": 180000000,
+            "payments": 156000000,
+            "debt_draw": 0,
+            "principal_repayment": 100000000,
+            "equity_injection": 0,
+            "equity_distribution": 1000000,
+            "interest_paid": 2300000,
+            "fees_paid": 0,
+            "project_cf": 24000000,
+            "financing_cf": -102300000,
+            "equity_cf": -1000000,
+            "investor_cf": 1000000,
+            "closing_cash": -13200000,
+            "closing_debt": 150000000,
+            "cash_deficit": 13200000,
+            "maturity_unpaid": true
+          },
+          {
+            "month": "2027-06",
+            "opening_cash": -13200000,
+            "opening_debt": 150000000,
+            "receipts": 270000000,
+            "payments": 78000000,
+            "debt_draw": 0,
+            "principal_repayment": 0,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 1200000,
+            "fees_paid": 0,
+            "project_cf": 192000000,
+            "financing_cf": -1200000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 177600000,
+            "closing_debt": 150000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": true
+          },
+          {
+            "month": "2027-07",
+            "opening_cash": 177600000,
+            "opening_debt": 150000000,
+            "receipts": 360000000,
+            "payments": 140000000,
+            "debt_draw": 0,
+            "principal_repayment": 90000000,
+            "equity_injection": 0,
+            "equity_distribution": 0,
+            "interest_paid": 900000,
+            "fees_paid": 0,
+            "project_cf": 220000000,
+            "financing_cf": -90900000,
+            "equity_cf": 0,
+            "investor_cf": 0,
+            "closing_cash": 306700000,
+            "closing_debt": 60000000,
+            "cash_deficit": 0,
+            "maturity_unpaid": true
+          }
+        ],
+        "closing_cash": 306700000,
+        "closing_debt": 60000000,
+        "maximum_cash_deficit": 13200000,
+        "financing_sufficient": false,
+        "terminal_debt_unpaid": true,
+        "actual_project_verified": false
+      },
+      "expected_actual_differences": {},
+      "delta_from_frozen_control": {
+        "closing_cash": {
+          "expected": 307700000,
+          "actual": 306700000,
+          "actual_minus_expected": -1000000
+        },
+        "maximum_cash_deficit": {
+          "expected": 12200000,
+          "actual": 13200000,
+          "actual_minus_expected": 1000000
+        },
+        "periods[3].cash_deficit": {
+          "expected": 12200000,
+          "actual": 13200000,
+          "actual_minus_expected": 1000000
+        },
+        "periods[3].closing_cash": {
+          "expected": -12200000,
+          "actual": -13200000,
+          "actual_minus_expected": -1000000
+        },
+        "periods[3].equity_cf": {
+          "expected": 0,
+          "actual": -1000000,
+          "actual_minus_expected": -1000000
+        },
+        "periods[3].equity_distribution": {
+          "expected": 0,
+          "actual": 1000000,
+          "actual_minus_expected": 1000000
+        },
+        "periods[3].investor_cf": {
+          "expected": 0,
+          "actual": 1000000,
+          "actual_minus_expected": 1000000
+        },
+        "periods[4].closing_cash": {
+          "expected": 178600000,
+          "actual": 177600000,
+          "actual_minus_expected": -1000000
+        },
+        "periods[4].opening_cash": {
+          "expected": -12200000,
+          "actual": -13200000,
+          "actual_minus_expected": -1000000
+        },
+        "periods[5].closing_cash": {
+          "expected": 307700000,
+          "actual": 306700000,
+          "actual_minus_expected": -1000000
+        },
+        "periods[5].opening_cash": {
+          "expected": 178600000,
+          "actual": 177600000,
+          "actual_minus_expected": -1000000
+        }
+      },
+      "x1_comparison": {
+        "contract_version": "x1-comparison-candidate-1",
+        "state": "comparable",
+        "reason": null,
+        "pair_id": "6ee47e2d0284b3ebb6530edd6fce2dccd03652ee06bc4e81298163d469696775",
+        "identities": [
+          {
+            "binding": {
+              "contract_version": "dev1-financial-1.0",
+              "model_version": "dev1-monthly-1.0",
+              "quantity_model_version": "c1-proposal-1",
+              "site_id": "R9-S2",
+              "plan_id": "S2-plan",
+              "plan_version": 1,
+              "source_version": "R9-synthetic-v1",
+              "scenario_id": "R9-S2",
+              "scenario_version": 1,
+              "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+              "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+              "input_hash": "8835df607f796114acd3c13eeaff9e618a7664cca1d279dea297ad0065e47dcc"
+            },
+            "revision": 2,
+            "request_sequence": 1,
+            "source_snapshot": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04"
+          },
+          {
+            "binding": {
+              "contract_version": "dev1-financial-1.0",
+              "model_version": "dev1-monthly-1.0",
+              "quantity_model_version": "c1-proposal-1",
+              "site_id": "R9-S2",
+              "plan_id": "S2-plan",
+              "plan_version": 1,
+              "source_version": "R9-synthetic-v1",
+              "scenario_id": "R9-S2",
+              "scenario_version": 1,
+              "quantity_hash": "056c34c71032c04ed7fe9942f2464ad90bbac118497ba347f1c265cb0ac0419b",
+              "scenario_hash": "8e2b7c242fc12574a2acf065a57e7a406b3d4124febe7cb33d8c74502ac2708e",
+              "input_hash": "7a4e53a430aa4c557f138cf9c9af7de2783b3ad1a7e83acc9c110f4a32cafe0a"
+            },
+            "revision": 2,
+            "request_sequence": 1,
+            "source_snapshot": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04"
+          }
+        ],
+        "metrics": {
+          "revenue": {
+            "baseline": 950000000,
+            "alternative": 950000000,
+            "delta": 0,
+            "reason": null
+          },
+          "cost_before_finance": {
+            "baseline": 940000000,
+            "alternative": 940000000,
+            "delta": 0,
+            "reason": null
+          },
+          "finance_cost": {
+            "baseline": 12300000,
+            "alternative": 12300000,
+            "delta": 0,
+            "reason": null
+          },
+          "project_profit": {
+            "baseline": null,
+            "alternative": null,
+            "delta": null,
+            "reason": "partial_coverage"
+          },
+          "closing_cash": {
+            "baseline": 307700000,
+            "alternative": 306700000,
+            "delta": -1000000,
+            "reason": null
+          },
+          "maximum_cash_deficit": {
+            "baseline": 12200000,
+            "alternative": 13200000,
+            "delta": 1000000,
+            "reason": null
+          },
+          "peak_debt_before_repayment": {
+            "baseline": 250000000,
+            "alternative": 250000000,
+            "delta": 0,
+            "reason": null
+          }
+        },
+        "periods": [
+          {
+            "month": "2027-02",
+            "metrics": {
+              "receipts": {
+                "baseline": 25000000,
+                "alternative": 25000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 180000000,
+                "alternative": 180000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": -155000000,
+                "alternative": -155000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": 96000000,
+                "alternative": 96000000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": 291000000,
+                "alternative": 291000000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 200000000,
+                "alternative": 200000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 1000000,
+                "alternative": 1000000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 3000000,
+                "alternative": 3000000,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          },
+          {
+            "month": "2027-03",
+            "metrics": {
+              "receipts": {
+                "baseline": 25000000,
+                "alternative": 25000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 236000000,
+                "alternative": 236000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": -211000000,
+                "alternative": -211000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": -1700000,
+                "alternative": -1700000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": 78300000,
+                "alternative": 78300000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 200000000,
+                "alternative": 200000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 1700000,
+                "alternative": 1700000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          },
+          {
+            "month": "2027-04",
+            "metrics": {
+              "receipts": {
+                "baseline": 90000000,
+                "alternative": 90000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 150000000,
+                "alternative": 150000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": -60000000,
+                "alternative": -60000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": 47800000,
+                "alternative": 47800000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": 66100000,
+                "alternative": 66100000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 250000000,
+                "alternative": 250000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 2200000,
+                "alternative": 2200000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          },
+          {
+            "month": "2027-05",
+            "metrics": {
+              "receipts": {
+                "baseline": 180000000,
+                "alternative": 180000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 156000000,
+                "alternative": 156000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": 24000000,
+                "alternative": 24000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": -102300000,
+                "alternative": -102300000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": -12200000,
+                "alternative": -13200000,
+                "delta": -1000000,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 150000000,
+                "alternative": 150000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 100000000,
+                "alternative": 100000000,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 2300000,
+                "alternative": 2300000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          },
+          {
+            "month": "2027-06",
+            "metrics": {
+              "receipts": {
+                "baseline": 270000000,
+                "alternative": 270000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 78000000,
+                "alternative": 78000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": 192000000,
+                "alternative": 192000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": -1200000,
+                "alternative": -1200000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": 178600000,
+                "alternative": 177600000,
+                "delta": -1000000,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 150000000,
+                "alternative": 150000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 1200000,
+                "alternative": 1200000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          },
+          {
+            "month": "2027-07",
+            "metrics": {
+              "receipts": {
+                "baseline": 360000000,
+                "alternative": 360000000,
+                "delta": 0,
+                "reason": null
+              },
+              "payments": {
+                "baseline": 140000000,
+                "alternative": 140000000,
+                "delta": 0,
+                "reason": null
+              },
+              "project_cf": {
+                "baseline": 220000000,
+                "alternative": 220000000,
+                "delta": 0,
+                "reason": null
+              },
+              "financing_cf": {
+                "baseline": -90900000,
+                "alternative": -90900000,
+                "delta": 0,
+                "reason": null
+              },
+              "closing_cash": {
+                "baseline": 307700000,
+                "alternative": 306700000,
+                "delta": -1000000,
+                "reason": null
+              },
+              "closing_debt": {
+                "baseline": 60000000,
+                "alternative": 60000000,
+                "delta": 0,
+                "reason": null
+              },
+              "principal_repayment": {
+                "baseline": 90000000,
+                "alternative": 90000000,
+                "delta": 0,
+                "reason": null
+              },
+              "interest_paid": {
+                "baseline": 900000,
+                "alternative": 900000,
+                "delta": 0,
+                "reason": null
+              },
+              "fees_paid": {
+                "baseline": 0,
+                "alternative": 0,
+                "delta": 0,
+                "reason": null
+              }
+            }
+          }
+        ],
+        "currency": "KRW",
+        "changed_input_paths": [
+          "finance.schedule[3].equity_distribution.value"
+        ],
+        "delta_definition": "alternative_minus_baseline",
+        "scope": "scenario_only",
+        "legal_status": "needs_expert"
+      },
+      "result_keys": [
+        "actual_project_verified",
+        "binding",
+        "closing_cash",
+        "closing_debt",
+        "currency",
+        "economics",
+        "financing_sufficient",
+        "input_snapshot",
+        "limitations",
+        "lines",
+        "maximum_cash_deficit",
+        "missing_inputs",
+        "period_unit",
+        "periods",
+        "product_contract_approved",
+        "quantity",
+        "status",
+        "terminal_debt_unpaid"
+      ],
+      "economics_keys": [
+        "cost_before_finance",
+        "finance_cost",
+        "profit_basis",
+        "project_profit",
+        "revenue",
+        "scope",
+        "scoped_margin_after_finance",
+        "scoped_margin_before_finance"
+      ],
+      "limitations": [
+        "Scenario budget profit, not accounting or realized profit; no IRR.",
+        "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+        "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+        "Aggregate equity cash flow is not any individual participant entitlement.",
+        "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+        "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+      ]
+    }
+  },
+  "controls": {
+    "typed_refundable": "exact_fields_required:revenue.rental",
+    "typed_covenant": "exact_fields_required:loan",
+    "typed_waterfall": "exact_fields_required:finance",
+    "explicit_assumed_zero": {
+      "scope": "declared_complete",
+      "revenue": 940000000,
+      "cost_before_finance": 670000000,
+      "finance_cost": 2750000,
+      "scoped_margin_before_finance": 270000000,
+      "scoped_margin_after_finance": 267250000,
+      "project_profit": 267250000,
+      "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+    },
+    "unknown_fee": {
+      "status": "blocked_missing_inputs",
+      "reason": null,
+      "missing_inputs": [
+        "2026-11.fees_paid"
+      ],
+      "economics": null,
+      "periods": null
+    },
+    "stale": {
+      "status": "stale",
+      "reason": "binding_mismatch",
+      "missing_inputs": null,
+      "economics": null,
+      "periods": null
+    },
+    "x1_unknown_fee": {
+      "contract_version": "x1-comparison-candidate-1",
+      "state": "not_comparable",
+      "reason": "missing_financial_inputs",
+      "pair_id": null,
+      "metrics": null,
+      "periods": null,
+      "scope": "scenario_only",
+      "legal_status": "needs_expert"
+    },
+    "x1_after_edit_undo": {
+      "contract_version": "x1-comparison-candidate-1",
+      "state": "not_comparable",
+      "reason": "run_not_current",
+      "pair_id": null,
+      "metrics": null,
+      "periods": null,
+      "scope": "scenario_only",
+      "legal_status": "needs_expert"
+    },
+    "equal_amount_disjoint": {
+      "scope": "declared_complete",
+      "revenue": 940000000,
+      "cost_before_finance": 672000000,
+      "finance_cost": 4750000,
+      "scoped_margin_before_finance": 268000000,
+      "scoped_margin_after_finance": 263250000,
+      "project_profit": 263250000
+    },
+    "shared_source_ref": {
+      "scope": "declared_complete",
+      "revenue": 940000000,
+      "cost_before_finance": 672000000,
+      "finance_cost": 4750000,
+      "scoped_margin_before_finance": 268000000,
+      "scoped_margin_after_finance": 263250000,
+      "project_profit": 263250000
+    },
+    "x1_same_basis_overlap_delta": {
+      "contract_version": "x1-comparison-candidate-1",
+      "state": "comparable",
+      "reason": null,
+      "pair_id": "8ef7233b9a38e2cb028635c9cf2ce46b10def4c3417f1fa082df555ab0e99a96",
+      "identities": [
+        {
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "model_version": "dev1-monthly-1.0",
+            "quantity_model_version": "c1-proposal-1",
+            "site_id": "R9-S1",
+            "plan_id": "S1-plan",
+            "plan_version": 1,
+            "source_version": "R9-synthetic-v1",
+            "scenario_id": "R9-S1",
+            "scenario_version": 1,
+            "quantity_hash": "29eb56241a9f9ce2af9459abdaa261bc90c5684d6207cfe7a246ea3938bd314f",
+            "scenario_hash": "09f0caf864000cbd7a82b1e73e634b27fde20712bd85d4dbda2b6e3c68ea6b51",
+            "input_hash": "d2e6da95417b030ff348ed3a2ef1a82b52718576f9d60b3c1c84788ee277383f"
+          },
+          "revision": 2,
+          "request_sequence": 1,
+          "source_snapshot": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04"
+        },
+        {
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "model_version": "dev1-monthly-1.0",
+            "quantity_model_version": "c1-proposal-1",
+            "site_id": "R9-S1",
+            "plan_id": "S1-plan",
+            "plan_version": 1,
+            "source_version": "R9-synthetic-v1",
+            "scenario_id": "R9-S1",
+            "scenario_version": 1,
+            "quantity_hash": "29eb56241a9f9ce2af9459abdaa261bc90c5684d6207cfe7a246ea3938bd314f",
+            "scenario_hash": "09f0caf864000cbd7a82b1e73e634b27fde20712bd85d4dbda2b6e3c68ea6b51",
+            "input_hash": "ca113019335d9c6c74c01423acc40976ac7cd55c52ce7ad40e650dfb4b31a1c8"
+          },
+          "revision": 2,
+          "request_sequence": 1,
+          "source_snapshot": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04"
+        }
+      ],
+      "metrics": {
+        "revenue": {
+          "baseline": 940000000,
+          "alternative": 940000000,
+          "delta": 0,
+          "reason": null
+        },
+        "cost_before_finance": {
+          "baseline": 670000000,
+          "alternative": 672000000,
+          "delta": 2000000,
+          "reason": null
+        },
+        "finance_cost": {
+          "baseline": 4750000,
+          "alternative": 4750000,
+          "delta": 0,
+          "reason": null
+        },
+        "project_profit": {
+          "baseline": 265250000,
+          "alternative": 263250000,
+          "delta": -2000000,
+          "reason": null
+        },
+        "closing_cash": {
+          "baseline": 280250000,
+          "alternative": 278250000,
+          "delta": -2000000,
+          "reason": null
+        },
+        "maximum_cash_deficit": {
+          "baseline": 0,
+          "alternative": 0,
+          "delta": 0,
+          "reason": null
+        },
+        "peak_debt_before_repayment": {
+          "baseline": 200000000,
+          "alternative": 200000000,
+          "delta": 0,
+          "reason": null
+        }
+      },
+      "periods": [
+        {
+          "month": "2026-11",
+          "metrics": {
+            "receipts": {
+              "baseline": 100000000,
+              "alternative": 100000000,
+              "delta": 0,
+              "reason": null
+            },
+            "payments": {
+              "baseline": 317500000,
+              "alternative": 319500000,
+              "delta": 2000000,
+              "reason": null
+            },
+            "project_cf": {
+              "baseline": -217500000,
+              "alternative": -219500000,
+              "delta": -2000000,
+              "reason": null
+            },
+            "financing_cf": {
+              "baseline": 198000000,
+              "alternative": 198000000,
+              "delta": 0,
+              "reason": null
+            },
+            "closing_cash": {
+              "baseline": 85500000,
+              "alternative": 83500000,
+              "delta": -2000000,
+              "reason": null
+            },
+            "closing_debt": {
+              "baseline": 200000000,
+              "alternative": 200000000,
+              "delta": 0,
+              "reason": null
+            },
+            "principal_repayment": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            },
+            "interest_paid": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            },
+            "fees_paid": {
+              "baseline": 2000000,
+              "alternative": 2000000,
+              "delta": 0,
+              "reason": null
+            }
+          }
+        },
+        {
+          "month": "2026-12",
+          "metrics": {
+            "receipts": {
+              "baseline": 190000000,
+              "alternative": 190000000,
+              "delta": 0,
+              "reason": null
+            },
+            "payments": {
+              "baseline": 167500000,
+              "alternative": 167500000,
+              "delta": 0,
+              "reason": null
+            },
+            "project_cf": {
+              "baseline": 22500000,
+              "alternative": 22500000,
+              "delta": 0,
+              "reason": null
+            },
+            "financing_cf": {
+              "baseline": -1000000,
+              "alternative": -1000000,
+              "delta": 0,
+              "reason": null
+            },
+            "closing_cash": {
+              "baseline": 107000000,
+              "alternative": 105000000,
+              "delta": -2000000,
+              "reason": null
+            },
+            "closing_debt": {
+              "baseline": 200000000,
+              "alternative": 200000000,
+              "delta": 0,
+              "reason": null
+            },
+            "principal_repayment": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            },
+            "interest_paid": {
+              "baseline": 1000000,
+              "alternative": 1000000,
+              "delta": 0,
+              "reason": null
+            },
+            "fees_paid": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            }
+          }
+        },
+        {
+          "month": "2027-01",
+          "metrics": {
+            "receipts": {
+              "baseline": 260000000,
+              "alternative": 260000000,
+              "delta": 0,
+              "reason": null
+            },
+            "payments": {
+              "baseline": 107500000,
+              "alternative": 107500000,
+              "delta": 0,
+              "reason": null
+            },
+            "project_cf": {
+              "baseline": 152500000,
+              "alternative": 152500000,
+              "delta": 0,
+              "reason": null
+            },
+            "financing_cf": {
+              "baseline": -51000000,
+              "alternative": -51000000,
+              "delta": 0,
+              "reason": null
+            },
+            "closing_cash": {
+              "baseline": 208500000,
+              "alternative": 206500000,
+              "delta": -2000000,
+              "reason": null
+            },
+            "closing_debt": {
+              "baseline": 150000000,
+              "alternative": 150000000,
+              "delta": 0,
+              "reason": null
+            },
+            "principal_repayment": {
+              "baseline": 50000000,
+              "alternative": 50000000,
+              "delta": 0,
+              "reason": null
+            },
+            "interest_paid": {
+              "baseline": 1000000,
+              "alternative": 1000000,
+              "delta": 0,
+              "reason": null
+            },
+            "fees_paid": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            }
+          }
+        },
+        {
+          "month": "2027-02",
+          "metrics": {
+            "receipts": {
+              "baseline": 350000000,
+              "alternative": 350000000,
+              "delta": 0,
+              "reason": null
+            },
+            "payments": {
+              "baseline": 77500000,
+              "alternative": 77500000,
+              "delta": 0,
+              "reason": null
+            },
+            "project_cf": {
+              "baseline": 272500000,
+              "alternative": 272500000,
+              "delta": 0,
+              "reason": null
+            },
+            "financing_cf": {
+              "baseline": -150750000,
+              "alternative": -150750000,
+              "delta": 0,
+              "reason": null
+            },
+            "closing_cash": {
+              "baseline": 280250000,
+              "alternative": 278250000,
+              "delta": -2000000,
+              "reason": null
+            },
+            "closing_debt": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            },
+            "principal_repayment": {
+              "baseline": 150000000,
+              "alternative": 150000000,
+              "delta": 0,
+              "reason": null
+            },
+            "interest_paid": {
+              "baseline": 750000,
+              "alternative": 750000,
+              "delta": 0,
+              "reason": null
+            },
+            "fees_paid": {
+              "baseline": 0,
+              "alternative": 0,
+              "delta": 0,
+              "reason": null
+            }
+          }
+        }
+      ],
+      "currency": "KRW",
+      "changed_input_paths": [
+        "budget.costs.other.cash_total.value",
+        "budget.costs.other.economic_total.value"
+      ],
+      "delta_definition": "alternative_minus_baseline",
+      "scope": "scenario_only",
+      "legal_status": "needs_expert"
+    }
+  }
+}

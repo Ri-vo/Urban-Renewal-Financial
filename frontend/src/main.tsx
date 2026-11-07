@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection, CandidateSummary } from './candidate';
 import { Composition } from './composition';
+import { Finance } from './finance';
 import type { Command, Session } from './contracts';
 import { hideResult } from './state';
 import '../../services/review_ui/style.css';
@@ -14,6 +15,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [message, setMessage] = useState('검토할 후보를 선택하세요.');
+  const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
 
   async function task(work: () => Promise<void>) {
@@ -37,6 +39,7 @@ function App() {
 
   async function replace(load: () => Promise<Session>) {
     const next = await load();
+    screeningTemplate.current = next.view;
     setSession(next);
     setNeedsRefresh(false);
     setMessage('후보 선택 완료 · 원천과 가정을 확인하세요.');
@@ -63,6 +66,29 @@ function App() {
     setNeedsRefresh(true);
     publish(await api.refresh(base), base);
     setMessage('현재 서버 상태 조회 완료.');
+  }
+
+  async function calculate(base: Session) {
+    setSession(hideResult(base));
+    setNeedsRefresh(true);
+    setMessage('계산 중 · 이전 결과 숨김');
+    let current = base;
+    if (!current.view.screening_input) {
+      const template = screeningTemplate.current;
+      if (!template?.screening_input || !template.screening_mapping || !template.rule_id ||
+          template.snapshot_id !== current.view.snapshot_id ||
+          template.mapping.site_id !== current.view.mapping.site_id ||
+          template.mapping.site_version !== current.view.mapping.site_version) {
+        throw new ApiError('binding_mismatch');
+      }
+      current = await api.command(current, {
+        operation: 'attach_screening', input: template.screening_input, rule_id: template.rule_id,
+        mapping: { ...template.screening_mapping, plan_version: current.view.request.plan.version },
+      });
+      setSession({ ...hideResult(current), source_selection: base.source_selection });
+    }
+    publish(await api.command(current, { operation: 'calculate' }), base);
+    setMessage('현재 계산 상태를 확인하세요.');
   }
 
   return <>
@@ -98,8 +124,12 @@ function App() {
             onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
           <p className="muted">revision {session.view.revision} · event {session.event_version} · {session.view.calculation_state}</p>
           {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
-          <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
+          <div className="actions">
+            <button disabled={busy || needsRefresh} onClick={() => void task(() => calculate(session))}>명시적 가정 연결 · 재계산</button>
+            <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
+          </div>
         </> : <p>후보를 먼저 선택하세요.</p>}
+        <Finance session={session} />
       </section>
     </main>
   </>;

@@ -1,5 +1,12 @@
 # R8-B bounded legal-source experiment
 
+BuildingHUB followup extends PR29 with research code/fixtures here and the two
+B2 service/transport entry points only. Reuse main 7371803, existing R3 parser,
+R2 arithmetic and X1 HTTP handler. Existing legal route and RG1/RG3 gate remain
+intact; source claims are explicit opt-in, separately typed and never legal output.
+Direct gates: deterministic offline parse/ID/page/area/date/matching, actual
+loopback HTTP and current R2/B1/B2/X1 regressions. No deployment or merge.
+
 Task: https://app.notion.com/p/410fdcc06fc7813d96e4c3e1a8c0c862
 Base: main 73718035e564493cf56ffc055bb14a8c2b8c6eff.
 Owned diff: experiments/r8-legal-api/** and .github/workflows/r8-legal.yml.

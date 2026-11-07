@@ -22,7 +22,8 @@ class UnsupportedScope(Exception):
 
 
 class ScreeningService:
-    def __init__(self, *, synthetic_rules=(), inactive_rules=()):
+    def __init__(self, *, synthetic_rules=(), inactive_rules=(), source_evaluator=None):
+        self._source_evaluator = source_evaluator
         cases = json.loads((Path(__file__).parent / "fixtures/gocheok4.json").read_text(encoding="utf-8"))
         self._rules = {(x["rule"]["site_id"], x["rule"]["rule_id"]): deepcopy(x["rule"]) for x in cases}
         for rule in synthetic_rules:
@@ -57,6 +58,16 @@ class ScreeningService:
     @property
     def active_real_rule_count(self):
         return 0
+
+    def evaluate_source_claim(self, site_id, snapshot, claim):
+        """Opt-in trusted source evaluator; never returns a legal Screening result."""
+        if self._source_evaluator is None:
+            raise ValueError("source_claims_disabled")
+        payload = self._source_evaluator(site_id, snapshot, claim)
+        return {"contract_version": "b2-source-claim-1", "site_id": site_id,
+                "snapshot": snapshot, "claim": claim, "source_result": payload,
+                "legal_outcome": "needs_expert", "legal_threshold": None,
+                "activation_enabled": False}
 
     def _construct(self, input_payload, rule_id):
         if not isinstance(input_payload, dict) or not isinstance(rule_id, str):

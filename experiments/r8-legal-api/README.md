@@ -1,5 +1,9 @@
 # R8-B — Live legal API and bounded quantitative validation
 
+**BuildingHUB followup:** [BUILDINGHUB.md](BUILDINGHUB.md) documents three
+authenticated sources and a deterministic non-legal claim path. Legal applicability,
+activation and the existing completion gate remain unchanged.
+
 **Real-site followup:** [REAL_SITE.md](REAL_SITE.md) supersedes the original API-only
 stopping/completion assessment below. Done remains false until a real-site applicable
 rule is independently validated, executed through the backend and scoped-activated.

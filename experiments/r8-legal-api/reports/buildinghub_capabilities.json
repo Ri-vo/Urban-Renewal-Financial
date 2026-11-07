@@ -1,0 +1,538 @@
+[
+  {
+    "official_doc": "https://www.data.go.kr/data/15134735/openapi.do",
+    "html_sha256": "1bcc443c5f41d49d53490a4df9219b16e684f73366172cb5dd30efa135197fc1",
+    "update": "monthly",
+    "advertised_development_traffic": 10000,
+    "account_quota_remaining": null,
+    "observed_format": "XML",
+    "documented_formats": [
+      "XML",
+      "JSON"
+    ],
+    "operations": [
+      {
+        "operation": "getBrTitleInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "pmsDay": "허가일",
+          "stcnsDay": "착공일",
+          "useAprDay": "사용승인일",
+          "crtnDay": "생성일자",
+          "mgmBldrgstPk": "관리건축물대장PK",
+          "platArea": "대지면적(㎡)",
+          "archArea": "건축면적(㎡)",
+          "bcRat": "건폐율(%)",
+          "totArea": "연면적(㎡)",
+          "vlRatEstmTotArea": "용적률산정연면적(㎡)",
+          "vlRat": "용적률(%)"
+        }
+      },
+      {
+        "operation": "getBrRecapTitleInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "crtnDay": "생성일자",
+          "platArea": "대지면적(㎡)",
+          "archArea": "건축면적(㎡)",
+          "bcRat": "건폐율(%)",
+          "totArea": "연면적(㎡)",
+          "vlRatEstmTotArea": "용적률산정연면적(㎡)",
+          "vlRat": "용적률(%)",
+          "pmsDay": "허가일",
+          "stcnsDay": "착공일",
+          "useAprDay": "사용승인일",
+          "mgmBldrgstPk": "관리건축물대장PK"
+        }
+      },
+      {
+        "operation": "getBrFlrOulnInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "mgmBldrgstPk": "관리건축물대장PK",
+          "crtnDay": "생성일자"
+        }
+      }
+    ]
+  },
+  {
+    "official_doc": "https://www.data.go.kr/data/15136560/openapi.do",
+    "html_sha256": "fa235556cf6e64db125e61efb533a40c238034a51765c5fb9d68be92ca68c45b",
+    "update": "monthly",
+    "advertised_development_traffic": 10000,
+    "account_quota_remaining": null,
+    "observed_format": "XML",
+    "documented_formats": [
+      "XML",
+      "JSON"
+    ],
+    "operations": [
+      {
+        "operation": "getHpBasisOulnInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "totArea": "연면적",
+          "demolStrtDay": "철거시작일",
+          "demolEndDay": "철거종료일",
+          "demolExtngDay": "철거멸실일",
+          "apprvDay": "건축허가일",
+          "stcnsSchedDay": "착공예정일",
+          "stcnsDay": "착공일",
+          "useInsptDay": "사용검사예정일",
+          "useInsptSchedDay": "사용검사일",
+          "crtnDay": "생성일자",
+          "mgmHsrgstPk": "관리주택대장PK"
+        }
+      },
+      {
+        "operation": "getHpDongOulnInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "archArea": "건축면적(㎡)",
+          "totArea": "연면적(㎡)",
+          "vlRatEstmTotArea": "용적률산정연면적(㎡)",
+          "crtnDay": "생성일자",
+          "mgmDongOulnPk": "관리동별개요PK",
+          "mgmHsrgstPk": "관리주택대장PK"
+        }
+      }
+    ]
+  },
+  {
+    "official_doc": "https://www.data.go.kr/data/15136267/openapi.do",
+    "html_sha256": "2e2e459e97664309af73cd1698e03f7534d8f1cbfd48ea50a3f691a4154ca64d",
+    "update": "monthly",
+    "advertised_development_traffic": 10000,
+    "account_quota_remaining": null,
+    "observed_format": "XML",
+    "documented_formats": [
+      "XML",
+      "JSON"
+    ],
+    "operations": [
+      {
+        "operation": "getApBasisOulnInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "리스트수",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "페이지번호",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "platArea": "대지면적(㎡)",
+          "archArea": "건축면적(㎡)",
+          "bcRat": "건폐율(%)",
+          "totArea": "연면적(㎡)",
+          "vlRatEstmTotArea": "용적률산정연면적(㎡)",
+          "vlRat": "용적률(%)",
+          "stcnsSchedDay": "착공예정일",
+          "stcnsDelayDay": "착공연기일",
+          "realStcnsDay": "실제착공일",
+          "archPmsDay": "건축허가일",
+          "useAprDay": "사용승인일",
+          "crtnDay": "생성일자",
+          "mgmPmsrgstPk": "관리허가대장PK"
+        }
+      },
+      {
+        "operation": "getApDongOulnInfo",
+        "params": [
+          {
+            "name": "serviceKey",
+            "description": "공공데이터포털에서 받은 인증키",
+            "required": true
+          },
+          {
+            "name": "sigunguCd",
+            "description": "시군구코드",
+            "required": true
+          },
+          {
+            "name": "bjdongCd",
+            "description": "법정동코드",
+            "required": true
+          },
+          {
+            "name": "platGbCd",
+            "description": "대지구분코드(0:대지 1:산 2:블록)",
+            "required": false
+          },
+          {
+            "name": "bun",
+            "description": "번",
+            "required": false
+          },
+          {
+            "name": "ji",
+            "description": "지",
+            "required": false
+          },
+          {
+            "name": "startDate",
+            "description": "검색시작일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "endDate",
+            "description": "검색종료일(YYYYMMDD)",
+            "required": false
+          },
+          {
+            "name": "_type",
+            "description": "리턴타입 (xml, json) 생략 시 xml로 기본 제공",
+            "required": false
+          },
+          {
+            "name": "numOfRows",
+            "description": "페이지번호",
+            "required": false
+          },
+          {
+            "name": "pageNo",
+            "description": "한 페이지 결과 수",
+            "required": false
+          }
+        ],
+        "selected_response_fields": {
+          "archArea": "건축면적(㎡)",
+          "totArea": "연면적(㎡)",
+          "vlRatEstmTotArea": "용적률산정연면적(㎡)",
+          "crtnDay": "생성일자",
+          "mgmDongOulnPk": "관리동별개요PK",
+          "mgmPmsrgstPk": "관리허가대장PK"
+        }
+      }
+    ]
+  }
+]

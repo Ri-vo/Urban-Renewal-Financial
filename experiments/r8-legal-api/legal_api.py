@@ -1,6 +1,6 @@
 """Research-only legal-source acquisition; never creates an activated rule."""
 from datetime import date, datetime, timezone
-from decimal import Decimal
+from fractions import Fraction
 import hashlib
 import json
 import os
@@ -267,7 +267,7 @@ def document_comparison(numerator, denominator, percent):
     n, d, p = (engine.number(x) for x in (numerator, denominator, percent))
     if d == 0:
         raise ValueError('zero_denominator')
-    return {'within_documented_limit': n * Decimal(100) <= d * p,
+    return {'within_documented_limit': Fraction(n) * 100 <= Fraction(d) * Fraction(p),
             'scope': 'document_arithmetic_only', 'legal_outcome': 'needs_expert',
             'current_legal_threshold': None, 'activation_enabled': False}
 

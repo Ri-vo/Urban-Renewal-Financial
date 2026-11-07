@@ -114,7 +114,16 @@ const period = z.looseObject({
   interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
 });
 const result = z.discriminatedUnion('status', [
-  z.looseObject({ status: z.literal('calculated'), binding, economics: object, periods: z.array(period).min(1) }),
+  z.looseObject({
+    status: z.literal('calculated'), binding,
+    actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
+    economics: z.looseObject({
+      revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
+      project_profit: z.int().nullable(),
+    }),
+    periods: z.array(period).min(1),
+    closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
+  }),
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
     binding, economics: z.null(), periods: z.null(), reason: z.string().optional(),

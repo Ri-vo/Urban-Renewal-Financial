@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { createApiClient } from '../src/api';
+import { createStateAdapters, hideResult } from '../src/state';
+import type { LegacyState } from '../src/state';
+
+const legacy = createRequire(import.meta.url)('../../services/review_ui/state.js') as LegacyState;
+const state = createStateAdapters(legacy);
 
 const origin = process.argv[2];
 const send: typeof fetch = (path, options) => fetch(new URL(String(path), origin), options);
@@ -30,6 +36,15 @@ const current = await api.command(original, { operation: 'calculate' }, undefine
 assert.deepEqual(await api.command(original, { operation: 'calculate' }, undefined, key), current);
 assert.equal((await api.compare(current, other)).comparison.state, 'not_comparable');
 
+assert.equal(state.currentResult(current)?.closing_cash, 192);
+assert.equal(state.currentResult(hideResult(current)), null);
+const pending = await api.command(other, { operation: 'begin' });
+assert.equal(pending.view.calculation_state, 'calculating');
+assert.equal(state.currentResult(pending), null);
+const complete = await api.command(pending, { operation: 'complete', job_id: pending.job_id! });
+assert.equal(state.currentResult(complete)?.closing_cash, 192);
+assert.equal(state.currentComparison(await api.compare(current, complete), current, complete)?.metrics?.closing_cash.delta, 0);
+
 const edited = await api.command(current, { operation: 'edit', request: current.view.request });
 await assert.rejects(api.command(current, { operation: 'calculate' }),
   { kind: 'http', status: 409, code: 'revision_conflict' });
@@ -53,6 +68,8 @@ await assert.rejects(createApiClient({
 const undone = await api.command(edited, { operation: 'undo' });
 assert.equal(undone.view.calculation_state, 'stale');
 assert.equal(undone.view.result, null);
+assert.equal(state.currentResult(undone), null);
+assert.equal(legacy.current(undone), false);
 assert.equal(undone.view.revision, edited.view.revision + 1);
 for (const session of [original, other, selected]) assert.equal((await api.delete(session)).deleted, true);
 console.log('RT1 HTTP session, revision, comparison, and snapshot checks passed');

@@ -14,6 +14,8 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.source = DataService(now='2026-11-05T10:00:00+00:00').query('sites',mode='mock')
         self.request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
+        from .finance_input import fixture_scope
+        self.request['semantic_scope']=fixture_scope(self.request)
         self.fixture = json.loads((ROOT/'services/screening_adapter/fixtures/synthetic.json').read_text())
         self.service = ScreeningService(synthetic_rules=[self.fixture['rule']])
         self.site = self.source['records'][0]

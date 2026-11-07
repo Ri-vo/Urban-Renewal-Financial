@@ -1,5 +1,5 @@
-/* Executes actual UI event handlers against Python's actual SessionStore over stdio.
- * Tiny DOM double: validates state/render content, NOT browser layout or browser E2E. */
+/* Executes UI event handlers with requests forwarded to the loopback API.
+ * The DOM double checks state and render content. Browser E2E is separate. */
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const readline=require('node:readline'),crypto=require('node:crypto');
 const rl=readline.createInterface({input:process.stdin});
@@ -29,14 +29,16 @@ async function run(){
  let ui=load();await click(ui,'select');await click(ui,'calculate');
  assert.match(ui.get('finance').textContent,/192/);
  assert.match(ui.get('comparison').textContent,/562/);
- // Explicit versioned compatibility fixtures: not a claim of merged service adoption.
- vm.runInContext(`state.b.view.claim_boundary={version:H.CLAIM_VERSION,source_snapshot:state.b.view.snapshot_id,plan_version:state.b.view.request.plan.version,legal_rule_active:false,legal_threshold:null,mode:'mock',usage_rights:'unverified',axes:Object.fromEntries(H.CLAIM_AXES.map(k=>[k,{state:k==='scenario'?'limited':'unknown',reason:k==='scenario'?'scenario_only':'version_unverified',source:[],as_of:[],scope:'unverified fixture scope',next_action:'inspect source'}]))};state.b.view.finance_safety={version:H.FINANCE_SAFETY_VERSION,support:'limited',reason:'scenario_only_semantics_unverified',semantic_validation:'not_assessed',unsupported:['refundable_liability_schedule'],warnings:['cash_deficit'],distribution_eligibility:'not_assessed',actual_pf_eligibility:'not_assessed',next_action:'reconcile source'};render();`,ui.c);
+ assert.equal(vm.runInContext('H.boundary(state.b)?.legal_rule_active',ui.c),false);
+ assert.equal(vm.runInContext('H.financeSupport(state.b)?.support',ui.c),'limited');
  assert.match(ui.get('source').textContent,/x1-claim-boundary-1/);
  assert.match(ui.get('brief').textContent,/Model Unsupported/);
  assert.notEqual(vm.runInContext('num(null)',ui.c),vm.runInContext('num(0)',ui.c));
  assert.match(ui.get('source').textContent,/법적 미판정|version_unverified|인가판본/);
  assert.match(ui.get('source').textContent,/scenario_only|명시 가정/);
- vm.runInContext(`state.b.view.claim_boundary.source_snapshot='wrong';render();`,ui.c);
+ // Inject incompatible replies at the consumer boundary, then restore the wire data.
+ vm.runInContext(`const wireView=clone(state.b.view), wireComparison=clone(state.comparison);
+ state.b.view.claim_boundary.source_snapshot='wrong';render();`,ui.c);
  assert.doesNotMatch(ui.get('finance').textContent,/192/);
  assert.doesNotMatch(ui.get('comparison').textContent,/562/);
  assert.doesNotMatch(ui.get('brief').textContent,/192|562/);
@@ -45,8 +47,7 @@ async function run(){
  vm.runInContext(`state.b.view.claim_boundary.source_snapshot=state.b.view.snapshot_id;state.b.view.result.status='blocked_missing_inputs';state.b.view.finance_safety.support='not_calculable';state.b.view.finance_safety.reason='refundable_amount_unsupported';render();`,ui.c);
  assert.match(ui.get('brief').textContent,/환급성 금액 미지원/);
  assert.doesNotMatch(ui.get('finance').textContent,/192/);
- vm.runInContext(`state.b.view.result.status='calculated';`,ui.c);
- vm.runInContext(`delete state.b.view.claim_boundary;delete state.b.view.finance_safety;render();`,ui.c);
+ vm.runInContext(`state.b.view=wireView;state.comparison=wireComparison;render();`,ui.c);
  ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});
  // Pending server commands must hide old finance/Brief immediately, not after response.
  assert.doesNotMatch(ui.get('finance').textContent,/192/);
@@ -64,11 +65,18 @@ async function run(){
  ui=load();assert.equal(ui.get('decision').value,'hold');assert.equal(ui.get('note').value,'terms pending');
  assert.doesNotMatch(ui.get('finance').textContent,/192|92/);assert.equal(ui.get('price').value,9);
  await click(ui,'restore');assert.match(ui.get('finance').textContent,/미산정/);await click(ui,'calculate');
- assert.match(ui.get('comparison').textContent,/-100/);await click(ui,'undo');
+ assert.match(ui.get('comparison').textContent,/-100/);
+ await click(ui,'refresh');
+ assert.match(ui.get('finance').textContent,/92/);
+ assert.match(ui.get('comparison').textContent,/비교 불가/);
+ await click(ui,'undo');
  assert.match(ui.get('finance').textContent,/미산정/);await click(ui,'calculate');assert.match(ui.get('comparison').textContent,/562/);
  ui.get('sourceCase').value='auth_error';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  await click(ui,'fallbackSource');assert.match(ui.get('sourcePreview').textContent,/recorded/);assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  ui.get('sourceCase').value='empty';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/정상 조회 0건/);
+ ui.get('sourceCase').value='stale';await click(ui,'inspectSource');
+ assert.match(ui.get('sourcePreview').textContent,/조회 freshness stale/);
+ assert.equal(ui.get('selectSourcePlan').hidden,true);
  ui.get('sourceCase').value='recorded';await click(ui,'inspectSource');ui.get('ackAssumed').checked=true;
  await click(ui,'useSource');await click(ui,'calculate');
  assert.match(ui.get('source').textContent,/seoul:OA-22856:1081/);

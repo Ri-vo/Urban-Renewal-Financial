@@ -14,6 +14,23 @@ async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET'
 async function command(which,operation,extra={}){const old=state[which];if(!old)throw Error('세션을 먼저 구성하세요');const reply=await api('/api/x1/sessions/'+old.session_id+'/commands',{operation,operation_id:crypto.randomUUID(),revision:old.view.revision,...extra});if(!H.accept(old,reply))throw Error('오래된/다른 세션 응답');state[which]=reply;return reply;}
 function table(headers,rows){const t=document.createElement('table'),head=document.createElement('tr');headers.forEach(x=>head.append(node('th',x)));const thead=document.createElement('thead');thead.append(head);t.append(thead);const body=document.createElement('tbody');rows.forEach(row=>{const tr=document.createElement('tr');row.forEach(x=>tr.append(node('td',String(x))));body.append(tr)});t.append(body);return t;}
 function fill(){const r=state.b?.view.request||state.restoreB;if(!r)return;$('price').value=r.scenario.price_rows[0].price_krw;$('cost').value=r.scenario.construction_rate_krw_m2;$('rate').value=r.finance.loan.annual_rate_bps.value??'';$('footprint').value=r.plan.areas.building_footprint_m2??'';}
+function renderBoundaries(holder,envelope){
+ const c=H.boundary(envelope),s=H.financeSupport(envelope);
+ const names={catalog:'후보 목록',official_identity:'공식 사업 식별',spatial:'공간 범위',administrative_edition:'적용 인가판본',legal_applicability:'법적 적용성',finance_input:'금융 입력',scenario:'가정 시나리오'};
+ const reasons={filter_empty:'정상 조회 0건',auth_error:'인증 오류',timeout:'조회 시간 초과',source_failure:'원천 조회 실패',stale:'오래된 입력 / 재계산 필요',not_calculable:'필수 입력 부족 / 미산정',scenario_only:'명시 가정 계산',needs_expert:'법적 미판정',version_unverified:'인가판본 연결 미확인',official_crosswalk_unverified:'공식 사업 연결 미확인',official_boundary_unverified:'공식 경계 미확인',cash_deficit:'월말 자금 부족',maturity_unpaid:'만기 미상환',distribution_during_funding_shortfall:'자금 부족·만기 미상환 상태의 분배 입력'};
+ if(!c)holder.append(node('p','Claim 계약 미연결 또는 버전 불일치: 공식 관계·법적 적격을 판단할 수 없습니다.','bad'));
+ else {
+  holder.append(node('p',`Claim ${c.version} · ${c.mode} · 사용권 ${c.usage_rights} · Rule OFF / 법적 상한 미확인`,'muted'));
+  holder.append(table(['확인 축','상태 / 이유','기준일','범위 / 다음 행동'],H.CLAIM_AXES.map(k=>{const x=c.axes[k];return [names[k],`${x.state} / ${reasons[x.reason]||x.reason}`,x.as_of?.join(', ')||'원천 미확보 / 기준일 미확인',`${x.scope} / ${x.next_action}`];})));
+  const d=document.createElement('details');d.append(node('summary','주장별 출처·조회일·범위 원문'),node('pre',JSON.stringify(c,null,2)));holder.append(d);
+ }
+ if(s){
+  holder.append(node('p',`Model Unsupported / 의미 검증 미완료: ${s.unsupported.join(', ')}. ${s.reason}`,'bad'));
+  holder.append(node('p','환급성 금액·금융비 포함 비용의 중복은 자동 검증되지 않습니다. 원시모델의 재현된 의미 공백을 수정 완료로 해석하지 마세요. 분배 가능성과 실제 PF 적격은 미판정입니다.','bad'));
+  for(const reason of s.warnings)holder.append(node('p',reasons[reason]||reason,'bad'));
+  holder.append(node('p',s.next_action,'muted'));
+ }else holder.append(node('p','금융 의미 안전성 계약 미연결: 지원 범위를 확인하세요.','muted'));
+}
 function render(){
  const a=state.a?.view,b=state.b?.view; $('source').replaceChildren();$('finance').replaceChildren();$('comparison').replaceChildren();$('brief').replaceChildren();
  $('restore').hidden=!(state.restoreA&&state.restoreB&&!state.a);$('run').textContent=b?`대안 revision ${b.revision} · event ${state.b.event_version} · ${b.calculation_state} · ${b.legal_status}`:'현재 Run 없음 · 입력을 재구성하고 재계산하세요.';
@@ -30,9 +47,11 @@ function render(){
  $('comparison').append(node('p','변경 입력: '+c.changed_input_paths.join(', '),'muted'));
  }else $('comparison').append(node('p','비교 불가: '+(c?.reason||'현재 A/B Run 두 건이 필요합니다.'),'bad'));
  $('brief').append(node('p','Assumed: 개발·가격·공사비·금융 입력은 고정 합성 계약에서 출발합니다. Derived: 유효한 현재 Run의 월별 수지와 A/B 차이만 계산 결과로 표시합니다.'),node('p','Observed: 이 화면은 실사업 원문 관찰을 주장하지 않습니다. Unknown: 공식 구역·법정 면적·최신 인가/금융약정·실제 법규 적용은 미확인입니다. needs_expert 유지.','muted'));
- if(c?.state==='comparable')$('brief').append(node('p',`대안 최대 부족 ${num(c.metrics.maximum_cash_deficit.alternative)}원 · 최종 현금 변화 ${num(c.metrics.closing_cash.delta)}원. 이익과 자금조달 충분성은 별도로 검토하세요.`));
+ if(c?.state==='comparable'&&H.current(state.a)&&H.current(state.b))$('brief').append(node('p',`대안 최대 부족 ${num(c.metrics.maximum_cash_deficit.alternative)}원 · 최종 현금 변화 ${num(c.metrics.closing_cash.delta)}원. 이익과 자금조달 충분성은 별도로 검토하세요.`));
  $('brief').append(node('p','다음 확인: 승인 면적/변경대비표, 비용 범위·VAT, 수납 일정, 차주·인출/상환·금리 근거. 조건 수정 방향은 입력을 바꿔 재계산하여 확인하세요. 자동 투자·PF 승인 판단은 제공하지 않습니다.'));
  $('decision').value=state.decision;$('note').value=state.note;
+ renderBoundaries($('source'),state.b);
+ renderBoundaries($('brief'),state.b);
 }
 async function attach(which){const s=state[which],v=s.view; // Reuse the original explicit unverified fixture mapping, never invent cadastral truth.
  const template=state.templates[which];const mapping=clone(template.screening_mapping);mapping.plan_version=v.request.plan.version;
@@ -95,3 +114,4 @@ function showSource(selectFallback=false){
 }
 $('inspectSource').onclick=()=>task(async()=>{const seq=++sourceSequence;inspected=null;$('sourcePreview').replaceChildren(node('p','조회 중 · 이전 후보 숨김'));$('fallbackSource').hidden=true;const reply=await api('/api/review/source?case='+encodeURIComponent($('sourceCase').value));if(seq!==sourceSequence)return;inspected=reply;showSource();message('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');});
 $('fallbackSource').onclick=()=>{showSource(true);message('기록 후보를 명시적으로 열었습니다. 원 조회 오류·원래 날짜를 유지합니다.');};
+

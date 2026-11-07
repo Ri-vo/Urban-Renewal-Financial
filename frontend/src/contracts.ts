@@ -124,9 +124,12 @@ export const requestSchema = z.looseObject({
   semantic_scope: object.optional(),
 });
 const binding = z.looseObject({
+  contract_version: id, quantity_model_version: id,
   site_id: id, plan_id: id, plan_version: version, source_version: id,
-  scenario_id: id, scenario_version: version, model_version: id, input_hash: snapshot,
+  scenario_id: id, scenario_version: version, model_version: id,
+  quantity_hash: snapshot, scenario_hash: snapshot, input_hash: snapshot,
 });
+export const comparisonBindingFields = Object.keys(binding.shape) as (keyof typeof binding.shape)[];
 const period = z.looseObject({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
@@ -222,7 +225,7 @@ const comparison = z.discriminatedUnion('state', [
   }),
 ]);
 function comparisonIdentity() {
-  return z.object({ binding, revision: version, request_sequence: counter, source_snapshot: snapshot });
+  return z.object({ binding: binding.strict(), revision: version, request_sequence: counter, source_snapshot: snapshot });
 }
 export const comparisonSchema = z.object({
   comparison, baseline: sessionRef, alternative: sessionRef,

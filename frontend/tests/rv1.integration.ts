@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 import { createApiClient, LatestRequest } from '../src/api';
-import { comparisonSchema, sessionSchema } from '../src/contracts';
+import { comparisonBindingFields, comparisonSchema, sessionSchema } from '../src/contracts';
 import type { Session, SourceCase } from '../src/contracts';
 import { createStateAdapters, hideResult } from '../src/state';
 import type { LegacyState } from '../src/state';
@@ -192,11 +192,21 @@ test('RV1-01 nonselectable sources cannot advertise selection', async () => {
   }
 });
 
-test('RV1-02 mismatched comparison binding suppresses numbers', { todo: 'RT1 comparison binding' }, async () => {
+test('RV1-02 mismatched comparison binding suppresses numbers on both sides', async () => {
   const reply = comparisonSchema.parse(fixtures.comparisons[0]);
   assert.equal(reply.comparison.state, 'comparable');
-  reply.comparison.identities[0].binding.plan_id = 'unrelated-plan';
-  const results = await Promise.allSettled([replay(reply).compare(current, alternative)]);
-  assert.deepEqual([results[0].status, state.currentComparison(reply, current, alternative)?.state ?? null],
-    ['rejected', null]);
+  assert.deepEqual(await replay(reply).compare(current, alternative), reply);
+  assert.deepEqual(state.currentComparison(reply, current, alternative), reply.comparison);
+  for (const side of [0, 1] as const) {
+    for (const key of comparisonBindingFields) {
+      const invalid = structuredClone(reply);
+      assert.equal(invalid.comparison.state, 'comparable');
+      const binding = invalid.comparison.identities[side].binding;
+      Object.assign(binding, { [key]: typeof binding[key] === 'number' ? binding[key] + 1
+        : key.endsWith('_hash') ? 'f'.repeat(64) : 'mismatched' });
+      await assert.rejects(replay(invalid).compare(current, alternative), { kind: 'binding_mismatch' });
+      assert.equal(state.currentComparison(invalid, current, alternative), null);
+    }
+  }
+  assert.equal(state.currentComparison(reply, current, hideResult(alternative)), null);
 });

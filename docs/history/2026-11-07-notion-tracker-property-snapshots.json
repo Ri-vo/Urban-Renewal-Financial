@@ -1,0 +1,57 @@
+{
+  "category": "historical_notion_property_snapshot",
+  "taken_at": "2026-11-07",
+  "notice": "Preserved pre-purity source values, not live task instructions. Never use this document to infer current PR status, DoD, or assignment. Current source of truth is linked Notion Tracker.",
+  "pages": [
+    {
+      "title": "B2 · R2 Rule Engine 서비스 인계·연동",
+      "url": "https://app.notion.com/p/40ffdcc06fc78167a7b3e43c61f4ce06?pvs=204",
+      "original": {
+        "Deliverable": "기존 R2 엔진을 안전한 비활성 기본값으로 감싼 제품 ScreeningResult/API·검증된 버전/근거·Unknown/stale/주입 차단·Schema/HTTP 회귀 및 X1·DEV2 인계. Rule 활성은 RG1 승인 후 별도.",
+        "Depends on": "main의 기존 R2 실험 Rule Engine 재사용. B2의 제품 Adapter/ScreeningResult·Rule inactive/needs\\_expert/null·version/provenance·stale/주입 차단/계약 회귀가 기술 병합 기준. 이번에는 중복 B2 #14·X1 #15 중 #15 단일 기술 병합 후보 우선 검토(중복 PR 병합 금지). DEV2/DEV3·I1 전체 화면 접합, R5/G1 실제자료, RG1/V1 실사업 법적 승인·활성화는 B2 비활성 코드 병합 선행조건 아님. 다만 실제 고척 Rule 자동판정 활성은 RG1/V1 법적 검증 전 금지.",
+        "Status": "완료",
+        "Done": "__YES__"
+      }
+    },
+    {
+      "title": "X1 · Site–Screening–Plan–Finance 데이터 계약 정합성",
+      "url": "https://app.notion.com/p/b31fdcc06fc7825dbc1d8117cfa38f3e?pvs=204",
+      "original": {
+        "Deliverable": "B1→B2→C1/DEV1 공유 세션/버전·단위/근거·stale/Undo·A/B 비교/오류 상태의 실제 서비스 계약 및 Schema/HTTP 회귀 증거·DEV2/DEV3 인계(제품 E2E·실사업 검증은 제외)",
+        "Depends on": "B1 b1-data-v1, C1 QuantityOutputs, DEV1 계산/버전 계약과 B2 기존 R2 기반 Screening Adapter를 실제 X1 Session/비교/HTTP에서 소비한다. 0/unknown·출처·단위·version·stale·Undo·오류 회귀가 X1 기술 검증이다. 이번 겹친 PR은 #15 하나로 B2+X1 기술 병합을 검토(#14/#15 중복 병합 금지). DEV2/DEV3 UI 채택·I1 E2E·R5 실측 금융 적합성·RG1 Rule 승인/G1 GIS는 기술 PR 병합 및 X1 단독 Done의 선행조건이 아님; 각 후속 Task에서 검증. 계약/Fixture 인계 필수.",
+        "Status": "완료",
+        "Done": "__YES__"
+      }
+    },
+    {
+      "title": "DEV4-A · Claim 경계 서비스 계약·회귀",
+      "url": "https://app.notion.com/p/411fdcc06fc781b0898ec219b14b5a98?pvs=204",
+      "original": {
+        "Deliverable": "P9 Claim 7축과 기존 B1/B2/X1 스키마·실제 소비자 대조, 부족한 서비스 상태/출처/법적·재무 차단 최소 보강 및 기존 테스트 회귀, 독립 백엔드 PR/DEV4-B 인계.<br /><br />2026-11-07 자체 DoD 완료 / PR30 [https://github.com/Ri-vo/Urban-Renewal-Financial/pull/30](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/30) / bae3d2790f5d5c9cddfa049c52e622ace9df4702. 7축 매핑·필드·수정파일·Known Issues: services/x1\\_consumer/CLAIM\\_[HANDOFF.md](http://HANDOFF.md). x1-claim-boundary-1 / Rule OFF·threshold null / 가정 scenario\\_only, 결측 not\\_calculable. 기존 계약 46 PASS·compile/diff PASS; CI9 SUCCESS [https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42359117594](https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42359117594) . 로컬 root140 중 HTTP15 Windows10013 오류는 미통과. A+최종DEV5 조합53/핸들러1/Node8 PASS. 원본 폴더 Git Permission denied로 별도 검증 사본 사용; 원본·팀원코드·공용CI 보존. main55e6de3 기준, PR25 open/draft. 속성 일정11/08–10 vs 본문11/09–11 차이 유지. Notion 새 본문 추가는 무료 블록 한도로 실패하여 이 속성+Git 문서에 인계. PR 미병합·미배포; I1/I2·법적/PF 검증 별도.",
+        "Depends on": "P9/P8/R8-B·B1/B2/X1 모두 기존 근거 재사용. 11/08 서비스 상태 계약 착수→11/10 DEV4-B에 stable Fixture/Claim 인계. DEV5와 금융 원장/입력 로직 수정 중복 금지. DEV4-B는 mock으로 병렬 착수.",
+        "Status": "완료",
+        "Done": "__YES__"
+      }
+    },
+    {
+      "title": "DEV4-B · Claim 경계 화면·Brief 최소 연동",
+      "url": "https://app.notion.com/p/411fdcc06fc781839b7ced0cb553c2b1?pvs=204",
+      "original": {
+        "Deliverable": "기존 DEV2/DEV3에서 P9 7축 Claim의 출처·상태·reason·불가/가정 경계 표시를 최소 보강; UI 회귀·별도 PR 및 I1 인계.<br /><br />2026-11-07 UI 자체 DoD 완료. PR33 [https://github.com/Ri-vo/Urban-Renewal-Financial/pull/33](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/33) / bf897984e4be2d685727c39f559ac7190cf9a12c. 기존 source/Brief에 7축 상태·이유·출처·기준일·범위·다음행동 표시, 미산정≠0·공식미확인≠법적불가·가정≠PF·모델미지원 구분. stale finance/A-B/Brief 숫자 은폐. UI5파일만, 상세 수정·명령·fixture·Known Issues는 services/review\\_ui/CLAIM\\_[QA.md](http://QA.md). 고정 소비: A bae3d279 x1-claim-boundary-1, DEV5 65b30f27 x1-finance-input-1 / finance-safety-1. Node8+실제app.js/Python핸들러1 PASS, 최종 조합 계약53+핸들러1+Node8 PASS, syntax/diff PASS. CI9 SUCCESS [https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42360375376](https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42360375376) . DOM대역/stdio 검증이며 실제 브라우저는 포트8769 실행 중 Chrome ERR\\_CONNECTION\\_TIMED\\_OUT으로 미검증. I1은 최종 통합+PR25 선택+반응형/상태 캡처 검증, I2 출시 별도. 새 계산기/화면/법적로직·공용CI 변경 없음. 본문 기록은 Notion 무료 블록 한도로 추가 불가, 이 속성+PR에 인계. 미병합·미배포; 추가 사용자 데이터 요청 없음.",
+        "Depends on": "P9·P10-A/B 확정 의미 + D1/D2 1차 인계·D4 Prototype; DEV4-A 11/10 서비스 계약/Fixture 인계. 11/11 기존 Fixture로 UI 착수, DEV5 11/13 금융 reason 변경을 후행 반영해 11/14 회귀 완료. I1 실제 E2E 별도.",
+        "Status": "완료",
+        "Done": "__YES__"
+      }
+    },
+    {
+      "title": "DEV5 · 금융 입력·원장 의미 안전성 최소 보강",
+      "url": "https://app.notion.com/p/411fdcc06fc781beb95cea0a8d268c14?pvs=204",
+      "original": {
+        "Deliverable": "R9/V2에서 확인된 환급성 금액·중복 금융비·부족/분배 의미 위험의 기존 DEV1/X1 최소 수정 또는 미지원 명시와 독립 CI<br /><br />2026-11-07 X1 최소 차단/자체 DoD 완료. PR32 [https://github.com/Ri-vo/Urban-Renewal-Financial/pull/32](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/32) / 65b30f274f6baa296319a7f8eaa1d6f51408586e. V2 PR31 cb192461의 confirmed V2-01/02 기준 반영, V2-03은 O1=A 미지원 유지. 우리 X1 입력 경계에 semantic\\_scope(x1-finance-input-1) 분류·금융비 포함범위 명시 요구; 미분류/환급성/금융비 포함 비용은 구체 reason+null, Session·비교 수치 차단. 정상 임대수입 수입940m/이익265.25m, 별개 동일액 비용 이익263.25m/현금278.25m, S2 부족13.2m 유지. 51 개발 회귀·compile/diff PASS, 최종 CI9 SUCCESS [https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42360187111](https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42360187111) . 원장/fee·interest/zero·null/stale·차단Delta 검사. 상세 파일·명령·기대/실제: services/x1\\_consumer/FINANCE\\_SAFETY\\_[HANDOFF.md](http://HANDOFF.md). 원본 DEV1 팀원코드 불변; raw 직접 사용의 기존 공백은 남고 X1만 보호. 선언의 실제 진실성/PF/분배 적격 보증 아님. 본문 기록은 Notion 무료블록 한도로 추가 불가, 이 속성과 PR로 인계. PR 미병합·미배포. I1/I2 별도; 추가 사용자 데이터 요청 없음.",
+        "Depends on": "R9/V1/DEV1/X1 완료. V2 11/09 초기 재현/결함분류를 받아 11/10 실제 코드 수정 착수, V2 최종 11/10 결과로 수정 대상 확정. DEV4-A 11/10 서비스 계약 인계와 코드 변경 경계 분리; DEV4-B는 Fixture로 병렬, 11/13 변경 reason/테스트 인계. I1 최종 E2E 11/15\\~16.",
+        "Status": "완료",
+        "Done": "__YES__"
+      }
+    }
+  ]
+}

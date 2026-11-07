@@ -22,12 +22,14 @@ OPS = {
     'housing_building': ('HsPmsHubService/getHpDongOulnInfo','housing_approval','building','mgmDongOulnPk'),
     'building_permit': ('ArchPmsHubService/getApBasisOulnInfo','building_permit','permit','mgmPmsrgstPk'),
     'permit_building': ('ArchPmsHubService/getApDongOulnInfo','building_permit','building','mgmDongOulnPk'),
+    'housing_plot': ('HsPmsHubService/getHpPlatPlcInfo','housing_approval','plot','mgmHsrgstPk'),
+    'permit_plot': ('ArchPmsHubService/getApPlatPlcInfo','building_permit','plot','mgmPlatPlcPk'),
 }
 AREAS = ('platArea','archArea','vlRatEstmTotArea','totArea','bcRat','vlRat')
 DATES = ('crtnDay','pmsDay','archPmsDay','apprvDay','useAprDay','useInsptDay','realStcnsDay','stcnsDay')
 FIELDS = set(AREAS + DATES + ('sigunguCd','bjdongCd','platGbCd','bun','ji','mgmBldrgstPk','mgmUpBldrgstPk',
           'mgmHsrgstPk','mgmPmsrgstPk','mgmDongOulnPk','platPlc','mainPurpsCdNm','purpsCdNm','jiyukCdNm',
-          'regstrKindCd','flrNo','flrGbCd','flrArea','dongNm','bldNm'))
+          'regstrKindCd','flrNo','flrGbCd','flrArea','dongNm','bldNm','mgmPlatPlcPk','reprYn','relJibunNm'))
 PLAN = (
     ('mm7_vicinity','11260','10100','0069','0014'),
     ('gocheok_dated_lot','11530','10600','0148','0001'),
@@ -102,6 +104,8 @@ def normalize(operation,row,provenance):
         invalid_dates=invalid_dates,date_conflict=conflict,
         missing={k:'absent_invalid_or_nonpositive_site_area' for k,v in values.items() if v is None},
         provenance={**provenance,'row_sha256':hashlib.sha256(json.dumps(fields,sort_keys=True,ensure_ascii=False).encode()).hexdigest()},
+        **({'representative_flag': fields.get('reprYn'), 'related_lot_label': fields.get('relJibunNm')}
+           if level=='plot' else {}),
         legal_site_area_m2=None,project_approval_link=None)
 
 def match_parcel(records,pnu):
@@ -169,6 +173,7 @@ def main():
     p.add_argument('--live',action='store_true',required=True)
     p.add_argument('--env-file',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--plots',action='store_true',help='query only the six approved exact-anchor plot operations')
     args=p.parse_args()
     key=credentials(args.env_file)['B']
     events=[]
@@ -176,16 +181,19 @@ def main():
         event,rows=probe(op,region,lot,key,page=page)
         events.append(dict(case=case,**event,records=rows))
         print(case,op,event['outcome'],len(rows),event.get('pagination'),flush=True)
+    primary=('housing_plot','permit_plot') if args.plots else ('register_title','housing_approval','building_permit')
     for case,a,b,c,d in PLAN:
-        for op in ('register_title','housing_approval','building_permit'):
+        for op in primary:
             call(case,op,(a,b),(c,d))
-    for op in OPS:
-        call('regional_control',op,('11260','10100'),None)
-    call('regional_control','building_permit',('11260','10100'),None,2)
-    call('gocheok_children','housing_building',('11530','10600'),('0148','0001'))
-    call('gocheok_children','permit_building',('11530','10600'),('0148','0001'))
-    call('gocheok_children','housing_building',('11530','10600'),('0148','0001'),2)
-    call('gocheok_date_recheck','building_permit',('11530','10600'),('0148','0001'))
+    if not args.plots:
+        for op in OPS:
+            if OPS[op][2]!='plot':
+                call('regional_control',op,('11260','10100'),None)
+        call('regional_control','building_permit',('11260','10100'),None,2)
+        call('gocheok_children','housing_building',('11530','10600'),('0148','0001'))
+        call('gocheok_children','permit_building',('11530','10600'),('0148','0001'))
+        call('gocheok_children','housing_building',('11530','10600'),('0148','0001'),2)
+        call('gocheok_date_recheck','building_permit',('11530','10600'),('0148','0001'))
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(events,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 

@@ -17,7 +17,7 @@ def evaluate_request(body, service):
         request = body["source_claim"]
         if (not isinstance(request, dict) or set(request) != {"site_id", "snapshot", "claim"}
                 or not all(isinstance(v, str) and 0 < len(v) <= 128 and v.strip() for v in request.values())
-                or request["claim"] not in {"observation", "arithmetic", "conditional"}):
+                or request["claim"] not in {"observation", "arithmetic", "conditional", "consistency"}):
             raise ValueError("invalid_source_claim")
         return service.evaluate_source_claim(**request)
     if not isinstance(body, dict) or not {"input", "rule_id"}.issubset(body):

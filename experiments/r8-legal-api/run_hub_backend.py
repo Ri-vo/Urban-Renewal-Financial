@@ -37,11 +37,14 @@ def execute():
     claims=HubClaims()
     original=json.loads((ROOT/'services/screening_adapter/fixtures/gocheok4.json').read_text(encoding='utf8'))[0]
     base=dict(site_id='gocheok4',snapshot=claims.snapshot,claim='observation')
-    cases={claim:{'source_claim':{**base,'claim':claim}} for claim in ('observation','arithmetic','conditional')}
+    cases={claim:{'source_claim':{**base,'claim':claim}} for claim in ('observation','arithmetic','consistency','conditional')}
     cases.update(stale={'source_claim':{**base,'snapshot':'0'*64}},
                  cross_site={'source_claim':{**base,'site_id':'myeonmok7:lot1'}},
                  injection={'source_claim':{**base,'activation_enabled':True}},
                  legal={'input':original['input'],'rule_id':'SC-03'})
+    for site in ('myeonmok7:lot1','guwol3:2025-309'):
+        for claim in ('observation','arithmetic','consistency','conditional'):
+            cases[f'{site}:{claim}']={'source_claim':{'site_id':site,'snapshot':claims.site_snapshot(site),'claim':claim}}
     with backend(ScreeningService(source_evaluator=claims)) as endpoint:
         responses=[dict(case=name,status=status,body=payload) for name,request in cases.items()
                    for status,payload in [post(endpoint,request)]]
@@ -49,6 +52,6 @@ def execute():
 
 if __name__=='__main__':
     out=execute()
-    (HERE/'reports/buildinghub_backend.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    (HERE/'reports/administrative_backend.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
     for row in out:
         print(row['case'],row['status'],row['body'].get('source_result',{}).get('state',row['body'].get('outcome')))

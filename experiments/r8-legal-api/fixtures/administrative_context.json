@@ -1,0 +1,236 @@
+{
+  "bindings": {
+    "hub": "4c26f9d911698d0354319a226e4045b614a2704b061f76e28ca228880c3c7736",
+    "plots": "d8954b91a237b1c7cce01ae4bb01a78bdcad5e9e8e7837a8a03e9506c8bb1829",
+    "upstream": {
+      "experiments/r2-screening-rules/evidence/observations.json": "d066c206b29d133deae954dda23337ac26d0926e9b26701bc95242293206263a",
+      "experiments/g1-official-boundary/reports/approval_2026_metadata.json": "2c78f5686be36fed0dfc5fdd9ffc25a8faa1771b7c66afe12c62d7bcb0231ce8",
+      "services/data_adapter/_r3/data/processed/atlas_contract_sample.json": "422f469c15ca3aa26f681f05de5b08bde1211c44cd75551575105e94164211ca",
+      "experiments/r8-legal-api/fixtures/real_site_packet.json": "788bf04cc4436760c33a54b203ef6fbbdc9e8a950c9d3f25d28c3fb404923600",
+      "experiments/r8-legal-api/reports/readiness_matrix.json": "bfe4acdebcb475f24e1b083608672b6e5df68ad4f1321d9f2dd398a596b86fc3",
+      "services/screening_adapter/fixtures/gocheok4.json": "ada9c356e9bc45cbce857b89fbc3d1aa2909cddcd57faafda7fbde636ebbee27"
+    }
+  },
+  "sites": {
+    "gocheok4": {
+      "case": "gocheok_dated_lot",
+      "pnu": "1153010600101480001",
+      "official_project_id": "530900000056X73",
+      "notice_id": "구로구 고시 제2025-134호",
+      "reference_date": "2025-08-14",
+      "anchor_scope": "G1 dated compensation lot only",
+      "identity_evidence": [
+        {
+          "source_uri": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=530900000056X73",
+          "sha256": "f441690b0a82aef7414e27020f2616c1539d9e3f44e9b685bd2aa56b492ad990",
+          "retrieved_at": "2026-11-07T04:19:23.832788+00:00",
+          "http_status": 200,
+          "anchors": {
+            "530900000056X73": true,
+            "고척제4구역": true
+          }
+        },
+        {
+          "source_uri": "https://www.guro.go.kr/www/contents.do?key=2591",
+          "sha256": "ae7200e723a6fcffec8c606ef1bb2f4eafed05e53809e314b55f97da30a8918a",
+          "retrieved_at": "2026-11-07T04:19:23.615911+00:00",
+          "http_status": 200,
+          "anchors": {
+            "고척4구역": true,
+            "18.12.20": true,
+            "22.07.21": true
+          }
+        },
+        {
+          "source_id": "1081",
+          "source_uri": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+          "reference_date": "2026-06-30"
+        }
+      ],
+      "notice_evidence": [
+        {
+          "source_uri": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+          "sha256": "8f0cfba80d5cd8abcdcff9463b3d66ffc8c6dfb19e0136f32fe7062567ea4482",
+          "retrieved_at": "2026-11-07T04:19:22.921630+00:00",
+          "http_status": 200,
+          "anchors": {
+            "2025-134": true,
+            "2018-257": true,
+            "2022-121": true,
+            "고척제4주택재개발정비사업": true
+          }
+        },
+        {
+          "evidence_id": "guro_gazette_attachment_2",
+          "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+          "locator": "PDF pp.3-4, §6",
+          "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        },
+        {
+          "evidence_id": "guro_notice_attachment_1",
+          "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+          "locator": "HWP §6",
+          "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+          "reference_date": "2025-08-14",
+          "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+          "state": "observed",
+          "site_id": "gocheok4",
+          "plan_version": "2025-134-observed-unreconciled"
+        }
+      ],
+      "anchor_evidence": [
+        {
+          "source_uri": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=32932",
+          "sha256": "5e3386b4ed5c01e8801f718045bd400ce48af245277ef969c2658ddc8ca0eb3b",
+          "locator": "G1 compensation schedule 2021-793 section 2",
+          "reference_date": "2021-04-14"
+        }
+      ],
+      "amendments": [
+        {
+          "id": "2018-257",
+          "reference_date": "2018-12-20",
+          "event": "implementation_approval",
+          "source_uri": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+          "sha256": "8f0cfba80d5cd8abcdcff9463b3d66ffc8c6dfb19e0136f32fe7062567ea4482",
+          "retrieved_at": "2026-11-07T04:19:22.921630+00:00",
+          "http_status": 200,
+          "anchors": {
+            "2025-134": true,
+            "2018-257": true,
+            "2022-121": true,
+            "고척제4주택재개발정비사업": true
+          }
+        },
+        {
+          "id": "2022-121",
+          "reference_date": "2022-07-21",
+          "event": "implementation_amendment",
+          "source_uri": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+          "sha256": "8f0cfba80d5cd8abcdcff9463b3d66ffc8c6dfb19e0136f32fe7062567ea4482",
+          "retrieved_at": "2026-11-07T04:19:22.921630+00:00",
+          "http_status": 200,
+          "anchors": {
+            "2025-134": true,
+            "2018-257": true,
+            "2022-121": true,
+            "고척제4주택재개발정비사업": true
+          }
+        },
+        {
+          "id": "도시개발과-8442",
+          "reference_date": "2026-08-28",
+          "source_uri": "https://www.open.go.kr/othicInfo/infoList/infoListDetl.do?nstSeCd=B&prdnDt=20260828174107&prdnNstRgstNo=DCT9EC644C4B98B238922055DEFB2741E4C",
+          "sha256": "1efa373e99bcd782cff85540207e06de38cc7bfc971252c76a5dee3d5c9cb57f",
+          "event": "nonpublic_amendment_metadata"
+        }
+      ],
+      "notice_fields": {
+        "site_area_m2": "33672.80",
+        "building_footprint_m2": "6820.3287",
+        "total_gfa_m2": "147240.4031",
+        "published_bcr_percent": "20.25",
+        "published_far_percent": "269.80",
+        "far_counted_gfa_m2": null
+      },
+      "permit_recheck_case": "gocheok_date_recheck",
+      "child_case": "gocheok_children",
+      "notice_field_prefix": "observations.json#$."
+    },
+    "myeonmok7:lot1": {
+      "case": "mm7_vicinity",
+      "pnu": "1126010100100690014",
+      "official_project_id": "260900001189v94",
+      "notice_id": "서울특별시 중랑구 고시 제2026-94호",
+      "reference_date": "2026-08-13",
+      "anchor_scope": "notice vicinity, membership unverified",
+      "identity_evidence": [
+        {
+          "source_uri": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=260900001189v94&div=sumry&stepSeCode=102",
+          "locator": "official notice MM7 Lot1 + prior RG2 reviewed city project identity; no cadastral membership claim",
+          "packet_sha256": "788bf04cc4436760c33a54b203ef6fbbdc9e8a950c9d3f25d28c3fb404923600",
+          "reference_date": "2026-11-07"
+        }
+      ],
+      "notice_evidence": [
+        {
+          "id": "mm7-notice-2026-94",
+          "source_uri": "https://news.seoul.go.kr/citybuild/files/2026/08/6a869c854ef2f9.97797245.zip",
+          "locator": "2026-94 / 면목7 PDF member pp1,2,7,16,20; Lot1 row; 25-page original",
+          "sha256": "21d75fb25edf3376b35c2c5b989ead1fd5fa2819584dd408fb6e08a0eb62fac4",
+          "reference_date": "2026-08-13",
+          "retrieved_at": "2026-11-07T02:45:00.339334+00:00",
+          "acquisition": "retained_RG2_original_reinspection_not_new_download",
+          "original_acquired_at": null,
+          "publication_date": "2026-08-13",
+          "legal_effective_date": null,
+          "excerpt_sha256": "b6d1ec0663c1b3d63872338c54052ceed7d87bf39634c1249e0c5b268c28c58d"
+        }
+      ],
+      "anchor_evidence": [
+        {
+          "id": "mm7-notice-2026-94",
+          "source_uri": "https://news.seoul.go.kr/citybuild/files/2026/08/6a869c854ef2f9.97797245.zip",
+          "locator": "2026-94 / 면목7 PDF member pp1,2,7,16,20; Lot1 row; 25-page original",
+          "sha256": "21d75fb25edf3376b35c2c5b989ead1fd5fa2819584dd408fb6e08a0eb62fac4",
+          "reference_date": "2026-08-13",
+          "retrieved_at": "2026-11-07T02:45:00.339334+00:00",
+          "acquisition": "retained_RG2_original_reinspection_not_new_download",
+          "original_acquired_at": null,
+          "publication_date": "2026-08-13",
+          "legal_effective_date": null,
+          "excerpt_sha256": "b6d1ec0663c1b3d63872338c54052ceed7d87bf39634c1249e0c5b268c28c58d"
+        }
+      ],
+      "notice_fields": {
+        "lot_area_m2": "50565.4",
+        "published_design_bcr_percent": "19.62",
+        "document_bcr_limit_percent": "50"
+      },
+      "notice_field_prefix": "real_site_packet.json#$.observations."
+    },
+    "guwol3:2025-309": {
+      "case": "guwol_dated_lot",
+      "pnu": "2820010100113490000",
+      "official_project_id": "BARA_0000000000524",
+      "notice_id": "인천광역시 고시 제2025-309호",
+      "reference_date": "2025-10-27",
+      "anchor_scope": "R8 residential table partial parcel p8",
+      "identity_evidence": [
+        {
+          "source_uri": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+          "locator": "R8 official_case_resolution / official registry review",
+          "packet_sha256": "bfe4acdebcb475f24e1b083608672b6e5df68ad4f1321d9f2dd398a596b86fc3",
+          "reference_date": "2026-11-06"
+        }
+      ],
+      "notice_evidence": [
+        {
+          "source_uri": "https://www.incheon.go.kr/comm/getFile?srvcId=IR_004&upperNo=10062748&fileTy=file&fileNo=2",
+          "sha256": "7fb68e1b970f9b0c6aab5cda8a7680f480a6480d9716ce266f0a55a847c3ef2c",
+          "locator": "R8E-S011 / Incheon 2025-309 pp8–9",
+          "reference_date": "2025-10-27"
+        }
+      ],
+      "anchor_evidence": [
+        {
+          "source_uri": "https://www.incheon.go.kr/comm/getFile?srvcId=IR_004&upperNo=10062748&fileTy=file&fileNo=2",
+          "sha256": "7fb68e1b970f9b0c6aab5cda8a7680f480a6480d9716ce266f0a55a847c3ef2c",
+          "locator": "R8E-S011 / Incheon 2025-309 pp8–9",
+          "reference_date": "2025-10-27"
+        }
+      ],
+      "notice_fields": {
+        "district_area_m2": "13998.5",
+        "listed_plot_area_m2": "186.3"
+      },
+      "notice_field_prefix": "Incheon 2025-309 dated extraction / "
+    }
+  }
+}

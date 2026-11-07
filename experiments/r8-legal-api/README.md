@@ -1,5 +1,8 @@
 # R8-B — Live legal API and bounded quantitative validation
 
+**Administrative followup.** [ADMINISTRATIVE_CROSSWALK.md](ADMINISTRATIVE_CROSSWALK.md)
+records the three-site plot and version investigation, claim-specific results and HTTP evidence.
+
 **BuildingHUB followup:** [BUILDINGHUB.md](BUILDINGHUB.md) documents three
 authenticated sources and a deterministic non-legal claim path. Legal applicability,
 activation and the existing completion gate remain unchanged.

@@ -5,9 +5,9 @@ from pathlib import Path
 from copy import deepcopy
 
 from buildinghub import arithmetic, match_parcel
+from administrative_crosswalk import AdministrativeCrosswalk, compare_quantities
 from legal_api import document_comparison
 from real_site import HERE, ROOT, source_at_reference
-from services.data_adapter.service import digest
 
 REPORT=HERE/'reports/buildinghub_evidence.json'
 GOCHEOK_PNU='1153010600101480001'
@@ -41,44 +41,95 @@ class HubClaims:
     def __init__(self,path=REPORT):
         self.packet=json.loads(Path(path).read_text(encoding='utf8'))
         self.site='gocheok4'
+        self.crosswalk=AdministrativeCrosswalk()
 
     @property
     def snapshot(self):
-        return digest(self.packet)
+        return self.site_snapshot(self.site)
+
+    def site_snapshot(self,site_id):
+        return self.crosswalk.snapshot(site_id,self.packet)
 
     def __call__(self,site_id,snapshot,claim):
-        if site_id!=self.site:
+        if site_id not in self.crosswalk.context['sites']:
             return {'state':'blocked','reason':'unsupported_site_scope'}
-        if snapshot!=self.snapshot:
+        if snapshot!=self.site_snapshot(site_id):
+            if any(snapshot==self.site_snapshot(other) for other in self.crosswalk.context['sites'] if other!=site_id):
+                return {'state':'blocked','reason':'snapshot_site_mismatch'}
             return {'state':'stale','reason':'source_snapshot_changed'}
-        if claim not in ('observation','arithmetic','conditional'):
+        if not self.crosswalk.valid(self.packet):
+            return {'state':'stale','reason':'reviewed_evidence_binding_changed'}
+        if claim not in ('observation','arithmetic','conditional','consistency'):
             raise ValueError('unsupported_claim')
+        view=self.crosswalk.view(site_id,self.packet)
+        config=self.crosswalk.context['sites'][site_id]
+        if not config.get('permit_recheck_case'):
+            if claim=='observation':
+                return self.crosswalk.observation(view)
+            if claim=='conditional':
+                notice=view['notice_fields']
+                design=notice.get('published_design_bcr_percent')
+                reference=notice.get('document_bcr_limit_percent')
+                if design is not None and reference is not None:
+                    return dict(state='conditional',scope='same_notice_displayed_values',
+                                design_percent=design,reference_percent=reference,
+                                within_reference=Fraction(design)<=Fraction(reference),
+                                notice_id=view['notice_id'],evidence=config['notice_evidence'],
+                                legal_applicability='UNKNOWN',
+                                assumptions=['compare the published percentages at document scope'],
+                                unresolved=['legal_area_reconciliation','approval_event','exceptions'])
+            return dict(state='blocked',reason='no_project_scoped_comparable_administrative_quantities',
+                        notice_id=view['notice_id'],approval_version=None)
         p=self.packet
-        parents=[r for e in p['events'] if e['case']=='gocheok_dated_lot' and e['operation']=='housing_approval'
-                 for r in match_parcel(e['records'],GOCHEOK_PNU)['candidates']]
-        permits=[r for e in p['events'] if e['case']=='gocheok_dated_lot' and e['operation']=='building_permit'
-                 for r in match_parcel(e['records'],GOCHEOK_PNU)['candidates']]
+        parents=view['records']['housing_approval']['candidates']
+        permits=view['records']['building_permit']['candidates']
         permit=[r for r in permits if r['record_id']==p['conditional']['permit_record_id']]
-        checked=[r for e in p['events'] if e['case']=='gocheok_date_recheck'
+        checked=[r for e in p['events'] if e['case']==config['permit_recheck_case']
                  for r in e['records'] if r['record_id']==p['conditional']['permit_record_id']]
-        if (len(parents)!=1 or len(permit)!=1 or len(checked)!=1
-                or permit[0]['provenance']['row_sha256']!=checked[0]['provenance']['row_sha256']):
-            return {'state':'blocked','reason':'ambiguous_or_missing_source_identity'}
-        parent,permit=parents[0],checked[0]
+        parent=parents[0] if len(parents)==1 else None
+        permit=(checked[0] if len(permit)==len(checked)==1
+                and permit[0]['provenance']['row_sha256']==checked[0]['provenance']['row_sha256'] else None)
         if claim=='observation':
-            return dict(state='observed',scope='parcel_candidates_only',housing=deepcopy(parent),permit=deepcopy(permit),
-                        plan_linked=False,reason='official_permit_and_notice_version_crosswalk_missing')
-        pages=[e for e in p['events'] if e['case']=='gocheok_children' and e['operation']=='housing_building']
-        aggregate=child_totals(pages,parent['record_id'],GOCHEOK_PNU)
+            result=self.crosswalk.observation(view)
+            result.update(housing=deepcopy(parent),permit=deepcopy(permit))
+            return result
+        pages=[e for e in p['events'] if e['case']==config['child_case'] and e['operation']=='housing_building']
+        aggregate=(child_totals(pages,parent['record_id'],view['pnu']) if parent
+                   else dict(state='blocked',reason='ambiguous_or_missing_housing_parent'))
+        if claim=='consistency':
+            notice=view['notice_fields']
+            totals=aggregate.get('totals_m2',{})
+            checks={
+                'footprint':compare_quantities(totals.get('archArea'),notice['building_footprint_m2'],
+                    same_version=False,comparable='reported_footprint_label_aligned_scope_unverified'),
+                'total_gfa':compare_quantities(totals.get('totArea'),notice['total_gfa_m2'],
+                    same_version=False,comparable='reported_total_GFA_label_aligned_scope_unverified'),
+                'counted_gfa':compare_quantities(totals.get('vlRatEstmTotArea'),notice['far_counted_gfa_m2'],
+                    same_version=False,comparable='missing_notice_counted_GFA'),
+            }
+            values=permit['values'] if permit else {}
+            ratio=(str(Fraction(values['archArea'])*100/Fraction(values['platArea']))
+                   if values.get('archArea') is not None and values.get('platArea') is not None else None)
+            checks['bcr_display']=compare_quantities(ratio,notice['published_bcr_percent'],
+                same_version=False,comparable='permit_calculation_vs_notice_display',decimal_places=2)
+            return dict(state='compared' if any(c['state']=='compared' for c in checks.values()) else 'blocked',
+                        scope='source_value_agreement',checks=checks,
+                        same_approval_version_verified=False,approval_version=None,
+                        notice_evidence=self.crosswalk.context['sites'][site_id]['notice_evidence'],
+                        permit_evidence=permit['provenance'] if permit else None,
+                        housing_page_hashes=[page['response_sha256'] for page in pages])
         if claim=='arithmetic':
             return dict(state='calculated' if aggregate['state']=='calculated' else 'blocked',
-                        housing_child_set=aggregate,permit_bcr=arithmetic(permit,'BCR'),
+                        housing_child_set=aggregate,permit_bcr=arithmetic(permit,'BCR') if permit else
+                        {'state':'blocked','reason':'ambiguous_or_missing_permit'},
                         expected_footprint_m2=p['independent_footprint_m2'],
                         footprint_matches_notice=aggregate.get('totals_m2',{}).get('archArea')==str(Fraction(p['independent_footprint_m2'])),
                         page_hashes=[page['response_sha256'] for page in pages])
+        if permit is None:
+            return {'state':'blocked','reason':'ambiguous_or_missing_permit'}
         rule=p['conditional']
         values=permit['values']
-        decision=three_valued(permit['pnu']==GOCHEOK_PNU,permit['entity']=='building_permit',
+        decision=three_valued(permit['pnu']==view['pnu'],permit['entity']=='building_permit',
                              not permit['date_conflict'] and not permit['invalid_dates'],
                              True if values['archArea'] is not None and values['platArea'] is not None else None)
         if decision!='TRUE':

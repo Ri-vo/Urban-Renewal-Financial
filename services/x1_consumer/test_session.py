@@ -27,6 +27,47 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(v['legal_status'],'needs_expert')
         self.assertEqual(v['mode'],'mock')
 
+    def test_finance_safety_discloses_limits_and_clears_old_warnings(self):
+        self.assertTrue(self.session.accept(Session.execute(self.session.begin())))
+        safety=self.session.view()['finance_safety']
+        self.assertEqual(safety['semantic_validation'], 'not_assessed')
+        self.assertEqual(safety['support'], 'limited')
+        self.assertEqual(safety['actual_pf_eligibility'], 'not_assessed')
+        self.assertIn('refundable_liability_schedule', safety['unsupported'])
+        self.session.edit(1,deepcopy(self.request))
+        self.assertEqual(self.session.view()['finance_safety']['warnings'], [])
+        self.assertEqual(self.session.view()['finance_safety']['support'], 'not_calculable')
+
+    def test_r9_current_raw_gaps_and_ledger_warnings_without_policy_invention(self):
+        from services.x1_consumer.session import binding, calculate
+        from services.x1_consumer.finance_safety import finance_safety
+        requests={name:json.loads((ROOT/'experiments/r9-financial-generalization/fixtures'/f'{name}.json').read_text(encoding='utf-8')) for name in ('S1','S2')}
+        original=deepcopy(requests['S1'])
+        original['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT'
+        result=calculate(original,binding(original))
+        self.assertEqual(result['status'],'calculated') # still a known raw semantic gap
+        duplicate=deepcopy(requests['S1'])
+        for k in ('economic_total','cash_total'):duplicate['budget']['costs']['other'][k]['value']=2_000_000
+        duplicate['budget']['costs']['other']['basis_note']='Same finance fee already included'
+        base=calculate(requests['S1'],binding(requests['S1']))
+        duplicated=calculate(duplicate,binding(duplicate))
+        self.assertEqual(duplicated['economics']['scoped_margin_after_finance'],base['economics']['scoped_margin_after_finance']-2_000_000)
+        request=deepcopy(requests['S2'])
+        request['finance']['schedule'][3]['equity_distribution']['value']=1_000_000
+        result=calculate(request,binding(request))
+        self.assertEqual(result['maximum_cash_deficit'],13_200_000)
+        s=finance_safety(dict(calculation_state='current',result=result))
+        self.assertEqual(set(s['warnings']),{'cash_deficit','maturity_unpaid','distribution_during_funding_shortfall'})
+        self.assertEqual(s['distribution_eligibility'],'not_assessed')
+        for row in result['periods']:
+            self.assertEqual(row['closing_cash'],row['opening_cash']+row['project_cf']+row['financing_cf']+row['equity_cf'])
+            self.assertEqual(row['closing_debt'],row['opening_debt']+row['debt_draw']-row['principal_repayment'])
+        for section,key,value in [('loan','tranches',[{}]),('loan','covenants',{}),('finance','waterfall',[])]:
+            unsupported=deepcopy(requests['S1'])
+            target=unsupported['finance']['loan'] if section=='loan' else unsupported['finance']
+            target[key]=value
+            with self.assertRaises(ValueError):calculate(unsupported,binding(unsupported))
+
     def test_unknown_geometry_and_zero_are_preserved(self):
         fields = self.session.view()['source']['records'][0]['fields']
         self.assertIsNone(fields['geometry']['value'])

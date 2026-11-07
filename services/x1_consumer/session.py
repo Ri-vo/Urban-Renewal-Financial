@@ -46,13 +46,16 @@ class Session:
         self.calculation_error = None
 
     def view(self):
-        return deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
+        value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
             calculation_state='error' if self.calculation_error else ('current' if self.current is not None else ('calculating' if self.pending else 'stale')),
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
+        from .finance_safety import finance_safety
+        value['finance_safety'] = finance_safety(value)
+        return value
 
     def _check(self, expected):
         if type(expected) is not int or expected != self.revision:

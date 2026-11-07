@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": ["contract_version", "revision", "request_sequence", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "calculation_error", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
   "properties": {
+    "finance_safety": {"type":"object","required":["version","support","reason","semantic_validation","unsupported","warnings","distribution_eligibility","actual_pf_eligibility","next_action"],"properties":{"version":{"const":"x1-finance-safety-1"},"support":{"enum":["limited","not_calculable"]},"semantic_validation":{"const":"not_assessed"},"distribution_eligibility":{"const":"not_assessed"},"actual_pf_eligibility":{"const":"not_assessed"}}},
     "contract_version": {"const": "x1-session-candidate-1"},
     "revision": {"type": "integer", "minimum": 1},
     "request_sequence": {"type": "integer", "minimum": 0},

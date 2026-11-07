@@ -12,6 +12,8 @@ class X1Tests(unittest.TestCase):
     def setUp(self):
         self.response = DataService(now='2026-11-05T10:00:00+00:00').query('sites',mode='mock')
         self.request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
+        from .finance_input import fixture_scope
+        self.request['semantic_scope']=fixture_scope(self.request)
         site = self.response['records'][0]
         self.mapping = dict(site_id=site['site_id'],site_version=site['version'],
             snapshot_id=self.response['snapshot_id'],plan_site_id=self.request['plan']['site_id'],
@@ -38,8 +40,67 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(self.session.view()['finance_safety']['warnings'], [])
         self.assertEqual(self.session.view()['finance_safety']['support'], 'not_calculable')
 
+    def test_v2_corrective_guard_refundable_unknown_and_valid_rent(self):
+        from .session import binding, calculate
+        from .finance_input import fixture_scope
+        r=json.loads((ROOT/'experiments/r9-financial-generalization/fixtures/S1.json').read_text(encoding='utf-8'))
+        r['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT, incorrectly classified as revenue; deliberately unsafe negative fixture.'
+        out=calculate(r,binding(r))
+        self.assertEqual(out['reason'],'semantic_classification_required')
+        self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
+        r['semantic_scope']=fixture_scope(r)
+        r['semantic_scope']['revenue_kinds']['rental']='refundable'
+        self.assertEqual(calculate(r,binding(r))['reason'],'refundable_amount_unsupported')
+        r['semantic_scope']['revenue_kinds']['rental']='unknown'
+        self.assertEqual(calculate(r,binding(r))['reason'],'refundability_unresolved')
+        r['budget']['revenues']['rental']['basis_note']='Explicit nonrefundable earned rent control'
+        r['semantic_scope']['revenue_kinds']['rental']='nonrefundable'
+        out=calculate(r,binding(r))
+        self.assertEqual(out['economics']['revenue'],940_000_000)
+        self.assertEqual(out['economics']['project_profit'],265_250_000)
+        old=binding(r);r['semantic_scope']['source_ref']='changed declaration'
+        stale=calculate(r,old);self.assertEqual(stale['status'],'stale')
+        self.assertIsNone(stale['economics']);self.assertNotIn('closing_cash',stale)
+
+    def test_v2_fee_and_interest_inclusive_reject_equal_disjoint_cost_accept(self):
+        from .session import binding, calculate
+        from .finance_input import fixture_scope
+        r=json.loads((ROOT/'experiments/r9-financial-generalization/fixtures/S1.json').read_text(encoding='utf-8'))
+        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_000_000
+        r['semantic_scope']=fixture_scope(r)
+        item=r['semantic_scope']['cost_finance']['other']
+        item['includes_finance']=True
+        out=calculate(r,binding(r));self.assertEqual(out['reason'],'finance_inclusive_cost_unsupported')
+        self.assertIsNone(out['periods']);self.assertNotIn('closing_cash',out)
+        # Same includes-finance rule covers cost containing scheduled interest.
+        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_750_000
+        self.assertEqual(calculate(r,binding(r))['reason'],'finance_inclusive_cost_unsupported')
+        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_000_000
+        item['includes_finance']=None
+        self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
+        item['includes_finance']=False;item['evidence_ref']='separate-permit-cost-assumption'
+        out=calculate(r,binding(r))
+        self.assertEqual(out['economics']['project_profit'],263_250_000)
+        self.assertEqual(out['closing_cash'],278_250_000)
+        item['vat_basis']='included'
+        self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
+
+    def test_semantic_blocked_pipeline_never_produces_comparison_delta(self):
+        from .api import build_pipeline
+        from .comparison import compare
+        baseline=build_pipeline();alternative=build_pipeline()
+        request=deepcopy(alternative.request);request.pop('semantic_scope')
+        alternative.edit(alternative.revision,request)
+        # Use the existing pipeline test's explicit attachment contract.
+        template=baseline.view();mapping=deepcopy(template['screening_mapping'])
+        mapping['plan_version']=alternative.request['plan']['version']
+        alternative.attach_screening(alternative.revision,template['screening_input'],template['rule_id'],mapping)
+        ticket=alternative.begin();alternative.accept(alternative.execute(ticket,alternative.screening_service))
+        self.assertEqual(alternative.view()['result']['reason'],'semantic_classification_required')
+        self.assertEqual(compare(baseline.view(),alternative.view())['state'],'not_comparable')
+
     def test_r9_current_raw_gaps_and_ledger_warnings_without_policy_invention(self):
-        from services.x1_consumer.session import binding, calculate
+        from dev1_model import binding, calculate
         from services.x1_consumer.finance_safety import finance_safety
         requests={name:json.loads((ROOT/'experiments/r9-financial-generalization/fixtures'/f'{name}.json').read_text(encoding='utf-8')) for name in ('S1','S2')}
         original=deepcopy(requests['S1'])

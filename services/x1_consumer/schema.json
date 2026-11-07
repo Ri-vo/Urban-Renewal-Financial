@@ -16,7 +16,7 @@
     "snapshot_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "mapping": {"type": "object"},
     "source": {"$ref": "urn:urban-renewal:b1-data-v1"},
-    "request": {"type": "object", "required": ["contract_version", "model_version", "plan", "scenario", "budget", "finance"]},
+    "request": {"type": "object", "required": ["contract_version", "model_version", "plan", "scenario", "budget", "finance"],"properties":{"semantic_scope":{"type":"object","additionalProperties":false,"required":["version","revenue_kinds","cost_finance","source_ref"],"properties":{"version":{"const":"x1-finance-input-1"},"revenue_kinds":{"type":"object"},"cost_finance":{"type":"object"},"source_ref":{"type":"string","minLength":1}}}}},
     "result": {"type": ["object", "null"]},
     "calculation_state": {"enum": ["current", "stale", "calculating", "error"]},
     "calculation_error": {"oneOf": [{"type":"null"},{"type":"object", "additionalProperties":false,

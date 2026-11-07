@@ -27,6 +27,8 @@ def build_pipeline(case='synthetic', *, calculate=True):
         raise ValueError('unsupported_example')
     source = DataService(now='2026-11-05T10:00:00+00:00').query('sites', mode='mock')
     request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text(encoding='utf-8'))
+    from .finance_input import fixture_scope
+    request['semantic_scope']=fixture_scope(request)
     fixture = json.loads((ROOT/'services/screening_adapter/fixtures/synthetic.json').read_text(encoding='utf-8'))
     service = ScreeningService(synthetic_rules=[fixture['rule']])
     payload = fixture['input']

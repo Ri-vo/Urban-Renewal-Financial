@@ -21,8 +21,8 @@ def finance_safety(view):
     # Free descriptions do not establish refundability, account identity or covenant
     # compliance. Same amounts alone are not evidence of a duplicate economic fee.
     return dict(version=VERSION, support='limited' if calculated else 'not_calculable',
-                reason='scenario_only_semantics_unverified' if calculated else
-                       'missing_financial_inputs' if result and result.get('status') == 'blocked_missing_inputs'
+                reason='scenario_only_declared_scope' if calculated else
+                       result.get('reason','missing_financial_inputs') if result and result.get('status') == 'blocked_missing_inputs'
                        else view['calculation_state'],
                 semantic_validation='not_assessed', unsupported=list(UNSUPPORTED),
                 warnings=reasons, distribution_eligibility='not_assessed',

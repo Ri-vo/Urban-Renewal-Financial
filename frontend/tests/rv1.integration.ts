@@ -181,13 +181,15 @@ test('dependency invalidation drops late data and stale-version storage restores
     ['case', 'decision', 'note', 'restoreA', 'restoreB', 'sourceSelection', 'versionChanged']);
 });
 
-test('RV1-01 stale source cannot advertise selection', { todo: 'RT1 source binding' }, async () => {
-  const stale = structuredClone(fixtures.sources.find((source: { fixture_case: string }) => source.fixture_case === 'stale'));
-  stale.view.can_select = true;
-  vm.reply = stale;
-  runInContext('inspected = reply; showSource()', vm);
-  assert.equal(get('selectSourcePlan').hidden, true);
-  await assert.rejects(replay(stale).source('stale'), { kind: 'invalid_response' });
+test('RV1-01 nonselectable sources cannot advertise selection', async () => {
+  for (const fixture of ['stale', 'empty', 'auth_error', 'timeout', 'source_failure', 'version_changed'] as const) {
+    const reply = structuredClone(fixtures.sources.find((source: { fixture_case: string }) => source.fixture_case === fixture));
+    reply.view.can_select = true;
+    vm.reply = reply;
+    runInContext('inspected = reply; showSource()', vm);
+    assert.equal(get('selectSourcePlan').hidden, true);
+    await assert.rejects(replay(reply).source(fixture), { kind: 'invalid_response' });
+  }
 });
 
 test('RV1-02 mismatched comparison binding suppresses numbers', { todo: 'RT1 comparison binding' }, async () => {

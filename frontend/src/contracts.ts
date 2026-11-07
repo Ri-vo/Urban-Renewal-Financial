@@ -22,7 +22,14 @@ export const sourceCase = z.enum([
 ]);
 
 // Keep provider-owned fields for round trips. Validate the fields used at the UI boundary.
-const site = z.looseObject({ site_id: id, version: id, fields: object });
+const siteField = z.looseObject({
+  value: z.unknown(),
+  evidence: z.looseObject({
+    status: id, reference_date: z.string().nullish(), retrieved_at: z.string().nullish(),
+    spatial_scope: z.string().nullish(), unit: z.string().nullish(),
+  }),
+});
+const site = z.looseObject({ site_id: id, version: id, fields: z.record(z.string(), siteField) });
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),
   source: z.literal('sites'),
@@ -39,6 +46,15 @@ const sourceView = z.looseObject({
   sites: z.array(site).nullable(), fallback: siteSource.nullable(), can_select: z.boolean(),
   screening_state: z.literal('needs_data'), legal_status: legalStatus,
 });
+export function selectable(source: Pick<z.infer<typeof siteSource>, 'state' | 'records'>) {
+  return ['ready', 'partial', 'missing_fields'].includes(source.state) && !!source.records?.length;
+}
+
+function sameCandidates(left: z.infer<typeof site>[], right: z.infer<typeof site>[]) {
+  return left.length === right.length && new Set(left.map(row => row.site_id)).size === left.length &&
+    left.every((row, i) => row.site_id === right[i].site_id && row.version === right[i].version);
+}
+
 export const sourceSchema = z.looseObject({
   contract_version: z.literal('review-source-1'),
   fixture_case: sourceCase,
@@ -49,6 +65,9 @@ export const sourceSchema = z.looseObject({
 }).refine(({ response, view }) => (
   response.snapshot_id === view.snapshot_id && response.state === view.state &&
   response.source_version === view.source_version && response.mode === view.mode &&
+  view.can_select === selectable(response) &&
+  (response.records === null) === (view.sites === null) &&
+  sameCandidates(response.records ?? [], view.sites ?? []) &&
   (response.fallback?.snapshot_id ?? null) === (view.fallback?.snapshot_id ?? null)
 ), 'Source view does not match its snapshot');
 

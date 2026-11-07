@@ -22,6 +22,10 @@ class ViewConsumer:
                     or type(view['request_sequence']) is not int or view['request_sequence']<0):
                 return False
             source_view(view['source'])
+            if 'claim_boundary' in view:
+                from .claims import claim_boundary
+                if view['claim_boundary'] != claim_boundary(view):
+                    return False
             if (view['snapshot_id']!=view['source']['snapshot_id'] or view['mode']!=view['source']['mode']
                     or view['legal_status']!='needs_expert'
                     or any(view[key] is not False for key in ('mapping_verified','finance_is_legal_approval','actual_project_verified'))):

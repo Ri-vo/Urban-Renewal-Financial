@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": ["contract_version", "revision", "request_sequence", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "calculation_error", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
   "properties": {
+    "claim_boundary": {"type":"object", "required":["version","source_snapshot","plan_version","axes","legal_rule_active","legal_threshold"], "properties":{"version":{"const":"x1-claim-boundary-1"},"legal_rule_active":{"const":false},"legal_threshold":{"type":"null"}}},
     "contract_version": {"const": "x1-session-candidate-1"},
     "revision": {"type": "integer", "minimum": 1},
     "request_sequence": {"type": "integer", "minimum": 0},

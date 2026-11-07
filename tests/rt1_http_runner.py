@@ -29,7 +29,9 @@ def run():
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            node_test('api', f'http://127.0.0.1:{server.server_port}')
+            origin = f'http://127.0.0.1:{server.server_port}'
+            node_test('api', origin)
+            node_test('rv1', origin, payload=payload)
         finally:
             server.shutdown()
             thread.join()

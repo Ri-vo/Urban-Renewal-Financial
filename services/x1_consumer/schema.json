@@ -4,41 +4,326 @@
   "title": "X1 integrated consumer view (candidate)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["contract_version", "revision", "request_sequence", "mode", "source_state", "freshness", "snapshot_id", "mapping", "source", "request", "result", "calculation_state", "calculation_error", "screening_state", "legal_status", "screening", "screening_mapping", "screening_input", "rule_id", "mapping_verified", "finance_is_legal_approval", "actual_project_verified"],
+  "required": [
+    "contract_version",
+    "revision",
+    "request_sequence",
+    "mode",
+    "source_state",
+    "freshness",
+    "snapshot_id",
+    "mapping",
+    "source",
+    "request",
+    "result",
+    "calculation_state",
+    "calculation_error",
+    "screening_state",
+    "legal_status",
+    "screening",
+    "screening_mapping",
+    "screening_input",
+    "rule_id",
+    "mapping_verified",
+    "finance_is_legal_approval",
+    "actual_project_verified"
+  ],
   "properties": {
-    "claim_boundary": {"type":"object", "required":["version","source_snapshot","plan_version","axes","legal_rule_active","legal_threshold"], "properties":{"version":{"const":"x1-claim-boundary-1"},"legal_rule_active":{"const":false},"legal_threshold":{"type":"null"}}},
-    "contract_version": {"const": "x1-session-candidate-1"},
-    "revision": {"type": "integer", "minimum": 1},
-    "request_sequence": {"type": "integer", "minimum": 0},
-    "mode": {"enum": ["mock", "recorded", "live"]},
-    "source_state": {"enum": ["ready", "empty", "partial", "auth_error", "timeout", "malformed_response", "missing_fields", "stale", "version_changed", "source_failure", "disabled", "unsupported"]},
-    "freshness": {"$ref": "urn:urban-renewal:b1-data-v1#/$defs/result/properties/freshness"},
-    "snapshot_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-    "mapping": {"type": "object"},
-    "source": {"$ref": "urn:urban-renewal:b1-data-v1"},
-    "request": {"type": "object", "required": ["contract_version", "model_version", "plan", "scenario", "budget", "finance"]},
-    "result": {"type": ["object", "null"]},
-    "calculation_state": {"enum": ["current", "stale", "calculating", "error"]},
-    "calculation_error": {"oneOf": [{"type":"null"},{"type":"object", "additionalProperties":false,
-      "required":["code","retryable"],"properties":{"code":{"enum":["calculation_failed","calculation_cancelled","calculation_snapshot_changed"]},"retryable":{"const":true}}}]},
-    "screening_state": {"enum": ["needs_data", "precheck_pass", "precheck_fail", "unknown", "conditional", "needs_expert", "not_applicable", "stale", "error"]},
-    "legal_status": {"const": "needs_expert"},
-    "screening": {
-      "oneOf": [
-        {"type": "null"},
-        {"$ref": "urn:urban-renewal:b2-screening-1"}
+    "claim_boundary": {
+      "type": "object",
+      "required": [
+        "version",
+        "source_snapshot",
+        "plan_version",
+        "axes",
+        "legal_rule_active",
+        "legal_threshold"
+      ],
+      "properties": {
+        "version": {
+          "const": "x1-claim-boundary-1"
+        },
+        "legal_rule_active": {
+          "const": false
+        },
+        "legal_threshold": {
+          "type": "null"
+        }
+      }
+    },
+    "contract_version": {
+      "const": "x1-session-candidate-1"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "request_sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mode": {
+      "enum": [
+        "mock",
+        "recorded",
+        "live"
       ]
     },
-    "screening_mapping": {"type": ["object", "null"]},
-    "screening_input": {"type": ["object", "null"]},
-    "rule_id": {"type": ["string", "null"]},
-    "mapping_verified": {"const": false},
-    "finance_is_legal_approval": {"const": false},
-    "actual_project_verified": {"const": false}
+    "source_state": {
+      "enum": [
+        "ready",
+        "empty",
+        "partial",
+        "auth_error",
+        "timeout",
+        "malformed_response",
+        "missing_fields",
+        "stale",
+        "version_changed",
+        "source_failure",
+        "disabled",
+        "unsupported"
+      ]
+    },
+    "freshness": {
+      "$ref": "urn:urban-renewal:b1-data-v1#/$defs/result/properties/freshness"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "mapping": {
+      "type": "object"
+    },
+    "source": {
+      "$ref": "urn:urban-renewal:b1-data-v1"
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "contract_version",
+        "model_version",
+        "plan",
+        "scenario",
+        "budget",
+        "finance"
+      ],
+      "properties": {
+        "semantic_scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "revenue_kinds",
+            "cost_finance",
+            "source_ref"
+          ],
+          "properties": {
+            "version": {
+              "const": "x1-finance-input-1"
+            },
+            "revenue_kinds": {
+              "type": "object"
+            },
+            "cost_finance": {
+              "type": "object"
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "result": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "calculation_state": {
+      "enum": [
+        "current",
+        "stale",
+        "calculating",
+        "error"
+      ]
+    },
+    "calculation_error": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "retryable"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "calculation_failed",
+                "calculation_cancelled",
+                "calculation_snapshot_changed"
+              ]
+            },
+            "retryable": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "screening_state": {
+      "enum": [
+        "needs_data",
+        "precheck_pass",
+        "precheck_fail",
+        "unknown",
+        "conditional",
+        "needs_expert",
+        "not_applicable",
+        "stale",
+        "error"
+      ]
+    },
+    "legal_status": {
+      "const": "needs_expert"
+    },
+    "screening": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:urban-renewal:b2-screening-1"
+        }
+      ]
+    },
+    "screening_mapping": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "screening_input": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mapping_verified": {
+      "const": false
+    },
+    "finance_is_legal_approval": {
+      "const": false
+    },
+    "actual_project_verified": {
+      "const": false
+    },
+    "finance_safety": {
+      "type": "object",
+      "required": [
+        "version",
+        "support",
+        "reason",
+        "semantic_validation",
+        "unsupported",
+        "warnings",
+        "distribution_eligibility",
+        "actual_pf_eligibility",
+        "next_action"
+      ],
+      "properties": {
+        "version": {
+          "const": "x1-finance-safety-1"
+        },
+        "support": {
+          "enum": [
+            "limited",
+            "not_calculable"
+          ]
+        },
+        "semantic_validation": {
+          "const": "not_assessed"
+        },
+        "distribution_eligibility": {
+          "const": "not_assessed"
+        },
+        "actual_pf_eligibility": {
+          "const": "not_assessed"
+        }
+      }
+    }
   },
   "allOf": [
-    {"if": {"properties": {"calculation_state": {"enum": ["stale", "calculating", "error"]}}}, "then": {"properties": {"result": {"type": "null"}}}},
-    {"if": {"properties": {"calculation_state": {"const": "error"}}}, "then": {"properties": {"calculation_error": {"type": "object"}}},"else":{"properties":{"calculation_error":{"type":"null"}}}},
-    {"if": {"properties": {"screening_state": {"const": "needs_data"}}}, "then": {"properties": {"screening": {"type": "null"}}}}
+    {
+      "if": {
+        "properties": {
+          "calculation_state": {
+            "enum": [
+              "stale",
+              "calculating",
+              "error"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "calculation_state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "calculation_error": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "calculation_error": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "screening_state": {
+            "const": "needs_data"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "screening": {
+            "type": "null"
+          }
+        }
+      }
+    }
   ]
 }

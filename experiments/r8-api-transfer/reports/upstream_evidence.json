@@ -1,0 +1,44 @@
+{
+  "base_main": "b9feda1af5ab4de612befe7c80ee16566862327a",
+  "reused_files": [
+    {
+      "path": "services/data_adapter/schema.json",
+      "git_blob_sha256": "e61e3a0ac79bcf3db3d48e09a2febc44a7fecd32f76b5ac73254cd30f095f4b3"
+    },
+    {
+      "path": "services/data_adapter/service.py",
+      "git_blob_sha256": "d6a2549849a473c69d089d996aa6260c5415106890b68b397ef1055e33a9cec2"
+    },
+    {
+      "path": "services/data_adapter/_r3/processing/normalize.py",
+      "git_blob_sha256": "e02cd8484cec2f814da24e49a1f714436eb5fc942fd926a3b3b6726127d15cef"
+    },
+    {
+      "path": "services/data_adapter/_r3/acquisition/http.py",
+      "git_blob_sha256": "8baecb0a6e6d59c3456cec6c7e237d055143db994f3fc4bd2a0a9907678cfab1"
+    },
+    {
+      "path": "services/x1_consumer/schema.json",
+      "git_blob_sha256": "5658304e5dcf01d4c967cc1c46612ed54f797144b1e35e660e5da935b833472b"
+    },
+    {
+      "path": "services/screening_adapter/PROVENANCE.json",
+      "git_blob_sha256": "fe7beb62c8f393cd6af3a89d5b052f84b5ba9b871df4c86d5ed70f32eccd66b3"
+    },
+    {
+      "path": "experiments/r6-nationwide-catalog/source_manifest.json",
+      "git_blob_sha256": "ccbe8c6cb060ec655b905a903b6a66304dbb358b424d4038e7cdddd87a0a9fd3"
+    },
+    {
+      "path": "experiments/g1-official-boundary/reports/source_access_manifest.json",
+      "git_blob_sha256": "4e9e4ae34b329a80ac7aee6bf995d1ec35aaa3239947eb3bd047b36a5c2d80d5"
+    },
+    {
+      "path": "experiments/g1-official-boundary/reports/wfs_manifest.json",
+      "git_blob_sha256": "72f060193b200f4a1b2fcff4875fda8b4a81d947baa6e759e2f91aefe2f6edef"
+    }
+  ],
+  "r7_evidence": "https://github.com/Ri-vo/Urban-Renewal-Financial/tree/35b309aeea6816ba05c1b397abe44bbebb1dcb5e/experiments/r7-data-purity",
+  "r7_use": "Notion source/closure read; references only, no prerequisite code copied",
+  "p8": "https://app.notion.com/p/410fdcc06fc781a5999dc248c1c2b39c"
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": "r8-c-format-strategy-v1",
+  "assessment_completed_at": "2026-11-06T12:14:35.386029+00:00",
+  "assessment_semantic_sha256": "0f651a45f5ef11727f408bdef4e34eb4be10e731c14a1a9cf15b6ded230fa1cd",
+  "visual_review_semantic_sha256": "4ca50a94a1c887405f6d1538705a80d2a130fba8e3d43368e6a59c465126f883",
+  "chronology": "The existing national reference-thematic scan predates this additional requirement. This preflight governs future national extraction; it does not retroactively validate the earlier strategy.",
+  "selected_strategy": "existing_native_vectors_first_reference_only",
+  "priority": [
+    "Independently notice/version-linked authoritative vector, where acquired and verified",
+    "Existing NED GeoJSON/GML and G1 SHP as explicitly dated reference data",
+    "Official-original PDF/JPG acquisition via observed alternate path and semantic inspection",
+    "Image-derived geometry only after independent GCP/checkpoint and same-version validation"
+  ],
+  "national_authoritative_boundary_extraction_enabled": false,
+  "image_extraction_enabled": false,
+  "new_format_specific_adapter_required": false,
+  "reason": "No inspected format supplies independently verified current nationwide boundary + complete same-version parcel evidence. Glyph/table vectors and WMS/cadastral/planning zones are not boundary proof.",
+  "georeferencing_protocol": {
+    "affine_fit_min_noncollinear_control_points": 3,
+    "minimum_independent_withheld_checkpoints": 4,
+    "control_points_available": 0,
+    "checkpoints_available": 0,
+    "measured_rmse_m": null,
+    "measured_max_error_m": null,
+    "promotion_threshold_m": null,
+    "threshold_reason": "No approved positional-error acceptance threshold; expert/evidence review is separate.",
+    "parcel_alignment": "Require independently versioned surveyed parcel reference; current one-parcel overlap is not membership or independent positional validation."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "review_scope": "Actual private originals rendered/visually inspected during the R8-C additional-format assessment. No original or derived coordinate geometry is published.",
+  "observations": [
+    {"source_id":"alternate-691-6f23605fc8","page":13,"observation":"Outlined Korean text and document frame contain vector paths. They are not a boundary. The notice states that attached drawings are reference material and not for surveying; municipal relation drawings are separately available for inspection.","boundary_geometry_extracted":false},
+    {"source_id":"alternate-691-6f23605fc8","page":14,"observation":"Goejeong7 map, parcel labels and 1:1200 scale visible. The page has 30 embedded images; raster map content is distinct from page/text vector paths. Numeric frame labels are not independently certified ground control points.","boundary_geometry_extracted":false},
+    {"source_id":"alternate-1317-d58cc78df6","page":null,"observation":"JPG is an Imgwang3 redevelopment-zone decision map with red dashed boundary, cadastral background, parcel labels and scale bar. No CRS/authoritative georeferencing or independent control/checkpoint coordinates established. Filename notice number differs from HTML/PDF package number; conflict retained.","boundary_geometry_extracted":false},
+    {"source_id":"r7-yeongtong-raster","page":1,"observation":"Yeongtong2 2026-24 changed drawing with 1:1500 scale, current/proposed inset, zone and facility/land-use legends. Actual PDF is one raster image with zero native text/line/curve/rectangle objects. Several different zone lines must not be merged into a single redevelopment boundary.","boundary_geometry_extracted":false}
+  ],
+  "independent_control_points_n":0,
+  "independent_withheld_checkpoints_n":0,
+  "positional_rmse_m":null,
+  "maximum_positional_error_m":null,
+  "parcel_alignment_accuracy":null,
+  "not_measurable_reason":"No independently surveyed, same-version ground/checkpoint set or complete cadastral reference was obtained. Scale bars, drawn frame labels, one-parcel overlay and GIS CRS roundtrip are not independent positional ground truth.",
+  "derived_geometry_classification":"reference_only_if_later_derived; currently geometry remains null"
+}

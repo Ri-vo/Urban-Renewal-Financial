@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-11-06T09:39:21.412365+00:00",
+  "finished_at": "2026-11-06T09:39:23.139111+00:00",
+  "command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "experiments/r8-api-transfer/tests",
+    "-v"
+  ],
+  "exit_code": 0,
+  "output_excerpt": " ... ok\ntest_request_parameter_contracts (test_transfer.TransferTests.test_request_parameter_contracts) ... ok\ntest_secret_redaction_recursive_encoded (test_transfer.TransferTests.test_secret_redaction_recursive_encoded) ... ok\ntest_transport_mapping_and_echo_redaction (test_transfer.TransferTests.test_transport_mapping_and_echo_redaction) ... ok\ntest_unknown_json_fails_closed (test_transfer.TransferTests.test_unknown_json_fails_closed) ... ok\ntest_versioned_schedule_required (test_transfer.TransferTests.test_versioned_schedule_required) ... ok\n\n----------------------------------------------------------------------\nRan 23 tests in 0.164s\n\nOK\n",
+  "scope": "23 R8-A offline tests; includes maintained feedback register and closed/blank history identifiers. No live acquisition."
+}

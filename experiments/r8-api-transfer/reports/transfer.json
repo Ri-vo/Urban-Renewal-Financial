@@ -1,0 +1,1227 @@
+{
+  "protocol": "r8-a-v1",
+  "holdouts_sha256": "66baf68d2a4bcf37148752344de5ccaab088ed82687f407b544c7a6e64428220",
+  "cases": [
+    {
+      "case_id": "gocheok-control",
+      "role": "regression",
+      "jurisdiction": "서울특별시 구로구",
+      "project_type": "재개발",
+      "pnu": "1153010600101480001",
+      "claims": {
+        "candidate_identity": {
+          "state": "limited",
+          "basis": "G1 historical 2021-793 compensation notice; sample lot 148-1 only",
+          "source_url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=32932",
+          "current_verified": false
+        },
+        "cadastral_geometry": {
+          "state": "retrieved",
+          "returned": 1,
+          "exact_matches": 1,
+          "matched": true,
+          "reason": null,
+          "source_feature_ids": [
+            "lp_pa_cbnd_bubun.610584"
+          ],
+          "geometry_effective_at": null,
+          "independent_area_error": null,
+          "valid": true,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 27.590210054287464,
+          "geometry_type": "MultiPolygon"
+        },
+        "inferred_intersection": {
+          "state": "computed",
+          "reason": null,
+          "features": [
+            {
+              "id": "dt_d029.fid-77f1c5b2_1a1b017c73d_-31db",
+              "valid": true,
+              "reason": null,
+              "source_crs": "EPSG:4326",
+              "normalized_crs": "EPSG:4326",
+              "area_crs": "EPSG:5179",
+              "area_m2": 41644.29366457782,
+              "geometry_type": "MultiPolygon",
+              "intersection_area_m2": 27.59021005428746,
+              "parcel_fraction": 0.9999999999999999,
+              "relation": "positive_area"
+            }
+          ],
+          "legal_membership": null,
+          "thematic_properties": [
+            {
+              "id": "dt_d029.fid-77f1c5b2_1a1b017c73d_-31db",
+              "src_objectid": 113,
+              "manage_no": "61100001153020140087UDT1000001001",
+              "last_updt_dt": "2026-10-05Z",
+              "src_signgu_code": "11530",
+              "spfc_dstrc_code": "UDT100",
+              "spfc_dstrc_code_nm": "정비구역",
+              "ntfc_de": "20140313",
+              "job_refrn_cn": null
+            }
+          ],
+          "total_count": 1,
+          "truncated": false
+        },
+        "official_boundary": {
+          "state": "blocked",
+          "value": null,
+          "reason": "thematic_polygon_not_independently_bound_to_current_notice_version"
+        },
+        "complete_pnu_membership": {
+          "state": "blocked",
+          "value": null,
+          "reason": "dated_complete_official_schedule_missing"
+        },
+        "current_land_use_attributes": {
+          "state": "retrieved",
+          "reason": "retrieved_current_feed_not_legal_applicability",
+          "row_count": 11,
+          "total_count": 11,
+          "truncated": false,
+          "relation_counts": {
+            "포함": 10,
+            "접함": 1
+          },
+          "source_update_dates": [
+            "2026-10-06"
+          ],
+          "fields": [
+            "cnflcAt",
+            "cnflcAtNm",
+            "lastUpdtDt",
+            "ldCode",
+            "ldCodeNm",
+            "manageNo",
+            "mnnmSlno",
+            "pnu",
+            "prposAreaDstrcCode",
+            "prposAreaDstrcCodeNm",
+            "registDt",
+            "regstrSeCode",
+            "regstrSeCodeNm"
+          ],
+          "geometry_in_attribute_response": false
+        }
+      },
+      "service_outcomes": {
+        "parcel": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        },
+        "land": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": "",
+          "record_count": 11,
+          "total_count": 11
+        },
+        "city": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        }
+      },
+      "data_evidence": {
+        "planning_attributes": {
+          "value": [
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "대공방어협조구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2011-09-21",
+              "prposAreaDstrcCode": "UNE200",
+              "regstrSeCode": "1",
+              "manageNo": "12900001153020191347UNE2000007001"
+            },
+            {
+              "cnflcAt": "3",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "도로",
+              "cnflcAtNm": "접함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2007-06-07",
+              "prposAreaDstrcCode": "UQS100",
+              "regstrSeCode": "1",
+              "manageNo": "15000001153000000000UQS1000071071"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "장애물제한표면구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2008-11-03",
+              "prposAreaDstrcCode": "UIG600",
+              "regstrSeCode": "1",
+              "manageNo": "15000001153019930007UIG6000001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "과밀억제권역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2011-09-21",
+              "prposAreaDstrcCode": "UBA100",
+              "regstrSeCode": "1",
+              "manageNo": "15000001153020090002UBA1000002002"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "도시지역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2011-09-21",
+              "prposAreaDstrcCode": "UQA001",
+              "regstrSeCode": "1",
+              "manageNo": "15000001153020110000UQA0010001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "토지거래계약에관한허가구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2025-10-16",
+              "prposAreaDstrcCode": "UQQ600",
+              "regstrSeCode": "1",
+              "manageNo": "16130001153020251219UQQ6000010016"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "토지거래계약에관한허가구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2025-10-16",
+              "prposAreaDstrcCode": "UQQ600",
+              "regstrSeCode": "1",
+              "manageNo": "16130001153020261105UQQ6000008001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "개발행위허가제한지역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2010-07-30",
+              "prposAreaDstrcCode": "UQQ900",
+              "regstrSeCode": "1",
+              "manageNo": "31600001153020130093UQQ9000001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "정비구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2014-03-13",
+              "prposAreaDstrcCode": "UDT100",
+              "regstrSeCode": "1",
+              "manageNo": "61100001153020140087UDT1000001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "제3종일반주거지역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2014-03-14",
+              "prposAreaDstrcCode": "UQA123",
+              "regstrSeCode": "1",
+              "manageNo": "61100001153020140087UQA1230001002"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "1153010600",
+              "ldCodeNm": "서울특별시 구로구 고척동",
+              "mnnmSlno": "148-1",
+              "prposAreaDstrcCodeNm": "제3종 구역",
+              "cnflcAtNm": "포함",
+              "pnu": "1153010600101480001",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2023-01-04",
+              "prposAreaDstrcCode": "UIN300",
+              "regstrSeCode": "1",
+              "manageNo": "99057751153020220129UIN3000006019"
+            }
+          ],
+          "evidence": {
+            "status": "observed",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.524696+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "source_record_id": "1153010600101480001",
+            "response_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "saved_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "geometry": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.524696+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "source_record_id": null,
+            "response_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "saved_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "parcel_ids": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.524696+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "source_record_id": null,
+            "response_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "saved_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "legal_site_area_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.524696+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "source_record_id": null,
+            "response_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "saved_sha256": "9b60cb2d506d4cbb1dbacd4ab77e6038579d1fa215993562af70f33ed4a5ec10",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        }
+      },
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "rights": "service_terms_and_commercial_reuse_unverified",
+      "spatial_discrepancy_against_official_boundary": "not_measured",
+      "independent_match_accuracy": "not_measured"
+    },
+    {
+      "case_id": "daeheung2",
+      "role": "holdout",
+      "jurisdiction": "대전광역시 중구",
+      "project_type": "재개발",
+      "pnu": "3014010500103850015",
+      "claims": {
+        "candidate_identity": {
+          "state": "limited",
+          "basis": "2019-150 historical notice identifies Daeheung-dong 385-15 vicinity; not complete membership",
+          "source_url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=395228",
+          "current_verified": false
+        },
+        "cadastral_geometry": {
+          "state": "retrieved",
+          "returned": 1,
+          "exact_matches": 1,
+          "matched": true,
+          "reason": null,
+          "source_feature_ids": [
+            "lp_pa_cbnd_bubun.9444672"
+          ],
+          "geometry_effective_at": null,
+          "independent_area_error": null,
+          "valid": true,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 5.760567630599257,
+          "geometry_type": "MultiPolygon"
+        },
+        "inferred_intersection": {
+          "state": "computed",
+          "reason": null,
+          "features": [
+            {
+              "id": "dt_d029.fid-5a327ab4_1a1b01825f4_-3d2d",
+              "valid": true,
+              "reason": null,
+              "source_crs": "EPSG:4326",
+              "normalized_crs": "EPSG:4326",
+              "area_crs": "EPSG:5179",
+              "area_m2": 59637.7204877382,
+              "geometry_type": "MultiPolygon",
+              "intersection_area_m2": 0.0,
+              "parcel_fraction": 0.0,
+              "relation": "disjoint"
+            }
+          ],
+          "legal_membership": null,
+          "thematic_properties": [
+            {
+              "id": "dt_d029.fid-5a327ab4_1a1b01825f4_-3d2d",
+              "src_objectid": 2415,
+              "manage_no": "63000003014020060002UDT1000001001",
+              "last_updt_dt": "2026-10-05Z",
+              "src_signgu_code": "30140",
+              "spfc_dstrc_code": "UDT100",
+              "spfc_dstrc_code_nm": "정비구역",
+              "ntfc_de": null,
+              "job_refrn_cn": "대흥2구역주택재개발"
+            }
+          ],
+          "total_count": 1,
+          "truncated": false
+        },
+        "official_boundary": {
+          "state": "blocked",
+          "value": null,
+          "reason": "thematic_polygon_not_independently_bound_to_current_notice_version"
+        },
+        "complete_pnu_membership": {
+          "state": "blocked",
+          "value": null,
+          "reason": "dated_complete_official_schedule_missing"
+        },
+        "current_land_use_attributes": {
+          "state": "retrieved",
+          "reason": "retrieved_current_feed_not_legal_applicability",
+          "row_count": 11,
+          "total_count": 11,
+          "truncated": false,
+          "relation_counts": {
+            "포함": 8,
+            "접함": 3
+          },
+          "source_update_dates": [
+            "2026-10-06"
+          ],
+          "fields": [
+            "cnflcAt",
+            "cnflcAtNm",
+            "lastUpdtDt",
+            "ldCode",
+            "ldCodeNm",
+            "manageNo",
+            "mnnmSlno",
+            "pnu",
+            "prposAreaDstrcCode",
+            "prposAreaDstrcCodeNm",
+            "registDt",
+            "regstrSeCode",
+            "regstrSeCodeNm"
+          ],
+          "geometry_in_attribute_response": false
+        }
+      },
+      "service_outcomes": {
+        "parcel": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        },
+        "land": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": "",
+          "record_count": 11,
+          "total_count": 11
+        },
+        "city": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        }
+      },
+      "data_evidence": {
+        "planning_attributes": {
+          "value": [
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "도시계획구역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UQQ100",
+              "regstrSeCode": "1",
+              "manageNo": "15000003014000000000UQQ1000000001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "도시지역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UQA001",
+              "regstrSeCode": "1",
+              "manageNo": "36500003014000000000UQA0010001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "가축사육제한구역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UMZ100",
+              "regstrSeCode": "1",
+              "manageNo": "36500003014020110036UMZ1001150001"
+            },
+            {
+              "cnflcAt": "3",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "정비구역",
+              "cnflcAtNm": "접함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UDT100",
+              "regstrSeCode": "1",
+              "manageNo": "63000003014020060002UDT1000001001"
+            },
+            {
+              "cnflcAt": "3",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "지구단위계획구역",
+              "cnflcAtNm": "접함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UQQ300",
+              "regstrSeCode": "1",
+              "manageNo": "63000003014020060674UQQ3000001001"
+            },
+            {
+              "cnflcAt": "3",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "중점경관관리구역",
+              "cnflcAtNm": "접함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "ZQ0001",
+              "regstrSeCode": "1",
+              "manageNo": "63000003014020150219ZQ00010001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "중로1류(폭 20m~25m)",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UQS117",
+              "regstrSeCode": "1",
+              "manageNo": "63000003014020180120UQS1170192000"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "제2종일반주거지역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UQA122",
+              "regstrSeCode": "1",
+              "manageNo": "63000003014020250049UQA1220001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "상대보호구역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UOA120",
+              "regstrSeCode": "1",
+              "manageNo": "74410003014020170001UOA1200001074"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "상대보호구역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-19",
+              "prposAreaDstrcCode": "UOA120",
+              "regstrSeCode": "1",
+              "manageNo": "74410003014020170001UOA1200001075"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "3014010500",
+              "ldCodeNm": "대전광역시 중구 대흥동",
+              "mnnmSlno": "385-15",
+              "prposAreaDstrcCodeNm": "교육환경보호구역",
+              "cnflcAtNm": "포함",
+              "pnu": "3014010500103850015",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2026-05-20",
+              "prposAreaDstrcCode": "UOA100",
+              "regstrSeCode": "1",
+              "manageNo": "74410003014020260086UOA1000001001"
+            }
+          ],
+          "evidence": {
+            "status": "observed",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.774982+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "source_record_id": "3014010500103850015",
+            "response_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "saved_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "geometry": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.774982+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "source_record_id": null,
+            "response_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "saved_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "parcel_ids": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.774982+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "source_record_id": null,
+            "response_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "saved_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "legal_site_area_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:49.774982+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "source_record_id": null,
+            "response_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "saved_sha256": "465cb14930182792b6a28ba3e9557d86710bf7f90cee6c23c869bac56cb13671",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        }
+      },
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "rights": "service_terms_and_commercial_reuse_unverified",
+      "spatial_discrepancy_against_official_boundary": "not_measured",
+      "independent_match_accuracy": "not_measured"
+    },
+    {
+      "case_id": "namcheon2",
+      "role": "holdout",
+      "jurisdiction": "부산광역시 수영구",
+      "project_type": "재건축",
+      "pnu": "2650010500101480004",
+      "claims": {
+        "candidate_identity": {
+          "state": "limited",
+          "basis": "2020 district white paper; Namcheon 2-dong 148-4 vicinity; administrative dong is not a legal dong code",
+          "source_url": "https://www.suyeong.go.kr/down/part/sta/2020/2020_25.pdf",
+          "current_verified": false
+        },
+        "cadastral_geometry": {
+          "state": "retrieved",
+          "returned": 1,
+          "exact_matches": 1,
+          "matched": true,
+          "reason": null,
+          "source_feature_ids": [
+            "lp_pa_cbnd_bubun.7776262"
+          ],
+          "geometry_effective_at": null,
+          "independent_area_error": null,
+          "valid": true,
+          "source_crs": "EPSG:4326",
+          "normalized_crs": "EPSG:4326",
+          "area_crs": "EPSG:5179",
+          "area_m2": 139283.268348953,
+          "geometry_type": "MultiPolygon"
+        },
+        "inferred_intersection": {
+          "state": "computed",
+          "reason": null,
+          "features": [
+            {
+              "id": "dt_d029.fid--31c71bd7_1a1b0173aed_7386",
+              "valid": true,
+              "reason": null,
+              "source_crs": "EPSG:4326",
+              "normalized_crs": "EPSG:4326",
+              "area_crs": "EPSG:5179",
+              "area_m2": 388293.1549863868,
+              "geometry_type": "MultiPolygon",
+              "intersection_area_m2": 139283.268348953,
+              "parcel_fraction": 1.0,
+              "relation": "positive_area"
+            }
+          ],
+          "legal_membership": null,
+          "thematic_properties": [
+            {
+              "id": "dt_d029.fid--31c71bd7_1a1b0173aed_7386",
+              "src_objectid": 1681,
+              "manage_no": "62600002650020140318UDT1000845545",
+              "last_updt_dt": "2026-10-05Z",
+              "src_signgu_code": "26500",
+              "spfc_dstrc_code": "UDT100",
+              "spfc_dstrc_code_nm": "정비구역",
+              "ntfc_de": null,
+              "job_refrn_cn": "주택재건축정비사업-남천2주택재건축구역"
+            }
+          ],
+          "total_count": 1,
+          "truncated": false
+        },
+        "official_boundary": {
+          "state": "blocked",
+          "value": null,
+          "reason": "thematic_polygon_not_independently_bound_to_current_notice_version"
+        },
+        "complete_pnu_membership": {
+          "state": "blocked",
+          "value": null,
+          "reason": "dated_complete_official_schedule_missing"
+        },
+        "current_land_use_attributes": {
+          "state": "retrieved",
+          "reason": "retrieved_current_feed_not_legal_applicability",
+          "row_count": 13,
+          "total_count": 13,
+          "truncated": false,
+          "relation_counts": {
+            "접함": 1,
+            "포함": 3,
+            "저촉": 9
+          },
+          "source_update_dates": [
+            "2026-10-06"
+          ],
+          "fields": [
+            "cnflcAt",
+            "cnflcAtNm",
+            "lastUpdtDt",
+            "ldCode",
+            "ldCodeNm",
+            "manageNo",
+            "mnnmSlno",
+            "pnu",
+            "prposAreaDstrcCode",
+            "prposAreaDstrcCodeNm",
+            "registDt",
+            "regstrSeCode",
+            "regstrSeCodeNm"
+          ],
+          "geometry_in_attribute_response": false
+        }
+      },
+      "service_outcomes": {
+        "parcel": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        },
+        "land": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": "",
+          "record_count": 13,
+          "total_count": 13
+        },
+        "city": {
+          "outcome": "success",
+          "failure_category": null,
+          "http_status": 200,
+          "service_code": null,
+          "record_count": 1,
+          "total_count": 1
+        }
+      },
+      "data_evidence": {
+        "planning_attributes": {
+          "value": [
+            {
+              "cnflcAt": "3",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "중로1류(폭 20m~25m)",
+              "cnflcAtNm": "접함",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-09-04",
+              "prposAreaDstrcCode": "UQS117",
+              "regstrSeCode": "1",
+              "manageNo": "33800002650020240070UQS1170001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "도시지역",
+              "cnflcAtNm": "포함",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQA01X",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020050001UQA01X0001001"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "절대보호구역",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UOA110",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020090031UOA1100410002"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "상대보호구역",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UOA120",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020090031UOA1200410003"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "정비구역",
+              "cnflcAtNm": "포함",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UDT100",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020140318UDT1000845545"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "중로1류(폭 20m~25m)",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQS117",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQS1170001092"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "중로1류(폭 20m~25m)",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQS117",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQS1170001336"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "중로3류(폭 12m~15m)",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQS119",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQS1190003556"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "주차장",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQS200",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQS2000001001"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "소공원",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQT260",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQT2600001001"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "문화시설",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQV600",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020210149UQV6000001001"
+            },
+            {
+              "cnflcAt": "1",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "제3종일반주거지역",
+              "cnflcAtNm": "포함",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2024-08-26",
+              "prposAreaDstrcCode": "UQA123",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020240020UQA1230001001"
+            },
+            {
+              "cnflcAt": "2",
+              "ldCode": "2650010500",
+              "ldCodeNm": "부산광역시 수영구 남천동",
+              "mnnmSlno": "148-4",
+              "prposAreaDstrcCodeNm": "소공원",
+              "cnflcAtNm": "저촉",
+              "pnu": "2650010500101480004",
+              "lastUpdtDt": "2026-10-06",
+              "regstrSeCodeNm": "토지대장",
+              "registDt": "2025-10-29",
+              "prposAreaDstrcCode": "UQT260",
+              "regstrSeCode": "1",
+              "manageNo": "62600002650020240020UQT2600001001"
+            }
+          ],
+          "evidence": {
+            "status": "observed",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:50.125809+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "source_record_id": "2650010500101480004",
+            "response_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "saved_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "geometry": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:50.125809+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "source_record_id": null,
+            "response_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "saved_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "parcel_ids": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:50.125809+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "source_record_id": null,
+            "response_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "saved_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        },
+        "legal_site_area_m2": {
+          "value": null,
+          "evidence": {
+            "status": "unknown",
+            "source_id": "land",
+            "source_url": "https://api.vworld.kr/ned/data/getLandUseAttr",
+            "reference_date": null,
+            "retrieved_at": "2026-11-06T09:18:50.125809+00:00",
+            "spatial_scope": "one explicitly queried parcel; not complete redevelopment membership",
+            "unit": null,
+            "transformation_version": "b1-v1: identity",
+            "source_version": "r8-a-v1:b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "source_record_id": null,
+            "response_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "saved_sha256": "b634d840ca6e154080300a03b344cb3390464d2dfab85b2f3bb61215ed0640e4",
+            "limitations": [
+              "source observation; legal accuracy and operating terms unverified"
+            ]
+          }
+        }
+      },
+      "legal_verdict": "needs_expert",
+      "rule_activation": false,
+      "rights": "service_terms_and_commercial_reuse_unverified",
+      "spatial_discrepancy_against_official_boundary": "not_measured",
+      "independent_match_accuracy": "not_measured"
+    }
+  ],
+  "metrics": {
+    "holdout_jurisdictions": 2,
+    "case_count": 3,
+    "parcel_success": {
+      "numerator": 2,
+      "denominator": 2
+    },
+    "land_attribute_success": {
+      "numerator": 2,
+      "denominator": 2
+    },
+    "authoritative_boundary_success": {
+      "numerator": 0,
+      "denominator": 2
+    },
+    "complete_membership_success": {
+      "numerator": 0,
+      "denominator": 2
+    },
+    "new_adapters_after_holdout_freeze": 0,
+    "per_jurisdiction_code_branches": 0,
+    "independent_spatial_accuracy": "not_measured"
+  },
+  "limitations": [
+    "purposive two-jurisdiction sample, not nationwide coverage",
+    "current API feed != independently verified legal currentness",
+    "one sample parcel per site != complete or current site membership",
+    "raw geometry retained privately; commercial serving rights unverified"
+  ]
+}

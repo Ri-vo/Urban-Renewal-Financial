@@ -1,0 +1,9 @@
+{
+  "protocol": "r8-a-v1",
+  "selection": "Frozen before transfer calls; purposive sample, not nationwide accuracy estimation. R7 used Seoul/Guro, Suwon and Cheongju; these two jurisdictions are unseen.",
+  "cases": [
+    {"id":"gocheok-control","role":"regression","jurisdiction":"서울특별시 구로구","name":"고척4","type":"재개발","pnu":"1153010600101480001","address_contains":"고척동","identity_url":"https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=32932","identity_basis":"G1 historical 2021-793 compensation notice; sample lot 148-1 only"},
+    {"id":"daeheung2","role":"holdout","jurisdiction":"대전광역시 중구","name":"대흥2","type":"재개발","catalog_row":495,"pnu":"3014010500103850015","address_contains":"대흥동","identity_url":"https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?mobile_yn=&seq=395228","identity_basis":"2019-150 historical notice identifies Daeheung-dong 385-15 vicinity; not complete membership"},
+    {"id":"namcheon2","role":"holdout","jurisdiction":"부산광역시 수영구","name":"남천2구역(제3지구삼익비치)","type":"재건축","catalog_row":654,"pnu":"2650010500101480004","address_contains":"남천동","identity_url":"https://www.suyeong.go.kr/down/part/sta/2020/2020_25.pdf","identity_basis":"2020 district white paper; Namcheon 2-dong 148-4 vicinity; administrative dong is not a legal dong code"}
+  ]
+}

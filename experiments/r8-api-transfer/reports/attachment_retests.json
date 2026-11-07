@@ -1,0 +1,44 @@
+[
+  {
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/395000/395228/1.정비구역(변경)지정및지형도면고시도(변경없음).jpg",
+      "gosi": "Y",
+      "seq": "395228",
+      "mobile_yn": ""
+    },
+    "retrieved_at": "2026-11-06T09:34:24.296100+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "content_type": "text/html; charset=euc-kr",
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "interpretation": "retest of previously observed failure",
+    "requested_at": "2026-11-06T09:34:24.142918+00:00",
+    "response_excerpt": "시스템 에러 안내 시스템 에러 안내 요청하신 페이지가 없거나 처리 중에 오류가 발생했습니다. 서비스 이용에 불편을 드려 죄송합니다. 입력하신 주소가 정확한지 확인 후 다시 시도해 주시기 바랍니다. 도움이 필요하신 경우, 02-838-4405 로 전화주시거나 luris@korea.kr 로 메일주시기 바랍니다.",
+    "provider_error_code": null,
+    "env_variable": null,
+    "operation": "POST public attachment download; no API key"
+  },
+  {
+    "endpoint": "https://www.eum.go.kr/web/FileDownload.do",
+    "method": "POST",
+    "params": {
+      "file": "/2019/12/31/395000/395228/0.고시문(대전광역시 고시 제2019-150호)(대흥2구역).pdf",
+      "gosi": "Y",
+      "seq": "395228",
+      "mobile_yn": ""
+    },
+    "retrieved_at": "2026-11-06T09:34:24.446813+00:00",
+    "http_status": 500,
+    "bytes": 1932,
+    "content_type": "text/html; charset=euc-kr",
+    "sha256": "ae5b2d94e48f4a007214bd09348915e86be6b41dd17e9d6743a2c02f54f1a85f",
+    "interpretation": "retest of previously observed failure",
+    "requested_at": "2026-11-06T09:34:24.296100+00:00",
+    "response_excerpt": "시스템 에러 안내 시스템 에러 안내 요청하신 페이지가 없거나 처리 중에 오류가 발생했습니다. 서비스 이용에 불편을 드려 죄송합니다. 입력하신 주소가 정확한지 확인 후 다시 시도해 주시기 바랍니다. 도움이 필요하신 경우, 02-838-4405 로 전화주시거나 luris@korea.kr 로 메일주시기 바랍니다.",
+    "provider_error_code": null,
+    "env_variable": null,
+    "operation": "POST public attachment download; no API key"
+  }
+]

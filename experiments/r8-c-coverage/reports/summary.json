@@ -1,0 +1,296 @@
+{
+  "catalog_population": 1566,
+  "stages": {
+    "catalogued": {
+      "population_n": 1566,
+      "eligible_denominator": 1566,
+      "observed_numerator": 1566,
+      "success": 1566,
+      "failure": 0,
+      "blocked": 0,
+      "untested": 0,
+      "conditional_pass_rate": 1.0,
+      "tested_denominator": 1566,
+      "tested_pass_rate": 1.0,
+      "overall_catalog_coverage": 1.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "official_id": {
+      "population_n": 1566,
+      "eligible_denominator": 1566,
+      "observed_numerator": 5,
+      "success": 5,
+      "failure": 5,
+      "blocked": 1556,
+      "untested": 0,
+      "conditional_pass_rate": 0.0031928480204342275,
+      "tested_denominator": 10,
+      "tested_pass_rate": 0.5,
+      "overall_catalog_coverage": 0.0031928480204342275,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "cadastral": {
+      "population_n": 1566,
+      "eligible_denominator": 3,
+      "observed_numerator": 3,
+      "success": 3,
+      "failure": 0,
+      "blocked": 1563,
+      "untested": 0,
+      "conditional_pass_rate": 1.0,
+      "tested_denominator": 3,
+      "tested_pass_rate": 1.0,
+      "overall_catalog_coverage": 0.0019157088122605363,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "urban_object": {
+      "population_n": 1566,
+      "eligible_denominator": 1566,
+      "observed_numerator": 3,
+      "success": 3,
+      "failure": 1536,
+      "blocked": 27,
+      "untested": 0,
+      "conditional_pass_rate": 0.0019157088122605363,
+      "tested_denominator": 1539,
+      "tested_pass_rate": 0.001949317738791423,
+      "overall_catalog_coverage": 0.0019157088122605363,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "official_boundary": {
+      "population_n": 1566,
+      "eligible_denominator": 5,
+      "observed_numerator": 0,
+      "success": 0,
+      "failure": 0,
+      "blocked": 5,
+      "untested": 1561,
+      "conditional_pass_rate": 0.0,
+      "tested_denominator": 0,
+      "tested_pass_rate": null,
+      "overall_catalog_coverage": 0.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "complete_pnu": {
+      "population_n": 1566,
+      "eligible_denominator": 5,
+      "observed_numerator": 0,
+      "success": 0,
+      "failure": 0,
+      "blocked": 5,
+      "untested": 1561,
+      "conditional_pass_rate": 0.0,
+      "tested_denominator": 0,
+      "tested_pass_rate": null,
+      "overall_catalog_coverage": 0.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    }
+  },
+  "thematic_candidate_rows_including_reviewed_aliases": 30,
+  "strict_name_province_candidate_rows": 28,
+  "nationwide_completeness": null,
+  "breakdowns": "coverage_summaries.csv",
+  "outside_population": [
+    {
+      "type": "가로주택정비",
+      "state": "catalog_not_covered"
+    },
+    {
+      "type": "소규모재건축",
+      "state": "catalog_not_covered"
+    },
+    {
+      "type": "소규모재개발",
+      "state": "catalog_not_covered"
+    }
+  ],
+  "sampling": [
+    {
+      "stratum": [
+        "그 외 수도권",
+        "주거환경개선",
+        "초기"
+      ],
+      "eligible_n": 5,
+      "source_row": 1481,
+      "raw": {
+        "시도": "인천광역시",
+        "시군구": "남동구",
+        "구역명칭": "구월3동주거환경개선사업",
+        "현 사업추진단계": "2)정비구역지정",
+        "사업유형": "5)주거환경개선",
+        "사업시행자": "3)공공(지자체/시장,군수 등)",
+        "공급 예정 세대수": " 해당없음 "
+      },
+      "role": "holdout"
+    },
+    {
+      "stratum": [
+        "비수도권",
+        "주거환경개선",
+        "초기"
+      ],
+      "eligible_n": 96,
+      "source_row": 447,
+      "raw": {
+        "시도": "대구광역시",
+        "시군구": "서구",
+        "구역명칭": "원대2",
+        "현 사업추진단계": "2)정비구역지정",
+        "사업유형": "5)주거환경개선",
+        "사업시행자": "1)조합",
+        "공급 예정 세대수": "0 "
+      },
+      "role": "holdout"
+    },
+    {
+      "stratum": [
+        "그 외 수도권",
+        "재건축",
+        "착공·분양"
+      ],
+      "eligible_n": 15,
+      "source_row": 1443,
+      "raw": {
+        "시도": "인천광역시",
+        "시군구": "연수구",
+        "구역명칭": "송도영남아파트",
+        "현 사업추진단계": "7)착공",
+        "사업유형": "3)재건축(공동주택)",
+        "사업시행자": "1)조합",
+        "공급 예정 세대수": " 652 "
+      },
+      "role": "holdout"
+    },
+    {
+      "stratum": [
+        "비수도권",
+        "재개발",
+        "인가 전후"
+      ],
+      "eligible_n": 182,
+      "source_row": 691,
+      "raw": {
+        "시도": "부산광역시",
+        "시군구": "사하구",
+        "구역명칭": "괴정7(재개발)",
+        "현 사업추진단계": "4)조합설립인가",
+        "사업유형": "1)재개발(주택정비)",
+        "사업시행자": "1)조합",
+        "공급 예정 세대수": "1877 "
+      },
+      "role": "holdout"
+    },
+    {
+      "stratum": [
+        "서울",
+        "재건축",
+        "초기"
+      ],
+      "eligible_n": 32,
+      "source_row": 1317,
+      "raw": {
+        "시도": "서울특별시",
+        "시군구": "서초구",
+        "구역명칭": "방배임광3차",
+        "현 사업추진단계": "2)정비구역지정",
+        "사업유형": "3)재건축(공동주택)",
+        "사업시행자": "1)조합",
+        "공급 예정 세대수": " 379 "
+      },
+      "role": "holdout"
+    }
+  ],
+  "sample_rates": {
+    "catalogued": {
+      "population_n": 5,
+      "eligible_denominator": 5,
+      "observed_numerator": 5,
+      "success": 5,
+      "failure": 0,
+      "blocked": 0,
+      "untested": 0,
+      "conditional_pass_rate": 1.0,
+      "tested_denominator": 5,
+      "tested_pass_rate": 1.0,
+      "overall_catalog_coverage": 1.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "official_id": {
+      "population_n": 5,
+      "eligible_denominator": 5,
+      "observed_numerator": 2,
+      "success": 2,
+      "failure": 1,
+      "blocked": 2,
+      "untested": 0,
+      "conditional_pass_rate": 0.4,
+      "tested_denominator": 3,
+      "tested_pass_rate": 0.6666666666666666,
+      "overall_catalog_coverage": 0.4,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "cadastral": {
+      "population_n": 5,
+      "eligible_denominator": 3,
+      "observed_numerator": 3,
+      "success": 3,
+      "failure": 0,
+      "blocked": 2,
+      "untested": 0,
+      "conditional_pass_rate": 1.0,
+      "tested_denominator": 3,
+      "tested_pass_rate": 1.0,
+      "overall_catalog_coverage": 0.6,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "urban_object": {
+      "population_n": 5,
+      "eligible_denominator": 5,
+      "observed_numerator": 3,
+      "success": 3,
+      "failure": 2,
+      "blocked": 0,
+      "untested": 0,
+      "conditional_pass_rate": 0.6,
+      "tested_denominator": 5,
+      "tested_pass_rate": 0.6,
+      "overall_catalog_coverage": 0.6,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "official_boundary": {
+      "population_n": 5,
+      "eligible_denominator": 5,
+      "observed_numerator": 0,
+      "success": 0,
+      "failure": 0,
+      "blocked": 5,
+      "untested": 0,
+      "conditional_pass_rate": 0.0,
+      "tested_denominator": 0,
+      "tested_pass_rate": null,
+      "overall_catalog_coverage": 0.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    },
+    "complete_pnu": {
+      "population_n": 5,
+      "eligible_denominator": 5,
+      "observed_numerator": 0,
+      "success": 0,
+      "failure": 0,
+      "blocked": 5,
+      "untested": 0,
+      "conditional_pass_rate": 0.0,
+      "tested_denominator": 0,
+      "tested_pass_rate": null,
+      "overall_catalog_coverage": 0.0,
+      "rate_limitation": "Observed lower-bound evidence coverage; untested and blocked are not assumed negative ground truth."
+    }
+  },
+  "limitations": [
+    "No national accuracy extrapolation from five purposive cells.",
+    "Catalog identity lacks PNUs and addresses; nationwide API success cannot create legal membership.",
+    "Thematic exact name + province is a candidate, not independently verified jurisdiction/version.",
+    "Stage 3 measured parcel-unit diagnostics are separate from project completeness."
+  ]
+}

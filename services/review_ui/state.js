@@ -22,7 +22,7 @@
   function current(envelope) {
     const v = envelope?.view, b = v?.result?.binding, r = v?.request;
     return !!(v && r && b && v.calculation_state === 'current' &&
-      (!v.claim_boundary || boundary(envelope)) && (!v.finance_safety || financeSupport(envelope)) &&
+      (!v.claim_boundary || boundary(envelope)) && (!v.finance_safety || financeSupport(envelope)?.support==='limited') &&
       v.result.status === 'calculated' && b.plan_version === r.plan.version &&
       b.scenario_version === r.scenario.version && b.site_id === r.plan.site_id &&
       ['ready','partial','missing_fields'].includes(v.source_state));

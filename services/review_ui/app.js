@@ -25,8 +25,9 @@ function renderBoundaries(holder,envelope){
   const d=document.createElement('details');d.append(node('summary','주장별 출처·조회일·범위 원문'),node('pre',JSON.stringify(c,null,2)));holder.append(d);
  }
  if(s){
-  holder.append(node('p',`Model Unsupported / 의미 검증 미완료: ${s.unsupported.join(', ')}. ${s.reason}`,'bad'));
-  holder.append(node('p','환급성 금액·금융비 포함 비용의 중복은 자동 검증되지 않습니다. 원시모델의 재현된 의미 공백을 수정 완료로 해석하지 마세요. 분배 가능성과 실제 PF 적격은 미판정입니다.','bad'));
+  const financeReasons={semantic_classification_required:'금융 항목 분류·포함범위 확인 필요',refundability_unresolved:'환급 여부 미확인',refundable_amount_unsupported:'환급성 금액 미지원',finance_inclusive_cost_unsupported:'금융비 포함 비용 구조 미지원',finance_cost_scope_unresolved:'금융비 포함범위·근거·기간·VAT 확인 필요',scenario_only_declared_scope:'명시한 분류·포함범위에 따른 가정 계산'};
+  holder.append(node('p',`Model Unsupported / 금융 지원 범위: ${s.unsupported.join(', ')}. ${financeReasons[s.reason]||s.reason}`,'bad'));
+  holder.append(node('p','X1 입력 경계는 분류 미확인·환급성 금액·금융비 포함 비용을 차단합니다. 명시 가정의 진실성이나 실제 회계·PF 적격을 보증하지 않습니다. 분배 가능성은 미지원입니다.','bad'));
   for(const reason of s.warnings)holder.append(node('p',reasons[reason]||reason,'bad'));
   holder.append(node('p',s.next_action,'muted'));
  }else holder.append(node('p','금융 의미 안전성 계약 미연결: 지원 범위를 확인하세요.','muted'));

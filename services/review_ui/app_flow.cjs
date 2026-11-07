@@ -42,6 +42,10 @@ async function run(){
  assert.doesNotMatch(ui.get('brief').textContent,/192|562/);
  vm.runInContext(`state.comparison.metrics.closing_cash.delta=987654321;render();`,ui.c);
  assert.doesNotMatch(ui.get('brief').textContent,/987,?654,?321/);
+ vm.runInContext(`state.b.view.claim_boundary.source_snapshot=state.b.view.snapshot_id;state.b.view.result.status='blocked_missing_inputs';state.b.view.finance_safety.support='not_calculable';state.b.view.finance_safety.reason='refundable_amount_unsupported';render();`,ui.c);
+ assert.match(ui.get('brief').textContent,/환급성 금액 미지원/);
+ assert.doesNotMatch(ui.get('finance').textContent,/192/);
+ vm.runInContext(`state.b.view.result.status='calculated';`,ui.c);
  vm.runInContext(`delete state.b.view.claim_boundary;delete state.b.view.finance_safety;render();`,ui.c);
  ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});await settle(ui);
  assert.doesNotMatch(ui.get('finance').textContent,/192/);assert.match(ui.get('finance').textContent,/미산정/);

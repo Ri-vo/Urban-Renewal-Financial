@@ -106,4 +106,6 @@ class Pipeline(Session):
             screening_state=self.screening_result['state'] if self.screening_result else 'needs_data',
             legal_status='needs_expert', mapping_verified=False,
             finance_is_legal_approval=False, actual_project_verified=False)))
+        from .claims import claim_boundary
+        value['claim_boundary'] = claim_boundary(value)
         return value

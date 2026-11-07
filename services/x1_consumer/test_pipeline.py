@@ -48,6 +48,38 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(v['legal_status'],'needs_expert')
         self.assertIsNone(v['source']['records'][0]['fields']['geometry']['value'])
 
+    def test_claim_projection_preserves_independent_axes_and_versions(self):
+        from .claims import AXES
+        from .client import ViewConsumer
+        self.assertTrue(self.pipeline.accept(self.run_current()))
+        v = self.pipeline.view(); c = v['claim_boundary']
+        self.assertEqual(set(c['axes']), set(AXES))
+        self.assertEqual(c['axes']['scenario']['reason'], 'scenario_only')
+        self.assertEqual(c['axes']['administrative_edition']['reason'], 'version_unverified')
+        self.assertEqual(c['axes']['official_identity']['state'], 'unknown')
+        self.assertFalse(c['legal_rule_active']); self.assertIsNone(c['legal_threshold'])
+        self.assertEqual(c['source_snapshot'], v['snapshot_id'])
+        self.assertTrue(c['axes']['catalog']['source'])
+        bad=deepcopy(v); bad['claim_boundary']['axes']['official_identity']['state']='eligible'
+        self.assertFalse(ViewConsumer('claim').accept(dict(session_id='claim',event_version=1,view=bad)))
+        old=self.run_current()
+        self.pipeline.edit(self.pipeline.revision, deepcopy(self.request))
+        self.assertFalse(self.pipeline.accept(old))
+        c=self.pipeline.view()['claim_boundary']
+        self.assertEqual(c['axes']['scenario']['reason'], 'stale')
+        self.assertEqual(c['plan_version'], self.pipeline.request['plan']['version'])
+
+    def test_claim_missing_finance_and_source_zero_error_stay_distinct(self):
+        from .claims import claim_boundary
+        request=json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
+        self.pipeline.edit(self.pipeline.revision, request); self.attach()
+        self.assertTrue(self.pipeline.accept(self.run_current()))
+        self.assertEqual(self.pipeline.view()['claim_boundary']['axes']['finance_input']['reason'], 'not_calculable')
+        for source_state, reason in [('empty','filter_empty'),('auth_error','auth_error'),
+                                      ('timeout','timeout'),('stale','stale'),('unsupported','unsupported')]:
+            v=self.pipeline.view(); v['source']['state']=source_state;v['source']['records']=[]
+            self.assertEqual(claim_boundary(v)['axes']['catalog']['reason'], reason)
+
     def test_newer_request_and_duplicates(self):
         old=self.run_current(); new=self.run_current()
         self.assertFalse(self.pipeline.accept(old))

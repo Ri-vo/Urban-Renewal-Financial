@@ -83,5 +83,18 @@ class ReviewUiTests(unittest.TestCase):
         with urlopen(self.url+'/api/review/source?case=recorded',timeout=3) as http:
             self.assertEqual(json.load(http)['response']['snapshot_id'],r['response']['snapshot_id'])
 
+    def test_selected_site_http_endpoint_uses_real_identity_and_existing_finance(self):
+        source=inspect('recorded')['response'];site=source['records'][0]
+        body=dict(source_case='recorded',source_snapshot=source['snapshot_id'],site_id=site['site_id'],
+                  use_fallback=False,confirm_assumptions=True)
+        s=self.api('/api/review/sessions',body)
+        self.assertEqual(s['source_selection']['site_id'],site['site_id'])
+        current=self.command(s,'calculate')
+        self.assertEqual(current['view']['result']['binding']['site_id'],site['site_id'])
+        self.assertEqual(current['view']['snapshot_id'],source['snapshot_id'])
+        self.assertEqual(current['view']['mode'],'recorded')
+        self.assertEqual(current['view']['result']['closing_cash'],192)
+        self.assertEqual(current['view']['legal_status'],'needs_expert')
+
 
 if __name__=='__main__':unittest.main()

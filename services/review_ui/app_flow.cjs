@@ -29,7 +29,29 @@ async function run(){
  let ui=load();await click(ui,'select');await click(ui,'calculate');
  assert.match(ui.get('finance').textContent,/192/);
  assert.match(ui.get('comparison').textContent,/562/);
- ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});await settle(ui);
+ // Explicit versioned compatibility fixtures: not a claim of merged service adoption.
+ vm.runInContext(`state.b.view.claim_boundary={version:H.CLAIM_VERSION,source_snapshot:state.b.view.snapshot_id,plan_version:state.b.view.request.plan.version,legal_rule_active:false,legal_threshold:null,mode:'mock',usage_rights:'unverified',axes:Object.fromEntries(H.CLAIM_AXES.map(k=>[k,{state:k==='scenario'?'limited':'unknown',reason:k==='scenario'?'scenario_only':'version_unverified',source:[],as_of:[],scope:'unverified fixture scope',next_action:'inspect source'}]))};state.b.view.finance_safety={version:H.FINANCE_SAFETY_VERSION,support:'limited',reason:'scenario_only_semantics_unverified',semantic_validation:'not_assessed',unsupported:['refundable_liability_schedule'],warnings:['cash_deficit'],distribution_eligibility:'not_assessed',actual_pf_eligibility:'not_assessed',next_action:'reconcile source'};render();`,ui.c);
+ assert.match(ui.get('source').textContent,/x1-claim-boundary-1/);
+ assert.match(ui.get('brief').textContent,/Model Unsupported/);
+ assert.notEqual(vm.runInContext('num(null)',ui.c),vm.runInContext('num(0)',ui.c));
+ assert.match(ui.get('source').textContent,/법적 미판정|version_unverified|인가판본/);
+ assert.match(ui.get('source').textContent,/scenario_only|명시 가정/);
+ vm.runInContext(`state.b.view.claim_boundary.source_snapshot='wrong';render();`,ui.c);
+ assert.doesNotMatch(ui.get('finance').textContent,/192/);
+ assert.doesNotMatch(ui.get('comparison').textContent,/562/);
+ assert.doesNotMatch(ui.get('brief').textContent,/192|562/);
+ vm.runInContext(`state.comparison.metrics.closing_cash.delta=987654321;render();`,ui.c);
+ assert.doesNotMatch(ui.get('brief').textContent,/987,?654,?321/);
+ vm.runInContext(`state.b.view.claim_boundary.source_snapshot=state.b.view.snapshot_id;state.b.view.result.status='blocked_missing_inputs';state.b.view.finance_safety.support='not_calculable';state.b.view.finance_safety.reason='refundable_amount_unsupported';render();`,ui.c);
+ assert.match(ui.get('brief').textContent,/환급성 금액 미지원/);
+ assert.doesNotMatch(ui.get('finance').textContent,/192/);
+ vm.runInContext(`state.b.view.result.status='calculated';`,ui.c);
+ vm.runInContext(`delete state.b.view.claim_boundary;delete state.b.view.finance_safety;render();`,ui.c);
+ ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});
+ // Pending server commands must hide old finance/Brief immediately, not after response.
+ assert.doesNotMatch(ui.get('finance').textContent,/192/);
+ assert.doesNotMatch(ui.get('brief').textContent,/최종 현금 변화/);
+ await settle(ui);
  assert.doesNotMatch(ui.get('finance').textContent,/192/);assert.match(ui.get('finance').textContent,/미산정/);
  await click(ui,'calculate');assert.match(ui.get('finance').textContent,/92/);assert.match(ui.get('comparison').textContent,/-100/);
  ui.get('decision').value='hold';ui.get('decision').onchange();
@@ -47,6 +69,17 @@ async function run(){
  ui.get('sourceCase').value='auth_error';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  await click(ui,'fallbackSource');assert.match(ui.get('sourcePreview').textContent,/recorded/);assert.match(ui.get('sourcePreview').textContent,/auth_error/);
  ui.get('sourceCase').value='empty';await click(ui,'inspectSource');assert.match(ui.get('sourcePreview').textContent,/정상 조회 0건/);
+ ui.get('sourceCase').value='recorded';await click(ui,'inspectSource');ui.get('ackAssumed').checked=true;
+ await click(ui,'useSource');await click(ui,'calculate');
+ assert.match(ui.get('source').textContent,/seoul:OA-22856:1081/);
+ assert.match(ui.get('source').textContent,/recorded/);
+ assert.match(ui.get('finance').textContent,/192/);
+ ui.get('price').value='9';ui.get('edit').onsubmit({preventDefault(){}});await settle(ui);await click(ui,'calculate');
+ assert.match(ui.get('comparison').textContent,/-100/);
+ ui=load();assert.match(ui.get('finance').textContent,/미산정/);
+ await click(ui,'restore');await click(ui,'calculate');
+ assert.match(ui.get('source').textContent,/seoul:OA-22856:1081/);
+ assert.match(ui.get('comparison').textContent,/-100/);
  process.stdout.write(JSON.stringify({done:true,checks:'edit,undo,recalculate,delta,note,refresh,restore,source,fallback'})+'\n');
  rl.close();
 }

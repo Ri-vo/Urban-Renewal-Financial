@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { comparisonSchema, sessionSchema } from '../src/contracts';
 import { createStateAdapters, hideResult } from '../src/state';
 import type { LegacyState } from '../src/state';
 
 const legacy = createRequire(import.meta.url)('../../services/review_ui/state.js') as LegacyState;
 const state = createStateAdapters(legacy);
+// The production bundle may place a CommonJS module variable in the same scope.
+const browser: { ReviewState?: LegacyState } = {};
+const moduleStub = { exports: {} };
+runInNewContext(readFileSync(new URL('../../services/review_ui/state.js', import.meta.url), 'utf8'), {
+  window: browser, module: moduleStub,
+});
+assert.equal(typeof browser.ReviewState?.current, 'function');
+assert.deepEqual(moduleStub.exports, {});
 const fixtures = JSON.parse(readFileSync(0, 'utf8'));
 const [initial, , current, alternative] = fixtures.sessions.map((fixture: unknown) => sessionSchema.parse(fixture));
 const comparison = comparisonSchema.parse(fixtures.comparisons[0]);

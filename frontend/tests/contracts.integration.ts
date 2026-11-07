@@ -15,6 +15,13 @@ assert.equal(view.claim_boundary.legal_threshold, null);
 assert.equal(sourceSchema.parse(fixtures.sources[2]).response.total_count, 0);
 assert.equal(sourceSchema.parse(fixtures.sources[3]).response.records, null);
 
+const realSiteFixture = viewSchema.parse(fixtures.examples[2]);
+assert.equal(realSiteFixture.screening?.rule_scope.active_real_rules, 0);
+assert.equal(realSiteFixture.screening?.result?.threshold, null);
+assert.equal(realSiteFixture.legal_status, 'needs_expert');
+assert.equal(view.screening?.rule_scope.activation, 'synthetic');
+assert.equal(view.screening?.result?.threshold, '30');
+
 const badClaim = structuredClone(view);
 delete (badClaim.claim_boundary.axes as Partial<typeof badClaim.claim_boundary.axes>).spatial;
 assert.equal(viewSchema.safeParse(badClaim).success, false);

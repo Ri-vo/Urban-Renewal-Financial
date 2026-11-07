@@ -117,6 +117,7 @@ const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding,
     actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
+    currency: z.literal('KRW'), period_unit: z.literal('month'),
     economics: z.looseObject({
       revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
       project_profit: z.int().nullable(),
@@ -156,7 +157,11 @@ export const viewSchema = z.looseObject({
   view.source_state === view.source.state && view.mode === view.source.mode &&
   view.claim_boundary.source_snapshot === view.snapshot_id &&
   view.claim_boundary.source_state === view.source_state && view.claim_boundary.mode === view.mode &&
-  view.claim_boundary.plan_version === view.request.plan.version
+  view.claim_boundary.plan_version === view.request.plan.version &&
+  view.mapping.plan_site_id === view.request.plan.site_id &&
+  view.request.scenario.site_id === view.request.plan.site_id &&
+  view.request.scenario.plan_id === view.request.plan.plan_id &&
+  view.request.scenario.plan_version === view.request.plan.version
 ), 'Session evidence does not match its source or plan');
 
 const sessionRef = z.object({ session_id: id, event_version: counter });

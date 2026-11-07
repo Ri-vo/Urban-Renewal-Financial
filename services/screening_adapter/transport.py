@@ -13,6 +13,13 @@ def evaluate_request(body, service):
     expected version means no caller version guard; explicit null never does.
     Callers cannot configure rules, activate them, or submit a previous response.
     """
+    if isinstance(body, dict) and set(body) == {"source_claim"}:
+        request = body["source_claim"]
+        if (not isinstance(request, dict) or set(request) != {"site_id", "snapshot", "claim"}
+                or not all(isinstance(v, str) and 0 < len(v) <= 128 and v.strip() for v in request.values())
+                or request["claim"] not in {"observation", "arithmetic", "conditional", "consistency"}):
+            raise ValueError("invalid_source_claim")
+        return service.evaluate_source_claim(**request)
     if not isinstance(body, dict) or not {"input", "rule_id"}.issubset(body):
         raise ValueError("invalid_screening_request")
     if set(body) - REQUEST_FIELDS:

@@ -1,0 +1,26 @@
+{
+  "jurisdictions": [
+    "서울특별시",
+    "세종특별자치시"
+  ],
+  "holdout": "Sejong new to this legal experiment; not nationwide representative",
+  "current_body_retrieval": "2/2",
+  "strictly_older_body_retrieval": "2/2",
+  "normalized": "2/2 current and 2/2 older",
+  "manually_checked_quantitative_values": "4/4 municipal BCR/FAR",
+  "legally_applicable": "0/4; blockers4/4",
+  "false_pass_rate": null,
+  "reusable_adapter": "same request, parser, normalizer and evidence mapper in both jurisdictions",
+  "additional_adapter_code_per_jurisdiction": 0,
+  "configuration": "title + expected jurisdiction; Seoul org=6110000 for paginated history refinement",
+  "observed_schema_variation": "Seoul top-level 별표단위 versus Sejong 별표 container; both preserved by shared normalizer",
+  "manual_work": "exact title/jurisdiction and source provision selection; 6 source-value checks. No stopwatch elapsed-time or labor-savings measured",
+  "limits": [
+    "2 purposive municipalities only",
+    "no nationwide applicability",
+    "no production rules",
+    "Sejong released/planned areas may defer to district plan",
+    "general statutory maxima never override project decisions",
+    "height and land use only conditional article16 observations; full redevelopment coverage unresolved"
+  ]
+}

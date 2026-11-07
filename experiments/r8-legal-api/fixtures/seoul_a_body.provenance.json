@@ -1,0 +1,12 @@
+{
+  "raw_response_sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+  "excerpt_sha256": "218c826837e6e9713c619cea6378d59be09c14c5867f5ffdfeeb131e15005297",
+  "capture_id": "seoul_a_body",
+  "coverage": "selected provisions only; supplementary provisions/tables omitted from excerpt",
+  "source_reference": {
+    "target": "ordin",
+    "type": "XML",
+    "MST": "2149501"
+  },
+  "retrieved_at": "2026-11-06T15:43:45.006560+00:00"
+}

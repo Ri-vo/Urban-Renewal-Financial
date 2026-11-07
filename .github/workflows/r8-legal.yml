@@ -1,0 +1,24 @@
+name: R8-B legal source evidence
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Source parsing, manual source fixtures, independent rational oracle and guards
+        run: python -m unittest discover -s experiments/r8-legal-api/tests -v
+      - name: Existing R2 and B2/X1 compatibility
+        run: |
+          python -m unittest discover -s experiments/r2-screening-rules/tests -v
+          PYTHONPATH=. python -m pytest tests -q -p no:cacheprovider
+      - run: python -m compileall -q experiments/r8-legal-api

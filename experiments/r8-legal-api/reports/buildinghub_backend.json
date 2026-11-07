@@ -1,0 +1,374 @@
+[
+  {
+    "case": "observation",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-source-claim-1",
+      "site_id": "gocheok4",
+      "snapshot": "4c26f9d911698d0354319a226e4045b614a2704b061f76e28ca228880c3c7736",
+      "claim": "observation",
+      "source_result": {
+        "state": "observed",
+        "scope": "parcel_candidates_only",
+        "housing": {
+          "entity": "housing_approval",
+          "level": "approval",
+          "operation": "housing_approval",
+          "record_id": "1018100016747",
+          "identifiers": {
+            "mgmHsrgstPk": "1018100016747"
+          },
+          "pnu": "1153010600101480001",
+          "jurisdiction": "11530",
+          "address": "서울특별시 구로구 고척동 148-1번지",
+          "use": "공동주택",
+          "reported_zoning": null,
+          "values": {
+            "platArea": null,
+            "archArea": null,
+            "vlRatEstmTotArea": null,
+            "totArea": "147256.7401",
+            "bcRat": null,
+            "vlRat": null
+          },
+          "dates": {
+            "crtnDay": "2026-08-31",
+            "apprvDay": "2018-12-20"
+          },
+          "invalid_dates": [
+            "useInsptDay",
+            "stcnsDay"
+          ],
+          "date_conflict": false,
+          "missing": {
+            "platArea": "absent_invalid_or_nonpositive_site_area",
+            "archArea": "absent_invalid_or_nonpositive_site_area",
+            "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+            "bcRat": "absent_invalid_or_nonpositive_site_area",
+            "vlRat": "absent_invalid_or_nonpositive_site_area"
+          },
+          "provenance": {
+            "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpBasisOulnInfo",
+            "response_sha256": "f75d7eda5d2818c0e66afca039a259a4b76fa1d2d4eab5c4759c5a03a1321dcc",
+            "retrieved_at": "2026-11-07T03:38:27.791376+00:00",
+            "row_sha256": "ba67167ea53c8b4d1a8915438ba670c22fc415ee5961ee488c0aef9db07d988a"
+          },
+          "legal_site_area_m2": null,
+          "project_approval_link": null
+        },
+        "permit": {
+          "entity": "building_permit",
+          "level": "permit",
+          "operation": "building_permit",
+          "record_id": "1000000000000000880269",
+          "identifiers": {
+            "mgmPmsrgstPk": "1000000000000000880269"
+          },
+          "pnu": "1153010600101480001",
+          "jurisdiction": "11530",
+          "address": "서울특별시 구로구 고척동 148-1번지",
+          "use": " ",
+          "reported_zoning": "도시개발구역",
+          "values": {
+            "platArea": "33672.8",
+            "archArea": "6820.32",
+            "vlRatEstmTotArea": "0",
+            "totArea": "147240.4",
+            "bcRat": "0",
+            "vlRat": "0"
+          },
+          "dates": {
+            "crtnDay": "2026-01-26",
+            "archPmsDay": "2026-01-26"
+          },
+          "raw_dates": {
+            "crtnDay": "20260126",
+            "archPmsDay": "20260126",
+            "useAprDay": "",
+            "realStcnsDay": ""
+          },
+          "invalid_dates": [],
+          "date_conflict": false,
+          "missing": {},
+          "provenance": {
+            "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo",
+            "response_sha256": "17c8e3bb2fa234b05c4207edcbb3845e88a942163ed1b4f7fa4ad351ecca2a3f",
+            "retrieved_at": "2026-11-07T03:42:43.670645+00:00",
+            "row_sha256": "4bb6885e51ac4cb2e26f3c46d363d93cca2821be6175f8e113853386e5359f2d"
+          },
+          "legal_site_area_m2": null,
+          "project_approval_link": null
+        },
+        "plan_linked": false,
+        "reason": "official_permit_and_notice_version_crosswalk_missing"
+      },
+      "legal_outcome": "needs_expert",
+      "legal_threshold": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "case": "arithmetic",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-source-claim-1",
+      "site_id": "gocheok4",
+      "snapshot": "4c26f9d911698d0354319a226e4045b614a2704b061f76e28ca228880c3c7736",
+      "claim": "arithmetic",
+      "source_result": {
+        "state": "calculated",
+        "housing_child_set": {
+          "state": "calculated",
+          "scope": "returned_provider_child_set",
+          "count": 29,
+          "totals_m2": {
+            "archArea": "68203287/10000",
+            "totArea": "1472567401/10000",
+            "vlRatEstmTotArea": "56780338/625"
+          },
+          "legal_area_m2": null
+        },
+        "permit_bcr": {
+          "state": "blocked",
+          "reason": "zero_quantities_not_independent_ratio_evidence"
+        },
+        "expected_footprint_m2": "6820.3287",
+        "footprint_matches_notice": true,
+        "page_hashes": [
+          "e6bdcb710901957f26d6f35713940365ca8fcd72bdfc082063f7f998e39018cc",
+          "42ae3e567c5643039c09de79710144d5523c404a09bbea2d8e8f1571d34108fa"
+        ]
+      },
+      "legal_outcome": "needs_expert",
+      "legal_threshold": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "case": "conditional",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-source-claim-1",
+      "site_id": "gocheok4",
+      "snapshot": "4c26f9d911698d0354319a226e4045b614a2704b061f76e28ca228880c3c7736",
+      "claim": "conditional",
+      "source_result": {
+        "state": "conditional",
+        "scenario_conditions": "TRUE",
+        "legal_applicability": "UNKNOWN",
+        "inputs": {
+          "footprint_m2": "6820.32",
+          "site_area_m2": "33672.8"
+        },
+        "bcr_exact_fraction": "852540/42091",
+        "reference": {
+          "rule_id": "gocheok-design-bcr-reference",
+          "version": "2025-134-observed",
+          "percent": "20.25",
+          "unit": "%",
+          "source_kind": "published_design_ratio_not_limit",
+          "jurisdiction": "11530",
+          "category": "housing_redevelopment",
+          "required_input_definitions": [
+            "permit_archArea",
+            "permit_platArea"
+          ],
+          "zoning_condition": "unresolved_mixed_zoning",
+          "applicability_interval": null,
+          "known_exceptions": "unresolved",
+          "claim_type": "conditional",
+          "source": [
+            {
+              "evidence_id": "guro_gazette_attachment_2",
+              "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+              "locator": "PDF pp.3-4, §6",
+              "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+              "reference_date": "2025-08-14",
+              "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+              "state": "observed",
+              "site_id": "gocheok4",
+              "plan_version": "2025-134-observed-unreconciled"
+            },
+            {
+              "evidence_id": "guro_notice_attachment_1",
+              "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+              "locator": "HWP §6",
+              "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+              "reference_date": "2025-08-14",
+              "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+              "state": "observed",
+              "site_id": "gocheok4",
+              "plan_version": "2025-134-observed-unreconciled"
+            }
+          ],
+          "permit_record_id": "1000000000000000880269"
+        },
+        "permit_evidence": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo",
+          "response_sha256": "17c8e3bb2fa234b05c4207edcbb3845e88a942163ed1b4f7fa4ad351ecca2a3f",
+          "retrieved_at": "2026-11-07T03:42:43.670645+00:00",
+          "row_sha256": "4bb6885e51ac4cb2e26f3c46d363d93cca2821be6175f8e113853386e5359f2d"
+        },
+        "assumptions": [
+          "same permit row areas as reported",
+          "published rounded design ratio is a comparison reference, not a limit"
+        ],
+        "within_reference": false,
+        "unresolved": [
+          "permit_notice_version_link",
+          "applicable_effective_date",
+          "same_legal_site",
+          "exceptions"
+        ]
+      },
+      "legal_outcome": "needs_expert",
+      "legal_threshold": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "case": "stale",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-source-claim-1",
+      "site_id": "gocheok4",
+      "snapshot": "0000000000000000000000000000000000000000000000000000000000000000",
+      "claim": "observation",
+      "source_result": {
+        "state": "stale",
+        "reason": "source_snapshot_changed"
+      },
+      "legal_outcome": "needs_expert",
+      "legal_threshold": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "case": "cross_site",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-source-claim-1",
+      "site_id": "myeonmok7:lot1",
+      "snapshot": "4c26f9d911698d0354319a226e4045b614a2704b061f76e28ca228880c3c7736",
+      "claim": "observation",
+      "source_result": {
+        "state": "blocked",
+        "reason": "unsupported_site_scope"
+      },
+      "legal_outcome": "needs_expert",
+      "legal_threshold": null,
+      "activation_enabled": false
+    }
+  },
+  {
+    "case": "injection",
+    "status": 400,
+    "body": {
+      "error": "invalid_screening_request"
+    }
+  },
+  {
+    "case": "legal",
+    "status": 200,
+    "body": {
+      "contract_version": "b2-screening-1",
+      "state": "needs_expert",
+      "outcome": "needs_expert",
+      "freshness": "unverified",
+      "result": {
+        "contract_version": "r2-contract-1",
+        "engine_version": "r2-1.0",
+        "site_id": "gocheok4",
+        "parcel_ids": [],
+        "site_version": "r2-source-observation-1",
+        "plan_version": "2025-134-observed-unreconciled",
+        "rule_id": "SC-03",
+        "rule_version": "candidate-20261105",
+        "jurisdiction_code": "11530",
+        "review_as_of": "2026-11-05",
+        "checked_at": "2026-11-07T03:47:11.099088+00:00",
+        "outcome": "needs_expert",
+        "freshness": "unverified",
+        "reasons": [
+          "incomplete_application_review",
+          "incomplete_review_metadata",
+          "invalid_date",
+          "missing_or_duplicate_parcels",
+          "missing_or_invalid_threshold",
+          "mixed_or_unverified_zoning",
+          "plan_chain_unverified",
+          "rule_not_activated",
+          "special_provision_review_required"
+        ],
+        "input_evidence_ids": [
+          "guro_gazette_attachment_2",
+          "guro_notice_attachment_1"
+        ],
+        "legal_evidence_ids": [
+          "guro_gazette_attachment_2",
+          "guro_notice_attachment_1"
+        ],
+        "source_trace": [
+          {
+            "evidence_id": "guro_gazette_attachment_2",
+            "source_uri": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=1",
+            "locator": "PDF pp.3-4, §6",
+            "sha256": "2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a",
+            "reference_date": "2025-08-14",
+            "retrieved_at": "2026-11-04T15:33:59.376548+00:00",
+            "state": "observed",
+            "site_id": "gocheok4",
+            "plan_version": "2025-134-observed-unreconciled"
+          },
+          {
+            "evidence_id": "guro_notice_attachment_1",
+            "source_uri": "https://eminwon.guro.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안).hwp&sys_file_nm=고척제4주택재개발정비사업 사업시행계획변경인가 고시문(안)_ofr_ofr_IBqcundng81ejwCl_20250807181211151_1.hwp&file_path=/ntishome/file/upload/ofr/ofr/20250807",
+            "locator": "HWP §6",
+            "sha256": "e7aac8696f7c57dfc6ea9fd0fe1f2b76c0429005661132d7a8a1f8cf0e7d260c",
+            "reference_date": "2025-08-14",
+            "retrieved_at": "2026-11-04T15:33:56.038125+00:00",
+            "state": "observed",
+            "site_id": "gocheok4",
+            "plan_version": "2025-134-observed-unreconciled"
+          }
+        ],
+        "observed_value": null,
+        "threshold": null,
+        "unit": "%",
+        "comparison": null,
+        "snapshot_digest": "334d2bb64a58c4ee04b01d97367312a8359b56d10cffc5bf5f182c69dd5fe05a",
+        "next_action": "원문·법정 면적·계획 변경·특례를 확인하고 적용 검토 후 재평가하세요.",
+        "disclaimer": "해당 정량조건의 사전검토이며 인허가·법적 적합성·투자·PF 승인을 보증하지 않습니다."
+      },
+      "binding": {
+        "site_id": "gocheok4",
+        "site_version": "r2-source-observation-1",
+        "plan_version": "2025-134-observed-unreconciled",
+        "rule_id": "SC-03",
+        "rule_version": "candidate-20261105",
+        "snapshot_digest": "334d2bb64a58c4ee04b01d97367312a8359b56d10cffc5bf5f182c69dd5fe05a"
+      },
+      "errors": [],
+      "rule_scope": {
+        "upstream_commit": "751d028c58c161b4c0880fe150ace6e8199fd3d8",
+        "active_real_rules": 0,
+        "jurisdiction_code": "11530",
+        "notice_id": "구로구 고시 제2025-134호",
+        "effective_from": "2025-08-14",
+        "effective_to": null,
+        "reviewed_until": "2026-11-05",
+        "activation": "unverified",
+        "redevelopment_type": "housing_redevelopment"
+      },
+      "hold": {
+        "active": true,
+        "reasons": [
+          "R2_legal_evidence_pending",
+          "V1_independent_validation_pending"
+        ],
+        "merge_allowed": false,
+        "legal_approval": false
+      }
+    }
+  }
+]

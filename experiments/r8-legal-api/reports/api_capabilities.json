@@ -1,0 +1,56 @@
+[
+  {
+    "provider": "A",
+    "endpoint": "https://www.law.go.kr/DRF/lawSearch.do",
+    "authentication": "OC (law_open_api or LAW_OC)",
+    "operations": "eflaw current/history list; ordin current/history list; admrul list",
+    "format": "XML tested; HTML/JSON documented not tested",
+    "history": "eflaw nw=1 + LID; ordin nw=2 includes current; select strictly older date",
+    "verified": "national/ordin lists successful; admrul permission_failure",
+    "quota": "account-specific numeric quota not verified",
+    "documentation": "https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=lsEfYdListGuide"
+  },
+  {
+    "provider": "A",
+    "endpoint": "https://www.law.go.kr/DRF/lawService.do",
+    "authentication": "OC",
+    "operations": "eflaw MST+efYd; ordin MST; admrul ID",
+    "format": "XML",
+    "history": "8 distinct older/current document pairs retrieved",
+    "verified": "6 national +2 ordinance current and older; admin body permission_failure",
+    "limitations": "article-specific dates/supplements/tables not automatically project applicability; table file links not downloaded",
+    "documentation": "https://open.law.go.kr/LSO/openApi/guideResult.do?htmlName=lsEfYdInfoGuide"
+  },
+  {
+    "provider": "B",
+    "endpoint": "https://apis.data.go.kr/1170000/law/lawSearchList.do",
+    "authentication": "serviceKey (data_go_api or DATA_GO_SERVICE_KEY)",
+    "operations": "current law list",
+    "format": "XML",
+    "history": "no history/body operation or version filter documented for this service",
+    "verified": "6/6 planned national title list queries succeeded",
+    "quota": "10,000 development calls advertised; actual account remaining quota not verified",
+    "documentation": "https://www.data.go.kr/data/15000115/openapi.do"
+  },
+  {
+    "provider": "B",
+    "endpoint": "https://apis.data.go.kr/1170000/law/ordinSearchList.do",
+    "authentication": "serviceKey",
+    "operations": "current ordinance list",
+    "format": "XML",
+    "history": "no history/body documented",
+    "verified": "Seoul/Sejong list success",
+    "limitations": "Seoul broad search total30 first20 only; target exact match present",
+    "documentation": "https://www.data.go.kr/data/15000115/openapi.do"
+  },
+  {
+    "provider": "B",
+    "endpoint": "https://apis.data.go.kr/1170000/law/admrulSearchList.do",
+    "authentication": "serviceKey",
+    "operations": "current administrative rule list",
+    "format": "XML",
+    "history": "no history/body documented",
+    "verified": "guidance list success; A not permitted so no paired equivalence",
+    "documentation": "https://www.data.go.kr/data/15000115/openapi.do"
+  }
+]

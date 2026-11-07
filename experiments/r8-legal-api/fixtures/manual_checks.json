@@ -1,0 +1,8 @@
+[
+  {"source":"planning_decree_a_body","provision":"84","parameter":"BCR","zone":"제3종일반주거지역","value":"50","unit":"퍼센트","kind":"general_statutory_limit","denominator_m2":"1000","independent_max_m2":"500"},
+  {"source":"planning_decree_a_body","provision":"85","parameter":"FAR","zone":"제3종일반주거지역","value":"300","unit":"퍼센트","kind":"general_statutory_limit","denominator_m2":"1000","independent_max_m2":"3000"},
+  {"source":"seoul_a_body","provision":"004400","parameter":"BCR","zone":"제3종일반주거지역","value":"50","unit":"퍼센트","kind":"municipal_ordinance_limit","denominator_m2":"1000","independent_max_m2":"500"},
+  {"source":"seoul_a_body","provision":"004800","parameter":"FAR","zone":"제3종일반주거지역","value":"250","unit":"퍼센트","kind":"municipal_ordinance_limit","denominator_m2":"1000","independent_max_m2":"2500"},
+  {"source":"sejong_a_body","provision":"005000","parameter":"BCR","zone":"제3종일반주거지역","value":"50","unit":"퍼센트","kind":"municipal_ordinance_limit","denominator_m2":"1000","independent_max_m2":"500"},
+  {"source":"sejong_a_body","provision":"005400","parameter":"FAR","zone":"제3종일반주거지역","value":"300","unit":"퍼센트","kind":"municipal_ordinance_limit","denominator_m2":"1000","independent_max_m2":"3000"}
+]

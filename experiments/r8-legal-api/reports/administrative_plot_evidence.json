@@ -1,0 +1,575 @@
+[
+  {
+    "case": "mm7_vicinity",
+    "operation": "housing_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpPlatPlcInfo",
+    "params": {
+      "sigunguCd": "11260",
+      "bjdongCd": "10100",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "0069",
+      "ji": "0014"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "empty",
+    "pagination": {
+      "total": 0,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 0,
+    "retrieved_at": "2026-11-07T04:18:39.639906+00:00",
+    "response_sha256": "49e279e74cc19ade7d0769322746a23770396e86c00cb194694367f43365b363",
+    "content_type": "application/xml",
+    "records": []
+  },
+  {
+    "case": "mm7_vicinity",
+    "operation": "permit_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+    "params": {
+      "sigunguCd": "11260",
+      "bjdongCd": "10100",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "0069",
+      "ji": "0014"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "empty",
+    "pagination": {
+      "total": 0,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 0,
+    "retrieved_at": "2026-11-07T04:18:39.771673+00:00",
+    "response_sha256": "49e279e74cc19ade7d0769322746a23770396e86c00cb194694367f43365b363",
+    "content_type": "application/xml",
+    "records": []
+  },
+  {
+    "case": "gocheok_dated_lot",
+    "operation": "housing_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpPlatPlcInfo",
+    "params": {
+      "sigunguCd": "11530",
+      "bjdongCd": "10600",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "0148",
+      "ji": "0001"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "success",
+    "pagination": {
+      "total": 1,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 1,
+    "retrieved_at": "2026-11-07T04:18:39.873236+00:00",
+    "response_sha256": "96b8190e52313fe4882ae376a8b6b9b147df7e0c53636fb73a26019b4876e69c",
+    "content_type": "application/xml",
+    "records": [
+      {
+        "entity": "housing_approval",
+        "level": "plot",
+        "operation": "housing_plot",
+        "record_id": "1018100016747",
+        "identifiers": {
+          "mgmHsrgstPk": "1018100016747"
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": "19",
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2022-08-13"
+        },
+        "raw_dates": {
+          "crtnDay": "20220813"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpPlatPlcInfo",
+          "response_sha256": "96b8190e52313fe4882ae376a8b6b9b147df7e0c53636fb73a26019b4876e69c",
+          "retrieved_at": "2026-11-07T04:18:39.873236+00:00",
+          "row_sha256": "08a094ab6e9613577c2cbfbaeeef4aa8a2acb9eba3a5cc59f4a8123375273e73"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      }
+    ]
+  },
+  {
+    "case": "gocheok_dated_lot",
+    "operation": "permit_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+    "params": {
+      "sigunguCd": "11530",
+      "bjdongCd": "10600",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "0148",
+      "ji": "0001"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "success",
+    "pagination": {
+      "total": 7,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 7,
+    "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+    "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+    "content_type": "application/xml",
+    "records": [
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000005981844",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000005981844",
+          "mgmPmsrgstPk": "1000000000000000681502",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2025-09-23"
+        },
+        "raw_dates": {
+          "crtnDay": "20250923"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "4aafb7033255f563f62fa7236015fb7d9a7c35605927ca40b68800f236ba9ad4"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000006674904",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000006674904",
+          "mgmPmsrgstPk": "1000000000000000847541",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2025-11-24"
+        },
+        "raw_dates": {
+          "crtnDay": "20251124"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "3e2902599c2f116c6a44d78cd2c5d8aff81ddc921b336affbdd94a77b109dbd4"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000006809674",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000006809674",
+          "mgmPmsrgstPk": "1000000000000000868425",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2025-12-31"
+        },
+        "raw_dates": {
+          "crtnDay": "20251231"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "a695f671b5ae8fb97c9e06d1bf55ce1bd5f0c0a49fdf5d135425f467b872b410"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000006862036",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000006862036",
+          "mgmPmsrgstPk": "1000000000000000880269",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2026-01-26"
+        },
+        "raw_dates": {
+          "crtnDay": "20260126"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "99c1deb9113b62c4446f76df0bb96d91a0ae3b781cffbdb918bcf5cadcc852ce"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000006900138",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000006900138",
+          "mgmPmsrgstPk": "1000000000000000888615",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2026-02-11"
+        },
+        "raw_dates": {
+          "crtnDay": "20260211"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "48a3dd12b5a6751d432ce6d1c67f6f241894d3a8a1ad5be87996700e3ffa1b9a"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000007014374",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000007014374",
+          "mgmPmsrgstPk": "1000000000000000917354",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2026-04-02"
+        },
+        "raw_dates": {
+          "crtnDay": "20260402"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "be2a19a1f9439e8c51a38c1444fa4cf30bd4aca1ccb573bbc6059a41d1d3fbf4"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      },
+      {
+        "entity": "building_permit",
+        "level": "plot",
+        "operation": "permit_plot",
+        "record_id": "1000000000000007033737",
+        "identifiers": {
+          "mgmPlatPlcPk": "1000000000000007033737",
+          "mgmPmsrgstPk": "1000000000000000922833",
+          "mgmDongOulnPk": " "
+        },
+        "pnu": "1153010600101480001",
+        "jurisdiction": "11530",
+        "address": "서울특별시 구로구 고척동 148-1번지",
+        "use": null,
+        "reported_zoning": null,
+        "values": {
+          "platArea": null,
+          "archArea": null,
+          "vlRatEstmTotArea": null,
+          "totArea": null,
+          "bcRat": null,
+          "vlRat": null
+        },
+        "dates": {
+          "crtnDay": "2026-04-09"
+        },
+        "raw_dates": {
+          "crtnDay": "20260409"
+        },
+        "invalid_dates": [],
+        "date_conflict": false,
+        "missing": {
+          "platArea": "absent_invalid_or_nonpositive_site_area",
+          "archArea": "absent_invalid_or_nonpositive_site_area",
+          "vlRatEstmTotArea": "absent_invalid_or_nonpositive_site_area",
+          "totArea": "absent_invalid_or_nonpositive_site_area",
+          "bcRat": "absent_invalid_or_nonpositive_site_area",
+          "vlRat": "absent_invalid_or_nonpositive_site_area"
+        },
+        "provenance": {
+          "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+          "response_sha256": "2da2e5094af4e55d6127a01061b63cf1a5f6a97ec6984baec2f996dea14ec112",
+          "retrieved_at": "2026-11-07T04:18:39.974095+00:00",
+          "row_sha256": "c83f18252186e4c6a64c7d2880e01915bdcab2d084a595516f56eca566759925"
+        },
+        "representative_flag": "1",
+        "related_lot_label": " ",
+        "legal_site_area_m2": null,
+        "project_approval_link": null
+      }
+    ]
+  },
+  {
+    "case": "guwol_dated_lot",
+    "operation": "housing_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpPlatPlcInfo",
+    "params": {
+      "sigunguCd": "28200",
+      "bjdongCd": "10100",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "1349",
+      "ji": "0000"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "empty",
+    "pagination": {
+      "total": 0,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 0,
+    "retrieved_at": "2026-11-07T04:18:40.070045+00:00",
+    "response_sha256": "49e279e74cc19ade7d0769322746a23770396e86c00cb194694367f43365b363",
+    "content_type": "application/xml",
+    "records": []
+  },
+  {
+    "case": "guwol_dated_lot",
+    "operation": "permit_plot",
+    "endpoint": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApPlatPlcInfo",
+    "params": {
+      "sigunguCd": "28200",
+      "bjdongCd": "10100",
+      "_type": "xml",
+      "numOfRows": 20,
+      "pageNo": 1,
+      "platGbCd": "0",
+      "bun": "1349",
+      "ji": "0000"
+    },
+    "auth": "serviceKey",
+    "http_status": 200,
+    "code": "00",
+    "outcome": "empty",
+    "pagination": {
+      "total": 0,
+      "page": 1,
+      "page_size": 20
+    },
+    "returned": 0,
+    "retrieved_at": "2026-11-07T04:18:40.193627+00:00",
+    "response_sha256": "49e279e74cc19ade7d0769322746a23770396e86c00cb194694367f43365b363",
+    "content_type": "application/xml",
+    "records": []
+  }
+]

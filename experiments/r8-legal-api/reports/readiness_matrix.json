@@ -1,0 +1,224 @@
+{
+  "ranking_method": "qualitative ordered evidence-readiness review, not a performance score; list order is not proof of legal fitness",
+  "source_commit": "f2eb52cc635698993d54b70b3022f15682f2fa3f",
+  "source_sha256": "21ed7f960f950485cfb2b86d16d986cf74f2304a3786610c337ac491af3c963d",
+  "candidates": [
+    {
+      "rank": 1,
+      "name": "면목7 획지1",
+      "selection": "primary",
+      "official_identity": "verified source-scoped",
+      "notice": "2024-27 ->2025-52 ->2026-32 ->2026-94; predecessors cited, not all originals rechecked",
+      "jurisdiction": "서울 중랑구",
+      "date_readiness": "notice date known; controlling approval events unknown",
+      "zoning_quantities": "same-edition Lot1/Type3 area50565.4; BCR50; multi-tier FAR266.09/300",
+      "legal_area_readiness": "missing legal site/footprint/counted-GFA ledger",
+      "backend": "existing R2 fields; inactive B2 constructor registration",
+      "independent_expected": "document arithmetic available; actual legal oracle null",
+      "source": "RG2/R03 original PDF reinspection + PR29 legal captures",
+      "selection_reason": "strongest same-edition lot/zoning/limit tables with explicit known blockers; not activation ready"
+    },
+    {
+      "rank": 2,
+      "name": "고척4",
+      "selection": "negative_transfer",
+      "official_identity": "R1/R3/R2/G1 source identity verified",
+      "notice": "2014-87;2025-134;2026-08-28 nonpublic change metadata",
+      "jurisdiction": "서울 구로구",
+      "date_readiness": "latest change content/effect unverified",
+      "zoning_quantities": "mixed Type3/industrial; historical plan BCR30/FAR270 observations",
+      "legal_area_readiness": "old published site33672.8/building6820.3287 not current approved legal inputs; mixed scope",
+      "backend": "already B1 recorded site + B2 inactive real candidate + X1 route",
+      "independent_expected": "safe needs_expert/null; no legal pass oracle",
+      "source": "main R3/R2/B2/G1",
+      "selection_reason": "existing backend identity plus known mixed-zone, subsequent-version and source conflict counterexamples"
+    },
+    {
+      "rank": 3,
+      "name": "방배임광3차",
+      "selection": "not_selected",
+      "official_identity": {
+        "authority": "Seoul cleanup municipal project registry",
+        "project_id": "650900001379Z39",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_row": 1317,
+      "notice_readiness": [
+        "Public project summary confirms redevelopment type reconstruction, Bangbae1011-1 and12271.1m2; independent municipal planning list gives designation2025-07-17.",
+        "Official notice385/Seoul gazette4079 is acquired; native object drawing identifier contains20250385, but this code alone is not independent boundary-version proof."
+      ],
+      "specific_existing_checks": [
+        "Original page15 explicitly omits full plan documents and limits attached drawings to reference use; plot/block plan is not a complete incorporation schedule.",
+        "JPG filenames2025-395 conflict with notice/PDF2025-385; no independent official correction or certified same-version vector obtained.",
+        "Apartment ID A13785001, nearby1010-1 and316 owner count are not project ID, full parcel schedule or parcel count."
+      ],
+      "legal_area_readiness": "legal same-site denominator/numerator not established in existing packet",
+      "quantitative_readiness": "no independently verified actual BCR/FAR oracle in inspected prior register",
+      "spatial_blockers_separate": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "untested_source"
+      ],
+      "backend": "R2 concepts reusable; no safe real rule registered",
+      "source": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+      "selection_reason": "lower ready legal-value/area/history evidence than MM7; not rejected solely for boundary/PNU gap"
+    },
+    {
+      "rank": 4,
+      "name": "괴정7(재개발)",
+      "selection": "not_selected",
+      "official_identity": {
+        "authority": "Busan municipal renewal registry",
+        "project_id": "BARA_0000000030069",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_row": 691,
+      "notice_readiness": [
+        "New official project ID linked to designation2021-457; amended2025-48 PDF and boundary JPG acquired.",
+        "Municipal Busan attachment and Eum2025-48 PDF are byte-identical, SHA256d55a28ee2c8f0f961b53e6fac2d10d74356877ae22ba5b160360ef8d6ec3a6b2.",
+        "Previously failed municipal archive route now succeeds; unknown historical transport cause remains unclaimed."
+      ],
+      "specific_existing_checks": [
+        "2025-48 original page1/2 changes zone95890→96036.4m2, a146.4m2 survey-result adjustment; page12 states related drawings/records held municipally and map is reference-only.",
+        "All23 pages triaged visually; selected pages1/2/12 reviewed at readable resolution. Block/plot tables and reference maps are not complete per-parcel incorporation schedule.",
+        "Existing GIS object still identifies2021-457 with area95871.089414m2. Later2025-333 deadline extension is retained separately, not assumed to change geometry."
+      ],
+      "legal_area_readiness": "legal same-site denominator/numerator not established in existing packet",
+      "quantitative_readiness": "no independently verified actual BCR/FAR oracle in inspected prior register",
+      "spatial_blockers_separate": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "backend": "R2 concepts reusable; no safe real rule registered",
+      "source": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+      "selection_reason": "lower ready legal-value/area/history evidence than MM7; not rejected solely for boundary/PNU gap"
+    },
+    {
+      "rank": 5,
+      "name": "송도영남아파트",
+      "selection": "not_selected",
+      "official_identity": {
+        "authority": "Incheon municipal project registry",
+        "project_id": "BARA_0000000000083",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_row": 1443,
+      "notice_readiness": [
+        "Registry source ID and official detail root route independently located; failed /ires/html prefix corrected using observed JavaScript root path.",
+        "2021-89 original and PNG acquired;2021-109 original independently follows it and changes26979.1→26984.1m2. Municipal registry confirms26984.1m2."
+      ],
+      "specific_existing_checks": [
+        "Existing native object links2021-89/2021-09-28, not acquired later2021-109; reference area27134.571981m2 is not the published latest-observed26984.1m2.",
+        "2025-26 inherited one-page PDF is management-plan amendment, not a substitute boundary notice.",
+        "Both acquired spatial notices omit related drawings/plan records beyond the published packet; no complete schedule or parcel transition chain verified."
+      ],
+      "legal_area_readiness": "legal same-site denominator/numerator not established in existing packet",
+      "quantitative_readiness": "no independently verified actual BCR/FAR oracle in inspected prior register",
+      "spatial_blockers_separate": [
+        "conflicting_version",
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "backend": "R2 concepts reusable; no safe real rule registered",
+      "source": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+      "selection_reason": "lower ready legal-value/area/history evidence than MM7; not rejected solely for boundary/PNU gap"
+    },
+    {
+      "rank": 6,
+      "name": "구월3동주거환경개선사업",
+      "selection": "not_selected",
+      "official_identity": {
+        "authority": "Incheon municipal project registry",
+        "project_id": "BARA_0000000000524",
+        "identity_state": "verified_source_identity",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_row": 1481,
+      "notice_readiness": [
+        "Notice2025-309 linked to municipal original/gazette; printed date2025-10-27 overrides Eum index as date provenance, not legal effect.",
+        "Municipal and Eum original normalized text equal across all10 pages, though raw PDF bytes differ.",
+        "37 residential parcel addresses retrieved37/37; valid geometries37/37 and positive reference intersections37/37."
+      ],
+      "specific_existing_checks": [
+        "Original pages8/9 list residential blocks56/57 only:7155.9m2; whole zone13998.5m2 leaves6842.6m2 outside the partial list.",
+        "Reference theme14030.525358m2 differs by+32.025358m2; no independent legal accuracy/tolerance inferred.",
+        "Original page10 explicitly omits related drawings and names municipal document inspection locations."
+      ],
+      "legal_area_readiness": "legal same-site denominator/numerator not established in existing packet",
+      "quantitative_readiness": "no independently verified actual BCR/FAR oracle in inspected prior register",
+      "spatial_blockers_separate": [
+        "missing_complete_schedule",
+        "spatial_inconsistency",
+        "untested_source"
+      ],
+      "backend": "R2 concepts reusable; no safe real rule registered",
+      "source": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+      "selection_reason": "lower ready legal-value/area/history evidence than MM7; not rejected solely for boundary/PNU gap"
+    },
+    {
+      "rank": 7,
+      "name": "개포주공5",
+      "selection": "not_selected",
+      "source": "main experiments/r7-data-purity/reviews.json + R6 identity audit",
+      "official_identity": "dated documentary identity supported",
+      "legal_area_readiness": "unknown; no same-version legal area/ratio oracle in R7 scope",
+      "selection_reason": "R7 source identities/notices are useful; no stronger legal quantitative packet demonstrated. No renewed acquisition."
+    },
+    {
+      "rank": 8,
+      "name": "영통2",
+      "selection": "not_selected",
+      "source": "main experiments/r7-data-purity/reviews.json + R6 identity audit",
+      "official_identity": "dated documentary identity supported",
+      "legal_area_readiness": "unknown; no same-version legal area/ratio oracle in R7 scope",
+      "selection_reason": "R7 source identities/notices are useful; no stronger legal quantitative packet demonstrated. No renewed acquisition."
+    },
+    {
+      "rank": 9,
+      "name": "사직1",
+      "selection": "not_selected",
+      "source": "main experiments/r7-data-purity/reviews.json + R6 identity audit",
+      "official_identity": "dated documentary identity supported",
+      "legal_area_readiness": "unknown; no same-version legal area/ratio oracle in R7 scope",
+      "selection_reason": "R7 source identities/notices are useful; no stronger legal quantitative packet demonstrated. No renewed acquisition."
+    },
+    {
+      "rank": 10,
+      "name": "원대2",
+      "selection": "not_selected",
+      "official_identity": {
+        "authority": "Daegu historical council record; current project registry not located",
+        "project_id": null,
+        "identity_state": "historical_type_identity_supported_current_ID_missing",
+        "scope": "source-scoped project identity, not current legal boundary or complete membership"
+      },
+      "source_row": 447,
+      "notice_readiness": [
+        "False join to Wondae2-ga redevelopment rejected by independent official1993 council evidence for Wondae2 improvement district, different legal dong/location.",
+        "Catalog separately contains redevelopment Wondae-dong2ga row396; no alias repair or type relabeling of frozen row447."
+      ],
+      "specific_existing_checks": [
+        "Official council18th temporary session plenary3,1993-03-26, Wondae2 improvement proposal around Wondae3ga1300,119224m2.",
+        "Eum2023-215 concerns Wondae2ga98 redevelopment; no named Wondae object in the existing thematic inventory.",
+        "No parcel/PNU was constructed or queried from an unresolved identity; no API outage is inferred."
+      ],
+      "legal_area_readiness": "legal same-site denominator/numerator not established in existing packet",
+      "quantitative_readiness": "no independently verified actual BCR/FAR oracle in inspected prior register",
+      "spatial_blockers_separate": [
+        "missing_official_id",
+        "missing_complete_schedule",
+        "untested_source"
+      ],
+      "backend": "R2 concepts reusable; no safe real rule registered",
+      "source": "https://github.com/Ri-vo/Urban-Renewal-Financial/blob/f2eb52cc635698993d54b70b3022f15682f2fa3f/experiments/r8-api-transfer/reports/official_case_resolution.json",
+      "selection_reason": "lower ready legal-value/area/history evidence than MM7; not rejected solely for boundary/PNU gap"
+    }
+  ],
+  "spatial_policy": "full PNU/official polygon is not a universal legal-rule prerequisite; same-legal-site area correspondence may be proven by authoritative documents"
+}

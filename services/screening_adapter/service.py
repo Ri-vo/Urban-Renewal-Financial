@@ -22,7 +22,8 @@ class UnsupportedScope(Exception):
 
 
 class ScreeningService:
-    def __init__(self, *, synthetic_rules=()):
+    def __init__(self, *, synthetic_rules=(), inactive_rules=(), source_evaluator=None):
+        self._source_evaluator = source_evaluator
         cases = json.loads((Path(__file__).parent / "fixtures/gocheok4.json").read_text(encoding="utf-8"))
         self._rules = {(x["rule"]["site_id"], x["rule"]["rule_id"]): deepcopy(x["rule"]) for x in cases}
         for rule in synthetic_rules:
@@ -33,9 +34,40 @@ class ScreeningService:
                 raise ValueError("Duplicate server rule")
             self._rules[key] = deepcopy(rule)
 
+        # Trusted server setup only, never accepted by the HTTP request schema.
+        # Reuse the existing collection; this is not an activation/approval path.
+        for rule in inactive_rules:
+            if not isinstance(rule, dict):
+                raise ValueError("Inactive candidate rule object required")
+            try:
+                candidate = _engine.RuleDefinition(**deepcopy(rule))
+            except TypeError:
+                raise ValueError("Invalid inactive candidate contract") from None
+            if (candidate.activation != "unverified" or candidate.threshold_percent is not None
+                    or candidate.reviewed_by is not None or candidate.reviewed_at is not None
+                    or not isinstance(candidate.site_id, str) or not candidate.site_id.strip()
+                    or candidate.site_id.startswith("synthetic:")
+                    or candidate.rule_id not in _engine.NUMERATORS
+                    or not isinstance(candidate.rule_version, str) or not candidate.rule_version.strip()):
+                raise ValueError("Only unverified real candidates with null legal thresholds may be added")
+            key = (candidate.site_id, candidate.rule_id)
+            if key in self._rules:
+                raise ValueError("Duplicate server rule")
+            self._rules[key] = deepcopy(rule)
+
     @property
     def active_real_rule_count(self):
         return 0
+
+    def evaluate_source_claim(self, site_id, snapshot, claim):
+        """Opt-in trusted source evaluator; never returns a legal Screening result."""
+        if self._source_evaluator is None:
+            raise ValueError("source_claims_disabled")
+        payload = self._source_evaluator(site_id, snapshot, claim)
+        return {"contract_version": "b2-source-claim-1", "site_id": site_id,
+                "snapshot": snapshot, "claim": claim, "source_result": payload,
+                "legal_outcome": "needs_expert", "legal_threshold": None,
+                "activation_enabled": False}
 
     def _construct(self, input_payload, rule_id):
         if not isinstance(input_payload, dict) or not isinstance(rule_id, str):

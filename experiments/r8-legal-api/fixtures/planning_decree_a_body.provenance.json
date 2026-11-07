@@ -1,0 +1,13 @@
+{
+  "raw_response_sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+  "excerpt_sha256": "c59bed75dc2c76674f5d61b50e3187eace1b74449b4c6013badbeb12be46e59e",
+  "capture_id": "planning_decree_a_body",
+  "coverage": "selected provisions only; supplementary provisions/tables omitted from excerpt",
+  "source_reference": {
+    "target": "eflaw",
+    "type": "XML",
+    "MST": "288857",
+    "efYd": "20260918"
+  },
+  "retrieved_at": "2026-11-06T15:43:41.614332+00:00"
+}

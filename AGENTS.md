@@ -3,9 +3,9 @@
 Scope: code-changing tasks in this repository. This is an instruction for compatible coding agents, not proof of completed verification.
 
 ## Source of truth
-- Task scope, ownership, due date, status, and Definition of Done (DoD), for all tracks including design: [Notion Session Tracker](https://app.notion.com/p/2cdfdcc06fc782158c64010c39de3e29).
-- Approved product requirements: [Product Specification](https://app.notion.com/p/f64fdcc06fc782b2b447010634526a93).
-- Execution policy: [Execution & Collaboration](https://app.notion.com/p/844fdcc06fc782a6888001b5f01a2194).
+- Task scope, ownership, due date, status, and Definition of Done (DoD), for all tracks including design: [Notion Session Tracker](https://app.notion.com/p/a98605450adc82ac9fce0164aee5e3ff).
+- Approved product requirements: [Product Specification](https://app.notion.com/p/37b605450adc8264889b818faf50a032).
+- Execution policy: [Execution & Collaboration](https://app.notion.com/p/50f605450adc83ae9c4081d7c76d06fc).
 - Research & Evidence contains observations, limitations, hypotheses; do not elevate proposals into approved requirements.
 - Read only the relevant task, module specification, and necessary supporting evidence. Report unresolved contradictions instead of guessing.
 
@@ -38,10 +38,17 @@ Scope: code-changing tasks in this repository. This is an instruction for compat
 - Revalidate time-dependent PR status, branch heads, CI, API coverage, external data/version and activation. A past successful check or archived plan is neither the current main state nor a present release gate. Historical observations may not silently overwrite approved requirements or evidence limitations.
 - Keep `UNKNOWN`, `BLOCKED`, `Rule OFF`, `scenario_only`, unsupported and stale/invalid states as current safety constraints when applicable. Archiving narrative history never removes its unresolved limitation.
 
+## Rule ownership and change lifecycle
+- **One rule, one owner.** Project Home (Notion) sets project-wide goal/values; [Execution & Collaboration](https://app.notion.com/p/50f605450adc83ae9c4081d7c76d06fc) owns team collaboration, task governance and cross-tool decision routing; [Product Specification](https://app.notion.com/p/37b605450adc8264889b818faf50a032) and relevant RG/finance policy pages own approved product, legal/regulatory, financial and release-claim decisions. This file alone owns executable **coding-agent instructions** (branch/PR/CI, code changes, test/merge safety). Do not treat duplicate summaries elsewhere as independent authority; link to the owner instead.
+- **Technical rule change proposal:** an undecided change to coding, branch, PR/CI, testing or shared engineering process **may** be raised in a GitHub **Open Issue** with old rule, proposed rule, reason, scope, failure examples, options and impact. Open does not mean approved. A proposed rule must not be followed before a governing decision and corresponding verified code/CI/AGENTS change.
+- **Rule Change History:** after a rule is approved and actually changed, use a focused GitHub **Closed Issue** to summarize reason, previous rule, replacement policy, evidence/PR, approval source, affected scope and effective state. A Closed Issue is historical evidence, **never the current normative rule** or proof of product/policy approval. Avoid copying full Notion bodies into Issues.
+- **Product/legal/financial policy changes:** GitHub Issue comments and PRs can document proposals/implementation but **cannot grant final approval**. Only an approved change in the owner Notion specification/policy becomes authoritative; link its approval from the PR or historical issue. No engineer or coding agent silently activates a Rule or changes a claim boundary.
+- **Conflict resolution:** identify whether conflict concerns task status (Notion Tracker), product or legal meaning (Notion approved spec/policy), team operation (Notion Execution), or executable coding steps (this file). Report conflicts; do not silently choose a stale copy. Existing safeguards for UNKNOWN/BLOCKED/Rule OFF, stale, unsupported outputs remain in force.
+
 ## Cross-tool boundary
-- Notion Session Tracker remains the single schedule/assignee/status view for the entire team; do not create a competing GitHub Projects board or duplicate those fields. GitHub Projects is not required.
-- GitHub Issues are optional for independently tracked technical bugs or multi-PR changes. A simple Notion task may link directly to one or more PRs without an Issue. Do not duplicate a Notion task's DoD in an Issue.
-- GitHub Wiki is not required. For version-sensitive API/schema/model contracts, prefer repository `docs/` when simultaneous changes with code are necessary; keep approved product scope, research evidence, design meaning, and policy decisions in Notion.
+- Notion Session Tracker is the single schedule/assignee/status/DoD view for every track, including designers. No duplicate GitHub Projects board.
+- GitHub Issues are **optional** for independently tracked technical defects and multi-PR tasks, **Open** for undecided engineering-rule proposals, and **Closed** for bounded Historical/Rule Change History. The Issue is not a second task tracker, approval queue or current product specification. Direct PR links are sufficient for simple Notion tasks.
+- GitHub PR/Actions are the canonical implementation/test evidence; repository `docs/` only for version-sensitive source-linked schemas/API/model contracts. GitHub Wiki is not required. Notion retains current product policy, approved legal/finance decision, design meaning and research evidence.
 
 ## Practical operation
 - A coding agent must have GitHub permission to push branches and open PRs; this file cannot give permissions or trigger work by itself.

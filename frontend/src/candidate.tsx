@@ -1,0 +1,192 @@
+import { useEffect, useState } from 'react';
+import { LatestRequest } from './api';
+import type { createApiClient } from './api';
+import { exampleCase, selectable, sourceCase } from './contracts';
+import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
+import { reviewState } from './browser-state';
+
+type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
+type Source = Inspection['response'];
+
+const sourceLabels: Record<SourceCase, string> = {
+  mock: 'Mock · 합성 후보',
+  recorded: 'Recorded · 저장된 B1 실제 관찰',
+  empty: '정상 0건 · 상태 시험',
+  auth_error: '인증 오류 · 상태 시험',
+  timeout: '시간 초과 · 상태 시험',
+  source_failure: '원천 실패 · 상태 시험',
+  stale: '오래된 원천 · 상태 시험',
+  version_changed: '버전 변경 · 상태 시험',
+};
+
+export const exampleLabels = {
+  synthetic: '합성 사업지 · 산술 검토',
+  gocheok_hold: '고척4 법규 미판정 + 합성 금융',
+  missing_area: '법정 면적 결측',
+} satisfies Partial<Record<ExampleCase, string>>;
+
+const axisNames = {
+  catalog: '후보 목록',
+  official_identity: '공식 사업 식별',
+  spatial: '공간 범위',
+  administrative_edition: '적용 인가판본',
+  legal_applicability: '법적 적용성',
+  finance_input: '금융 입력',
+  scenario: '가정 시나리오',
+} as const;
+
+function siteName(site: NonNullable<Source['records']>[number]) {
+  const value = site.fields.site_name?.value;
+  return typeof value === 'string' && value ? value : site.site_id;
+}
+
+function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
+  return <>{Object.entries(site.fields).map(([key, { value, evidence }]) =>
+    <p className="muted" key={key}>
+      {key}: {value == null ? 'Unknown' : JSON.stringify(value)} · {evidence.status}
+      {' · 기준 '}{evidence.reference_date ?? '미확인'}{' · 조회 '}{evidence.retrieved_at ?? '미확인'}
+      {' · 범위 '}{evidence.spatial_scope ?? '미확인'}{' · 단위 '}{evidence.unit ?? '미확인'}
+    </p>)}</>;
+}
+
+export function ClaimBoundary({ session }: { session: Session | null }) {
+  const claim = reviewState.claim(session);
+  if (!claim) return <p className="bad">Claim 미연결 · 공식 관계와 법적 적격 미판정</p>;
+  return <>
+    <p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights} · Rule OFF / 법적 상한 미확인</p>
+    <dl>
+      {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
+        const axis = claim.axes[key];
+        return <div key={key}><dt>{axisNames[key]}</dt>
+          <dd>{axis.state} / {axis.reason} · {axis.as_of.join(', ') || '기준일 미확인'}
+            {' · '}{axis.scope} / {axis.next_action}</dd></div>;
+      })}
+    </dl>
+    <details><summary>주장별 출처·조회일·범위 원문</summary><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+  </>;
+}
+
+export function CandidateSummary({ session }: { session: Session | null }) {
+  if (!session) return <ClaimBoundary session={null} />;
+  const { view, source_selection: selection } = session;
+  return <>
+    <p>{view.mapping.site_id} · {view.mode}/{view.source_state} · {view.mapping.site_version}</p>
+    <p>원천 {view.source.source_version} · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
+    {selection && <p>명시 선택 · 원 조회 {selection.original_state}
+      {selection.use_fallback ? ' · 기록 후보 사용' : ''} · Plan·Finance 미검증 가정</p>}
+    <p>법규 {view.legal_status} · Screening {view.screening_state} · 실제 활성 Rule 0</p>
+    <p>Plan {view.request.plan.plan_id} v{view.request.plan.version} · Site {view.request.plan.site_id}</p>
+    {view.source.records?.filter(site => site.site_id === view.mapping.site_id).map(site =>
+      <Evidence key={site.site_id} site={site} />)}
+    <details><summary>원천·매핑·버전 상세</summary><pre>{JSON.stringify({
+      mapping: view.mapping, screening_mapping: view.screening_mapping, snapshot: view.snapshot_id,
+      contract: view.contract_version,
+    }, null, 2)}</pre></details>
+    <ClaimBoundary session={session} />
+  </>;
+}
+
+interface Props {
+  api: ReturnType<typeof createApiClient>;
+  busy: boolean;
+  onExample: (example: keyof typeof exampleLabels) => void;
+  onSource: (selection: SourceSelection, source: Source, original: Source) => void;
+}
+
+export function CandidateSelection({ api, busy, onExample, onSource }: Props) {
+  const [caseName, setCaseName] = useState<keyof typeof exampleLabels>('synthetic');
+  const [fixture, setFixture] = useState<SourceCase>('mock');
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [fallback, setFallback] = useState(false);
+  const [siteId, setSiteId] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
+  const [request] = useState(() => new LatestRequest());
+  useEffect(() => () => request.invalidate(), [request]);
+
+  const original = inspection?.response;
+  const source = fallback ? original?.fallback : original;
+  const choices = source && selectable(source) ? source.records ?? [] : [];
+
+  function clear() {
+    request.invalidate();
+    setInspection(null);
+    setFallback(false);
+    setConfirmed(false);
+    setSiteId('');
+  }
+
+  function inspect() {
+    clear();
+    setStatus('조회 중 · 이전 후보 숨김');
+    void request.run(signal => api.source(fixture, signal), outcome => {
+      if ('error' in outcome) {
+        setStatus('원천 응답 실패 또는 계약 불일치 · 건수 미산정');
+        return;
+      }
+      setInspection(outcome.value);
+      setSiteId(outcome.value.response.records?.[0]?.site_id ?? '');
+      setStatus('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');
+    });
+  }
+
+  return <>
+    <section className="card">
+      <p className="eyebrow">SOURCE / 원천 상태 확인</p>
+      <h2>자료의 상태부터 확인하세요</h2>
+      <div className="fields">
+        <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
+          clear();
+          setFixture(sourceCase.parse(e.target.value));
+          setStatus('원천 조회를 실행하세요.');
+        }}>{sourceCase.options.map(key => <option key={key} value={key}>{sourceLabels[key]}</option>)}</select></label>
+        <div><button disabled={busy} onClick={inspect}>원천 조회 / 재조회</button>
+          {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
+            setFallback(true);
+            setConfirmed(false);
+            setSiteId(original.fallback?.records?.[0]?.site_id ?? '');
+          }}>기록자료를 명시적으로 열기</button>}</div>
+      </div>
+      <p role="status">{status}</p>
+      {source && original && <>
+        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
+        {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
+        <p>상태 {source.state} · 조회 freshness {source.freshness.retrieval} · 기준일 freshness {source.freshness.reference}</p>
+        {source.state === 'empty' && source.records?.length === 0
+          ? <p>정상 조회 0건 · 금액/면적은 별도 확인</p>
+          : !selectable(source) && <p className="bad">조회 실패/미확인 · 건수 미산정</p>}
+        {source.records?.map(site => <div key={site.site_id}>
+          <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
+        </div>)}
+        <details><summary>원천 버전·snapshot·제약</summary><pre>{JSON.stringify({
+          contract: source.contract_version, source_version: source.source_version,
+          snapshot: source.snapshot_id, limitations: source.limitations,
+        }, null, 2)}</pre></details>
+      </>}
+      <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
+    </section>
+    {inspection && original && source && choices.length > 0 && <section className="card">
+      <h2>선택한 원천으로 가정 검토 시작</h2>
+      <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => {
+        setSiteId(e.target.value);
+        setConfirmed(false);
+      }}>{choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}</select></label>
+      <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
+        원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
+      <button disabled={busy || !confirmed || !choices.some(site => site.site_id === siteId)}
+        onClick={() => onSource({
+          source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
+          site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
+        }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+    </section>}
+    <section className="card">
+      <p className="eyebrow">01 / ATLAS</p><h2>후보 · 원천</h2>
+      <label>계약 Fixture<select value={caseName} disabled={busy} onChange={e => {
+        const value = exampleCase.parse(e.target.value);
+        if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
+      }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <button disabled={busy} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
+      <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
+    </section>
+  </>;
+}

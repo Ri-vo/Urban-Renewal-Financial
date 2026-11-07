@@ -1,31 +1,71 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createApiClient, LatestRequest } from './api';
-import { reviewState } from './browser-state';
+import { ApiError, createApiClient } from './api';
+import { CandidateSelection, CandidateSummary } from './candidate';
+import type { Session } from './contracts';
+import '../../services/review_ui/style.css';
 
 const api = createApiClient();
 
 function App() {
-  const [status, setStatus] = useState('연결 확인 중');
-  useEffect(() => {
-    const request = new LatestRequest();
-    void request.run(async signal => {
-      await api.health(signal);
-      const view = await api.example('synthetic', signal);
-      return reviewState.claim({ view })?.legal_rule_active === false;
-    }, outcome => {
-      setStatus('value' in outcome && outcome.value
-        ? '오프라인 검토 API 연결됨 · 예시 법규 Rule OFF'
-        : '오프라인 검토 API 연결 실패');
-    });
-    return () => request.invalidate();
-  }, []);
-  return (
+  const [session, setSession] = useState<Session | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('검토할 후보를 선택하세요.');
+  const lock = useRef(false);
+
+  async function task(work: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } catch (error) {
+      const code = error instanceof ApiError ? error.message : 'invalid_review';
+      setMessage(`작업 실패 · ${code}`);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function release(old: Session) {
+    try { await api.delete(old); } catch { /* Server storage is bounded. */ }
+  }
+
+  async function replace(load: () => Promise<Session>) {
+    const next = await load();
+    setSession(next);
+    setMessage('후보 선택 완료 · 원천과 가정을 확인하세요.');
+    if (session) await release(session);
+  }
+
+  return <>
+    <header><span className="brand">UR / WORKSPACE</span><span className="pill">ASSUMED ALPHA · 오프라인 · React</span></header>
     <main>
-      <h1>정비사업 검토 · RT1</h1>
-      <p role="status">{status}</p>
+      <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1>정비사업 검토</h1>
+        <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
+      <p id="message" role="status">{message}</p>
+      <CandidateSelection api={api} busy={busy}
+        onExample={example => void task(() => replace(() => api.create(example)))}
+        onSource={(selection, source, original) => void task(() => replace(async () => {
+          const next = await api.select(selection);
+          const site = source.records?.find(row => row.site_id === selection.site_id);
+          if (!site || next.view.mapping.site_version !== site.version ||
+              next.view.mapping.plan_site_id !== selection.site_id ||
+              next.view.source.records?.length !== 1 ||
+              next.view.source.records[0].site_id !== site.site_id ||
+              next.view.source.records[0].version !== site.version ||
+              next.view.source.source_version !== source.source_version ||
+              next.view.mode !== source.mode || next.view.source_state !== source.state ||
+              next.source_selection?.original_state !== original.state) {
+            await release(next);
+            throw new ApiError('binding_mismatch');
+          }
+          return next;
+        }))} />
+      <section className="card"><h2>선택 사업지 · Screening</h2><CandidateSummary session={session} /></section>
     </main>
-  );
+  </>;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

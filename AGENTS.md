@@ -26,6 +26,7 @@ Scope: code-changing tasks in this repository. This is an instruction for compat
 - Never commit credentials, `.env`, raw restricted data, or key-bearing response bodies.
 - Do not run real external data acquisition in routine CI. Use deterministic offline tests; run authorized live validation separately.
 - Changes to shared contracts/specifications require relevant producer/consumer compatibility checks and decision records. Handoff to a downstream consumer is required when part of the task; completed downstream UI adoption or release E2E is not a prerequisite for merging a safe contract implementation.
+- For Review UI or X1 response changes, see the [Review UI API contract](services/review_ui/API_CONTRACT.md) for ownership, schema coverage, and the compatibility test command.
 
 ## Separate gates and bounded holds
 - **Code merge:** the proposed implementation and its own safety/contract/regression checks. **Task Done:** only that task's approved DoD and handoff. **Feature activation:** real-world regulatory/financial validation and the named owner approval. **Product release:** actual browser/end-to-end evidence and release checks. These are four distinct decisions.

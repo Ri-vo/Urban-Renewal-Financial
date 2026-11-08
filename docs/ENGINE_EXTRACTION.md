@@ -10,7 +10,7 @@
 
 - **C3-A / R2:** promoted a byte-identical runtime copy and retargeted the B2 fail-closed loader. Both files are temporarily retained; test-enforced byte parity prevents silent divergence. Follow-up should decide historical experiment compatibility and remove the redundant source only after all import paths are migrated.
 - **C3-B / C1:** promoted identical bytes to `domain/quantity/c1_engine.py`, retargeted the DEV1 bridge, and added runtime/source parity regression. The historical research code remains temporarily for old replay; eliminate duplicate source only after those entrypoints migrate.
-- **C3-C / DEV1:** X1 and the V1 independent replay import the DEV1 model from `domain/finance/`. The C1 bridge imports `domain.quantity.c1_engine` directly. The legacy script graph remains at `urban-renewal-data/scripts/` for historical direct imports and CLI replay. R5/R9 lock the original model and quantity adapter bytes. Keep runtime and replay ownership distinct when changing either graph.
+- **C3-C / DEV1:** X1 imports the DEV1 model from `domain/finance/`. V1 regression tests replay the independent controls against both the legacy and packaged models. The C1 bridge imports `domain.quantity.c1_engine` directly. The legacy script graph remains at `urban-renewal-data/scripts/` for historical direct imports and CLI replay. R5/R9 lock the original model and quantity adapter bytes, and R9 also locks the V1 runner. Keep runtime and replay ownership distinct when changing either graph.
 - **C3-D / R3:** audit B1's `_r3` copies using `services/data_adapter/r3_imports.json`; changes to observed fixture provenance require exact source-hash and permission checks.
 
 ## Stop conditions

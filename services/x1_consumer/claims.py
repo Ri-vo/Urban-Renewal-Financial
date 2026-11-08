@@ -34,6 +34,12 @@ def claim_boundary(view):
         'version_changed': 'Refresh the changed source snapshot and reselect the current version',
         'unsupported': 'Inspect provider support and coverage limitations; do not infer zero candidates',
     }.get(state, 'Inspect source/date; retry or explicitly select a dated fallback')
+    if state == 'empty' and 'stale' in source['freshness'].values():
+        catalog_action = 'Refresh the snapshot before relying on the recorded zero-result response'
+    elif available:
+        catalog_action = 'Review candidate evidence, dates and coverage before choosing the next task'
+        if source['mode'] == 'recorded':
+            catalog_action = 'Review the dated Recorded evidence and its coverage before choosing the next task'
     axes = {
         'catalog': item('limited' if available else 'unknown', source_reason,
                         'Dated source catalog; current participation opportunity not assessed',

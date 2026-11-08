@@ -5,13 +5,18 @@ UNSUPPORTED = ('refundable_liability_schedule', 'finance_inclusive_cost_reconcil
                'distribution_eligibility', 'tranches_waterfall_covenants')
 
 
-def _next_action(reason):
+def _next_action(reason, calculation_error):
     """P15 remedies over existing reasons; no readiness state or model policy."""
     if reason in ('refundable_amount_unsupported', 'finance_inclusive_cost_unsupported'):
         return 'Review model support and product policy for this structure; additional data alone cannot enable it'
     if reason == 'stale':
         return 'Recalculate current Site/Plan/Scenario and source versions; keep prior decisions separate from current results'
     if reason == 'error':
+        code = (calculation_error or {}).get('code')
+        if code == 'calculation_cancelled':
+            return 'Restart the calculation for the current inputs when ready'
+        if code == 'calculation_snapshot_changed':
+            return 'Refresh the changed source or screening snapshot and recalculate the current inputs'
         return 'Keep numeric output hidden; send the reproducible failure to development and retry after verification'
     if reason == 'calculating':
         return 'Wait for the current version-bound calculation; do not reuse a previous run'
@@ -44,4 +49,4 @@ def finance_safety(view):
                 semantic_validation='not_assessed', unsupported=list(UNSUPPORTED),
                 warnings=reasons, distribution_eligibility='not_assessed',
                 actual_pf_eligibility='not_assessed',
-                next_action=_next_action(reason))
+                next_action=_next_action(reason, view.get('calculation_error')))

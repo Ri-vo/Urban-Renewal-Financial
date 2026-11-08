@@ -4,8 +4,10 @@ Draft service contract `b2-screening-1`, task https://app.notion.com/p/40ffdcc06
 
 This wraps the existing R2 engine without changing its arithmetic, legal gates,
 states or upstream files. R2 PR #2 is now merged in main `848cc961cd858229340f2a2530463b332f655b07`.
-The adapter loads `experiments/r2-screening-rules/screening.py` directly through
-`_upstream.py`, verifying the pinned SHA256 before execution and before cache reuse.
+The adapter loads the promoted runtime engine `domain/screening/r2_engine.py` through
+`_upstream.py`, verifying the original pinned SHA256 before execution and before cache reuse.
+The frozen source remains at `experiments/r2-screening-rules/screening.py` for historical R2 replay;
+CI asserts byte-for-byte parity. The service no longer loads the experiment path.
 Verified bytes are executed without a second source read; registered module caching
 preserves dataclass identity. Missing or changed source fails closed; there is no
 vendored fallback. No new legal engine or public rule activation API exists.

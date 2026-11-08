@@ -22,10 +22,11 @@ class RuntimeSeamTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), (ROOT / "experiments/r2-screening-rules/screening.py").read_bytes())
 
     def test_c1_loaded_by_finance_bridge_is_the_repository_engine(self):
-        path = ROOT / "experiments/c1-quantity-validation/quantity.py"
+        path = ROOT / "domain/quantity/c1_engine.py"
         self.assertEqual(Path(x1_session.model_calculate.__globals__["c1"].__file__).resolve(), path.resolve())
         self.assertIs(x1_session.model_calculate.__globals__["c1"],
                       x1_session.model_binding.__globals__["c1"])
+        self.assertEqual(path.read_bytes(), (ROOT / "experiments/c1-quantity-validation/quantity.py").read_bytes())
 
     def test_x1_rejects_undeclared_finance_semantics(self):
         request = json.loads((ROOT / "urban-renewal-data/fixtures/dev1/synthetic_financed.json").read_text(encoding="utf-8"))

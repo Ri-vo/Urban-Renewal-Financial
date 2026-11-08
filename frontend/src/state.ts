@@ -25,9 +25,24 @@ interface ReviewInputs {
 }
 
 export function hideResult(session: Session): Session {
+  const view = session.view;
+  if (view.calculation_state === 'stale' && !view.result && !view.calculation_error) return session;
+  const boundary = view.claim_boundary;
+  const next_action = '현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.';
+  const stale = { reason: 'stale', next_action };
   return {
     ...session,
-    view: { ...session.view, result: null, calculation_state: 'stale' },
+    view: {
+      ...view, result: null, calculation_state: 'stale', calculation_error: null,
+      finance_safety: { ...view.finance_safety, ...stale, support: 'not_calculable', warnings: [] },
+      claim_boundary: {
+        ...boundary, missing_inputs: [], axes: {
+          ...boundary.axes,
+          finance_input: { ...boundary.axes.finance_input, ...stale, state: 'unknown' },
+          scenario: { ...boundary.axes.scenario, ...stale, state: 'blocked' },
+        },
+      },
+    },
   };
 }
 

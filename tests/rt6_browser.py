@@ -143,6 +143,8 @@ def react_workflow(page, origin, evidence):
     expect(edit).to_be_disabled()
     expect(calculate).to_be_disabled()
     expect(finance).to_have_count(0)
+    expect(page.get_by_text('현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.', exact=False).first).to_be_visible()
+    expect(page.get_by_text('Compare only compatible current runs', exact=False)).to_have_count(0)
     refresh.click()
     expect(status).to_contain_text('현재 서버 상태 조회 완료')
     expect(price).to_have_value('9')

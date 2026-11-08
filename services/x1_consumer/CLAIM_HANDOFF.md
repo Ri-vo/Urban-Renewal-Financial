@@ -28,14 +28,62 @@ keys; state/reason/source/as_of/scope/next_action), `mode`, `source_state`,
 `source` entries reuse DataEvidence, preserving reference_date/retrieved_at/scope.
 Empty source/as_of means no evidence, never a fabricated reference.
 
-Reuse tests: PipelineTests, ViewConsumer tests, comparison/failure/transport tests.
-New regression: independent unknown axes with calculated finance, forged eligible
-identity rejected, edit/late reply invalidated, missing cost and empty/auth/timeout
-distinct. Full local root run: 140 tests, 15 HTTP errors (Windows 10013); 125 passed
-after writable TMP/TEMP was configured. No full-suite pass claimed.
-Pure contract run command and final CI are recorded in PR/Notion. Actual browser,
-I1 E2E, I2 release, R8-B legal validation and PR25 source-selection integration are
-separate. PR25 remains open/draft; its code is not duplicated in this PR.
+Historical DEV4-A implementation/test evidence belongs to PR30. Its dated branch,
+PR25 status and local transport observations are not the current integration state.
 
-Schedule discrepancy: task properties Start 11/08, Due 11/10; body contains
-11/09-11/11. No dates or DoD changed; user authorized starting now.
+## B3 consumer contract audit (2026-11-08)
+
+Task: https://app.notion.com/p/411605450adc817e9e69febe5de20a76.
+Approved P12/P13/P14/P15 policies dated 2026-11-08; code inspected at main
+78d5f6ed971a548b45ce202109e9b7b9680ff552, then refreshed to
+d825bc65a55a67d626759672b5147d7e1db0dae2 (intervening diff is documentation only).
+B1 `b1-data-v1`, B2 `b2-screening-1`, DEV1 `dev1-financial-1.0` retain their provider contracts;
+X1 `x1-session-candidate-1`, Claim `x1-claim-boundary-1`, Finance Safety
+`x1-finance-safety-1` and comparison `x1-comparison-candidate-1` keep their wire
+shape and existing reason/status vocabulary. Pin the B3 PR head for fixture replay:
+this patch changes only next-action text, not evidence, eligibility or calculation.
+
+| Policy | Actual contract paths | Audit disposition / consumer responsibility |
+| --- | --- | --- |
+| P12 task-dependent evidence priority | axes.*.{state,reason,source,as_of,scope,next_action}; source_snapshot/plan_version; result.binding | Supported evidence; visual hierarchy UI-only (D1/D2/D4). No new priority score/API. |
+| P13 independent task readiness | axes.catalog/official_identity/spatial/administrative_edition/legal_applicability/finance_input/scenario; legal_rule_active/threshold; result.missing_inputs | Supported independent limitations; task labels, neutral sort and stable ties UI-only. No global ranking. |
+| P13 source absence vs failed retrieval | source.{state,mode,freshness,limitations}, axes.catalog.reason/source/as_of | Existing empty/auth/timeout/failure/stale/version_changed distinct. Gap: identical next_action for all; corrected only the remedy. |
+| P13 verified identity / geographic coverage | official_identity=unknown; usage_rights=unverified; source.limitations | Deferred: no authoritative crosswalk input or verified out_of_coverage/rights-denied state. Do not invent verified-ID, territory coverage or legal absence. Unknown remains visible; ordinary empty is not evidence of out-of-coverage. |
+| P14 saved candidate, manual choice and Run | mapping/site/snapshot; request plan/scenario versions; calculation_state/result; frontend reviewState.saveInputs/restoreInputs decision/note/sourceSelection | Backend Run guards supported. Storage and inherited-decision context UI-only; current storage has no decision-time Run reference. DEV3/RT1 must assess prior-condition vs reconfirmed labels; no server CRM/audit store added. |
+| P15 missing / unsupported / error / stale / real zero | finance_safety.{support,reason,unsupported,warnings,next_action}; calculation_error; result.{missing_inputs,economics,periods} | Gap: one generic next_action. Fixed missing-declaration/value, model limitation, stale-recalculate, calculating-wait, error-development and scenario scope remedies. Existing status/reason/null/0 unchanged. |
+| P15 valid partial scope and incompatible A/B | request.budget.coverage; comparison.{state,reason,metrics,periods}; metrics.project_profit.reason | Supported: partial_coverage hides whole profit, supported cash remains; other Site/scope/horizon/stale suppress all Delta. UI must display the reason, not synthesize 0. |
+
+### Seven counterexamples and reproducible fixtures
+
+`tests/test_b3_contract.py` reuses build_pipeline, Review source fixtures, DEV1
+unknown_cost, semantic preflight, pipeline edit/Undo and comparison guards.
+
+| Case | Fixture / expected current behavior | Verification boundary |
+| --- | --- | --- |
+| 1 | Source-local identity plus caller verified assertion: Catalog limited, official/spatial/edition unknown, Rule OFF/null, Finance independent | Negative guard executed. A genuine officially verified-ID input is unsupported/Deferred, not reported as verified coverage. |
+| 2 | gocheok_hold with complete explicit assumptions: scenario_only, needs_expert, no actual PF/project verification | Real provider pipeline with offline fixtures, not legal validation. |
+| 3 | empty/auth/timeout/source_failure/stale/version_changed/recorded: retain source/date/limitations and distinct reasons; filter reset differs from auth/retry | Coverage-unknown limitation preserved; no actual out_of_coverage signal invented. |
+| 4 | unknown_cost, missing receipt weights or schedule: null economics/periods; complete control has real zero deficit; partial scope has null whole-profit Delta and valid zero cash Delta | Required inputs and partial-account meaning checked independently. |
+| 5 | Declared refundable / finance-inclusive structure: unsupported reason/model review, null totals; aborted calculation: error/development; zero control remains calculated | Distribution eligibility stays not_assessed/unsupported, no payout policy implemented. |
+| 6 | Edit/Undo and late result: monotonic versions, inputs restored, Run/Delta hidden, recalculate remedy | Backend regression plus existing frontend state.integration.ts for input-only decision/note restore. Prior-condition/reconfirmed UI labels remain a downstream handoff. |
+| 7 | Other Site, accounting scope or shifted valid horizon: not_comparable, concrete reason, metrics/periods null | No cross-candidate or mismatched-period ranking/Delta. |
+
+Fixture serialization: `python -m tests.rt1_contract_fixtures`; compatibility replay:
+`python -m tests.rt1_http_runner`. Existing React contracts/state/HTTP/RV1 consumers
+parse the same versioned payloads. `source`/`as_of` can legitimately be empty for
+unverified claims. No missing metadata is fabricated to fill a card.
+
+DEV3/DEV4-B/RT1: consume reason-specific next_action, keep manual choice separate
+from current Run, and retain incompatible-comparison reasons. D1/D2/D4 own visual
+priority, neutral task sorting, unknown display and previous-condition labels.
+I1 owns actual browser path/late-response/Undo/restore acceptance; I2 owns release.
+Current CI, exact commands/results and any browser limitation live in the B3 PR;
+none of this audit establishes real-project financial/legal/PF suitability.
+
+Follow-up regression: a dated empty snapshot keeps `filter_empty` and asks for a
+refresh before its zero-result response is relied on. An available Recorded
+snapshot asks for evidence review. Calculation cancellation calls for a restart,
+changed screening/source binding calls for refresh and recalculation, and a
+reproducible calculation failure goes to development. During local invalidation
+the Review UI retires the previous finance actions and warnings alongside its
+numbers while keeping the independent catalog and legal claims visible.

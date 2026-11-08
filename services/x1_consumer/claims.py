@@ -1,5 +1,6 @@
 """P9 projection of existing X1 evidence; no new identity, legal or finance engine."""
 from copy import deepcopy
+from .finance_safety import finance_safety
 
 VERSION = 'x1-claim-boundary-1'
 AXES = ('catalog', 'official_identity', 'spatial', 'administrative_edition',
@@ -25,10 +26,24 @@ def claim_boundary(view):
     finance_reason = ('scenario_only' if result and result['status'] == 'calculated' else
                       'not_calculable' if result and result['status'] == 'blocked_missing_inputs' else
                       view['calculation_state'])
+    finance_action = finance_safety(view)['next_action']
+    catalog_action = {
+        'empty': 'Change or clear search filters; this is a successful zero-result response',
+        'auth_error': 'Restore source authorization, then retry; explicitly select a dated Recorded source if permitted',
+        'stale': 'Inspect original source dates and refresh the snapshot; do not claim current coverage',
+        'version_changed': 'Refresh the changed source snapshot and reselect the current version',
+        'unsupported': 'Inspect provider support and coverage limitations; do not infer zero candidates',
+    }.get(state, 'Inspect source/date; retry or explicitly select a dated fallback')
+    if state == 'empty' and 'stale' in source['freshness'].values():
+        catalog_action = 'Refresh the snapshot before relying on the recorded zero-result response'
+    elif available:
+        catalog_action = 'Review candidate evidence, dates and coverage before choosing the next task'
+        if source['mode'] == 'recorded':
+            catalog_action = 'Review the dated Recorded evidence and its coverage before choosing the next task'
     axes = {
         'catalog': item('limited' if available else 'unknown', source_reason,
                         'Dated source catalog; current participation opportunity not assessed',
-                        'Inspect source/date; retry or explicitly select a dated fallback', fields),
+                        catalog_action, fields),
         'official_identity': item('unknown', 'official_crosswalk_unverified',
                         'Catalog/source-local IDs only; no official project-to-HUB join',
                         'Obtain authoritative project/notice-to-permit crosswalk'),
@@ -43,10 +58,11 @@ def claim_boundary(view):
                         'Confirm legal definitions, edition, exceptions and independent reference'),
         'finance_input': item('limited' if finance_reason == 'scenario_only' else 'unknown',
                         finance_reason, 'Explicit scenario budget and modeled horizon only',
-                        'Supply missing finance inputs or explicitly document assumptions'),
+                        finance_action),
         'scenario': item('limited' if finance_reason == 'scenario_only' else 'blocked',
                         finance_reason, 'Same-Site version-bound scenario; no actual PF approval',
-                        'Recalculate current inputs; compare only compatible current runs'),
+                        ('Compare only compatible current runs within the declared scope'
+                         if finance_reason == 'scenario_only' else finance_action)),
     }
     return dict(version=VERSION, source_snapshot=view['snapshot_id'],
                 plan_version=view['request']['plan']['version'], axes=axes,

@@ -59,6 +59,21 @@ wrongSnapshot.view.snapshot_id = wrongSnapshot.view.source.snapshot_id =
 await assert.rejects(createApiClient({
   fetch: async () => Response.json(wrongSnapshot),
 }).refresh(original), { kind: 'binding_mismatch' });
+for (const change of [
+  (request: typeof original.view.request) => {
+    request.plan.plan_id = request.scenario.plan_id = 'foreign-plan';
+  },
+  (request: typeof original.view.request) => { request.scenario.scenario_id = 'foreign-scenario'; },
+  (request: typeof original.view.request) => { request.plan.source_version = 'foreign-source'; },
+  (request: typeof original.view.request) => { request.model_version = 'foreign-model'; },
+  (request: typeof original.view.request) => { request.contract_version = 'foreign-contract'; },
+]) {
+  const changed = structuredClone(original);
+  change(changed.view.request);
+  await assert.rejects(createApiClient({
+    fetch: async () => Response.json(changed),
+  }).refresh(original), { kind: 'binding_mismatch' });
+}
 const wrongRevision = structuredClone(current);
 wrongRevision.view.revision += 1;
 await assert.rejects(createApiClient({

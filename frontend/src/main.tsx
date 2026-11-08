@@ -203,8 +203,8 @@ function App() {
   async function refresh(base: Session) {
     setSession(hideResult(base));
     setNeedsRefresh(true);
-    publish(await api.refresh(base), base);
-    setMessage('현재 서버 상태 조회 완료.');
+    publish(hideResult(await api.refresh(base)), base);
+    setMessage('현재 서버 상태 조회 완료 · 현재 입력으로 다시 계산하세요.');
   }
 
   async function calculate(base: Session) {

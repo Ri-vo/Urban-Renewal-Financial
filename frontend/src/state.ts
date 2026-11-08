@@ -1,7 +1,8 @@
-import { requestSchema, selectionSchema } from './contracts';
+import { comparisonBindingFields, requestSchema, selectionSchema } from './contracts';
 import type { Comparison, ExampleCase, ReviewRequest, Session, SourceSelection } from './contracts';
 
 type View = Session['view'];
+type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
 type Decision = '' | 'continue' | 'revise' | 'hold';
 
 interface ReviewInputs {
@@ -41,17 +42,44 @@ export function hideResult(session: Session): Session {
   };
 }
 
+function boundResult(session: Session) {
+  const { view } = session;
+  const { request, result } = view;
+  if (view.calculation_state !== 'current' || view.finance_safety.support !== 'limited' ||
+      !['ready', 'partial', 'missing_fields'].includes(view.source_state) || result?.status !== 'calculated') return null;
+  const binding = result.binding;
+  return binding.contract_version === request.contract_version &&
+    binding.site_id === request.plan.site_id && binding.plan_id === request.plan.plan_id &&
+    binding.plan_version === request.plan.version && binding.source_version === request.plan.source_version &&
+    binding.scenario_id === request.scenario.scenario_id && binding.scenario_version === request.scenario.version &&
+    binding.model_version === request.model_version ? result : null;
+}
+
+export function matchesComparison(comparison: Comparable, baseline: Session, alternative: Session) {
+  const a = baseline.view;
+  const b = alternative.view;
+  if (baseline.session_id === alternative.session_id || a.mapping.site_id !== b.mapping.site_id ||
+      a.mapping.site_version !== b.mapping.site_version || a.mapping.plan_site_id !== b.mapping.plan_site_id ||
+      a.mode !== b.mode || a.snapshot_id !== b.snapshot_id) return false;
+
+  return [baseline, alternative].every((session, index) => {
+    const { view } = session;
+    const identity = comparison.identities[index];
+    const result = boundResult(session);
+    if (!result || identity.source_snapshot !== view.snapshot_id || identity.revision !== view.revision ||
+        identity.request_sequence !== view.request_sequence) return false;
+    const { binding } = identity;
+    return comparisonBindingFields.every(key => binding[key] === result.binding[key]) &&
+      comparison.periods.length === result.periods.length &&
+      comparison.periods.every((period, position) => period.month === result.periods[position].month);
+  });
+}
+
 export function createStateAdapters(legacy: LegacyState) {
   function currentResult(session: Session | null) {
-    if (!session || !legacy.current(session)) return null;
-    const { view } = session;
-    const { request, result } = view;
-    if (!legacy.boundary(session) || legacy.financeSupport(session)?.support !== 'limited' ||
-        result?.status !== 'calculated' || result.binding.plan_id !== request.plan.plan_id ||
-        result.binding.scenario_id !== request.scenario.scenario_id ||
-        result.binding.source_version !== request.plan.source_version ||
-        result.binding.model_version !== request.model_version) return null;
-    return result;
+    if (!session || !legacy.current(session) || !legacy.boundary(session) ||
+        legacy.financeSupport(session)?.support !== 'limited') return null;
+    return boundResult(session);
   }
 
   function currentComparison(reply: Comparison | null, baseline: Session | null, alternative: Session | null) {
@@ -61,15 +89,8 @@ export function createStateAdapters(legacy: LegacyState) {
         reply.alternative.event_version !== alternative.event_version) return null;
     if (reply.comparison.state === 'not_comparable') return reply.comparison;
 
-    const { identities } = reply.comparison;
-    const matches = [baseline, alternative].every((session, index) => {
-      const identity = identities[index];
-      const result = currentResult(session);
-      return result && identity.binding.input_hash === result.binding.input_hash &&
-        identity.revision === session.view.revision && identity.request_sequence === session.view.request_sequence &&
-        identity.source_snapshot === session.view.snapshot_id;
-    });
-    return matches ? reply.comparison : null;
+    return currentResult(baseline) && currentResult(alternative) &&
+      matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
   }
 
   function restoreInputs(raw: string | null) {

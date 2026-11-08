@@ -3,6 +3,7 @@ import {
   comparisonSchema, deletionSchema, healthSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
+import { matchesComparison } from './state';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -137,13 +138,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
         reply.alternative.session_id === alternative.session_id &&
         reply.alternative.event_version === alternative.event_version);
       if (reply.comparison.state === 'comparable') {
-        const { identities } = reply.comparison;
-        [baseline, alternative].forEach(({ view }, index) => {
-          const identity = identities[index];
-          checkBinding(identity.source_snapshot === view.snapshot_id && identity.revision === view.revision &&
-            identity.request_sequence === view.request_sequence &&
-            identity.binding.input_hash === view.result?.binding.input_hash);
-        });
+        checkBinding(matchesComparison(reply.comparison, baseline, alternative));
       }
       return reply;
     },

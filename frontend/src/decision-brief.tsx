@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { reviewState } from './browser-state';
 import { ClaimBoundary } from './candidate';
+import { comparisonAmount } from './comparison';
+import type { ComparisonView } from './comparison';
 import type { Session } from './contracts';
 
 const KEY = 'urban-review-react-context';
@@ -31,8 +33,9 @@ const decisions: Record<Decision, string> = {
   '': '미선택', continue: '검토 계속', revise: '조건 수정', hold: '보류',
 };
 
-export function DecisionBrief({ session, review, onChange, busy, editable }: {
+export function DecisionBrief({ session, comparison, review, onChange, busy, editable }: {
   session: Session | null;
+  comparison: ComparisonView | null;
   review: ReviewNote;
   onChange: (review: ReviewNote) => void;
   busy: boolean;
@@ -48,6 +51,9 @@ export function DecisionBrief({ session, review, onChange, busy, editable }: {
     <p>Observed · 선택 사업지의 원천과 관측 범위는 후보 화면에서 확인하세요.</p>
     <p>Assumed · 개발 면적·세대수·가격·공사비·금융 조건은 미검증 가정입니다.</p>
     <p>Derived · {result ? '현재 가정에서 계산된 월별 수지는 Finance에 표시됩니다.' : '현재 입력의 월별 수지는 미산정입니다.'}</p>
+    {comparison?.state === 'comparable' && <p>대안 최대 부족 {comparisonAmount(comparison.metrics.maximum_cash_deficit.alternative)}원
+      {' · '}최종 현금 변화 {comparisonAmount(comparison.metrics.closing_cash.delta)}원
+      {' · '}이익과 자금조달 충분성은 별도로 검토하세요.</p>}
     <p>Unknown · 공식 구역·법정 면적·최신 인가와 금융약정·실제 법규 적용은 미확인입니다. needs_expert 유지.</p>
     <p>다음 확인 · 승인 면적과 변경대비표, 비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거.</p>
     <ClaimBoundary session={session} />

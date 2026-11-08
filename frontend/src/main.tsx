@@ -5,10 +5,12 @@ import { CandidateSelection, CandidateSummary } from './candidate';
 import type { Source } from './candidate';
 import { Composition } from './composition';
 import { Finance } from './finance';
+import { ScenarioComparison } from './comparison';
+import { reviewState } from './browser-state';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
 import type { ReviewNote } from './decision-brief';
 import { selectable, selectionSchema } from './contracts';
-import type { Command, ReviewRequest, Session, SourceSelection } from './contracts';
+import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult } from './state';
 import '../../services/review_ui/style.css';
 
@@ -35,6 +37,7 @@ function App() {
     : '검토할 후보를 선택하세요.');
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
+  const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(null);
   const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
@@ -61,6 +64,10 @@ function App() {
     lock.current = true;
     setBusy(true);
     try {
+      if (pair) {
+        setPair(null);
+        void release(pair.baseline);
+      }
       await work();
     } catch (error) {
       const code = error instanceof ApiError ? error.message : 'invalid_review';
@@ -109,16 +116,7 @@ function App() {
   }
 
   async function restore(inputs: NonNullable<typeof saved>) {
-    let next: Session;
-    const selection = inputs.sourceSelection;
-    if (selection) {
-      const { response } = await api.source(selection.source_case);
-      const source = selection.use_fallback ? response.fallback : response;
-      if (!source) throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
-      next = await selectSource(selection, source, response);
-    } else {
-      next = await api.create(inputs.case);
-    }
+    const next = await createBoundSession(inputs.case, inputs.sourceSelection);
     try {
       if ((inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) ||
           !sameInputContext(inputs.restoreA, next.view.request) ||
@@ -133,6 +131,39 @@ function App() {
       setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
     } catch (error) {
       await release(next);
+      throw error;
+    }
+  }
+
+  async function createBoundSession(example: typeof caseName, selection?: SourceSelection | null) {
+    if (selection) {
+      const { response } = await api.source(selection.source_case);
+      const source = selection.use_fallback ? response.fallback : response;
+      if (!source) throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
+      return selectSource(selection, source, response);
+    }
+    return api.create(example);
+  }
+
+  async function compare(alternative: Session) {
+    const request = baseline.current;
+    if (!request || !reviewState.currentResult(alternative)) throw new ApiError('binding_mismatch');
+    const selection = alternative.source_selection ? selectionSchema.parse(alternative.source_selection) : null;
+    const base = await createBoundSession(caseName, selection);
+    try {
+      if (base.view.snapshot_id !== alternative.view.snapshot_id ||
+          base.view.mapping.site_id !== alternative.view.mapping.site_id ||
+          base.view.mapping.site_version !== alternative.view.mapping.site_version ||
+          !sameInputContext(request, base.view.request)) {
+        throw new ApiError('binding_mismatch');
+      }
+      const edited = await api.command(base, { operation: 'edit', request });
+      const current = await calculateRun(edited, base.view);
+      const reply = await api.compare(current, alternative);
+      setPair({ reply, baseline: current });
+      setMessage('현재 A/B 비교 상태를 확인하세요.');
+    } catch (error) {
+      await release(base);
       throw error;
     }
   }
@@ -163,9 +194,16 @@ function App() {
     setSession(hideResult(base));
     setNeedsRefresh(true);
     setMessage('계산 중 · 이전 결과 숨김');
+    const reply = await calculateRun(base, screeningTemplate.current, attached => {
+      setSession({ ...hideResult(attached), source_selection: base.source_selection });
+    });
+    publish(reply, base);
+    setMessage('현재 계산 상태를 확인하세요.');
+  }
+
+  async function calculateRun(base: Session, template: Session['view'] | null, onAttach?: (session: Session) => void) {
     let current = base;
     if (!current.view.screening_input) {
-      const template = screeningTemplate.current;
       if (!template?.screening_input || !template.screening_mapping || !template.rule_id ||
           template.snapshot_id !== current.view.snapshot_id ||
           template.mapping.site_id !== current.view.mapping.site_id ||
@@ -176,11 +214,12 @@ function App() {
         operation: 'attach_screening', input: template.screening_input, rule_id: template.rule_id,
         mapping: { ...template.screening_mapping, plan_version: current.view.request.plan.version },
       });
-      setSession({ ...hideResult(current), source_selection: base.source_selection });
+      onAttach?.(current);
     }
-    publish(await api.command(current, { operation: 'calculate' }), base);
-    setMessage('현재 계산 상태를 확인하세요.');
+    return api.command(current, { operation: 'calculate' });
   }
+
+  const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, session);
 
   return <>
     <header><span className="brand">UR / WORKSPACE</span><span className="pill">ASSUMED ALPHA · 오프라인 · React</span></header>
@@ -213,7 +252,9 @@ function App() {
         </> : <p>후보를 먼저 선택하세요.</p>}
         <Finance session={session} />
       </section>
-      <DecisionBrief key={reviewKey} session={session} review={review} onChange={setReview}
+      <ScenarioComparison comparison={comparison} ready={!busy && !needsRefresh && !!reviewState.currentResult(session)}
+        onCompare={() => { if (session) void task(() => compare(session)); }} />
+      <DecisionBrief key={reviewKey} session={session} comparison={comparison} review={review} onChange={setReview}
         busy={busy} editable={!!(session || saved)} />
     </main>
   </>;

@@ -21,6 +21,9 @@
   ],
   "synthetic_fixture": "Derived unchanged dataclass baseline from PR2 tests/helpers.py; entirely invented controls, not legal evidence",
   "legal_activation": "none; real active rules 0",
-  "reuse_mode": "Direct verified load from merged main; no vendored fallback",
-  "upstream_merge_main": "848cc961cd858229340f2a2530463b332f655b07"
+  "reuse_mode": "Service-owned domain engine byte-identical to frozen historical R2 upstream; hash verified at runtime, no fallback",
+  "upstream_merge_main": "848cc961cd858229340f2a2530463b332f655b07",
+  "runtime_engine_path": "domain/screening/r2_engine.py",
+  "runtime_engine_sha256": "9112029a20e1b9d712286ae72a564fda9a25c15de91912a4e609c07532e40397",
+  "research_source_retained": true
 }

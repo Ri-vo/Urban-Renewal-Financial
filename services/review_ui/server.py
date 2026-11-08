@@ -42,6 +42,18 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/atlas/reference-wfs':
+            from .reference_wms import preview_enabled
+            if not preview_enabled():
+                return self.respond(404, {'error': 'not_found'})
+            if parsed.query:
+                return self.respond(400, {'error': 'invalid_wfs_query'})
+            from .reference_wfs import WfsUnavailable, get_district_reference
+            try:
+                reference = get_district_reference()
+            except WfsUnavailable as error:
+                return self.respond(error.status, {'error': str(error)})
+            return self.respond(200, reference)
         if parsed.path == '/api/atlas/reference-wms':
             from .reference_wms import (
                 InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled,

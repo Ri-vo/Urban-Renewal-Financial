@@ -14,7 +14,7 @@ const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
 })));
 
 const GuroReferenceMap = lazy(() => import('./atlas-map').then(module => ({
-  default: module.GuroDistrictWmsMap,
+  default: module.GuroDistrictReferenceMap,
 })).catch(() => ({
   default: () => <p role="status">참고 지도 모듈을 사용할 수 없습니다. 후보 목록을 사용하세요.</p>,
 })));

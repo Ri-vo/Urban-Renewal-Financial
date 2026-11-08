@@ -15,10 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class RuntimeSeamTests(unittest.TestCase):
     def test_r2_exact_bytes_and_fail_closed_loader(self):
-        path = ROOT / "experiments/r2-screening-rules/screening.py"
+        path = ROOT / "domain/screening/r2_engine.py"
         self.assertEqual(_upstream.ENGINE_PATH.resolve(), path.resolve())
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), _upstream.EXPECTED_SHA256)
         self.assertEqual(Path(_upstream.load_engine().__file__).resolve(), path.resolve())
+        self.assertEqual(path.read_bytes(), (ROOT / "experiments/r2-screening-rules/screening.py").read_bytes())
 
     def test_c1_loaded_by_finance_bridge_is_the_repository_engine(self):
         path = ROOT / "experiments/c1-quantity-validation/quantity.py"

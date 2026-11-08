@@ -12,7 +12,7 @@ Snapshot: `main` at `78d5f6ed971a548b45ce202109e9b7b9680ff552` (2026-11-08). **T
 | B2 screening | `services/screening_adapter/service.py` | `_upstream.py` loads **`domain/screening/r2_engine.py`** (byte-identical frozen R2 source) with a pinned SHA256 | Actual legal rules OFF / unknown or needs_expert |
 | X1 orchestration | `services/x1_consumer/api.py`, `pipeline.py`, `session.py` | B1, B2, DEV1 | Site/snapshot/revision binding; finance semantic preflight |
 | DEV1 finance | `urban-renewal-data/scripts/dev1_model.py` | `c1_finance_bridge.py`, `quantity_finance_adapter.py` | Single-facility assumed ledger, not actual PF verification |
-| C1 quantities | `experiments/c1-quantity-validation/quantity.py` | loaded by `urban-renewal-data/scripts/c1_finance_bridge.py` | Experimental path is currently a **runtime dependency** |
+| C1 quantities | `domain/quantity/c1_engine.py` | loaded by `urban-renewal-data/scripts/c1_finance_bridge.py`; frozen source remains at `experiments/c1-quantity-validation/quantity.py` | Experimental path is currently a **runtime dependency** |
 | V1 validation | `services/v1_validation/` | synthetic oracle, X1/DEV1 comparisons | Independent offline control, not real legal ground truth |
 
 Start built application: `npm --prefix frontend ci && npm --prefix frontend run build && python -m services.review_ui.server --port 8767`. Prerequisites and local commands: [Review server README](../services/review_ui/README.md). `run_project.py` is an *offline research/integration replay*, **not** the product HTTP entrypoint.
@@ -23,7 +23,7 @@ Start built application: `npm --prefix frontend ci && npm --prefix frontend run 
 | --- | --- | --- |
 | `frontend/src/`, `services/review_ui/`, `services/x1_consumer/` | CURRENT; preserve | Server serves built React; browser regression checks retired paths |
 | `experiments/r2-screening-rules/screening.py` | HISTORICAL FROZEN SOURCE; promoted domain runtime must match its bytes | B2 `_upstream.py` verifies exact source bytes. C3-A promoted the byte-identical engine to `domain/screening/r2_engine.py`, retaining the historical source; further changes require contract regression |
-| `experiments/c1-quantity-validation/quantity.py` | CURRENT DEPENDENCY despite `experiments/` location | C1 bridge dynamically loads by path; move only with DEV1/C1 independent expected-value checks |
+| `experiments/c1-quantity-validation/quantity.py` | HISTORICAL FROZEN SOURCE after C3-B promotion | C1 bridge loads the byte-identical promoted `domain/quantity/c1_engine.py`; maintain fixture parity and DEV1/C1 expected-value checks |
 | `urban-renewal-data/scripts/dev1_model.py` | CURRENT DEPENDENCY; packaging candidate | X1 prepends scripts path to `sys.path`, imports model; preserve finance semantic preflight |
 | `services/data_adapter/_r3/` | CURRENT DEPENDENCY; provenance copy | B1 imports normalized/acquisition functions; compare `r3_imports.json` and regression before deduplication |
 | `urban-renewal-data/scripts/cashflow_model.py`, `quantity_finance_adapter.py` | REFERENCED dependency, **not delete candidates** | DEV1 bridge uses both; a provisional module name is not proof of dead code |

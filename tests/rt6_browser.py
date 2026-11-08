@@ -4,28 +4,16 @@ from contextlib import contextmanager
 import csv
 from pathlib import Path
 import subprocess
-import time
-from urllib.request import urlopen
+import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from tests.rt5_browser import review_server
-
-
 @contextmanager
-def preview():
-    with subprocess.Popen(['node', 'node_modules/vite/bin/vite.js', 'preview'], cwd='frontend') as server:
+def review_server():
+    with subprocess.Popen([sys.executable, '-m', 'services.review_ui.server'],
+                          stdout=subprocess.PIPE, text=True, encoding='utf-8') as server:
         try:
-            for _ in range(50):
-                try:
-                    with urlopen('http://127.0.0.1:5174/', timeout=1):
-                        break
-                except OSError:
-                    if server.poll() is not None:
-                        raise
-                    time.sleep(0.2)
-            else:
-                raise RuntimeError('Vite preview did not start')
+            assert server.stdout.readline().startswith('Review UI: ')
             yield
         finally:
             server.terminate()
@@ -50,27 +38,18 @@ def rows(table):
             for row in table.locator('tbody tr').all()]
 
 
-def legacy_reference(page, origin):
-    page.goto(origin)
-    page.locator('#select').click()
-    expect(page.locator('#run')).to_contain_text('revision')
-    expect(page.locator('#source')).to_contain_text('Rule OFF')
-    page.locator('#calculate').click()
-    finance = page.locator('#finance table')
-    expect(finance).to_be_visible()
-    assert rows(finance) == golden_rows()
-    old_rate = page.locator('#rate').input_value()
-    page.locator('#rate').fill('0')
-    page.locator('#edit button[type=submit]').click()
-    expect(page.locator('#message')).to_contain_text('조건 적용 완료')
-    expect(finance).to_have_count(0)
-    page.locator('#undo').click()
-    expect(page.locator('#rate')).to_have_value(old_rate)
-    page.locator('#note').fill('legacy baseline note')
-    page.reload()
-    expect(page.locator('#note')).to_have_value('legacy baseline note')
-    expect(finance).to_have_count(0)
-    print('PASS legacy control: DEV1 reference ledger, edit/Undo, note and input-only reload', flush=True)
+def production_smoke(page, origin):
+    response = page.goto(origin)
+    assert response.ok and response.url == origin + '/'
+    assert "script-src 'self'" in response.headers['content-security-policy']
+    for asset in page.locator('script[src], link[rel=stylesheet]').all():
+        url = asset.evaluate('(element) => element.src || element.href')
+        assert url.startswith(origin + '/assets/')
+        assert page.request.get(url).ok
+    for route in ('legacy/', 'candidate/', 'app.js', 'state.js', 'style.css'):
+        assert page.request.get(origin + '/' + route).status == 404
+    expect(page.get_by_role('heading', name='정비사업 검토')).to_be_visible()
+    print('PASS built React default, same-origin assets and absent retired routes', flush=True)
 
 
 def react_workflow(page, origin, evidence):
@@ -278,20 +257,19 @@ def react_workflow(page, origin, evidence):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('evidence', type=Path)
-    parser.add_argument('--production', action='store_true')
     args = parser.parse_args()
     args.evidence.mkdir(parents=True, exist_ok=True)
-    with review_server(8767), sync_playwright() as playwright:
+    with review_server(), sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel='chrome')
         print(f'Chrome {browser.version}', flush=True)
-        if args.production:
-            with browser.new_context() as context:
-                react_workflow(context.new_page(), 'http://127.0.0.1:8767', args.evidence)
-        else:
-            with browser.new_context() as context:
-                legacy_reference(context.new_page(), 'http://127.0.0.1:8767')
-            with preview(), browser.new_context() as context:
-                react_workflow(context.new_page(), 'http://127.0.0.1:5174', args.evidence)
+        with browser.new_context() as context:
+            page = context.new_page()
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            origin = 'http://127.0.0.1:8767'
+            production_smoke(page, origin)
+            react_workflow(page, origin, args.evidence)
+            assert not errors, errors
         browser.close()
 
 

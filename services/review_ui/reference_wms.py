@@ -28,6 +28,11 @@ def preview_enabled():
     return os.environ.get("ATLAS_ENABLE_REFERENCE_WMS") == "1"
 
 
+def vworld_credentials():
+    return (os.environ.get("VWORLD_API_KEY") or os.environ.get("v_world_api"),
+            os.environ.get("VWORLD_DOMAIN", "http://localhost"))
+
+
 def parse_bbox(query):
     params = parse_qs(query, keep_blank_values=True)
     if set(params) != {"bbox"} or len(params["bbox"]) != 1:
@@ -48,7 +53,7 @@ def parse_bbox(query):
 
 
 def get_map_png(bbox):
-    key = os.environ.get("VWORLD_API_KEY") or os.environ.get("v_world_api")
+    key, domain = vworld_credentials()
     if not key:
         raise WmsUnavailable("credential_missing")
     params = {
@@ -57,7 +62,7 @@ def get_map_png(bbox):
         "bbox": ",".join(format(value, ".6f") for value in bbox),
         "width": "256", "height": "256", "format": "image/png",
         "transparent": "TRUE", "exceptions": "text/xml",
-        "key": key, "domain": os.environ.get("VWORLD_DOMAIN", "http://localhost"),
+        "key": key, "domain": domain,
     }
     try:
         response = requests.get(VWORLD_WMS, params=params, timeout=(5, 15),

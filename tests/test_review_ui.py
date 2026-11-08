@@ -1,9 +1,13 @@
 """Actual same-origin handler with X1 requests, financial golden checks and asset boundaries."""
 import json
 from http.server import ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import unittest
+from unittest.mock import patch
 from services.review_ui.server import Handler
 from services.review_ui.sources import inspect
 
@@ -34,6 +38,39 @@ class ReviewUiTests(unittest.TestCase):
                 self.assertEqual(r.headers['X-Content-Type-Options'],'nosniff')
                 self.assertIn("connect-src 'self'",r.headers['Content-Security-Policy'])
                 self.assertNotIn(b'https://cdn',r.read())
+
+    def test_candidate_entry_is_opt_in_and_preserves_legacy_and_api_routes(self):
+        with self.assertRaises(HTTPError) as disabled:
+            urlopen(self.url+'/candidate/', timeout=3)
+        self.assertEqual(disabled.exception.code, 404)
+
+        with TemporaryDirectory() as directory:
+            build = Path(directory)
+            (build/'index.html').write_text('React entry', encoding='utf-8')
+            (build/'assets').mkdir()
+            (build/'assets'/'index-HASH.js').write_text('/* bundled */', encoding='utf-8')
+            (build/'private.js').write_text('/* outside assets */', encoding='utf-8')
+            with patch.object(self.server, 'react_candidate', True, create=True), patch(
+                'services.review_ui.server.REACT_BUILD', build
+            ):
+                with urlopen(self.url+'/', timeout=3) as response:
+                    self.assertEqual(response.url, self.url+'/candidate/')
+                    self.assertEqual(response.read(), b'React entry')
+                    self.assertEqual(response.headers['Cache-Control'], 'no-store')
+                with urlopen(self.url+'/candidate/assets/index-HASH.js', timeout=3) as response:
+                    self.assertEqual(response.headers.get_content_type(), 'text/javascript')
+                    self.assertIn("script-src 'self'", response.headers['Content-Security-Policy'])
+                with urlopen(self.url+'/legacy/', timeout=3) as response:
+                    self.assertIn(b'src="/app.js"', response.read())
+                with urlopen(self.url+'/api/review/source?case=empty', timeout=3) as response:
+                    self.assertEqual(json.load(response)['response']['records'], [])
+                for path in ('missing.js', '%2e%2e/private.js'):
+                    with self.assertRaises(HTTPError) as missing:
+                        urlopen(self.url+'/candidate/assets/'+path, timeout=3)
+                    self.assertEqual(missing.exception.code, 404)
+
+        with urlopen(self.url+'/', timeout=3) as response:
+            self.assertIn(b'src="/app.js"', response.read())
 
     def test_actual_ui_transport_edit_reattach_compute_and_delta(self):
         a=self.command(self.api('/api/x1/sessions',{}),'calculate')

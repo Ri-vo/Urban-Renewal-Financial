@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id), H=window.ReviewState, KEY='urban-review
 const clone=x=>JSON.parse(JSON.stringify(x));
 let state={case:'synthetic',a:null,b:null,comparison:null,decision:'',note:'',restoreA:null,restoreB:null,sourceSelection:null};
 let busy=false, epoch=0, reviewHistory=[];
+window.addEventListener('pageshow', event=>{if(event.persisted)location.reload();});
 const labels={revenue:'수입',cost_before_finance:'금융 전 비용',finance_cost:'금융비용',project_profit:'범위 내 이익',closing_cash:'최종 현금',maximum_cash_deficit:'최대 부족금액',peak_debt_before_repayment:'상환 전 최대 차입'};
 const num=x=>typeof x==='number'&&Number.isFinite(x)?x.toLocaleString('ko-KR'):'미산정';
 function node(tag,text,className){const n=document.createElement(tag);n.textContent=text;if(className)n.className=className;return n;}
@@ -69,6 +70,10 @@ async function create(restore){const token=++epoch;const old=[state.a?.session_i
  const endpoint=state.sourceSelection?'/api/review/sessions':'/api/x1/sessions';
  const body=state.sourceSelection||{case:state.case};
  const aa=await api(endpoint,body),bb=await api(endpoint,body);if(token!==epoch)return;
+ if(restore&&state.sourceSnapshot&&(aa.view.snapshot_id!==state.sourceSnapshot||bb.view.snapshot_id!==state.sourceSnapshot)){
+  await Promise.allSettled([aa,bb].map(s=>fetch('/api/x1/sessions/'+s.session_id,{method:'DELETE'})));
+  throw Error('저장 입력의 원천 snapshot이 변경되었습니다.');
+ }
  state.a=aa;state.b=bb;state.templates={a:clone(aa.view),b:clone(bb.view)};
  if(restore){await command('a','edit',{request:state.restoreA});await command('b','edit',{request:state.restoreB});}
  state.restoreA=clone(state.a.view.request);state.restoreB=clone(state.b.view.request);fill();save();render();
@@ -76,7 +81,7 @@ async function create(restore){const token=++epoch;const old=[state.a?.session_i
  for(const sid of old.filter(Boolean))await fetch('/api/x1/sessions/'+sid,{method:'DELETE'});
  message(restore?'입력·메모 복원 완료. 현재 서버로 재계산해야 숫자가 표시됩니다.':'후보 선택 완료. 가정과 출처를 확인하고 재계산하세요.');
 }
-$('select').onclick=()=>task(async()=>{state.case=$('case').value;state.sourceSelection=null;state.restoreA=state.restoreB=null;state.decision='';state.note='';reviewHistory=[];await create(false)});
+$('select').onclick=()=>task(async()=>{state.case=$('case').value;state.sourceSelection=null;state.sourceSnapshot=undefined;state.restoreA=state.restoreB=null;state.decision='';state.note='';reviewHistory=[];await create(false)});
 $('restore').onclick=()=>task(()=>create(true));
 $('edit').onsubmit=e=>{e.preventDefault();task(async()=>{if(!state.b)throw Error('세션 재구성 필요');const r=clone(state.b.view.request);const price=Number($('price').value),rate=Number($('rate').value),cost=$('cost').value,footprint=$('footprint').value;
  if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(rate)||rate<0||!cost||!footprint)throw Error('유효한 입력 필요');
@@ -135,6 +140,6 @@ $('useSource').onclick=()=>{
  state.sourceSelection={source_case:inspected.fixture_case,source_snapshot:r.snapshot_id,site_id:$('sourceSite').value,
   use_fallback:inspectedFallback,confirm_assumptions:true};
  state.case=r.mode==='recorded'?'gocheok_hold':'synthetic';$('case').value=state.case;
- state.restoreA=state.restoreB=null;state.note='';state.decision='';reviewHistory=[];
+ state.sourceSnapshot=undefined;state.restoreA=state.restoreB=null;state.note='';state.decision='';reviewHistory=[];
  await create(false);message('선택한 사업지의 원천·버전을 Plan/Finance에 연결했습니다. 금액·면적 가정은 실측값이 아닙니다.');
 });};

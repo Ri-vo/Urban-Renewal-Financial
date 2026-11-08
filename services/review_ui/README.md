@@ -9,6 +9,43 @@ python -m services.review_ui.server --port 8767
 Open http://127.0.0.1:8767/ in the same computer's browser. No build or external CDN is required.
 This independent consumer adds no edits to production B1/C1/DEV1/R2 or existing UI code.
 
+## RT5 Candidate / Screening cutover
+
+The default server opens the complete legacy UI at `/`. For an offline cutover run, build
+the React assets and enable the loopback server option:
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m services.review_ui.server --port 8767 --react-candidate
+```
+
+With the option enabled, `/` opens `/candidate/` for React Candidate / Screening.
+`/legacy/` remains available at the same origin. Composition, Finance, A/B and Decision
+Brief continue there. The full Vite preview remains available for independent validation.
+
+After choosing a candidate, explicitly continue to legacy to start a new review. This
+replaces the previous saved inputs and notes with the selected candidate's inputs and exact
+source snapshot. Reconstruct the session in legacy before editing or recalculating. The
+new sessions have their own revisions. Previous run IDs, results, comparison deltas and
+Undo history do not cross the entrypoint. Use the separate legacy link to return to the
+previous saved review without committing the new candidate.
+
+To roll back the server, restart it on the same origin without `--react-candidate`.
+Open `/` in the same tab, reconstruct the saved inputs, and recalculate. Re-add the
+option to enable React Candidate / Screening again. Tab storage does not transfer
+across ports or origins. This option is for offline review.
+
+With Chrome and Python Playwright installed, run the browser replay from the repository root
+after building:
+
+```sh
+python -m tests.rt5_browser tmp/rt5-evidence
+```
+
+The replay uses the existing offline provider, restarts the server on the same port, and
+writes screenshots to the requested directory.
+
 DEV2: select a named contract fixture; inspect B1 provenance, unknown fields and explicit mapping;
 edit alternative price/construction/interest/footprint assumptions; Undo; explicitly reattach the
 unverified screening fixture and recalculate using actual X1/B2/C1/DEV1 services. Only current

@@ -12,3 +12,12 @@ test('save only inputs and context, never prior numbers or runs',()=>{const e=en
 test('corrupt data and invalid decisions do not restore',()=>{assert.equal(H.restore('invalid'),null);const e=envelope();let x=JSON.parse(H.save({case:'synthetic',a:e,b:e,decision:'approve',note:''}));assert.equal(H.restore(JSON.stringify(x)),null);x.decision='';x.note='x'.repeat(2001);assert.equal(H.restore(JSON.stringify(x)),null);});
 test('UI version changes keep context without resurrecting a result',()=>{const e=envelope();let x=JSON.parse(H.save({case:'gocheok_hold',a:e,b:e,decision:'revise',note:'area'}));x.version='previous';const r=H.restore(JSON.stringify(x));assert.equal(r.versionChanged,true);assert.equal(r.restoreB.scenario.version,2);assert.equal(r.result,undefined);});
 test('explicit source identity and snapshot persist without source rows or results',()=>{const e=envelope();const sourceSelection={source_case:'recorded',source_snapshot:'snapshot',site_id:'seoul:site',use_fallback:false,confirm_assumptions:true};const saved=H.save({case:'gocheok_hold',a:e,b:e,decision:'hold',note:'assumed',sourceSelection});const restored=H.restore(saved);assert.deepEqual(restored.sourceSelection,sourceSelection);assert.equal(saved.includes('closing_cash'),false);const bad=JSON.parse(saved);bad.sourceSelection.confirm_assumptions=false;assert.equal(H.restore(JSON.stringify(bad)),null);});
+
+test('a cutover handoff keeps its exact snapshot and rejects malformed metadata', () => {
+  const e = envelope();
+  const sourceSnapshot = 'a'.repeat(64);
+  const saved = H.save({case:'synthetic', a:e, b:e, decision:'', note:'', sourceSnapshot});
+  assert.equal(H.restore(saved).sourceSnapshot, sourceSnapshot);
+  assert.equal(H.restore(JSON.stringify({...JSON.parse(saved), sourceSnapshot:'invalid'})), null);
+  assert.equal(H.restore(H.save({...H.restore(saved), sourceSnapshot:undefined})).sourceSnapshot, undefined);
+});

@@ -7,7 +7,7 @@ import { Composition } from './composition';
 import { Finance } from './finance';
 import { ScenarioComparison } from './comparison';
 import { reviewState } from './browser-state';
-import { DecisionBrief, readReview, saveReview } from './decision-brief';
+import { DecisionBrief, LEGACY_REVIEW_KEY, readReview, saveReview } from './decision-brief';
 import type { ReviewNote } from './decision-brief';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
@@ -16,6 +16,13 @@ import '../../services/review_ui/style.css';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
+const candidateCutover = location.pathname === '/candidate/';
+
+if (candidateCutover) {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+}
 
 function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
   return saved.contract_version === current.contract_version && saved.model_version === current.model_version &&
@@ -29,7 +36,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
-  const [saved, setSaved] = useState(readReview);
+  const [saved, setSaved] = useState(() => candidateCutover ? null : readReview());
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
   const [message, setMessage] = useState(saved
@@ -43,7 +50,7 @@ function App() {
   const lock = useRef(false);
 
   useEffect(() => {
-    if (!session && !saved) return;
+    if (candidateCutover || (!session && !saved)) return;
     const restoreA = baseline.current ?? saved?.restoreA;
     const restoreB = session?.view.request ?? saved?.restoreB;
     if (!restoreA || !restoreB) return;
@@ -80,6 +87,16 @@ function App() {
 
   async function release(old: Session) {
     try { await api.delete(old); } catch { /* Server storage is bounded. */ }
+  }
+
+  async function continueInLegacy(selected: Session) {
+    const { request, snapshot_id: sourceSnapshot } = selected.view;
+    const sourceSelection = selected.source_selection ? selectionSchema.parse(selected.source_selection) : null;
+    sessionStorage.setItem(LEGACY_REVIEW_KEY, reviewState.saveInputs({
+      ...blankNote, case: caseName, restoreA: request, restoreB: request, sourceSelection, sourceSnapshot,
+    }));
+    await release(selected);
+    location.replace('/legacy/');
   }
 
   async function selectSource(selection: SourceSelection, source: Source, original: Source) {
@@ -236,7 +253,15 @@ function App() {
         {saved && !session && <button className="secondary" disabled={busy}
           onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
         <CandidateSummary session={session} />
+        {candidateCutover && session && <>
+          <p>계속하면 이 후보의 입력으로 새 검토를 시작합니다. 기존 저장 입력·메모는 대체됩니다.</p>
+          <button disabled={busy} onClick={() => void task(() => continueInLegacy(session))}>
+            이 후보로 레거시 검토 계속
+          </button>
+        </>}
       </section>
+      {candidateCutover && <p><a href="/legacy/">기존 입력으로 레거시 열기</a></p>}
+      {!candidateCutover && <>
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>
@@ -256,6 +281,7 @@ function App() {
         onCompare={() => { if (session) void task(() => compare(session)); }} />
       <DecisionBrief key={reviewKey} session={session} comparison={comparison} review={review} onChange={setReview}
         busy={busy} editable={!!(session || saved)} />
+      </>}
     </main>
   </>;
 }

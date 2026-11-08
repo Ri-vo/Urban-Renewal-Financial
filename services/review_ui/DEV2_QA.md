@@ -1,12 +1,14 @@
 # DEV2 acceptance — 2026-11-06
 
-Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+Historical legacy evidence. For current validation, use the [React build and startup instructions](README.md) and [Chrome replay](README.md#validation).
 
 Scope: selected B1 source identity/evidence through Plan and assumed Finance in the review UI. PR #25; no deployment or real-project approval.
 
 ## Actual Chrome on the user's normal CMD server
 
-Run from the repository root: `python -m services.review_ui.server --port 8767`, open `http://127.0.0.1:8767/`.
+For historical reproduction, use a checkout of [`91c0f6ec1e83eb1f270219ed64688f564e1872f7`](https://github.com/Ri-vo/Urban-Renewal-Financial/tree/91c0f6ec1e83eb1f270219ed64688f564e1872f7) with the legacy selected-source UI and its handler regressions.
+Use LF line endings on Windows so the screening source passes its byte-for-byte check.
+Run `python -m services.review_ui.server --port 8767` from that checkout and open `http://127.0.0.1:8767/`.
 
 1. Inspect Recorded, choose Gocheok4, acknowledge assumed inputs, connect. Source and Plan show `seoul:OA-22856:1081`, recording version and field provenance. Observed 983 housing units remain distinct from assumed finance inputs; geometry/PNU/legal area are Unknown, needs_expert and active rules 0 remain visible.
 2. Calculate: monthly closing cash 27/169/192. Change sale price 10 to 9, apply and recalculate: closing cash 92, revenue/profit/cash deltas -100, monthly cash deltas -10/-40/-100. These are synthetic assumed-input arithmetic, not verified project finance.

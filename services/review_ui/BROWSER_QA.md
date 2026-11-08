@@ -1,6 +1,6 @@
 # DEV2 / DEV3 actual browser acceptance — 2026-11-06 KST
 
-Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+Historical legacy evidence. For current validation, use the [React build and startup instructions](README.md) and [Chrome replay](README.md#validation).
 
 Chrome extension controlled the real page http://127.0.0.1:8767/ on the user's computer.
 The user launched the server from normal CMD. Earlier tool-launched server cross-process
@@ -30,8 +30,12 @@ Verified against actual UI events and visible DOM/screenshot:
 Actual screenshots were visually inspected in the task conversation (mobile/source and desktop
 A/B table). No screenshot binary is committed in this report. Final comparison tab kept open.
 
-Reproduce: python -m services.review_ui.server --port 8767, open
-the URL above. Select/apply/recalculate explicitly. Node/Python test instructions in README.
+## Historical legacy reproduction
+
+Use a checkout of [`e16025db70262aebf159c99cf1492fa7985ece86`](https://github.com/Ri-vo/Urban-Renewal-Financial/tree/e16025db70262aebf159c99cf1492fa7985ece86) and its [legacy startup and test instructions](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/e16025db70262aebf159c99cf1492fa7985ece86/services/review_ui/README.md).
+Use LF line endings on Windows so the screening source passes its byte-for-byte check.
+Run `python -m services.review_ui.server --port 8767` from that checkout, open the URL above,
+and select, apply and recalculate explicitly.
 
 DEV3 acceptance: functional versioned A/B+Brief/manual review/tab recovery consumer verified.
 Its API handoff is the same page's X1 session/compare operations; no new shared contract.

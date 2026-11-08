@@ -22,7 +22,7 @@ export function ScenarioComparison({ comparison, ready, onCompare }: {
   ready: boolean;
   onCompare: () => void;
 }) {
-  return <section className="card comparison">
+  return <section className="card">
     <p className="eyebrow">03 / SCENARIO COMPARISON</p><h2>기준 A와 대안 B</h2>
     <p>차이 = 대안 − 기준 · 동일 사업지 / 기준일 / 단위 / 회계 범위만 비교</p>
     <button disabled={!ready} onClick={onCompare}>현재 대안으로 A/B 비교</button>

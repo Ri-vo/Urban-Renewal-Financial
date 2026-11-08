@@ -1,6 +1,6 @@
 # DEV4-B: minimal claim/status display
 
-Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+Historical legacy evidence. For current validation, use the [React build and startup instructions](README.md) and [Chrome replay](README.md#validation).
 
 Task: https://app.notion.com/p/411fdcc06fc781839b7ced0cb553c2b1
 Base main 55e6de31837d5bfa49e0727e763827466e030aca.
@@ -23,7 +23,12 @@ Missing/mismatched service versions show contract-not-connected, not invented fa
 Mismatched claim snapshot/version hides finance, comparison AND Brief numbers.
 Null remains uncalculated rather than zero; no IRR is added.
 
-Existing regression commands:
+## Historical legacy reproduction
+
+Run these regression commands from the repository root at [`95b82ae9e0294a6ca4ab80c6f4f37e7b27ec017d`](https://github.com/Ri-vo/Urban-Renewal-Financial/tree/95b82ae9e0294a6ca4ab80c6f4f37e7b27ec017d).
+Use LF line endings on Windows so the screening source passes its byte-for-byte check.
+The test counts are from the recorded legacy verification.
+
 `node --test services/review_ui/state.test.cjs` (8 tests)
 `python -m unittest discover -s tests -p test_review_ui_flow.py -q` (1 handler flow)
 `node --check services/review_ui/app.js`

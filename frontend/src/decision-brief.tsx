@@ -6,24 +6,19 @@ import type { ComparisonView } from './comparison';
 import type { Session } from './contracts';
 
 const KEY = 'urban-review-react-context';
-const LEGACY_KEY = 'urban-review-context';
+export const LEGACY_REVIEW_KEY = 'urban-review-context';
 
 export function readReview() {
   try {
-    const raw = sessionStorage.getItem(KEY) ?? sessionStorage.getItem(LEGACY_KEY);
-    const review = reviewState.restoreInputs(raw);
-    if (!review || !raw) return null;
-    const snapshot = (JSON.parse(raw) as { sourceSnapshot?: unknown }).sourceSnapshot;
-    if (snapshot !== undefined && (typeof snapshot !== 'string' || !/^[a-f0-9]{64}$/.test(snapshot))) return null;
-    return { ...review, sourceSnapshot: typeof snapshot === 'string' ? snapshot : undefined };
+    const raw = sessionStorage.getItem(KEY) ?? sessionStorage.getItem(LEGACY_REVIEW_KEY);
+    return reviewState.restoreInputs(raw);
   } catch {
     return null;
   }
 }
 
 export function saveReview(review: Parameters<typeof reviewState.saveInputs>[0], sourceSnapshot?: string) {
-  const data = JSON.parse(reviewState.saveInputs(review));
-  sessionStorage.setItem(KEY, JSON.stringify({ ...data, sourceSnapshot }));
+  sessionStorage.setItem(KEY, reviewState.saveInputs({ ...review, sourceSnapshot }));
 }
 
 export type Decision = NonNullable<ReturnType<typeof readReview>>['decision'];

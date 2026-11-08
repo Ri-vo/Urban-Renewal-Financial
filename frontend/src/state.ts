@@ -14,6 +14,7 @@ interface ReviewInputs {
   decision: Decision;
   note: string;
   sourceSelection?: SourceSelection | null;
+  sourceSnapshot?: string;
 }
 
 interface RestoredInputs {
@@ -23,6 +24,7 @@ interface RestoredInputs {
   decision: Decision;
   note: string;
   sourceSelection: unknown;
+  sourceSnapshot?: string;
   versionChanged: boolean;
 }
 

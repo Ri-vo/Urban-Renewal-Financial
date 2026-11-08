@@ -35,7 +35,7 @@ function get(id: string) {
   return element;
 }
 const vm = createContext({
-  window: { ReviewState: legacy },
+  window: { ReviewState: legacy, addEventListener() {} },
   document: { getElementById: get, createElement: () => new Element() },
   sessionStorage: { getItem: () => null },
 });

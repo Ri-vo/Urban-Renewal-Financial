@@ -16,7 +16,7 @@ const storage=new Map();
 function load(){
  const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
  get('case').value='synthetic';get('sourceCase').value='mock';
- const window={};
+ const window={addEventListener(){}};
  const c=vm.createContext({window,document:{getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>[...elements.values()]},
   sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},fetch:fetchRpc,crypto});
  vm.runInContext(fs.readFileSync(__dirname+'/state.js','utf8'),c);

@@ -1,5 +1,7 @@
 # DEV4-B: minimal claim/status display
 
+Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+
 Task: https://app.notion.com/p/411fdcc06fc781839b7ced0cb553c2b1
 Base main 55e6de31837d5bfa49e0727e763827466e030aca.
 Only existing app.js/state.js and their existing tests plus this handoff changed.

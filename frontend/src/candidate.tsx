@@ -3,7 +3,7 @@ import { LatestRequest } from './api';
 import type { createApiClient } from './api';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
-import { reviewState } from './browser-state';
+import { reviewState } from './state';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];

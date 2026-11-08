@@ -1,40 +1,27 @@
-import { comparisonBindingFields, requestSchema, selectionSchema } from './contracts';
-import type { Comparison, ExampleCase, ReviewRequest, Session, SourceSelection } from './contracts';
+import { z } from 'zod';
+import { claimSchema, comparisonBindingFields, financeSafetySchema, requestSchema, selectionSchema } from './contracts';
+import type { Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 
-type View = Session['view'];
 type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
-type Decision = '' | 'continue' | 'revise' | 'hold';
+const STORAGE_VERSION = 'review-ui-1';
+const reviewDraft = z.object({
+  case: z.enum(['synthetic', 'missing_area', 'gocheok_hold']),
+  baseline: requestSchema,
+  alternative: requestSchema,
+  decision: z.enum(['', 'continue', 'revise', 'hold']),
+  note: z.string().max(2000),
+  sourceSelection: selectionSchema.nullish(),
+  sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+});
 
 interface ReviewInputs {
-  case: ExampleCase;
-  a?: Session | null;
-  b?: Session | null;
-  restoreA?: ReviewRequest | null;
-  restoreB?: ReviewRequest | null;
-  decision: Decision;
+  case: z.infer<typeof reviewDraft>['case'];
+  restoreA: ReviewRequest;
+  restoreB: ReviewRequest;
+  decision: z.infer<typeof reviewDraft>['decision'];
   note: string;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
-}
-
-interface RestoredInputs {
-  case: 'synthetic' | 'missing_area' | 'gocheok_hold';
-  restoreA: unknown;
-  restoreB: unknown;
-  decision: Decision;
-  note: string;
-  sourceSelection: unknown;
-  sourceSnapshot?: string;
-  versionChanged: boolean;
-}
-
-// The browser bridge and the parity test both supply the actual legacy implementation.
-export interface LegacyState {
-  boundary(session: Pick<Session, 'view'> | null): View['claim_boundary'] | null;
-  financeSupport(session: Pick<Session, 'view'> | null): View['finance_safety'] | null;
-  current(session: Session | null): boolean;
-  save(state: ReviewInputs): string;
-  restore(raw: string | null): RestoredInputs | null;
 }
 
 export function hideResult(session: Session): Session {
@@ -47,7 +34,7 @@ export function hideResult(session: Session): Session {
 function boundResult(session: Session) {
   const { view } = session;
   const { request, result } = view;
-  if (view.calculation_state !== 'current' || view.finance_safety.support !== 'limited' ||
+  if (view.calculation_state !== 'current' || view.finance_safety?.support !== 'limited' ||
       !['ready', 'partial', 'missing_fields'].includes(view.source_state) || result?.status !== 'calculated') return null;
   const binding = result.binding;
   return binding.contract_version === request.contract_version &&
@@ -77,40 +64,52 @@ export function matchesComparison(comparison: Comparable, baseline: Session, alt
   });
 }
 
-export function createStateAdapters(legacy: LegacyState) {
-  function currentResult(session: Session | null) {
-    if (!session || !legacy.current(session) || !legacy.boundary(session) ||
-        legacy.financeSupport(session)?.support !== 'limited') return null;
-    return boundResult(session);
-  }
-
-  function currentComparison(reply: Comparison | null, baseline: Session | null, alternative: Session | null) {
-    if (!reply || !baseline || !alternative) return null;
-    if (reply.baseline.session_id !== baseline.session_id || reply.baseline.event_version !== baseline.event_version ||
-        reply.alternative.session_id !== alternative.session_id ||
-        reply.alternative.event_version !== alternative.event_version) return null;
-    if (reply.comparison.state === 'not_comparable') return reply.comparison;
-
-    return currentResult(baseline) && currentResult(alternative) &&
-      matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
-  }
-
-  function restoreInputs(raw: string | null) {
-    const restored = legacy.restore(raw);
-    if (!restored) return null;
-    const a = requestSchema.safeParse(restored.restoreA);
-    const b = requestSchema.safeParse(restored.restoreB);
-    const selection = selectionSchema.nullable().safeParse(restored.sourceSelection);
-    if (!a.success || !b.success || !selection.success) return null;
-    return { ...restored, restoreA: a.data, restoreB: b.data, sourceSelection: selection.data };
-  }
-
-  return {
-    claim: legacy.boundary,
-    financeSupport: legacy.financeSupport,
-    currentResult,
-    currentComparison,
-    saveInputs: legacy.save,
-    restoreInputs,
-  };
+function claim(session: Session | null) {
+  if (!session) return null;
+  const { view } = session;
+  const parsed = claimSchema.safeParse(view.claim_boundary);
+  if (!parsed.success) return null;
+  const boundary = parsed.data;
+  return boundary.source_snapshot === view.snapshot_id && boundary.plan_version === view.request.plan.version &&
+    boundary.source_state === view.source_state && boundary.mode === view.mode ? boundary : null;
 }
+
+function financeSupport(session: Session | null) {
+  return financeSafetySchema.safeParse(session?.view.finance_safety).data ?? null;
+}
+
+function currentResult(session: Session | null) {
+  if (!session || !claim(session) || financeSupport(session)?.support !== 'limited') return null;
+  return boundResult(session);
+}
+
+function currentComparison(reply: Comparison | null, baseline: Session | null, alternative: Session | null) {
+  if (!reply || !baseline || !alternative) return null;
+  if (reply.baseline.session_id !== baseline.session_id || reply.baseline.event_version !== baseline.event_version ||
+      reply.alternative.session_id !== alternative.session_id || reply.alternative.event_version !== alternative.event_version) return null;
+  if (reply.comparison.state === 'not_comparable') return reply.comparison;
+
+  return currentResult(baseline) && currentResult(alternative) &&
+    matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
+}
+
+function saveInputs({ case: example, restoreA, restoreB, decision, note, sourceSelection, sourceSnapshot }: ReviewInputs) {
+  return JSON.stringify({
+    version: STORAGE_VERSION, case: example, baseline: restoreA, alternative: restoreB, decision, note,
+    sourceSelection: sourceSelection ?? null, sourceSnapshot,
+  });
+}
+
+function restoreInputs(raw: string | null) {
+  if (!raw) return null;
+  try {
+    const parsed = reviewDraft.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    const { baseline, alternative, sourceSelection, ...context } = parsed.data;
+    return { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+  } catch {
+    return null;
+  }
+}
+
+export const reviewState = { claim, financeSupport, currentResult, currentComparison, saveInputs, restoreInputs };

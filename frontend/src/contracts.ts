@@ -90,7 +90,7 @@ const claimAxis = z.looseObject({
   scope: id,
   next_action: id,
 });
-const claim = z.looseObject({
+export const claimSchema = z.looseObject({
   version: z.literal('x1-claim-boundary-1'),
   source_snapshot: snapshot,
   plan_version: version,
@@ -104,7 +104,7 @@ const claim = z.looseObject({
     finance_input: claimAxis, scenario: claimAxis,
   }),
 });
-const financeSafety = z.looseObject({
+export const financeSafetySchema = z.looseObject({
   version: z.literal('x1-finance-safety-1'),
   support: z.enum(['limited', 'not_calculable']),
   reason: id,
@@ -172,8 +172,8 @@ export const viewSchema = z.looseObject({
   legal_status: legalStatus,
   mapping_verified: z.literal(false), finance_is_legal_approval: z.literal(false),
   actual_project_verified: z.literal(false),
-  claim_boundary: claim,
-  finance_safety: financeSafety,
+  claim_boundary: claimSchema,
+  finance_safety: financeSafetySchema,
 }).refine(view => (
   view.snapshot_id === view.source.snapshot_id && view.snapshot_id === view.mapping.snapshot_id &&
   view.source_state === view.source.state && view.mode === view.source.mode &&

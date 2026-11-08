@@ -28,12 +28,17 @@ function checkBinding(condition: unknown): asserts condition {
 }
 
 function sameSession(a: Session, b: Session) {
+  const previous = a.view.request;
+  const current = b.view.request;
   return a.session_id === b.session_id && a.view.snapshot_id === b.view.snapshot_id &&
     a.view.mapping.site_id === b.view.mapping.site_id &&
     a.view.mapping.site_version === b.view.mapping.site_version &&
     a.view.mapping.plan_site_id === b.view.mapping.plan_site_id &&
     a.view.source.source_version === b.view.source.source_version &&
-    a.view.source_state === b.view.source_state && a.view.mode === b.view.mode;
+    a.view.source_state === b.view.source_state && a.view.mode === b.view.mode &&
+    previous.contract_version === current.contract_version && previous.model_version === current.model_version &&
+    previous.plan.plan_id === current.plan.plan_id && previous.plan.source_version === current.plan.source_version &&
+    previous.scenario.scenario_id === current.scenario.scenario_id;
 }
 
 export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10_000 }: ClientOptions = {}) {

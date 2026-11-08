@@ -233,6 +233,7 @@ export const comparisonSchema = z.object({
 
 export type ExampleCase = z.infer<typeof exampleCase>;
 export type SourceCase = z.infer<typeof sourceCase>;
+export type SiteSource = z.infer<typeof siteSource>;
 export type SourceSelection = z.infer<typeof selectionSchema>;
 export type ReviewRequest = z.infer<typeof requestSchema>;
 export type Session = z.infer<typeof sessionSchema>;

@@ -6,7 +6,7 @@ See the [startup and browser replay instructions](../services/review_ui/README.m
 For development, run the Python server and then `npm --prefix frontend run dev`.
 Open `http://127.0.0.1:5173/`. The Vite development server and built preview
 (`npm --prefix frontend run preview`, port 5174) proxy `/health` and `/api` to
-the same offline Review/X1 provider. Use Node 20.17+ locally (CI uses Node 22)
+the same offline Review/X1 provider. Use Node 22+ locally (CI uses Node 22)
 and an LF checkout on Windows.
 
 ## RT3 interfaces
@@ -50,3 +50,21 @@ The RT1 suite generates the five X1 examples and eight Review source cases from 
 providers, including the recorded Site and simulated empty/error/stale fixtures. It exercises
 the React state selectors, renders components and checks the live loopback API for fallback,
 conflicts, job completion, stale output and Undo.
+
+## Atlas map handoff
+
+- D1/D4 can place `AtlasMap` alongside the candidate list. Pass eligible marker
+  props, the current candidate ID, the busy state, and the existing candidate
+  selection handler. Keep the list and confirmation controls independently usable.
+  Marker selection updates the candidate and clears confirmation. Only the existing
+  confirm-and-connect action submits the Site ID and B1 snapshot to Review/X1.
+- The inline style uses a plain background with no tile, sprite, or glyph
+  provider. Geometry must be a B1 Point with explicit synthetic provenance.
+  The normal offline fixtures have no displayable positions. Gocheok 4 keeps
+  Unknown geometry and the explicit Recorded path. A future basemap or real-site
+  overlay requires separate provider terms, data display rights and provenance.
+- DEV2/I1 can replay `python -m tests.fm1_browser tmp/fm1-browser` and
+  `python -m tests.rt6_browser tmp/rt6-browser` after building, with Chrome and
+  Python Playwright installed. FM1 supplies two points in the test server only.
+  The replay covers keyboard and pointer selection, explicit confirmation,
+  context loss, an unavailable map bundle, and the existing finance boundary.

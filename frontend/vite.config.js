@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+function licenseBanner(...paths) {
+  return paths.map(path => {
+    const license = readFileSync(new URL(`./node_modules/${path}`, import.meta.url), 'utf8');
+    return `/*!\n${license.replaceAll('*/', '* /')}\n*/`;
+  }).join('\n');
+}
 
 const target = 'http://127.0.0.1:8767';
 const proxy = Object.fromEntries(['/api', '/health'].map(path => [
@@ -21,4 +29,16 @@ const proxy = Object.fromEntries(['/api', '/health'].map(path => [
 export default defineConfig({
   server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
   preview: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
+  build: {
+    rollupOptions: {
+      output: {
+        banner(chunk) {
+          if (chunk.name === 'maplibre-gl') return licenseBanner('maplibre-gl/LICENSE.txt');
+          if (chunk.name === 'atlas-map') return licenseBanner('react-map-gl/LICENSE');
+          return '';
+        },
+      },
+    },
+  },
+  worker: { rollupOptions: { output: { banner: () => licenseBanner('maplibre-gl/LICENSE.txt') } } },
 });

@@ -60,3 +60,48 @@ export default function AtlasMap({ markers, selectedSiteId, disabled, onSelect }
     </Map>
   </div>;
 }
+
+
+/**
+ * Independently selected internal preview of administrative boundaries near Guro-gu.
+ * It does NOT locate a candidate, assign an official project polygon, or change B1 geometry.
+ * The Python loopback WMS adapter keeps the key on the server and returns transient PNG tiles.
+ */
+const districtStyle = {
+  version: 8,
+  sources: {
+    'guro-reference-wms': {
+      type: 'raster',
+      tiles: ['/api/atlas/reference-wms?bbox={bbox-epsg-3857}'],
+      tileSize: 256,
+      attribution: '행정구 참고: VWorld / 국토교통부 · 원천 판본 미확인',
+    },
+  },
+  layers: [
+    { id: 'district-background', type: 'background', paint: { 'background-color': '#e9eff8' } },
+    { id: 'district-reference-image', type: 'raster', source: 'guro-reference-wms', paint: { 'raster-opacity': 0.85 } },
+  ],
+} satisfies ComponentProps<typeof Map>['mapStyle'];
+
+export function GuroDistrictWmsMap() {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  if (state === 'failed') {
+    return <p role="status">행정구 참고 지도를 표시하지 못했습니다. 후보 목록과 행정구 필터는 계속 사용할 수 있습니다.</p>;
+  }
+  return <div role="region" aria-label="구로구 주변 행정구 참고 지도">
+    <p className="muted">내부 검증용 시군구 경계(WMS 이미지) · 기준 판본 미확인 · 사업지 위치·정비구역 경계 아님</p>
+    {state === 'loading' && <p role="status">행정구 참고 지도를 불러오는 중입니다.</p>}
+    <Map
+      workerUrl={workerUrl}
+      initialViewState={{ longitude: 126.858, latitude: 37.495, zoom: 10.6 }}
+      mapStyle={districtStyle}
+      style={{ height: 300 }}
+      renderWorldCopies={false}
+      onLoad={event => {
+        event.target.once('webglcontextlost', () => setState('failed'));
+        setState('ready');
+      }}
+      onError={() => setState('failed')}
+    />
+  </div>;
+}

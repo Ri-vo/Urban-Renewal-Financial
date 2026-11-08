@@ -42,6 +42,29 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/atlas/reference-wms':
+            from .reference_wms import (
+                InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled,
+            )
+            if not preview_enabled():
+                return self.respond(404, {'error': 'not_found'})
+            try:
+                bbox = parse_bbox(parsed.query)
+                png = get_map_png(bbox)
+            except InvalidTile:
+                return self.respond(400, {'error': 'invalid_wms_bbox'})
+            except WmsUnavailable as error:
+                status = 503 if str(error) == 'credential_missing' else 502
+                return self.respond(status, {'error': 'wms_unavailable' if status == 503 else 'wms_failed'})
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+            self.send_header('Content-Length', str(len(png)))
+            self.end_headers()
+            self.wfile.write(png)
+            return
         if parsed.path=='/api/review/source':
             from .sources import inspect
             query=parse_qs(parsed.query)

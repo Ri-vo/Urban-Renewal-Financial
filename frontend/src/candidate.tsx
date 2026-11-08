@@ -13,6 +13,12 @@ const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
   default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
 })));
 
+const GuroReferenceMap = lazy(() => import('./atlas-map').then(module => ({
+  default: module.GuroDistrictWmsMap,
+})).catch(() => ({
+  default: () => <p role="status">참고 지도 모듈을 사용할 수 없습니다. 후보 목록을 사용하세요.</p>,
+})));
+
 const sourceLabels: Record<SourceCase, string> = {
   mock: 'Mock · 합성 후보',
   recorded: 'Recorded · 저장된 B1 실제 관찰',
@@ -106,6 +112,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [referenceOpen, setReferenceOpen] = useState(false);
   const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
   const [request] = useState(() => new LatestRequest());
   useEffect(() => () => request.invalidate(), [request]);
@@ -202,6 +209,19 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
         }, source, original)}>이 사업지로 Plan·Finance 연결</button>
     </section>}
+    <section className="card">
+      <p className="eyebrow">INTERNAL PREVIEW / WMS</p>
+      <h2>구로구 주변 행정구 참고 지도</h2>
+      <p className="muted">선택 사업지와 연결되지 않는 독립 시군구 경계 미리보기입니다. 외부 데이터는 지도 열기 시에만 요청합니다. 실사업 위치, 구역 Polygon, 법적 판정에는 사용하지 않습니다.</p>
+      <button type="button" className="secondary"
+        onClick={() => setReferenceOpen(open => !open)}
+        aria-expanded={referenceOpen}>
+        {referenceOpen ? '참고 지도 닫기' : '참고 지도 열기 (내부 실험)'}
+      </button>
+      {referenceOpen && <Suspense fallback={<p role="status">참고 지도 모듈 로딩 중</p>}>
+        <GuroReferenceMap />
+      </Suspense>}
+    </section>
     <section className="card">
       <p className="eyebrow">01 / ATLAS</p><h2>후보 · 원천</h2>
       <label>계약 Fixture<select value={caseName} disabled={busy} onChange={e => {

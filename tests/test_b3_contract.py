@@ -72,6 +72,14 @@ def test_b3_03_source_failure_zero_and_recorded_age_are_distinct():
     assert 'filter' in actions['empty'].lower()
     assert actions['empty'] != actions['source_failure']
     assert 'auth' in actions['auth_error'].lower()
+    view = deepcopy(template)
+    view['source'] = inspect('empty')['response']
+    view['source']['freshness']['retrieval'] = 'stale'
+    catalog = claim_boundary(view)['axes']['catalog']
+    assert catalog['reason'] == 'filter_empty'
+    assert 'refresh' in catalog['next_action'].lower()
+    assert 'recorded' in actions['recorded'].lower()
+    assert 'retry' not in actions['recorded'].lower()
     # No structured geographic coverage evidence exists in B1. Preserve an
     # explicit provider limitation, never translate it to a zero-candidate claim.
     view = deepcopy(template)
@@ -126,6 +134,16 @@ def test_b3_05_unsupported_error_and_true_zero_have_different_remedies():
     assert view['finance_safety']['reason'] == 'error'
     assert 'development' in view['finance_safety']['next_action'].lower()
     assert view['result'] is None
+    for code, action in (('calculation_cancelled', 'restart'),
+                         ('calculation_snapshot_changed', 'refresh')):
+        assert pipeline.abort(pipeline.begin(), code)
+        view = pipeline.view()
+        safety = view['finance_safety']
+        assert safety['reason'] == 'error'
+        assert action in safety['next_action'].lower()
+        assert 'development' not in safety['next_action'].lower()
+        assert view['claim_boundary']['axes']['scenario']['next_action'] == safety['next_action']
+        assert view['result'] is None
     zero = build_pipeline().view()
     assert zero['result']['periods'][0]['cash_deficit'] == 0
     assert zero['finance_safety']['reason'] == 'scenario_only_declared_scope'

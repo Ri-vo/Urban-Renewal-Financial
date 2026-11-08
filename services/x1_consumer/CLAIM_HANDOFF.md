@@ -80,3 +80,10 @@ I1 owns actual browser path/late-response/Undo/restore acceptance; I2 owns relea
 Current CI, exact commands/results and any browser limitation live in the B3 PR;
 none of this audit establishes real-project financial/legal/PF suitability.
 
+Follow-up regression: a dated empty snapshot keeps `filter_empty` and asks for a
+refresh before its zero-result response is relied on. An available Recorded
+snapshot asks for evidence review. Calculation cancellation calls for a restart,
+changed screening/source binding calls for refresh and recalculation, and a
+reproducible calculation failure goes to development. During local invalidation
+the Review UI retires the previous finance actions and warnings alongside its
+numbers while keeping the independent catalog and legal claims visible.

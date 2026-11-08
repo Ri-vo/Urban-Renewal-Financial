@@ -1,0 +1,43 @@
+"""C3 extraction preflight: production dependencies must not silently disappear.
+
+These tests are runtime seam checks, not PF, cadastral, or legal verification.
+"""
+import hashlib
+import json
+from pathlib import Path
+import unittest
+
+from services.screening_adapter import _upstream
+from services.x1_consumer import session as x1_session
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class RuntimeSeamTests(unittest.TestCase):
+    def test_r2_exact_bytes_and_fail_closed_loader(self):
+        path = ROOT / "experiments/r2-screening-rules/screening.py"
+        self.assertEqual(_upstream.ENGINE_PATH.resolve(), path.resolve())
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), _upstream.EXPECTED_SHA256)
+        self.assertEqual(Path(_upstream.load_engine().__file__).resolve(), path.resolve())
+
+    def test_c1_loaded_by_finance_bridge_is_the_repository_engine(self):
+        path = ROOT / "experiments/c1-quantity-validation/quantity.py"
+        self.assertEqual(Path(x1_session.model_calculate.__globals__["c1"].__file__).resolve(), path.resolve())
+        self.assertIs(x1_session.model_calculate.__globals__["c1"],
+                      x1_session.model_binding.__globals__["c1"])
+
+    def test_x1_rejects_undeclared_finance_semantics(self):
+        request = json.loads((ROOT / "urban-renewal-data/fixtures/dev1/synthetic_financed.json").read_text(encoding="utf-8"))
+        # Raw DEV1 consumes this fixture, but X1 must not promote its unclassified
+        # revenue/cost inputs into a current product result.
+        self.assertNotIn("semantic_scope", request)
+        token = x1_session.binding(request)
+        response = x1_session.calculate(request, token)
+        self.assertEqual(response["status"], "blocked_missing_inputs")
+        self.assertEqual(response["reason"], "semantic_classification_required")
+        self.assertIsNone(response["economics"])
+        self.assertIsNone(response["periods"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -96,9 +96,7 @@ export function GuroDistrictWmsMap() {
       initialViewState={{ longitude: 126.858, latitude: 37.495, zoom: 10.6 }}
       mapStyle={districtStyle}
       style={{ height: 300 }}
-      attributionControl
       renderWorldCopies={false}
-      maxBounds={[[126.68, 37.35], [127.04, 37.64]]}
       onLoad={event => {
         event.target.once('webglcontextlost', () => setState('failed'));
         setState('ready');

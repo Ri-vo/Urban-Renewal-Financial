@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LatestRequest } from './api';
 import type { createApiClient } from './api';
+import { syntheticPoint } from './atlas-geometry';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
+
+const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
+  default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
+})));
 
 const sourceLabels: Record<SourceCase, string> = {
   mock: 'Mock · 합성 후보',
@@ -109,6 +114,18 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const original = inspection?.response;
   const source = fallback ? original?.fallback : original;
   const choices = source && selectable(source) ? source.records ?? [] : [];
+  const markers = source && !fallback && inspection?.fixture_case === 'mock'
+    ? choices.flatMap(site => {
+      const point = syntheticPoint(source, site);
+      return point ? [{ ...point, siteId: site.site_id, name: siteName(site) }] : [];
+    })
+    : [];
+
+  function chooseSite(nextSiteId: string) {
+    if (busy || !choices.some(site => site.site_id === nextSiteId)) return;
+    setSiteId(nextSiteId);
+    setConfirmed(false);
+  }
 
   function clear() {
     request.invalidate();
@@ -169,10 +186,14 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     </section>
     {inspection && original && source && choices.length > 0 && <section className="card">
       <h2>선택한 원천으로 가정 검토 시작</h2>
-      <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => {
-        setSiteId(e.target.value);
-        setConfirmed(false);
-      }}>{choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}</select></label>
+      <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => chooseSite(e.target.value)}>
+        {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
+      </select></label>
+      {markers.length > 0
+        ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
+          <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
+        </Suspense>
+        : <p className="muted">표시할 수 있는 위치 정보가 없습니다. 후보 목록에서 선택하세요.</p>}
       <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
       <button disabled={busy || !confirmed || !choices.some(site => site.site_id === siteId)}

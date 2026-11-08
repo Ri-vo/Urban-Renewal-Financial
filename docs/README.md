@@ -38,6 +38,7 @@ An experiment report's summary/status is **dated research evidence only**. Use t
 
 ## Test/CI entrypoints
 
+- Mandatory Python baseline: `python -m tools.verify core`; see [C2 test registry](TESTING.md) for its six named suites.
 - Root contract/API tests: `python -m pytest tests -q -p no:cacheprovider`.
 - React: `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build`.
 - Offline HTTP fixture loopback: `python -m tests.rt1_http_runner`.

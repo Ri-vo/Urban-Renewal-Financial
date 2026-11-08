@@ -5,8 +5,13 @@ These tests are runtime seam checks, not PF, cadastral, or legal verification.
 import hashlib
 import json
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
+from domain.finance import dev1_model
+from domain.quantity import c1_engine
 from services.screening_adapter import _upstream
 from services.x1_consumer import session as x1_session
 
@@ -23,10 +28,46 @@ class RuntimeSeamTests(unittest.TestCase):
 
     def test_c1_loaded_by_finance_bridge_is_the_repository_engine(self):
         path = ROOT / "domain/quantity/c1_engine.py"
-        self.assertEqual(Path(x1_session.model_calculate.__globals__["c1"].__file__).resolve(), path.resolve())
-        self.assertIs(x1_session.model_calculate.__globals__["c1"],
-                      x1_session.model_binding.__globals__["c1"])
+        self.assertEqual(Path(c1_engine.__file__).resolve(), path.resolve())
+        self.assertIs(x1_session.model_calculate, dev1_model.calculate)
+        self.assertIs(x1_session.model_binding, dev1_model.binding)
+        self.assertIs(dev1_model.c1, c1_engine)
         self.assertEqual(path.read_bytes(), (ROOT / "experiments/c1-quantity-validation/quantity.py").read_bytes())
+
+    def test_runtime_import_preserves_sys_path(self):
+        subprocess.run(
+            [sys.executable, "-c", "import sys; before = sys.path[:]; "
+             "import services.x1_consumer.session; "
+             "assert sys.path == before; assert 'dev1_model' not in sys.modules"],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        )
+
+    def test_legacy_dev1_cli_matches_package(self):
+        fixtures = ROOT / "urban-renewal-data/fixtures/dev1"
+        cli = ROOT / "urban-renewal-data/scripts/run_dev1.py"
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "result.json"
+            cases = (
+                ("synthetic_financed.json", None, "calculated"),
+                ("unknown_cost.json", None, "blocked_missing_inputs"),
+                ("zero_debt.json", None, "calculated"),
+                ("zero_debt.json", "expected_binding.json", "stale"),
+            )
+            for name, binding_file, status in cases:
+                with self.subTest(fixture=name, binding=binding_file):
+                    fixture = fixtures / name
+                    request = json.loads(fixture.read_text(encoding="utf-8"))
+                    command = [sys.executable, str(cli), str(fixture), "--output", str(output)]
+                    expected = dev1_model.binding(request)
+                    if binding_file:
+                        binding_path = fixtures / binding_file
+                        expected = json.loads(binding_path.read_text(encoding="utf-8"))
+                        command.extend(["--expected", str(binding_path)])
+                    result = subprocess.run(command, cwd=directory, check=True, capture_output=True, text=True)
+                    packaged = dev1_model.calculate(request, expected)
+                    self.assertEqual(result.stdout.strip(), status)
+                    self.assertEqual(json.loads(output.read_text(encoding="utf-8")),
+                                     json.loads(json.dumps(packaged, default=str)))
 
     def test_x1_rejects_undeclared_finance_semantics(self):
         request = json.loads((ROOT / "urban-renewal-data/fixtures/dev1/synthetic_financed.json").read_text(encoding="utf-8"))

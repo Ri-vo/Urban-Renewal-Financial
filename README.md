@@ -51,7 +51,8 @@ Independent experiment workflows and live evidence validation are **not** equiva
 | `services/x1_consumer/` | Session/finance/claim/comparison safety and orchestration |
 | `domain/screening/` | Promoted R2 runtime engine (exact frozen source; Rule OFF) |
 | `domain/quantity/` | Promoted C1 runtime quantity engine (byte-identical frozen source) |
-| `urban-renewal-data/` | DEV1 and C1-linked calculation scripts, frozen source/finance fixtures |
+| `domain/finance/` | DEV1 runtime model, C1 bridge and cash ledger |
+| `urban-renewal-data/` | Legacy DEV1 and C1-linked scripts, frozen source and finance fixtures |
 | `experiments/` | Independent research, source evidence, reproducible tests and some **currently imported** engines |
 | `tests/` | Root Python integration and API tests |
 | `docs/` | Cross-module navigation and dated historical material |

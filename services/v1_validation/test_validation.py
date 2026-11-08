@@ -38,10 +38,7 @@ class V1Tests(unittest.TestCase):
         self.assertFalse(report['separate_human_review_completed'])
 
     def test_deliberate_financial_miscalculation_is_detected(self):
-        import sys
-        from .run import ROOT
-        sys.path.insert(0,str(ROOT/'urban-renewal-data/scripts'))
-        from dev1_model import calculate
+        from domain.finance.dev1_model import calculate
         def wrong(request,binding):
             result=deepcopy(calculate(request,binding))
             if 'closing_cash' in result:result['closing_cash']+=1

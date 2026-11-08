@@ -5,7 +5,6 @@ from fractions import Fraction
 import hashlib
 import json
 from pathlib import Path
-import sys
 from .oracle import CASES, case_terms, expected
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -15,8 +14,7 @@ BASE_SHA='5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756'
 
 def audit(*, calculate_fn=None):
     # The oracle was defined before importing the implementation under test.
-    sys.path.insert(0,str(ROOT/'urban-renewal-data/scripts'))
-    from dev1_model import calculate,binding
+    from domain.finance.dev1_model import calculate,binding
     from services.screening_adapter import ScreeningService
     if calculate_fn is None: calculate_fn=calculate
     if hashlib.sha256(BASE.read_bytes()).hexdigest()!=BASE_SHA:
@@ -109,7 +107,11 @@ def audit(*, calculate_fn=None):
     return dict(scope='restricted_synthetic_arithmetic_and_safety',fixture_sha256=BASE_SHA,
         candidate_origin='7fac6ad540e3e39443228e8d40eee093bdb5d599',
         target_sha256={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in (
-            'urban-renewal-data/scripts/dev1_model.py',
+            'domain/finance/dev1_model.py',
+            'domain/finance/c1_finance_bridge.py',
+            'domain/finance/cashflow_model.py',
+            'domain/finance/quantity_finance_adapter.py',
+            'domain/quantity/c1_engine.py',
             'services/x1_consumer/comparison.py',
             'experiments/r2-screening-rules/screening.py')},
         independent_method='Fraction ledger from frozen terms; no engine imports in oracle',

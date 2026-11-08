@@ -1,6 +1,9 @@
 from copy import deepcopy
 from fractions import Fraction as F
 import unittest
+
+from domain.finance import dev1_model
+
 from .oracle import expected, CASES
 from .run import audit
 
@@ -37,13 +40,19 @@ class V1Tests(unittest.TestCase):
         self.assertEqual(report['legal_ground_truth_count'],0)
         self.assertFalse(report['separate_human_review_completed'])
 
+    def test_packaged_dev1_matches_v1_independent_controls(self):
+        def calculate_with_binding_check(request, legacy_binding):
+            self.assertEqual(dev1_model.binding(request), legacy_binding)
+            return dev1_model.calculate(request, legacy_binding)
+
+        report = audit(calculate_fn=calculate_with_binding_check)
+        failures = [row for row in report['checks'] if not row['passed']]
+        self.assertEqual(failures, [])
+        self.assertEqual(report['passed'], report['total'])
+
     def test_deliberate_financial_miscalculation_is_detected(self):
-        import sys
-        from .run import ROOT
-        sys.path.insert(0,str(ROOT/'urban-renewal-data/scripts'))
-        from dev1_model import calculate
         def wrong(request,binding):
-            result=deepcopy(calculate(request,binding))
+            result=deepcopy(dev1_model.calculate(request,binding))
             if 'closing_cash' in result:result['closing_cash']+=1
             return result
         report=audit(calculate_fn=wrong)

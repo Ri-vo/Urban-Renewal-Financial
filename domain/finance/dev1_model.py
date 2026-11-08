@@ -1,0 +1,277 @@
+"""Versioned DEV1 Alpha contract; explicit scenario economics and one loan facility.
+
+C1 stays authoritative for quantities and its selected pricing bases. No tax,
+entitlement, covenant, automatic funding or participant waterfall inference.
+"""
+from copy import deepcopy
+from datetime import date
+from decimal import localcontext
+import re
+
+from .c1_finance_bridge import c1
+from .quantity_finance_adapter import allocate
+
+CONTRACT = 'dev1-financial-1.0'
+MODEL = 'dev1-monthly-1.0'
+REVENUES = ('member', 'rental', 'other')
+COSTS = ('land_rights', 'relocation', 'indirect', 'tax', 'contingency', 'other')
+FLOWS = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid',
+         'equity_distribution', 'interest_paid')
+LIMITATIONS = [
+    'Scenario budget profit, not accounting or realized profit; no IRR.',
+    'Month-end liquidity only; no automatic borrowing or distribution waterfall.',
+    'One facility; no tranches, covenants, refinancing, tax or rights inference.',
+    'Aggregate equity cash flow is not any individual participant entitlement.',
+    'Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.',
+    'X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates.',
+]
+
+
+class ContractError(ValueError):
+    """Invalid or incompatible request, distinct from unknown and stale."""
+
+
+def shape(obj, fields, path):
+    if not isinstance(obj, dict) or set(obj) != set(fields):
+        raise ContractError('exact_fields_required:' + path)
+
+
+def text(value, path):
+    if not isinstance(value, str) or not value.strip():
+        raise ContractError('nonempty_text_required:' + path)
+
+
+def month(value):
+    if not isinstance(value, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}', value):
+        raise ContractError('invalid_month')
+    try:
+        d = date.fromisoformat(value + '-01')
+    except ValueError as exc:
+        raise ContractError('invalid_month') from exc
+    return d.year * 12 + d.month
+
+
+def evidence(item, unit, path, missing):
+    if item is None:
+        missing.append(path)
+        return None
+    if not isinstance(item, dict) or set(item) - {'value', 'status', 'unit', 'source_ref', 'note', 'as_of'}:
+        raise ContractError('invalid_evidence:' + path)
+    if item.get('unit') != unit:
+        raise ContractError('unit_mismatch:' + path)
+    status, value = item.get('status'), item.get('value')
+    if status not in ('observed', 'derived', 'assumed', 'unknown'):
+        raise ContractError('invalid_status:' + path)
+    try:
+        if not isinstance(item.get('as_of'), str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', item['as_of']):
+            raise ValueError('ISO date required')
+        date.fromisoformat(item['as_of'])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ContractError('invalid_as_of:' + path) from exc
+    if status == 'unknown':
+        if value is not None:
+            raise ContractError('unknown_must_be_null:' + path)
+        missing.append(path)
+        return None
+    text(item.get('note' if status == 'assumed' else 'source_ref'), path)
+    if value is None:
+        missing.append(path)
+        return None
+    if type(value) is not int or value < 0:
+        raise ContractError('nonnegative_integer_required:' + path)
+    return value
+
+
+def binding(request):
+    """Token to store at request dispatch and compare against current state on accept."""
+    shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
+    if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
+        raise ContractError('unsupported_contract_or_model_version')
+    q = c1.calculate(request['plan'])
+    s = request['scenario']
+    c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    return dict(contract_version=CONTRACT, model_version=MODEL, quantity_model_version=c1.MODEL,
+                site_id=q['site_id'], plan_id=q['plan_id'], plan_version=q['plan_version'],
+                source_version=q['source_version'], scenario_id=s['scenario_id'],
+                scenario_version=s['version'], quantity_hash=q['input_snapshot_hash'],
+                scenario_hash=c1.digest(s), input_hash=c1.digest(request))
+
+
+def calculate(request, expected):
+    """Pure calculation: unknowns block totals; negative cash remains unfunded."""
+    request, expected = deepcopy((request, expected))
+    token = binding(request)
+    common = dict(binding=token, currency='KRW', period_unit='month',
+                  actual_project_verified=False, product_contract_approved=False,
+                  limitations=list(LIMITATIONS))
+    if not isinstance(expected, dict) or set(expected) != set(token):
+        raise ContractError('complete_expected_binding_required')
+    if any(type(expected[k]) is not type(v) or expected[k] != v for k, v in token.items()):
+        return dict(**common, status='stale', economics=None, periods=None, reason='binding_mismatch')
+    q = c1.calculate(request['plan'])
+    s, budget, finance = (request[k] for k in ('scenario', 'budget', 'finance'))
+    valuation = c1.mock_finance(q, s)
+    shape(budget, ('scope_note', 'coverage', 'base_evidence', 'revenues', 'costs'), 'budget')
+    text(budget['scope_note'], 'scope_note')
+    if budget['coverage'] not in ('partial', 'declared_complete'):
+        raise ContractError('explicit_budget_coverage_required')
+    shape(budget['revenues'], REVENUES, 'revenues')
+    shape(budget['costs'], COSTS, 'costs')
+    shape(budget['base_evidence'], ('general_sale', 'commercial', 'construction'), 'base_evidence')
+    periods = s.get('periods')
+    missing = []
+    if periods is None or periods == []:
+        missing.append('scenario.periods')
+        periods = []
+    ordinals = [month(p) for p in periods]
+    if any(b != a + 1 for a, b in zip(ordinals, ordinals[1:])):
+        raise ContractError('contiguous_months_required')
+    lines = []
+
+    def line(key, side, economic, cash, weights, provenance):
+        if weights is None or not periods:
+            missing.append(key + '.weights')
+            allocated = None
+        else:
+            if not isinstance(weights, list) or len(weights) != len(periods) or not weights:
+                raise ContractError('weights_must_match_periods:' + key)
+            if any(w is None for w in weights):
+                missing.append(key + '.weights')
+                lines.append(dict(id=key, side=side, economic_total=economic, cash_total=cash,
+                                  allocations=None, provenance=deepcopy(provenance)))
+                return
+            if any(not isinstance(w, str) or len(w) > 32 for w in weights):
+                raise ContractError('decimal_string_weights_required:' + key)
+            # Validate weights even when the amount is unknown.
+            with localcontext() as ctx:
+                ctx.prec = 80
+                allocate(0, weights)
+                allocated = None if cash is None else allocate(cash, weights)
+        lines.append(dict(id=key, side=side, economic_total=economic, cash_total=cash,
+                          allocations=allocated, provenance=deepcopy(provenance)))
+
+    for key, side, field, weights in (
+        ('general_sale', 'revenue', 'general_sale_revenue_krw', s.get('receipt_weights')),
+        ('commercial', 'revenue', 'commercial_revenue_krw', s.get('receipt_weights')),
+        ('construction', 'cost', 'direct_construction_cost_krw', s.get('payment_weights')),
+    ):
+        meta = budget['base_evidence'][key]
+        shape(meta, ('status', 'source_ref', 'note', 'as_of', 'vat_basis'), key)
+        if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
+            raise ContractError('explicit_vat_basis_required:' + key)
+        if key == 'commercial':
+            rate = c1.number(s.get('commercial_price_krw_m2'), 'commercial_price_krw_m2')
+            area = q['values']['commercial_far_m2']
+            with localcontext() as ctx:
+                ctx.prec = 80
+                val = None if rate is None or area is None else c1.won(rate * area)
+        else:
+            val = valuation[field]
+        # C1 source and snapshot retained along with explicit valuation assumptions.
+        evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
+                 'KRW', key, missing)
+        line(key, side, val, val, weights, dict(**meta, c1_binding=token))
+    for side, collection in (('revenue', budget['revenues']), ('cost', budget['costs'])):
+        for key, item in collection.items():
+            path = side + '.' + key
+            if item is None:
+                missing.append(path)
+                continue
+            shape(item, ('economic_total', 'cash_total', 'weights', 'basis_note', 'vat_basis'), path)
+            text(item['basis_note'], path + '.basis_note')
+            if item['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
+                raise ContractError('explicit_vat_basis_required:' + path)
+            economic = evidence(item['economic_total'], 'KRW', path + '.economic_total', missing)
+            cash = evidence(item['cash_total'], 'KRW', path + '.cash_total', missing)
+            line(path, side, economic, cash, item['weights'], item)
+
+    shape(finance, ('opening_cash', 'opening_debt', 'opening_balance_date', 'loan', 'schedule'), 'finance')
+    if periods and finance['opening_balance_date'] != periods[0] + '-01':
+        raise ContractError('opening_balances_must_match_horizon_start')
+    cash = evidence(finance['opening_cash'], 'KRW', 'opening_cash', missing)
+    debt = evidence(finance['opening_debt'], 'KRW', 'opening_debt', missing)
+    # C1 opening cash is a mirrored input, never an alternative financial source.
+    if s.get('opening_cash_krw') is None:
+        missing.append('scenario.opening_cash_krw')
+    elif cash is not None and (s.get('opening_cash_krw') != cash or type(s.get('opening_cash_krw')) is not type(cash)):
+        raise ContractError('C1_opening_cash_mismatch')
+    loan = finance['loan']
+    shape(loan, ('facility_id', 'borrower_id', 'purpose', 'limit', 'annual_rate_bps',
+                 'available_from', 'maturity', 'revolving', 'interest_mode', 'terms_note'), 'loan')
+    for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note'):
+        text(loan[k], 'loan.' + k)
+    start, end = month(loan['available_from']), month(loan['maturity'])
+    if start > end or type(loan['revolving']) is not bool:
+        raise ContractError('invalid_loan_window_or_revolving')
+    if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
+        raise ContractError('unsupported_interest_mode')
+    limit = evidence(loan['limit'], 'KRW', 'loan.limit', missing)
+    rate = evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps', missing)
+    schedule = finance['schedule']
+    if schedule is None:
+        missing.append('finance.schedule')
+        schedule = []
+    if (not isinstance(schedule, list) or any(not isinstance(r, dict) for r in schedule)
+            or (schedule and [r.get('month') for r in schedule] != periods)):
+        raise ContractError('finance_schedule_must_match_periods')
+    if not schedule:
+        missing.append('finance.schedule')
+    parsed = []
+    for row in schedule:
+        shape(row, ('month', *FLOWS), 'finance.schedule')
+        amounts = {}
+        for field in FLOWS:
+            if field == 'interest_paid' and loan['interest_mode'] == 'opening_balance_rate':
+                if row[field] is not None:
+                    raise ContractError('derived_interest_must_not_be_overridden')
+                continue
+            amounts[field] = evidence(row[field], 'KRW', row['month'] + '.' + field, missing)
+        parsed.append(amounts)
+    common.update(quantity=q, lines=lines, input_snapshot=request)
+    if missing:
+        return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
+                    economics=None, periods=None)
+    if debt > limit:
+        raise ContractError('opening_debt_exceeds_limit')
+    cumulative_draw = debt  # Conservative non-revolving capacity includes opening debt.
+    rows = []
+    for index, (period, f) in enumerate(zip(periods, parsed)):
+        if f['debt_draw'] and not start <= ordinals[index] <= end:
+            raise ContractError('draw_outside_loan_window')
+        cumulative_draw += f['debt_draw']
+        next_debt = debt + f['debt_draw'] - f['principal_repayment']
+        # Draw before repayment; a simultaneous repayment cannot disguise excess capacity.
+        if debt + f['debt_draw'] > limit or (not loan['revolving'] and cumulative_draw > limit):
+            raise ContractError('loan_limit_exceeded')
+        if next_debt < 0:
+            raise ContractError('repayment_exceeds_debt')
+        if loan['interest_mode'] == 'opening_balance_rate':
+            # Integer half-up: opening principal * basis points / (10000 * 12).
+            f['interest_paid'] = (debt * rate + 60000) // 120000
+        receipts = sum(x['allocations'][index] for x in lines if x['side'] == 'revenue')
+        payments = sum(x['allocations'][index] for x in lines if x['side'] == 'cost')
+        project_cf = receipts - payments
+        financing_cf = f['debt_draw'] - f['principal_repayment'] - f['interest_paid'] - f['fees_paid']
+        equity_cf = f['equity_injection'] - f['equity_distribution']
+        closing = cash + project_cf + financing_cf + equity_cf
+        rows.append(dict(month=period, opening_cash=cash, opening_debt=debt, **f,
+                         receipts=receipts, payments=payments, project_cf=project_cf,
+                         financing_cf=financing_cf, equity_cf=equity_cf, investor_cf=-equity_cf,
+                         closing_cash=closing, closing_debt=next_debt, cash_deficit=max(0, -closing),
+                         maturity_unpaid=ordinals[index] >= end and next_debt > 0,
+                         interest_provenance=dict(mode=loan['interest_mode'],
+                             source_ref=token['input_hash'] + ':finance.loan')))
+        cash, debt = closing, next_debt
+    revenue = sum(x['economic_total'] for x in lines if x['side'] == 'revenue')
+    cost = sum(x['economic_total'] for x in lines if x['side'] == 'cost')
+    finance_cost = sum(r['interest_paid'] + r['fees_paid'] for r in rows)
+    economics = dict(scope=budget['coverage'], revenue=revenue, cost_before_finance=cost,
+                     finance_cost=finance_cost, scoped_margin_before_finance=revenue-cost,
+                     scoped_margin_after_finance=revenue-cost-finance_cost,
+                     project_profit=(revenue-cost-finance_cost if budget['coverage'] == 'declared_complete' else None),
+                     profit_basis='Caller-declared scenario budget for modeled horizon; not realized accounting profit')
+    return dict(**common, status='calculated', missing_inputs=[], economics=economics, periods=rows,
+                closing_cash=cash, closing_debt=debt,
+                maximum_cash_deficit=max(r['cash_deficit'] for r in rows),
+                financing_sufficient=all(r['cash_deficit'] == 0 for r in rows),
+                terminal_debt_unpaid=debt > 0)

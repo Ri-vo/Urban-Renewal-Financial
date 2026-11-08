@@ -1,14 +1,10 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
 from copy import deepcopy
-from pathlib import Path
-import sys
 
+from domain.finance.dev1_model import binding as model_binding, calculate as model_calculate
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT/'urban-renewal-data/scripts'))
-from dev1_model import binding as model_binding, calculate as model_calculate
 from .finance_input import model_request, reason as semantic_reason
 
 

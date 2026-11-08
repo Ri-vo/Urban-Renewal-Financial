@@ -1,6 +1,6 @@
 # C3 — Runtime engine extraction preflight
 
-**Scope:** record the initial fail-closed extraction preflight and C3-A promotion. C3-A promotes the exact R2 bytes to `domain/screening/r2_engine.py`; the original experiment remains frozen for historical replay. No other domain engine is moved. The [C0 architecture inventory](ARCHITECTURE_INVENTORY.md) is the baseline; the following are independently checked by `tests/test_c3_runtime_seams.py` inside root `pytest`:
+**Scope:** record the initial fail-closed extraction preflight and C3-A promotion. C3-A promotes the exact R2 bytes to `domain/screening/r2_engine.py`; the original experiment remains frozen for historical replay. C3-B subsequently promotes C1 without changing model arithmetic. The [C0 architecture inventory](ARCHITECTURE_INVENTORY.md) is the baseline; the following are independently checked by `tests/test_c3_runtime_seams.py` inside root `pytest`:
 
 1. B2 loads exactly the pinned bytes of `domain/screening/r2_engine.py`, matching the historical `experiments/r2-screening-rules/screening.py`, and keeps its loader integrity check.
 2. DEV1's C1 bridge references exactly the same quantity engine as the DEV1 binding/calculation path.
@@ -9,7 +9,7 @@
 ## Planned extraction sequence, not yet executed
 
 - **C3-A / R2:** promoted a byte-identical runtime copy and retargeted the B2 fail-closed loader. Both files are temporarily retained; test-enforced byte parity prevents silent divergence. Follow-up should decide historical experiment compatibility and remove the redundant source only after all import paths are migrated.
-- **C3-B / C1:** change the bridge to import a maintained domain engine only after exact fixture and independent quantity expected-value parity; preserve source assumptions and numeric units.
+- **C3-B / C1:** promoted identical bytes to `domain/quantity/c1_engine.py`, retargeted the DEV1 bridge, and added runtime/source parity regression. The historical research code remains temporarily for old replay; eliminate duplicate source only after those entrypoints migrate.
 - **C3-C / DEV1:** eliminate `sys.path` mutation only after packaging its entire import graph (DEV1 model, C1 bridge, quantity adapter, cashflow ledger), replaying X1 finance semantics, V1 independent oracle and comparison guards.
 - **C3-D / R3:** audit B1's `_r3` copies using `services/data_adapter/r3_imports.json`; changes to observed fixture provenance require exact source-hash and permission checks.
 

@@ -11,7 +11,7 @@ from cashflow_model import FLOW_FIELDS, evaluate
 from quantity_finance_adapter import allocate
 
 ROOT = Path(__file__).resolve().parents[2]
-C1_PATH = ROOT / 'experiments/c1-quantity-validation/quantity.py'
+C1_PATH = ROOT / 'domain/quantity/c1_engine.py'
 spec = importlib.util.spec_from_file_location('dev1_c1_quantity', C1_PATH)
 c1 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(c1)

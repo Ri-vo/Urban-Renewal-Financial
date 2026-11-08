@@ -9,7 +9,7 @@ Snapshot: `main` at `78d5f6ed971a548b45ce202109e9b7b9680ff552` (2026-11-08). **T
 | React UI | `frontend/src/main.tsx`, `frontend/src/api.ts`, `frontend/src/state.ts` | Review HTTP endpoints, `frontend/src/contracts.ts` | UI cannot authorize finance/legal correctness; suppress stale/invalid values |
 | Review HTTP | `services/review_ui/server.py` | `services/x1_consumer/api.py`, `services/review_ui/selection.py` | Loopback-only offline API; serves `frontend/dist` |
 | B1 source data | `services/data_adapter/service.py` | `services/data_adapter/_r3/acquisition/http.py`, `_r3/processing/normalize.py` | Recorded/mock/live bounded sources, no inferred official Site membership |
-| B2 screening | `services/screening_adapter/service.py` | `_upstream.py` loads **`experiments/r2-screening-rules/screening.py`** with a pinned SHA256 | Actual legal rules OFF / unknown or needs_expert |
+| B2 screening | `services/screening_adapter/service.py` | `_upstream.py` loads **`domain/screening/r2_engine.py`** (byte-identical frozen R2 source) with a pinned SHA256 | Actual legal rules OFF / unknown or needs_expert |
 | X1 orchestration | `services/x1_consumer/api.py`, `pipeline.py`, `session.py` | B1, B2, DEV1 | Site/snapshot/revision binding; finance semantic preflight |
 | DEV1 finance | `urban-renewal-data/scripts/dev1_model.py` | `c1_finance_bridge.py`, `quantity_finance_adapter.py` | Single-facility assumed ledger, not actual PF verification |
 | C1 quantities | `experiments/c1-quantity-validation/quantity.py` | loaded by `urban-renewal-data/scripts/c1_finance_bridge.py` | Experimental path is currently a **runtime dependency** |
@@ -22,7 +22,7 @@ Start built application: `npm --prefix frontend ci && npm --prefix frontend run 
 | Path | Disposition for now | Evidence / required gate before move |
 | --- | --- | --- |
 | `frontend/src/`, `services/review_ui/`, `services/x1_consumer/` | CURRENT; preserve | Server serves built React; browser regression checks retired paths |
-| `experiments/r2-screening-rules/screening.py` | CURRENT DEPENDENCY despite `experiments/` location | B2 `_upstream.py` verifies exact source bytes. Moving/reformatting requires loader update and contract regression |
+| `experiments/r2-screening-rules/screening.py` | HISTORICAL FROZEN SOURCE; promoted domain runtime must match its bytes | B2 `_upstream.py` verifies exact source bytes. C3-A promoted the byte-identical engine to `domain/screening/r2_engine.py`, retaining the historical source; further changes require contract regression |
 | `experiments/c1-quantity-validation/quantity.py` | CURRENT DEPENDENCY despite `experiments/` location | C1 bridge dynamically loads by path; move only with DEV1/C1 independent expected-value checks |
 | `urban-renewal-data/scripts/dev1_model.py` | CURRENT DEPENDENCY; packaging candidate | X1 prepends scripts path to `sys.path`, imports model; preserve finance semantic preflight |
 | `services/data_adapter/_r3/` | CURRENT DEPENDENCY; provenance copy | B1 imports normalized/acquisition functions; compare `r3_imports.json` and regression before deduplication |

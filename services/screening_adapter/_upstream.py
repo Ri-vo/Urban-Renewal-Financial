@@ -1,4 +1,4 @@
-"""Load the merged, unchanged R2 engine; missing/tampered source fails closed.
+"""Load the promoted, unchanged R2 engine; missing/tampered source fails closed.
 
 The engine is executed from verified bytes, never from a second unverified read.
 No vendored fallback exists. The cache is checked only after source verification.
@@ -9,7 +9,7 @@ import sys
 from threading import RLock
 from types import ModuleType
 
-ENGINE_PATH = Path(__file__).resolve().parents[2] / "experiments/r2-screening-rules/screening.py"
+ENGINE_PATH = Path(__file__).resolve().parents[2] / "domain/screening/r2_engine.py"
 EXPECTED_SHA256 = "9112029a20e1b9d712286ae72a564fda9a25c15de91912a4e609c07532e40397"
 _LOCK = RLock()
 

@@ -49,12 +49,13 @@ Independent experiment workflows and live evidence validation are **not** equiva
 | `services/data_adapter/` | B1 source evidence and retrieval boundary |
 | `services/screening_adapter/` | B2 screening boundary; real legal rules remain inactive |
 | `services/x1_consumer/` | Session/finance/claim/comparison safety and orchestration |
+| `domain/screening/` | Promoted R2 runtime engine (exact frozen source; Rule OFF) |
 | `urban-renewal-data/` | DEV1 and C1-linked calculation scripts, frozen source/finance fixtures |
 | `experiments/` | Independent research, source evidence, reproducible tests and some **currently imported** engines |
 | `tests/` | Root Python integration and API tests |
 | `docs/` | Cross-module navigation and dated historical material |
 
-**Do not remove modules based on directory names.** The B2 runtime loads R2 from `experiments/r2-screening-rules/screening.py`; DEV1 imports the C1 quantity calculator through the bridge; B1 uses copied R3 normalizers. A separate refactor is required before relocating these engines.
+**Do not remove modules based on directory names.** The B2 runtime loads the frozen R2 engine from `domain/screening/r2_engine.py` (historical original retained under `experiments/`); DEV1 imports the C1 quantity calculator through the bridge; B1 uses copied R3 normalizers. A separate refactor is required before relocating these engines.
 
 ## Rules for reading documentation
 

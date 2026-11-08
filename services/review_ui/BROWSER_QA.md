@@ -1,5 +1,7 @@
 # DEV2 / DEV3 actual browser acceptance — 2026-11-06 KST
 
+Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+
 Chrome extension controlled the real page http://127.0.0.1:8767/ on the user's computer.
 The user launched the server from normal CMD. Earlier tool-launched server cross-process
 access failed with Windows socket10013; this was not resolved by changing network security.

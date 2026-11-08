@@ -6,13 +6,12 @@ import type { Source } from './candidate';
 import { Composition } from './composition';
 import { Finance } from './finance';
 import { ScenarioComparison } from './comparison';
-import { reviewState } from './browser-state';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
 import type { ReviewNote } from './decision-brief';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
-import { hideResult } from './state';
-import '../../services/review_ui/style.css';
+import { hideResult, reviewState } from './state';
+import './review.css';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };

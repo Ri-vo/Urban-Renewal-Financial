@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def golden_rows():
     with (ROOT / 'urban-renewal-data/fixtures/dev1/reference_monthly.csv').open(encoding='utf-8') as file:
-        return [[row[key] if key in row else '0' for key in FINANCE_COLUMNS] for row in csv.DictReader(file)]
+        return [[row[key] for key in FINANCE_COLUMNS[:-1]] + [str(max(0, -int(row['closing_cash'])))]
+                for row in csv.DictReader(file)]
 
 
 def rows(table):
@@ -66,9 +67,30 @@ def react_workflow(page, origin, evidence):
     select = page.get_by_role('button', name='선택 / 새 검토')
     mode = page.get_by_label('원천 조회 모드')
     inspect = page.get_by_role('button', name='원천 조회 / 재조회')
+    mock_url = '**/api/review/source?case=mock'
+    delayed = []
+    page.route(mock_url, lambda route: delayed.append(route), times=1)
+    with page.expect_request(mock_url):
+        inspect.click()
     mode.select_option('empty')
     inspect.click()
     expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+    assert len(delayed) == 1
+    delayed[0].fulfill(response=delayed[0].fetch())
+    expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+    expect(page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')).to_have_count(0)
+
+    def contradictory_source(route):
+        response = route.fetch()
+        payload = response.json()
+        payload['view']['can_select'] = True
+        route.fulfill(response=response, json=payload)
+
+    page.route('**/api/review/source?case=stale', contradictory_source, times=1)
+    mode.select_option('stale')
+    inspect.click()
+    expect(page.get_by_text('원천 응답 실패 또는 계약 불일치', exact=False)).to_be_visible()
+    expect(page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')).to_have_count(0)
     mode.select_option('timeout')
     inspect.click()
     expect(page.get_by_text('조회 실패/미확인', exact=False)).to_be_visible()
@@ -159,7 +181,10 @@ def react_workflow(page, origin, evidence):
     expect(finance).to_have_count(0)
     print('PASS Composition/Undo, interrupted commit/refresh, React Finance → A/B and invalid delta suppression', flush=True)
 
-    for field, reason in [('rental', '환급성 금액 미지원'), ('construction', '금융비 포함 비용 구조 미지원')]:
+    for field, reason in [
+        ('rental', '환급성 금액 미지원'), ('construction', '금융비 포함 비용 구조 미지원'),
+        ('tax', 'missing_financial_inputs'),
+    ]:
         def unsafe_input(route):
             data = route.request.post_data_json
             assert data['operation'] == 'edit'
@@ -168,15 +193,17 @@ def react_workflow(page, origin, evidence):
                 for key in ('economic_total', 'cash_total'):
                     request['budget']['revenues']['rental'][key]['value'] = 1
                 request['semantic_scope']['revenue_kinds']['rental'] = 'refundable'
-            else:
+            elif field == 'construction':
                 request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
+            else:
+                request['budget']['costs']['tax']['economic_total'].update(value=None, status='unknown')
             route.fulfill(response=route.fetch(post_data=data))
 
         page.route(COMMANDS, unsafe_input, times=1)
         edit.click()
         expect(status).to_contain_text('조건 적용 완료')
         calculate.click()
-        expect(page.get_by_text('not_calculable · ' + reason, exact=False)).to_be_visible()
+        expect(page.get_by_text('not_calculable · ' + reason, exact=False)).to_have_count(2)
         expect(finance).to_have_count(0)
         expect(compare).to_be_disabled()
         undo.click()
@@ -220,6 +247,20 @@ def react_workflow(page, origin, evidence):
     expect(note).to_have_value('persisted fallback note')
     expect(decision).to_have_value('hold')
     expect(finance).to_have_count(0)
+    draft = page.evaluate("JSON.parse(sessionStorage.getItem('urban-review-react-context'))")
+    page.evaluate("""draft => sessionStorage.setItem('urban-review-react-context',
+        JSON.stringify({ ...draft, sourceSnapshot: 'f'.repeat(64) }))""", draft)
+    page.reload()
+    restore.click()
+    expect(status).to_contain_text('saved_context_changed')
+    expect(finance).to_have_count(0)
+    expect(note).to_have_value('persisted fallback note')
+    page.evaluate("""draft => {
+        sessionStorage.removeItem('urban-review-react-context');
+        sessionStorage.setItem('urban-review-context', JSON.stringify(draft));
+    }""", draft)
+    page.reload()
+    expect(note).to_have_value('persisted fallback note')
     with page.expect_response('**/api/review/sessions') as restored:
         restore.click()
     rebuilt = restored.value.json()
@@ -233,6 +274,8 @@ def react_workflow(page, origin, evidence):
         expect(page.get_by_text(evidence_class + ' ·', exact=False).last).to_be_visible()
     calculate.click()
     expect(finance).to_be_visible()
+    compare.click()
+    expect(pair).to_be_visible()
 
     def wrong_refresh(route):
         response = route.fetch()
@@ -251,7 +294,7 @@ def react_workflow(page, origin, evidence):
     expect(status).to_contain_text('현재 서버 상태 조회 완료')
     expect(finance).to_have_count(0)
     page.screenshot(path=evidence / 'react-restored-brief.png', full_page=True)
-    print('PASS unsupported Finance, Decision Brief evidence/Undo, note and exact source restore, invalid refresh', flush=True)
+    print('PASS unsupported Finance, Brief/Undo, prior draft, exact source, corrupt snapshot and invalid refresh', flush=True)
 
 
 def main():

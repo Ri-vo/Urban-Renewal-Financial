@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { reviewState } from './browser-state';
+import { reviewState } from './state';
 import type { Session } from './contracts';
 
 const reasons: Record<string, string> = {
@@ -23,20 +23,25 @@ const periodFields = [
 const quantity = z.object({ values: z.object({ total_gfa_m2: z.union([z.number(), z.string()]).nullable() }) });
 const money = new Intl.NumberFormat('ko-KR');
 
+export function FinanceSafetyDisclosure({ session, current }: { session: Session | null; current: boolean }) {
+  const safety = reviewState.financeSupport(session);
+  if (!safety || (safety.support === 'limited' && !current)) return null;
+  return <>
+    <p className="bad">금융 지원 범위 · {safety.support} · {reasons[safety.reason] ?? safety.reason}</p>
+    <p>Model Unsupported · {safety.unsupported.join(', ')}</p>
+    <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
+    {safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
+      <li className="bad" key={warning}>{reasons[warning] ?? warning}</li>)}</ul>}
+    <p className="muted">{safety.next_action}</p>
+  </>;
+}
+
 export function Finance({ session }: { session: Session | null }) {
   const result = reviewState.currentResult(session);
-  const support = reviewState.financeSupport(session);
-  const safety = support?.support === 'limited' && !result ? null : support;
   const area = quantity.safeParse(result?.quantity);
+
   return <>
-    {safety && <>
-      <p className="bad">금융 지원 범위 · {safety.support} · {reasons[safety.reason] ?? safety.reason}</p>
-      <p>Model Unsupported · {safety.unsupported.join(', ')}</p>
-      <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
-      {safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
-        <li className="bad" key={warning}>{reasons[warning] ?? warning}</li>)}</ul>}
-      <p className="muted">{safety.next_action}</p>
-    </>}
+    <FinanceSafetyDisclosure session={session} current={!!result} />
     {result ? <>
       <p>scenario_only · 명시 가정 계산 · KRW</p>
       <table>

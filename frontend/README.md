@@ -27,13 +27,13 @@ and an LF checkout on Windows.
   source or inputs change and on unmount. Serialize writes per session. Cancellation suppresses
   late publication and may still leave a completed server operation. Apply accepted outcomes in
   the synchronous callback and clear comparison data when either session changes.
-- Import `reviewState` from `src/browser-state.ts` to reuse the legacy Claim, Finance Safety,
+- Import `reviewState` from `src/state.ts` to reuse the Claim, Finance Safety,
   and input-only persistence rules. Call `hideResult` before dispatching edits, Undo, or
   recalculation, then use `currentResult` and `currentComparison` for renderable output.
   Null and numeric zero are distinct. Only the server computes deltas and finance outputs.
   React stores inputs, source selection/snapshot and review context under
-  `urban-review-react-context`. It can read the legacy context when available on the same
-  origin. Recreate sessions from restored inputs and explicit source context, then reattach
+  `urban-review-react-context`. Older same-origin saved drafts are still readable.
+  Recreate sessions from restored inputs and explicit source context, then reattach
   screening and recalculate under the current versions.
 
 ## Validation
@@ -43,12 +43,10 @@ From the repository root run the Python baseline and the RT1 fixture and HTTP su
 
 ```sh
 python -m pytest tests -q -p no:cacheprovider
-node --test services/review_ui/state.test.cjs
 python -m tests.rt1_http_runner
 ```
 
 The RT1 suite generates the five X1 examples and eight Review source cases from the Python
-providers, including the recorded Site and simulated empty/error/stale fixtures. It runs
-the same session fixtures through the actual legacy state helpers and React adapters. The
-HTTP sequence uses the same offline server as the legacy flow and covers fallback, conflicts,
-job completion, stale output and Undo.
+providers, including the recorded Site and simulated empty/error/stale fixtures. It exercises
+the React state selectors, renders components and checks the live loopback API for fallback,
+conflicts, job completion, stale output and Undo.

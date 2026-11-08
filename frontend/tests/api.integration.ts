@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { createApiClient } from '../src/api';
-import { createStateAdapters, hideResult } from '../src/state';
-import type { LegacyState } from '../src/state';
-
-const legacy = createRequire(import.meta.url)('../../services/review_ui/state.js') as LegacyState;
-const state = createStateAdapters(legacy);
+import { hideResult, reviewState as state } from '../src/state';
 
 const origin = process.argv[2];
 const send: typeof fetch = (path, options) => fetch(new URL(String(path), origin), options);
@@ -84,7 +79,6 @@ const undone = await api.command(edited, { operation: 'undo' });
 assert.equal(undone.view.calculation_state, 'stale');
 assert.equal(undone.view.result, null);
 assert.equal(state.currentResult(undone), null);
-assert.equal(legacy.current(undone), false);
 assert.equal(undone.view.revision, edited.view.revision + 1);
 for (const session of [original, other, selected]) assert.equal((await api.delete(session)).deleted, true);
 console.log('RT1 HTTP session, revision, comparison, and snapshot checks passed');

@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react';
-import { reviewState } from './browser-state';
+import { reviewState } from './state';
 import { ClaimBoundary } from './candidate';
 import { comparisonAmount } from './comparison';
 import type { ComparisonView } from './comparison';
 import type { Session } from './contracts';
+import { FinanceSafetyDisclosure } from './finance';
 
 const KEY = 'urban-review-react-context';
-export const LEGACY_REVIEW_KEY = 'urban-review-context';
+const PREVIOUS_DRAFT_KEY = 'urban-review-context';
 
 export function readReview() {
   try {
-    const raw = sessionStorage.getItem(KEY) ?? sessionStorage.getItem(LEGACY_REVIEW_KEY);
+    const raw = sessionStorage.getItem(KEY) ?? sessionStorage.getItem(PREVIOUS_DRAFT_KEY);
     return reviewState.restoreInputs(raw);
   } catch {
     return null;
@@ -52,6 +53,7 @@ export function DecisionBrief({ session, comparison, review, onChange, busy, edi
     <p>Unknown · 공식 구역·법정 면적·최신 인가와 금융약정·실제 법규 적용은 미확인입니다. needs_expert 유지.</p>
     <p>다음 확인 · 승인 면적과 변경대비표, 비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거.</p>
     <ClaimBoundary session={session} />
+    <FinanceSafetyDisclosure session={session} current={!!result} />
     <fieldset disabled={busy || !editable}>
       <legend>수동 검토</legend>
       <div className="fields">

@@ -1,5 +1,7 @@
 # DEV2 acceptance — 2026-11-06
 
+Historical legacy evidence. For current React validation, see the [Review UI instructions](README.md).
+
 Scope: selected B1 source identity/evidence through Plan and assumed Finance in the review UI. PR #25; no deployment or real-project approval.
 
 ## Actual Chrome on the user's normal CMD server

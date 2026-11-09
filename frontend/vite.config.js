@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
 
 function licenseBanner(...paths) {
   return paths.map(path => {
@@ -31,6 +32,10 @@ export default defineConfig({
   preview: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
   build: {
     rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        sp2: fileURLToPath(new URL('./sp2.html', import.meta.url)),
+      },
       output: {
         banner(chunk) {
           if (chunk.name === 'maplibre-gl') return licenseBanner('maplibre-gl/LICENSE.txt');

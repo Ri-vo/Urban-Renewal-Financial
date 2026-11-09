@@ -1,5 +1,6 @@
 """Same-origin loopback UI over the existing X1 API. Run from repository root."""
 import argparse
+import os
 import re
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -42,6 +43,26 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        # Internal fictional scenario lab, isolated from B1 and production UI.
+        if parsed.path in ('/sp2.html', '/api/atlas/sp2-synthetic-reference'):
+            if os.environ.get('SP2_ENABLE_SYNTHETIC_REFERENCE') != '1':
+                return self.respond(404, {'error': 'not_found'})
+            if parsed.path == '/sp2.html':
+                if parsed.query:
+                    return self.respond(400, {'error': 'invalid_synthetic_query'})
+                return self.send_ui_file(REACT_BUILD / 'sp2.html', 'text/html', entrypoint=True)
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            if set(query) != {'scenario'} or len(query['scenario']) != 1:
+                return self.respond(400, {'error': 'invalid_synthetic_query'})
+            from .project_reference import ReferenceBlocked
+            from .sp2_synthetic_fixture import scenario_reference
+            try:
+                result = scenario_reference(query['scenario'][0])
+            except ReferenceBlocked as error:
+                code = str(error)
+                status = 400 if code == 'unknown_synthetic_scenario' else 422
+                return self.respond(status, {'error': code})
+            return self.respond(200, result)
         if parsed.path == '/api/atlas/reference-wfs':
             from .reference_wms import preview_enabled
             if not preview_enabled():

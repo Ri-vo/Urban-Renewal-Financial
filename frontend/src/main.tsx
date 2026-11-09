@@ -30,6 +30,7 @@ function App() {
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [saved, setSaved] = useState(readReview);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
+  const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
   const [message, setMessage] = useState(saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
@@ -48,7 +49,7 @@ function App() {
     if (!restoreA || !restoreB) return;
     try {
       saveReview({
-        ...review, case: caseName, restoreA, restoreB,
+        ...review, case: caseName, entryMode, restoreA, restoreB,
         sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
           : saved?.sourceSelection,
       }, session?.view.snapshot_id ?? saved?.sourceSnapshot);
@@ -56,7 +57,7 @@ function App() {
     } catch {
       setStorageUnavailable(true);
     }
-  }, [caseName, review, saved, session]);
+  }, [caseName, entryMode, review, saved, session]);
 
   async function task(work: () => Promise<void>) {
     if (lock.current) return;
@@ -100,17 +101,18 @@ function App() {
     return next;
   }
 
-  async function replace(example: typeof caseName, load: () => Promise<Session>) {
+  async function replace(example: typeof caseName, load: () => Promise<Session>, entry: typeof entryMode = 'candidate') {
     const next = await load();
     screeningTemplate.current = next.view;
     baseline.current = next.view.request;
     setCaseName(example);
+    setEntryMode(entry);
     setSaved(null);
     setReview(blankNote);
     setReviewKey(key => key + 1);
     setSession(next);
     setNeedsRefresh(false);
-    setMessage('후보 선택 완료 · 원천과 가정을 확인하세요.');
+    setMessage(entry === 'assumed' ? '가정 경제성 · 공식 Site 미연결 · 현재 입력으로 재계산하세요.' : '후보 선택 완료 · 원천과 가정을 확인하세요.');
     if (session) await release(session);
   }
 
@@ -227,10 +229,17 @@ function App() {
         <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
       <p id="message" role="status">{message}</p>
       {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
-      <CandidateSelection api={api} busy={busy} activeExample={caseName}
+      <section className="card" aria-label="검토 시작점">
+        <h2>가정 경제성 바로 시작</h2>
+        <p>지도·법령 검색 없이 synthetic 고정 가정 모델로 시작합니다. 공식 Site 미연결 · Mock / Assumed · Rule OFF / needs_expert · 실제 PF 적격 미판정.</p>
+        <button disabled={busy} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'))}>가정 경제성 바로 시작</button>
+        {entryMode === 'assumed' && <button className="secondary" disabled={busy} onClick={() => setEntryMode('candidate')}>후보 탐색으로 돌아가기</button>}
+      </section>
+      {entryMode === 'assumed' && <p role="status">C · 제한 Assumed Finance · 공식 Site 미연결 · 같은 탭 입력·메모만 복원 · 다른 탭·기기·탭 종료 후 복구 미보장</p>}
+      <div hidden={entryMode === 'assumed'}><CandidateSelection api={api} busy={busy} activeExample={caseName}
         onExample={example => void task(() => replace(example, () => api.create(example)))}
         onSource={(selection, source, original) => void task(() =>
-          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} />
+          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} /></div>
       <section className="card"><h2>선택 사업지 · Screening</h2>
         {saved && !session && <button className="secondary" disabled={busy}
           onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
@@ -239,6 +248,8 @@ function App() {
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>
+          <p>편집은 일반분양 단가·공사비 단가·연 금리·건축면적 가정 4개입니다. 기간·일정·자본·대출 한도/상환·VAT·비용 포함범위는 Fixture의 읽기 전용 가정입니다.</p>
+          <details><summary>비편집 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <Composition key={session.session_id} session={session} busy={busy || needsRefresh}
             onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
             onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />

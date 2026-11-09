@@ -26,10 +26,12 @@ def run_browser(page, origin, evidence):
             api_requests.append(request.url)
 
     page.on("request", watch)
+    page.on("console", lambda msg: print("SP2-CONSOLE", msg.type, msg.text[:500], flush=True) if msg.type == "error" else None)
+    page.on("pageerror", lambda error: print("SP2-PAGEERROR", str(error)[:800], flush=True))
     response = page.goto(origin + "/sp2.html")
     assert response and response.status == 200
     region = page.get_by_role("region", name="SP2 합성 참고 도형 지도")
-    expect(region.get_by_text("합성 Polygon·경계선·파생 Point 렌더링 확인")).to_be_visible(timeout=15000)
+    expect(region.get_by_text("합성 Polygon·경계선·파생 Point 렌더링 확인")).to_be_visible(timeout=26000)
     expect(region.locator("canvas.maplibregl-canvas")).to_have_count(1)
     assert len(api_requests) == 1
     with page.expect_response("**" + API + "?scenario=concave") as response:

@@ -9,17 +9,17 @@ import { FinanceSafetyDisclosure } from './finance';
 const KEY = 'urban-review-react-context';
 const PREVIOUS_DRAFT_KEY = 'urban-review-context';
 
-export function readReview() {
+export function readReview(storageKey = KEY) {
   try {
-    const raw = sessionStorage.getItem(KEY) ?? sessionStorage.getItem(PREVIOUS_DRAFT_KEY);
+    const raw = sessionStorage.getItem(storageKey) ?? (storageKey === KEY ? sessionStorage.getItem(PREVIOUS_DRAFT_KEY) : null);
     return reviewState.restoreInputs(raw);
   } catch {
     return null;
   }
 }
 
-export function saveReview(review: Parameters<typeof reviewState.saveInputs>[0], sourceSnapshot?: string) {
-  sessionStorage.setItem(KEY, reviewState.saveInputs({ ...review, sourceSnapshot }));
+export function saveReview(review: Parameters<typeof reviewState.saveInputs>[0], sourceSnapshot?: string, storageKey = KEY) {
+  sessionStorage.setItem(storageKey, reviewState.saveInputs({ ...review, sourceSnapshot }));
 }
 
 export type Decision = NonNullable<ReturnType<typeof readReview>>['decision'];

@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import type { ComponentType } from 'react';
+import type { Session } from './contracts';
+import { reviewState } from './state';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReference, siteReferences, updateDeal } from './pipeline';
+import type { DealCase, Pipeline } from './pipeline';
+
+export interface ReviewWorkspaceProps {
+  draftStorageKey?: string;
+  caseLabel?: string;
+  manualCase?: boolean;
+  onCapture?: (session: Session, rawDraft: string) => void;
+  onBusyChange?: (busy: boolean) => void;
+}
+export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
+  const [loaded] = useState(() => {
+    try { return readPipeline(sessionStorage); }
+    catch { return { value: emptyPipeline(), warning: '탭 저장 접근 실패 · 현재 화면에서만 유지' }; }
+  });
+  const [pipeline, setPipeline] = useState(loaded.value);
+  const [message, setMessage] = useState(loaded.warning);
+  const [busy, setBusy] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
+  function commit(next: Pipeline) {
+    setPipeline(next);
+    if (loaded.warning) { setMessage(loaded.warning); return; }
+    try { savePipeline(sessionStorage, next); setMessage('동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.'); }
+    catch { setMessage('탭 저장 실패 · 현재 화면에서만 유지, 새로고침 시 복구 미보장'); }
+  }
+  function register(deal: DealCase, rawDraft?: string) {
+    try {
+      // Draft is input-only and has its own case key; registry never stores Run/Delta.
+      if (rawDraft) {
+        const draft = reviewState.restoreInputs(rawDraft);
+        if (!draft) throw Error('invalid_draft');
+        if (loaded.warning) throw Error('storage_version');
+        sessionStorage.setItem(draftKey(deal.local_deal_id), reviewState.saveInputs(draft));
+      }
+      commit(addDeal(pipeline, deal));
+    } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); }
+  }
+  function capture(session: Session, rawDraft: string) {
+    const name = session.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
+    register({ local_deal_id: crypto.randomUUID(), display_name: typeof name === 'string' ? name : session.view.mapping.site_id,
+      entry_origin: 'atlas', provenance: JSON.stringify({ mode: session.view.mode, state: session.view.source_state,
+        snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
+      official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...identityFromSession(session) }, rawDraft);
+  }
+  const refs = siteReferences(pipeline);
+  return <>
+    <section className="card" aria-label="Deal Pipeline">
+      <h2>Deal Pipeline · 기존 사업 제안</h2>
+      <p>Atlas 후보와 수동 제안을 같은 탭에서 보관합니다. local Deal ID는 공식 사업 ID가 아닙니다. 다른 탭·기기·탭 종료 후 복구는 보장하지 않습니다.</p>
+      <p role="status">{message}</p>
+      <form onSubmit={event => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const name = String(fields.get('name') ?? '').trim();
+        if (!name) return;
+        register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal',
+          provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''),
+          lifecycle: 'active', created_at: new Date().toISOString(), identity: null,
+          identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
+        event.currentTarget.reset();
+      }}><fieldset disabled={busy || !!loaded.warning}><legend>수동 제안 등록</legend><div className="fields">
+        <label>제안명<input name="name" required maxLength={120} /></label>
+        <label>제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
+        <label>공식 Site ID 참고값 (선택·미확인)<input name="official" maxLength={200} /></label>
+      </div><button>제안 등록</button></fieldset></form>
+      <label><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} />아카이브 포함</label>
+      {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
+      <ul>{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
+        const ref = siteReference(deal.identity);
+        const group = ref ? refs.get(ref) : null;
+        return <li key={deal.local_deal_id}>
+          <button disabled={busy} onClick={() => commit({ ...pipeline, activeId: deal.local_deal_id })}>{deal.display_name} · 열기</button>
+          <span> · {deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</span>
+          <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => commit(updateDeal(pipeline, deal.local_deal_id,
+            { lifecycle: deal.lifecycle === 'active' ? 'archived' : 'active' }))}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
+        </li>;
+      })}</ul>
+      <button className="secondary" disabled={busy} onClick={() => commit({ ...pipeline, activeId: null })}>Atlas · 기존 검토로 돌아가기</button>
+      {active && <aside aria-label="현재 제안 상세">
+        <h3>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
+        <p>공식 Site ID 참고값: {active.official_id_hint || 'Unknown'} · {active.identityReason}</p>
+        <p>원본 제안·출처: {active.provenance || 'Unknown'}</p>
+        <form onSubmit={event => {
+          event.preventDefault(); const form = new FormData(event.currentTarget);
+          commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? ''), provenance: String(form.get('details') ?? '') }));
+        }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend>
+          <label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label>
+          <label>현재 제안 출처<textarea name="details" maxLength={2000} defaultValue={active.provenance} /></label>
+          <button>제안 정보 적용</button>
+        </fieldset></form>
+      </aside>}
+    </section>
+    <Review key={active?.local_deal_id ?? 'legacy-review'} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
+      caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
+  </>;
+}

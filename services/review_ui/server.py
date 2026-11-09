@@ -52,7 +52,7 @@ class Handler(ApiHandler):
                     return self.respond(400, {'error': 'invalid_synthetic_query'})
                 return self.send_ui_file(REACT_BUILD / 'sp2.html', 'text/html', entrypoint=True)
             query = parse_qs(parsed.query, keep_blank_values=True)
-            if set(query) != {'scenario'} or len(query['scenario']) != 1:
+            if set(query) != {'scenario'} or len(query['scenario']) != 1 or not query['scenario'][0]:
                 return self.respond(400, {'error': 'invalid_synthetic_query'})
             from .project_reference import ReferenceBlocked
             from .sp2_synthetic_fixture import scenario_reference

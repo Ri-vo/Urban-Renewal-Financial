@@ -107,6 +107,7 @@ jobs:
           python -m pip install playwright==1.64.1
           python -m tests.fm1_browser tmp/fm1-browser
           python -m tests.bm4_browser tmp/bm4-browser
+          python -m tests.sp2_browser tmp/sp2-browser
           python -m tests.rt6_browser tmp/rt6-browser
       - uses: actions/upload-artifact@v4
         if: ${{ always() && hashFiles('frontend/package-lock.json') != '' }}
@@ -115,4 +116,5 @@ jobs:
           path: |
             tmp/fm1-browser/
             tmp/bm4-browser/
+            tmp/sp2-browser/
             tmp/rt6-browser/

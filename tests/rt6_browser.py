@@ -96,6 +96,11 @@ def react_workflow(page, origin, evidence):
     expect(page.get_by_text('조회 실패/미확인', exact=False)).to_be_visible()
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
+    # FM2: a recorded candidate stays list-selectable while its Site location is unknown.
+    inspector = page.get_by_role('complementary', name='선택 후보 근거 Inspector')
+    expect(inspector).to_be_visible()
+    expect(inspector.get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
+    expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
     use_source = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
     expect(use_source).to_be_disabled()
     page.get_by_role('checkbox').check()

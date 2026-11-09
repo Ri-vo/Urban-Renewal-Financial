@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/pipeline';
 import type { DealCase, SiteIdentity } from '../src/pipeline';
 import { reviewState } from '../src/state';
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
@@ -62,4 +62,32 @@ test('drafts preserve decision conditions, reject future versions and never cont
   assert.deepEqual(reviewState.restoreInputs(raw)?.decisionBasis, request);
   assert.equal(reviewState.restoreInputs(JSON.stringify({ ...JSON.parse(raw), version: 'future' })), null);
   for (const field of ['result','session_id','comparison']) assert.equal(field in JSON.parse(raw), false);
+});
+
+test('provider identity gate rejects Mock, observed-only fields, stale and unapproved editions', () => {
+  const hash = 'a'.repeat(64);
+  const axis = { state: 'eligible', reason: 'contract_fixture', source: [], as_of: [], scope: 'fixture', next_action: 'inspect' };
+  // Narrow adapter fixture, not a calculated session or real official verification.
+  const view = {
+    snapshot_id: hash, mode: 'recorded', source_state: 'ready',
+    mapping: { site_id: 'fixture', site_version: '1' }, request: { plan: { version: 1 } },
+    source: { source_version: '1', records: [{ site_id: 'fixture', version: '1', fields:
+      Object.fromEntries(['official_site_id','jurisdiction','business_scope','administrative_edition'].map(key =>
+        [key, { value: key, evidence: { status: 'verified', source_url: 'https://example.invalid/fixture' } }])) }] },
+    claim_boundary: { version: 'x1-claim-boundary-1', source_snapshot: hash, plan_version: 1,
+      legal_rule_active: false, legal_threshold: null, source_state: 'ready', mode: 'recorded', usage_rights: 'fixture',
+      axes: Object.fromEntries(['catalog','official_identity','spatial','administrative_edition','legal_applicability','finance_input','scenario']
+        .map(key => [key, { ...axis }])) },
+  };
+  type Session = Parameters<typeof identityFromSession>[0];
+  const current = () => ({ session_id: 'fixture', event_version: 0, view: structuredClone(view) }) as unknown as Session;
+  assert.ok(identityFromSession(current()).identity);
+  const mock = current(); mock.view.mode = 'mock'; mock.view.claim_boundary.mode = 'mock';
+  assert.equal(identityFromSession(mock).identity, null);
+  const observed = current(); observed.view.source.records![0].fields.official_site_id.evidence.status = 'observed';
+  assert.equal(identityFromSession(observed).identity, null);
+  const stale = current(); stale.view.source_state = 'stale'; stale.view.claim_boundary.source_state = 'stale';
+  assert.equal(identityFromSession(stale).identity, null);
+  const edition = current(); edition.view.claim_boundary.axes.administrative_edition.state = 'unknown';
+  assert.equal(identityFromSession(edition).identity, null);
 });

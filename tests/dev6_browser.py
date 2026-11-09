@@ -13,7 +13,7 @@ def pipeline_workflow(page, origin, evidence):
     ledger = page.get_by_role('table', name='대안 월별 수지 (원)')
     calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')
     edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')
-    note = page.get_by_label('검토 메모', exact=True)
+    note = page.get_by_label('검토 메모')
     rate = page.get_by_label('연 금리 (bps, 0 허용)', exact=True)
     for title, value, memo in [('제안 A', '101', 'case A note'), ('제안 B', '202', 'case B note')]:
         name.fill(title)

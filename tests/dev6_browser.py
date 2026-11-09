@@ -41,7 +41,7 @@ def pipeline_workflow(page, origin, evidence):
     expect(page.get_by_role('region', name='판단 당시 조건')).to_contain_text('현재 조건에서 확인')
     calculate.click()
     expect(ledger).to_be_visible()
-    first = registry.locator('li').filter(has=registry.get_by_role('button', name='제안 A · 열기', exact=True))
+    first = registry.locator('li').filter(has=page.get_by_role('button', name='제안 A · 열기', exact=True))
     first.get_by_role('button', name='아카이브', exact=True).click()
     page.get_by_label('아카이브 포함', exact=True).check()
     expect(first).to_contain_text('archived')

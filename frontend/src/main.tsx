@@ -44,6 +44,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }
   const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
+  const liveSessions = useRef<{ current: Session | null; baseline: Session | null }>({ current: null, baseline: null });
+  useEffect(() => { liveSessions.current = { current: session, baseline: pair?.baseline ?? null }; }, [session, pair]);
+  useEffect(() => () => {
+    for (const owned of [liveSessions.current.current, liveSessions.current.baseline]) {
+      if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
+    }
+  }, []);
 
   useEffect(() => {
     if (!session && !saved) return;
@@ -239,12 +246,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }
       {caseLabel && <section className="card" aria-label="제안 검토 컨텍스트">
         <h2>{caseLabel} · 독립 제안 검토</h2>
         <p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>
-        {manualCase && <button disabled={busy} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic')))}>이 제안의 가정 Finance 시작</button>}
+        {manualCase && <button disabled={busy || !!session || !!saved} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic')))}>이 제안의 가정 Finance 시작</button>}
       </section>}
-      <CandidateSelection api={api} busy={busy} activeExample={caseName}
+      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName}
         onExample={example => void task(() => replace(example, () => api.create(example)))}
         onSource={(selection, source, original) => void task(() =>
-          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} />
+          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} /></div>
       {session && onCapture && <button disabled={busy || needsRefresh} onClick={() => {
         const restoreA = baseline.current;
         if (restoreA) onCapture(session, reviewState.saveInputs({ ...review, decisionBasis, case: caseName, restoreA,

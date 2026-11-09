@@ -64,6 +64,11 @@ function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: (reaso
   const [rendered, setRendered] = useState(false);
   const [chosen, setChosen] = useState(false);
   const [visibleLayers, setVisibleLayers] = useState<string[]>([]);
+  useEffect(() => {
+    setRendered(false);
+    setChosen(false);
+    setVisibleLayers([]);
+  }, [bundle]);
   const style = useMemo(() => ({
     version: 8,
     sources: {
@@ -135,7 +140,9 @@ function Lab() {
   const [mapFailureReason, setMapFailureReason] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    setPending(true); setBundle(null); setReason(''); setMapFailed(false); setMapFailureReason('');
+    // Preserve the MapLibre container across successful scenario switches.
+    // Clear it only if the new request is denied or invalid.
+    setPending(true); setReason(''); setMapFailed(false); setMapFailureReason('');
     async function load() {
       try {
         const response = await fetch('/api/atlas/sp2-synthetic-reference?scenario=' + scenario, {
@@ -148,7 +155,10 @@ function Lab() {
         }
         if (!controller.signal.aborted) setBundle(validated(payload));
       } catch (error) {
-        if (!controller.signal.aborted) setReason(error instanceof Error ? error.message : 'invalid_response');
+        if (!controller.signal.aborted) {
+          setBundle(null);
+          setReason(error instanceof Error ? error.message : 'invalid_response');
+        }
       } finally {
         if (!controller.signal.aborted) setPending(false);
       }
@@ -167,9 +177,9 @@ function Lab() {
     }}>
       {scenarioOptions.map(value => <option key={value} value={value}>{value}</option>)}
     </select>
-    {pending && <p role="status">합성 계약을 불러오는 중입니다.</p>}
+    {pending && <p role="status">합성 계약을 불러오는 중입니다. 이전 지도는 새 결과가 검증될 때까지 참고 상태입니다.</p>}
     {reason && <p role="status">합성 도형 차단: {reason} · 목록 fallback</p>}
-    {bundle && !mapFailed && <SyntheticMap key={scenario} bundle={bundle}
+    {bundle && !mapFailed && !reason && <SyntheticMap bundle={bundle}
       onFailure={reason => {
         if (currentScenario.current !== scenario) return; // stale MapLibre events after unmount
         setMapFailed(true); setMapFailureReason(reason);

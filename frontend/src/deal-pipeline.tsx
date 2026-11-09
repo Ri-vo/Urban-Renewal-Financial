@@ -68,7 +68,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         <label>제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
         <label>공식 Site ID 참고값 (선택·미확인)<input name="official" maxLength={200} /></label>
       </div><button>제안 등록</button></fieldset></form>
-      <label><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} />아카이브 포함</label>
+      <button type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
       {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
       <ul>{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
         const ref = siteReference(deal.identity);

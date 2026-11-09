@@ -60,7 +60,7 @@ def pipeline_workflow(page, origin, evidence):
     page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
     expect(page.locator('#message')).to_contain_text('후보 선택 완료')
     page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True).click()
-    expect(page.get_by_role('region', name='현재 제안 상세')).to_contain_text('자동 통합 차단')
+    expect(page.get_by_role('complementary', name='현재 제안 상세')).to_contain_text('자동 통합 차단')
     saved = page.evaluate("JSON.parse(sessionStorage.getItem('urban-deal-pipeline-v1'))")
     assert len(saved['cases']) == 3
     for case in saved['cases']:

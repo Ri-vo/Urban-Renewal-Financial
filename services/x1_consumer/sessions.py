@@ -17,7 +17,7 @@ class SessionStore:
     def __init__(self, factory, *, max_sessions=128, max_commands=512, max_jobs=64):
         self.factory = factory
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
-        self._sessions, self._commands, self._jobs, self._events = {}, {}, {}, {}
+        self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
         self._lock = RLock()
 
     def create(self, case='synthetic'):
@@ -30,6 +30,7 @@ class SessionStore:
             self._commands[session_id]={}
             self._jobs[session_id]={}
             self._events[session_id]=0
+            self._risk[session_id]={}
             return dict(session_id=session_id,event_version=0,view=pipeline.view())
 
     def get(self, session_id):
@@ -44,7 +45,7 @@ class SessionStore:
     def delete(self, session_id):
         with self._lock:
             self._get(session_id)
-            for storage in (self._sessions,self._commands,self._jobs,self._events):
+            for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk):
                 del storage[session_id]
 
     def compare(self, baseline_id, alternative_id, baseline_event, alternative_event):
@@ -60,6 +61,97 @@ class SessionStore:
             return dict(comparison=compare(a['view'],b['view']),
                 baseline={k:a[k] for k in ('session_id','event_version')},
                 alternative={k:b[k] for k in ('session_id','event_version')})
+
+    def risk_baseline(self, session_id):
+        from .risk import baseline_reference
+        with self._lock:
+            envelope = self.get(session_id)
+            try:
+                return baseline_reference(envelope)
+            except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+                raise SessionError('risk_baseline_not_calculable', 409) from None
+
+    def _check_risk_baseline(self, baseline):
+        if (not isinstance(baseline, dict)
+                or not isinstance(baseline.get('session_id'), str)
+                or type(baseline.get('event_version')) is not int
+                or not isinstance(baseline.get('run_id'), str)):
+            raise SessionError('invalid_risk_baseline')
+        session_id = baseline['session_id']
+        if baseline['event_version'] != self.get(session_id)['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        current = self.risk_baseline(session_id)
+        try:
+            same_run = digest(baseline) == digest(current)
+        except (TypeError, ValueError):
+            raise SessionError('invalid_risk_baseline') from None
+        if not same_run:
+            raise SessionError('risk_baseline_changed', 409)
+        return session_id
+
+    def get_risk(self, baseline, operation_id):
+        with self._lock:
+            session_id = self._check_risk_baseline(baseline)
+            if not isinstance(operation_id, str) or operation_id not in self._risk[session_id]:
+                raise SessionError('risk_operation_not_found', 404)
+            return deepcopy(self._risk[session_id][operation_id][1])
+
+    def run_risk(self, baseline, operation_id, variable, values, *, goal=None):
+        """Run one axis off a current baseline; retries are scoped to that baseline."""
+        from .risk import AXES, GOALS, boundary_candidate, point_value, run_point
+        if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
+                or not isinstance(variable, str) or variable not in AXES
+                or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
+                or any(type(value) not in (int, str, type(None), bool) for value in values)
+                or (goal is not None and (not isinstance(goal, dict) or set(goal) != {'metric', 'target'}
+                    or not isinstance(goal['metric'], str) or goal['metric'] not in GOALS
+                    or type(goal['target']) is not int
+                    or (goal['metric'] == 'maximum_cash_deficit' and goal['target'] < 0)))):
+            raise SessionError('invalid_risk_request')
+        baseline, values, goal = deepcopy((baseline, values, goal))
+        try:
+            fingerprint = digest(dict(variable=variable, values=values, goal=goal))
+        except (ValueError, TypeError):
+            raise SessionError('invalid_risk_request') from None
+        with self._lock:
+            session_id = self._check_risk_baseline(baseline)
+            groups = self._risk[session_id]
+            if operation_id in groups:
+                previous, reply = groups[operation_id]
+                if previous != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+                return deepcopy(reply)
+            if len(groups) >= self.max_commands:
+                raise SessionError('command_capacity', 503)
+            view = self.get(session_id)['view']
+            screening_service = self._get(session_id).screening_service
+            reply = dict(baseline=baseline, operation_id=operation_id, variable=variable, goal=goal,
+                         state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
+            groups[operation_id] = (fingerprint, reply)
+
+        points, seen = [], {}
+        for index, value in enumerate(values):
+            try:
+                canonical = point_value(variable, value)
+            except ValueError:
+                canonical = None
+            if canonical is not None and canonical in seen:
+                points.append(dict(run_id=None, value=value, baseline_value=seen[canonical],
+                                   unit=AXES[variable][1], state='not_calculable', reason='duplicate_point',
+                                   run=None, metrics=None, monthly_deficits=None))
+                continue
+            run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))
+            point = run_point(view, screening_service, variable, value, run_id)
+            if canonical is not None:
+                seen[canonical] = point['baseline_value']
+            points.append(point)
+
+        with self._lock:
+            self._check_risk_baseline(baseline)
+            reply = dict(reply, state='finished', points=points,
+                         boundary_candidate=boundary_candidate(variable, points, goal))
+            groups[operation_id] = (fingerprint, reply)
+            return deepcopy(reply)
 
     def command(self, session_id, body):
         with self._lock:
@@ -132,6 +224,7 @@ class SessionStore:
             except (KeyError,TypeError,AttributeError):
                 raise SessionError('invalid_session_input',422) from None
             self._events[session_id]+=1
+            self._risk[session_id].clear()
             result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
             self._commands[session_id][key]=(fingerprint,deepcopy(result))
             return result

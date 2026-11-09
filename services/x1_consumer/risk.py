@@ -1,0 +1,138 @@
+"""P23 univariate runs using the X1 session and comparison contracts."""
+from copy import deepcopy
+from domain.quantity.c1_engine import number
+from services.data_adapter.service import digest
+
+from .comparison import _basis, compare
+from .pipeline import Pipeline
+
+
+# The input paths and representations match the current Composition editor.
+AXES = {
+    'sale_price': (('scenario', 'price_rows', 0, 'price_krw'), 'KRW/unit'),
+    'construction_cost': (('scenario', 'construction_rate_krw_m2'), 'KRW/m2'),
+    'interest_rate': (('finance', 'loan', 'annual_rate_bps', 'value'), 'bps_per_year'),
+}
+GOALS = {'project_profit', 'maximum_cash_deficit'}
+
+
+def point_value(variable, value):
+    """Canonicalize only for ordering and duplicate detection."""
+    if variable != 'construction_cost':
+        if type(value) is not int or value < 0:
+            raise ValueError('invalid_point_value')
+        return value
+    if type(value) not in (str, int) or (isinstance(value, str) and len(value) > 32):
+        raise ValueError('invalid_point_value')
+    return number(value, 'construction_rate_krw_m2')
+
+
+def run_context(view):
+    return dict(binding=view['result']['binding'], mapping=view['mapping'],
+                revision=view['revision'], request_sequence=view['request_sequence'],
+                source_snapshot=view['snapshot_id'], source_mode=view['mode'],
+                comparison_basis=_basis(view))
+
+
+def first_shortfall(view):
+    """Validate the deficit series before interpreting None as 'no shortage'."""
+    result = view['result']
+    rows = result['periods']
+    if (result['currency'] != 'KRW' or result['period_unit'] != 'month'
+            or result['input_snapshot'] != view['request'] or not rows
+            or [row['month'] for row in rows] != view['request']['scenario']['periods']):
+        raise ValueError('invalid_run_result')
+    for row in rows:
+        closing, deficit = row['closing_cash'], row['cash_deficit']
+        if type(closing) is not int or type(deficit) is not int or deficit != max(0, -closing):
+            raise ValueError('invalid_run_result')
+    maximum = result['maximum_cash_deficit']
+    if (type(maximum) is not int or maximum != max(row['cash_deficit'] for row in rows)
+            or type(result['closing_cash']) is not int or result['closing_cash'] != rows[-1]['closing_cash']):
+        raise ValueError('invalid_run_result')
+    return next((row['month'] for row in rows if row['cash_deficit'] > 0), None)
+
+
+def run_point(baseline, screening_service, variable, value, run_id):
+    path, unit = AXES[variable]
+    point = dict(run_id=run_id, value=value, baseline_value=None, unit=unit,
+                 state='not_calculable', reason=None, run=None, metrics=None, monthly_deficits=None)
+    try:
+        request = deepcopy(baseline['request'])
+        container = request
+        for key in path[:-1]:
+            container = container[key]
+        original = point_value(variable, container[path[-1]])
+        point['baseline_value'] = container[path[-1]]
+        adjusted = point_value(variable, value)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return dict(point, reason='invalid_or_missing_point_input')
+    # Preserve byte-level input identity for the zero-change control.
+    if original != adjusted:
+        container[path[-1]] = value
+    try:
+        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service)
+        fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
+                              baseline['screening_mapping'])
+        ticket = fork.begin()
+        if not fork.accept(Pipeline.execute(ticket, screening_service)):
+            return dict(point, reason='invalid_run_binding')
+        alternative = fork.view()
+        if alternative['request'] != request or alternative['mapping'] != baseline['mapping']:
+            return dict(point, reason='invalid_run_binding')
+        point['run'] = run_context(alternative)
+        result = alternative['result']
+        if result['status'] != 'calculated':
+            return dict(point, reason=result.get('reason') or result['status'])
+        pair = compare(baseline, alternative)
+        if pair['state'] != 'comparable':
+            return dict(point, reason=pair['reason'])
+        changed_path = '.'.join(str(k) for k in path).replace('.0.', '[0].')
+        if pair['changed_input_paths'] != ([] if original == adjusted else [changed_path]):
+            return dict(point, reason='unexpected_changed_inputs')
+        metrics = {metric: pair['metrics'][metric] for metric in sorted(GOALS)}
+        if (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
+                or metrics['maximum_cash_deficit']['reason'] is not None):
+            return dict(point, reason='invalid_run_result')
+        metrics['first_shortfall_month'] = dict(baseline=first_shortfall(baseline),
+                                               alternative=first_shortfall(alternative))
+        monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in result['periods']]
+        return dict(point, state='calculated', metrics=metrics, monthly_deficits=monthly_deficits)
+    except TimeoutError:
+        return dict(point, state='error', reason='calculation_timeout')
+    except (KeyError, IndexError, TypeError, ValueError):
+        return dict(point, reason='invalid_or_incomplete_run')
+    except Exception:
+        return dict(point, state='error', reason='calculation_failed')
+
+
+def boundary_candidate(variable, points, goal):
+    if goal is None:
+        return None
+    metric, target = goal['metric'], goal['target']
+    if any(point['state'] != 'calculated' or point['metrics'][metric]['alternative'] is None
+           for point in points):
+        return None
+    ordered = sorted(points, key=lambda point: point_value(variable, point['value']))
+    amounts = [point['metrics'][metric]['alternative'] for point in ordered]
+    if amounts != sorted(amounts) and amounts != sorted(amounts, reverse=True):
+        return None
+    met = [amount >= target if metric == 'project_profit' else amount <= target for amount in amounts]
+    for i, (left, right) in enumerate(zip(met, met[1:])):
+        if left != right:
+            return dict(left_run_id=ordered[i]['run_id'], right_run_id=ordered[i + 1]['run_id'])
+    return None
+
+
+def baseline_reference(envelope):
+    """Use the live store envelope, never a caller-supplied calculation payload."""
+    view = envelope['view']
+    pair = compare(view, view)
+    if pair['state'] != 'comparable':
+        raise ValueError(pair['reason'])
+    first_shortfall(view)
+    if pair['metrics']['project_profit']['reason'] not in (None, 'partial_coverage'):
+        raise ValueError('invalid_run_result')
+    identity = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
+                    run=run_context(view))
+    return dict(identity, run_id=digest(identity))

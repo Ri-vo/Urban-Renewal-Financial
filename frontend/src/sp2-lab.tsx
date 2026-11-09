@@ -60,9 +60,10 @@ function validated(payload: unknown): Bundle {
   return result;
 }
 
-function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: () => void }) {
+function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: (reason: string) => void }) {
   const [rendered, setRendered] = useState(false);
   const [chosen, setChosen] = useState(false);
+  const [visibleLayers, setVisibleLayers] = useState<string[]>([]);
   const style = useMemo(() => ({
     version: 8,
     sources: {
@@ -89,13 +90,13 @@ function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: () => 
 
   useEffect(() => {
     if (rendered) return;
-    const timeout = window.setTimeout(onFailure, 10000);
+    const timeout = window.setTimeout(() => onFailure('render_timeout'), 20000);
     return () => window.clearTimeout(timeout);
   }, [rendered, onFailure]);
 
   return <section role="region" aria-label="SP2 합성 참고 도형 지도">
     <p>합성 참고 Polygon · 비공식 내부점 · 실제 사업지 좌표 아님 · 법적 경계 아님</p>
-    {!rendered && <p role="status">합성 도형을 렌더링하는 중입니다.</p>}
+    {!rendered && <p role="status">합성 도형을 렌더링하는 중입니다. 관측 레이어: {visibleLayers.join(', ') || '없음'}</p>}
     <Map workerUrl={workerUrl}
       initialViewState={{
         bounds: [[126.79, 37.39], [126.91, 37.48]],
@@ -106,13 +107,15 @@ function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: () => 
       onClick={event => {
         if (event.features?.some(feature => feature.layer.id === point)) setChosen(true);
       }}
-      onLoad={event => event.target.once('webglcontextlost', onFailure)}
-      onError={onFailure}
+      onLoad={event => event.target.once('webglcontextlost', () => onFailure('webgl_context_lost'))}
+      onError={event => onFailure('map_error:' + (event.error?.message || 'unknown'))}
       onIdle={event => {
         if (rendered) return;
         const visible = new Set(event.target.queryRenderedFeatures({
           layers: [fill, line, point],
         }).map(feature => feature.layer.id));
+        const observed = [...visible].sort();
+        setVisibleLayers(previous => previous.join('|') === observed.join('|') ? previous : observed);
         if ([fill, line, point].every(name => visible.has(name))) setRendered(true);
       }}
     />
@@ -128,9 +131,10 @@ function Lab() {
   const [pending, setPending] = useState(true);
   const [reason, setReason] = useState('');
   const [mapFailed, setMapFailed] = useState(false);
+  const [mapFailureReason, setMapFailureReason] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    setPending(true); setBundle(null); setReason(''); setMapFailed(false);
+    setPending(true); setBundle(null); setReason(''); setMapFailed(false); setMapFailureReason('');
     async function load() {
       try {
         const response = await fetch('/api/atlas/sp2-synthetic-reference?scenario=' + scenario, {
@@ -161,8 +165,8 @@ function Lab() {
     {pending && <p role="status">합성 계약을 불러오는 중입니다.</p>}
     {reason && <p role="status">합성 도형 차단: {reason} · 목록 fallback</p>}
     {bundle && !mapFailed && <SyntheticMap key={scenario} bundle={bundle}
-      onFailure={() => setMapFailed(true)} />}
-    {mapFailed && <p role="status">합성 지도 렌더 실패 · 목록 fallback</p>}
+      onFailure={reason => { setMapFailed(true); setMapFailureReason(reason); }} />}
+    {mapFailed && <p role="status">합성 지도 렌더 실패 · 목록 fallback · {mapFailureReason}</p>}
     {!pending && (!bundle || mapFailed) && <p>합성 후보 목록: {id} · 지도와 독립된 선택 경로</p>}
     <footer><small>Source: SP2 fabricated fixture only. B1 geometry=null; Legal Rule OFF.</small></footer>
   </main>;

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { LatestRequest } from './api';
 import type { createApiClient } from './api';
 import { syntheticPoint } from './atlas-geometry';
+import { atlasPosition } from './atlas-candidate';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
@@ -121,6 +122,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const original = inspection?.response;
   const source = fallback ? original?.fallback : original;
   const choices = source && selectable(source) ? source.records ?? [] : [];
+  const selectedSite = choices.find(site => site.site_id === siteId);
   const markers = source && !fallback && inspection?.fixture_case === 'mock'
     ? choices.flatMap(site => {
       const point = syntheticPoint(source, site);
@@ -181,9 +183,11 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         {source.state === 'empty' && source.records?.length === 0
           ? <p>정상 조회 0건 · 금액/면적은 별도 확인</p>
           : !selectable(source) && <p className="bad">조회 실패/미확인 · 건수 미산정</p>}
-        {source.records?.map(site => <div key={site.site_id}>
-          <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
-        </div>)}
+        <details><summary>조회된 원천 행·근거 전체 ({source.records?.length ?? '미확인'})</summary>
+          {source.records?.map(site => <div key={site.site_id}>
+            <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
+          </div>)}
+        </details>
         <details><summary>원천 버전·snapshot·제약</summary><pre>{JSON.stringify({
           contract: source.contract_version, source_version: source.source_version,
           snapshot: source.snapshot_id, limitations: source.limitations,
@@ -196,11 +200,21 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
       <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => chooseSite(e.target.value)}>
         {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
       </select></label>
+      {selectedSite && <aside aria-label="선택 후보 근거 Inspector">
+        <h3>{siteName(selectedSite)} · Inspector</h3>
+        <p>{atlasPosition(source, selectedSite).description}</p>
+        <p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} ·
+          원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p>
+        <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
+        <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
+          <Evidence site={selectedSite} />
+        </details>
+      </aside>}
       {markers.length > 0
         ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
           <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
         </Suspense>
-        : <p className="muted">표시할 수 있는 위치 정보가 없습니다. 후보 목록에서 선택하세요.</p>}
+        : <p className="muted">검증된 사업지 핀이 없습니다. 후보 목록으로 선택하고 Inspector에서 위치 상태를 확인하세요.</p>}
       <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
       <button disabled={busy || !confirmed || !choices.some(site => site.site_id === siteId)}
@@ -210,7 +224,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         }, source, original)}>이 사업지로 Plan·Finance 연결</button>
     </section>}
     <section className="card">
-      <p className="eyebrow">INTERNAL PREVIEW / WMS</p>
+      <p className="eyebrow">INTERNAL PREVIEW / WFS VECTOR · WMS FALLBACK</p>
       <h2>구로구 주변 행정구 참고 지도</h2>
       <p className="muted">선택 사업지와 연결되지 않는 독립 시군구 경계 미리보기입니다. 외부 데이터는 지도 열기 시에만 요청합니다. 실사업 위치, 구역 Polygon, 법적 판정에는 사용하지 않습니다.</p>
       <button type="button" className="secondary"

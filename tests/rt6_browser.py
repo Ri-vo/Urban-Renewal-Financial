@@ -96,6 +96,11 @@ def react_workflow(page, origin, evidence):
     expect(page.get_by_text('조회 실패/미확인', exact=False)).to_be_visible()
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
+    # FM2: a recorded candidate stays list-selectable while its Site location is unknown.
+    inspector = page.get_by_role('complementary', name='선택 후보 근거 Inspector')
+    expect(inspector).to_be_visible()
+    expect(inspector.get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
+    expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
     use_source = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
     expect(use_source).to_be_disabled()
     page.get_by_role('checkbox').check()
@@ -105,7 +110,7 @@ def react_workflow(page, origin, evidence):
     expect(status).to_contain_text('후보 선택 완료')
     expect(page.locator('dt')).to_have_count(14)
     expect(page.get_by_text('Rule OFF / 법적 상한 미확인', exact=False)).to_have_count(2)
-    expect(page.get_by_text('geometry: Unknown', exact=False).first).to_be_visible()
+    expect(page.get_by_text('geometry: Unknown', exact=False).last).to_be_visible()
     claim = original['view']['claim_boundary']
     assert len(claim['axes']) == 7 and claim['legal_threshold'] is None
     assert claim['legal_rule_active'] is False

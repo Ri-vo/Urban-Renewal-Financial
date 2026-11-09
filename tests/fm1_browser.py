@@ -105,10 +105,10 @@ def map_workflow(page, origin, evidence):
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(listing).to_have_value('seoul:OA-22856:1081')
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
-    expect(page.get_by_text('geometry: Unknown', exact=False)).to_be_visible()
+    expect(page.get_by_role('complementary', name='선택 후보 근거 Inspector').get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
     expect(atlas).to_have_count(0)
     expect(connect).to_be_disabled()
-    page.get_by_text('표시할 수 있는 위치 정보가 없습니다.', exact=False).screenshot(path=evidence / 'fm1-recorded-list.png')
+    page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False).screenshot(path=evidence / 'fm1-recorded-list.png')
     assert not external and not errors, (external, errors)
     print('PASS WebGL rendering, list and keyboard marker sync, confirmed Site and Finance, context loss and Recorded fallback', flush=True)
 

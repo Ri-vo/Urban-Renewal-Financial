@@ -53,14 +53,14 @@ test('registry restoration validates versions and preserves invalid storage inst
   assert.ok(readPipeline({ getItem: () => { throw Error('denied'); } }).warning);
   assert.throws(() => savePipeline({ setItem: () => { throw Error('quota'); } }, value));
 });
-test('drafts preserve decision conditions, reject future versions and never contain a prior Run', () => {
+test('drafts preserve decision conditions, restore legacy inputs and never contain a prior Run', () => {
   const request = { contract_version: 'test', model_version: 'test',
     plan: { site_id: 's', plan_id: 'p', version: 1, source_version: 'v' },
     scenario: { site_id: 's', plan_id: 'p', scenario_id: 'x', version: 1, plan_version: 1 }, budget: {}, finance: {} };
   const raw = reviewState.saveInputs({ case: 'synthetic', restoreA: request, restoreB: request,
     decision: 'hold', note: 'separate note', decisionBasis: request });
   assert.deepEqual(reviewState.restoreInputs(raw)?.decisionBasis, request);
-  assert.equal(reviewState.restoreInputs(JSON.stringify({ ...JSON.parse(raw), version: 'future' })), null);
+  assert.equal(reviewState.restoreInputs(JSON.stringify({ ...JSON.parse(raw), version: 'prior-review-version' }))?.note, 'separate note');
   for (const field of ['result','session_id','comparison']) assert.equal(field in JSON.parse(raw), false);
 });
 

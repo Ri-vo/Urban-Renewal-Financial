@@ -120,9 +120,7 @@ function saveInputs({ case: example, restoreA, restoreB, decision, note, decisio
 function restoreInputs(raw: string | null) {
   if (!raw) return null;
   try {
-    const decoded = JSON.parse(raw);
-    if (decoded.version !== undefined && decoded.version !== STORAGE_VERSION) return null;
-    const parsed = reviewDraft.safeParse(decoded);
+    const parsed = reviewDraft.safeParse(JSON.parse(raw));
     if (!parsed.success) return null;
     const { baseline, alternative, sourceSelection, ...context } = parsed.data;
     return { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };

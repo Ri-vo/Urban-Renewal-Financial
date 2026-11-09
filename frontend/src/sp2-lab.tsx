@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 /** SP2 isolated mock-only browser replay. Not imported by the product UI. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Map } from 'react-map-gl/maplibre';
@@ -127,6 +127,7 @@ function SyntheticMap({ bundle, onFailure }: { bundle: Bundle; onFailure: (reaso
 
 function Lab() {
   const [scenario, setScenario] = useState<Scenario>('valid');
+  const currentScenario = useRef<Scenario>('valid');
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [pending, setPending] = useState(true);
   const [reason, setReason] = useState('');
@@ -159,13 +160,20 @@ function Lab() {
     <h1>SP2 · 합성 Geometry 기술 실험</h1>
     <p>개발 전용 · 실제 고척4 좌표·지적정보 없음 · 상용 배포 승인 아님</p>
     <label htmlFor="scenario">합성 반례 선택 </label>
-    <select id="scenario" value={scenario} onChange={event => setScenario(event.target.value as Scenario)}>
+    <select id="scenario" value={scenario} onChange={event => {
+      const next = event.target.value as Scenario;
+      currentScenario.current = next;
+      setScenario(next);
+    }}>
       {scenarioOptions.map(value => <option key={value} value={value}>{value}</option>)}
     </select>
     {pending && <p role="status">합성 계약을 불러오는 중입니다.</p>}
     {reason && <p role="status">합성 도형 차단: {reason} · 목록 fallback</p>}
     {bundle && !mapFailed && <SyntheticMap key={scenario} bundle={bundle}
-      onFailure={reason => { setMapFailed(true); setMapFailureReason(reason); }} />}
+      onFailure={reason => {
+        if (currentScenario.current !== scenario) return; // stale MapLibre events after unmount
+        setMapFailed(true); setMapFailureReason(reason);
+      }} />}
     {mapFailed && <p role="status">합성 지도 렌더 실패 · 목록 fallback · {mapFailureReason}</p>}
     {!pending && (!bundle || mapFailed) && <p>합성 후보 목록: {id} · 지도와 독립된 선택 경로</p>}
     <footer><small>Source: SP2 fabricated fixture only. B1 geometry=null; Legal Rule OFF.</small></footer>

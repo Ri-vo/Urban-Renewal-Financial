@@ -88,7 +88,7 @@ def vector_pixels(page, png, coordinates):
 def recorded(page):
     choose_source(page, "timeout")
     page.get_by_role("button", name="기록자료를 명시적으로 열기").click()
-    expect(page.get_by_text("geometry: Unknown", exact=False)).to_be_visible()
+    expect(page.get_by_role("complementary", name="선택 후보 근거 Inspector").get_by_text("사업지 위치 미확인", exact=False)).to_be_visible()
     expect(page.locator(".maplibregl-marker")).to_have_count(0)
     listing = page.get_by_label("사업지 선택")
     expect(listing).to_have_value(RECORDED)

@@ -15,13 +15,55 @@
 - **Rule OFF.** Keep unapproved real rules inactive, legal status at `needs_expert`, and unknown thresholds null. A supported assumption-based scenario can still calculate.
 - **Finance safety.** Surface unsupported inputs and warnings, and suppress results when the current model cannot calculate. Scenario output carries no actual PF or distribution eligibility. See the [finance safety handoff](../x1_consumer/FINANCE_SAFETY_HANDOFF.md).
 
+## BF1 handoff for DEV8
+
+1. Create the unbound Finance session with `POST /api/x1/sessions` and `{"case":"synthetic"}`. Commit pending form edits through `POST /api/x1/sessions/{id}/commands` before preview. Capture the origin's `session_id` and current `event_version`. Preview uses the committed `view.request`; a completed origin calculation is optional.
+2. Inspect `GET /api/review/source?case=recorded`. Preview the chosen record's `site_id`, `version` and display identity, and the response's `mode`, `source_version`, `snapshot_id`, freshness and limitations. Show official verification as unknown and the four values below as assumed. A failed primary source and any Recorded fallback require separate display and explicit fallback selection. Cancel locally before sending confirmation and preserve the origin session, its draft key and notes.
+3. Send `POST /api/review/sessions` on confirmation with the fields below. Use a new operation ID for a new confirmation and the same ID and body to retry an uncertain response. The original five-field selection request continues to create an uncalculated Site-bound session with defaults.
+
+```json
+{
+  "source_case": "recorded",
+  "source_snapshot": "<snapshot_id from the inspected source>",
+  "site_id": "<chosen record site_id>",
+  "use_fallback": false,
+  "confirm_assumptions": true,
+  "rebinding": {
+    "origin_session_id": "<synthetic session_id>",
+    "origin_event_version": 3,
+    "operation_id": "<unique confirmation ID>"
+  }
+}
+```
+
+| Assumed input | Path in `view.request` | Evidence status path |
+| --- | --- | --- |
+| General sale price in KRW/unit | `scenario.price_rows[0].price_krw` | `budget.base_evidence.general_sale.status` |
+| Direct construction cost in KRW/m² | `scenario.construction_rate_krw_m2` | `budget.base_evidence.construction.status` |
+| Annual interest in basis points | `finance.loan.annual_rate_bps.value` | `finance.loan.annual_rate_bps.status` |
+| Building footprint in m² | `plan.areas.building_footprint_m2` | `plan.evidence_status` |
+
+4. HTTP 201 returns `session_id`, `event_version: 0`, `view`, `source_selection` and the echoed `rebinding` object. `source_selection` echoes the five selection fields and includes `selected_mode`, `original_state`, and `mapping_verified: false`. The view includes the new request, a current `calculated` result, its input snapshot and binding, the request sequence, and the source and screening context. Use that new request and run as the Site baseline. Site-scoped Plan and Scenario IDs are derived from the selected Site and snapshot so a separately confirmed session on the same snapshot can serve as the editable alternative. All other modeled inputs come from the server's assumed template.
+5. Publish the destination under a separate UI context and storage key only after validating the active confirmation token, echoed origin event/operation, selected Site and its version, source mode/version/snapshot, and the new request and run binding. Keep the origin session and its persisted inputs and notes independently accessible. Discard late replies from abandoned or superseded confirmations. A browser abort can race with server commit. If an abandoned creation succeeds and its ID is known, release only that destination with `DELETE /api/x1/sessions/{id}`.
+6. Refresh with `GET /api/x1/sessions/{id}`. Validate the session and immutable context, event/revision ordering and run binding before showing results. Refresh reads the bound snapshot. When source inspection changes the snapshot, hide the result and require fresh confirmation. For edits, undo, and reattachment use the existing revision and operation ID fields. Hide the prior result on edit or undo, reattach screening for the new Plan revision, then calculate. Compare two current same-Site sessions through `POST /api/x1/compare` with `baseline_session_id`, `baseline_event_version`, `alternative_session_id`, and `alternative_event_version`. Ignore responses for a superseded pair. Cross-Site or incompatible results return `not_comparable`, a reason and null metrics/periods. Different revisions of the same Plan/Scenario lineage may be compared when each run is current and its accounting basis matches.
+
+| HTTP status | Error codes and UI handling |
+| --- | --- |
+| 400 | `explicit_assumed_mapping_required`, `invalid_source_case`, `invalid_rebind_request`. Return to preview and require valid confirmation. |
+| 404 | `session_not_found`. The origin or the previously created target is gone. After restart, restore inputs and notes from the independent draft, recreate the origin, and preview and confirm again. |
+| 409 | `source_not_selectable`, `source_snapshot_changed`, `selected_site_not_found`, `rebind_recorded_site_required`, `rebind_origin_not_synthetic`, `rebind_origin_changed`. Refresh and require confirmation against the current context. `operation_id_conflict` means the key was already used for another confirmation. `rebind_target_changed` means a successful destination has since advanced. Refresh the known destination. `comparison_snapshot_conflict` invalidates the pair. |
+| 422 | `rebind_incompatible_assumptions`, `rebind_calculation_failed`. Keep the origin and show the failure. |
+| 503 / 500 | `session_capacity`, `command_capacity`, or `source_selection_failed`. Keep the origin and treat any uncertain transport outcome as unresolved until retry. |
+
+This contract covers dated Recorded catalog identity and the shipped single-row, assumption-based Finance model. The existing Review source route has no Live Site selection contract. Mock selection remains available through the existing non-rebinding flow for fictional examples. Neither a successful rebind nor a Recorded candidate verifies official identity, legal applicability, actual project economics, or PF eligibility. Browser note/storage handling and the React workflow belong to DEV8. Session and retry records are process-local and bounded.
+
 ## Run the checks
 
 From the repository root with Python and Node available:
 
 ```sh
 python -m pip install -r requirements-dev.txt
-python -m pytest tests/test_review_ui.py tests/test_x1_api.py tests/test_x1_comparison.py -q
+python -m pytest tests/test_bf1_rebinding.py tests/test_review_ui.py tests/test_x1_api.py tests/test_x1_comparison.py -q
 python -m tests.rt1_http_runner
 ```
 

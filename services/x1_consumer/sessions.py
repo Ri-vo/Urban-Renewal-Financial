@@ -18,20 +18,52 @@ class SessionStore:
         self.factory = factory
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
+        self._rebinds = {}
         self._lock = RLock()
 
-    def create(self, case='synthetic'):
+    def create(self, case='synthetic', *, build=None):
         with self._lock:
             if len(self._sessions) >= self.max_sessions:
                 raise SessionError('session_capacity',503)
-            pipeline=self.factory(case)
+            pipeline = self.factory(case) if build is None else build()
             session_id=uuid4().hex
+            view = pipeline.view()
             self._sessions[session_id]=pipeline
             self._commands[session_id]={}
             self._jobs[session_id]={}
             self._events[session_id]=0
             self._risk[session_id]={}
-            return dict(session_id=session_id,event_version=0,view=pipeline.view())
+            if build is None and case == 'synthetic':
+                self._rebinds[session_id] = {}
+            return dict(session_id=session_id,event_version=0,view=view)
+
+    def rebind(self, origin_id, origin_event, operation_id, selection, build):
+        """Create once from the confirmed input event, with no mutation of the origin."""
+        if (not isinstance(origin_id, str) or type(origin_event) is not int or origin_event < 0
+                or not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128):
+            raise SessionError('invalid_rebind_request')
+        with self._lock:
+            origin = self._get(origin_id)
+            operations = self._rebinds.get(origin_id)
+            if operations is None:
+                raise SessionError('rebind_origin_not_synthetic', 409)
+            if self._events[origin_id] != origin_event:
+                raise SessionError('rebind_origin_changed', 409)
+            fingerprint = digest(dict(event=origin_event, selection=selection))
+            previous = operations.get(operation_id)
+            if previous is not None:
+                previous_fingerprint, target_id = previous
+                if previous_fingerprint != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+                target = self.get(target_id)
+                if target['event_version'] != 0:
+                    raise SessionError('rebind_target_changed', 409)
+                return target
+            if len(operations) >= self.max_commands:
+                raise SessionError('command_capacity', 503)
+            target = self.create(build=lambda: build(deepcopy(origin.request)))
+            operations[operation_id] = (fingerprint, target['session_id'])
+            return target
 
     def get(self, session_id):
         with self._lock:
@@ -47,6 +79,7 @@ class SessionStore:
             self._get(session_id)
             for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk):
                 del storage[session_id]
+            self._rebinds.pop(session_id, None)
 
     def compare(self, baseline_id, alternative_id, baseline_event, alternative_event):
         from .comparison import compare

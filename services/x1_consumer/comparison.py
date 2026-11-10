@@ -18,6 +18,7 @@ def _basis(view):
     request=view['request'];budget=request['budget']
     # Rates/amounts/weights can change; accounting meaning, unit and horizon cannot.
     return dict(currency=request['scenario']['currency'],periods=request['scenario']['periods'],
+        plan_id=request['plan']['plan_id'],scenario_id=request['scenario']['scenario_id'],
         reference_date=request['plan']['reference_date'],model=request['model_version'],
         quantity_definition={k:request['plan'][k] for k in ('scope','area_unit','area_partition','construction_basis','source_version')},
         contract=request['contract_version'],scope_note=budget['scope_note'],coverage=budget['coverage'],
@@ -65,7 +66,8 @@ def compare(baseline,alternative):
             if view['result']['status']!='calculated':return _blocked('missing_financial_inputs')
         if (a['mapping']['site_id'],a['request']['plan']['site_id']) != (b['mapping']['site_id'],b['request']['plan']['site_id']):
             return _blocked('different_site')
-        if a['snapshot_id']!=b['snapshot_id'] or a['mode']!=b['mode']:
+        if (a['snapshot_id'], a['mode'], a['source']['source_version'], a['mapping']['site_version']) != (
+                b['snapshot_id'], b['mode'], b['source']['source_version'], b['mapping']['site_version']):
             return _blocked('different_source_snapshot')
         if _basis(a)!=_basis(b):return _blocked('incompatible_definition_unit_or_horizon')
         for view in (a,b):

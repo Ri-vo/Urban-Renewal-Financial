@@ -14,7 +14,7 @@ COMMANDS = '**/api/x1/sessions/*/commands'
 
 
 def workflow(page, origin, evidence):
-    page.add_init_script("""() => {
+    page.add_init_script("""(() => {
         const send = window.fetch.bind(window);
         window.fetch = async (path, options) => {
             if (!window.fs2Hold || !String(path).endsWith('/risk/result')) return send(path, options);
@@ -23,7 +23,7 @@ def workflow(page, origin, evidence):
             if (!reply.ok) throw new Error('Expected a valid pending FS2 reply');
             return new Promise(resolve => { window.fs2Deliver = () => resolve(reply); });
         };
-    }""")
+    })()""")
     page.goto(origin)
     page.get_by_role('button', name='가정 경제성 바로 시작', exact=True).click()
     calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')

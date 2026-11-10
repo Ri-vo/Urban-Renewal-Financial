@@ -10,6 +10,7 @@ const reviewDraft = z.object({
   alternative: requestSchema,
   decision: z.enum(['', 'continue', 'revise', 'hold']),
   note: z.string().max(2000),
+  decisionBasis: requestSchema.nullish(),
   sourceSelection: selectionSchema.nullish(),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
@@ -20,6 +21,7 @@ interface ReviewInputs {
   restoreB: ReviewRequest;
   decision: z.infer<typeof reviewDraft>['decision'];
   note: string;
+  decisionBasis?: ReviewRequest | null;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
 }
@@ -108,9 +110,9 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, restoreA, restoreB, decision, note, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, restoreA, restoreB, decision, note, decisionBasis, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
-    version: STORAGE_VERSION, case: example, baseline: restoreA, alternative: restoreB, decision, note,
+    version: STORAGE_VERSION, case: example, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
     sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }

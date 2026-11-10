@@ -12,6 +12,8 @@ import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
 import './review.css';
+import { PipelineWorkspace } from './deal-pipeline';
+import type { ReviewWorkspaceProps } from './deal-pipeline';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -24,11 +26,13 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App() {
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }: ReviewWorkspaceProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
-  const [saved, setSaved] = useState(readReview);
+  const [saved, setSaved] = useState(() => readReview(draftStorageKey));
+  const [decisionInherited, setDecisionInherited] = useState(!!saved?.decision);
+  const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
   const [message, setMessage] = useState(saved
@@ -40,6 +44,13 @@ function App() {
   const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
+  const liveSessions = useRef<{ current: Session | null; baseline: Session | null }>({ current: null, baseline: null });
+  useEffect(() => { liveSessions.current = { current: session, baseline: pair?.baseline ?? null }; }, [session, pair]);
+  useEffect(() => () => {
+    for (const owned of [liveSessions.current.current, liveSessions.current.baseline]) {
+      if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
+    }
+  }, []);
 
   useEffect(() => {
     if (!session && !saved) return;
@@ -48,15 +59,17 @@ function App() {
     if (!restoreA || !restoreB) return;
     try {
       saveReview({
-        ...review, case: caseName, restoreA, restoreB,
+        ...review, decisionBasis, case: caseName, restoreA, restoreB,
         sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
           : saved?.sourceSelection,
-      }, session?.view.snapshot_id ?? saved?.sourceSnapshot);
+      }, session?.view.snapshot_id ?? saved?.sourceSnapshot, draftStorageKey);
       setStorageUnavailable(false);
     } catch {
       setStorageUnavailable(true);
     }
-  }, [caseName, review, saved, session]);
+  }, [caseName, review, saved, session, decisionBasis, draftStorageKey]);
+
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
   async function task(work: () => Promise<void>) {
     if (lock.current) return;
@@ -107,6 +120,8 @@ function App() {
     setCaseName(example);
     setSaved(null);
     setReview(blankNote);
+    setDecisionBasis(null);
+    setDecisionInherited(false);
     setReviewKey(key => key + 1);
     setSession(next);
     setNeedsRefresh(false);
@@ -174,6 +189,7 @@ function App() {
 
   async function mutate(base: Session, command: Command) {
     setSession(hideResult(base));
+    setDecisionInherited(true);
     setNeedsRefresh(true);
     const reply = await api.command(base, command);
     publish(reply, base);
@@ -227,10 +243,20 @@ function App() {
         <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
       <p id="message" role="status">{message}</p>
       {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
-      <CandidateSelection api={api} busy={busy} activeExample={caseName}
+      {caseLabel && <section className="card" aria-label="제안 검토 컨텍스트">
+        <h2>{caseLabel} · 독립 제안 검토</h2>
+        <p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>
+        {manualCase && <button disabled={busy || !!session || !!saved} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic')))}>이 제안의 가정 Finance 시작</button>}
+      </section>}
+      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName}
         onExample={example => void task(() => replace(example, () => api.create(example)))}
         onSource={(selection, source, original) => void task(() =>
-          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} />
+          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} /></div>
+      {session && onCapture && <button disabled={busy || needsRefresh} onClick={() => {
+        const restoreA = baseline.current;
+        if (restoreA) onCapture(session, reviewState.saveInputs({ ...review, decisionBasis, case: caseName, restoreA,
+          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }));
+      }}>이 검토를 Pipeline에 보관</button>}
       <section className="card"><h2>선택 사업지 · Screening</h2>
         {saved && !session && <button className="secondary" disabled={busy}
           onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
@@ -253,10 +279,18 @@ function App() {
       </section>
       <ScenarioComparison comparison={comparison} ready={!busy && !needsRefresh && !!reviewState.currentResult(session)}
         onCompare={() => { if (session) void task(() => compare(session)); }} />
-      <DecisionBrief key={reviewKey} session={session} comparison={comparison} review={review} onChange={setReview}
+      {review.decision && <section aria-label="판단 당시 조건">
+        <p>{!decisionInherited && decisionBasis && session && JSON.stringify(decisionBasis) === JSON.stringify(session.view.request)
+          ? '현재 조건에서 확인한 판단' : '이전 분석 조건에서 선택 · 현재 조건에서 재확인 필요'}</p>
+        <button disabled={busy || !session} onClick={() => { setDecisionBasis(session?.view.request ?? null); setDecisionInherited(false); }}>현재 조건에서 판단 재확인</button>
+      </section>}
+      <DecisionBrief key={reviewKey} session={session} comparison={comparison} review={review} onChange={next => {
+        if (next.decision !== review.decision) { setDecisionBasis(session?.view.request ?? null); setDecisionInherited(false); }
+        setReview(next);
+      }}
         busy={busy} editable={!!(session || saved)} />
     </main>
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<PipelineWorkspace Review={App} />);

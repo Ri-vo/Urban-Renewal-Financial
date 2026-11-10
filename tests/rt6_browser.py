@@ -319,6 +319,8 @@ def main():
             origin = 'http://127.0.0.1:8767'
             production_smoke(page, origin)
             react_workflow(page, origin, args.evidence)
+            from tests.dev6_browser import pipeline_workflow
+            pipeline_workflow(page, origin, args.evidence)
             assert not errors, errors
         browser.close()
 

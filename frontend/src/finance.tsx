@@ -44,6 +44,21 @@ export function Finance({ session }: { session: Session | null }) {
     <FinanceSafetyDisclosure session={session} current={!!result} />
     {result ? <>
       <p>scenario_only · 명시 가정 계산 · KRW</p>
+      <section aria-label="현재 가정 경제성 요약">
+        <h3>지원 범위 내 수지·월말 자금 요약</h3>
+        <p>전체 사업 손익·수익률·PF 적격이 아닌 명시된 모델 범위의 계산값입니다. 차입금은 매출과 구별합니다.</p>
+        <dl>
+          <div><dt>가정 매출 (원)</dt><dd>{money.format(result.economics.revenue)}</dd></div>
+          <div><dt>금융 전 비용 (원)</dt><dd>{money.format(result.economics.cost_before_finance)}</dd></div>
+          <div><dt>금융비용 (원)</dt><dd>{money.format(result.economics.finance_cost)}</dd></div>
+          <div><dt>범위 내 사업이익 (원)</dt><dd>{result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)}</dd></div>
+          <div><dt>최대 월말 부족액 (원)</dt><dd>{money.format(result.maximum_cash_deficit)}</dd></div>
+          <div><dt>종료 월말 현금 (원)</dt><dd>{money.format(result.closing_cash)}</dd></div>
+          <div><dt>종료 월말 차입잔액 (원)</dt><dd>{money.format(result.closing_debt)}</dd></div>
+        </dl>
+        <p className="muted">기간 {result.periods[0].month} ~ {result.periods.at(-1)?.month} · 월 단위 · KRW · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
+      </section>
+      <h3>월별 Cash Flow 상세</h3>
       <table>
         <caption>대안 월별 수지 (원)</caption>
         <thead><tr><th scope="col">대안 월</th>

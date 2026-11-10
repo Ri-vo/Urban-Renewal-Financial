@@ -6,6 +6,7 @@ type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
 const STORAGE_VERSION = 'review-ui-1';
 const reviewDraft = z.object({
   case: z.enum(['synthetic', 'missing_area', 'gocheok_hold']),
+  entryMode: z.enum(['candidate', 'assumed']).optional(),
   baseline: requestSchema,
   alternative: requestSchema,
   decision: z.enum(['', 'continue', 'revise', 'hold']),
@@ -17,6 +18,7 @@ const reviewDraft = z.object({
 
 interface ReviewInputs {
   case: z.infer<typeof reviewDraft>['case'];
+  entryMode?: 'candidate' | 'assumed';
   restoreA: ReviewRequest;
   restoreB: ReviewRequest;
   decision: z.infer<typeof reviewDraft>['decision'];
@@ -110,9 +112,9 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, restoreA, restoreB, decision, note, decisionBasis, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
-    version: STORAGE_VERSION, case: example, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
+    version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
     sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }

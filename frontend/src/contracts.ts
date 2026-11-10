@@ -123,13 +123,13 @@ export const requestSchema = z.looseObject({
   budget: object, finance: object,
   semantic_scope: object.optional(),
 });
-const binding = z.looseObject({
+export const bindingSchema = z.looseObject({
   contract_version: id, quantity_model_version: id,
   site_id: id, plan_id: id, plan_version: version, source_version: id,
   scenario_id: id, scenario_version: version, model_version: id,
   quantity_hash: snapshot, scenario_hash: snapshot, input_hash: snapshot,
 });
-export const comparisonBindingFields = Object.keys(binding.shape) as (keyof typeof binding.shape)[];
+export const comparisonBindingFields = Object.keys(bindingSchema.shape) as (keyof typeof bindingSchema.shape)[];
 const period = z.looseObject({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
@@ -137,7 +137,7 @@ const period = z.looseObject({
 });
 const result = z.discriminatedUnion('status', [
   z.looseObject({
-    status: z.literal('calculated'), binding,
+    status: z.literal('calculated'), binding: bindingSchema,
     actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
     currency: z.literal('KRW'), period_unit: z.literal('month'),
     economics: z.looseObject({
@@ -149,10 +149,10 @@ const result = z.discriminatedUnion('status', [
   }),
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
-    binding, economics: z.null(), periods: z.null(), reason: z.string().optional(),
+    binding: bindingSchema, economics: z.null(), periods: z.null(), reason: z.string().optional(),
   }),
 ]);
-const mapping = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });
+export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });
 const screening = z.looseObject({
   contract_version: z.literal('b2-screening-1'),
   state: id,
@@ -162,7 +162,7 @@ const screening = z.looseObject({
 export const viewSchema = z.looseObject({
   contract_version: z.literal('x1-session-candidate-1'),
   revision: version, request_sequence: counter, snapshot_id: snapshot,
-  mode, source_state: sourceState, freshness, mapping, source: sourceResponse,
+  mode, source_state: sourceState, freshness, mapping: mappingSchema, source: sourceResponse,
   request: requestSchema,
   result: result.nullable(),
   calculation_state: z.enum(['current', 'stale', 'calculating', 'error']),
@@ -192,7 +192,7 @@ export const sessionSchema = sessionRef.extend({
 });
 export const deletionSchema = z.object({ deleted: z.literal(true) });
 
-const metric = z.union([
+export const metricSchema = z.union([
   z.object({ baseline: z.int(), alternative: z.int(), delta: z.int(), reason: z.null() }),
   z.object({ baseline: z.null(), alternative: z.null(), delta: z.null(), reason: id }),
 ]);
@@ -209,15 +209,15 @@ const comparison = z.discriminatedUnion('state', [
     ...comparisonScope, state: z.literal('comparable'), reason: z.null(), pair_id: snapshot,
     currency: z.literal('KRW'), delta_definition: z.literal('alternative_minus_baseline'),
     metrics: z.object({
-      revenue: metric, cost_before_finance: metric, finance_cost: metric, project_profit: metric,
-      closing_cash: metric, maximum_cash_deficit: metric, peak_debt_before_repayment: metric,
+      revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema, project_profit: metricSchema,
+      closing_cash: metricSchema, maximum_cash_deficit: metricSchema, peak_debt_before_repayment: metricSchema,
     }),
     periods: z.array(z.object({
       month: period.shape.month,
       metrics: z.object({
-        receipts: metric, payments: metric, project_cf: metric, financing_cf: metric,
-        closing_cash: metric, closing_debt: metric, principal_repayment: metric,
-        interest_paid: metric, fees_paid: metric,
+        receipts: metricSchema, payments: metricSchema, project_cf: metricSchema, financing_cf: metricSchema,
+        closing_cash: metricSchema, closing_debt: metricSchema, principal_repayment: metricSchema,
+        interest_paid: metricSchema, fees_paid: metricSchema,
       }),
     })),
     changed_input_paths: z.array(z.string()),
@@ -225,7 +225,7 @@ const comparison = z.discriminatedUnion('state', [
   }),
 ]);
 function comparisonIdentity() {
-  return z.object({ binding: binding.strict(), revision: version, request_sequence: counter, source_snapshot: snapshot });
+  return z.object({ binding: bindingSchema.strict(), revision: version, request_sequence: counter, source_snapshot: snapshot });
 }
 export const comparisonSchema = z.object({
   comparison, baseline: sessionRef, alternative: sessionRef,

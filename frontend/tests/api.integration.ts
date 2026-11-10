@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createApiClient } from '../src/api';
+import type { RiskRequest } from '../src/risk-contract';
 import { hideResult, reviewState as state } from '../src/state';
 
 const origin = process.argv[2];
@@ -40,6 +41,30 @@ const complete = await api.command(pending, { operation: 'complete', job_id: pen
 assert.equal(state.currentResult(complete)?.closing_cash, 192);
 assert.equal(state.currentComparison(await api.compare(current, complete), current, complete)?.metrics?.closing_cash.delta, 0);
 
+const baseline = await api.riskBaseline(current);
+const riskInput: RiskRequest = {
+  operation_id: randomUUID(), variable: 'construction_cost', values: ['0.030', '0.020'], goal: null,
+};
+const group = await api.runRisk(current, baseline, riskInput);
+assert.equal(group.state, 'finished');
+assert.deepEqual(group.points?.map(point => point.metrics?.maximum_cash_deficit.delta), [118, 0]);
+assert.deepEqual(await api.runRisk(current, baseline, riskInput), group);
+await assert.rejects(api.riskResult(complete, baseline, riskInput), { kind: 'binding_mismatch' });
+const wrongAccounting = structuredClone(baseline);
+wrongAccounting.run.comparison_basis.base_definitions.construction[1] = 'excluded';
+await assert.rejects(createApiClient({
+  fetch: async () => Response.json(wrongAccounting),
+}).riskBaseline(current), { kind: 'binding_mismatch' });
+for (const override of [
+  { operation_id: randomUUID() },
+  { baseline: { ...baseline, event_version: baseline.event_version + 1 } },
+  { points: [...group.points!].reverse() },
+]) {
+  await assert.rejects(createApiClient({
+    fetch: async () => Response.json({ ...group, ...override }),
+  }).riskResult(current, baseline, riskInput), { kind: 'binding_mismatch' });
+}
+
 const edited = await api.command(current, { operation: 'edit', request: current.view.request });
 await assert.rejects(api.command(current, { operation: 'calculate' }),
   { kind: 'http', status: 409, code: 'revision_conflict' });
@@ -75,6 +100,8 @@ await assert.rejects(createApiClient({
   fetch: async () => Response.json(wrongRevision),
 }).command(original, { operation: 'calculate' }, undefined, key), { kind: 'binding_mismatch' });
 
+await assert.rejects(api.riskResult(current, baseline, riskInput),
+  { kind: 'http', status: 409, code: 'risk_baseline_changed' });
 const undone = await api.command(edited, { operation: 'undo' });
 assert.equal(undone.view.calculation_state, 'stale');
 assert.equal(undone.view.result, null);

@@ -5,6 +5,7 @@ import { CandidateSelection, CandidateSummary } from './candidate';
 import type { Source } from './candidate';
 import { Composition } from './composition';
 import { Finance } from './finance';
+import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
 import type { ReviewNote } from './decision-brief';
@@ -29,6 +30,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }: ReviewWorkspaceProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
+  const [financeMode, setFinanceMode] = useState<'finance' | 'risk'>('finance');
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(!!saved?.decision);
@@ -119,6 +121,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }
     screeningTemplate.current = next.view;
     baseline.current = next.view.request;
     setCaseName(example);
+    setFinanceMode('finance');
     setEntryMode(entry);
     setSaved(null);
     setReview(blankNote);
@@ -286,7 +289,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }
             <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
           </div>
         </> : <p>후보를 먼저 선택하세요.</p>}
-        <Finance session={session} />
+        {session && <div className="actions" role="group" aria-label="Finance 분석 모드">
+          <button type="button" className="secondary" aria-pressed={financeMode === 'finance'}
+            onClick={() => setFinanceMode('finance')}>Finance</button>
+          <button type="button" className="secondary" aria-pressed={financeMode === 'risk'}
+            onClick={() => setFinanceMode('risk')}>Risk / 민감도</button>
+        </div>}
+        {financeMode === 'finance' ? <Finance session={session} /> :
+          <section aria-labelledby="risk-heading" className="risk-workspace">
+            <h3 id="risk-heading">Risk / 단변량 민감도</h3>
+            <p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p>
+            <RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`}
+              api={api} session={busy || needsRefresh ? null : session} />
+          </section>}
       </section>
       <ScenarioComparison comparison={comparison} ready={!busy && !needsRefresh && !!reviewState.currentResult(session)}
         onCompare={() => { if (session) void task(() => compare(session)); }} />

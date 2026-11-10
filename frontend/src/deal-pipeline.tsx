@@ -9,7 +9,7 @@ export interface ReviewWorkspaceProps {
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
-  onCapture?: (session: Session, rawDraft: string) => void;
+  onCapture?: (session: Session, rawDraft: string, entryMode?: 'candidate' | 'assumed') => void;
   onBusyChange?: (busy: boolean) => void;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
@@ -40,10 +40,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       commit(addDeal(pipeline, deal));
     } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); }
   }
-  function capture(session: Session, rawDraft: string) {
+  function capture(session: Session, rawDraft: string, entryMode: 'candidate' | 'assumed' = 'candidate') {
     const name = session.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-    register({ local_deal_id: crypto.randomUUID(), display_name: typeof name === 'string' ? name : session.view.mapping.site_id,
-      entry_origin: 'atlas', provenance: JSON.stringify({ mode: session.view.mode, state: session.view.source_state,
+    register({ local_deal_id: crypto.randomUUID(), display_name: entryMode === 'assumed' ? '가정 경제성 검토' : typeof name === 'string' ? name : session.view.mapping.site_id,
+      entry_origin: entryMode === 'assumed' ? 'manual_proposal' : 'atlas', provenance: JSON.stringify({ mode: session.view.mode, state: session.view.source_state,
         snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
       official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...identityFromSession(session) }, rawDraft);
   }

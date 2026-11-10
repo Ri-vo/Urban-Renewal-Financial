@@ -319,9 +319,18 @@ def main():
             origin = 'http://127.0.0.1:8767'
             production_smoke(page, origin)
             react_workflow(page, origin, args.evidence)
-            from tests.dev6_browser import pipeline_workflow
-            pipeline_workflow(page, origin, args.evidence)
             assert not errors, errors
+        from tests.dev6_browser import pipeline_workflow
+        from tests.dev7_browser import assumed_finance_workflow
+        from tests.dev67_browser import integrated_workflow
+        # DEV6 injects storage denial. Isolate its init script from later replays.
+        for workflow in (pipeline_workflow, assumed_finance_workflow, integrated_workflow):
+            with browser.new_context() as context:
+                page = context.new_page()
+                errors = []
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                workflow(page, origin, args.evidence)
+                assert not errors, errors
         browser.close()
 
 

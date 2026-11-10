@@ -21,7 +21,7 @@ def pipeline_workflow(page, origin, evidence):
         expect(page.get_by_role('heading', name=title + ' · 독립 제안 검토')).to_be_visible()
         expect(ledger).to_have_count(0)
         start.click()
-        expect(page.locator('#message')).to_contain_text('후보 선택 완료')
+        expect(page.locator('#message')).to_contain_text('가정 경제성')
         rate.fill(value)
         edit.click()
         expect(page.locator('#message')).to_contain_text('조건 적용 완료')

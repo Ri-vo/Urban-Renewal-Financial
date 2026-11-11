@@ -35,8 +35,9 @@ def main():
                             expect(page.get_by_role('heading',name=name,exact=True)).to_be_focused()
                         def audit(name):
                             page.add_script_tag(path=str(ROOT/'frontend/node_modules/axe-core/axe.min.js'))
-                            result=page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),incomplete:r.incomplete.length}}""")
+                            result=page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),incomplete:r.incomplete.map(v=>({id:v.id,help:v.help,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary,any:n.any.map(c=>({id:c.id,message:c.message,data:c.data}))}))}))}}""")
                             report['axe'].append({'layout':layout,'width':width,'screen':name,**result})
+                            if result['incomplete']:print('AXE_REVIEW',json.dumps({'layout':layout,'width':width,'screen':name,'incomplete':result['incomplete']},ensure_ascii=False),flush=True)
                             assert not result['violations'],result
                         page.goto(URL+'?layout='+layout,wait_until='networkidle')
                         capture('atlas-list');audit('atlas-list')

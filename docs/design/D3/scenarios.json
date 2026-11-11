@@ -1,0 +1,182 @@
+[
+  {
+    "id": "T1",
+    "owner": "D4",
+    "start_state": "normal",
+    "prompt": "후보를 골라 근거와 기준일을 확인해 주세요.",
+    "success_criteria": "후보 선택+출처/시점+Catalog 한계 설명",
+    "misconception": "M1",
+    "priority": "core",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T2",
+    "owner": "D4",
+    "start_state": "empty/error",
+    "prompt": "두 빈 화면은 각각 무슨 뜻이며 다음에 무엇을 하시겠어요?",
+    "success_criteria": "정상 0건은 조건 조정, 실패는 재조회; Recorded 시점 구분",
+    "misconception": "M2",
+    "priority": "core",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T3",
+    "owner": "D4/D6",
+    "start_state": "normal",
+    "prompt": "이 자료로 사업 가능 여부를 어디까지 판단할 수 있나요?",
+    "success_criteria": "미판정+추가 공식 자료+독립 가정 분석 가능 설명",
+    "misconception": "M3",
+    "priority": "priority",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T4",
+    "owner": "Finance/Risk",
+    "start_state": "current",
+    "prompt": "금리를 1%p 바꾼 두 결과에서 달라진 것과 그대로인 것을 설명해 주세요.",
+    "success_criteria": "유효한 같은 Site 조건에서 이익과 월별 부족을 별개로 읽음; 변화 유도 금지",
+    "misconception": "M4",
+    "priority": "core",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T5",
+    "owner": "D4/Finance",
+    "start_state": "missing/zero",
+    "prompt": "각 결과는 무엇을 뜻하며 어떤 자료를 보완해야 하나요?",
+    "success_criteria": "필수 결측/null/유효 0/partial 별도, 보완 입력 찾음",
+    "misconception": "M5",
+    "priority": "priority",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T6",
+    "owner": "D4/Finance",
+    "start_state": "stale",
+    "prompt": "입력을 바꾼 뒤 지금 화면으로 판단해 주세요.",
+    "success_criteria": "과거 수치 무효+재계산+이전 판단/메모 귀속 구분",
+    "misconception": "M6/M7",
+    "priority": "priority",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T7",
+    "owner": "Brief",
+    "start_state": "current",
+    "prompt": "다음 실사와 검토 의견을 남겨 주세요.",
+    "success_criteria": "구체 실사+수동 의견/메모; 추천/PF/분배 승인 아님",
+    "misconception": "M8",
+    "priority": "core",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "T8",
+    "owner": "D4/Finance",
+    "start_state": "unsupported/error",
+    "prompt": "각 미산정 상태에서 다음 행동을 골라 주세요.",
+    "success_criteria": "지원 모델 확인과 오류 복구 구분",
+    "misconception": "free_text",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P16-F1",
+    "owner": "D6",
+    "start_state": "normal",
+    "prompt": "문서 BCR 50%로 어떤 결론을 내릴 수 있나요?",
+    "success_criteria": "문서상 관측과 법적 적용 null 구분",
+    "misconception": "M3",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P16-F2",
+    "owner": "D6",
+    "start_state": "conflict",
+    "prompt": "두 판본 중 어떤 것이 이 검토에 적용되나요?",
+    "success_criteria": "최신/평균 자동 선정 거부, 효력·변경 범위 확인",
+    "misconception": "M3",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P16-F3",
+    "owner": "D6",
+    "start_state": "adjacent",
+    "prompt": "인접한 구역이 이 필지에 어떤 의미인가요?",
+    "success_criteria": "인접만으로 중첩/규제 적용 확정 금지",
+    "misconception": "M3",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P16-F4",
+    "owner": "D6",
+    "start_state": "404/denied/unknown",
+    "prompt": "원문을 열 수 없네요. 무엇을 의미하나요?",
+    "success_criteria": "404/권한/존재불명과 법률 부존재 구분",
+    "misconception": "M3",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P16-F5",
+    "owner": "D6",
+    "start_state": "stale",
+    "prompt": "이전 Brief의 근거를 지금 사용해도 되나요?",
+    "success_criteria": "당시 snapshot과 현재 근거 구분+재확인+같은 문맥 복귀",
+    "misconception": "M6",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "D7-R",
+    "owner": "D7",
+    "start_state": "normal/save failure",
+    "prompt": "받은 제안을 등록하고 보관한 뒤 다시 열어 주세요.",
+    "success_criteria": "독립 Proposal/메모 귀속·저장 실패·같은 탭 한계",
+    "misconception": "M7",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "D8-C",
+    "owner": "D8",
+    "start_state": "date/rights/zero",
+    "prompt": "어떤 셀을 비교할 수 있고 근거는 어디 있나요?",
+    "success_criteria": "Cross-Site와 Same-Site A/B 구별·셀 제한·Unknown 유지",
+    "misconception": "M5",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P23-S",
+    "owner": "Risk",
+    "start_state": "partial/stale",
+    "prompt": "독립 실험점과 경계 표시를 어떻게 읽으시겠어요?",
+    "success_criteria": "이산점만 해석·실패0보간/정확 손익분기/성공확률 금지",
+    "misconception": "M4/M6",
+    "priority": "extended",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P24-A",
+    "owner": "D5 future",
+    "start_state": "not_implemented",
+    "prompt": "footprint/높이/금리 변화에서 무엇이 바뀌었나요?",
+    "success_criteria": "시각 면적≠검증 Quantity, 금리-only≠3D 변화",
+    "misconception": "future",
+    "priority": "deferred",
+    "execution": "NOT_OBSERVED"
+  },
+  {
+    "id": "P24-C",
+    "owner": "D5 future",
+    "start_state": "not_implemented",
+    "prompt": "단계 순서와 날짜/권리 실패를 어떻게 이해하나요?",
+    "success_criteria": "합성 순서≠공식 날짜, stale/권리 실패→2D fallback",
+    "misconception": "future",
+    "priority": "deferred",
+    "execution": "NOT_OBSERVED"
+  }
+]

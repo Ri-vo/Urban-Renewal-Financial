@@ -48,3 +48,8 @@ Keyboard: skip link → review controls → main task actions → evidence detai
 Run `node docs/design/D7/verify.cjs` from repository root. `verification.json` contains the executed deterministic handler/state assertions. This is Node VM + a minimal DOM model, not browser E2E or participant observation. PNGs are static print-renderer previews; JavaScript state transitions are not executed by the image renderer. Native details/form layout may differ from Chrome. Original source images, third-party artwork, fonts and brand assets are not redistributed. All screen names/numbers/dates are synthetic.
 
 This candidate is **DESIGN_CANDIDATE / unapproved**. A is the author's recommendation; B is retained as a rejected/alternate hypothesis. Final adoption, D13 approval, actual receiving-owner acceptance, React implementation, browser evidence and release are separate gates. Do not mark the task Done from this PR alone. No production frontend/API/model/rule is modified.
+
+
+## A/B regression follow-up
+
+Resume return now restores the initiating proposal control; failed archive and blank registration preserve the previous record/key state. Both HTML variants are now executed independently: `node docs/design/D7/verify.cjs a` and `node docs/design/D7/verify.cjs b`. Current local result: 6 checks per variant, 12 total. The scoped design-prototype CI matrix runs the same handlers on each PR change. verification.json records both variants; it does not claim visual, browser focus-order, keyboard, screen-reader, participant, legal or production API acceptance. Existing PNGs remain the original static visual previews; these changes do not alter their layout.

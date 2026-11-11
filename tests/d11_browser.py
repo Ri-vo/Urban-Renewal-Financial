@@ -36,6 +36,8 @@ def verify(out: Path) -> None:
             page.evaluate('document.fonts.ready')
             assert page.evaluate('document.fonts.check(\'16px "D11 Preview Korean"\', "정비사업")')
             assert page.get_by_role('navigation',name='업무 관점').get_by_role('button').count()==4
+            assert page.get_by_role('navigation',name='제품 영역').get_by_text('Deal Studio').count()==1
+            assert page.locator('.d11-a .d11-metric').count()==3
             assert page.locator('.d11-a .d11-field').count()==5
             assert page.locator('.d11-a .d11-field__value strong').filter(has_text='0 억 원').count()==1
             assert page.locator('body').evaluate('el => el.scrollWidth <= innerWidth')
@@ -59,7 +61,7 @@ def verify(out: Path) -> None:
             assert page.locator('.d11-a .d11-field__value .d13-badge').filter(has_text='원천 장애').count()>=1
             page.screenshot(path=str(out/'d11-a-source-error-1440-react.png'),full_page=True)
             page.get_by_role('button',name='기본으로 복귀').click()
-            page.get_by_role('button',name='B · 병렬 대조표').click()
+            page.get_by_role('button',name='B · 범위 대조').click()
             assert page.locator('.d11-app.d11-variant-b .d11-column').count()==4
             assert page.locator('.d11-column .d13-badge').count()==16
             assert page.locator('body').evaluate('el => el.scrollWidth <= innerWidth')

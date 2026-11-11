@@ -112,6 +112,7 @@ def main():
                         page.get_by_role('button',name='← 탐색으로 복귀',exact=True).press('Enter')
                         for name,expected in [('유효 0 상태 표본','0 ㎡'),('성수 C 검토 후보','미확인 — 0 아님')]:
                             select(name)
+                            page.locator('.detail-panel .evidence-disclosure summary').click()
                             expect(page.locator('#content').get_by_test_id('area')).to_have_text(expected)
                             capture('zero' if expected=='0 ㎡' else 'unknown')
                             if layout=='b' or width==390:page.get_by_role('button',name='← 후보 목록으로',exact=True).press('Enter')

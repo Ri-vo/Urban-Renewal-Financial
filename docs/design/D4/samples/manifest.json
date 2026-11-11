@@ -1,0 +1,103 @@
+{
+  "level": "VM state HTML + explicitly resolved width CSS; not browser evidence",
+  "cases": [
+    {
+      "name": "atlas-normal-390",
+      "page": "atlas",
+      "width": 390,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "screen-normal-390",
+      "page": "screen",
+      "width": 390,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "atlas-normal-768",
+      "page": "atlas",
+      "width": 768,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "screen-normal-768",
+      "page": "screen",
+      "width": 768,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "atlas-normal-1440",
+      "page": "atlas",
+      "width": 1440,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "screen-normal-1440",
+      "page": "screen",
+      "width": 1440,
+      "state": "normal",
+      "selected": 0,
+      "detail": false
+    },
+    {
+      "name": "atlas-detail-390",
+      "page": "atlas",
+      "width": 390,
+      "state": "normal",
+      "selected": 0,
+      "detail": true
+    },
+    {
+      "name": "screen-loading-390",
+      "page": "screen",
+      "width": 390,
+      "state": "loading",
+      "selected": 0
+    },
+    {
+      "name": "screen-error-390",
+      "page": "screen",
+      "width": 390,
+      "state": "error",
+      "selected": 0
+    },
+    {
+      "name": "screen-empty-390",
+      "page": "screen",
+      "width": 390,
+      "state": "empty",
+      "selected": 0
+    },
+    {
+      "name": "screen-stale-390",
+      "page": "screen",
+      "width": 390,
+      "state": "stale",
+      "selected": 0
+    },
+    {
+      "name": "screen-unknown-390",
+      "page": "screen",
+      "width": 390,
+      "state": "normal",
+      "selected": 2
+    },
+    {
+      "name": "screen-zero-390",
+      "page": "screen",
+      "width": 390,
+      "state": "normal",
+      "selected": 3
+    }
+  ]
+}

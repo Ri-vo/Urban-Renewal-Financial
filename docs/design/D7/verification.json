@@ -1,0 +1,9 @@
+{
+  "level": "Node VM + DOM model; not browser/user observation",
+  "passed": 3,
+  "tests": [
+    "D7 failed save preserves input and creates no case",
+    "D7 identical names remain independent local cases",
+    "D7 archive does not delete or merge cases"
+  ]
+}

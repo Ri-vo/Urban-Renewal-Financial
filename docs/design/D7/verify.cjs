@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let passed=[];
+function test(name,fn){fn();passed.push(name)}
+function el(){return {value:'',checked:false,hidden:false,textContent:'',innerHTML:'',dataset:{},children:[],className:'',classList:{add(){},remove(){}},focus(){},showModal(){this.open=true},close(){this.open=false},addEventListener(){},append(x){this.children.push(x)},querySelector(){return el()},insertAdjacentHTML(_,s){this.innerHTML+=s}}}
+function harness(file){const html=fs.readFileSync(file,'utf8'),elements={},cols=[],checks=['A','B','C'].map(s=>({...el(),checked:true,dataset:{site:s}}));let summaryRemoved=false;const doc={activeElement:el(),body:{className:''},getElementById(id){return elements[id]??=el()},createElement:el,querySelector(s){if(s==='.summary')return {remove(){summaryRemoved=true}};return el()},querySelectorAll(s){return s==='[data-site]'?checks:s==='[data-col]'?cols:s==='.deal'?elements.records?.children??[]:[]}};for(const m of html.matchAll(/id="([^"]+)"/g))elements[m[1]]=el();const context=vm.createContext({document:doc,innerWidth:1440,location:{},console});for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],context);return {html,context,elements,checks,run(s){return vm.runInContext(s,context)},summaryRemoved:()=>summaryRemoved}}
+const root=__dirname;
+const h7=harness(root+'/a.html');
+test('D7 failed save preserves input and creates no case',()=>{h7.elements['new-name']??=el();h7.elements['save-fail']??=el();h7.elements['new-name'].value='보존할 제안';h7.elements['save-fail'].checked=true;h7.run('registerCase()');assert.equal(h7.elements['new-name'].value,'보존할 제안');assert.equal(h7.run('serial'),3)});
+test('D7 identical names remain independent local cases',()=>{h7.elements['save-fail'].checked=false;for(let i=0;i<2;i++){h7.elements['new-name'].value='같은 이름';h7.run('registerCase()')}assert.equal(h7.run('serial'),5);assert.equal(h7.elements.records.children.length,2);assert.notEqual(h7.elements.records.children[0].dataset.id,h7.elements.records.children[1].dataset.id)});
+test('D7 archive does not delete or merge cases',()=>{h7.run("archiveCase('CASE-004')");assert.equal(h7.elements.records.children.length,2);assert.equal(h7.elements.records.children[0].hidden,true);h7.run('toggleArchived()');assert.equal(h7.elements.records.children[0].hidden,false)});
+
+console.log(JSON.stringify({level:'Node VM + DOM model; not browser/user observation',passed:passed.length,tests:passed},null,2));

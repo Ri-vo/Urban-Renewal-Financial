@@ -59,3 +59,22 @@ Unresolved: approved versions and source rights review, actual receiving acknowl
 ## Subsequent ownership resolution
 
 D4-B routed the previously unowned UI-03 Screening summary/seven-axis visual gap to FM2-B, reusing existing CandidateSummary/ClaimBoundary alongside Atlas. Detailed legal reader remains D6→DEV10; shared Status components remain D13. No assignee/date/product-scope change, duplicate registry or new Rule. This is implementation routing, not final design approval or actual receiver acknowledgement. Canonical decision is in the D4-B Notion task; consumer tasks link the decision.
+
+
+## Later source-integration supplement — 2026-11-11
+
+This supplements the initial inventory above. Its earlier Draft/head/Screening-gap descriptions are a dated snapshot, not the current integration state. Screening summary/seven-axis routing was resolved to FM2-B; actual receiver acknowledgement remains pending.
+
+Explicit code-readiness decisions were recorded in each PR after reviewing owned/disjoint paths, no production runtime/shared contract/rule/dependency changes, preserved synthetic/offline/unapproved labels, no restricted captures or redistributed source artwork, and combined replay against FS2 main 2208ee24296503e4a51e2c10abc300de3d95214e. D4 HTTP 13 + UI model 7 + original model 7, D6 A/B 8, D7 A/B 12, D8 A/B 12 and D3 synthetic aggregation 19 passed. The Review server blob matched main e9c49730f6d7021b175a951eba0d8eb38c0b1682. This was an explicit source-integration readiness assessment, not automatic readiness based only on CI.
+
+| PR | Validated artifact head | Actual merge SHA | Disposition |
+| --- | --- | --- | --- |
+| #84 | 920fc4658d2281960984114f5d21011ae83dd885 | c16c504ab29d5324dea0ed813c3205d4296ae473 | Integrated candidate/preparation source; visual/participant acceptance pending |
+| #85 | 81d102b1053388351a81bf8e9b115e57978413da | ce6b15e286adae79df89e9b6ca4ac626875e761d | Integrated candidate/preparation source; visual/participant acceptance pending |
+| #86 | dd6ff54d0ff88936d325cec16d868b0f5347c676 | 60432a0c5d583affb7f316199831b030bee874c6 | Integrated candidate/preparation source; visual/participant acceptance pending |
+| #87 | bbb9ae786cf31b3e3316042f7ec7ece9a90ab058 | e7682fcba628d39761c743430d9aed60ed0a2aac | Integrated candidate/preparation source; visual/participant acceptance pending |
+| #88 | e737d9d8a67016071754f3c323feefb392808fe5 | db79dc1dba3f7995cd5fe24ed5951ad0aa32d87c | Integrated candidate/preparation source; visual/participant acceptance pending |
+
+All PR-head gates passed: D4 11, D6/D7/D8 12 each, D3 11. D3 schema 3 additionally excludes blank/missing/unknown assistance from unaided success and rejects malformed CSV rows. Its real CSV remains header-only: zero participants, zero observations, success_rate=null.
+
+Main after these five integrations is db79dc1dba3f7995cd5fe24ed5951ad0aa32d87c. Postmerge CI is a distinct live check; do not infer its outcome from head checks. This audit supplement itself changes no product code or policy. Final visual selection, D13 approved assets, receiving acknowledgement, production React adoption, new browser/participant evidence and I1 release remain outstanding under their owning Notion tasks. All six design/research tasks remain ongoing / Done=false. Source merge completes only their repository-integration substep.

@@ -39,6 +39,33 @@ def main():
                             report['axe'].append({'layout':layout,'width':width,'screen':name,**result})
                             if result['incomplete']:print('AXE_REVIEW',json.dumps({'layout':layout,'width':width,'screen':name,'incomplete':result['incomplete']},ensure_ascii=False),flush=True)
                             assert not result['violations'],result
+                            if name=='dialog':
+                                # Independently inspect all actual dialog paragraph text, including axe's
+                                # top-layer overlap/unknown-background review nodes. No rule is disabled.
+                                review=page.evaluate("""() => {
+                                  const dialog=document.querySelector('dialog');
+                                  const bg=getComputedStyle(dialog);
+                                  const rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number);
+                                  const luminance=value=>rgb(value).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+                                  return [...dialog.querySelectorAll('p')].map(el=>{
+                                    el.scrollIntoView({block:'center'});
+                                    const style=getComputedStyle(el),range=document.createRange();
+                                    range.selectNodeContents(el);
+                                    const samples=[...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>{
+                                      const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,top=document.elementFromPoint(x,y);
+                                      return {visible:y>=0&&y<innerHeight&&x>=0&&x<innerWidth&&!!top&&(top===el||el.contains(top))};
+                                    });
+                                    const a=luminance(style.color),b=luminance(bg.backgroundColor);
+                                    return {text:el.textContent,foreground:style.color,background:bg.backgroundColor,
+                                      foregroundOpacity:style.opacity,dialogOpacity:bg.opacity,backgroundImage:bg.backgroundImage,
+                                      ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),samples};
+                                  });
+                                }""")
+                                for item in review:
+                                    assert item['foregroundOpacity']=='1' and item['dialogOpacity']=='1'
+                                    assert item['backgroundImage']=='none' and item['background']=='rgb(255, 255, 255)'
+                                    assert item['ratio']>=4.5 and item['samples'] and all(x['visible'] for x in item['samples']),item
+                                report.setdefault('dialog_contrast_review',[]).append({'layout':layout,'width':width,'paragraphs':review})
                         page.goto(URL+'?layout='+layout,wait_until='networkidle')
                         capture('atlas-list');audit('atlas-list')
                         select();capture('atlas-detail')

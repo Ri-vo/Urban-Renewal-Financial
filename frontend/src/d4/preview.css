@@ -18,3 +18,7 @@
 .d4 .next-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
 .d4 .next-actions button{margin-top:0;text-align:left}
 @media(prefers-reduced-motion:reduce){.d4 *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Consume D13 markup inside the provisional D4 shell; no unapproved global token import. */
+.d4 .badge .d13-badge{display:inline-flex;align-items:center;gap:4px}
+.d4 .badge .d13-badge__icon{font-weight:700}

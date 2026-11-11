@@ -1,0 +1,26 @@
+[
+  {
+    "title": "NPS Wayside Exhibit",
+    "category": "환경·인쇄",
+    "url": "https://www.nps.gov/subjects/hfc/wayside-exhibit-design.htm",
+    "principle": "도착 지점의 짧은 제목·방향 위계 → 동등한 업무 진입",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "LOC 카드 카탈로그",
+    "category": "인쇄·물성",
+    "url": "https://www.loc.gov/programs/center-for-the-book/card-catalog-kiosks/",
+    "principle": "각 서랍의 동일한 손잡이·분류 라벨 → 별도 제안 참조와 보관",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "GOV.UK Summary List",
+    "category": "정보 UI",
+    "url": "https://design-system.service.gov.uk/components/summary-list/",
+    "principle": "키/값/행동의 고정 위치 → 판단 맥락·계산 유효성 분리",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "level": "Node VM + DOM model; not browser/user observation",
+  "variants": [
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "a",
+      "passed": 6,
+      "tests": [
+        "D7 failed save preserves input and creates no case",
+        "D7 identical names remain independent local cases",
+        "D7 archive does not delete or merge cases",
+        "D7 resume return restores initiating control without restoring old Run numbers",
+        "D7 failed archive keeps existing archive membership unchanged",
+        "D7 blank name cannot create a proposal or advance its stable key"
+      ]
+    },
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "b",
+      "passed": 6,
+      "tests": [
+        "D7 failed save preserves input and creates no case",
+        "D7 identical names remain independent local cases",
+        "D7 archive does not delete or merge cases",
+        "D7 resume return restores initiating control without restoring old Run numbers",
+        "D7 failed archive keeps existing archive membership unchanged",
+        "D7 blank name cannot create a proposal or advance its stable key"
+      ]
+    }
+  ],
+  "passed": 12
+}

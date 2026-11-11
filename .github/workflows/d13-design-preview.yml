@@ -34,6 +34,7 @@ jobs:
       - run: npm run build
         working-directory: frontend
       - run: python -m pip install playwright==1.64.1
+      - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
       - run: python tests/d13_browser.py tmp/d13-browser
       - uses: actions/upload-artifact@v4
         if: always()

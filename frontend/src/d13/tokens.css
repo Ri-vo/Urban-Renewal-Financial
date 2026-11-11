@@ -1,4 +1,4 @@
-:root{font-family:system-ui,-apple-system,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-synthesis:none;line-height:1.55;color:#233241;background:#e9edf0}
+:root{font-family:system-ui,-apple-system,'Malgun Gothic','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;font-synthesis:none;line-height:1.55;color:#233241;background:#e9edf0}
 *{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}a{color:inherit}a:hover{text-decoration-thickness:2px}
 .d13-app{--canvas:#e9edf0;--surface:#fff;--surface-alt:#f5f7f8;--ink:#233241;--muted:#586776;--line:#d2dbe0;--accent:#315c73;--accent-text:#fff;--info:#355f78;--warning:#684719;--warning-bg:#fcf4e3;--error:#813b3b;--error-bg:#fff1ef;--unknown:#4d5565;--unknown-bg:#f0f1f4;--focus:#245ca6;background:var(--canvas);color:var(--ink);min-height:100vh}
 .d13-theme-paper{--canvas:#f2eee5;--surface:#fffdf8;--surface-alt:#f8f4ec;--ink:#292f35;--muted:#585c61;--line:#d8d0c2;--accent:#3c5960;--info:#3c5960;--warning:#704a25;--warning-bg:#fcf1dd;--error:#883d34;--error-bg:#fff0ec;--unknown:#56535d;--unknown-bg:#f2eee8;--focus:#1c568e}

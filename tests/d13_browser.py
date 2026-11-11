@@ -23,6 +23,8 @@ def await_server(url: str, seconds: int = 30) -> None:
 
 def verify(output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
+    korean_font = subprocess.check_output(["fc-match", "-f", "%{family}", "sans:lang=ko"], text=True)
+    assert "Noto" in korean_font, f"Korean glyph fallback is not installed: {korean_font}"
     root = Path(__file__).resolve().parents[1]
     server = subprocess.Popen(
         ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", "5193"],

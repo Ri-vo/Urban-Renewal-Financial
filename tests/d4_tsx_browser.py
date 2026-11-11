@@ -1,0 +1,103 @@
+"""Built D4 React design preview; synthetic fixtures, no NVDA/real-data claim."""
+import json
+from pathlib import Path
+import subprocess
+import time
+from urllib.request import urlopen
+from playwright.sync_api import sync_playwright, expect
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/'tmp/d4-tsx'
+URL='http://127.0.0.1:8778/d4.html'
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    report={'status':'error','nvda':'not_run','fixture':'synthetic-d4-tsx-1','checks':[],'axe':[]}
+    server=subprocess.Popen(['python','-m','http.server','8778','--bind','127.0.0.1','--directory',str(ROOT/'frontend/dist')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                with urlopen(URL,timeout=1):break
+            except OSError:time.sleep(.1)
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            try:
+                for layout in ['a','b']:
+                    for width in [390,768,1440]:
+                        page=browser.new_page(viewport={'width':width,'height':1000},reduced_motion='reduce')
+                        errors=[]
+                        page.on('pageerror',lambda error:errors.append(str(error)))
+                        def capture(name):
+                            page.screenshot(path=str(OUT/f'{layout}-{width}-{name}.png'),full_page=True)
+                            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'page overflow: {name}'
+                        def select(name='신길 B 검토 후보'):
+                            page.get_by_role('button',name=name,exact=False).press('Enter')
+                            expect(page.get_by_role('heading',name=name,exact=True)).to_be_focused()
+                        def audit(name):
+                            page.add_script_tag(path=str(ROOT/'frontend/node_modules/axe-core/axe.min.js'))
+                            result=page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),incomplete:r.incomplete.length}}""")
+                            report['axe'].append({'layout':layout,'width':width,'screen':name,**result})
+                            assert not result['violations'],result
+                        page.goto(URL+'?layout='+layout,wait_until='networkidle')
+                        capture('atlas-list');audit('atlas-list')
+                        select();capture('atlas-detail')
+                        opener=page.get_by_role('button',name='근거 확인',exact=True)
+                        opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
+                        capture('dialog');audit('dialog')
+                        for key in ['Tab','Shift+Tab']*3:
+                            page.keyboard.press(key)
+                            assert page.evaluate('document.querySelector("dialog").contains(document.activeElement)')
+                        page.keyboard.press('Escape');expect(opener).to_be_focused()
+                        page.get_by_role('button',name='사전 검토 →',exact=True).press('Enter')
+                        expect(page.get_by_role('heading',name='확인된 자료와 남은 검토')).to_be_focused()
+                        capture('screening');audit('screening')
+                        if layout=='a' and width==390:
+                            table=page.get_by_role('region',name='자료 확인표, 좁은 화면에서 가로 스크롤')
+                            table.focus();page.keyboard.press('ArrowRight');page.wait_for_timeout(250)
+                            assert table.evaluate('(e)=>e.scrollLeft>0')
+                        state=page.get_by_label('상태',exact=True)
+                        for value in ['rights','recorded','stale','unsupported','missing']:
+                            state.select_option(value)
+                            expect(page.get_by_role('status')).to_contain_text({'rights':'좌표','recorded':'수집','stale':'구버전','unsupported':'미산정','missing':'미산정'}[value])
+                            expect(page.locator('.legal')).to_contain_text('Rule OFF')
+                            if value=='stale':expect(page.get_by_test_id('area')).to_have_text('이전 값 숨김')
+                            capture(value)
+                        for value in ['loading','empty','error','outside']:
+                            state.select_option(value)
+                            expect(page.get_by_role('heading',name='이번 조회의 사전 검토 대상 없음')).to_be_visible()
+                            expect(page.get_by_test_id('area')).to_have_count(0)
+                            expect(page.locator('.screen-grid')).to_have_count(0)
+                            capture(value)
+                        state.select_option('normal')
+                        page.get_by_role('button',name='← 탐색으로 복귀',exact=True).press('Enter')
+                        for name,expected in [('유효 0 상태 표본','0 ㎡'),('성수 C 검토 후보','미확인 — 0 아님')]:
+                            select(name)
+                            expect(page.get_by_test_id('area')).to_have_text(expected)
+                            capture('zero' if expected=='0 ㎡' else 'unknown')
+                            if layout=='b' or width==390:page.get_by_role('button',name='← 후보 목록으로',exact=True).press('Enter')
+                        search=page.get_by_label('후보명 · 지역 검색')
+                        search.fill('없는 후보');search.press('Enter')
+                        expect(page.get_by_role('heading',name='검색 조건에 맞는 후보가 없습니다')).to_be_visible()
+                        expect(page.get_by_test_id('area')).to_have_count(0)
+                        page.get_by_role('button',name='검색 조건 해제',exact=True).press('Enter')
+                        select()
+                        page.get_by_role('button',name='사전 검토 →',exact=True).press('Enter')
+                        page.get_by_role('button',name='가정 분석 진입 안내 →',exact=True).press('Enter')
+                        expect(page.get_by_role('dialog')).to_contain_text('계산·세션 생성을 수행하지 않습니다')
+                        page.keyboard.press('Escape')
+                        page.get_by_role('button',name='← 탐색으로 복귀',exact=True).press('Enter')
+                        expect(page.get_by_role('heading',name='신길 B 검토 후보',exact=True)).to_be_visible()
+                        page.get_by_role('button',name='시각 연구·구조 비교',exact=True).click()
+                        capture('research')
+                        assert not errors,errors
+                        report['checks'].append({'layout':layout,'width':width,'status':'passed'})
+                        page.close()
+                report['status']='passed'
+            finally:browser.close()
+    except Exception as error:
+        report['error']=repr(error)
+        raise
+    finally:
+        server.terminate();server.wait(timeout=10)
+        (OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+if __name__=='__main__':main()

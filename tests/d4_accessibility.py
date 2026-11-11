@@ -29,7 +29,7 @@ def main():
         with review_server(), sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             try:
-                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                page = browser.new_page(viewport={"width": 1440, "height": 900}, bypass_csp=True)  # Audit-only: allow injected axe-core; production CSP stays intact
                 page.goto(ORIGIN, wait_until="networkidle")
                 page.get_by_role("heading", name="정비사업 검토").wait_for()
                 def audit(name):

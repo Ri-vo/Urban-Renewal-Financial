@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D4 v0.6 · 실제 Review HTTP 연결 검토</title>
+<link rel="stylesheet" href="api-review.css">
+<body class="a">
+<a class="skip" href="#main">본문으로 이동</a>
+<div class="lab"><b>D4 · v0.6 API 검토 후보</b>
+<label>시안 <select id="design"><option value="a">A · 편집형</option><option value="b">B · 분할형</option></select></label>
+<label>서버 원천 <select id="case"><option value="mock">Mock · 합성</option><option value="recorded">Recorded · 저장 관찰</option><option value="empty">정상 0건 · 상태 시험</option><option value="auth_error">인증 실패 · 상태 시험</option><option value="timeout">시간 초과 · 상태 시험</option><option value="source_failure">원천 실패 · 상태 시험</option><option value="stale">Stale · 상태 시험</option><option value="version_changed">판본 변경 · 상태 시험</option></select></label>
+<button id="load">실제 서버 조회</button></div>
+<header><div class="brand">URBAN / REVIEW <span class="sub">사업지·근거 연결</span></div><span class="mock">Review HTTP · 외부 Live 수집 아님</span></header>
+<main id="main" tabindex="-1">
+<div class="heading"><div><div class="eyebrow">OPPORTUNITY ATLAS / API REVIEW</div><h1>실제 응답과 확인 범위를 함께 읽으세요</h1><p>Mock·Recorded를 명시 선택합니다. 공식 사업 식별·법적 판단은 승격하지 않습니다.</p></div></div>
+<div class="notice" role="status" id="status">아직 조회하지 않았습니다. 고정된 합성 화면을 실제 조회 결과처럼 표시하지 않습니다.</div>
+<div id="source-context" class="footer"></div>
+<button id="fallback" hidden>기준일을 확인하고 Recorded 후보를 명시 선택</button>
+<form id="search-form" class="filter"><label for="search">현재 응답 후보명 검색<input id="search" autocomplete="off" placeholder="조회한 목록에서 검색"></label><button type="submit">검색</button></form>
+<div class="workspace">
+<section class="panel listpanel"><div class="paneltitle"><h2>현재 후보 목록</h2><span id="count">건수 미산정</span></div><div id="list" class="rows"></div></section>
+<aside class="panel detailpanel"><section id="detail" class="inspector" tabindex="-1"><h2>후보를 선택하세요</h2></section><div class="map"><b>실사업 지도 표시 보류</b><br>공식 경계·좌표·표시권리 미확인 / 목록 대안 유지</div></aside>
+</div>
+<section class="panel inspector" id="binding"><h2>가정 확인 후 Screening 연결</h2><p>아래 동작은 선택한 후보를 서버의 가정 Plan/Finance 컨텍스트에 연결합니다. 관측 문서값을 금융 입력으로 자동 전환하지 않으며 계산을 실행하지 않습니다.</p><label><input type="checkbox" id="confirm"> 선택 대상·원천 기준일을 확인했고, Plan/Finance는 미검증 가정임을 확인했습니다.</label><div class="actions"><button class="primary" id="connect" disabled>명시 가정 확인 · 후보 연결</button></div><div id="claims"><p>Claim 미연결 · 법적 적용 미판정 / Rule OFF</p></div></section>
+<p class="footer">DESIGN_CANDIDATE · 최종 승인 전 · 원천 오류/정상 0건/Recorded/Mock 구분. 브라우저·키보드·모바일 사용자 검증은 별도입니다. 계산·실사업 지도·외부 Live·서버 영구 저장·PF 승인을 제공하지 않습니다.</p>
+</main>
+<dialog id="evidence" aria-labelledby="dialog-title"><button id="close-evidence" class="close">닫기</button><h2 id="dialog-title">필드별 근거·시점·범위</h2><div id="evidence-content"></div></dialog>
+<script type="module" src="api-review.mjs"></script>
+</body></html>

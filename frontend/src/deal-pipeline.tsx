@@ -22,11 +22,17 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
-  function commit(next: Pipeline) {
+  function commit(next: Pipeline, successAnnouncement?: string) {
     setPipeline(next);
     if (loaded.warning) { setMessage(loaded.warning); return; }
-    try { savePipeline(sessionStorage, next); setMessage('동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.'); }
-    catch { setMessage('탭 저장 실패 · 현재 화면에서만 유지, 새로고침 시 복구 미보장'); }
+    try {
+      savePipeline(sessionStorage, next);
+      setMessage(successAnnouncement
+        ? `${successAnnouncement} · 동일 탭에 임시 보관했습니다. 계산 결과는 저장하지 않습니다.`
+        : '동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.');
+    } catch {
+      setMessage('탭 저장 실패 · 현재 화면에서만 유지, 새로고침 시 복구 미보장');
+    }
   }
   function register(deal: DealCase, rawDraft?: string) {
     try {
@@ -37,7 +43,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         if (loaded.warning) throw Error('storage_version');
         sessionStorage.setItem(draftKey(deal.local_deal_id), reviewState.saveInputs(draft));
       }
-      commit(addDeal(pipeline, deal));
+      commit(addDeal(pipeline, deal), `제안 등록 완료: ${deal.display_name}`);
     } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); }
   }
   function capture(session: Session, rawDraft: string, entryMode: 'candidate' | 'assumed' = 'candidate') {

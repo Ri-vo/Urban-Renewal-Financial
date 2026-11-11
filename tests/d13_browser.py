@@ -32,7 +32,7 @@ def verify(output: Path) -> None:
         url = "http://127.0.0.1:5193/d13.html"
         await_server(url)
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+            browser = playwright.chromium.launch(channel="chrome")
             page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))

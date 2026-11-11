@@ -36,6 +36,7 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         sp2: fileURLToPath(new URL('./sp2.html', import.meta.url)),
         d13: fileURLToPath(new URL('./d13.html', import.meta.url)),
+        d11: fileURLToPath(new URL('./d11.html', import.meta.url)),
       },
       output: {
         banner(chunk) {

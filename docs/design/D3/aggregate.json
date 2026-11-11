@@ -1,5 +1,9 @@
 {
-  "tasks": {},
+  "schema_version": 2,
+  "groups": [],
+  "recorded_rows": 0,
   "observed_rows": 0,
-  "success_rate": null
+  "observed_participants": 0,
+  "success_rate": null,
+  "rate_policy": "per artifact/task/round only; assisted and unjudgeable excluded"
 }

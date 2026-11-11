@@ -30,3 +30,9 @@ High-impact misunderstandings (legal/PF permission, old result reuse, missing-as
 ## Handoff and remaining gate
 
 D4/D6/D7/D8 use the scenario IDs; D12/FS2 owns Risk UI, D14/FS3 owns Brief/Run, D5 receives the deferred 3D questions. D4-B/I1 receives the PR/artifact reference. Actual participant sessions, redacted observations, issue review and retest remain undone. This packet is preparation complete, **D3 Done=false**.
+
+## v0.3 aggregation correction
+
+The original preparation tool counted not_run rows as observations, mixed artifact versions, admitted helped partial/failure outcomes to the unaided denominator, and allowed duplicate participant/task rows. Those are fixed in schema_version=2. Groups are isolated by artifact_commit/task_id/round_id; default round is initial. Repeated participant within one group is rejected; retests use a separate round, not a larger success denominator. All helped success/partial/failure outcomes are excluded from the unaided denominator and retained in assisted_outcomes. not_run remains recorded but is not observed. Unjudgeable attempted tasks are reported separately from valid outcomes. Negative/nonfinite durations and measured times on not_run are rejected. Top-level success_rate stays null; no pooled cross-version rate is produced.
+
+Reproduce: python docs/design/D3/verify.py (13 tests, all synthetic); python docs/design/D3/summarize.py docs/design/D3/observations.csv. The real observation CSV is still header-only and aggregate.json still has zero observations and null rate. No participant evidence was added.

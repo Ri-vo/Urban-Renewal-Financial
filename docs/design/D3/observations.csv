@@ -1,1 +1,1 @@
-participant_id,participant_type,artifact_commit,task_id,start_state,presentation_order,result,duration_seconds,help_given,observed_action,quote_redacted,misconception,issue,fix_owner,retest_artifact,retest_result
+participant_id,participant_type,artifact_commit,task_id,round_id,start_state,presentation_order,result,duration_seconds,help_given,observed_action,quote_redacted,misconception,issue,fix_owner,retest_artifact,retest_result

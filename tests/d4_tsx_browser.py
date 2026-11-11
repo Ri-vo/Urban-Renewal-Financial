@@ -113,6 +113,8 @@ def main():
                         page.get_by_role('button',name='가정 분석 진입 안내 →',exact=True).press('Enter')
                         expect(page.get_by_role('dialog')).to_contain_text('계산·세션 생성을 수행하지 않습니다')
                         page.keyboard.press('Escape')
+                        expect(page.get_by_role('dialog')).to_be_hidden()
+                        expect(page.get_by_role('button',name='가정 분석 진입 안내 →',exact=True)).to_be_focused()
                         page.get_by_role('button',name='← 탐색으로 복귀',exact=True).press('Enter')
                         expect(page.get_by_role('heading',name='신길 B 검토 후보',exact=True)).to_be_visible()
                         page.get_by_role('button',name='시각 연구·구조 비교',exact=True).click()

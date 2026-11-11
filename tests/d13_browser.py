@@ -41,8 +41,8 @@ def verify(output: Path) -> None:
             assert page.get_by_text("법적 Rule OFF").count() >= 1
             assert page.get_by_text("0 원", exact=True).count() == 1
             assert page.get_by_text("표시 보류", exact=True).count() >= 1
-            assert page.get_by_text("정상 조회 · 결과 0건", exact=True).count() == 1
-            assert page.get_by_text("원천 장애", exact=True).count() == 1
+            assert page.locator(".d13-badge").filter(has_text="정상 조회 · 결과 0건").count() == 1
+            assert page.locator(".d13-badge").filter(has_text="원천 장애").count() == 1
             assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
             page.screenshot(path=str(output / "d13-a-1440-react.png"), full_page=True)
 

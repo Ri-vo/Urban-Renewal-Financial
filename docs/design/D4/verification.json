@@ -1,0 +1,13 @@
+{
+  "level": "Node VM + DOM model; not browser/user observation",
+  "passed": 7,
+  "tests": [
+    "D4 four synthetic fixtures include valid zero",
+    "D4 null is not converted to zero",
+    "D4 zero survives display",
+    "D4 failure/loading/empty hide previous selected value",
+    "D4 search with no matches hides previous inspector",
+    "D4 failed query hides summary",
+    "D4 stale does not redisplay former area"
+  ]
+}

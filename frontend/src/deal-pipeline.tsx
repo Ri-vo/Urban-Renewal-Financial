@@ -22,6 +22,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
+  const archiveToggleRef = useRef<HTMLButtonElement>(null);
+  const pendingArchiveFocus = useRef(false);
   const pendingDetailFocus = useRef<string | null>(null);
   const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
   function commit(next: Pipeline, successAnnouncement?: string) {
@@ -61,6 +63,18 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       pendingDetailFocus.current = null;
     }
   }, [active?.local_deal_id]);
+  useEffect(() => {
+    if (pendingArchiveFocus.current) {
+      archiveToggleRef.current?.focus();
+      pendingArchiveFocus.current = false;
+    }
+  }, [pipeline]);
+  function changeArchiveState(deal: DealCase) {
+    const archiving = deal.lifecycle === 'active';
+    pendingArchiveFocus.current = true;
+    commit(updateDeal(pipeline, deal.local_deal_id, { lifecycle: archiving ? 'archived' : 'active' }),
+      `${deal.display_name} · ${archiving ? '아카이브 완료' : '다시 활성화 완료'}`);
+  }
   function openDeal(deal: DealCase) {
     pendingDetailFocus.current = deal.local_deal_id;
     commit({ ...pipeline, activeId: deal.local_deal_id }, `제안 상세 열기 완료: ${deal.display_name}`);
@@ -88,7 +102,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         <label>제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
         <label>공식 Site ID 참고값 (선택·미확인)<input name="official" maxLength={200} /></label>
       </div><button>제안 등록</button></fieldset></form>
-      <button type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
+      <button ref={archiveToggleRef} type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
       {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
       <ul>{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
         const ref = siteReference(deal.identity);
@@ -96,8 +110,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         return <li key={deal.local_deal_id}>
           <button disabled={busy} onClick={() => openDeal(deal)}>{deal.display_name} · 열기</button>
           <span> · {deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</span>
-          <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => commit(updateDeal(pipeline, deal.local_deal_id,
-            { lifecycle: deal.lifecycle === 'active' ? 'archived' : 'active' }))}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
+          <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(deal)}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
         </li>;
       })}</ul>
       <button className="secondary" disabled={busy} onClick={() => commit({ ...pipeline, activeId: null })}>Atlas · 기존 검토로 돌아가기</button>

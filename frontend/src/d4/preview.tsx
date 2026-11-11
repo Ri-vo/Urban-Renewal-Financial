@@ -7,6 +7,7 @@ function Badge({children}: {children: ReactNode}) { return <span className="badg
 function Facts({candidate,state}: {candidate:Candidate;state:PreviewState}) {
   return <dl className="facts">
     <div><dt>공식 식별</dt><dd>{candidate.identity}</dd></div>
+    <div><dt>추진단계</dt><dd>미확인 — 시안에서 추정하지 않음</dd></div>
     <div><dt>문서 기준일</dt><dd>{candidate.referenceDate}</dd></div>
     <div><dt>수집일 예시</dt><dd>{candidate.retrievedAt}</dd></div>
     <div><dt>문서 면적</dt><dd data-testid="area">{areaLabel(candidate.area,state)}</dd></div>
@@ -72,7 +73,7 @@ export function D4Preview() {
     <details className="map"><summary>지도 표시 보류 이유</summary><p>공간 근거·표시권리 미확인. 실사업 좌표와 공식 경계를 그리지 않습니다. 목록 탐색은 가능합니다.</p></details>
   </>;
   return <div className={`d4 layout-${layout}`}>
-    <div className="lab"><strong>D4 · TSX 시안 v1</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 공통 규격 미수신 · 기존 임시 토큰</span></div>
+    <div className="lab"><strong>D4 · TSX 시안 v1.1</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 공통 규격 미수신 · 기존 임시 토큰</span></div>
     <a className="skip" href="#content">본문으로 이동</a>
     <header><strong>URBAN / REVIEW <span>정비사업 검토</span></strong><Badge>합성 예시 · 실제 조회 아님</Badge></header>
     <div className="shell"><nav aria-label="주요 화면"><button aria-current={page==='atlas'?'page':undefined} onClick={()=>navigate('atlas')}>01　사업지 탐색</button><button aria-current={page==='screening'?'page':undefined} onClick={()=>navigate('screening')}>02　사전 검토</button><button aria-current={page==='research'?'page':undefined} onClick={()=>navigate('research')}>시각 연구·구조 비교</button><p>자료를 확인하고<br/>다음 검토를 결정하세요.</p></nav>
@@ -83,13 +84,13 @@ export function D4Preview() {
           {page==='atlas'?<>
             <form className="filter" onSubmit={e=>{e.preventDefault();search();}}><label>후보명 · 지역 검색<input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="예: 상도, 동작구"/></label><button className="primary">검색</button><button type="button" onClick={()=>{setDraft('');setQuery('');setSelectedId(null);setDetail(false);changeState('normal');}}>초기화</button></form>
             <div className={`workspace ${detail?'detail-open':''}`}>
-              <section className="panel list-panel" aria-label="검토 후보"><div className="panel-title"><h2>검토 후보</h2><span className="muted">{unavailable(state)?'조회 상태 확인':`${filtered.length}개 · 등록 순서`}</span></div>
-                {unavailable(state)?<div className="empty"><h3>{state==='loading'?'조회 중':state==='empty'?'정상 조회 · 0건':state==='error'?'원천 조회 실패':'합성 범위 밖'}</h3><p>{messages[state]}</p>{state!=='loading'&&<button onClick={()=>changeState('normal')}>예시 재조회</button>}</div>:filtered.length===0?<div className="empty"><h3>검색 조건에 맞는 후보가 없습니다</h3><button onClick={()=>{setDraft('');setQuery('');}}>검색 조건 해제</button></div>:<ul className="candidates">{filtered.map(c=><li key={c.id}><button className="candidate" data-selected={selectedId===c.id} aria-pressed={selectedId===c.id} onClick={()=>select(c)}><span className="candidate-top"><strong>{c.name}</strong><span>{c.id}</span></span><span className="muted">{c.district} · {c.type}</span><span className="tags"><Badge>{c.identity}</Badge><Badge>좌표·표시권리 미확인</Badge></span><span className="muted">문서 기준일 {c.referenceDate} · 합성</span></button></li>)}</ul>}
+              <section className="panel list-panel" aria-label="검토 후보"><div className="panel-title"><h2>검토 후보</h2><span className="muted">{unavailable(state)?'조회 상태 확인':`${filtered.length}개 · 등록 순서`}</span></div><p className="source-note muted">자료 출처: 합성 예시 · 4개 시험 후보 · 실제 제공 범위 미검증</p>
+                {unavailable(state)?<div className="empty"><h3>{state==='loading'?'조회 중':state==='empty'?'정상 조회 · 0건':state==='error'?'원천 조회 실패':'합성 범위 밖'}</h3><p>{messages[state]}</p>{state!=='loading'&&<button onClick={()=>changeState('normal')}>예시 재조회</button>}</div>:filtered.length===0?<div className="empty"><h3>검색 조건에 맞는 후보가 없습니다</h3><button onClick={()=>{setDraft('');setQuery('');}}>검색 조건 해제</button></div>:<ul className="candidates">{filtered.map(c=><li key={c.id}><button className="candidate" data-selected={selectedId===c.id} aria-pressed={selectedId===c.id} onClick={()=>select(c)}><span className="candidate-top"><strong>{c.name}</strong><span>{c.id}</span></span><span className="muted">{c.district} · {c.type} · 추진단계 미확인</span><span className="tags"><Badge>{c.identity}</Badge><Badge>좌표·표시권리 미확인</Badge></span><span className="muted">문서 기준일 {c.referenceDate} · 합성</span></button></li>)}</ul>}
               </section>
               {(layout==='a'||detail)&&<aside className="panel padded detail-panel" aria-label="선택 후보 상세">{inspector||<div className="empty"><h2>검토할 후보를 선택하세요</h2><p>선택 전에는 근거·수치를 표시하지 않습니다.</p><p>지도는 공간 근거·표시권리 확인 전까지 보류합니다.</p></div>}</aside>}
             </div>
           </>:!candidate?<section className="panel empty"><h2>이번 조회의 사전 검토 대상 없음</h2><p>이전 후보의 수치·근거·Claim을 표시하지 않습니다.</p><button onClick={()=>navigate('atlas')}>후보 선택으로 돌아가기</button></section>:<>
-            <div className="notice legal"><strong>법적 적격 여부는 아직 판단하지 않았습니다.</strong><p>Rule OFF / needs_expert · 공식 식별·문서 관측·법적 적용·계산 유효성을 독립적으로 확인합니다.</p></div>
+            <div className="notice legal"><strong>법적 적격 여부는 아직 판단하지 않았습니다.</strong><p>Rule OFF / needs_expert · 공식 식별·문서 관측·법적 적용·계산 유효성을 독립적으로 확인합니다.</p><p>법정 대지·유효 조례·인가/변경판본·예외와 독립 검산 근거를 추가 확인해야 합니다.</p></div>
             <div className="screen-grid">
               <section className="panel"><div className="panel-title"><h2>{layout==='a'?'자료 확인 현황':'01 · 확인된 사실과 근거'}</h2><Badge>7개 독립 축</Badge></div>
                 {layout==='a'?<div className="table-scroll" tabIndex={0} role="region" aria-label="자료 확인표, 좁은 화면에서 가로 스크롤"><table><caption className="sr-only">합성 후보의 독립 Claim 상태</caption><thead><tr><th scope="col">확인 항목</th><th scope="col">현재 상태</th><th scope="col">의미와 확인할 내용</th></tr></thead><tbody>{axes(candidate,state).map(([name,status,reason])=><tr key={name}><th scope="row">{name}</th><td><Badge>{status}</Badge></td><td>{reason}</td></tr>)}</tbody></table></div>:<div className="padded"><Facts candidate={candidate} state={state}/><h3>02 · 미판정·제약을 축별로 확인</h3>{axes(candidate,state).map(([name,status,reason])=><details className="axis" key={name}><summary>{name} <Badge>{status}</Badge></summary><p>{reason}</p></details>)}</div>}
@@ -99,7 +100,7 @@ export function D4Preview() {
             </div>
           </>}
         </>}
-        <footer>D4 TSX v1 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
+        <footer>D4 TSX v1.1 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
       </main>
     </div>
     <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>

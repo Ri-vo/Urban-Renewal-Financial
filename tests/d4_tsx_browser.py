@@ -45,7 +45,7 @@ def main():
                                 review=page.evaluate("""() => {
                                   const dialog=document.querySelector('dialog');
                                   const bg=getComputedStyle(dialog);
-                                  const rgb=value=>value.match(/[\d.]+/g).slice(0,3).map(Number);
+                                  const rgb=value=>value.match(/[0-9.]+/g).slice(0,3).map(Number);
                                   const luminance=value=>rgb(value).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
                                   return [...dialog.querySelectorAll('p')].map(el=>{
                                     el.scrollIntoView({block:'center'});
@@ -119,6 +119,47 @@ def main():
                         capture('research')
                         assert not errors,errors
                         report['checks'].append({'layout':layout,'width':width,'status':'passed'})
+                        page.close()
+                # Exercise the actual sequential keyboard order, without locator.focus/press/click.
+                for layout in ['a','b']:
+                    for width,forced in [(320,'none'),(640,'none'),(1440,'none'),(390,'active')]:
+                        page=browser.new_page(viewport={'width':width,'height':1000},forced_colors=forced)
+                        page.goto(URL+'?layout='+layout,wait_until='networkidle')
+                        trace=[]
+                        def tab_to(target):
+                            for _ in range(45):
+                                if target.evaluate('(el)=>el===document.activeElement'):return
+                                page.keyboard.press('Tab')
+                                trace.append(page.evaluate('document.activeElement.tagName+":"+(document.activeElement.getAttribute("aria-label")||document.activeElement.textContent||"").trim().slice(0,90)'))
+                            raise AssertionError('Keyboard target unreachable: '+str(trace))
+                        skip=page.get_by_role('link',name='본문으로 이동',exact=True)
+                        tab_to(skip);page.keyboard.press('Enter');expect(page.locator('#content')).to_be_focused()
+                        search=page.get_by_label('후보명 · 지역 검색')
+                        tab_to(search);page.keyboard.type('신길');page.keyboard.press('Enter')
+                        selected=page.get_by_role('button',name='신길 B 검토 후보',exact=False)
+                        tab_to(selected);page.keyboard.press('Enter')
+                        expect(page.get_by_role('heading',name='신길 B 검토 후보',exact=True)).to_be_focused()
+                        evidence=page.get_by_role('button',name='근거 확인',exact=True)
+                        tab_to(evidence);page.keyboard.press('Enter')
+                        expect(page.get_by_role('dialog')).to_be_visible()
+                        for key in ['Tab','Shift+Tab']*3:
+                            page.keyboard.press(key)
+                            assert page.evaluate('document.querySelector("dialog").contains(document.activeElement)')
+                        page.keyboard.press('Escape');expect(evidence).to_be_focused()
+                        tab_to(page.get_by_role('button',name='사전 검토 →',exact=True));page.keyboard.press('Enter')
+                        expect(page.get_by_role('heading',name='확인된 자료와 남은 검토')).to_be_focused()
+                        expect(page.locator('.legal')).to_contain_text('법정 대지·유효 조례·인가/변경판본')
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                        page.screenshot(path=str(OUT/f'keyboard-{layout}-{width}-{forced}-screening.png'),full_page=True)
+                        tab_to(page.get_by_role('button',name='← 탐색으로 복귀',exact=True));page.keyboard.press('Enter')
+                        expect(search).to_have_value('신길')
+                        expect(page.get_by_role('heading',name='신길 B 검토 후보',exact=True)).to_be_visible()
+                        if layout=='b' or width<=600:
+                            tab_to(page.get_by_role('button',name='← 후보 목록으로',exact=True));page.keyboard.press('Enter')
+                            expect(selected).to_be_focused()
+                        expect(selected).to_have_attribute('aria-pressed','true')
+                        expect(page.get_by_role('button',name='상도 A 검토 후보',exact=False)).to_have_count(0)
+                        report.setdefault('keyboard_reflow',[]).append({'layout':layout,'width':width,'forced_colors':forced,'status':'passed','tab_trace':trace,'reflow_equivalent_only':width in [320,640]})
                         page.close()
                 report['status']='passed'
             finally:browser.close()

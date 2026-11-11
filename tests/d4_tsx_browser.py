@@ -83,7 +83,8 @@ def main():
                         for key in ['Tab','Shift+Tab']*3:
                             page.keyboard.press(key)
                             assert page.evaluate('document.querySelector("dialog").contains(document.activeElement)')
-                        page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_be_hidden();expect(opener).to_be_focused()
+                        page.evaluate("() => document.querySelector('dialog').addEventListener('close', () => document.body.dataset.d4DialogClosed='yes', {once:true})")
+                        page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_be_hidden();page.wait_for_function("document.body.dataset.d4DialogClosed === 'yes'");expect(opener).to_be_focused()
                         page.get_by_role('button',name='법적 미판정·추가 확인 보기 →',exact=True).press('Enter')
                         expect(page.get_by_role('heading',name='확인된 자료와 남은 검토')).to_be_focused()
                         capture('screening');audit('screening')
@@ -156,7 +157,8 @@ def main():
                         for key in ['Tab','Shift+Tab']*3:
                             page.keyboard.press(key)
                             assert page.evaluate('document.querySelector("dialog").contains(document.activeElement)')
-                        page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_be_hidden();expect(evidence).to_be_focused()
+                        page.evaluate("() => document.querySelector('dialog').addEventListener('close', () => document.body.dataset.d4DialogClosed='yes', {once:true})")
+                        page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_be_hidden();page.wait_for_function("document.body.dataset.d4DialogClosed === 'yes'");expect(evidence).to_be_focused()
                         tab_to(page.get_by_role('button',name='법적 미판정·추가 확인 보기 →',exact=True));page.keyboard.press('Enter')
                         expect(page.get_by_role('heading',name='확인된 자료와 남은 검토')).to_be_focused()
                         expect(page.locator('.legal')).to_contain_text('법정 대지·유효 조례·인가/변경판본')

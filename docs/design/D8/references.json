@@ -1,0 +1,26 @@
+[
+  {
+    "title": "IUPAC Periodic Table",
+    "category": "인쇄·과학 그래픽",
+    "url": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+    "principle": "반복 셀 안의 고정된 번호·이름·값 위치 → 후보별 동일 의미의 셀",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "Minard 이동 지도 · LOC",
+    "category": "지도·인쇄",
+    "url": "https://www.loc.gov/item/98687134/",
+    "principle": "양·방향·범례 구별 원리 → 기준일/정의/값의 병렬 독해. 이동선·두께 순위 표현은 적용하지 않음",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "GOV.UK Table",
+    "category": "정보 UI",
+    "url": "https://design-system.service.gov.uk/components/table/",
+    "principle": "행/열 머리글과 스캔 경계 → 셀별 비교 사유 추적",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  }
+]

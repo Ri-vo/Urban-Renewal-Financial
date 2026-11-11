@@ -1,10 +1,32 @@
 {
   "level": "Node VM + DOM model; not browser/user observation",
-  "passed": 4,
-  "tests": [
-    "D8 metric mismatch hides only affected numeric cell",
-    "D8 actual zero and unknown stay distinct",
-    "D8 fewer than two candidates blocks comparison",
-    "D8 detail return keeps candidates and invalidates old numbers"
-  ]
+  "variants": [
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "a",
+      "passed": 6,
+      "tests": [
+        "D8 metric mismatch hides only affected numeric cell",
+        "D8 actual zero and unknown stay distinct",
+        "D8 fewer than two candidates blocks comparison",
+        "D8 detail return keeps candidates and invalidates old numbers",
+        "D8 detail return restores initiating cell control",
+        "D8 source failure does not collapse Unknown candidate into zero or remove its column"
+      ]
+    },
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "b",
+      "passed": 6,
+      "tests": [
+        "D8 metric mismatch hides only affected numeric cell",
+        "D8 actual zero and unknown stay distinct",
+        "D8 fewer than two candidates blocks comparison",
+        "D8 detail return keeps candidates and invalidates old numbers",
+        "D8 detail return restores initiating cell control",
+        "D8 source failure does not collapse Unknown candidate into zero or remove its column"
+      ]
+    }
+  ],
+  "passed": 12
 }

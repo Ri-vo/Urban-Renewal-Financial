@@ -12,6 +12,7 @@ from services.x1_consumer.sessions import SessionError
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css))')
 STORE_INIT = Lock()
+RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 
 
 class Handler(ApiHandler):
@@ -19,7 +20,45 @@ class Handler(ApiHandler):
         with STORE_INIT:
             return super().store()
 
+    def risk_request(self, match, *, read=False):
+        session_id, action = match.groups()
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            if read:
+                if action != 'baseline':
+                    raise SessionError('not_found', 404)
+                return self.respond(200, self.store().risk_baseline(session_id))
+            if action == 'baseline':
+                raise SessionError('not_found', 404)
+            body = self.read_body()
+            required = {'baseline', 'operation_id'}
+            if action == 'run':
+                required |= {'variable', 'values', 'goal'}
+            if (set(body) != required or not isinstance(body['baseline'], dict)
+                    or body['baseline'].get('session_id') != session_id):
+                raise SessionError('invalid_risk_request')
+            store = self.store()
+            baseline, operation_id = body['baseline'], body['operation_id']
+            if action == 'run':
+                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'])
+            else:
+                group = store.get_risk(baseline, operation_id)
+            self.respond(200, group)
+        except ConnectionError:
+            # The caller may have left Risk while RS1 was running.
+            return
+        except SessionError as error:
+            self.respond(error.status, {'error': error.code})
+        except (ValueError, RecursionError):
+            self.respond(400, {'error': 'invalid_risk_request'})
+        except Exception:
+            self.respond(500, {'error': 'risk_operation_failed'})
+
     def do_POST(self):
+        if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.risk_request(match)
         if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()
         try:
             self.check_origin()
@@ -45,6 +84,8 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if match := RISK_ROUTE.fullmatch(parsed.path):
+            return self.risk_request(match, read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.
         if parsed.path in ('/sp2.html', '/api/atlas/sp2-synthetic-reference'):
             if os.environ.get('SP2_ENABLE_SYNTHETIC_REFERENCE') != '1':

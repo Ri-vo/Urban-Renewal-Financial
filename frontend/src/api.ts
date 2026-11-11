@@ -4,6 +4,8 @@ import {
 } from './contracts';
 import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
+import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './risk-contract';
+import type { RiskBaseline, RiskRequest } from './risk-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -84,7 +86,30 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     }
   }
 
+  async function riskOperation(session: Session, baseline: RiskBaseline, input: RiskRequest,
+    action: 'run' | 'result', signal?: AbortSignal) {
+    checkBinding(matchesRiskBaseline(baseline, session));
+    const parsed = riskRunRequest.safeParse(input);
+    if (!parsed.success) throw new ApiError('binding_mismatch', undefined, 'invalid_risk_request');
+    const body = action === 'run' ? { baseline, ...parsed.data } : { baseline, operation_id: input.operation_id };
+    const group = await request(riskGroupSchema, sessionPath(session) + '/risk/' + action, signal, 'POST', body);
+    checkBinding(matchesRiskGroup(group, baseline, session, input));
+    return group;
+  }
+
   return {
+    async riskBaseline(session: Session, signal?: AbortSignal) {
+      const baseline = await request(riskBaselineSchema, sessionPath(session) + '/risk/baseline', signal);
+      checkBinding(matchesRiskBaseline(baseline, session));
+      return baseline;
+    },
+    async runRisk(session: Session, baseline: RiskBaseline, input: RiskRequest, signal?: AbortSignal) {
+      await riskOperation(session, baseline, input, 'run', signal);
+      // A new session event can invalidate a group between execution and delivery.
+      return riskOperation(session, baseline, input, 'result', signal);
+    },
+    riskResult: (session: Session, baseline: RiskBaseline, input: RiskRequest, signal?: AbortSignal) =>
+      riskOperation(session, baseline, input, 'result', signal),
     health: (signal?: AbortSignal) => request(healthSchema, '/health', signal),
     example: (exampleCase: ExampleCase, signal?: AbortSignal) =>
       request(viewSchema, '/api/x1/examples?case=' + encodeURIComponent(exampleCase), signal),

@@ -70,3 +70,17 @@ python -m tests.rt1_http_runner
 Use an LF checkout on Windows (`git clone -c core.autocrlf=false`) because the screening adapter verifies the upstream source bytes.
 
 The root Python suite and loopback React contracts run in CI. See the [startup instructions](README.md) to replay the built Review app in Chrome. I1 owns product-level integration.
+
+## FS2 Risk over Review HTTP
+
+The existing Review server exposes these same-origin routes under `/api/x1/sessions/{session_id}/risk`.
+
+| Method and suffix | Request | Response |
+| --- | --- | --- |
+| `GET /baseline` | No query or body | Complete current RS1 baseline reference |
+| `POST /run` | `baseline`, `operation_id`, `variable`, `values`, `goal` (object or null) | RS1 group in `calculating` or `finished` state |
+| `POST /result` | `baseline`, `operation_id` | Same group, rechecked against the current session event |
+
+The result lookup posts the complete reference in the body. Use the existing JSON, origin and no-store rules. The path session and body session must match. The RS1 store owns request validation, limits, replay and lifecycle errors. An unavailable session or operation returns 404. An invalidated baseline, unsupported current baseline or conflicting operation returns 409 with an explicit reason code. Retry a lost response using the same operation ID and payload. A changed request needs a fresh ID. Results are scoped to one process and current session event.
+
+The client validates the reference against the active Site, Plan, Scenario, Run, accounting scope and horizon, and re-reads the group before display. An edit, Undo, recalculation, source or workspace change drops the current Risk display. Results are assumption-based and stay out of same-tab draft persistence and the Decision Brief. See the [RS1 input and result contract](../x1_consumer/RISK_HANDOFF.md).

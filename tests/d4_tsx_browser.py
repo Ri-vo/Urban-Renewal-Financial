@@ -68,6 +68,7 @@ def main():
                                 report.setdefault('dialog_contrast_review',[]).append({'layout':layout,'width':width,'paragraphs':review})
                         page.goto(URL+'?layout='+layout,wait_until='networkidle')
                         capture('atlas-list');audit('atlas-list')
+                        assert page.locator('.d4 .d13-badge').count()>0, 'D13 common StatusBadge must render'
                         select();capture('atlas-detail')
                         expect(page.get_by_role('region',name='현재 판단과 미확인 사항')).to_contain_text('추진단계·법적 적용')
                         details=page.locator('.detail-panel .evidence-disclosure')
@@ -88,6 +89,8 @@ def main():
                         page.get_by_role('button',name='법적 미판정·추가 확인 보기 →',exact=True).press('Enter')
                         expect(page.get_by_role('heading',name='확인된 자료와 남은 검토')).to_be_focused()
                         capture('screening');audit('screening')
+                        page.locator('.next-actions .primary').hover()
+                        audit('primary-hover')
                         expect(page.locator('.legal')).to_contain_text('법적 적용 미판정')
                         expect(page.locator('.next-actions button').first).to_have_text('확인할 근거·판본 보기 →')
                         expect(page.locator('.next-actions button').nth(1)).to_have_text('독립 가정 분석 안내')

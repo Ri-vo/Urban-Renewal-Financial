@@ -5,3 +5,16 @@
 @media(max-width:600px){.d4 header{padding:16px}.d4 header strong{font-size:17px}.d4 header strong span{display:block}.d4 header .badge{max-width:140px}.d4 .lab{padding:12px 16px;gap:10px}.d4 .lab select{max-width:235px;font-size:12px}.d4 main{padding:20px 16px}.d4 h1{font-size:27px}.d4 .heading{display:block}.d4 .heading>button,.d4 .heading>.badge{margin-top:12px}.d4 .filter{flex-wrap:wrap}.d4 .filter label{flex-basis:100%}.d4 .workspace:not(.detail-open) .detail-panel{display:none}.d4 .detail-open .list-panel{display:none}.d4 .back-list{display:block}.d4 .table-scroll table{min-width:610px}.d4 .reference-grid{grid-template-columns:1fr}.d4 .research table{display:block;overflow:auto}.d4 .padded{padding:18px}.d4 .panel-title{padding:16px}.d4 .facts>div{grid-template-columns:96px minmax(0,1fr)}}
 
 .d4 .source-note{padding:12px 20px;border-bottom:1px solid var(--line)}
+
+/* D4 v1.2 hierarchy: D13 v0.1 semantic principles only; palette remains provisional. */
+.d4 .judgment-summary{border:1px solid var(--line);background:#f8fafc;border-radius:8px;padding:16px;margin:18px 0}
+.d4 .judgment-summary h3{font-size:15px;margin:10px 0 4px}
+.d4 .judgment-summary h3:first-child{margin-top:0}
+.d4 .judgment-summary p{font-size:14px;color:var(--muted)}
+.d4 .evidence-disclosure{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:12px 0 18px}
+.d4 .evidence-disclosure summary{font-weight:650}
+.d4 .legal{margin-top:0;border-left-width:6px}
+.d4 .next-intro{font-size:14px;color:var(--muted);margin:12px 0}
+.d4 .next-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.d4 .next-actions button{margin-top:0;text-align:left}
+@media(prefers-reduced-motion:reduce){.d4 *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

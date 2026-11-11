@@ -23,8 +23,6 @@ def await_server(url: str, seconds: int = 30) -> None:
 
 def verify(output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    korean_font = subprocess.check_output(["fc-match", "-f", "%{family}", "sans:lang=ko"], text=True)
-    assert "Noto" in korean_font, f"Korean glyph fallback is not installed: {korean_font}"
     root = Path(__file__).resolve().parents[1]
     server = subprocess.Popen(
         ["npm", "run", "preview", "--", "--host", "127.0.0.1", "--port", "5193"],
@@ -39,6 +37,8 @@ def verify(output: Path) -> None:
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(url)
+            page.evaluate("document.fonts.ready")
+            assert page.evaluate("document.fonts.check('16px \"D13 Preview Korean\"', '근거')")
             assert page.locator(".d13-grid .d13-claim").count() == 7
             assert page.get_by_text("법적 Rule OFF").count() >= 1
             assert page.get_by_text("0 원", exact=True).count() == 1

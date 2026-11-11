@@ -1,5 +1,12 @@
 # D3 — Ready-to-run UX observation packet v0.2
 
+Current fixture preparation: [observer-only HTTP preflight](FIXTURE_PREFLIGHT.md)
+and `python docs/design/D3/http_fixtures.py` add five real offline-HTTP checks.
+The tiny-KRW fixture's +1 percentage point rate change can leave displayed
+profit unchanged due to monthly rounding; do not require a visible delta from
+the participant. The separate +12 point control is explicitly labelled.
+These are fixture checks, with zero participant observations.
+
 Task: https://app.notion.com/p/0b1974d21a6d821e8b1601553ee449cf
 
 Uses the existing D3 plan and 김시현 review criteria; does not replace observed outcomes with software assertions. scenarios.json contains 18 cases: T1–T8, P16 F1–F5, D7 resume/storage, D8 Cross-Site distinction, P23 independent Risk interpretation, and two deferred P24 cases. **Participant count=0; observed outcomes=0; success rate/time/misconception frequency=null.** observations.csv intentionally contains only a header.

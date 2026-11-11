@@ -24,6 +24,7 @@ python docs/design/D4/serve_api_demo.py --port 8768
 # Open http://127.0.0.1:8768/design/d4/
 python docs/design/D4/test_api_demo.py
 node docs/design/D4/verify.cjs
+node --test docs/design/D4/api-review-ui.test.mjs
 ```
 
 The opt-in loopback harness subclasses the existing Review Handler to serve only four fixed artifact paths. Production frontend/server files are unchanged. It reuses the original restrictive CSP, external local modules/styles and same-origin requests; no unsafe-inline, credential entry, remote proxy or external Live source is added. The provider is the shipped offline Review API: Mock, dated Recorded and explicitly simulated failure/stale cases. Actual HTTP transport is not proof of current external agency data.
@@ -41,6 +42,8 @@ The opt-in loopback harness subclasses the existing Review Handler to serve only
 | Evidence | textContent-based fields, actual dates/units/scope and safe HTTP(S) source links; source link is not proof of exact original approval attachment |
 | Null/zero | null remains Unknown; explicit zero preserves supplied unit; missing unit is not inferred from field name |
 
-Local verification: **12 actual-server HTTP/controller tests PASS**, including recorded selection, all source states, explicit fallback, snapshot conflict, delayed GET/POST, abandoned session cleanup, timeout/no retry, identity/legal guards and original CSP. Existing v0.5 DOM model still passes 7 checks. The scoped D4 design API workflow replays both on the PR; ordinary repository checks alone would not execute these artifact-specific assertions.
+Local verification: **13 actual-server HTTP/controller tests PASS**, including recorded selection, all source states, explicit fallback, snapshot conflict, delayed GET/POST, abandoned session cleanup, timeout/no retry, identity/legal guards, full source disposal and original CSP. Existing v0.5 DOM model still passes 7 checks. Another **7 event/DOM-model tests** exercise the API UI wiring: evidence invalidation, no-match search, focus return, late selection focus, fresh confirmation and executable-link rejection. The scoped D4 design API workflow replays all three; ordinary repository checks alone would not execute these artifact-specific assertions.
+
+Follow-up fixes: changing the source selector now resets the old inspection, fallback path, error and uncertain-creation display before any new query. Changing candidate/source context closes and clears old evidence and invalidates assumption confirmation. A late selection completion cannot move focus into the newer source's Inspector. The injectable UI mount exists only to verify these actual event handlers without substituting a browser. DOM-model focus assertions do not establish keyboard, layout or screen-reader behavior in Chrome.
 
 No local Chrome/keyboard/mobile/SR or participant pass is asserted. The API candidate initially displays no results; it must be served over the loopback harness, not opened as a file. The new API mode is an implementation/review aid for FM2-B, not approved production React adoption. D13 visual tokens, final A/B decision and receiving acceptance remain pending.

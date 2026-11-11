@@ -151,7 +151,7 @@ export function createReviewController({ send = globalThis.fetch, onChange = () 
       } catch (error) { if (token === generation) publish({ loading: false, error: error.message, uncertainCreation: true }); }
     },
     async dispose() {
-      advance(); publish({ loading: false, source: null, selected: null, session: null }); await retire();
+      advance(); publish({ loading: false, error: null, inspection: null, source: null, selected: null, session: null, fallback: false, uncertainCreation: false }); await retire();
     },
   };
   return api;

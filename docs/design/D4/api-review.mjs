@@ -1,4 +1,5 @@
 import { axes, createReviewController, fieldText, selectable } from './review-api.mjs';
+export function mountReviewUI({ document, createController = createReviewController }) {
 const $ = id => document.getElementById(id);
 const axisNames = ['후보 목록', '공식 식별', '공간', '행정 판본', '법적 적용', '금융 입력', '가정 시나리오'];
 const node = (name, text, className) => { const element = document.createElement(name); if (text != null) element.textContent = text; if (className) element.className = className; return element; };
@@ -6,11 +7,15 @@ const valueOf = (site, name) => site?.fields[name]?.value;
 const siteName = site => typeof valueOf(site, 'site_name') === 'string' ? valueOf(site, 'site_name') : site.site_id;
 const addFact = (dl, label, text) => { const row = node('div'); row.append(node('dt', label), node('dd', text)); dl.append(row); };
 let query = '', context = '', lastFocus = null;
-const controller = createReviewController({ onChange: render });
+const controller = createController({ onChange: render });
 
 function render(state) {
   const key = [state.source?.snapshot_id ?? '', state.selected ?? '', state.fallback].join(':');
-  if (key !== context) { context = key; $('confirm').checked = false; }
+  if (key !== context) {
+    context = key; $('confirm').checked = false;
+    if ($('evidence').open) $('evidence').close();
+    $('evidence-content').replaceChildren();
+  }
   const source = state.source;
   const all = selectable(source) ? source.records : [];
   const visible = all.filter(site => (siteName(site) + String(valueOf(site, 'district') ?? '')).includes(query));
@@ -24,7 +29,11 @@ function render(state) {
     const button = node('button', null, 'candidate' + (row.site_id === state.selected ? ' selected' : ''));
     button.type = 'button'; button.setAttribute('aria-pressed', String(row.site_id === state.selected));
     button.append(node('strong', siteName(row)), node('div', row.site_id, 'sub'), node('div', '공식 식별·공간·판본은 독립 미확인', 'sub'));
-    button.addEventListener('click', async () => { await controller.select(row.site_id); $('detail').focus(); });
+    button.addEventListener('click', async () => {
+      await controller.select(row.site_id);
+      const current = controller.state;
+      if (current.selected === row.site_id && current.source?.snapshot_id === source.snapshot_id && !current.loading) $('detail').focus();
+    });
     $('list').append(button);
   }
   if (!visible.length || state.loading) $('list').append(node('p', state.loading ? '불러오는 중' : source && source.records !== null ? '현재 표시할 후보 없음' : '이번 조회 결과 없음', 'empty'));
@@ -79,3 +88,6 @@ $('search-form').addEventListener('submit', async event => {
 $('confirm').addEventListener('change', () => render(controller.state));
 $('connect').addEventListener('click', () => { void controller.connect($('confirm').checked); });
 render(controller.state);
+return controller;
+}
+if (typeof document !== 'undefined') mountReviewUI({ document });

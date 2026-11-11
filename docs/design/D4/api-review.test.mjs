@@ -89,6 +89,21 @@ test('response mismatch and duplicate candidate IDs fail closed', async () => {
   }
 });
 
+test('disposing a failed or fallback source removes every old selection path before the next query', async () => {
+  const controller = createReviewController({ send });
+  for (const fallback of [false, true]) {
+    await controller.inspect('auth_error');
+    if (fallback) await controller.useFallback();
+    await controller.dispose();
+    assert.equal(controller.state.inspection, null); assert.equal(controller.state.source, null);
+    assert.equal(controller.state.fallback, false); assert.equal(controller.state.error, null);
+    assert.equal(controller.state.uncertainCreation, false);
+    await assert.rejects(controller.useFallback(), /fallback_not_selectable/);
+  }
+  await controller.inspect('mock'); assert.equal(controller.state.source.mode, 'mock');
+  await controller.dispose();
+});
+
 test('late GET cannot replace a newer source even when cancellation is ignored', async () => {
   const ready = deferred(), deliver = deferred(); let hold = true;
   const controlled = async (path, options) => {

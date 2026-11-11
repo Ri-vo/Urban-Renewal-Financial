@@ -46,7 +46,7 @@ export function presentation(field:Field,fixture:Fixture):{text:string;status:st
   if(field.support==='concept') return {text:'2D 개념표',status:'범위 제한',note:field.note};
   if(field.rights==='restricted'||(fixture==='restricted'&&field.support==='read_only')) return {text:'열람 제한',status:'이용 제한',note:'접근권·재배포권 확인 전 값 숨김'};
   if(fixture==='source_error'&&field.support==='read_only') return {text:'표시 보류',status:'원천 장애',note:'원천 응답 실패는 값 0이 아님'};
-  if(fixture==='stale'&&field.support==='reuse') return {text:'표시 보류',status:'이전 판본',note:'Plan v4와 Run r3 불일치. 재계산 전 이전 숫자 숨김'};
+  if(fixture==='stale'&&field.view==='project'&&(field.support==='reuse'||field.support==='conditional')) return {text:'표시 보류',status:'이전 판본',note:'Plan v4와 Run r3 불일치. 재계산 전 이전 숫자 숨김'};
   if(fixture==='unknown') return {text:'값 미확인',status:'미확인',note:'결측을 0으로 대입하지 않음'};
   if(field.value?.kind==='known'){
     const amount=fixture==='zero'&&field.id==='F04'?0:field.value.amount;

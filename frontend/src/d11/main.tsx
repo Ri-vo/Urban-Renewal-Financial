@@ -19,7 +19,7 @@ function EvidenceButton({field,fixture}:{field:Field;fixture:Fixture}){
       <p>{state.note}</p><dl>
         <div><dt>화면 표시</dt><dd>{state.text} · {state.status}</dd></div>
         <div><dt>출처</dt><dd>{field.source}</dd></div>
-        <div><dt>자료 판본</dt><dd>{fixture==='stale'&&field.support==='reuse'?'Run r3 / 현재 Plan v4 불일치':field.edition}</dd></div>
+        <div><dt>자료 판본</dt><dd>{fixture==='stale'&&field.view==='project'?(field.id==='F03'?'Plan v3 / 현재 Plan v4 불일치':'Run r3 / 현재 Plan v4 불일치'):field.edition}</dd></div>
         <div><dt>기준일</dt><dd>{field.asOf}</dd></div>
         <div><dt>범위</dt><dd>{field.coverage}</dd></div>
         <div><dt>권리</dt><dd>{field.rights==='restricted'||(fixture==='restricted'&&field.support==='read_only')?'열람 제한':field.rights==='unverified'?'미확인':'합성 시안 내 사용'}</dd></div>
@@ -48,7 +48,7 @@ function App(){
   return <div className={`d11-app d11-variant-${variant}`}><a href="#d11-main" className="d11-skip">본문으로 건너뛰기</a>
     <header className="d11-top"><div className="d11-top__brand"><span className="d11-seal">D11</span><b>Redevelopment</b><span>업무 관점 / 2D Design Lab</span></div><span>합성 Fixture · 미승인 시안 · 법적 Rule OFF</span></header>
     <main id="d11-main" className="d11-page">
-      <div className="d11-heading"><div><span className="d11-overline">DEAL STUDIO / PROJECT s-demo / PLAN v3 / DESKTOP 1440</span><h1>정비사업의 네 관점을 분리해 검토합니다.</h1><p>사업 수지의 가정 계산은 조합원 분배액이나 시공사 마진이 아닙니다. 판본·출처·이용권을 확인한 주장만 화면에 표시합니다.</p></div><div className="d11-variants" role="group" aria-label="전체 화면 시안"><button aria-pressed={variant==='a'} onClick={()=>setVariant('a')}>A · 단면 작업대</button><button aria-pressed={variant==='b'} onClick={()=>setVariant('b')}>B · 병렬 대조표</button></div></div>
+      <div className="d11-heading"><div><span className="d11-overline">DEAL STUDIO / PROJECT s-demo / PLAN {fixture==='stale'?'v4':'v3'} / DESKTOP 1440</span><h1>정비사업의 네 관점을 분리해 검토합니다.</h1><p>사업 수지의 가정 계산은 조합원 분배액이나 시공사 마진이 아닙니다. 판본·출처·이용권을 확인한 주장만 화면에 표시합니다.</p></div><div className="d11-variants" role="group" aria-label="전체 화면 시안"><button aria-pressed={variant==='a'} onClick={()=>setVariant('a')}>A · 단면 작업대</button><button aria-pressed={variant==='b'} onClick={()=>setVariant('b')}>B · 병렬 대조표</button></div></div>
       <section className="d11-workbar" aria-label="시안 Fixture 선택"><div><span className="d11-overline">01 / 작업 조건</span><label htmlFor="d11-fixture">검토할 상태</label><select id="d11-fixture" value={draft} onChange={e=>setDraft(e.target.value as Fixture)}>{Object.entries(fixtureLabels).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select><button className="d11-primary" onClick={apply}>상태 시안 적용</button><button className="d11-secondary" onClick={()=>{setDraft('baseline');setFixture('baseline');setNotice('합성 기본 시안으로 복귀했습니다.')}}>기본으로 복귀</button></div><p role="status" aria-live="polite">{notice}</p></section>
       <div className="d11-a">
         <div className="d11-workspace"><nav className="d11-rail" aria-label="업무 관점"><span className="d11-overline">02 / 관점 선택</span><h2>누구의 계정인가</h2>{views.map((key,index)=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>setView(key)}><span>0{index+1}</span><b>{viewMeta[key].label}</b><small>{viewMeta[key].intro}</small></button>)}</nav>

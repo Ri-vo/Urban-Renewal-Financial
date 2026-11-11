@@ -27,5 +27,5 @@ test('member rights remain hidden regardless of fixture and stale plan hides bou
   const rights=fields.find(f=>f.id==='F10')!;
   for(const fixture of ['baseline','zero','stale','unknown','restricted','source_error'] as const)
     assert.equal(presentation(rights,fixture).text,'열람 제한');
-  for(const id of ['F04','F05','F06']) assert.equal(presentation(fields.find(f=>f.id===id)!,'stale').text,'표시 보류');
+  for(const id of ['F03','F04','F05','F06']) assert.equal(presentation(fields.find(f=>f.id===id)!,'stale').text,'표시 보류');
 });

@@ -1,0 +1,20 @@
+name: D6 design prototype states
+on:
+  pull_request:
+    paths:
+      - 'docs/design/D6/**'
+      - '.github/workflows/d6-design-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        variant: [a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node docs/design/D6/verify.cjs ${{ matrix.variant }}

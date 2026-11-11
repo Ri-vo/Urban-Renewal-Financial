@@ -1,10 +1,28 @@
 {
   "level": "Node VM + DOM model; not browser/user observation",
-  "passed": 4,
-  "tests": [
-    "D6 separates original failures and legal absence",
-    "D6 stale and retired hide past numeric observation",
-    "D6 explicit zero is distinct from legal null",
-    "D6 return preserves named entry context"
-  ]
+  "variants": [
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "a",
+      "passed": 4,
+      "tests": [
+        "D6 separates original failures and legal absence",
+        "D6 stale and retired hide past numeric observation",
+        "D6 explicit zero is distinct from legal null",
+        "D6 return preserves named entry context"
+      ]
+    },
+    {
+      "level": "Node VM + DOM model; not browser/user observation",
+      "variant": "b",
+      "passed": 4,
+      "tests": [
+        "D6 separates original failures and legal absence",
+        "D6 stale and retired hide past numeric observation",
+        "D6 explicit zero is distinct from legal null",
+        "D6 return preserves named entry context"
+      ]
+    }
+  ],
+  "passed": 8
 }

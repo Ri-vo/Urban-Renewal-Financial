@@ -9,6 +9,7 @@ on:
       - 'frontend/vite.config.js'
       - 'frontend/package.json'
       - 'tests/d11_browser.py'
+      - 'docs/design/D11/**'
       - '.github/workflows/d11-design-preview.yml'
   workflow_dispatch:
 permissions:

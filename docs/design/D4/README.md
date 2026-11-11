@@ -11,3 +11,36 @@ Run `node docs/design/D4/verify.cjs`: 7 deterministic DOM-model checks PASS. Sco
 Data mapping: B1 candidate records[].site_id/version; fields.site_name/district/project_type.value; fields.*.evidence.reference_date/retrieved_at/source_url/spatial_scope/unit/source_version; source state/mode/snapshot/limitations; explicit POST /api/review/sessions selection; view.mapping/claim_boundary.axes/finance_safety/calculation_state/result. Preserve null/0, confirmed unit only, independent official identity/spatial/legal status and needs_expert. Do not inject synthetic official-ID/area/date into API modes. Actual Recorded legal_site_area_m2 and geometry are null.
 
 D4-B routed Atlas and the Screening summary/seven-axis visual gap to FM2-B. DEV10 retains the detailed P16 reader; D13 retains common state components. This resolves the unowned routing gap without changing assignees/dates/product scope; actual FM2-B acceptance and approved visual adoption remain pending. D13 approved token component absent; provisional style only. DESIGN_CANDIDATE / unapproved. Final adoption, receiver acknowledgement and actual browser proof remain open. No real geometry or legal Rule activation.
+
+
+## v0.6 — actual Review HTTP candidate mode
+
+The previous v0.4/v0.5 files remain synthetic state demonstrations. New api-review.html + api-review.mjs + review-api.mjs form a separate A/B-compatible **actual Review API** inspection/selection candidate. All displayed candidate/field/Claim values in this mode come from validated server replies; no original synthetic sites/official IDs/areas/dates are substituted.
+
+From repository root, with Node22+ and Python requirements-dev installed:
+
+```sh
+python docs/design/D4/serve_api_demo.py --port 8768
+# Open http://127.0.0.1:8768/design/d4/
+python docs/design/D4/test_api_demo.py
+node docs/design/D4/verify.cjs
+```
+
+The opt-in loopback harness subclasses the existing Review Handler to serve only four fixed artifact paths. Production frontend/server files are unchanged. It reuses the original restrictive CSP, external local modules/styles and same-origin requests; no unsafe-inline, credential entry, remote proxy or external Live source is added. The provider is the shipped offline Review API: Mock, dated Recorded and explicitly simulated failure/stale cases. Actual HTTP transport is not proof of current external agency data.
+
+| Interaction | Direct behavior / limit |
+| --- | --- |
+| Inspect | GET /api/review/source?case=...; clear old detail/Claim immediately, validate source/view/snapshot/mode/candidate equality |
+| Source failure | Keep failed original state distinct from empty; no automatic Recorded fallback or inferred out_of_coverage |
+| Explicit fallback | User chooses the dated Recorded candidate; preserve original error and use_fallback in selection |
+| Candidate selection | Same source Site/version only; clear old session/Claim and release known demo-owned session |
+| Assumption confirmation | POST /api/review/sessions only after explicit checkbox; no Finance calculate, observed-money promotion or legal verdict |
+| Reply | Match echoed selection, Site/version/snapshot/mode/source, Plan Site, seven Claim axes and Rule OFF/null threshold; reject mismatches |
+| Cancellation/late reply | Generation token prevents old GET/POST publishing; a valid known abandoned created destination is released; never guess IDs |
+| Timeout | Session/Claim stays absent, creation outcome is unresolved, no automatic repeat creation |
+| Evidence | textContent-based fields, actual dates/units/scope and safe HTTP(S) source links; source link is not proof of exact original approval attachment |
+| Null/zero | null remains Unknown; explicit zero preserves supplied unit; missing unit is not inferred from field name |
+
+Local verification: **12 actual-server HTTP/controller tests PASS**, including recorded selection, all source states, explicit fallback, snapshot conflict, delayed GET/POST, abandoned session cleanup, timeout/no retry, identity/legal guards and original CSP. Existing v0.5 DOM model still passes 7 checks. The scoped D4 design API workflow replays both on the PR; ordinary repository checks alone would not execute these artifact-specific assertions.
+
+No local Chrome/keyboard/mobile/SR or participant pass is asserted. The API candidate initially displays no results; it must be served over the loopback harness, not opened as a file. The new API mode is an implementation/review aid for FM2-B, not approved production React adoption. D13 visual tokens, final A/B decision and receiving acceptance remain pending.

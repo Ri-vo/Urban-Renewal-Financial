@@ -1,0 +1,26 @@
+[
+  {
+    "title": "LOC 카드 카탈로그",
+    "category": "인쇄·물성",
+    "url": "https://www.loc.gov/programs/center-for-the-book/card-catalog-kiosks/",
+    "principle": "색인 라벨·반복 필드·얇은 구분선 → 근거 ID와 판본의 반복 위치",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "NPS Wayside Exhibit",
+    "category": "전시·인쇄",
+    "url": "https://www.nps.gov/subjects/hfc/wayside-exhibit-design.htm",
+    "principle": "제목·본문·캡션의 비례와 여백 → 판단/출처/원문 3단 읽기",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  },
+  {
+    "title": "GOV.UK Details",
+    "category": "정보 UI",
+    "url": "https://design-system.service.gov.uk/components/details/",
+    "principle": "선택 열람의 작은 위계 → 원문 계보만 접고 판단 제한은 상시 노출",
+    "checked": "2026-11-11",
+    "rights": "link-only; no source asset redistribution"
+  }
+]

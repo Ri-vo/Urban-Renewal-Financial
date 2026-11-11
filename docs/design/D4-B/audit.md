@@ -12,7 +12,7 @@ After head-pinned review and successful checks, merged functional FS2 #83 with a
 
 | Task | Design submission | State | React owner / current evidence | Gap |
 | --- | --- | --- | --- | --- |
-| D4 | [#84](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/84), `870081b189484076216704b74c71e65a63da0905`, `docs/design/D4/` | CANDIDATE / Draft / unapproved | FM2-B; existing FM2 #75 | Final adoption + D13 + actual receiver acceptance + new browser proof |
+| D4 | [#84](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/84), `870081b189484076216704b74c71e65a63da0905`, `docs/design/D4/` | CANDIDATE / Draft / unapproved | FM2-B Atlas + Screening summary/7 axes; existing FM2 #75 | Final adoption + D13 + actual receiver acceptance + new browser proof |
 | D6 | [#85](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/85), `5a3bfae8641892dd1d0013f86e4c69b6767d97cb`, `docs/design/D6/` | CANDIDATE / Draft / unapproved | DEV10; current Evidence/Claim baseline only | Final adoption + D13 + actual receiver acceptance + new browser proof |
 | D7 | [#86](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/86), `8db84bc9d03a4adc4f476cb8a8e8d8e26e8ac4d5`, `docs/design/D7/` | CANDIDATE / Draft / unapproved | FS5; DEV6 #80 + integration #81 baseline | Final adoption + D13 + actual receiver acceptance + new browser proof |
 | D8 | [#87](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/87), `74a1d8f274e0d08398fa078d3bda6387ddbfebe1`, `docs/design/D8/` | CANDIDATE / Draft / unapproved | FS1; no Cross-Site Matrix in initial main | Final adoption + D13 + actual receiver acceptance + new browser proof |
@@ -42,7 +42,7 @@ Merge eligibility was assessed for the functional code, not future D12 visual ad
 
 | Screen / contract | Current files | Functional lineage | New visual owner |
 | --- | --- | --- | --- |
-| Atlas / Inspector / Claim | frontend/src/candidate.tsx, atlas-map.tsx, atlas-candidate.ts | FM1 #71, BM4 #74, FM2 #75; source/snapshot guards | D4 → FM2-B; Screening owner still unresolved |
+| Atlas / Inspector / Claim | frontend/src/candidate.tsx, atlas-map.tsx, atlas-candidate.ts | FM1 #71, BM4 #74, FM2 #75; source/snapshot guards | D4 → FM2-B; Screening summary/7-axis visual gap routed to FM2-B; acceptance pending |
 | Workspace / proposals | main.tsx, deal-pipeline.tsx, pipeline.ts | DEV6 #80 and integration #81 | D7 → FS5 |
 | Finance / explicit binding | finance.tsx, api.ts; review_ui/selection.py | #81, BF1 #82 | D9 → FS5; explicit Site rebinding DEV8 |
 | Legal detailed source reader | candidate.tsx Evidence/Claim only | Partial baseline, no P16 complete-reader proof | D6 → DEV10 |
@@ -54,4 +54,8 @@ Merge eligibility was assessed for the functional code, not future D12 visual ad
 
 I1 receives functional #83 merged main, known visual gaps, candidate design PRs and current validation bounds. A submitted candidate is not an owner acceptance. Task status remains in Notion only; this is a dated technical evidence artifact, not a duplicate task tracker or policy.
 
-Unresolved: approved versions and source rights review, actual receiving acknowledgement, Screening ownership, D13 approved components, final visual React PRs for all in-scope screens, corresponding browser Before/After, main verification and I1 final acceptance. D5/3D future implementation remains separate and is not retroactively added to current Alpha or D4-B closure. **D4-B Done=false**.
+Unresolved: approved versions and source rights review, actual receiving acknowledgement, FM2-B Screening routing acceptance, D13 approved components, final visual React PRs for all in-scope screens, corresponding browser Before/After, main verification and I1 final acceptance. D5/3D future implementation remains separate and is not retroactively added to current Alpha or D4-B closure. **D4-B Done=false**.
+
+## Subsequent ownership resolution
+
+D4-B routed the previously unowned UI-03 Screening summary/seven-axis visual gap to FM2-B, reusing existing CandidateSummary/ClaimBoundary alongside Atlas. Detailed legal reader remains D6→DEV10; shared Status components remain D13. No assignee/date/product-scope change, duplicate registry or new Rule. This is implementation routing, not final design approval or actual receiver acknowledgement. Canonical decision is in the D4-B Notion task; consumer tasks link the decision.

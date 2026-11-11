@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
+import { StatusBadge } from '../d13/components';
 import { areaLabel, axes, candidates, messages, sourceProjection, stateLabels, unavailable } from './model';
 import type { Candidate, Layout, Page, PreviewState } from './model';
 
-function Badge({children}: {children: ReactNode}) { return <span className="badge">{children}</span>; }
+function Badge({children}: {children: string}) { return <span className="badge"><StatusBadge label={children}/></span>; }
 function Facts({candidate,state}: {candidate:Candidate;state:PreviewState}) {
   return <dl className="facts">
     <div><dt>공식 식별</dt><dd>{candidate.identity}</dd></div>
@@ -67,13 +68,17 @@ export function D4Preview() {
     <button className="back-list" onClick={backToList}>← 후보 목록으로</button>
     <p className="eyebrow">선택한 검토 대상 · {sourceProjection(candidate).site_id}</p>
     <h2 ref={detailHeading} tabIndex={-1}>{candidate.name}</h2><p className="muted">{candidate.district} · {candidate.type}</p>
-    <Facts candidate={candidate} state={state}/>
+    <section className="judgment-summary" aria-label="현재 판단과 미확인 사항">
+      <h3>현재 확인할 수 있는 사실</h3><p>합성 후보의 문서값과 출처 표시를 검토할 수 있습니다. 실제 사업지 확인 결과가 아닙니다.</p>
+      <h3>아직 확인되지 않은 사항</h3><p>추진단계·법적 적용·공간 경계·표시권리는 미확인입니다. 공식 식별 여부만으로 승인 상태를 추정하지 않습니다.</p>
+    </section>
     <div className="notice"><strong>법적 적용 미판정 · Rule OFF</strong><p>문서값 확인과 법적 적격 판단은 별개입니다.</p></div>
-    <div className="actions"><button onClick={e=>open('evidence',e.currentTarget)}>근거 확인</button><button className="primary" onClick={()=>navigate('screening')}>사전 검토 →</button></div>
+    <details className="evidence-disclosure"><summary>문서값·출처·판본 상세 확인</summary><Facts candidate={candidate} state={state}/></details>
+    <div className="actions"><button onClick={e=>open('evidence',e.currentTarget)}>근거 확인</button><button className="primary" onClick={()=>navigate('screening')}>법적 미판정·추가 확인 보기 →</button></div>
     <details className="map"><summary>지도 표시 보류 이유</summary><p>공간 근거·표시권리 미확인. 실사업 좌표와 공식 경계를 그리지 않습니다. 목록 탐색은 가능합니다.</p></details>
   </>;
   return <div className={`d4 layout-${layout}`}>
-    <div className="lab"><strong>D4 · TSX 시안 v1.1</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 공통 규격 미수신 · 기존 임시 토큰</span></div>
+    <div className="lab"><strong>D4 · TSX v1.2 정보 위계 검토안</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 공통 StatusBadge 연결 · 최종 토큰 승인 대기</span></div>
     <a className="skip" href="#content">본문으로 이동</a>
     <header><strong>URBAN / REVIEW <span>정비사업 검토</span></strong><Badge>합성 예시 · 실제 조회 아님</Badge></header>
     <div className="shell"><nav aria-label="주요 화면"><button aria-current={page==='atlas'?'page':undefined} onClick={()=>navigate('atlas')}>01　사업지 탐색</button><button aria-current={page==='screening'?'page':undefined} onClick={()=>navigate('screening')}>02　사전 검토</button><button aria-current={page==='research'?'page':undefined} onClick={()=>navigate('research')}>시각 연구·구조 비교</button><p>자료를 확인하고<br/>다음 검토를 결정하세요.</p></nav>
@@ -90,17 +95,17 @@ export function D4Preview() {
               {(layout==='a'||detail)&&<aside className="panel padded detail-panel" aria-label="선택 후보 상세">{inspector||<div className="empty"><h2>검토할 후보를 선택하세요</h2><p>선택 전에는 근거·수치를 표시하지 않습니다.</p><p>지도는 공간 근거·표시권리 확인 전까지 보류합니다.</p></div>}</aside>}
             </div>
           </>:!candidate?<section className="panel empty"><h2>이번 조회의 사전 검토 대상 없음</h2><p>이전 후보의 수치·근거·Claim을 표시하지 않습니다.</p><button onClick={()=>navigate('atlas')}>후보 선택으로 돌아가기</button></section>:<>
-            <div className="notice legal"><strong>법적 적격 여부는 아직 판단하지 않았습니다.</strong><p>Rule OFF / needs_expert · 공식 식별·문서 관측·법적 적용·계산 유효성을 독립적으로 확인합니다.</p><p>법정 대지·유효 조례·인가/변경판본·예외와 독립 검산 근거를 추가 확인해야 합니다.</p></div>
+            <div className="notice legal" role="note"><strong>법적 적용 미판정 · Rule OFF / needs_expert</strong><p>법적 적격 여부는 판단하지 않았습니다. 공식 식별·문서 관측·법적 적용·계산 유효성은 서로 다른 판단입니다.</p><p><strong>다음 확인:</strong> 법정 대지·유효 조례·인가/변경판본·예외·독립 검산 근거를 확보해야 합니다.</p></div>
             <div className="screen-grid">
               <section className="panel"><div className="panel-title"><h2>{layout==='a'?'자료 확인 현황':'01 · 확인된 사실과 근거'}</h2><Badge>7개 독립 축</Badge></div>
                 {layout==='a'?<div className="table-scroll" tabIndex={0} role="region" aria-label="자료 확인표, 좁은 화면에서 가로 스크롤"><table><caption className="sr-only">합성 후보의 독립 Claim 상태</caption><thead><tr><th scope="col">확인 항목</th><th scope="col">현재 상태</th><th scope="col">의미와 확인할 내용</th></tr></thead><tbody>{axes(candidate,state).map(([name,status,reason])=><tr key={name}><th scope="row">{name}</th><td><Badge>{status}</Badge></td><td>{reason}</td></tr>)}</tbody></table></div>:<div className="padded"><Facts candidate={candidate} state={state}/><h3>02 · 미판정·제약을 축별로 확인</h3>{axes(candidate,state).map(([name,status,reason])=><details className="axis" key={name}><summary>{name} <Badge>{status}</Badge></summary><p>{reason}</p></details>)}</div>}
-                <div className="padded">{layout==='a'&&<><h3>문서 관측값</h3><dl className="facts"><div><dt>문서 면적</dt><dd data-testid="area">{areaLabel(candidate.area,state)}</dd></div><div><dt>법적 허용면적</dt><dd>미판정 · 문서 면적과 별개</dd></div></dl></>}<button onClick={e=>open('evidence',e.currentTarget)}>출처·판본·확인 범위 보기</button></div>
+                <div className="padded">{layout==='a'&&<><h3>문서 관측값 · 법적 허용값 아님</h3><dl className="facts"><div><dt>문서 면적</dt><dd data-testid="area">{areaLabel(candidate.area,state)}</dd></div><div><dt>법적 허용면적</dt><dd>미판정 · 문서 면적과 별개</dd></div></dl></>}<button onClick={e=>open('evidence',e.currentTarget)}>출처·판본·확인 범위 보기</button></div>
               </section>
-              <aside className="panel padded next"><p className="eyebrow">NEXT ACTION</p><h2>{layout==='a'?'다음 확인할 일':'03 · 다음 확인할 일'}</h2><ol><li><strong>공식 문서 확보</strong><p>식별자와 문서 판본을 대조합니다.</p></li><li><strong>공간·권리 확인</strong><p>위치·경계의 근거와 표시권리를 확인합니다.</p></li><li><strong>가정을 분리해 검토</strong><p>관측값을 자동으로 금융 입력으로 전환하지 않습니다.</p></li></ol><button className="primary" onClick={e=>open('finance',e.currentTarget)}>가정 분석 진입 안내 →</button></aside>
+              <aside className="panel padded next"><p className="eyebrow">NEXT ACTION · RULE OFF</p><h2>{layout==='a'?'다음 확인할 일':'03 · 다음 확인할 일'}</h2><p className="next-intro">법적 판단 전에 필요한 근거를 먼저 확인하세요. 가정 분석은 별도 경로이며 법적 승인과 무관합니다.</p><ol><li><strong>공식 문서 확보</strong><p>식별자와 문서 판본을 대조합니다.</p></li><li><strong>공간·권리 확인</strong><p>위치·경계의 근거와 표시권리를 확인합니다.</p></li><li><strong>가정을 분리해 검토</strong><p>관측값을 자동으로 금융 입력으로 전환하지 않습니다.</p></li></ol><div className="next-actions"><button className="primary" onClick={e=>open('evidence',e.currentTarget)}>확인할 근거·판본 보기 →</button><button onClick={e=>open('finance',e.currentTarget)}>독립 가정 분석 안내</button></div></aside>
             </div>
           </>}
         </>}
-        <footer>D4 TSX v1.1 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
+        <footer>D4 TSX v1.2 · 영선 검토 의견 반영 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
       </main>
     </div>
     <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>

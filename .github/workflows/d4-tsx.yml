@@ -1,7 +1,7 @@
 name: D4 TSX design preview
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/d4-tsx-design-preview]
   workflow_dispatch:
 permissions:
   contents: read

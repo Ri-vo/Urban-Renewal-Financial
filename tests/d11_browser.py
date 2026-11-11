@@ -37,7 +37,7 @@ def verify(out: Path) -> None:
             assert page.evaluate('document.fonts.check(\'16px "D11 Preview Korean"\', "정비사업")')
             assert page.get_by_role('navigation',name='업무 관점').get_by_role('button').count()==4
             assert page.locator('.d11-a .d11-field').count()==5
-            assert page.get_by_text('0 억 원').count()==1
+            assert page.locator('.d11-a .d11-field__value strong').filter(has_text='0 억 원').count()==1
             assert page.locator('body').evaluate('el => el.scrollWidth <= innerWidth')
             page.screenshot(path=str(out/'d11-a-project-1440-react.png'),full_page=True)
             page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='조합·권리').click()

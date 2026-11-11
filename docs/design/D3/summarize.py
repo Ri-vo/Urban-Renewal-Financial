@@ -6,7 +6,8 @@ import sys
 from collections import defaultdict
 
 VALID = {'success', 'partial', 'failure', 'not_run', 'unjudgeable_artifact_defect'}
-NO_HELP = {'', 'none', 'no', 'false', '0'}
+NO_HELP = {'none', 'no', 'false', '0'}
+UNKNOWN_HELP = {'', 'unknown', 'not_recorded', '미기록', '미확인'}
 
 
 def summarize(rows):
@@ -14,7 +15,9 @@ def summarize(rows):
     seen, participants = set(), set()
     recorded = attempted = 0
     for source in rows:
-        row = {key: str(value or '').strip() for key, value in source.items()}
+        if not isinstance(source, dict) or any(not isinstance(key, str) or isinstance(value, (list, dict, tuple, set)) for key, value in source.items()):
+            raise ValueError('malformed observation row; check CSV headers and extra columns')
+        row = {key: '' if value is None else str(value).strip() for key, value in source.items()}
         if not any(row.values()):
             continue
         if row.get('result') not in VALID:
@@ -43,24 +46,28 @@ def summarize(rows):
     result = []
     for (artifact, task, round_id), items in sorted(groups.items()):
         counts = dict(success=0, partial=0, failure=0, not_run=0,
-                      unjudgeable_artifact_defect=0, assisted=0)
+                      unjudgeable_artifact_defect=0, assisted=0, help_unknown=0)
         assisted = dict(success=0, partial=0, failure=0)
+        unknown_help = dict(success=0, partial=0, failure=0)
         for row in items:
             outcome = row['result']
-            helped = row.get('help_given', '').lower() not in NO_HELP
-            if helped and outcome in assisted:
+            help_given = row.get('help_given', '').lower()
+            if help_given in UNKNOWN_HELP and outcome in unknown_help:
+                counts['help_unknown'] += 1
+                unknown_help[outcome] += 1
+            elif help_given not in NO_HELP and outcome in assisted:
                 counts['assisted'] += 1
                 assisted[outcome] += 1
             else:
                 counts[outcome] += 1
         valid = counts['success'] + counts['partial'] + counts['failure']
         result.append(dict(artifact_commit=artifact, task_id=task, round_id=round_id,
-                           recorded_participants=len(items), attempted_participants=sum(r['result'] != 'not_run' for r in items), counts=counts, assisted_outcomes=assisted,
+                           recorded_participants=len(items), attempted_participants=sum(r['result'] != 'not_run' for r in items), counts=counts, assisted_outcomes=assisted, unknown_help_outcomes=unknown_help,
                            valid_unaided_observations=valid,
                            success_rate=counts['success'] / valid if valid else None))
-    return dict(schema_version=2, groups=result, recorded_rows=recorded,
+    return dict(schema_version=3, groups=result, recorded_rows=recorded,
                 observed_rows=attempted, observed_participants=len(participants), success_rate=None,
-                rate_policy='per artifact/task/round only; assisted and unjudgeable excluded')
+                rate_policy='per artifact/task/round only; explicit no-help required; assisted, unknown-help and unjudgeable excluded')
 
 
 if __name__ == '__main__':

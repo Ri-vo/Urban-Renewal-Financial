@@ -33,5 +33,27 @@ class AggregationTests(unittest.TestCase):
     def test_no_duration_for_not_run(self):
         with self.assertRaises(ValueError):summarize([row(result='not_run',duration_seconds='2')])
     def test_zero_time(self):self.assertEqual(summarize([row(duration_seconds='0')])['observed_rows'],1)
+    def test_unknown_help_is_not_unaided(self):
+        for help_given in ('', 'unknown', 'not_recorded', '미기록', '미확인', None):
+            for outcome in ('success', 'partial', 'failure'):
+                with self.subTest(help_given=help_given, outcome=outcome):
+                    r=summarize([row(result=outcome,help_given=help_given)])['groups'][0]
+                    self.assertEqual(r['counts']['help_unknown'],1)
+                    self.assertEqual(r['unknown_help_outcomes'][outcome],1)
+                    self.assertEqual(r['valid_unaided_observations'],0)
+                    self.assertIsNone(r['success_rate'])
+    def test_missing_help_is_not_unaided(self):
+        value=row();del value['help_given']
+        self.assertIsNone(summarize([value])['groups'][0]['success_rate'])
+    def test_unknown_help_does_not_inflate_mixed_rate(self):
+        r=summarize([row(help_given=''),row('SYNTHETIC-TEST-2',result='failure')])['groups'][0]
+        self.assertEqual(r['valid_unaided_observations'],1);self.assertEqual(r['success_rate'],0)
+    def test_explicit_no_help_aliases(self):
+        for value in ('none','no','false','0',0,False):
+            with self.subTest(value=value):self.assertEqual(summarize([row(help_given=value)])['groups'][0]['success_rate'],1)
+    def test_malformed_csv_extra_column(self):
+        with self.assertRaisesRegex(ValueError,'malformed'):summarize([{**row(),None:['extra']}])
+    def test_numeric_zero_time_is_not_lost_for_not_run(self):
+        with self.assertRaises(ValueError):summarize([row(result='not_run',duration_seconds=0)])
 
 if __name__=='__main__':unittest.main(verbosity=2)

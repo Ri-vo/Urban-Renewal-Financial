@@ -36,3 +36,10 @@ D4/D6/D7/D8 use the scenario IDs; D12/FS2 owns Risk UI, D14/FS3 owns Brief/Run, 
 The original preparation tool counted not_run rows as observations, mixed artifact versions, admitted helped partial/failure outcomes to the unaided denominator, and allowed duplicate participant/task rows. Those are fixed in schema_version=2. Groups are isolated by artifact_commit/task_id/round_id; default round is initial. Repeated participant within one group is rejected; retests use a separate round, not a larger success denominator. All helped success/partial/failure outcomes are excluded from the unaided denominator and retained in assisted_outcomes. not_run remains recorded but is not observed. Unjudgeable attempted tasks are reported separately from valid outcomes. Negative/nonfinite durations and measured times on not_run are rejected. Top-level success_rate stays null; no pooled cross-version rate is produced.
 
 Reproduce: python docs/design/D3/verify.py (13 tests, all synthetic); python docs/design/D3/summarize.py docs/design/D3/observations.csv. The real observation CSV is still header-only and aggregate.json still has zero observations and null rate. No participant evidence was added.
+
+
+## v0.4 explicit assistance evidence
+
+Schema version 3 no longer treats blank/missing/unknown help_given as proof of unaided completion. Unknown assistance is retained as help_unknown and unknown_help_outcomes, excluded from the unaided denominator. Record none/no/false/0 explicitly only when no assistance was observed; otherwise record the actual help. Malformed extra CSV columns are rejected. Scalar zero is preserved so a numeric zero duration cannot bypass not_run validation.
+
+Reproduce with the existing verify.py and summarize.py commands: 19 synthetic tests pass. The header-only real CSV still has zero observations and null success rate. This preparation artifact is eligible for source archival after its own code gates; final participant observation and D3 Done remain separate.

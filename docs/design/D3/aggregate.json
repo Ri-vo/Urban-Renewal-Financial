@@ -1,9 +1,9 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "groups": [],
   "recorded_rows": 0,
   "observed_rows": 0,
   "observed_participants": 0,
   "success_rate": null,
-  "rate_policy": "per artifact/task/round only; assisted and unjudgeable excluded"
+  "rate_policy": "per artifact/task/round only; explicit no-help required; assisted, unknown-help and unjudgeable excluded"
 }

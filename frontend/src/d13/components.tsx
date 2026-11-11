@@ -41,7 +41,7 @@ export function ClaimCard({claim, compact=false}: {claim:Claim;compact?:boolean}
   return <article className={`d13-claim ${compact?'d13-claim--compact':''}`} aria-labelledby={titleId}>
     <header className="d13-claim__head"><div><span className="d13-claim__eyebrow">CLAIM / {claim.axis.toUpperCase()}</span><h3 id={titleId}>{axisLabels[claim.axis]}</h3></div><StatusStrip claim={claim}/></header>
     <div className="d13-claim__body">
-      {claim.quantity && <div className="d13-quantity"><span>표시 값</span><strong>{mayShowNumber(claim)?formatQuantity(claim.quantity):'표시 보류'}</strong><small>{!mayShowNumber(claim) ? (claim.quantity.kind==='unknown' ? claim.quantity.reason : '이전 판본 또는 미산정') : claim.quantity.value===0?'명시적으로 입력된 유효 0':''}</small></div>}
+      {claim.quantity && <div className="d13-quantity"><span>표시 값</span><strong>{mayShowNumber(claim)?formatQuantity(claim.quantity):'표시 보류'}</strong><small>{!mayShowNumber(claim) ? (claim.quantity.kind==='unknown' ? claim.quantity.reason : '이전 판본 또는 미산정') : claim.quantity.kind === 'known' && claim.quantity.value===0?'명시적으로 입력된 유효 0':''}</small></div>}
       <p className="d13-reason"><strong>판단 제한</strong>{claim.reason}</p>
       <p className="d13-action"><strong>다음 행동</strong>{claim.nextAction}</p>
       <details className="d13-disclosure"><summary>근거와 적용 범위 보기</summary><EvidenceDetails claim={claim}/></details>

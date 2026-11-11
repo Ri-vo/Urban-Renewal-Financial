@@ -53,6 +53,11 @@ def verify(out: Path) -> None:
             page.get_by_role('button',name='상태 시안 적용').click()
             assert page.locator('.d11-a .d11-field__value strong').filter(has_text='표시 보류').count()>=3
             page.screenshot(path=str(out/'d11-a-stale-1440-react.png'),full_page=True)
+            page.get_by_label('검토할 상태').select_option('source_error')
+            page.get_by_role('button',name='상태 시안 적용').click()
+            page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='조합·권리').click()
+            assert page.locator('.d11-a .d11-field__value .d13-badge').filter(has_text='원천 장애').count()>=1
+            page.screenshot(path=str(out/'d11-a-source-error-1440-react.png'),full_page=True)
             page.get_by_role('button',name='기본으로 복귀').click()
             page.get_by_role('button',name='B · 병렬 대조표').click()
             assert page.locator('.d11-app.d11-variant-b .d11-column').count()==4

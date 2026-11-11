@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Session } from './contracts';
 import { reviewState } from './state';
@@ -21,6 +21,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const detailHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pendingDetailFocus = useRef<string | null>(null);
   const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
   function commit(next: Pipeline, successAnnouncement?: string) {
     setPipeline(next);
@@ -53,6 +55,18 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
       official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...identityFromSession(session) }, rawDraft);
   }
+  useEffect(() => {
+    if (active && pendingDetailFocus.current === active.local_deal_id) {
+      detailHeadingRef.current?.focus();
+      pendingDetailFocus.current = null;
+    }
+  }, [active?.local_deal_id]);
+  function openDeal(deal: DealCase) {
+    pendingDetailFocus.current = deal.local_deal_id;
+    commit({ ...pipeline, activeId: deal.local_deal_id }, `제안 상세 열기 완료: ${deal.display_name}`);
+    // When the selected case is already active, React may not rerun the effect.
+    if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
+  }
   const refs = siteReferences(pipeline);
   return <>
     <section className="card" aria-label="Deal Pipeline">
@@ -80,7 +94,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         const ref = siteReference(deal.identity);
         const group = ref ? refs.get(ref) : null;
         return <li key={deal.local_deal_id}>
-          <button disabled={busy} onClick={() => commit({ ...pipeline, activeId: deal.local_deal_id })}>{deal.display_name} · 열기</button>
+          <button disabled={busy} onClick={() => openDeal(deal)}>{deal.display_name} · 열기</button>
           <span> · {deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</span>
           <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => commit(updateDeal(pipeline, deal.local_deal_id,
             { lifecycle: deal.lifecycle === 'active' ? 'archived' : 'active' }))}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
@@ -88,7 +102,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       })}</ul>
       <button className="secondary" disabled={busy} onClick={() => commit({ ...pipeline, activeId: null })}>Atlas · 기존 검토로 돌아가기</button>
       {active && <aside aria-label="현재 제안 상세">
-        <h3>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
+        <h3 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
         <p>공식 Site ID 참고값: {active.official_id_hint || 'Unknown'} · {active.identityReason}</p>
         <p>원본 제안·출처: {active.provenance || 'Unknown'}</p>
         <form onSubmit={event => {

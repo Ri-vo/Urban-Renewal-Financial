@@ -20,6 +20,9 @@ Scope: code-changing tasks in this repository. This is an instruction for compat
 8. Verify the PR is actually merged and capture merge SHA in GitHub. In Notion, link the PR and record only task DoD disposition, user-facing limitations/policy impact, unresolved blockers, and handoff. Keep detailed CI runs, test commands/output, changed paths, and merge SHA in the GitHub PR/Actions/repository; do not copy full technical logs to Notion. Mark Done only when its entire DoD has independently verifiable evidence; a merged PR alone does not imply Done.
 9. If a PR's own checks or safety contract block merging, leave it open/draft with the exact blocker and next action. If only downstream validation remains, record that under its owning task instead of inventing a code-merge hold. Do not force-push, bypass protection, or falsely report completion.
 
+## Writing language
+- Write PR titles and descriptions, commit messages, GitHub Issues, and work reports in Korean by default. Keep code identifiers, file paths, API names, and error messages in English when appropriate.
+
 ## Validation boundary
 - CI is a reproducible code gate, not proof of production data coverage, project feasibility, legal correctness, or PF model validity.
 - For financial/risk/regulatory models, retain assumptions, source versions, boundary and missing-value cases, reproducible expected outputs, and limitations.

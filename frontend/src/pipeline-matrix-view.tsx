@@ -38,7 +38,9 @@ export function PipelineMatrix({ cases, busy, onOpen }: { cases: DealCase[]; bus
       {resolved.map(({ deal, source }) => {
         const duplicate = source.state === 'available' && resolved.some(other => other.deal.local_deal_id !== deal.local_deal_id && other.source.state === 'available' && other.source.siteId === source.siteId);
         return <tr key={deal.local_deal_id}><th scope="row">{deal.display_name}</th><td>
-          <p>{source.reason}</p>{source.state === 'available' && <p>{source.mode} · Site {source.siteId} · 판본 {source.siteVersion} · 원 조회 {source.originalState}</p>}
+          <p>{source.reason}</p>{source.state === 'available' && <details><summary>원천·후보 판본 확인</summary>
+            <p>{source.mode} · Site {source.siteId} · 판본 {source.siteVersion} · 원 조회 {source.originalState}</p>
+          </details>}
           {duplicate && <p>같은 후보를 참조하는 독립 제안 · 서로 다른 Site 비교 대상에서는 중복 제외</p>}
           <p>정량 비교불가 · 표시/비교 권리·동등 지표 정의 미확인. Rule OFF.</p>
         </td><td><button type="button" disabled={busy} onClick={event => { opener.current = event.currentTarget; setLastOpened(deal.local_deal_id); onOpen(deal); }}>{deal.display_name} 검토 열기</button></td></tr>;

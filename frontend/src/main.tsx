@@ -27,7 +27,8 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }: ReviewWorkspaceProps) {
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled }: ReviewWorkspaceProps) {
+  const entryHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk'>('finance');
@@ -239,12 +240,21 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange }
     return api.command(current, { operation: 'calculate' });
   }
 
+  useEffect(() => {
+    if (!entryRequest) return;
+    if (entryRequest.mode === 'candidate') setEntryMode('candidate');
+    else void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'));
+    entryHeading.current?.focus();
+    entryHeading.current?.scrollIntoView({ block: 'start' });
+    onEntryHandled?.();
+  }, [entryRequest]);
+
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, session);
 
   return <>
     <header><span className="brand">UR / WORKSPACE</span><span className="pill">ASSUMED ALPHA · 오프라인 · React</span></header>
     <main>
-      <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1>정비사업 검토</h1>
+      <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1 ref={entryHeading} tabIndex={-1}>정비사업 검토</h1>
         <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
       <p id="message" role="status">{message}</p>
       {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}

@@ -23,7 +23,8 @@ export async function resolveDealSource(deal: DealCase, raw: string | null, insp
   const source = selection.use_fallback ? response.fallback : response;
   if (!source || source.snapshot_id !== selection.source_snapshot ||
       draft.sourceSnapshot !== source.snapshot_id ||
-      ![draft.restoreA, draft.restoreB].every(input => input.plan.source_version === source.source_version)) {
+      // Review selection.py owns this explicit Plan provenance prefix; it is not a B1 edition.
+      ![draft.restoreA, draft.restoreB].every(input => input.plan.source_version === 'assumed-plan@' + source.source_version)) {
     return { state: 'unavailable', reason: '저장한 원천 판본·snapshot과 현재 자료가 다름 · 다시 조회·선택하세요.' };
   }
   const row = matrixCandidates(source).find(item => item.site_id === selection.site_id);

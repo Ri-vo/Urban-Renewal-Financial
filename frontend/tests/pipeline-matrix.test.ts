@@ -11,7 +11,7 @@ const deal: DealCase = { local_deal_id: '00000000-0000-4000-8000-000000000001', 
 const snapshot = 'a'.repeat(64);
 function fixture() {
   const request = { contract_version: 'test', model_version: 'test',
-    plan: { site_id: 'a', plan_id: 'p', version: 1, source_version: 'source-1' },
+    plan: { site_id: 'a', plan_id: 'p', version: 1, source_version: 'assumed-plan@source-1' },
     scenario: { site_id: 'a', plan_id: 'p', scenario_id: 's', version: 1, plan_version: 1 }, budget: {}, finance: {} };
   const raw = reviewState.saveInputs({ case: 'synthetic', restoreA: request, restoreB: request, decision: 'hold', note: 'PRIVATE_NOTE',
     sourceSnapshot: snapshot, sourceSelection: { source_case: 'mock', source_snapshot: snapshot,

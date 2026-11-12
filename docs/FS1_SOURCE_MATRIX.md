@@ -23,5 +23,10 @@ retain explicit per-Case selection for Pipeline references (now resolved read on
 an observation, public URL, same unit, catalog ID or a successful calculation.
 No backend schema is added by this consumer change.
 
+Review `services/review_ui/selection.py` binds the Plan source version as
+`assumed-plan@` + B1 `source_version`. The resolver checks that producer-owned
+provenance exactly for both baseline and alternative; it does not equate the
+assumed Plan version with a B1 document edition.
+
 Final D8 visual adoption and conditionally authorized numeric
 cells, real NVDA/zoom and FS1/I1 human acceptance remain separate.

@@ -4,7 +4,7 @@ import { StatusBadge } from '../d13/components';
 import { areaLabel, axes, candidates, messages, sourceProjection, stateLabels, unavailable } from './model';
 import type { Candidate, Layout, Page, PreviewState } from './model';
 
-function Badge({children}: {children: string}) { return <span className="badge"><StatusBadge label={children}/></span>; }
+function Badge({children}: {children: string}) { return <span className="badge"><StatusBadge label={children === 'Rule OFF' ? '법적 Rule OFF' : children}/></span>; }
 function Facts({candidate,state}: {candidate:Candidate;state:PreviewState}) {
   return <dl className="facts">
     <div><dt>공식 식별</dt><dd>{candidate.identity}</dd></div>

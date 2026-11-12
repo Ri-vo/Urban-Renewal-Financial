@@ -39,34 +39,46 @@ def verify(output: Path) -> None:
             page.goto(url)
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.fonts.check('16px \"D13 Preview Korean\"', '근거')")
-            assert page.locator(".d13-grid .d13-claim").count() == 7
-            assert page.get_by_text("법적 Rule OFF").count() >= 1
-            assert page.get_by_text("0 원", exact=True).count() == 1
-            assert page.get_by_text("표시 보류", exact=True).count() >= 1
-            assert page.locator(".d13-badge").filter(has_text="정상 조회 · 결과 0건").count() == 1
-            assert page.locator(".d13-badge").filter(has_text="원천 장애").count() == 1
-            assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
-            assert page.locator('.d13-app.d13-variant-b').count()==1
-            assert page.get_by_text('peak',exact=True).count()==1
-            assert page.locator('.d13-axis-list li').count()==7
-            assert page.locator('.d13-grid .d13-row-expand[open]').count()==0
-            page.screenshot(path=str(output / "d13-b-mono-1440-react.png"), full_page=True)
-            page.locator('.d13-grid .d13-row-expand summary').first.click()
-            assert page.locator('.d13-grid .d13-row-expand[open]').count()==1
-            assert page.get_by_text('다음 행동').count()>=1
-            opener = page.get_by_role('button', name='법적 적용 근거 상세')
-            opener.focus(); opener.click()
-            dialog = page.get_by_role('dialog',name='법적 적용성 근거 상세')
+            assert page.get_by_role('heading', name='근거 상태').is_visible()
+            assert page.get_by_role('navigation', name='주 메뉴').is_visible()
+            assert page.get_by_role('table').count() == 1
+            assert page.locator('.d13-claim-row').count() == 7
+            assert page.get_by_role('button', name='시나리오 계산').count() == 1
+            assert page.get_by_text('법적 Rule OFF').count() >= 1
+            assert page.get_by_text('0 원', exact=True).count() >= 1
+            assert page.locator('.d13-claim-row').first.get_by_text('공식 식별').count() == 1
+            assert page.locator('.d13-expanded--open').count() == 0
+            assert page.locator('.d13-judgment .d13-button:not(.d13-button--quiet)').count() == 1
+            assert page.locator('body').evaluate('el => el.scrollWidth <= window.innerWidth')
+            assert page.locator('.d13-product').evaluate('el => getComputedStyle(el).backgroundColor') == 'rgb(11, 13, 17)'
+            page.screenshot(path=str(output / 'd13-product-normal-1440-react.png'), full_page=True)
+            page.get_by_role('button', name='시나리오 계산').click()
+            assert page.locator('.d13-expanded--open').count() == 1
+            assert page.get_by_text('필수 비용 누락 및 이전 판본 결과. Delta 표시 불가').count() >= 1
+            opener = page.get_by_role('button', name='근거 상세 보기')
+            opener.click()
+            dialog = page.get_by_role('dialog', name='시나리오 계산 근거 상세')
             assert dialog.is_visible()
             page.keyboard.press('Escape')
             assert not dialog.is_visible()
             assert opener.evaluate('el => document.activeElement === el')
-            confirm = page.get_by_role('button', name='검토 메모로 이동')
-            assert confirm.is_disabled()
-            page.get_by_role('checkbox', name='미확인 근거를 확인했습니다').check()
-            assert confirm.is_enabled()
-            assert page.get_by_role('heading',name='공통 컨트롤 · 합성 동작 예시').is_visible()
-            page.screenshot(path=str(output / "d13-b-expanded-exception-1440-react.png"), full_page=True)
+            page.screenshot(path=str(output / 'd13-product-expanded-1440-react.png'), full_page=True)
+            page.goto(url + '?state=error')
+            assert page.get_by_role('heading', name='원천 응답 확인 불가').is_visible()
+            assert page.locator('.d13-claim-row').count() == 7
+            assert page.locator('.d13-claim-row').first.get_by_text('원천 장애').count() == 1
+            assert page.locator('.d13-expanded--open').count() == 1
+            assert page.get_by_text('원천 호출 실패 · 결과 수를 확인할 수 없음').count() >= 1
+            page.screenshot(path=str(output / 'd13-product-error-1440-react.png'), full_page=True)
+            page.goto(url + '?state=empty')
+            assert page.locator('.d13-claim-row').get_by_text('정상 조회 · 결과 0건').count() == 1
+            assert page.locator('.d13-claim-row').get_by_text('0 건').count() == 1
+            page.goto(url + '?view=components')
+            assert page.get_by_role('heading', name='공통 컴포넌트').is_visible()
+            assert page.get_by_role('checkbox', name='근거 확인 메모').count() == 1
+            assert page.get_by_role('radio', name='재검토').count() == 1
+            assert page.get_by_role('combobox', name='판본').count() == 1
+            assert page.get_by_role('table').count() == 1
             assert not errors, errors
             browser.close()
     finally:
@@ -81,4 +93,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     verify(parser.parse_args().output)
-    print("D13 built React 1440px A/B and state smoke PASS")
+    print("D13 product React 1440px normal, expanded, error and components PASS")

@@ -30,6 +30,7 @@ def main():
         page.route('**/api/review/source?case=mock', multirow_fixture)
         page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
         matrix = page.get_by_role('region', name='사업지 간 자료 준비도 비교')
+        expect(matrix.get_by_role('checkbox')).to_have_count(3)
         for checkbox in matrix.get_by_role('checkbox').all():
             checkbox.check()
         table = matrix.get_by_role('table')

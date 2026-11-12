@@ -103,7 +103,7 @@ def react_workflow(page, origin, evidence):
     expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
     use_source = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
     expect(use_source).to_be_disabled()
-    page.get_by_role('checkbox').check()
+    page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False).check()
     with page.expect_response('**/api/review/sessions') as selected:
         use_source.click()
     original = selected.value.json()

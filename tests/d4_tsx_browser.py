@@ -99,6 +99,7 @@ def main():
                         page.locator('.next-actions .primary').hover()
                         audit('primary-hover')
                         expect(page.locator('.legal')).to_contain_text('법적 적용 미판정')
+                        expect(page.locator('.d13-badge--warning').filter(has_text='법적 Rule OFF')).to_contain_text('∅')
                         expect(page.locator('.next-actions button').first).to_have_text('확인할 근거·판본 보기 →')
                         expect(page.locator('.next-actions button').nth(1)).to_have_text('독립 가정 분석 안내')
                         if layout=='a' and width==390:

@@ -1,0 +1,23 @@
+name: D4 Prototype responsive
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.64.1
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/d4_prototype_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d4-prototype-responsive-evidence
+          path: tmp/d4-prototype/

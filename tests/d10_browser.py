@@ -35,6 +35,7 @@ def run(out: Path):
             assert page.locator('.planTable table').is_visible()
             assert page.locator('.planTable table tbody tr').count()==3
             assert page.locator('.guard').get_by_text('QuantityOutputs 미연결').is_visible()
+            assert page.locator('body').evaluate('e=>getComputedStyle(e).marginLeft')=='0px'
             assert page.locator('body').evaluate('e=>e.scrollWidth<=innerWidth')
             page.screenshot(path=str(out/'d10-a-edit-1440.png'),full_page=True)
             page.get_by_role('spinbutton',name='일반분양 세대수').fill('0')

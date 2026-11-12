@@ -16,7 +16,7 @@ def main():
         page.goto('http://127.0.0.1:8767/')
         page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
         expect(page.locator('#message')).to_contain_text('후보 선택 완료')
-        note = page.get_by_label('검토 메모', exact=True)
+        note = page.get_by_role('textbox', name='검토 메모', exact=True)
         note.fill('Reader 왕복 후 유지할 메모')
         before = page.evaluate('JSON.stringify(sessionStorage)')
         report = {'provider': 'offline Review/X1 product API', 'entries': [], 'nvda': 'NOT RUN', 'participants': 0}

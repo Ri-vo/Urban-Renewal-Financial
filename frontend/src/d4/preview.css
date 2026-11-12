@@ -37,3 +37,31 @@
 .d4 .badge:has(.d13-badge--unknown){color:var(--muted)}
 .d4 select{appearance:none;padding-right:36px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23F4F5F7' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center}
 @media(forced-colors:active){.d4 button,.d4 input,.d4 select,.d4 .badge{border-color:ButtonText}.d4 select{appearance:auto;background-image:none}.d4 .candidate[data-selected=true],.d4 nav [aria-current]{outline:2px solid Highlight}.d4 .primary{forced-color-adjust:auto}}
+
+
+/* v1.4: candidate / current state / supporting context / on-demand evidence.
+   D13 approved colors remain unchanged; hierarchy uses type, spacing and disclosure. */
+.d4 details.lab{display:block}
+.d4 .lab>summary{font-size:13px;color:var(--muted);padding:4px 0;min-height:36px}
+.d4 .lab-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0}
+.d4 .lab-controls>p{width:100%;overflow-wrap:anywhere}
+.d4 .candidate{gap:7px;padding:22px 18px}
+.d4 .candidate-top strong{font-size:20px;line-height:1.4}
+.d4 .key-status{font-size:16px;font-weight:700;color:var(--ink)}
+.d4 .candidate-context{font-size:14px;color:var(--muted);display:flex;gap:6px 18px;flex-wrap:wrap}
+.d4 .candidate-context>span{display:block}
+.d4 .candidate-meta{font-size:13px;color:var(--muted);margin-top:5px}
+.d4 .detail-panel h2{font-size:25px;margin-bottom:8px}
+.d4 .judgment-summary{background:transparent;border:0;border-radius:0;padding:0;margin:24px 0}
+.d4 .judgment-summary h3{font-size:13px;color:var(--muted);margin:20px 0 6px;font-weight:500}
+.d4 .judgment-summary p{font-size:14px;color:var(--ink);line-height:1.7}
+.d4 .judgment-summary .key-status{font-size:18px;font-weight:700}
+.d4 .judgment-summary strong{font-weight:650}
+.d4 .legal-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.d4 .legal-heading>strong{font-size:22px;line-height:1.4}
+.d4 .legal>p{max-width:80ch;margin-top:10px}
+.d4 .axis-reason summary{font-size:13px;font-weight:500;min-height:32px;padding:0}
+.d4 .axis-reason p{margin-top:10px;color:var(--muted)}
+.d4 .observation-disclosure{border-top:1px solid var(--line);margin-bottom:12px}
+.d4 .next-intro{margin:12px 0 20px}
+.d4 .next-actions .muted{font-size:12px;line-height:1.6}

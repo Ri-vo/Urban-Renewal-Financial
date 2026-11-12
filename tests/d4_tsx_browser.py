@@ -1,5 +1,6 @@
 """Built D4 React design preview; synthetic fixtures, no NVDA/real-data claim."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -20,8 +21,25 @@ def main():
                 with urlopen(URL,timeout=1):break
             except OSError:time.sleep(.1)
         with sync_playwright() as p:
-            browser=p.chromium.launch()
+            browser=p.chromium.launch(executable_path=os.environ.get('D4_CHROMIUM_EXECUTABLE') or None)
             try:
+                baseline=os.environ.get('D4_BEFORE_DIST')
+                if baseline:
+                    before_server=subprocess.Popen(['python','-m','http.server','8779','--bind','127.0.0.1','--directory',str(ROOT/baseline)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                    try:
+                        for _ in range(100):
+                            try:
+                                with urlopen('http://127.0.0.1:8779/d4.html',timeout=1):break
+                            except OSError:time.sleep(.1)
+                        before=browser.new_page(viewport={'width':1440,'height':1000},reduced_motion='reduce')
+                        before.goto('http://127.0.0.1:8779/d4.html?layout=a',wait_until='networkidle')
+                        before.get_by_role('button',name='신길 B 검토 후보',exact=False).click()
+                        before.screenshot(path=str(OUT/'v13-before-1440-atlas.png'),full_page=True)
+                        before.get_by_role('button',name='법적 미판정·추가 확인 보기 →',exact=True).click()
+                        before.screenshot(path=str(OUT/'v13-before-1440-screening.png'),full_page=True)
+                        before.close()
+                        report['visual_baseline']={'source_head':'06b551bcb35f8d363e80aed8e91d6b4edbbf2508','version':'v1.3','layout':'a','width':1440,'fixture':'MOCK-002'}
+                    finally:before_server.terminate();before_server.wait(timeout=10)
                 for layout in ['a','b']:
                     for width in [390,768,1440]:
                         page=browser.new_page(viewport={'width':width,'height':1000},reduced_motion='reduce')
@@ -77,7 +95,7 @@ def main():
                         report.setdefault('d13_tokens',[]).append({'layout':layout,'width':width,**tokens,'primary':primary})
                         assert page.locator('.d4 .d13-badge').count()>0, 'D13 common StatusBadge must render'
                         select();capture('atlas-detail')
-                        expect(page.get_by_role('region',name='현재 판단과 미확인 사항')).to_contain_text('추진단계·법적 적용')
+                        expect(page.get_by_role('region',name='현재 판단과 미확인 사항')).to_contain_text('추진단계 미확인')
                         details=page.locator('.detail-panel .evidence-disclosure')
                         expect(details).not_to_have_attribute('open','')
                         details.locator('summary').click()
@@ -85,8 +103,12 @@ def main():
                         expect(details).to_contain_text('문서 기준일')
                         details.locator('summary').click()
                         expect(details).not_to_have_attribute('open','')
+                        expect(page.locator('.detail-panel')).not_to_contain_text('MOCK-')
+                        expect(page.locator('.detail-panel .key-status')).to_have_text('추진단계 미확인')
                         opener=page.get_by_role('button',name='근거 확인',exact=True)
                         opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
+                        expect(page.get_by_role('dialog')).not_to_contain_text('MOCK-')
+                        expect(page.get_by_role('dialog')).not_to_contain_text('공식 ID')
                         capture('dialog');audit('dialog')
                         for key in ['Tab','Shift+Tab']*3:
                             page.keyboard.press(key)
@@ -99,27 +121,53 @@ def main():
                         page.locator('.next-actions .primary').hover()
                         audit('primary-hover')
                         expect(page.locator('.legal')).to_contain_text('법적 적용 미판정')
-                        expect(page.locator('.d13-badge--warning').filter(has_text='법적 Rule OFF')).to_contain_text('∅')
+                        expect(page.locator('.legal .d13-badge--warning')).to_contain_text('전문가 검토 필요')
                         expect(page.locator('.next-actions button').first).to_have_text('확인할 근거·판본 보기 →')
                         expect(page.locator('.next-actions button').nth(1)).to_have_text('독립 가정 분석 안내')
                         if layout=='a' and width==390:
                             table=page.get_by_role('region',name='자료 확인표, 좁은 화면에서 가로 스크롤')
                             table.focus();page.keyboard.press('ArrowRight');page.wait_for_timeout(250)
                             assert table.evaluate('(e)=>e.scrollLeft>0')
-                        state=page.get_by_label('상태',exact=True)
+                        # Reasons are on demand in A and B; all seven remain independently readable.
+                        disclosure=page.locator('.axis-reason' if layout=='a' else '.axis')
+                        expect(disclosure).to_have_count(7)
+                        for item in disclosure.all():
+                            expect(item).not_to_have_attribute('open','')
+                            item.locator('summary').press('Enter')
+                            expect(item).to_have_attribute('open','')
+                            expect(item.locator('p')).to_be_visible()
+                            expect(page.locator('.legal')).to_be_visible()
+                            item.locator('summary').press('Enter')
+                        text=page.locator('#content').inner_text()
+                        for internal in ['MOCK-', 'needs_expert', 'Rule OFF', 'Claim', 'Fixture', 'null']:
+                            assert internal not in text,(internal,text)
+                        expect(page.locator('.legal')).to_be_visible()
+                        expect(page.locator('.observation-disclosure')).not_to_have_attribute('open','')
+                        page.locator('.observation-disclosure summary').press('Enter')
+                        expect(page.locator('#content').get_by_test_id('area')).to_be_visible()
+                        # Diagnostics are still available outside the product flow, opt-in only.
+                        page.locator('.lab>summary').click()
+                        expect(page.locator('.lab')).to_contain_text('MOCK-002')
+                        expect(page.locator('.lab')).to_contain_text('Rule OFF / needs_expert')
+                        page.locator('.lab>summary').click()
+                        def change_state(value):
+                            page.locator('.lab>summary').click()
+                            page.get_by_label('상태',exact=True).select_option(value)
+                            page.locator('.lab>summary').click()
+                        report.setdefault('progressive_disclosure',[]).append({'layout':layout,'width':width,'axes':7,'all_reasons_keyboard_readable':True,'warning_outside_disclosures':True,'product_internal_labels_absent':True})
                         for value in ['rights','recorded','stale','unsupported','missing']:
-                            state.select_option(value)
+                            change_state(value)
                             expect(page.get_by_role('status')).to_contain_text({'rights':'좌표','recorded':'수집','stale':'구버전','unsupported':'미산정','missing':'미산정'}[value])
-                            expect(page.locator('.legal')).to_contain_text('Rule OFF')
+                            expect(page.locator('.legal')).to_contain_text('자동 법적 판정은 꺼져 있습니다')
                             if value=='stale':expect(page.locator('#content').get_by_test_id('area')).to_have_text('이전 값 숨김')
                             capture(value)
                         for value in ['loading','empty','error','outside']:
-                            state.select_option(value)
+                            change_state(value)
                             expect(page.get_by_role('heading',name='이번 조회의 사전 검토 대상 없음')).to_be_visible()
                             expect(page.locator('#content').get_by_test_id('area')).to_have_count(0)
                             expect(page.locator('.screen-grid')).to_have_count(0)
                             capture(value)
-                        state.select_option('normal')
+                        change_state('normal')
                         page.get_by_role('button',name='← 탐색으로 복귀',exact=True).press('Enter')
                         for name,expected in [('유효 0 상태 표본','0 ㎡'),('성수 C 검토 후보','미확인 — 0 아님')]:
                             select(name)
@@ -199,3 +247,4 @@ def main():
         server.terminate();server.wait(timeout=10)
         (OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
+

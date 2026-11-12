@@ -16,11 +16,11 @@ export function SourceMatrix({ source, busy, onInspect }: {
   return <section aria-label="사업지 간 자료 준비도 비교">
     <h3>사업지 간 비교 · 사실·자료 준비도</h3>
     <p>서로 다른 후보 2~3개를 선택하세요. 같은 사업지의 금융 A/B 비교는 별도입니다. 현재 조회된 자료 범위 안에서만 선택합니다.</p>
-    <fieldset disabled={busy}><legend>비교할 후보 선택</legend>
+    {choices.length >= 2 && <fieldset disabled={busy}><legend>비교할 후보 선택</legend>
       {choices.map(row => <label key={row.site_id}><input type="checkbox" checked={ids.includes(row.site_id)}
         disabled={ids.length === 3 && !ids.includes(row.site_id)} onChange={event => setIds(previous => event.target.checked
           ? [...previous, row.site_id] : previous.filter(id => id !== row.site_id))} />{name(row)}</label>)}
-    </fieldset>
+    </fieldset>}
     {!rows.length ? <p role="status">{choices.length < 2 ? '현재 원천에 서로 다른 후보가 2개 미만입니다. 비교 가능한 후보 자료를 추가 확보해야 합니다.' : '후보 2~3개를 선택하면 비교표를 표시합니다.'}</p> : <>
       <div style={{ overflowX: 'auto' }}><table><caption>서로 다른 사업지의 자료 준비도 · 투자 순위 없음</caption>
         <thead><tr><th scope="col">확인 항목</th>{rows.map(row => <th scope="col" key={row.site_id}>{name(row)}</th>)}</tr></thead>

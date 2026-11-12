@@ -1,12 +1,14 @@
 """Regression for the explicit R5->X1 semantic adapter (not Recorded UI import)."""
 from copy import deepcopy
 import json
+from unittest.mock import patch
 
 import pytest
 
 from services.x1_consumer.api import build_pipeline
 from services.x1_consumer.r5_hybrid import R5_INPUT, classified_r5_request
 from services.x1_consumer.sessions import SessionStore
+from services.x1_consumer.pipeline import Pipeline
 
 
 def test_fixed_r5_request_has_only_explicit_semantic_classification():
@@ -64,3 +66,31 @@ def test_r5_classification_rejects_a_modified_fixed_fixture(monkeypatch, tmp_pat
     monkeypatch.setattr(r5_hybrid, 'R5_INPUT', path)
     with pytest.raises(ValueError, match='r5_fixed_source_or_scope_changed'):
         classified_r5_request()
+
+
+def test_r5_first_row_alternative_provenance_is_assumed_not_original_notice():
+    store = SessionStore(lambda case: build_pipeline(case, calculate=True))
+    session = store.create('r5_gocheok_hybrid')
+    baseline = store.risk_baseline(session['session_id'])
+    base_evidence = session['view']['request']['budget']['base_evidence']['general_sale']
+    assert base_evidence['status'] == 'derived'
+    capture = []
+    run = Pipeline.execute
+
+    def execute(ticket, service):
+        reply = run(ticket, service)
+        capture.append(reply['finance']['result'])
+        return reply
+
+    with patch.object(Pipeline, 'execute', side_effect=execute):
+        point, = store.run_risk(baseline, 'r5-first-row', 'sale_price', [1_053_470_000])['points']
+    assert point['state'] == 'calculated'
+    assert point['metrics']['maximum_cash_deficit']['alternative'] == 0
+    assert point['metrics']['project_profit']['alternative'] is None
+    line = next(item for item in capture[0]['lines'] if item['id'] == 'general_sale')
+    assert line['economic_total'] == 585_089_270_000
+    assert line['provenance']['status'] == 'assumed'
+    assert line['provenance']['source_ref'] == base_evidence['source_ref']
+    assert 'first price row S01-1 changed from 957700000 to 1053470000' in line['provenance']['note']
+    assert 'baseline evidence only' in line['provenance']['note']
+    assert store.get(session['session_id']) == session

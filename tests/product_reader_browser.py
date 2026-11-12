@@ -27,6 +27,23 @@ def main():
             expect(dialog).to_be_visible()
             expect(dialog).to_contain_text('Rule OFF')
             expect(dialog.get_by_test_id('reader-observation')).to_be_visible()
+            reading = dialog.get_by_role('button', name='전체 화면으로 읽기', exact=True)
+            expect(reading).to_have_attribute('aria-pressed', 'false')
+            fields = dialog.get_by_label('확인할 관측 항목', exact=True)
+            fields.select_option(index=fields.locator('option').count() - 1)
+            selected_field = fields.input_value()
+            observation = dialog.get_by_test_id('reader-observation').inner_text()
+            reading.press('Enter')
+            expect(reading).to_have_attribute('aria-pressed', 'true')
+            expect(reading).to_be_focused()
+            assert dialog.evaluate('(el) => el.getBoundingClientRect().width > innerWidth * .9')
+            expect(fields).to_have_value(selected_field)
+            expect(dialog.get_by_test_id('reader-observation')).to_have_text(observation)
+            page.screenshot(path=str(OUT / f'{entry}-expanded.png'), full_page=True)
+            reading.press('Space')
+            expect(reading).to_have_attribute('aria-pressed', 'false')
+            expect(reading).to_be_focused()
+            expect(fields).to_have_value(selected_field)
             for key in ['Tab', 'Shift+Tab'] * 5:
                 page.keyboard.press(key)
                 assert dialog.evaluate('(el)=>el.contains(document.activeElement)')
@@ -36,6 +53,10 @@ def main():
             expect(opener).to_be_focused()
             expect(note).to_have_value('Reader 왕복 후 유지할 메모')
             assert page.evaluate('JSON.stringify(sessionStorage)') == before
+            opener.press('Enter')
+            expect(dialog.get_by_role('button', name='전체 화면으로 읽기', exact=True)).to_have_attribute('aria-pressed', 'false')
+            page.keyboard.press('Escape')
+            expect(opener).to_be_focused()
             report['entries'].append(entry)
         # Run the existing full product path and independent ledger golden values.
         with browser.new_context() as context:
@@ -47,3 +68,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

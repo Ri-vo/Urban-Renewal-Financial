@@ -52,7 +52,7 @@ export function DecisionBrief({ session, comparison, review, onChange, busy, edi
       {' · '}이익과 자금조달 충분성은 별도로 검토하세요.</p>}
     <p>Unknown · 공식 구역·법정 면적·최신 인가와 금융약정·실제 법규 적용은 미확인입니다. needs_expert 유지.</p>
     <p>다음 확인 · 승인 면적과 변경대비표, 비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거.</p>
-    <ClaimBoundary session={session} />
+    <ClaimBoundary session={session} readerEntry="brief" />
     <FinanceSafetyDisclosure session={session} current={!!result} />
     <fieldset disabled={busy || !editable}>
       <legend>수동 검토</legend>

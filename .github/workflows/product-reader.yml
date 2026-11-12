@@ -26,6 +26,7 @@ jobs:
         working-directory: frontend
       - run: npm --prefix frontend run build
       - run: python -m tests.product_reader_browser
+      - run: python -m tests.product_hierarchy_browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

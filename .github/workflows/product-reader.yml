@@ -24,9 +24,12 @@ jobs:
       - run: npm --prefix frontend test
       - run: node --import tsx --test tests/evidence-reader.test.ts
         working-directory: frontend
+      - run: node --import tsx --test tests/source-matrix.test.ts
+        working-directory: frontend
       - run: npm --prefix frontend run build
       - run: python -m tests.product_reader_browser
       - run: python -m tests.product_hierarchy_browser
+      - run: python -m tests.product_matrix_browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

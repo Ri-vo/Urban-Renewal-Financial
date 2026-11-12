@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import type { SiteSource } from './contracts';
+import { matrixCandidates, matrixQuantitativeCell, matrixSelection } from './source-matrix';
+
+function name(row: NonNullable<SiteSource['records']>[number]) {
+  const value = row.fields.site_name?.value;
+  return typeof value === 'string' && value ? value : '이름 미확인 후보';
+}
+
+export function SourceMatrix({ source, busy, onInspect }: {
+  source: SiteSource; busy: boolean; onInspect: (id: string, opener: HTMLButtonElement) => void;
+}) {
+  const [ids, setIds] = useState<string[]>([]);
+  const choices = matrixCandidates(source);
+  const rows = matrixSelection(source, ids);
+  return <section aria-label="사업지 간 자료 준비도 비교">
+    <h3>사업지 간 비교 · 사실·자료 준비도</h3>
+    <p>서로 다른 후보 2~3개를 선택하세요. 같은 사업지의 금융 A/B 비교는 별도입니다. 현재 조회된 자료 범위 안에서만 선택합니다.</p>
+    <fieldset disabled={busy}><legend>비교할 후보 선택</legend>
+      {choices.map(row => <label key={row.site_id}><input type="checkbox" checked={ids.includes(row.site_id)}
+        disabled={ids.length === 3 && !ids.includes(row.site_id)} onChange={event => setIds(previous => event.target.checked
+          ? [...previous, row.site_id] : previous.filter(id => id !== row.site_id))} />{name(row)}</label>)}
+    </fieldset>
+    {!rows.length ? <p role="status">{choices.length < 2 ? '현재 원천에 서로 다른 후보가 2개 미만입니다. 비교 가능한 후보 자료를 추가 확보해야 합니다.' : '후보 2~3개를 선택하면 비교표를 표시합니다.'}</p> : <>
+      <div style={{ overflowX: 'auto' }}><table><caption>서로 다른 사업지의 자료 준비도 · 투자 순위 없음</caption>
+        <thead><tr><th scope="col">확인 항목</th>{rows.map(row => <th scope="col" key={row.site_id}>{name(row)}</th>)}</tr></thead>
+        <tbody>
+          <tr><th scope="row">후보 목록</th>{rows.map(row => <td key={row.site_id}>{source.mode} 자료 · 현재 원천에 수록</td>)}</tr>
+          {['공식 사업 식별', '공간 범위', '적용 인가판본', '금융 입력 적격'].map(label => <tr key={label}><th scope="row">{label}</th>{rows.map(row => <td key={row.site_id}>미확인 · 개별 근거 확인 필요</td>)}</tr>)}
+          <tr><th scope="row">법적 적용성</th>{rows.map(row => <td key={row.site_id}>Rule OFF · 법적 상한 미확인</td>)}</tr>
+          <tr><th scope="row">가정 시나리오</th>{rows.map(row => <td key={row.site_id}>이 표에서 계산하지 않음 · 별도 가정 검토</td>)}</tr>
+          <tr><th scope="row">정량 지표</th>{rows.map(row => { const cell = matrixQuantitativeCell(source, row.site_id); return <td key={row.site_id}>
+            <strong>비교불가</strong><p>{cell.reason}</p><details><summary>{name(row)} 정량 셀 확인 조건</summary><p>{cell.next}</p><p>제한된 값·원문·직접 주소는 제공하지 않습니다.</p></details>
+          </td>; })}</tr>
+          <tr><th scope="row">다음 행동</th>{rows.map(row => <td key={row.site_id}><button type="button" disabled={busy}
+            onClick={event => onInspect(row.site_id, event.currentTarget)}>{name(row)} Inspector 선택</button></td>)}</tr>
+        </tbody>
+      </table></div>
+      <p>원천 {source.source_version} · 조회 {source.freshness.retrieval} / 기준일 {source.freshness.reference}. 공식 식별·행정판본·권리는 후보 수록과 별개입니다.</p>
+    </>}
+  </section>;
+}

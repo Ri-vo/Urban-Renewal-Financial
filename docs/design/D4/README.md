@@ -1,6 +1,8 @@
-# D4 — Atlas / Screening v0.5 safety follow-up
+# D4 — Atlas / Screening authored final v0.7
 
 Task: https://app.notion.com/p/c33974d21a6d839dac7481cf1960b7cd
+
+Current authored visual/flow artifact: **A, prototype-v0.7.html**. Read [FINAL_HANDOFF.md](FINAL_HANDOFF.md) for fixes, 13 static width/state samples, reproduction and outstanding adoption/D13/accessibility/receiver evidence. Authored final does not mean approved production adoption.
 
 Original [research v0.4](research-v0.4.html), [prototype v0.4](prototype-v0.4.html) and [corrected prototype v0.5](prototype-v0.5.html) are committed as independently reviewable design artifacts. The original includes NPS Unigrid, MoMA Mondrian and GOV.UK summary list, direct principle experiments, both screen A/B variants and a heuristic recommendation of A. Original visual comparison and static images remain in the [Notion submission](https://app.notion.com/p/415974d21a6d8131a375d5074edc187e); linked asset availability is not a new approval.
 

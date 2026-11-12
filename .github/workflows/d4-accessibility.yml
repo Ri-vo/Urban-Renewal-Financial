@@ -1,0 +1,36 @@
+name: D4 Accessibility (offline)
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  axe-playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install offline app and browser dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install playwright==1.64.1
+          npm --prefix frontend ci
+          npm --prefix frontend install --no-save --package-lock=false axe-core@4.10.3
+          npm --prefix frontend run build
+          python -m playwright install --with-deps chromium
+      - name: Run axe + browser audit
+        run: python -m tests.d4_accessibility tmp/d4-accessibility
+      - name: Upload evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d4-accessibility-evidence
+          path: tmp/d4-accessibility/
+          if-no-files-found: warn

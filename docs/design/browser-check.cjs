@@ -53,6 +53,7 @@ async function check(name, fn) {
         assert.ok((await page.locator('#state-reason').textContent()).length>10);
       }
       assert.match(await page.locator('#doc-value').textContent(),/^0%/);
+      await page.locator('details').filter({has:page.locator('button[onclick="openOriginal()"]')}).locator('summary').click();
       const opener=page.locator('button[onclick="openOriginal()"]');
       await opener.focus(); await page.keyboard.press('Enter');
       assert.equal(await page.locator('#original').isVisible(),true);

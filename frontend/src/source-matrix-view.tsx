@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { SiteSource } from './contracts';
 import { matrixCandidates, matrixQuantitativeCell, matrixSelection } from './source-matrix';
-import './source-matrix.css';
 
 function name(row: NonNullable<SiteSource['records']>[number]) {
   const value = row.fields.site_name?.value;

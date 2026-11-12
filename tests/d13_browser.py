@@ -46,28 +46,27 @@ def verify(output: Path) -> None:
             assert page.locator(".d13-badge").filter(has_text="정상 조회 · 결과 0건").count() == 1
             assert page.locator(".d13-badge").filter(has_text="원천 장애").count() == 1
             assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
-            page.screenshot(path=str(output / "d13-a-1440-react.png"), full_page=True)
-
-            opener = page.get_by_role("button", name="법적 적용 근거 상세")
-            opener.focus()
-            opener.click()
-            dialog = page.get_by_role("dialog")
+            assert page.locator('.d13-app.d13-variant-b').count()==1
+            assert page.get_by_text('peak',exact=True).count()==1
+            assert page.locator('.d13-axis-list li').count()==7
+            assert page.locator('.d13-grid .d13-row-expand[open]').count()==0
+            page.screenshot(path=str(output / "d13-b-mono-1440-react.png"), full_page=True)
+            page.locator('.d13-grid .d13-row-expand summary').first.click()
+            assert page.locator('.d13-grid .d13-row-expand[open]').count()==1
+            assert page.get_by_text('다음 행동').count()>=1
+            opener = page.get_by_role('button', name='법적 적용 근거 상세')
+            opener.focus(); opener.click()
+            dialog = page.get_by_role('dialog',name='법적 적용성 근거 상세')
             assert dialog.is_visible()
-            page.keyboard.press("Escape")
+            page.keyboard.press('Escape')
             assert not dialog.is_visible()
-            assert opener.evaluate("el => document.activeElement === el")
-
-            confirm = page.get_by_role("button", name="검토 메모로 이동")
+            assert opener.evaluate('el => document.activeElement === el')
+            confirm = page.get_by_role('button', name='검토 메모로 이동')
             assert confirm.is_disabled()
-            page.get_by_role("checkbox", name="미확인 근거를 확인했습니다").check()
+            page.get_by_role('checkbox', name='미확인 근거를 확인했습니다').check()
             assert confirm.is_enabled()
-
-            page.get_by_role("button", name="B · 검토 장부").click()
-            page.get_by_role("button", name="Paper").click()
-            assert page.locator(".d13-variant-b.d13-theme-paper").count() == 1
-            assert page.locator(".d13-grid .d13-claim").count() == 7
-            assert page.locator("body").evaluate("el => el.scrollWidth <= window.innerWidth")
-            page.screenshot(path=str(output / "d13-b-1440-react.png"), full_page=True)
+            assert page.get_by_role('heading',name='공통 컨트롤 · 합성 동작 예시').is_visible()
+            page.screenshot(path=str(output / "d13-b-expanded-exception-1440-react.png"), full_page=True)
             assert not errors, errors
             browser.close()
     finally:

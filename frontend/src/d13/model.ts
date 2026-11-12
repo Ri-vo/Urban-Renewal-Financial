@@ -58,7 +58,7 @@ export function describeClaim(claim: Claim): string[] {
 }
 
 export function mayShowNumber(claim: Claim): boolean {
-  return claim.quantity?.kind === 'known' && claim.freshness !== 'stale' && claim.availability === 'available';
+  return claim.quantity?.kind === 'known' && claim.freshness !== 'stale' && (claim.availability === 'available' || (claim.availability === 'successful_empty' && claim.quantity.value === 0));
 }
 
 export function formatQuantity(quantity: Quantity | undefined): string {

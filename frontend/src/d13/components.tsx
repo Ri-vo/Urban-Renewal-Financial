@@ -4,7 +4,7 @@ import {axisLabels, describeClaim, formatQuantity, mayShowNumber, type Claim} fr
 const icon: Record<string, string> = {
   '원천 장애':'!', '정상 조회 · 결과 0건':'0', '미지원':'×', '미산정':'—',
   '이전 판본':'↺', '법적 Rule OFF':'∅', '전문가 검토 필요':'?',
-  '이용권 미확인':'?', '이용 제한':'×', '근거 확인':'✓', '범위 제한':'△', '미확인':'?'
+  '이용권 미확인':'?', '이용 제한':'×', '근거 확인':'·', '범위 제한':'△', '미확인':'?'
 };
 
 function tone(label: string): string {
@@ -39,12 +39,10 @@ export function EvidenceDetails({claim}: {claim:Claim}) {
 export function ClaimCard({claim, compact=false}: {claim:Claim;compact?:boolean}) {
   const titleId=useId();
   return <article className={`d13-claim ${compact?'d13-claim--compact':''}`} aria-labelledby={titleId}>
-    <header className="d13-claim__head"><div><span className="d13-claim__eyebrow">CLAIM / {claim.axis.toUpperCase()}</span><h3 id={titleId}>{axisLabels[claim.axis]}</h3></div><StatusStrip claim={claim}/></header>
+    <header className="d13-claim__head"><div><span className="d13-claim__eyebrow">주장 · {axisLabels[claim.axis]}</span><h3 id={titleId}>{axisLabels[claim.axis]}</h3></div><StatusStrip claim={claim}/></header>
     <div className="d13-claim__body">
       {claim.quantity && <div className="d13-quantity"><span>표시 값</span><strong>{mayShowNumber(claim)?formatQuantity(claim.quantity):'표시 보류'}</strong><small>{!mayShowNumber(claim) ? (claim.quantity.kind==='unknown' ? claim.quantity.reason : '이전 판본 또는 미산정') : claim.quantity.kind === 'known' && claim.quantity.value===0?'명시적으로 입력된 유효 0':''}</small></div>}
-      <p className="d13-reason"><strong>판단 제한</strong>{claim.reason}</p>
-      <p className="d13-action"><strong>다음 행동</strong>{claim.nextAction}</p>
-      <details className="d13-disclosure"><summary>근거와 적용 범위 보기</summary><EvidenceDetails claim={claim}/></details>
+      {compact?<details className="d13-row-expand"><summary>이유·다음 행동·근거 펼치기</summary><div><p className="d13-reason"><strong>판단 제한</strong>{claim.reason}</p><p className="d13-action"><strong>다음 행동</strong>{claim.nextAction}</p><EvidenceDetails claim={claim}/></div></details>:<><p className="d13-reason"><strong>판단 제한</strong>{claim.reason}</p><p className="d13-action"><strong>다음 행동</strong>{claim.nextAction}</p><details className="d13-disclosure"><summary>근거와 적용 범위 보기</summary><EvidenceDetails claim={claim}/></details></>}
     </div>
   </article>;
 }

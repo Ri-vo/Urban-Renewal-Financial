@@ -13,7 +13,7 @@ export function SourceMatrix({ source, busy, onInspect }: {
   const [ids, setIds] = useState<string[]>([]);
   const choices = matrixCandidates(source);
   const rows = matrixSelection(source, ids);
-  return <section aria-label="사업지 간 자료 준비도 비교">
+  return <section className="source-matrix" aria-label="사업지 간 자료 준비도 비교">
     <h3>사업지 간 비교 · 사실·자료 준비도</h3>
     <p>서로 다른 후보 2~3개를 선택하세요. 같은 사업지의 금융 A/B 비교는 별도입니다. 현재 조회된 자료 범위 안에서만 선택합니다.</p>
     {choices.length >= 2 && <fieldset disabled={busy}><legend>비교할 후보 선택</legend>

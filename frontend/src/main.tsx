@@ -13,6 +13,7 @@ import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
 import './review.css';
+import './source-matrix.css';
 import { PipelineWorkspace } from './deal-pipeline';
 import type { ReviewWorkspaceProps } from './deal-pipeline';
 

@@ -138,6 +138,9 @@ def main():
                             expect(item.locator('p')).to_be_visible()
                             expect(page.locator('.legal')).to_be_visible()
                             item.locator('summary').press('Enter')
+                        disclosure.nth(1).locator('summary').press('Enter')
+                        capture('axis-detail');audit('axis-detail')
+                        disclosure.nth(1).locator('summary').press('Enter')
                         text=page.locator('#content').inner_text()
                         for internal in ['MOCK-', 'needs_expert', 'Rule OFF', 'Claim', 'Fixture', 'null']:
                             assert internal not in text,(internal,text)

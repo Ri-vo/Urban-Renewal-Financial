@@ -80,3 +80,16 @@ D13의 독립 Preview 레이아웃·전역 폰트 네트워크 요청은 import�
 D4 v1.3 SR-01~16 16/16 PASS는 사용자의 2026-11-12 직접 검증 보고다. SR-01~14는 주로 Edge+NVDA, SR-15~16은 Chrome+NVDA, Chrome 200%/400% PASS. 정확한 환경 버전·manifest/hash·발화 원문은 미제공이다. 이는 이 v1.4의 수동 결과가 아니다. v1.4에서 바뀐 상세/상태 문구/7축 경로는 NVDA_CHECKLIST의 영향 범위대로 재확인하며 자동 브라우저 결과와 구분한다.
 
 제품 Source/Site/version/snapshot·세션·Finance 통합은 FM2-B, 전체 E2E는 I1, 실제 관찰은 D3 소관이다. 이 PR은 D4 합성 디자인 프리뷰와 그 검증/인계만 소유한다. 최종 시각 승인과 선영의 실제 수락은 대리 작성하지 않는다. Pretendard 파일 공급은 기존과 동일하게 미포함·시스템 fallback이며, D13 전체 컴포넌트 수락을 주장하지 않는다.
+
+### D4에서 사용하는 D13 공통 규격 대조
+
+| 사용 항목 | 확인한 D13 원본 | D4 소비 방식·남은 범위 |
+| --- | --- | --- |
+| 상태 배지 | components.tsx StatusBadge/tone/icon | 직접 import. 법적 OFF는 전문가 검토 필요 경고와 명시적인 자동 판정 꺼짐 문장으로 표시 |
+| 주요/보조 버튼·검색/선택 | primitives.tsx Button/Input/Select, product.css | 기존 native 요소의 name·label·44px 조작 크기 유지, 승인 Primary/조작 경계/폰트 inherit 매핑. 독립 preview 전역 CSS는 import하지 않음 |
+| 7축 표·상세 펼침 | primitives.tsx Table/Accordion | 같은 native table/thead/th scope와 details/summary 의미를 유지. D4 row 상태·사유 props는 기존 모델 재사용 |
+| 근거 모달 | primitives.tsx Dialog, components.tsx EvidenceDialog | 기존 D4 native dialog의 후보 결속·Tab 가두기·Esc·opener 복귀 유지. 기존 검증 경로를 불필요하게 교체하지 않음 |
+| 표면·글자·선택·포커스·경고 | PRODUCT_PREVIEW.md / product.css #104 | v1.3 승인 매핑 유지; 실제 computed paint/hover/forced-colors는 D4 브라우저 CI 대조 |
+| 글꼴 | Pretendard 우선 및 시스템 fallback 계약 | 오프라인 묶음은 시스템 fallback 사용 가능. Pretendard 바이너리 로드 성공·전체 디자인 시스템 최종 수락은 미주장 |
+
+위 대조는 D4 사용분의 구현 대응표다. 모든 primitive를 직접 import했다고 기록하거나 D13 전체 Done을 대신 처리하지 않는다. 실제 화면의 시각 수락과 담당자의 제품 수신은 별도다.

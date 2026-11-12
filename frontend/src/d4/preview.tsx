@@ -69,7 +69,7 @@ export function D4Preview() {
     <p className="eyebrow">선택한 검토 후보</p>
     <h2 ref={detailHeading} tabIndex={-1}>{candidate.name}</h2><p className="candidate-context">{candidate.district} <span>사업유형 · {candidate.type}</span></p>
     <section className="judgment-summary" aria-label="현재 판단과 미확인 사항">
-      <h3>확인된 자료</h3><p>{displayStatus(candidate.identity)} · 문서 면적 <strong data-testid="summary-area">{areaLabel(candidate.area,state)}</strong></p>
+      <h3>자료 확인 요약</h3><p>{displayStatus(candidate.identity)} · 문서 면적 <strong data-testid="summary-area">{areaLabel(candidate.area,state)}</strong></p>
       <h3>중요한 미확인 사항</h3><p className="key-status">추진단계 미확인</p><p>법적 적용·공간 경계·표시권리 미확인</p>
     </section>
     <div className="notice"><strong>법적 적용 미판정</strong><p>문서값은 법적 허용값이 아닙니다.</p></div>

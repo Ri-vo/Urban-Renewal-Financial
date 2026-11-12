@@ -51,7 +51,7 @@ def verify(output: Path) -> None:
             assert page.locator('.d13-expanded--open').count() == 0
             assert page.locator('.d13-judgment .d13-button:not(.d13-button--quiet)').count() == 1
             assert page.locator('body').evaluate('el => el.scrollWidth <= window.innerWidth')
-            assert page.locator('.d13-product').evaluate('el => getComputedStyle(el).backgroundColor') == 'rgb(11, 13, 17)'
+            assert page.locator('.d13-product').evaluate('el => getComputedStyle(el).backgroundColor') == 'rgb(11, 13, 17)', page.locator('.d13-product').evaluate('el => getComputedStyle(el).backgroundColor')
             page.screenshot(path=str(output / 'd13-product-normal-1440-react.png'), full_page=True)
             page.get_by_role('button', name='시나리오 계산').click()
             assert page.locator('.d13-expanded--open').count() == 1

@@ -37,7 +37,7 @@ def test_r5_explicit_offline_entry_runs_without_promoting_site_or_finance():
     assert view['result']['economics']['scope'] == 'partial'
     assert view['result']['economics']['project_profit'] is None
 
-    store = SessionStore(build_pipeline)
+    store = SessionStore(lambda case: build_pipeline(case, calculate=False))
     created = store.create('r5_gocheok_hybrid')
     sid = created['session_id']
     assert created['view']['calculation_state'] == 'stale'

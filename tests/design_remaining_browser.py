@@ -29,6 +29,18 @@ def main():
       r=page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}}""")
       report['axe'].append({'task':task,'layout':layout,'screen':name,**r})
       assert not r['violations'],r
+      # Preserve axe's incomplete records; independently inspect actual computed colors.
+      for item in r['incomplete']:
+       if item['id']!='color-contrast':continue
+       for target in item['nodes']:
+        review=page.locator(target[0]).first.evaluate("""el=>{
+          const style=getComputedStyle(el);let parent=el,bg;
+          do{bg=getComputedStyle(parent).backgroundColor;parent=parent.parentElement}while((bg==='rgba(0, 0, 0, 0)'||bg==='transparent')&&parent);
+          const lum=s=>s.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+          const a=lum(style.color),b=lum(bg);return {foreground:style.color,background:bg,opacity:style.opacity,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+        }""")
+        assert review['opacity']=='1' and review['ratio']>=4.5,review
+        report.setdefault('computed_contrast_review',[]).append({'task':task,'layout':layout,'screen':name,'target':target,**review})
      def setting(value):
       page.locator('.lab>summary').click();page.get_by_label('상태 표본',exact=True).select_option(value);page.locator('.lab>summary').click()
      def close_dialog(opener):

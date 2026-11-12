@@ -49,8 +49,8 @@ def verify(out: Path) -> None:
             page.screenshot(path=str(out/'d11-a-project-1440-react.png'),full_page=True)
             page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='조합·권리').click()
             assert page.get_by_text('열람 제한').count()>=1
-            assert page.locator('.d11-a .d11-field').filter(has_text='비례율').get_by_text('값 미확인').is_visible()
-            assert page.locator('.d11-a .d11-field').filter(has_text='개별 권리가액·분담금').get_by_text('열람 제한').is_visible()
+            assert page.locator('.d11-a .d11-field').filter(has_text='비례율').locator('.d11-field__value strong').inner_text()=='값 미확인'
+            assert page.locator('.d11-a .d11-field').filter(has_text='개별 권리가액·분담금').locator('.d11-field__value strong').inner_text()=='열람 제한'
             opener=page.get_by_role('button',name='F10 개별 권리가액·분담금 근거 보기').first
             opener.focus();opener.click()
             assert page.get_by_role('dialog',name='F10 근거 상세').is_visible()

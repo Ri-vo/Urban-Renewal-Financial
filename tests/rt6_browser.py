@@ -110,6 +110,7 @@ def react_workflow(page, origin, evidence):
     expect(status).to_contain_text('후보 선택 완료')
     expect(page.locator('dt')).to_have_count(14)
     expect(page.get_by_text('Rule OFF / 법적 상한 미확인', exact=False)).to_have_count(2)
+    page.get_by_text('선택 사업지 관측값·출처', exact=True).click()
     expect(page.get_by_text('geometry: Unknown', exact=False).last).to_be_visible()
     claim = original['view']['claim_boundary']
     assert len(claim['axes']) == 7 and claim['legal_threshold'] is None

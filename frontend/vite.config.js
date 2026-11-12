@@ -35,6 +35,10 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         sp2: fileURLToPath(new URL('./sp2.html', import.meta.url)),
+        d4: fileURLToPath(new URL('./d4.html', import.meta.url)),
+        d13: fileURLToPath(new URL('./d13.html', import.meta.url)),
+        d11: fileURLToPath(new URL('./d11.html', import.meta.url)),
+        d10: fileURLToPath(new URL('./d10.html', import.meta.url)),
       },
       output: {
         banner(chunk) {
@@ -47,3 +51,4 @@ export default defineConfig({
   },
   worker: { rollupOptions: { output: { banner: () => licenseBanner('maplibre-gl/LICENSE.txt') } } },
 });
+

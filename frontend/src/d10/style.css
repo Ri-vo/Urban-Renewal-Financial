@@ -1,0 +1,64 @@
+/* D10 scoped consumption of D13's approved product tokens and app shell. */
+.d10-preview{font-family:Pretendard,'D10 Preview Korean',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums}
+.d10-preview *{box-sizing:border-box}
+.d10-preview button,.d10-preview input,.d10-preview select{font:inherit}
+.d10-preview button{cursor:pointer;min-height:40px;color:var(--ink);background:transparent;border:1px solid var(--control-line);border-radius:4px;padding:8px 12px}
+.d10-preview button:hover:not(:disabled){background:var(--surface-alt)}
+.d10-preview button:disabled{opacity:.55;cursor:not-allowed}
+.d10-preview button:focus-visible,.d10-preview input:focus-visible,.d10-preview select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.d10-preview .d13-page{max-width:1370px;margin:auto;padding:33px 36px 56px}
+.d10-preview .hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:0 0 22px}
+.d10-preview .eyebrow{margin:0 0 7px;font-size:13px;color:var(--weak);font-weight:400;letter-spacing:0}
+.d10-preview h1{margin:0;font-size:30px;line-height:1.3}
+.d10-preview h2{font-size:20px;line-height:1.4;margin:0 0 14px}
+.d10-preview h3{font-size:17px;margin:0 0 10px}
+.d10-preview .hero p:last-child{color:var(--muted);font-size:14px;margin:5px 0 0}
+.d10-preview .heroNote{font-size:13px;color:var(--muted);padding-bottom:3px}
+.d10-preview .tabs{display:flex;gap:23px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.d10-preview .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;min-height:46px;padding:10px 4px;background:transparent;color:var(--muted)}
+.d10-preview .tabs button[aria-pressed=true]{color:var(--accent);border-bottom-color:var(--selection);font-weight:700}
+.d10-preview .toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 17px;color:var(--muted);font-size:13px}
+.d10-preview .toolbar label{display:flex;align-items:center;gap:10px;flex:none}
+.d10-preview select{appearance:none;min-width:210px;border:1px solid var(--control-line);border-radius:4px;background:var(--surface-alt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23F4F5F7' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--ink);padding:9px 32px 9px 11px}
+.d10-preview .pill{font-size:13px;color:var(--muted);white-space:nowrap}
+.d10-preview .pill.warn{color:var(--warning);border:1px solid #5A5140;border-radius:999px;padding:4px 10px}
+.d10-preview .pill.warn:before{content:'!';margin-right:7px;font-weight:800}
+.d10-preview .notice{min-height:42px;padding:12px 0;margin:6px 0 16px;color:var(--muted);font-size:13px}
+.d10-preview .editLayout{display:grid;grid-template-columns:310px minmax(0,1fr) 220px;gap:16px;align-items:start}
+.d10-preview .compareLayout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px;align-items:start}
+.d10-preview .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-width:0;padding:21px}
+.d10-preview .rail p,.d10-preview .rail li,.d10-preview .compareLayout aside p{font-size:13px;color:var(--muted)}
+.d10-preview .rail ul{padding-left:19px}.d10-preview .rail li{margin-bottom:10px}
+.d10-preview .rail>button{width:100%;margin:5px 0;text-align:left;font-size:13px}
+.d10-preview .segment{display:flex;gap:7px;margin:12px 0 20px}
+.d10-preview .segment button{flex:1;font-size:13px}
+.d10-preview .segment button[aria-pressed=true]{background:var(--surface-alt);border-color:var(--selection);color:var(--ink)}
+.d10-preview .groupTitle{font-size:15px;font-weight:700;border-top:1px solid var(--line);padding:17px 0 11px}
+.d10-preview .groupTitle small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+.d10-preview .number{display:block;margin:0 0 11px;font-size:13px}
+.d10-preview .number>span:first-child{display:block;color:var(--muted);margin-bottom:5px}
+.d10-preview .input{display:flex;align-items:center;background:var(--surface-alt);border:1px solid var(--control-line);border-radius:4px;padding-right:11px}
+.d10-preview .input input{background:transparent;color:var(--ink);border:0;width:100%;min-width:0;padding:9px 11px;font-variant-numeric:tabular-nums}
+.d10-preview .input em{color:var(--muted);font-style:normal;white-space:nowrap;font-size:13px}
+.d10-preview .actions{display:flex;gap:7px;margin:13px 0 5px}
+.d10-preview .actions button{flex:1;font-size:13px;padding:8px 5px}
+.d10-preview .actions .primary{background:var(--ink);color:var(--canvas);border-color:var(--ink);font-weight:700}
+.d10-preview .actions .primary:hover:not(:disabled){background:#D9DDE3;color:var(--canvas)}
+.d10-preview .financeFields{margin-top:17px}
+.d10-preview .financeHelp{font-size:13px;color:var(--muted);margin:7px 0 13px}
+.d10-preview .sectionHead{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.d10-preview .sectionHead .pill{border:1px solid var(--control-line);border-radius:999px;padding:4px 9px}
+.d10-preview .planTable{margin:15px 0 19px}
+.d10-preview table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.d10-preview th,.d10-preview td{border-bottom:1px solid var(--line);padding:15px 11px;text-align:right;overflow-wrap:anywhere}
+.d10-preview th:first-child{text-align:left}
+.d10-preview thead{color:var(--muted);font-size:13px}
+.d10-preview tbody th{font-weight:550}
+.d10-preview .planTable tbody td{font-size:16px;font-weight:700;color:var(--ink)}
+.d10-preview .planTable p{font-size:13px;color:var(--muted);margin:12px 0 0}
+.d10-preview .guard{color:var(--warning);border-top:1px solid var(--line);padding:17px 0 0;margin-top:17px;font-size:13px}
+.d10-preview .metric{display:flex;flex-direction:column;gap:4px;padding:13px 0;border-top:1px solid var(--line);font-size:13px}
+.d10-preview .metric span,.d10-preview .metric small{color:var(--muted)}
+.d10-preview .metric strong{font-size:21px;color:var(--ink)}
+.d10-preview footer{border-top:1px solid var(--line);color:var(--muted);margin-top:27px;padding:18px 0;font-size:13px}
+@media(max-width:1180px){.d10-preview .editLayout{grid-template-columns:290px minmax(0,1fr)}.d10-preview .editLayout>.rail:last-child{grid-column:1/-1}}

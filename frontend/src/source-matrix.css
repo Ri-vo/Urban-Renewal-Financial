@@ -1,0 +1,6 @@
+.source-matrix table { table-layout: fixed; width: 100%; }
+.source-matrix th, .source-matrix td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; text-align: left; }
+.source-matrix th:first-child { width: 140px; }
+.source-matrix td p { margin: 8px 0; }
+.source-matrix button { max-width: 100%; white-space: normal; }
+.source-matrix summary { cursor: pointer; }

@@ -48,6 +48,9 @@ def main():
         inspector.get_by_role('button', name='비교표로 돌아가기', exact=True).click()
         expect(opener).to_be_focused()
         expect(matrix.get_by_role('checkbox', checked=True)).to_have_count(3)
+        assert table.evaluate('(el)=>el.scrollWidth <= el.parentElement.clientWidth + 1')
+        for cell in table.locator('th,td').all():
+            assert cell.evaluate('(el)=>el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth')
         page.screenshot(path=str(out/'product-matrix-mocked-wire.png'), full_page=True)
         page.get_by_role('combobox', name='원천 조회 모드').select_option('empty')
         expect(matrix).to_have_count(0)

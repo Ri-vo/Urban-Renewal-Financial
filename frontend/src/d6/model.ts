@@ -6,7 +6,7 @@ export const contextLabels:Record<Context,string>={Inspector:'사업지 검토',
 export const returnLabels:Record<Context,string>={Inspector:'사업지 검토로 돌아가기',Screening:'사전 검토로 돌아가기',Brief:'검토 기록으로 돌아가기'};
 export const entryLabels:Record<Context,string>={Inspector:'이 근거 확인',Screening:'적용 근거 확인',Brief:'당시 근거 보기'};
 const info:Record<ReaderState,readonly[string,string,string]>={
- normal:['법적 적용 미판정','관할·효력판본·법정 대지·예외·독립 검산이 연결되지 않았습니다.','필요한 적용 조건 확인'],
+ normal:['적용 조건 추가 확인 필요','관할·효력판본·법정 대지·예외·독립 검산이 연결되지 않았습니다.','필요한 적용 조건 확인'],
  '404':['원문 위치를 찾지 못했습니다','조회 실패는 법률이나 문서가 없다는 뜻이 아닙니다.','원 기관의 첨부 위치 확인'],
  denied:['원문 접근 권한이 없습니다','접근 제한은 사업 부적합 판정이 아닙니다.','열람 권한·제공 경로 확인'],
  unknown:['원문 확보 여부 미확인','첨부 존재 여부를 확정하지 않습니다.','문서명·기관·배포 위치 확인'],

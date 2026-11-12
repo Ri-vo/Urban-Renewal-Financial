@@ -1,4 +1,4 @@
-# D4 TSX v1.2 — Windows Chrome + NVDA 확인
+# D4 TSX v1.3 — Windows Chrome + NVDA 확인
 
 **모든 수동 항목은 NOT RUN이다.** 과거 HTML v0.5 결과를 이 TSX 결과로 대체하지 않는다. 이 파일은 검사 절차이며 실제 발화·디자인 승인·담당자 수락 기록이 아니다.
 
@@ -13,6 +13,8 @@
 명령행 대안: 폴더에서 `py -3 start_preview.py`. 브라우저를 자동으로 열지 않으려면 `--no-browser`, 파일만 확인하려면 `--verify-only`. Python이 없으면 저장소의 기존 `npm --prefix frontend run dev`와 `http://127.0.0.1:5173/d4.html?layout=a`를 사용한다.
 
 대표 대상은 **데스크톱 1440 CSS px, A 구조**다. B는 비교 실험이며 승인 A를 대체하지 않는다. 200%/400% 확대는 같은 데스크톱 창에서 실제 Chrome 메뉴로 변경해 기록한다. CSS viewport/forced-colors 에뮬레이션과 구별한다. 합성 Fixture이며 실제 API·지도·계산·세션이 연결되지 않는다.
+
+v1.3은 D13 #104 네이비 틴트·흰색 주요 버튼·공통 법적 Rule OFF(∅)를 적용한다. Pretendard 파일은 묶음에 없으며 설치되지 않은 환경은 시스템 fallback이다. 실제 사용된 글꼴·Windows 대비 설정·확대 결과를 기록한다. 이전 v1.2 자동검사를 실제 v1.3 수동 PASS로 승격하지 않는다.
 
 ## 실제 환경·결과 기록 (확인자가 작성)
 

@@ -63,11 +63,18 @@ def main():
                                 }""")
                                 for item in review:
                                     assert item['foregroundOpacity']=='1' and item['dialogOpacity']=='1'
-                                    assert item['backgroundImage']=='none' and item['background']=='rgb(255, 255, 255)'
+                                    assert item['backgroundImage']=='none' and item['background']=='rgb(21, 25, 34)'
                                     assert item['ratio']>=4.5 and item['samples'] and all(x['visible'] for x in item['samples']),item
                                 report.setdefault('dialog_contrast_review',[]).append({'layout':layout,'width':width,'paragraphs':review})
                         page.goto(URL+'?layout='+layout,wait_until='networkidle')
                         capture('atlas-list');audit('atlas-list')
+                        # Approved D13 consumer contract: inspect actual computed paint, not source literals.
+                        tokens=page.locator('.d4').evaluate("""el=>{const s=getComputedStyle(el);return {canvas:s.backgroundColor,ink:s.color,font:s.fontFamily}}""")
+                        assert tokens['canvas']=='rgb(11, 13, 17)' and tokens['ink']=='rgb(244, 245, 247)',tokens
+                        assert 'Pretendard' in tokens['font'],tokens
+                        primary=page.locator('.filter .primary').evaluate("""el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,fg:s.color,border:s.borderColor}}""")
+                        assert primary['bg']=='rgb(244, 245, 247)' and primary['fg']=='rgb(11, 13, 17)',primary
+                        report.setdefault('d13_tokens',[]).append({'layout':layout,'width':width,**tokens,'primary':primary})
                         assert page.locator('.d4 .d13-badge').count()>0, 'D13 common StatusBadge must render'
                         select();capture('atlas-detail')
                         expect(page.get_by_role('region',name='현재 판단과 미확인 사항')).to_contain_text('추진단계·법적 적용')
@@ -92,6 +99,7 @@ def main():
                         page.locator('.next-actions .primary').hover()
                         audit('primary-hover')
                         expect(page.locator('.legal')).to_contain_text('법적 적용 미판정')
+                        expect(page.locator('.d13-badge--warning').filter(has_text='법적 Rule OFF')).to_contain_text('∅')
                         expect(page.locator('.next-actions button').first).to_have_text('확인할 근거·판본 보기 →')
                         expect(page.locator('.next-actions button').nth(1)).to_have_text('독립 가정 분석 안내')
                         if layout=='a' and width==390:

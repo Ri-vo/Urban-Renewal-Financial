@@ -23,6 +23,9 @@ test('정상 0건과 원천 장애는 독립적인 상태다', () => {
   const empty: Claim = {...claimExamples[0], availability: 'successful_empty'};
   const error: Claim = {...claimExamples[0], availability: 'source_error'};
   assert.deepEqual(describeClaim(empty), ['정상 조회 · 결과 0건']);
+  assert.equal(mayShowNumber({...empty, quantity:{kind:'known',value:0,unit:'건'}}), true);
+  assert.equal(mayShowNumber({...error, quantity:{kind:'known',value:0,unit:'건'}}), false);
+  assert.equal(mayShowNumber({...empty, quantity:{kind:'known',value:1,unit:'건'}}), false);
   assert.deepEqual(describeClaim(error), ['원천 장애']);
 });
 

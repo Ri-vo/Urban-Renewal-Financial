@@ -38,7 +38,8 @@ def verify(output: Path) -> None:
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(url)
             page.evaluate("document.fonts.ready")
-            assert page.evaluate("document.fonts.check('16px \"D13 Preview Korean\"', '근거')")
+            assert "Pretendard" in page.locator(".d13-product").evaluate("el => getComputedStyle(el).fontFamily")
+            assert "Pretendard" in page.get_by_role("button", name="근거 보기").evaluate("el => getComputedStyle(el).fontFamily")
             assert page.get_by_role('heading', name='근거 상태').is_visible()
             assert page.get_by_role('navigation', name='주 메뉴').is_visible()
             assert page.get_by_role('table').count() == 1

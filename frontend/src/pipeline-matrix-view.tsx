@@ -10,11 +10,12 @@ export function PipelineMatrix({ cases, busy, onOpen }: { cases: DealCase[]; bus
   const [message, setMessage] = useState('입력·메모를 복제하지 않고 제안별 명시 원천 선택만 읽습니다.');
   const [request] = useState(() => new LatestRequest());
   const opener = useRef<HTMLButtonElement | null>(null);
+  const [lastOpened, setLastOpened] = useState<string | null>(null);
   const selected = cases.filter(deal => ids.includes(deal.local_deal_id));
   useEffect(() => { request.invalidate(); setResolved(null); setIds(previous => previous.filter(id => cases.some(deal => deal.local_deal_id === id))); }, [cases, request]);
   useEffect(() => () => request.invalidate(), [request]);
   function inspect() {
-    request.invalidate(); setResolved(null); setMessage('원천 확인 중 · 이전 자료 숨김');
+    request.invalidate(); setResolved(null); setLastOpened(null); setMessage('원천 확인 중 · 이전 자료 숨김');
     void request.run(signal => Promise.all(selected.map(async deal => {
       try { return { deal, source: await resolveDealSource(deal, sessionStorage.getItem(draftKey(deal.local_deal_id)), api.source, signal) }; }
       catch { return { deal, source: { state: 'unavailable' as const, reason: '원천 조회 또는 탭 저장 접근 실패 · 정상 0건 아님' } }; }
@@ -40,10 +41,10 @@ export function PipelineMatrix({ cases, busy, onOpen }: { cases: DealCase[]; bus
           <p>{source.reason}</p>{source.state === 'available' && <p>{source.mode} · Site {source.siteId} · 판본 {source.siteVersion} · 원 조회 {source.originalState}</p>}
           {duplicate && <p>같은 후보를 참조하는 독립 제안 · 서로 다른 Site 비교 대상에서는 중복 제외</p>}
           <p>정량 비교불가 · 표시/비교 권리·동등 지표 정의 미확인. Rule OFF.</p>
-        </td><td><button type="button" disabled={busy} onClick={event => { opener.current = event.currentTarget; onOpen(deal); }}>{deal.display_name} 검토 열기</button></td></tr>;
+        </td><td><button type="button" disabled={busy} onClick={event => { opener.current = event.currentTarget; setLastOpened(deal.local_deal_id); onOpen(deal); }}>{deal.display_name} 검토 열기</button></td></tr>;
       })}
     </tbody></table>}
-    <button type="button" className="secondary" disabled={!resolved} onClick={() => {
+    <button type="button" className="secondary" disabled={!resolved || !lastOpened} onClick={() => {
       if (opener.current?.isConnected) { opener.current.focus(); opener.current.scrollIntoView({ block: 'center' }); }
     }}>비교표의 마지막 제안으로 돌아가기</button>
   </section>;

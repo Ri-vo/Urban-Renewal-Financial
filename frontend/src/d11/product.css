@@ -74,3 +74,7 @@
 .d11-dialog p,.d11-dialog dl{font-size:14px}.d11-dialog dl>div{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .d11-dialog dt,.d11-fine{color:var(--muted)}.d11-dialog dd{margin:0}
 @media(max-width:1110px){.d11-workspace{grid-template-columns:minmax(0,1fr) 240px}.d11-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Preserve the primary text color against the shared scoped button font rule. */
+.d13-app.d13-product.d11-app .d11-primary{color:var(--canvas)}
+.d13-app.d13-product.d11-app .d11-perspectives button:hover{background:transparent;color:var(--ink)}
+.d13-app.d13-product.d11-app .d11-perspectives button[aria-current=page]:hover{color:var(--accent)}

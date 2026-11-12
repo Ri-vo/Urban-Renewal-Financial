@@ -41,6 +41,7 @@ def verify(out: Path) -> None:
             assert page.get_by_role('navigation',name='업무 관점').get_by_role('button').count()==5
             assert page.get_by_role('navigation',name='주 메뉴').get_by_text('Deal Studio').count()==1
             assert page.get_by_text('peak',exact=True).count()==1
+            assert page.get_by_role('button',name='상태 시안 적용').evaluate('e => getComputedStyle(e).color')=='rgb(11, 13, 17)'
             assert page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='프로젝트 수지').get_attribute('aria-current')=='page'
             assert page.locator('.d11-a .d11-metric').count()==3
             assert page.locator('.d11-a .d11-field').count()==5

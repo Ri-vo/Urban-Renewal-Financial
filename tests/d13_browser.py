@@ -56,6 +56,7 @@ def verify(output: Path) -> None:
             page.get_by_role('button', name='시나리오 계산').click()
             assert page.locator('.d13-expanded--open').count() == 1
             assert page.get_by_text('필수 비용 누락 및 이전 판본 결과. Delta 표시 불가').count() >= 1
+            page.screenshot(path=str(output / 'd13-product-expanded-1440-react.png'), full_page=True)
             opener = page.get_by_role('button', name='근거 상세 보기')
             opener.click()
             dialog = page.get_by_role('dialog', name='시나리오 계산 근거 상세')
@@ -63,7 +64,6 @@ def verify(output: Path) -> None:
             page.keyboard.press('Escape')
             assert not dialog.is_visible()
             assert opener.evaluate('el => document.activeElement === el')
-            page.screenshot(path=str(output / 'd13-product-expanded-1440-react.png'), full_page=True)
             page.goto(url + '?state=error')
             assert page.get_by_role('heading', name='원천 응답 확인 불가').is_visible()
             assert page.locator('.d13-claim-row').count() == 7

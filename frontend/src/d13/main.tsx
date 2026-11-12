@@ -8,7 +8,7 @@ import './product.css';
 
 const axisOrder:Axis[]=['catalog','identity','spatial','administrative','legal','finance_input','scenario'];
 const counter:Claim={...claimExamples[0], availability:'successful_empty', quantity:{kind:'known', value:0, unit:'건'}, reason:'원천 응답 성공 · 조건에 맞는 후보 0건', nextAction:'검색 조건 조정'};
-const failure:Claim={...claimExamples[0], availability:'source_error', verification:'unknown', quantity:undefined, reason:'원천 호출 실패 · 결과 수를 확인할 수 없음', nextAction:'연결 복구 후 재조회'};
+const failure:Claim={...claimExamples[0], availability:'source_error', verification:'unknown', quantity:undefined, asOf:undefined, collectedAt:undefined, source:'합성 원천 호출 · 응답 실패', reason:'원천 호출 실패 · 결과 수를 확인할 수 없음', nextAction:'연결 복구 후 재조회'};
 const absent:Claim={...claimExamples[5], quantity:{kind:'unknown',reason:'필수 비용이 입력되지 않음'}, availability:'not_calculable', reason:'비용 결측은 0원이 아닙니다', nextAction:'필수 비용 입력'};
 type Group='needs'|'limited'|'normal';
 function groupOf(claim:Claim):Group {

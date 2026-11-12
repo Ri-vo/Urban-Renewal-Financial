@@ -20,7 +20,7 @@
 .d13-judgment__label{color:var(--muted);font-size:13px;font-weight:700}
 .d13-judgment h2{font-size:25px;line-height:1.3;margin:7px 0 8px}
 .d13-judgment p{margin:0;color:var(--muted);font-size:14px;max-width:780px}
-.d13-judgment__actions{display:flex;align-items:center;gap:9px;flex:none}
+.d13-judgment__actions{display:flex;align-items:center;gap:9px;flex:none}.d13-judgment__actions .d13-button{white-space:nowrap}
 .d13-app.d13-product .d13-button,.d13-app.d13-product .d13-ui-button--primary{min-height:40px;font-size:14px;background:var(--ink);color:var(--canvas);border:1px solid var(--ink);border-radius:4px;padding:9px 15px;box-shadow:none}
 .d13-app.d13-product .d13-button--quiet,.d13-app.d13-product .d13-ui-button--secondary{background:transparent;color:var(--ink);border:1px solid var(--control-line);border-radius:4px}
 .d13-app.d13-product .d13-button:hover:not(:disabled),.d13-app.d13-product .d13-ui-button--primary:hover:not(:disabled){background:#D9DDE3;color:var(--canvas)}

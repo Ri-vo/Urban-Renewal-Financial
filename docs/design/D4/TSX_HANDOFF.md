@@ -45,3 +45,20 @@ D13 최종 토큰 승인은 대기 중이다. main의 `frontend/src/d13/componen
 | 1440px Before/After | v1.1 #95 vs v1.2 #101 동일 합성 후보 캡처 | 인쇄 렌더·실사용자 성공률로 치환 금지 |
 
 브라우저 검증 정본은 PR #101의 현재 head Actions artifact `report.json`이다. hover 상태를 포함해 axe 규칙을 비활성화하지 않는다. native dialog의 자동 대비 판정불가 기록은 보존하고 computed-style/text hit-test로 따로 대조한다. Windows Chrome/NVDA 발화, 최종 시각 승인, D13 토큰 승인, FM2-B 실제 수락은 별도 Gate다. main 통합 시 D11/D13의 Vite 입력을 보존한다.
+
+## v1.3 — D13 승인 #104 소비
+
+상위 결정: Notion D13 「담당자 팔레트 조정 및 화면 구성 결정 — 네이비 틴트, 표 중심 구성」 및 #104 / 4e4f3ccb0d8dfa884082eb85c449df009bedef91. 앞선 v1.2의 최종 토큰 미수신 문구는 당시 이력이다. D13 전체 Done과 D4 자체 최종 시각 수락은 별도로 남는다.
+
+| D13 product.css | D4 projection | 값 |
+| --- | --- | --- |
+| canvas / surface / surface-alt | --bg / --paper / --pale | #0B0D11 / #151922 / #1B202B |
+| ink / muted / line | --ink / --muted / --line | #F4F5F7 / #A6ADBA / #2A313F |
+| control-line / selection | 조작 경계 / 선택·포커스 | #6B7280 / #9FB0CF |
+| accent | --blue (기존 이름 유지; 링크에만 사용) | #B7C5E0 |
+| primary | 흰 바탕 / 어두운 글자 | #F4F5F7 / #0B0D11 |
+| warning / error | 공통 StatusBadge 기호+문구 | #D9C7A3 / #DDA59D |
+
+D13의 독립 Preview 레이아웃·전역 폰트 네트워크 요청은 import하지 않는다. Pretendard 우선 font-family와 시스템 한글 fallback을 지정한다. 이 독립 실행 묶음은 Pretendard 파일을 포함하지 않으므로 설치되지 않은 환경에서는 시스템 글꼴이며 Pretendard 다운로드 검증을 주장하지 않는다. native select는 D13 조작 경계·화살표·글꼴을 적용하고 forced-colors에서는 시스템 표시로 복귀한다. 공통 StatusBadge TSX import와 기존 A 병렬 구조·7축·null/0/stale·Rule OFF·API/세션 경계를 보존한다. D13 전체 앱 표 레이아웃으로 D4를 교체하지 않는다.
+
+브라우저 검사에서는 실제 computed canvas/ink/primary 색, hover axe, dialog 대비를 새 어두운 표면에서 검사한다. 최신 v1.3은 색/글꼴이 바뀌므로 v1.2 Windows/NVDA 결과를 재사용하지 않는다. SR-01~16은 새 아티팩트 manifest head 대상으로 실행해야 한다. FM2-B는 기존 제품 상태/데이터 보호를 유지하며 이 매핑을 소비한다.

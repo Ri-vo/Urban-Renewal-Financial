@@ -1,0 +1,33 @@
+name: Product Reader and full offline workflow
+on:
+  pull_request:
+    paths: ['frontend/**', 'tests/product_reader_browser.py', '.github/workflows/product-reader.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product-reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt playwright==1.64.1
+      - run: python -m playwright install --with-deps chromium
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run typecheck
+      - run: npm --prefix frontend test
+      - run: node --import tsx --test tests/evidence-reader.test.ts
+        working-directory: frontend
+      - run: npm --prefix frontend run build
+      - run: python -m tests.product_reader_browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: product-reader-evidence
+          path: tmp/product-reader/

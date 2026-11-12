@@ -5,6 +5,10 @@
 .risk-workspace :focus-visible { outline: 2px solid #2459a8; outline-offset: 3px; }
 [aria-label="Finance 분석 모드"] button[aria-pressed="true"] { background: #2459a8; color: white; }
 .risk-preview { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.product-evidence-reader { width: min(860px, 92vw); max-height: 90vh; overflow: auto; padding: 28px; color: #15283c; background: white; border: 1px solid #637384; border-radius: 8px; }
+.product-evidence-reader::backdrop { background: #142c37bb; }
+.product-evidence-reader dd { margin: 0 0 12px; overflow-wrap: anywhere; }
+.product-evidence-reader :focus-visible { outline: 3px solid #2459a8; outline-offset: 3px; }
 .risk-table { max-width: 100%; overflow-x: auto; font-variant-numeric: tabular-nums; }
 .risk-table td:nth-child(3) { white-space: normal; min-width: 11rem; }
 .risk-table code { overflow-wrap: anywhere; }
@@ -12,3 +16,4 @@
 .risk-chart { margin: 12px 0; }
 .risk-chart svg { display: block; width: min(100%, 330px); color: #526b82; }
 .risk-chart rect, .risk-chart circle { fill: #2459a8; }
+

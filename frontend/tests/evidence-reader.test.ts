@@ -84,3 +84,17 @@ test('URL availability never fabricates original access and rejects active or cr
     assert.equal(result.original.access, 'not_verified');
   }
 });
+
+test('unavailable sources and explicitly restricted rights expose no observation or URL', () => {
+  for (const source_state of ['stale', 'version_changed', 'timeout', 'source_failure'] as const) {
+    const session = fixture();
+    session.view.source_state = session.view.source.state = session.view.claim_boundary.source_state = source_state;
+    assert.equal(projectEvidence(session, evidenceContext(session, 'brief'), 'bcr').state, 'unavailable');
+  }
+  for (const rights of ['denied', 'revoked', 'expired', 'restricted']) {
+    const session = fixture();
+    session.view.claim_boundary.usage_rights = rights;
+    assert.deepEqual(projectEvidence(session, evidenceContext(session, 'brief'), 'bcr'), { state: 'unavailable', reason: 'rights_restricted' });
+  }
+});
+

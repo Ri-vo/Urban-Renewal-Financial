@@ -6,6 +6,7 @@ import { atlasPosition } from './atlas-candidate';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
+import { EvidenceReader } from './evidence-reader-view';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
@@ -61,7 +62,7 @@ function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
     </p>)}</>;
 }
 
-export function ClaimBoundary({ session }: { session: Session | null }) {
+export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
   if (!claim) return <p className="bad">Claim 미연결 · 공식 관계와 법적 적격 미판정</p>;
   return <>
@@ -75,6 +76,7 @@ export function ClaimBoundary({ session }: { session: Session | null }) {
       })}
     </dl>
     <details><summary>주장별 출처·조회일·범위 원문</summary><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+    {session && <EvidenceReader session={session} entry={readerEntry} />}
   </>;
 }
 
@@ -95,6 +97,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       contract: view.contract_version,
     }, null, 2)}</pre></details>
     <ClaimBoundary session={session} />
+    <EvidenceReader session={session} entry="inspector" />
   </>;
 }
 

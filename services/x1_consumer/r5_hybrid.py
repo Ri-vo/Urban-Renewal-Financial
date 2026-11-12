@@ -7,6 +7,7 @@ based on this fixed and documented scenario, never inferred from free text.
 import json
 from pathlib import Path
 
+from domain.finance.dev1_model import binding as dev1_binding
 from services.screening_adapter import ScreeningService
 from services.review_ui.sources import inspect
 
@@ -16,6 +17,7 @@ from .pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
 R5_INPUT = ROOT / 'experiments/r5-input-validation/reports/baseline_input.json'
+R5_BINDING = ROOT / 'experiments/r5-input-validation/reports/baseline_binding.json'
 SCREENING_INPUT = ROOT / 'services/screening_adapter/fixtures/gocheok4.json'
 SOURCE_SHA256 = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
 
@@ -27,6 +29,8 @@ def classified_r5_request():
     source fixtures and nonzero excluded revenue or cost streams.
     """
     request = json.loads(R5_INPUT.read_text(encoding='utf-8'))
+    if dev1_binding(request) != json.loads(R5_BINDING.read_text(encoding='utf-8')):
+        raise ValueError('r5_fixed_source_or_scope_changed')
     plan, budget, scenario = (request[key] for key in ('plan', 'budget', 'scenario'))
     evidence = budget['base_evidence']
     if (plan['site_id'] != 'gocheok4'

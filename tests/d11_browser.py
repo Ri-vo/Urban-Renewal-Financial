@@ -48,6 +48,8 @@ def verify(out: Path) -> None:
             assert page.locator('.d11-a .d11-field__value strong').filter(has_text='0 억 원').count()==1
             assert page.locator('body').evaluate('el => el.scrollWidth <= innerWidth')
             page.screenshot(path=str(out/'d11-a-project-1440-react.png'),full_page=True)
+            page.get_by_role('button',name='상태 시안 적용').hover()
+            assert page.get_by_role('button',name='상태 시안 적용').evaluate('e => getComputedStyle(e).color')=='rgb(11, 13, 17)'
             page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='조합·권리').click()
             assert page.get_by_text('열람 제한').count()>=1
             assert page.locator('.d11-a .d11-field').filter(has_text='비례율').locator('.d11-field__value strong').inner_text()=='값 미확인'

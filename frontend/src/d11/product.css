@@ -78,3 +78,4 @@
 .d13-app.d13-product.d11-app .d11-primary{color:var(--canvas)}
 .d13-app.d13-product.d11-app .d11-perspectives button:hover{background:transparent;color:var(--ink)}
 .d13-app.d13-product.d11-app .d11-perspectives button[aria-current=page]:hover{color:var(--accent)}
+.d13-app.d13-product.d11-app .d11-primary:hover:not(:disabled){background:#D9DDE3;color:var(--canvas)}

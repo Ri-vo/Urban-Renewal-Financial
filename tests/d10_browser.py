@@ -22,6 +22,8 @@ def run(out: Path):
             page=browser.new_page(viewport={'width':1440,'height':900})
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(url)
+            page.evaluate('document.fonts.ready')
+            assert page.evaluate("document.fonts.check('16px \"D10 Preview Korean\"', '개발안 물량')")
             assert page.get_by_role('heading',name='면적·물량을 먼저 봅니다').is_visible()
             assert page.get_by_text('QuantityOutputs 미연결').is_visible()
             assert page.locator('body').evaluate('e=>e.scrollWidth<=innerWidth')

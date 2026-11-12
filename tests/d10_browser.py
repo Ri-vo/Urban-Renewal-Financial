@@ -23,9 +23,19 @@ def run(out: Path):
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(url)
             page.evaluate('document.fonts.ready')
-            assert page.evaluate("document.fonts.check('16px \"D10 Preview Korean\"', '개발안 물량')")
+            assert 'Pretendard' in page.locator('.d10-preview').evaluate('e=>getComputedStyle(e).fontFamily')
+            assert 'Pretendard' in page.get_by_role('spinbutton',name='PF 금리').evaluate('e=>getComputedStyle(e).fontFamily')
+            assert page.locator('.d10-preview').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(11, 13, 17)'
+            assert page.get_by_role('navigation',name='주 메뉴').is_visible()
+            assert page.get_by_text('peak',exact=True).count()==1
+            assert page.get_by_role('button',name='Spatial Studio').get_attribute('aria-pressed')=='true'
+            assert page.get_by_role('spinbutton',name='기준 건축면적 (가정)').is_visible()
+            assert page.get_by_text('금융 가정의 기준 건축면적은 가운데 Plan 물량표의 건축면적과 별개입니다.').is_visible()
             assert page.get_by_role('heading',name='면적·물량을 먼저 봅니다').is_visible()
-            assert page.get_by_text('QuantityOutputs 미연결').is_visible()
+            assert page.locator('.planTable table').is_visible()
+            assert page.locator('.planTable table tbody tr').count()==3
+            assert page.locator('.guard').get_by_text('QuantityOutputs 미연결').is_visible()
+            assert page.locator('body').evaluate('e=>getComputedStyle(e).marginLeft')=='0px'
             assert page.locator('body').evaluate('e=>e.scrollWidth<=innerWidth')
             page.screenshot(path=str(out/'d10-a-edit-1440.png'),full_page=True)
             page.get_by_role('spinbutton',name='일반분양 세대수').fill('0')
@@ -34,6 +44,7 @@ def run(out: Path):
             page.get_by_role('button',name='Undo',exact=True).click()
             assert page.get_by_role('spinbutton',name='일반분양 세대수').input_value()=='138'
             page.get_by_role('button',name='Plan A/B 비교 보기').click()
+            assert page.get_by_role('button',name='Alternatives').get_attribute('aria-pressed')=='true'
             assert page.get_by_role('table').get_by_text('+18 세대').is_visible()
             page.screenshot(path=str(out/'d10-b-compare-1440.png'),full_page=True)
             page.get_by_label('상태 Fixture').select_option('crossSite')
@@ -46,7 +57,7 @@ def run(out: Path):
             assert page.get_by_text('C1 지원 범위 밖: 물량 Δ를 계산하지 않습니다.').is_visible()
             page.get_by_label('상태 Fixture').select_option('normal')
             page.get_by_role('button',name='Plan B 편집으로 복귀').click()
-            page.locator('summary').click()
+            assert page.get_by_role('spinbutton',name='PF 금리').is_visible()
             page.get_by_role('spinbutton',name='PF 금리').fill('6.0')
             page.get_by_role('button',name='Plan A/B 비교 보기').click()
             assert page.get_by_text('금융 가정만 변경: Plan 물량 Δ는 바뀌지 않습니다.').is_visible()

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from './api';
 import type { createApiClient } from './api';
 import { syntheticPoint } from './atlas-geometry';
@@ -8,6 +8,7 @@ import type { ExampleCase, Session, SourceCase, SourceSelection } from './contra
 import { reviewState } from './state';
 import { EvidenceReader } from './evidence-reader-view';
 import { StatusBadge } from './d13/components';
+import { SourceMatrix } from './source-matrix-view';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
@@ -125,6 +126,9 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [referenceOpen, setReferenceOpen] = useState(false);
+  const matrixOpener = useRef<HTMLButtonElement | null>(null);
+  const inspectorHeading = useRef<HTMLHeadingElement>(null);
+  const [matrixReturn, setMatrixReturn] = useState(false);
   const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
   const [request] = useState(() => new LatestRequest());
   useEffect(() => () => request.invalidate(), [request]);
@@ -132,6 +136,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
 
   const original = inspection?.response;
   const source = fallback ? original?.fallback : original;
+  useEffect(() => { matrixOpener.current = null; setMatrixReturn(false); }, [source?.snapshot_id, fallback]);
   const choices = source && selectable(source) ? source.records ?? [] : [];
   const selectedSite = choices.find(site => site.site_id === siteId);
   const markers = source && !fallback && inspection?.fixture_case === 'mock'
@@ -148,6 +153,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   }
 
   function clear() {
+    matrixOpener.current = null;
+    setMatrixReturn(false);
     request.invalidate();
     setInspection(null);
     setFallback(false);
@@ -212,7 +219,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
       </select></label>
       {selectedSite && <aside aria-label="선택 후보 근거 Inspector">
-        <h3>{siteName(selectedSite)} · Inspector</h3>
+        <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · Inspector</h3>
+        {matrixReturn && <button type="button" className="secondary" onClick={() => {
+          if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
+        }}>비교표로 돌아가기</button>}
         <p>{atlasPosition(source, selectedSite).description}</p>
         <p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} ·
           원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p>
@@ -233,6 +243,11 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
           site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
         }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+      <SourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy}
+        onInspect={(id, opener) => {
+          matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
+          requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
+        }} />
     </section>}
     <section className="card">
       <p className="eyebrow">INTERNAL PREVIEW / WFS VECTOR · WMS FALLBACK</p>

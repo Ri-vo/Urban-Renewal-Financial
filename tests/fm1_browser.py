@@ -54,7 +54,7 @@ def map_workflow(page, origin, evidence):
     a = atlas.get_by_role('button', name='Synthetic FM1 A')
     b = atlas.get_by_role('button', name='Synthetic FM1 B')
     listing = page.get_by_label('사업지 선택')
-    confirm = page.get_by_role('checkbox')
+    confirm = page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False)
     connect = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
     expect(canvas).to_be_visible()
     expect(a).to_have_attribute('aria-pressed', 'true')
@@ -121,7 +121,7 @@ def resource_failure(page, origin, evidence):
     listing = page.get_by_label('사업지 선택')
     listing.select_option('mock:fm1-test-B')
     expect(listing).to_have_value('mock:fm1-test-B')
-    page.get_by_role('checkbox').check()
+    page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False).check()
     with page.expect_response('**/api/review/sessions') as selected:
         page.get_by_role('button', name='이 사업지로 Plan·Finance 연결').click()
     assert selected.value.status == 201 and selected.value.json()['source_selection']['site_id'] == 'mock:fm1-test-B'

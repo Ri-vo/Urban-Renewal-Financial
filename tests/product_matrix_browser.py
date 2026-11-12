@@ -1,0 +1,60 @@
+"""FS1 built product selection/return with explicit mocked B1 multirow response.
+Current real offline source has fewer than two candidates; no real comparison-rights PASS.
+"""
+import copy
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from tests.rt6_browser import review_server
+
+def main():
+    out = Path('tmp/product-reader')
+    out.mkdir(parents=True, exist_ok=True)
+    with review_server(), sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={'width':1440,'height':1000})
+        page.goto('http://127.0.0.1:8767/')
+        def multirow_fixture(route):
+            response = route.fetch()
+            payload = response.json()
+            seed = payload['response']['records'][0]
+            records = []
+            for index in range(3):
+                row = copy.deepcopy(seed)
+                row['site_id'] = 'mock:matrix-' + str(index)
+                row['fields']['site_name']['value'] = '합성 비교 후보 ' + str(index+1)
+                row['fields']['legal_site_area_m2']['value'] = 987654321
+                row['fields']['legal_site_area_m2']['evidence']['source_url'] = 'https://example.invalid/RESTRICTED'
+                records.append(row)
+            payload['response']['records'] = payload['view']['sites'] = records
+            route.fulfill(response=response, json=payload)
+        page.route('**/api/review/source?case=mock', multirow_fixture)
+        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
+        matrix = page.get_by_role('region', name='사업지 간 자료 준비도 비교')
+        expect(matrix.get_by_role('checkbox')).to_have_count(3)
+        for checkbox in matrix.get_by_role('checkbox').all():
+            checkbox.check()
+        table = matrix.get_by_role('table')
+        expect(table).to_be_visible()
+        expect(table).to_contain_text('Rule OFF')
+        expect(table).not_to_contain_text('987654321')
+        expect(table.locator('a')).to_have_count(0)
+        for detail in table.locator('summary').all():
+            detail.click()
+        assert 'RESTRICTED' not in table.inner_html()
+        opener = matrix.get_by_role('button', name='합성 비교 후보 2 Inspector 선택', exact=True)
+        opener.click()
+        inspector = page.get_by_role('complementary', name='선택 후보 근거 Inspector')
+        expect(inspector.get_by_role('heading')).to_have_text('합성 비교 후보 2 · Inspector')
+        inspector.get_by_role('button', name='비교표로 돌아가기', exact=True).click()
+        expect(opener).to_be_focused()
+        expect(matrix.get_by_role('checkbox', checked=True)).to_have_count(3)
+        page.screenshot(path=str(out/'product-matrix-mocked-wire.png'), full_page=True)
+        page.get_by_role('combobox', name='원천 조회 모드').select_option('empty')
+        expect(matrix).to_have_count(0)
+        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
+        expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+        expect(matrix).to_have_count(0)
+        browser.close()
+
+if __name__ == '__main__':
+    main()

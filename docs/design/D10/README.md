@@ -35,4 +35,8 @@ Alpha 4변수는 금융/가정이며 Plan 제품 수량 변경으로 표시하�
 
 ## R3/R4 검증과 후속 인계
 
-기존 D4 UI-04는 기능·의미 비교 기준이지 동일 과업의 사용자 성공률 측정 기준이 아니다. A는 입력 후 결과 위치가 가까워 기본 후보, B는 호환성/지원 범위의 한눈 비교에 적합하지만 값 변경은 A로 되돌아간다. 1440px 실제 Chrome A/B 및 cross-site 캡처, 타입 검사·테스트·빌드 CI 결과는 PR artifact에 기록한다. D13 최종 팔레트/컴포넌트는 미승인이고 이 스타일은 D10 내부 임시값이다. 선택 후보의 제품 채택, 실제 Site/Plan/source/Quantity API 및 Run 연결, 저장·재계산·E2E는 FS4, 3D는 D5→FM3/DEV9의 별도 수락이다.
+기존 D4 UI-04는 기능·의미 비교 기준이지 동일 과업의 사용자 성공률 측정 기준이 아니다. 1440px 실제 Chrome 결과를 확인한 A는 입력값과 2D 결과의 인접성·분리된 다음 확인이 장점이다. 다만 왼쪽 편집 영역에서 금융 가정은 `details` 안에 있으므로 처음 방문한 사용자가 4변수와 Plan 제품 수량의 차이를 학습해야 한다. B는 같은 Site·물량·차단 사유가 한 표에 보이지만 값 변경은 A로 돌아가야 한다. B의 Source/Scope 문자열은 길고 더 긴 실데이터에선 잘림/줄바꿈이 후속 FS4 검토 과제다. 두 안 모두 1440px 가로 넘침은 없었고 키보드 동선/0·null·cross-site·unsupported·금리 단독 변경을 브라우저에서 확인했다. NVDA/실사용자 성공률은 미측정이다.
+
+동일 합성 Fixture의 실제 Chrome 1440px [A 편집](screenshots/d10-a-edit-1440.jpg) / [B 대안 비교](screenshots/d10-b-compare-1440.jpg) / [B 교차 Site 차단](screenshots/d10-b-cross-site-1440.jpg)은 원본 PNG에서 폭 1100px로 축소한 **브라우저 파생본**이다. 1440px 원본 PNG는 PR Actions의 `d10-react-1440-evidence` artifact. 생성 이미지 레퍼런스를 노션에 올리지 않고 이 재현 가능한 코드·캡처만 GitHub에 둔다.
+
+D13 최종 팔레트/컴포넌트는 미승인이고 이 스타일은 D10 내부 임시값이다. 선택 후보의 제품 채택, 실제 Site/Plan/source/Quantity API 및 Run 연결, 저장·재계산·E2E는 FS4, 3D는 D5→FM3/DEV9의 별도 수락이다.

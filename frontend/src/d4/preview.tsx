@@ -23,7 +23,7 @@ function Research() {
       <article className="panel padded"><h2>01 · 확인 내용 → 다음 행동</h2><a href="https://design-system.service.gov.uk/patterns/check-answers/default/" target="_blank" rel="noreferrer">GOV.UK Check answers 전체 화면 원본</a><p>한 방향 읽기, 섹션별 사실 정렬, 마지막 행동. 문서 검토를 끝낸 뒤 다음 확인으로 이동하는 B안의 독립 검토 화면에 변형.</p><div className="copy-experiment" aria-label="확인 내용 재현 실험"><h3>관측 내용 확인</h3><dl className="facts"><div><dt>문서</dt><dd>합성 문서</dd></div><div><dt>판본</dt><dd>미확인</dd></div></dl><span className="copy-action">다음 확인 →</span></div></article>
       <article className="panel padded"><h2>02 · 과업 묶음 → 상태 → 진입</h2><a href="https://design-system.service.gov.uk/patterns/complete-multiple-tasks/default/" target="_blank" rel="noreferrer">GOV.UK Task list 전체 화면 원본</a><p>섹션과 상태의 반복 리듬. A안 목록의 고정 필드 위치, B안 Screening의 근거·제약·행동 세 구역으로 변형. 진행률이나 적격성 점수로 바꾸지 않음.</p><div className="copy-experiment" aria-label="과업 구조 재현 실험"><h3>조사할 내용</h3><p className="copy-row">출처 확인 <Badge>미확인</Badge></p><p className="copy-row">판본 확인 <Badge>추가 조사</Badge></p><span className="copy-action">근거 열람 →</span></div></article>
     </div>
-    <p>확인일 2026-11-11 · 원문은 OGL v3.0 표시. 개별 제외 자산의 권리를 추정하지 않으며, 원문 링크만 제공합니다. 이 시안의 임시 색상은 기존 A v0.7을 유지하며 D13 승인 규격이 아닙니다.</p>
+    <p>확인일 2026-11-11 · 원문은 OGL v3.0 표시. 개별 제외 자산의 권리를 추정하지 않으며, 원문 링크만 제공합니다. 현재 화면은 D13 #104에서 승인된 네이비 틴트 토큰을 적용했습니다. 기존 A v0.7 화면은 비교 이력입니다.</p>
     <table><caption>전체 화면 구조 대안 비교</caption><thead><tr><th>안</th><th>중심 콘텐츠·공간</th><th>탐색 동선</th><th>제작 판단</th></tr></thead><tbody><tr><th>A · 병렬 조사</th><td>목록 + Inspector 병렬 / Screening 7축 표 + 행동</td><td>선택을 바꾸며 옆의 근거 비교</td><td>기존 승인 구조 유지. 반복 탐색에 적합하다는 제작 가설</td></tr><tr><th>B · 단계 검토</th><td>전체 폭 목록 → 독립 문서 / Screening은 근거→제약→행동</td><td>목록을 떠나 한 후보를 순서대로 읽고 복귀</td><td>단일 후보 집중 대안. 왕복 단계 증가, 새 승인 없음</td></tr></tbody></table>
     <p>사용자 성공률·소요 시간은 측정하지 않았습니다. B는 비교 실험이며 기존 A 승인을 대체하지 않습니다.</p>
   </section>;
@@ -78,9 +78,9 @@ export function D4Preview() {
     <details className="map"><summary>지도 표시 보류 이유</summary><p>공간 근거·표시권리 미확인. 실사업 좌표와 공식 경계를 그리지 않습니다. 목록 탐색은 가능합니다.</p></details>
   </>;
   return <div className={`d4 layout-${layout}`}>
-    <div className="lab"><strong>D4 · TSX v1.2 정보 위계 검토안</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 공통 StatusBadge 연결 · 최종 토큰 승인 대기</span></div>
+    <div className="lab"><strong>D4 · TSX v1.3 정보 위계 검토안</strong><label>구조 <select aria-label="구조" value={layout} onChange={e=>{setLayout(e.target.value as Layout);setDetail(false);}}><option value="a">A · 병렬 조사 (기존 승인 구조)</option><option value="b">B · 단계 검토 (비교 실험)</option></select></label><label>상태 <select aria-label="상태" value={state} onChange={e=>changeState(e.target.value as PreviewState)}>{Object.entries(stateLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span>D13 #104 승인 토큰·공통 배지 적용 · D4 최종 수락 대기</span></div>
     <a className="skip" href="#content">본문으로 이동</a>
-    <header><strong>URBAN / REVIEW <span>정비사업 검토</span></strong><Badge>합성 예시 · 실제 조회 아님</Badge></header>
+    <header><strong>peak <span>정비사업 검토</span></strong><Badge>합성 예시 · 실제 조회 아님</Badge></header>
     <div className="shell"><nav aria-label="주요 화면"><button aria-current={page==='atlas'?'page':undefined} onClick={()=>navigate('atlas')}>01　사업지 탐색</button><button aria-current={page==='screening'?'page':undefined} onClick={()=>navigate('screening')}>02　사전 검토</button><button aria-current={page==='research'?'page':undefined} onClick={()=>navigate('research')}>시각 연구·구조 비교</button><p>자료를 확인하고<br/>다음 검토를 결정하세요.</p></nav>
       <main id="content" tabIndex={-1}>
         {page==='research'?<Research/>:<>
@@ -105,7 +105,7 @@ export function D4Preview() {
             </div>
           </>}
         </>}
-        <footer>D4 TSX v1.2 · 영선 검토 의견 반영 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
+        <footer>D4 TSX v1.3 · 영선 검토 의견 반영 · 디자인 검토용 · 모든 사업지·수치·날짜는 합성 Fixture · 실제 API·지도·계산 미연결</footer>
       </main>
     </div>
     <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>

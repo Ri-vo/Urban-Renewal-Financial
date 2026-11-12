@@ -10,7 +10,7 @@ Consumer: `frontend/src/source-matrix*`, mounted by `CandidateSelection`.
 | `response.mode/state/source_version/freshness/snapshot_id` | Preserve source provenance; unavailable/stale source cannot supply Matrix candidates. |
 | `fields.<metric>.value/evidence.status/unit/spatial_scope/reference_date` | Observation is insufficient to establish equal metric definition, period, accounting/VAT, coverage and display/comparison rights. All quantitative cells remain unavailable; no values, URLs, deltas or ranking in cells/disclosures. |
 | Per-Site Claim 7 axes | Review source response has no per-candidate Claim. Matrix states remain explicitly unverified, except catalog inclusion and system Rule OFF; source rows cannot establish legal/finance eligibility. |
-| DEV6 DealCase registry | Owned by DEV6, unchanged. Registry has identity/input references but no reusable source payload or authorized quantitative comparison contract. No second registry is created. Pipeline-to-Matrix source resolution remains a Gap. |
+| DEV6 DealCase registry | Owned by DEV6, unchanged. Per-Case draftKey is read only. Explicit sourceSelection is re-inspected through the existing source API; baseline/alternative Site/Plan and source version/snapshot must agree. Manual/unbound cases remain unknown; duplicate Site references remain separate Cases and are excluded from different-Site comparison. No second registry is created; no notes, values, URLs or Runs are copied. |
 
 The source API currently supplies fewer than two candidates in common offline fixtures.
 The product reports this directly. Browser multirow tests use an explicitly mocked
@@ -19,9 +19,9 @@ not real candidate coverage, rights, N2 quantitative acceptance or FS1 visual ap
 
 Remaining producer decisions: supply version-bound metric definition, accounting scope,
 period, spatial/coverage scope, provenance and per-field display/comparison permission;
-decide read-only resolution for Pipeline references. Do not infer these fields from
+retain explicit per-Case selection for Pipeline references (now resolved read only). Do not infer these fields from
 an observation, public URL, same unit, catalog ID or a successful calculation.
 No backend schema is added by this consumer change.
 
-Final D8 visual adoption, Pipeline source resolution, conditionally authorized numeric
+Final D8 visual adoption and conditionally authorized numeric
 cells, real NVDA/zoom and FS1/I1 human acceptance remain separate.

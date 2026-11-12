@@ -4,6 +4,7 @@ import type { Session } from './contracts';
 import { reviewState } from './state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReference, siteReferences, updateDeal } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
+import { PipelineMatrix } from './pipeline-matrix-view';
 
 export interface ReviewWorkspaceProps {
   entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
@@ -151,6 +152,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </fieldset></form>
       </aside>}
     </section>
+    {pipeline.cases.length >= 2 && <section className="card"><PipelineMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} /></section>}
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       onEntryHandled={() => setEntryRequest(undefined)}
       caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />

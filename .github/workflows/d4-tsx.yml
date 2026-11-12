@@ -29,7 +29,17 @@ jobs:
       - run: npm --prefix frontend install --no-save --package-lock=false axe-core@4.10.3
       - run: python -m pip install playwright==1.64.1
       - run: python -m playwright install --with-deps chromium
+      - uses: actions/checkout@v4
+        with:
+          ref: 06b551bcb35f8d363e80aed8e91d6b4edbbf2508
+          path: tmp/d4-v13-baseline
+      - name: Build fixed v1.3 visual comparison
+        run: |
+          ln -s "$GITHUB_WORKSPACE/frontend/node_modules" tmp/d4-v13-baseline/frontend/node_modules
+          npm --prefix tmp/d4-v13-baseline/frontend run build
       - run: python tests/d4_tsx_browser.py
+        env:
+          D4_BEFORE_DIST: tmp/d4-v13-baseline/frontend/dist
       - name: Package offline NVDA review (not an NVDA result)
         env:
           D4_SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -54,3 +64,4 @@ jobs:
         with:
           name: d4-tsx-design-evidence
           path: tmp/d4-tsx/
+

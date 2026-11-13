@@ -5,6 +5,7 @@ import { CandidateSelection, CandidateSummary } from './candidate';
 import type { Source } from './candidate';
 import { Composition } from './composition';
 import { Finance } from './finance';
+import { FinanceAssumptionNotice } from './finance-disclosure';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
@@ -297,7 +298,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>
-          <p>편집은 일반분양 단가·공사비 단가·연 금리·건축면적 가정 4개입니다. 기간·일정·자본·대출 한도/상환·VAT·비용 포함범위는 Fixture의 읽기 전용 가정입니다.</p>
+          <FinanceAssumptionNotice session={session} />
+          <p>수정할 수 있는 것은 일반분양 단가·공사비 단가·연 금리·건축면적 가정 4개입니다.</p>
           <details><summary>비편집 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <Composition key={session.session_id} session={session} busy={busy || needsRefresh}
             onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}

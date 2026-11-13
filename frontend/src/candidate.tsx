@@ -9,6 +9,7 @@ import { reviewState } from './state';
 import { EvidenceReader } from './evidence-reader-view';
 import { StatusBadge } from './d13/components';
 import { SourceMatrix } from './source-matrix-view';
+import './d4-product.css';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
@@ -50,6 +51,39 @@ const axisNames = {
   scenario: '가정 시나리오',
 } as const;
 
+
+const axisQuestions: Record<keyof typeof axisNames, string> = {
+  catalog: '목록 출처와 기준일을 확인하세요.',
+  official_identity: '공식 사업 식별 근거를 확인하세요.',
+  spatial: '사업지 위치·경계·필지 근거를 확인하세요.',
+  administrative_edition: '적용할 인가·변경판본을 확인하세요.',
+  legal_applicability: '법정 대지·적용 조례·예외와 독립 검토가 필요합니다.',
+  finance_input: '현재 입력의 가정과 지원 범위를 확인하세요.',
+  scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
+};
+
+const sourceStateLabels: Record<string, string> = {
+  ready: '자료 조회 완료', partial: '일부 자료만 확인', missing_fields: '필수 자료 일부 미확인',
+  empty: '정상 조회 0건', auth_error: '조회 인증 오류', timeout: '조회 시간 초과',
+  source_failure: '원천 조회 실패', stale: '오래된 자료', version_changed: '원천 판본 변경',
+  current: '조회 시점 최신', unknown: '미확인', fixture: '시험 자료',
+};
+
+function sourceLabel(state: string) { return sourceStateLabels[state] ?? '상세 확인 필요'; }
+
+function CandidateFacts({ site }: { site: NonNullable<Source['records']>[number] }) {
+  // Display only supplied facts. Missing fields never acquire a stage or jurisdiction.
+  const rows = [
+    ['관할 지역', ['jurisdiction', 'district', 'sigungu']],
+    ['사업 유형', ['project_type', 'business_type']],
+    ['추진 단계', ['project_stage', 'stage']],
+  ] as const;
+  return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
+    const field = keys.map(key => site.fields[key]).find(item => item && (typeof item.value === 'string' || typeof item.value === 'number'));
+    return <div key={label}><dt>{label}</dt><dd>{field ? String(field.value) : '미확인'}</dd></div>;
+  })}</dl>;
+}
+
 function siteName(site: NonNullable<Source['records']>[number]) {
   const value = site.fields.site_name?.value;
   return typeof value === 'string' && value ? value : '이름 미확인 후보';
@@ -66,24 +100,35 @@ function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
 
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
-  if (!claim) return <p className="bad">Claim 미연결 · 공식 관계와 법적 적격 미판정</p>;
-  return <>
-    <p className="claim-warning">Rule OFF / 법적 상한 미확인 · 자동 법적 판정 꺼짐</p>
+  if (!claim) return <p className="bad">사업지 근거 미연결 · 공식 관계와 법적 적격 미판정</p>;
+  return <div className="d4-judgment">
+    <div className="claim-warning">
+      <strong><span aria-hidden="true">∅ </span>법적 적용 미판정 · 전문가 검토 필요</strong>
+      <p>자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
+      <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>
+    </div>
+    <div className="d4-next-action">
+      <p><strong>먼저 근거·판본을 확인하세요.</strong> 자료가 부족하면 추가 실사 또는 보류를 검토하세요. 금융 분석은 별도 가정입니다.</p>
+      {session && <EvidenceReader session={session} entry={readerEntry} />}
+    </div>
+    <h4>항목별 확인 상태</h4>
     <dl className="claim-overview">
       {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
         const axis = claim.axes[key];
         return <div key={key}><dt>{axisNames[key]}</dt>
-          <dd><StatusBadge label={key === 'legal_applicability' ? '법적 Rule OFF' :
+          <dd><StatusBadge label={key === 'legal_applicability' ? '전문가 검토 필요' :
             ({ eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const)[axis.state]} />
-            <p>{axis.next_action}</p>
             <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
-              <p>{axis.reason} · {axis.as_of.join(', ') || '기준일 미확인'} · {axis.scope}</p>
+              <p>{axisQuestions[key]}</p>
+              <p>자료 기준일 · {axis.as_of.join(', ') || '미확인'}</p>
+              <details><summary>상태 원문·기술 정보</summary>
+                <p>{axis.reason} · {axis.scope}</p><p>{axis.next_action}</p>
+              </details>
             </details></dd></div>;
       })}
     </dl>
-    <details><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
-    {session && <EvidenceReader session={session} entry={readerEntry} />}
-  </>;
+    <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+  </div>;
 }
 
 export function CandidateSummary({ session }: { session: Session | null }) {
@@ -92,11 +137,11 @@ export function CandidateSummary({ session }: { session: Session | null }) {
   const selected = view.source.records?.find(site => site.site_id === view.mapping.site_id && site.version === view.mapping.site_version);
   return <>
     <h3>{selected ? siteName(selected) : '선택 사업지 근거 미확인'}</h3>
-    <p>공식 식별·인가판본·법적 적용은 독립적으로 확인해야 합니다.</p>
-    <p className="muted">자료 확인 시점 · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
-    {selection && <p>명시 선택 · 원 조회 {selection.original_state}
-      {selection.use_fallback ? ' · 기록 후보 사용' : ''} · Plan·Finance 미검증 가정</p>}
-    <p>법적 적용 미판정 · 자동 법적 판정 꺼짐 · 전문가 검토가 필요합니다.</p>
+    {selected && <CandidateFacts site={selected} />}
+    <p>확인된 자료와 미확인 항목을 구분해 다음 실사를 결정하세요.</p>
+    <p className="muted">자료 확인 시점 · {sourceLabel(view.freshness.retrieval)} / 기준일 {sourceLabel(view.freshness.reference)}</p>
+    {selection && <p className="d4-assumption-note">직접 선택한 후보 · {sourceLabel(selection.original_state)}
+      {selection.use_fallback ? ' · 기록 후보 사용' : ''} · 금융 입력은 별도 미검증 가정</p>}
     <details><summary>선택 사업지 관측값·출처</summary>
       {selected && <Evidence key={selected.site_id} site={selected} />}
     </details>
@@ -106,7 +151,6 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       source_version: view.source.source_version,
     }, null, 2)}</pre></details>
     <ClaimBoundary session={session} />
-    <EvidenceReader session={session} entry="inspector" />
   </>;
 }
 
@@ -197,7 +241,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
       {source && original && <>
         <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
         {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
-        <p>상태 {source.state} · 조회 freshness {source.freshness.retrieval} · 기준일 freshness {source.freshness.reference}</p>
+        <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
         {source.state === 'empty' && source.records?.length === 0
           ? <p>정상 조회 0건 · 금액/면적은 별도 확인</p>
           : !selectable(source) && <p className="bad">조회 실패/미확인 · 건수 미산정</p>}
@@ -206,7 +250,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
             <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
           </div>)}
         </details>
-        <details><summary>원천 버전·snapshot·제약</summary><pre>{JSON.stringify({
+        <details><summary>원천 판본·기술 정보·제약</summary><pre>{JSON.stringify({
           contract: source.contract_version, source_version: source.source_version,
           snapshot: source.snapshot_id, limitations: source.limitations,
         }, null, 2)}</pre></details>
@@ -218,12 +262,14 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
       <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => chooseSite(e.target.value)}>
         {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
       </select></label>
-      {selectedSite && <aside aria-label="선택 후보 근거 Inspector">
+      {selectedSite && <aside className="d4-inspector" aria-label="선택한 사업지 상세">
         <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · 선택한 사업지 상세</h3>
         {matrixReturn && <button type="button" className="secondary" onClick={() => {
           if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
         }}>비교표로 돌아가기</button>}
-        <p>{atlasPosition(source, selectedSite).description}</p>
+        <CandidateFacts site={selectedSite} />
+        <p className="d4-key-unknown">{atlasPosition(source, selectedSite).description}</p>
+        <p className="muted">다음 확인: 선택 후보 근거에서 출처·기준일·확인 범위를 살펴보세요.</p>
         <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
         <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>

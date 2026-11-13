@@ -96,7 +96,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
     <p className="muted">자료 확인 시점 · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
     {selection && <p>명시 선택 · 원 조회 {selection.original_state}
       {selection.use_fallback ? ' · 기록 후보 사용' : ''} · Plan·Finance 미검증 가정</p>}
-    <p className="claim-warning">법적 적용 미판정 · 자동 법적 판정 꺼짐 · 전문가 검토가 필요합니다.</p>
+    <p>법적 적용 미판정 · 자동 법적 판정 꺼짐 · 전문가 검토가 필요합니다.</p>
     <details><summary>선택 사업지 관측값·출처</summary>
       {selected && <Evidence key={selected.site_id} site={selected} />}
     </details>

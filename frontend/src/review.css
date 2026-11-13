@@ -23,3 +23,5 @@
 .risk-chart svg { display: block; width: min(100%, 330px); color: #526b82; }
 .risk-chart rect, .risk-chart circle { fill: #2459a8; }
 
+
+.finance-schedule-table{overflow-x:auto}.finance-schedule-table input{min-width:12ch;margin:0}

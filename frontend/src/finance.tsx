@@ -68,7 +68,7 @@ export function Finance({ session }: { session: Session | null }) {
       <table>
         <caption>대안 월별 수지 (원)</caption>
         <thead><tr><th scope="col">대안 월</th>
-          {periodFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
+          {periodFields.map(([key, label]) => <th scope="col" key={key}>{label} (원)</th>)}
         </tr></thead>
         <tbody>{result.periods.map(period => <tr key={period.month}>
           <th scope="row">{period.month}</th>

@@ -45,9 +45,9 @@ def main():
             page.get_by_role('button', name='명시적 가정 연결 · 재계산', exact=True).click()
             table = page.get_by_role('table', name='대안 월별 수지 (원)', exact=True)
             expect(table).to_be_visible()
-            expect(table.get_by_role('columnheader', name='원금 상환액', exact=True)).to_be_visible()
-            expect(table.get_by_role('columnheader', name='월말 차입잔액', exact=True)).to_be_visible()
-            expect(table.get_by_role('columnheader', name='월말 부족액', exact=True)).to_be_visible()
+            expect(table.get_by_role('columnheader', name='원금 상환액 (원)', exact=True)).to_be_visible()
+            expect(table.get_by_role('columnheader', name='월말 차입잔액 (원)', exact=True)).to_be_visible()
+            expect(table.get_by_role('columnheader', name='월말 부족액 (원)', exact=True)).to_be_visible()
             last = table.locator('tbody tr').last
             expect(last).to_contain_text('2027-01')
             cells = last.locator('th,td').all_text_contents()

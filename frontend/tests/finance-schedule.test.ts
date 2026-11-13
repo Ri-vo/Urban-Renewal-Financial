@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import type { ReviewRequest } from '../src/contracts';
+import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields } from '../src/finance-schedule';
+function fixture(): ReviewRequest {
+  const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
+  r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{member:'nonrefundable',rental:'nonrefundable',other:'nonrefundable'},
+    cost_finance:Object.fromEntries(['construction',...Object.keys(r.budget.costs)].map(k=>[k,{periods:r.scenario.periods,includes_finance:false,evidence_ref:'test',vat_basis:'included'}]))};
+  return r;
+}
+test('month expansion preserves existing amounts and independent allocations; new months stay missing',()=>{
+  const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
+  assert.equal(d.values['2026-12.principal_repayment'],'100');
+  assert.equal(d.values['2027-02.principal_repayment'],undefined);
+  assert.throws(()=>applySchedule(r,d,true),/배분 비중/);
+  assert.deepEqual(r.scenario.periods,['2026-11','2026-12','2027-01']);
+});
+test('extended period explicitly updates all allocations, matching schedule, opening date and every cost scope',()=>{
+  const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
+  const allocationKeys=Object.keys(d.values).filter(k=>k.endsWith('.2026-11')).map(k=>k.slice(0,-8));
+  for(const key of allocationKeys) d.values[`${key}.2027-02`]='0';
+  for(const [key] of flowFields) d.values[`2027-02.${key}`]='0';
+  d.values.maturity='2027-02'; d.values.limit='50000000000'; d.values.opening_cash='1000000000';
+  const changed=applySchedule(r,d,true); const after=scheduleContext(changed)!;
+  assert.equal(after.finance.schedule.length,4);
+  assert.equal(after.finance.schedule[3].principal_repayment.value,0);
+  assert.equal(after.finance.schedule[3].principal_repayment.status,'assumed');
+  assert.equal(after.finance.opening_cash.value,1000000000);
+  assert.equal(after.scenario.opening_cash_krw,1000000000);
+  assert.equal(after.finance.opening_balance_date,'2026-11-01');
+  assert.deepEqual(after.budget.revenues.member.weights,['0','0.5','0.5','0']);
+  for(const entry of Object.values(after.semantic_scope.cost_finance)) assert.deepEqual(entry.periods,d.months);
+  assert.equal(c.finance.loan.limit.value,500);
+  assert.throws(()=>applySchedule(r,d,false),/확인/);
+});
+test('exact decimal weights, missing values and unsafe won inputs fail instead of becoming zero or silently normalized',()=>{
+  const r=fixture(); const d=scheduleDraft(scheduleContext(r)!);
+  d.values['receipt.2026-11']='0.100001'; assert.throws(()=>applySchedule(r,d,true),/합은 1/);
+  d.values['receipt.2026-11']='0.1'; d.values.limit='9007199254740992'; assert.throws(()=>applySchedule(r,d,true),/정수 금액/);
+  d.values.limit=''; assert.throws(()=>applySchedule(r,d,true),/빈칸은 0원/);
+  d.values.limit='500'; d.values['2026-12.principal_repayment']=''; assert.throws(()=>applySchedule(r,d,true),/2026-12 원금 상환/);
+});
+test('unsupported explicit-interest contract and unknown evidence are preserved without fabricating input',()=>{
+  const r=fixture(); const c=scheduleContext(r)!; c.finance.opening_cash.status='unknown'; c.finance.opening_cash.value=null;
+  r.finance=c.finance; assert.equal(scheduleDraft(scheduleContext(r)!).values.opening_cash,'');
+  r.finance={...c.finance,loan:{...c.finance.loan,interest_mode:'explicit_schedule'}};
+  assert.equal(scheduleContext(r),null);
+  assert.throws(()=>periodRange('2027-01','2026-11'),/순서/);
+  assert.throws(()=>periodRange('2026-01','2037-01'),/120개월/);
+});
+test('moving the opening date marks carried balances as assumptions rather than reusing dated observed evidence',()=>{
+  const r=fixture(); const c=scheduleContext(r)!;
+  c.finance.opening_cash.status='observed'; c.finance.opening_cash.source_ref='dated-observation'; r.finance=c.finance;
+  const d=scheduleDraft(scheduleContext(r)!); d.months=periodRange('2026-10','2027-01');
+  for(const key of Object.keys(d.values).filter(k=>k.endsWith('.2026-11')).map(k=>k.slice(0,-8))) d.values[`${key}.2026-10`]='0';
+  for(const [key] of flowFields) d.values[`2026-10.${key}`]='0';
+  const after=scheduleContext(applySchedule(r,d,true))!;
+  assert.equal(after.finance.opening_cash.status,'assumed'); assert.equal(after.finance.opening_cash.source_ref,undefined);
+  assert.equal(after.finance.opening_balance_date,'2026-10-01');
+});

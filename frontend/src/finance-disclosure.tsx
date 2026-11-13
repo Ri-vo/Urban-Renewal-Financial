@@ -25,15 +25,15 @@ function evidenceAmount(item: z.infer<typeof amount>) {
 export function FinanceAssumptionNotice({ session }: { session: Session }) {
   const context = financeContext(session);
   return <aside className="claim-warning" aria-label="계산 전 고정 가정 확인">
-    <h3>계산 전 확인 · 고정된 시험용 기간과 금융 조건</h3>
+    <h3>계산 전 확인 · 현재 기간과 금융 조건</h3>
     <p>분양가·공사비·금리·건축면적을 바꿔도 사업기간과 수납·지급·차입·상환 일정은 자동으로 바뀌지 않습니다. 지역의 실제 사업기간이나 금융약정을 반영한 결과가 아닙니다.</p>
     {context ? <dl>
-      <div><dt>고정 계산 기간</dt><dd>{context.scenario.periods[0]} ~ {context.scenario.periods.at(-1)} · {context.scenario.periods.length}개월</dd></div>
+      <div><dt>현재 계산 기간</dt><dd>{context.scenario.periods[0]} ~ {context.scenario.periods.at(-1)} · {context.scenario.periods.length}개월</dd></div>
       <div><dt>가정 대출 만기</dt><dd>{context.finance.loan.maturity}</dd></div>
-      <div><dt>고정 대출 한도</dt><dd>{evidenceAmount(context.finance.loan.limit)}</dd></div>
-      <div><dt>고정 시작 현금</dt><dd>{evidenceAmount(context.finance.opening_cash)}</dd></div>
+      <div><dt>현재 대출 한도</dt><dd>{evidenceAmount(context.finance.loan.limit)}</dd></div>
+      <div><dt>현재 시작 현금</dt><dd>{evidenceAmount(context.finance.opening_cash)}</dd></div>
     </dl> : <p>기간·만기·금융 조건을 확인할 수 없습니다. 아래 원문에서 확인하세요. 미확인을 0원으로 처리하지 않습니다.</p>}
-    <p>입력 금액을 실제 사업 규모로 바꿔도 위 조건은 그대로입니다. 실제 사업성·자금조달 판단에 사용하기 전에 전체 일정과 금융 가정을 별도로 검토해야 합니다.</p>
+    <p>기본 가정 4개만 바꾸면 위 조건은 그대로입니다. 기간·금융 일정은 아래 편집 영역에서 별도로 적용하세요. 실제 사업성·자금조달 판단에 사용하기 전에 전체 일정과 금융 가정을 별도로 검토해야 합니다.</p>
   </aside>;
 }
 

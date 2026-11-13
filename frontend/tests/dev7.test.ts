@@ -87,8 +87,8 @@ test('fixed-context notice uses supplied period/maturity and preserves unknown v
   const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
   assert.match(html, /2030-04 ~ 2030-05 · 2개월/);
   assert.match(html, /가정 대출 만기<\/dt><dd>2030-09/);
-  assert.match(html, /고정 대출 한도<\/dt><dd>미확인/);
-  assert.match(html, /고정 시작 현금<\/dt><dd>0원/);
+  assert.match(html, /현재 대출 한도<\/dt><dd>미확인/);
+  assert.match(html, /현재 시작 현금<\/dt><dd>0원/);
   assert.doesNotMatch(html, /2026-11|2027-01|3개월/);
   assert.equal(JSON.stringify(s), before);
   const help = renderToStaticMarkup(createElement(CashFlowHelp, { session: s }));
@@ -101,7 +101,7 @@ test('missing fixed context does not fabricate dates or amounts', () => {
   assert.equal(financeContext(s), null);
   const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
   assert.match(html, /기간·만기·금융 조건을 확인할 수 없습니다/);
-  assert.doesNotMatch(html, /고정 대출 한도<\/dt><dd>0|3개월/);
+  assert.doesNotMatch(html, /현재 대출 한도<\/dt><dd>0|3개월/);
 });
 
 test('budget breakdown exposes only current provider cost lines, including explicit zero', () => {

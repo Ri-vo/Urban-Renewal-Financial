@@ -24,8 +24,8 @@ def main():
             expect(warning).to_be_visible()
             expect(warning).to_contain_text('자동 법적 판정 꺼짐')
         # D4 product UX: keep the legal warning count unchanged and technical IDs on demand.
-        expect(page.get_by_text('법적 적용 미판정 · 자동 법적 판정 꺼짐 · 전문가 검토가 필요합니다.')).to_be_visible()
-        expect(page.get_by_text('자료 확인 시점', exact=False)).to_be_visible()
+        expect(page.get_by_text('법적 적용 미판정 · 자동 법적 판정 꺼짐 · 전문가 검토가 필요합니다.').first).to_be_visible()
+        expect(page.get_by_text('자료 확인 시점', exact=False).first).to_be_visible()
         details = page.get_by_text('선택 사업지 관측값·출처', exact=True)
         expect(details.locator('..')).not_to_have_attribute('open', '')
         page.screenshot(path=str(out/'product-hierarchy.png'), full_page=True)

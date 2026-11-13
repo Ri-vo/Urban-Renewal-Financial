@@ -93,10 +93,10 @@ export function CandidateSummary({ session }: { session: Session | null }) {
   return <>
     <h3>{selected ? siteName(selected) : '선택 사업지 근거 미확인'}</h3>
     <p>공식 식별·인가판본·법적 적용은 독립적으로 확인해야 합니다.</p>
-    <p className="muted">{view.mode} 자료 · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
+    <p className="muted">자료 확인 시점 · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
     {selection && <p>명시 선택 · 원 조회 {selection.original_state}
       {selection.use_fallback ? ' · 기록 후보 사용' : ''} · Plan·Finance 미검증 가정</p>}
-    <p>법규 {view.legal_status} · Screening {view.screening_state} · 실제 활성 Rule 0</p>
+    <p className="claim-warning">법적 적용은 아직 판단할 수 없습니다. 자동 법적 판정은 꺼져 있으며 전문가 검토가 필요합니다.</p>
     <details><summary>선택 사업지 관측값·출처</summary>
       {selected && <Evidence key={selected.site_id} site={selected} />}
     </details>
@@ -219,13 +219,12 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
       </select></label>
       {selectedSite && <aside aria-label="선택 후보 근거 Inspector">
-        <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · Inspector</h3>
+        <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · 선택한 사업지 상세</h3>
         {matrixReturn && <button type="button" className="secondary" onClick={() => {
           if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
         }}>비교표로 돌아가기</button>}
         <p>{atlasPosition(source, selectedSite).description}</p>
-        <p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} ·
-          원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p>
+        <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
         <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
           <Evidence site={selectedSite} />
@@ -238,6 +237,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         : <p className="muted">검증된 사업지 핀이 없습니다. 후보 목록으로 선택하고 Inspector에서 위치 상태를 확인하세요.</p>}
       <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
+      <p className="muted">다음 단계에서는 관측된 자료를 금융 가정으로 자동 입력하지 않고, 별도 확인을 거쳐 분석합니다.</p>
       <button disabled={busy || !confirmed || !choices.some(site => site.site_id === siteId)}
         onClick={() => onSource({
           source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,

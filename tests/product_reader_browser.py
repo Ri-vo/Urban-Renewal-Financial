@@ -29,7 +29,7 @@ def main():
             expect(dialog.get_by_test_id('reader-observation')).to_be_visible()
             reading = dialog.get_by_role('button', name='전체 화면으로 읽기', exact=True)
             expect(reading).to_have_attribute('aria-pressed', 'false')
-            fields = dialog.get_by_label('확인할 관측 항목', exact=True)
+            fields = dialog.get_by_label('확인할 관측 항목', exact=False)
             fields.select_option(index=fields.locator('option').count() - 1)
             selected_field = fields.input_value()
             observation = dialog.get_by_test_id('reader-observation').inner_text()

@@ -129,4 +129,5 @@ test('cash deficit and distribution warning are explained without claiming real 
   assert.match(html, /월말 부족액/);
   assert.match(html, /실제 사업의 분배 가능성을 확정하는 판정은 아닙니다/);
   assert.match(html, /이것만으로 만기 상환 실패라고 판단하지 않습니다/);
+  assert.match(html, /차입잔액 0원이어도 월말 부족액이 남으면/);
 });

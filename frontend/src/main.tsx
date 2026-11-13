@@ -30,6 +30,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled }: ReviewWorkspaceProps) {
   const entryHeading = useRef<HTMLHeadingElement>(null);
+  const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk'>('finance');
@@ -257,7 +258,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <main>
       <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1 ref={entryHeading} tabIndex={-1}>정비사업 검토</h1>
         <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
-      <p id="message" role="status">{message}</p>
+      <p id="message" role="status" aria-atomic="true">{message}</p>
       {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
       {!caseLabel && <section className="card" aria-label="검토 시작점">
         <h2>가정 경제성 바로 시작</h2>
@@ -273,14 +274,22 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </section>}
       <div hidden={!!caseLabel || entryMode === 'assumed'}><CandidateSelection api={api} busy={busy} activeExample={caseName}
         onExample={example => void task(() => replace(example, () => api.create(example)))}
-        onSource={(selection, source, original) => void task(() =>
-          replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original)))} /></div>
+        onSource={(selection, source, original) => void task(async () => {
+          setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
+          await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
+          setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
+          requestAnimationFrame(() => {
+            screeningHeading.current?.focus();
+            screeningHeading.current?.scrollIntoView({ block: 'start' });
+          });
+        })} /></div>
       {session && onCapture && <button disabled={busy || needsRefresh} onClick={() => {
         const restoreA = baseline.current;
         if (restoreA) onCapture(session, reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
           restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
       }}>이 검토를 Pipeline에 보관</button>}
-      <section className="card"><h2>선택 사업지 · Screening</h2>
+      <section className="card"><h2 ref={screeningHeading} tabIndex={-1}
+        aria-label={session?.source_selection ? 'Plan·Finance 연결 완료 · 선택 사업지 · Screening · 금융 입력은 미검증 가정 · 법적 적용 미판정' : undefined}>선택 사업지 · Screening</h2>
         {saved && !session && <button className="secondary" disabled={busy}
           onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
         <CandidateSummary session={session} />

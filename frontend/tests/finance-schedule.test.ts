@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { ReviewRequest } from '../src/contracts';
-import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields } from '../src/finance-schedule';
+import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks } from '../src/finance-schedule';
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
   r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{member:'nonrefundable',rental:'nonrefundable',other:'nonrefundable'},
@@ -58,4 +58,18 @@ test('moving the opening date marks carried balances as assumptions rather than 
   const after=scheduleContext(applySchedule(r,d,true))!;
   assert.equal(after.finance.opening_cash.status,'assumed'); assert.equal(after.finance.opening_cash.source_ref,undefined);
   assert.equal(after.finance.opening_balance_date,'2026-10-01');
+});
+
+test('explicit bulk zero fills only blank fields in the selected NEW month and preserves prior inputs',()=>{
+  const c=scheduleContext(fixture())!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-03');
+  d.values['2027-02.equity_injection']='123'; d.values['receipt.2027-02']='0.25';
+  const before=JSON.stringify(d); const filled=fillNewMonthBlanks(c,d,'2027-02');
+  assert.ok(filled.count>0); assert.equal(filled.draft.values['2027-02.equity_injection'],'123');
+  assert.equal(filled.draft.values['receipt.2027-02'],'0.25');
+  assert.equal(filled.draft.values['2027-02.principal_repayment'],'0');
+  assert.equal(filled.draft.values['2026-12.principal_repayment'],'100');
+  assert.equal(filled.draft.values['2027-03.principal_repayment'],undefined);
+  assert.equal(JSON.stringify(d),before);
+  assert.equal(fillNewMonthBlanks(c,filled.draft,'2027-02').count,0);
+  assert.throws(()=>fillNewMonthBlanks(c,d,'2027-01'),/새로 추가/);
 });

@@ -66,11 +66,18 @@ def main():
             page.get_by_role('button',name='기간·금융 가정 적용 · 이전 결과 숨기기',exact=True).click()
             expect(page.get_by_role('alert').filter(has_text='배분 비중')).to_be_visible()
             expect(table).to_be_visible()  # An invalid draft was not applied.
+            page.get_by_label('2027-02 자본 투입 (원)',exact=True).fill('123')
+            page.get_by_role('button',name='2027-02 빈칸 모두 0 입력',exact=True).focus()
+            page.keyboard.press('Enter')
+            expect(page.get_by_role('status').filter(has_text='빈칸')).to_contain_text('아직 적용하지 않았습니다')
+            expect(page.get_by_label('2027-02 자본 투입 (원)',exact=True)).to_have_value('123')
+            expect(page.get_by_label('2026-12 원금 상환 (원)',exact=True)).to_have_value('100')
+            page.get_by_label('2027-02 자본 투입 (원)',exact=True).fill('0')
+            for label in ['차입','원금 상환','금융 수수료','분배금 지급']:
+                expect(page.get_by_label('2027-02 '+label+' (원)',exact=True)).to_have_value('0')
             page.get_by_text('수납·비용별 지급 시점 배분 · 기간 변경 시 필수 확인',exact=True).press('Enter')
             for element in page.locator('input[aria-label$="2027-02 배분 비중"]').all():
-                element.fill('0')
-            for label in ['자본 투입','차입','원금 상환','금융 수수료','분배금 지급']:
-                page.get_by_label('2027-02 '+label+' (원)',exact=True).fill('0')
+                expect(element).to_have_value('0')
             for label,value in [('시작 현금 (원)','1000000000'),('대출 한도 (원)','10000'),
                                 ('대출 만기 월','2027-02'),('2026-11 차입 (원)','10000'),
                                 ('2026-12 원금 상환 (원)','2500'),('2027-01 원금 상환 (원)','7500')]:

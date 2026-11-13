@@ -51,6 +51,14 @@ export function scheduleDraft(c: Context): ScheduleDraft {
   for (const row of allocationRows(c)) c.scenario.periods.forEach((m, i) => { values[`${row.key}.${m}`] = row.weights[i] ?? ''; });
   return { months: [...c.scenario.periods], values };
 }
+// Explicit user action only: never infer zero for an existing or unknown month.
+export function fillNewMonthBlanks(context: Context, draft: ScheduleDraft, target: string) {
+  if (context.scenario.periods.includes(target) || !draft.months.includes(target)) throw Error('새로 추가한 월만 일괄 입력할 수 있습니다.');
+  const values = { ...draft.values }; let count = 0;
+  const keys = [...flowFields.map(([field]) => `${target}.${field}`), ...allocationRows(context).map(row => `${row.key}.${target}`)];
+  for (const key of keys) if (values[key] === undefined || values[key] === '') { values[key] = '0'; count++; }
+  return { draft: { ...draft, values }, count };
+}
 export function periodRange(start: string, end: string): string[] {
   if (!month.safeParse(start).success || !month.safeParse(end).success || start > end) throw Error('시작 월과 종료 월을 순서대로 입력하세요.');
   const [y, m] = start.split('-').map(Number); const [ey, em] = end.split('-').map(Number);
@@ -118,6 +126,7 @@ function ScheduleForm({ context, request, busy, onEdit }: { context: Context; re
   const [draft, setDraft] = useState(() => scheduleDraft(context));
   const [start, setStart] = useState(draft.months[0]); const [end, setEnd] = useState(draft.months.at(-1)!);
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
+  const [notice, setNotice] = useState('');
   const change = (key: string, value: string) => { setDraft(d => ({ ...d, values: { ...d.values, [key]: value } })); setError(''); };
   const input = (key: string, label: string, type = 'number', step = '1') => <input aria-label={label} type={type} min={type === 'number' ? '0' : undefined} step={step}
     required value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} />;
@@ -130,6 +139,15 @@ function ScheduleForm({ context, request, busy, onEdit }: { context: Context; re
       <div className="fields"><label>계산 시작 월<input type="month" required value={start} onChange={e => setStart(e.target.value)} /></label>
         <label>계산 종료 월<input type="month" required value={end} onChange={e => setEnd(e.target.value)} /></label></div>
       <button type="button" className="secondary" onClick={() => { try { setDraft(d => ({ ...d, months: periodRange(start,end) })); setError(''); } catch(e) { setError((e as Error).message); } }}>월별 입력란 갱신</button>
+      {draft.months.some(m => !context.scenario.periods.includes(m)) && <section aria-label="새 월 빠른 입력">
+        <p>추가한 월에 자금 거래와 수납·지급 배분이 없다면 빈칸을 한 번에 0으로 입력할 수 있습니다. 이미 입력한 값과 기존 월은 유지합니다. 입력 후 아래 적용 버튼을 눌러야 계산 조건에 반영됩니다.</p>
+        <div className="actions">{draft.months.filter(m => !context.scenario.periods.includes(m)).map(m =>
+          <button type="button" className="secondary" key={m} onClick={() => {
+            const filled = fillNewMonthBlanks(context, draft, m); setDraft(filled.draft); setError('');
+            setNotice(`${m}의 빈칸 ${filled.count}개에 0을 입력했습니다. 기존 입력은 유지했습니다. 아직 적용하지 않았습니다.`);
+          }}>{m} 빈칸 모두 0 입력</button>)}</div>
+      </section>}
+      <p role="status" aria-live="polite" aria-atomic="true">{notice}</p>
       <div className="fields">{[['opening_cash','시작 현금 (원)'],['opening_debt','시작 차입잔액 (원)'],['limit','대출 한도 (원)']].map(([key,label]) => <label key={key}>{label}{input(key,label)}</label>)}
         <label>차입 가능 시작 월{input('available_from','차입 가능 시작 월','month')}</label><label>대출 만기 월{input('maturity','대출 만기 월','month')}</label></div>
       <p>원금 상환액은 사용자가 지정하는 금액입니다. 이자는 기존 연 금리와 월초 차입잔액으로 계산합니다. 자금이 부족해도 입력한 상환액이 계산되므로 부족액과 잔액을 함께 확인하세요.</p>

@@ -52,9 +52,18 @@ with sync_playwright() as p:
   expect(axes.locator('.claim-warning')).to_be_visible()
   check('A10-11 seven axes toggle and all closed retain legal warning')
   axes.scroll_into_view_if_needed();audit('screening');capture('after-screening-1440')
-  opener=axes.get_by_role('button',name='Screening 근거·판본 열람',exact=True)
-  opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
-  audit('evidence-dialog');page.keyboard.press('Escape');expect(opener).to_be_focused();check('A12 dialog Escape restores opener')
+  note=page.get_by_role('textbox',name='검토 메모',exact=True)
+  note.fill('세 진입점 왕복 후 유지할 메모')
+  before_storage=page.evaluate('JSON.stringify(sessionStorage)')
+  for entry in ('Inspector','Screening','Brief'):
+   opener=page.get_by_role('button',name=entry+' 근거·판본 열람',exact=True)
+   opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
+   for key in ('Tab','Shift+Tab')*3:
+    page.keyboard.press(key);assert page.get_by_role('dialog').evaluate('(el)=>el.contains(document.activeElement)')
+   audit('evidence-'+entry);page.keyboard.press('Escape');expect(opener).to_be_focused()
+   expect(note).to_have_value('세 진입점 왕복 후 유지할 메모')
+   assert page.evaluate('JSON.stringify(sessionStorage)')==before_storage
+  check('A12 all three Reader entry contexts preserve note/storage and Escape restores opener')
   page.get_by_role('button',name='명시적 가정 연결 · 재계산',exact=True).press('Enter')
   expect(page.get_by_role('table',name='대안 월별 수지 (원)',exact=True)).to_be_visible()
   page.get_by_role('button',name='현재 대안으로 A/B 비교',exact=True).press('Enter')

@@ -151,6 +151,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       source_version: view.source.source_version,
     }, null, 2)}</pre></details>
     <ClaimBoundary session={session} />
+    <EvidenceReader session={session} entry="inspector" />
   </>;
 }
 

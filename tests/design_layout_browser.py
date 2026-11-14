@@ -1,5 +1,5 @@
 """D4 product / D7 synthetic layout regression. No participant or Windows claims."""
-import json, os, subprocess, sys, time
+import copy, json, os, subprocess, sys, time
 from pathlib import Path
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright, expect
@@ -39,6 +39,8 @@ def main():
     page.get_by_role('button',name='기존 제안 검토',exact=True).click();expect(page.get_by_role('heading',name='사업과 제안을 구분해 검토하세요',exact=True)).to_be_focused()
     selected=page.get_by_role('button',name='중앙역 제안 · 제안 2',exact=False)
     selected.press('Enter');expect(page.get_by_role('heading',name='중앙역 제안',exact=True)).to_be_focused()
+    assert summary.bounding_box()['height']<=90, 'Pipeline overview must leave room for proposal work'
+    assert page.get_by_role('region',name='선택 제안 상세').evaluate('(el)=>el.getBoundingClientRect().top+scrollY')<600
     audit('d7-'+layout+'-detail');capture('after-pipeline-'+layout)
     page.get_by_label('검토 메모',exact=True).fill('독립 제안 메모');page.get_by_role('button',name='메모 반영',exact=True).click()
     opener=page.get_by_role('button',name='근거 확인 안내',exact=True);opener.press('Enter')
@@ -58,18 +60,53 @@ def main():
    page.goto('http://127.0.0.1:8767/')
    page.get_by_label('원천 조회 모드').select_option('mock');page.get_by_role('button',name='원천 조회 / 재조회',exact=True).click()
    choice=page.locator('.d4-candidate-list button').first;choice.press('Enter');expect(choice).to_have_attribute('aria-pressed','true')
+   expect(page.get_by_role('combobox',name='사업지 선택',exact=True)).to_have_count(0)
+   expect(page.locator('.d4-candidate-list')).to_contain_text('합성 예시')
    left=page.locator('.d4-candidate-list').bounding_box();right=page.locator('.d4-inspector').bounding_box();assert left['x']+left['width']<=right['x']
    audit('d4-atlas');page.locator('.d4-atlas-layout').screenshot(path=str(OUT/'after-atlas.png'))
    page.get_by_role('checkbox',name='원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.').press('Space')
    page.get_by_role('button',name='이 사업지로 Plan·Finance 연결',exact=True).press('Enter')
    screening=page.locator('.d4-screening-layout');expect(screening.locator('.claim-overview>div')).to_have_count(7)
+   expect(page.locator('.d4-judgment:not(.d4-screening-layout) .d4-due-diligence')).to_have_count(0)
    expect(screening.locator('.claim-warning')).to_contain_text('자동 법적 판정 꺼짐')
+   expect(screening.get_by_role('list',name='추가 실사 자료').get_by_role('listitem')).to_have_count(3)
+   expect(screening.locator('.d4-next-action')).to_contain_text('사업 부적합 판정이 아닙니다')
+   reader=screening.get_by_role('button',name='Screening 근거·판본 열람',exact=True)
+   reader.press('Enter');expect(page.get_by_role('dialog')).to_be_visible();page.keyboard.press('Escape');expect(reader).to_be_focused()
    audit('d4-screening');screening.screenshot(path=str(OUT/'after-screening.png'))
    for zoom in [2,4]:
     page.evaluate('(v)=>document.body.style.zoom=v',zoom);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     expect(screening.locator('.claim-warning')).to_be_visible()
    page.evaluate('document.body.style.zoom=1');page.emulate_media(forced_colors='active');expect(screening.locator('.claim-warning')).to_be_visible();page.emulate_media(forced_colors='none')
    report['checks'].append('D4 list/Inspector parallel, seven axes/warning, CSS zoom 2/4 reflow and forced colors (not Windows actual zoom)')
+   # Explicit mocked multirow response tests UI selection only, never real-site coverage.
+   page.goto('http://127.0.0.1:8767/')
+   def multiple_candidates(route):
+    response=route.fetch();payload=response.json();seed=payload['response']['records'][0]
+    records=[]
+    for index in range(3):
+     row=copy.deepcopy(seed);row['site_id']='mock:selection-'+str(index)
+     row['fields']['site_name']['value']='합성 선택 후보 '+str(index+1);records.append(row)
+    payload['response']['records']=payload['view']['sites']=records
+    route.fulfill(response=response,json=payload)
+   page.route('**/api/review/source?case=mock',multiple_candidates)
+   page.get_by_label('원천 조회 모드').select_option('mock');page.get_by_role('button',name='원천 조회 / 재조회',exact=True).click()
+   buttons=page.get_by_role('list',name='검토할 사업지').get_by_role('button');expect(buttons).to_have_count(3)
+   consent=page.get_by_role('checkbox',name='원천은 사업지 식별·근거로 사용하며',exact=False)
+   connect=page.get_by_role('button',name='이 사업지로 Plan·Finance 연결',exact=True)
+   consent.check();expect(connect).to_be_enabled()
+   buttons.nth(1).press('Enter');expect(buttons.nth(1)).to_be_focused();expect(buttons.nth(1)).to_have_attribute('aria-pressed','true')
+   expect(consent).not_to_be_checked();expect(connect).to_be_disabled()
+   expect(page.get_by_role('complementary',name='선택한 사업지 상세').get_by_role('heading')).to_have_text('합성 선택 후보 2 · 선택한 사업지 상세')
+   buttons.nth(1).press('Tab');expect(buttons.nth(2)).to_be_focused();buttons.nth(2).press('Space')
+   expect(buttons.nth(2)).to_have_attribute('aria-pressed','true')
+   expect(page.locator('.d4-candidate-list button[aria-pressed=true]')).to_have_count(1)
+   audit('d4-multiple-candidates');capture('after-multiple-candidates')
+   page.get_by_label('원천 조회 모드').select_option('empty')
+   expect(page.get_by_role('list',name='검토할 사업지')).to_have_count(0);expect(connect).to_have_count(0)
+   page.get_by_role('button',name='원천 조회 / 재조회',exact=True).click()
+   expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인',exact=True)).to_be_visible()
+   report['checks'].append('D4 single candidate selector: keyboard selection, consent reset, current Inspector, source-switch invalidation')
    assert not report['pageerrors'];report['status']='pass';b.close()
  finally:
   server.terminate();server.wait();(OUT/'layout-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))

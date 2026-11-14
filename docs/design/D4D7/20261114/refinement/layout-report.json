@@ -1,0 +1,269 @@
+{
+  "viewport": [
+    1440,
+    1000
+  ],
+  "product_fixture": "offline Mock via Review/X1",
+  "preview_fixture": "D7 existing synthetic proposals",
+  "windows": "NOT RUN",
+  "participants": 0,
+  "axe": [
+    {
+      "screen": "d7-a-home",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "d7-a-detail",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "textarea"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "d7-a-dialog",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "d7-a-save-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "d7-b-home",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "d7-b-detail",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "textarea"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "d7-b-dialog",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".dialog-body > p"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "d7-b-save-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "d4-atlas",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "textarea[name=\"provenance\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "d4-screening",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "textarea[name=\"provenance\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              "textarea[rows=\"3\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "d4-multiple-candidates",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "textarea[name=\"provenance\"]"
+            ],
+            [
+              "textarea[rows=\"3\"]"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "D7 a: independent memo, summary counts, archive, failed-save preservation, dialog/return focus",
+    "D7 b: independent memo, summary counts, archive, failed-save preservation, dialog/return focus",
+    "D4 list/Inspector parallel, seven axes/warning, CSS zoom 2/4 reflow and forced colors (not Windows actual zoom)",
+    "D4 single candidate selector: keyboard selection, consent reset, current Inspector, source-switch invalidation"
+  ],
+  "pageerrors": [],
+  "computed_contrast": [
+    {
+      "screen": "d7-a-detail",
+      "target": [
+        "textarea"
+      ],
+      "foreground": "rgb(244, 245, 247)",
+      "background": "rgb(21, 25, 34)",
+      "opacity": "1",
+      "ratio": 16.122335688992965
+    },
+    {
+      "screen": "d7-b-detail",
+      "target": [
+        "textarea"
+      ],
+      "foreground": "rgb(244, 245, 247)",
+      "background": "rgb(21, 25, 34)",
+      "opacity": "1",
+      "ratio": 16.122335688992965
+    },
+    {
+      "screen": "d7-b-dialog",
+      "target": [
+        ".dialog-body > p"
+      ],
+      "foreground": "rgb(244, 245, 247)",
+      "background": "rgb(21, 25, 34)",
+      "opacity": "1",
+      "ratio": 16.122335688992965
+    },
+    {
+      "screen": "d4-atlas",
+      "target": [
+        "textarea[name=\"provenance\"]"
+      ],
+      "foreground": "rgb(21, 40, 60)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "ratio": 14.993023020307945
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        "textarea[name=\"provenance\"]"
+      ],
+      "foreground": "rgb(21, 40, 60)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "ratio": 14.993023020307945
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+      ],
+      "foreground": "rgb(217, 199, 163)",
+      "background": "rgb(48, 44, 37)",
+      "opacity": "1",
+      "ratio": 8.361798073683007
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+      ],
+      "foreground": "rgb(244, 245, 247)",
+      "background": "rgb(21, 25, 34)",
+      "opacity": "1",
+      "ratio": 16.122335688992965
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+      ],
+      "foreground": "rgb(217, 199, 163)",
+      "background": "rgb(48, 44, 37)",
+      "opacity": "1",
+      "ratio": 8.361798073683007
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+      ],
+      "foreground": "rgb(244, 245, 247)",
+      "background": "rgb(21, 25, 34)",
+      "opacity": "1",
+      "ratio": 16.122335688992965
+    },
+    {
+      "screen": "d4-screening",
+      "target": [
+        "textarea[rows=\"3\"]"
+      ],
+      "foreground": "rgb(21, 40, 60)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "ratio": 14.993023020307945
+    },
+    {
+      "screen": "d4-multiple-candidates",
+      "target": [
+        "textarea[name=\"provenance\"]"
+      ],
+      "foreground": "rgb(21, 40, 60)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "ratio": 14.993023020307945
+    },
+    {
+      "screen": "d4-multiple-candidates",
+      "target": [
+        "textarea[rows=\"3\"]"
+      ],
+      "foreground": "rgb(21, 40, 60)",
+      "background": "rgb(255, 255, 255)",
+      "opacity": "1",
+      "ratio": 14.993023020307945
+    }
+  ],
+  "status": "pass"
+}

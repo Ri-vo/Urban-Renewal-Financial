@@ -1,3 +1,23 @@
+## A 구조 유지 후속 보완 · 2026-11-14
+
+사용자가 A 병렬 구조 유지를 지시한 뒤 기존 #129 head `78943b9`를 기준으로 후보 선택 중복과 Screening 실사 행동, Pipeline 상단 밀도를 보완했습니다. 최종 시각/인계 수락을 대신 기록한 것은 아닙니다.
+
+| 화면 | 직전 #129 | A 보완 후 | 실제 변경 |
+|---|---|---|---|
+| Atlas 제품 | ![직전](refinement/before-atlas.jpg) | ![보완](refinement/after-atlas.jpg) | 후보 선택을 목록 버튼 한곳으로 통일. 표시 용어 정리. 선택 변경 시 동의 해제·연결 보호 유지. |
+| Screening 제품 | ![직전](refinement/before-screening.jpg) | ![보완](refinement/after-screening.jpg) | 기존 Reader 옆에 사업지/대지·인가판본·법적 근거의 실사 자료 3묶음. 경고·7축 독립 상태 유지. Brief에는 새 실사 목록을 적용하지 않음. |
+| Pipeline 독립 TSX | ![직전](refinement/before-pipeline-a.jpg) | ![보완](refinement/after-pipeline-a.jpg) | 요약·제목·검색 영역을 압축해 선택 제안과 메모를 앞당김. 요약 수치·제안별 메모·보관/실패 계약 유지. |
+
+두 버전 모두 동일 1440×1000 CSS px, Chrome Headless Shell 151.0.7922.34, 오프라인 Mock 후보·D7 제안2/같은 초기 메모입니다. Atlas/Screening은 영역 캡처, Pipeline은 전체 페이지입니다. 동일 픽셀 크기의 JPEG quality85 파생본이며 포커스 테두리는 키보드 조작 후 상태입니다. 실사업 관찰/음성/Windows 확대 증거가 아닙니다.
+
+[후속 레이아웃 원본 검사](refinement/layout-report.json) · [제품/Reader 원본 검사](refinement/product-report.json)
+
+후속 로컬 확인: 타입·빌드·기본 단위33건 PASS, 레이아웃11스캔+제품6스캔 axe 위반0, pageerror0. 자동 판정불가 원본과 계산 대비 대조를 보존했습니다. 다후보 키보드 선택·선택 시 동의 해제·원천 변경 시 이전 목록 폐기, Screening Reader Escape/호출 복귀, D7 A/B 메모 독립·요약/보관·실패 보존 및 기존 제품 Matrix/Reader/정확 월별 golden 회귀를 확인했습니다. 코드·CI·수락 상태는 PR #129를 따릅니다.
+
+#122/#123 및 해당 브랜치는 접근/소비/변경하지 않았습니다. D7 제품 연결은 FS5 소관으로 남습니다.
+
+---
+
 # D4·D7 화면 배치 검토안 / 2026-11-14
 
 코드 기준: `caf01384020f73af5a9c3b03e78578c918f7bc2b`, [PR #129](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/129).

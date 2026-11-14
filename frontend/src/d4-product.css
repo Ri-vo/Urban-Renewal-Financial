@@ -88,3 +88,24 @@
 .d4-atlas-layout .d4-inspector h3{max-width:none;font-size:25px}
 
 @media(max-width:850px){.d4-screening-layout .claim-overview dd{display:block}.d4-screening-layout .claim-overview dd>details{margin-top:8px}}
+
+/* A refinement: one candidate selector and an actionable due-diligence column. */
+.d4-candidate-list ul{display:grid;gap:10px}
+.d4-candidate-list button{border-radius:6px;gap:10px;min-height:116px;line-height:1.6}
+.d4-candidate-list button:hover:not(:disabled){background:#1B202B}
+.d4-atlas-layout .d4-inspector{grid-row:2}
+.d4-atlas-layout .d4-selection-help{font-size:13px;line-height:1.8;margin-top:18px}
+.d4-screening-layout{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start}
+.d4-screening-layout .d4-next-action{background:#1B202B;border:1px solid #2A313F;border-radius:6px;padding:22px}
+.d4-judgment .d4-action-label{font-size:12px;color:var(--muted);margin:0 0 8px}
+.d4-judgment .d4-next-action h4{font-size:22px;line-height:1.4}
+.d4-judgment .d4-next-action>p{font-size:14px;line-height:1.8}
+.d4-judgment .d4-next-action>button{width:100%;min-height:44px;margin:4px 0 12px;text-align:left}
+.d4-due-diligence{padding-left:22px;margin:12px 0 18px}
+.d4-due-diligence li{padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+.d4-due-diligence li::marker{color:var(--muted)}
+.d4-due-diligence strong,.d4-due-diligence span{display:block}
+.d4-due-diligence span{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.7}
+.d4-judgment .d4-action-note{color:var(--muted);font-size:13px!important;margin-bottom:0}
+@media(max-width:850px){.d4-screening-layout .d4-next-action{margin-bottom:22px;padding:20px}.d4-atlas-layout .d4-candidate-list{margin-bottom:22px}}
+@media(forced-colors:active){.d4-screening-layout .d4-next-action{background:Canvas;border-color:CanvasText}.d4-candidate-list button:hover:not(:disabled){background:Canvas}}

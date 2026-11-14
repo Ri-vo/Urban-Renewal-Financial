@@ -45,3 +45,46 @@
 
 /* The native evidence dialog remains a light surface; do not inherit dark-panel ink. */
 .d4-judgment .product-evidence-reader { --ink: #15283c; --muted: #637384; --focus: #2459a8; --surface: #ffffff; }
+
+/* Full D4 spatial composition, scoped away from Finance/Brief/shared D13. */
+.d4-source-layout,.d4-atlas-layout{--surface:#151922;--ink:#F4F5F7;--muted:#A6ADBA;--line:#2A313F;background:var(--surface);color:var(--ink);border-color:var(--line);font-family:Pretendard,system-ui,'Malgun Gothic',sans-serif;color-scheme:dark}
+.d4-source-layout .muted,.d4-atlas-layout .muted,.d4-atlas-layout dt{color:var(--muted)}
+.d4-source-layout .eyebrow,.d4-atlas-layout .eyebrow{color:#B7C5E0}
+.d4-source-layout h2{font-size:28px;margin-bottom:24px}
+.d4-source-layout .fields{grid-template-columns:minmax(260px,440px) 1fr;align-items:center;gap:24px}
+.d4-source-layout select,.d4-atlas-layout select{background:#0B0D11;color:var(--ink);border-color:#6B7280}
+.d4-source-layout button,.d4-atlas-layout button{background:#F4F5F7;color:#0B0D11;border:1px solid #6B7280}
+.d4-atlas-layout .secondary{background:transparent;color:var(--ink)}
+.d4-source-layout .bad,.d4-atlas-layout .bad{color:#DDA59D}
+.d4-source-layout summary,.d4-atlas-layout summary{color:#B7C5E0;padding:8px 0;cursor:pointer}
+.d4-source-layout :focus-visible,.d4-atlas-layout :focus-visible{outline:3px solid #B7C5E0;outline-offset:4px}
+.d4-atlas-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.5fr);gap:20px 32px;padding:32px}
+.d4-atlas-title{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.d4-atlas-title h2{font-size:30px;margin:8px 0}.d4-atlas-title p{margin:0}
+.d4-candidate-list{grid-column:1;grid-row:2}.d4-candidate-list h3{font-size:16px;margin:0}.d4-candidate-list h3 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:10px}
+.d4-candidate-list ul{list-style:none;padding:0;margin:16px 0 0}.d4-candidate-list button{display:flex;flex-direction:column;text-align:left;gap:16px;width:100%;padding:20px;background:transparent;color:var(--ink);border-color:var(--line)}
+.d4-candidate-list button[aria-pressed=true]{background:#1B202B;border-color:#9FB0CF}.d4-candidate-list strong{font-size:18px}.d4-candidate-list button span{font-size:12px;color:#B7C5E0}
+.d4-atlas-layout>label:has(select){grid-column:1;grid-row:3}
+.d4-atlas-layout .d4-inspector{grid-column:2;grid-row:2/5;border:1px solid var(--line);background:#0B0D11;border-radius:8px;padding:24px;margin:0}
+.d4-atlas-layout .d4-inspector h3{font-size:28px;max-width:26ch}.d4-atlas-layout .d4-candidate-facts{padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);gap:20px}
+.d4-atlas-layout>.muted,.d4-atlas-layout>label:has(input),.d4-atlas-layout>button,.d4-atlas-layout>.source-matrix{grid-column:1/-1}
+.d4-atlas-layout>label:has(input){padding:18px;background:#1B202B;border-left:3px solid #6B7280;font-size:14px;font-weight:400}
+.d4-atlas-layout>button{justify-self:start;padding:14px 24px}
+.d4-screening-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:20px 32px;padding:32px}
+.d4-screening-layout .claim-warning{grid-column:1/-1;margin:0;border-left-width:3px}
+.d4-screening-layout .d4-next-action{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);padding-left:28px;margin:0}
+.d4-screening-layout>h4{grid-column:1;font-size:18px;margin:0}
+.d4-screening-layout .claim-overview{grid-column:1;grid-row:3;margin:0}
+.d4-screening-layout .claim-overview>div{grid-template-columns:minmax(110px,.8fr) minmax(0,1fr);padding:15px 0}
+.d4-screening-layout>.d4-technical{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:850px){.d4-atlas-layout,.d4-screening-layout{display:block;padding:20px}.d4-atlas-layout>*{margin-bottom:20px}.d4-atlas-layout .d4-inspector{margin-bottom:20px}.d4-screening-layout .d4-next-action{border:0;padding:16px 0}.d4-source-layout .fields{grid-template-columns:1fr}}
+@media(forced-colors:active){.d4-source-layout,.d4-atlas-layout,.d4-atlas-layout .d4-inspector{background:Canvas;color:CanvasText;border-color:CanvasText}.d4-candidate-list button[aria-pressed=true]{border:3px solid Highlight}}
+
+.card.d4-source-layout,.card.d4-atlas-layout{background:#151922;border-color:#2A313F;color:#F4F5F7}
+.d4-screening-layout .claim-overview dd{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1fr);align-items:start;gap:12px}
+.d4-screening-layout .claim-overview dd>details{margin:0}
+.d4-screening-layout .claim-overview>div{padding:18px 0}
+.d4-screening-layout .claim-overview .d13-badge{justify-self:start}
+.d4-atlas-layout .d4-inspector h3{max-width:none;font-size:25px}
+
+@media(max-width:850px){.d4-screening-layout .claim-overview dd{display:block}.d4-screening-layout .claim-overview dd>details{margin-top:8px}}

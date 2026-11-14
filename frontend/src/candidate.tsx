@@ -101,7 +101,7 @@ function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
   if (!claim) return <p className="bad">사업지 근거 미연결 · 공식 관계와 법적 적격 미판정</p>;
-  return <div className="d4-judgment">
+  return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">
       <strong><span aria-hidden="true">∅ </span>법적 적용 미판정 · 전문가 검토 필요</strong>
       <p>자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
@@ -222,7 +222,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   }
 
   return <>
-    <section className="card">
+    <section className="card d4-source-layout">
       <p className="eyebrow">SOURCE / 원천 상태 확인</p>
       <h2>자료의 상태부터 확인하세요</h2>
       <div className="fields">
@@ -258,8 +258,9 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
       </>}
       <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
     </section>
-    {inspection && original && source && choices.length > 0 && <section className="card">
-      <h2>선택한 원천으로 가정 검토 시작</h2>
+    {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
+      <div className="d4-atlas-title"><p className="eyebrow">OPPORTUNITY / 후보 탐색</p><h2>선택한 원천으로 가정 검토 시작</h2><p className="muted">목록에서 후보를 선택하고, 옆에서 확인 범위를 검토하세요.</p></div>
+      <div className="d4-candidate-list"><h3>검토 후보 <span>{choices.length}건</span></h3><p className="muted">현재 선택 원천 · 투자 순위 아님</p><ul>{choices.map(site => <li key={site.site_id}><button type="button" disabled={busy} aria-pressed={site.site_id===siteId} onClick={()=>chooseSite(site.site_id)}><strong>{siteName(site)}</strong><span>자료 기준일 {Array.from(new Set(Object.values(site.fields).map(field=>field.evidence.reference_date).filter(Boolean))).join(', ') || '미확인'} · {source.mode}</span><span>{site.site_id===siteId?'선택됨 →':'상세 확인 →'}</span></button></li>)}</ul></div>
       <label>사업지 선택<select value={siteId} disabled={busy} onChange={e => chooseSite(e.target.value)}>
         {choices.map(site => <option key={site.site_id} value={site.site_id}>{siteName(site)}</option>)}
       </select></label>
@@ -290,12 +291,13 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
           site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
         }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+    </section><section className="card">
       <SourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
-    </section>}
+    </section></>}
     <section className="card">
       <p className="eyebrow">INTERNAL PREVIEW / WFS VECTOR · WMS FALLBACK</p>
       <h2>구로구 주변 행정구 참고 지도</h2>

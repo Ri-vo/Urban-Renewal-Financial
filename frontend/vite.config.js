@@ -45,6 +45,7 @@ export default defineConfig({
       },
       output: {
         banner(chunk) {
+          if (chunk.name === 'SampleViewer') return licenseBanner('three/LICENSE');
           if (chunk.name === 'maplibre-gl') return licenseBanner('maplibre-gl/LICENSE.txt');
           if (chunk.name === 'atlas-map') return licenseBanner('react-map-gl/LICENSE');
           return '';

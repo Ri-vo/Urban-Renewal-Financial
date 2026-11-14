@@ -4,6 +4,8 @@ import { ApiError, createApiClient } from './api';
 import { CandidateSelection, CandidateSummary } from './candidate';
 import type { Source } from './candidate';
 import { Composition } from './composition';
+import { BuildingPreview } from './building-viewer/BuildingPreview';
+import { previewContext } from './building-viewer/model';
 import { Finance } from './finance';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
@@ -285,6 +287,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
         <CandidateSummary session={session} />
       </section>
+      {session && <BuildingPreview key={previewContext(session.view.request.plan, session.view.snapshot_id)} />}
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>

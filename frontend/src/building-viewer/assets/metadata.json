@@ -1,0 +1,56 @@
+{
+  "id": "bsi-duplex-20110907",
+  "title": "Duplex Apartment",
+  "units": "metres",
+  "sourceSha256": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
+  "glbSha256": "9d80f802610d5c67f65818faf21f29bf2edf9a11579efa2306c0fe92f7007c3a",
+  "storeys": [
+    {
+      "id": "47",
+      "name": "T/FDN",
+      "elevation": -1.25
+    },
+    {
+      "id": "39",
+      "name": "Level 1",
+      "elevation": 0
+    },
+    {
+      "id": "43",
+      "name": "Level 2",
+      "elevation": 3.100000000000378
+    },
+    {
+      "id": "51",
+      "name": "Roof",
+      "elevation": 6.00000000000039
+    }
+  ],
+  "elements": {
+    "IfcBeam": 8,
+    "IfcCovering": 13,
+    "IfcDoor": 14,
+    "IfcFooting": 7,
+    "IfcMember": 4,
+    "IfcRailing": 4,
+    "IfcSlab": 21,
+    "IfcStairFlight": 2,
+    "IfcWall": 1,
+    "IfcWallStandardCase": 56,
+    "IfcWindow": 24,
+    "IfcFurnishingElement": 61
+  },
+  "skipped": [],
+  "bounds": [
+    [
+      -0.24149999999999894,
+      -1.55,
+      -4.382734000000035
+    ],
+    [
+      9.041499999999989,
+      6.634799999999817,
+      22.182733999999982
+    ]
+  ]
+}

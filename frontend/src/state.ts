@@ -103,7 +103,7 @@ function currentResult(session: Session | null) {
 }
 
 function currentComparison(reply: Comparison | null, baseline: Session | null, alternative: Session | null) {
-  if (!reply || !baseline || !alternative) return null;
+  if (!reply || baseline?.view.calculation_state !== 'current' || alternative?.view.calculation_state !== 'current') return null;
   if (reply.baseline.session_id !== baseline.session_id || reply.baseline.event_version !== baseline.event_version ||
       reply.alternative.session_id !== alternative.session_id || reply.alternative.event_version !== alternative.event_version) return null;
   if (reply.comparison.state === 'not_comparable') return reply.comparison;

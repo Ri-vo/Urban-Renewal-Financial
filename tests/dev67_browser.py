@@ -31,7 +31,7 @@ def integrated_workflow(page, origin, evidence):
     expect(summary).to_have_count(0)
     expect(direct).to_have_count(0)
     expect(page.get_by_text('C · 제한 Assumed Finance', exact=False)).to_be_visible()
-    expect(page.get_by_role('region', name='판단 당시 조건')).to_contain_text('이전 분석 조건')
+    expect(page.get_by_text('이전 조건에서 기록한 판단', exact=True)).to_be_visible()
     restore.click()
     expect(page.locator('#message')).to_contain_text('입력·메모 복원 완료')
     expect(rate).to_have_value('123')

@@ -13,7 +13,7 @@ from .sessions import SessionError, SessionStore
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-CASES = ('synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo')
+CASES = ('synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo', 'r5_gocheok_hybrid')
 
 
 def decimal_json(value):
@@ -25,6 +25,10 @@ def decimal_json(value):
 def build_pipeline(case='synthetic', *, calculate=True):
     if case not in CASES:
         raise ValueError('unsupported_example')
+    if case == 'r5_gocheok_hybrid':
+        # Explicit offline R5 scenario; never the standard Recorded selection.
+        from .r5_hybrid import build_r5_pipeline
+        return build_r5_pipeline(calculate=calculate)
     source = DataService(now='2026-11-05T10:00:00+00:00').query('sites', mode='mock')
     request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text(encoding='utf-8'))
     from .finance_input import fixture_scope

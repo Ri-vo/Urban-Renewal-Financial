@@ -165,6 +165,24 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
 }
 
 const saleInput = z.object({ price_rows: z.tuple([z.object({ price_krw: counter })], z.unknown()) });
+const priceSchedule = z.object({
+  price_rows: z.array(z.object({
+    row_id: z.string().optional(),
+    units: z.int().positive(),
+    price_krw: counter,
+  })).min(1),
+});
+
+export function salePriceScope(session: Session): string {
+  const parsed = priceSchedule.safeParse(session.view.request.scenario);
+  if (!parsed.success) {
+    return '첫 번째 가격 행에만 적용됩니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.';
+  }
+  const rows = parsed.data.price_rows;
+  const first = rows[0];
+  const label = first.row_id ? ` (${first.row_id})` : '';
+  return `첫 번째 가격 행${label} · ${first.units}세대만 변경합니다. 나머지 ${rows.length - 1}개 가격 행은 유지됩니다. 전체 가격표 일괄 변경은 미지원입니다.`;
+}
 const costInput = z.object({ construction_rate_krw_m2: value });
 const rateInput = z.object({ loan: z.object({ annual_rate_bps: z.object({ value: counter }) }) });
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { timingInputsSchema } from './sales-timing-contract';
 import type { TimingInputs, TimingReply } from './sales-timing-contract';
@@ -15,7 +15,7 @@ const metrics = [
   ['interest_paid', '총 지급 이자'],
 ] as const;
 
-export const timingErrors: Record<string, string> = {
+const timingErrors: Record<string, string> = {
   sales_timing_supply_exceeded: '월별 계약 세대수의 합계가 공급 576세대를 초과합니다.',
   sales_timing_catch_up_required: '납기 이후 계약분의 납부 가정을 해당 안에서 선택하세요.',
   sales_timing_invalid_loan: '차입 월과 상환 월을 확인하세요. 상환 월은 차입 월과 같거나 이후여야 합니다.',
@@ -40,11 +40,18 @@ function schedule(text: string, label: string) {
   return amounts;
 }
 
-function MonthInput({ name, label }: { name: string; label: string }) {
-  return <label>{label}<input name={name} type="month" min={start} max={end} required /></label>;
+function MonthInput({ name, label, error }: { name: string; label: string; error?: string }) {
+  const id = useId();
+  const errorId = id + '-error';
+  return <div>
+    <label htmlFor={id}>{label}</label>
+    <input id={id} name={name} type="month" min={start} max={end} required
+      aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} />
+    {error && <p id={errorId} className="bad" role="alert">{error}</p>}
+  </div>;
 }
 
-function ScenarioFields({ side }: { side: typeof sides[number] }) {
+function ScenarioFields({ side, balanceError }: { side: typeof sides[number]; balanceError?: string }) {
   const [defer, setDefer] = useState(false);
   return <fieldset>
     <legend>{sideLabel[side]}</legend>
@@ -52,7 +59,7 @@ function ScenarioFields({ side }: { side: typeof sides[number] }) {
       <label>월별 신규 계약 (월,세대)
         <textarea name={side + '-contracts'} rows={3} required aria-describedby="timing-contract-help" />
       </label>
-      <MonthInput name={side + '-balance'} label="정상 입주 기준 잔금 납부 월" />
+      <MonthInput name={side + '-balance'} label="정상 입주 기준 잔금 납부 월" error={balanceError} />
       <label>계약금 2차 납부 월
         <select name={side + '-deposit'} defaultValue="" required>
           <option value="">선택</option><option value="0">계약한 달</option><option value="1">다음 달</option>
@@ -88,6 +95,10 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
 }) {
   const [loan, setLoan] = useState(false);
   const [error, setError] = useState('');
+  const balanceSide = sides.find(side => serverError === 'sales_timing_balance_before_normal_payments_' + side);
+  const formError = error || (serverError && !balanceSide
+    ? timingErrors[serverError] ?? '계약·수납 시차 비교에 실패했습니다. 입력을 확인하고 다시 계산하세요.'
+    : '');
   return <details>
     <summary>계약 속도·중도금 수납 시차 비교</summary>
     <p>고척4 최초 공고 576세대 · 비교 기간 {start} ~ {end} · 시나리오 가정</p>
@@ -145,9 +156,11 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
           <label>연 금리 (bps)<input name="rate" type="number" min="0" max="10000" step="1" required /></label>
         </div>}
         <p id="timing-contract-help">월별 신규 계약을 한 줄에 한 달씩 입력합니다. 예시 2025-05,120. 미입력 월은 0세대이며 공고 전체 주택형·층 가격 구성을 비례 적용합니다.</p>
-        <ScenarioFields side="baseline" /><ScenarioFields side="alternative" />
+        {sides.map(side => <ScenarioFields key={side} side={side} balanceError={balanceSide === side
+          ? '잔금 납부 월은 2차 계약금과 마지막 중도금의 정상 납부 월보다 빠를 수 없습니다.'
+          : undefined} />)}
         <button type="submit">계약·수납 시차 비교 계산</button>
-        {(error || serverError) && <p className="bad" role="alert">{error || serverError}</p>}
+        {formError && <p className="bad" role="alert">{formError}</p>}
       </fieldset>
     </form>
     {reply && <SalesTimingResults reply={reply} />}

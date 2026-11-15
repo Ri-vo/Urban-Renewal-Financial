@@ -64,6 +64,45 @@ def test_partial_delay_whole_won_and_shortfall(inputs):
     assert result['scenarios']['alternative']['in_horizon_krw'] == 584_993_500_000
 
 
+@pytest.mark.parametrize('side', ['baseline', 'alternative'])
+@pytest.mark.parametrize('balance_month', ['2025-05', '2027-12'])
+def test_normal_balance_cannot_precede_installments(inputs, side, balance_month):
+    inputs[side]['balance_month'] = balance_month
+    with pytest.raises(ValueError, match=f'^sales_timing_balance_before_normal_payments_{side}$'):
+        run_pair(VIEW, inputs)
+
+
+def test_late_cohort_second_deposit_sets_earliest_balance_month(inputs):
+    alternative = inputs['alternative']
+    alternative.update(contracts={'2025-05': 575, '2028-07': 1},
+                       catch_up='contract_month', balance_month='2028-07')
+    with pytest.raises(ValueError, match='^sales_timing_balance_before_normal_payments_alternative$'):
+        run_pair(VIEW, inputs)
+    alternative['balance_month'] = '2028-08'
+    result = run_pair(VIEW, inputs)['scenarios']['alternative']
+    assert result['contracted_krw'] == result['in_horizon_krw'] == 584_993_500_000
+
+
+@pytest.mark.parametrize(('months', 'target', 'deferred'), [
+    (2, '2028-03', 0),
+    (8, '2028-09', 29_249_675_000),
+])
+def test_stress_can_collect_after_valid_same_month_balance(inputs, months, target, deferred):
+    inputs['alternative'].update(balance_month='2028-01',
+                                delay=dict(installment=6, months=months, share_bps=5000))
+    result = run_pair(VIEW, inputs)['scenarios']['alternative']
+    expected = dict(BASE_RECEIPTS)
+    del expected['2028-08']
+    expected['2028-01'] = 204_747_725_000  # 30% balance plus 5% remaining installment
+    if not deferred:
+        expected[target] = 29_249_675_000
+    ledger(result, expected)
+    assert result['installment_months'][5] == {'2028-01': 29_249_675_000, target: 29_249_675_000}
+    assert result['deferred_by_month'] == ({target: deferred} if deferred else {})
+    assert result['delay_beyond_horizon_krw'] == deferred
+    assert result['in_horizon_krw'] + result['deferred_krw'] == 584_993_500_000
+
+
 def test_contract_pace_only_and_explicit_catch_up(inputs):
     inputs['alternative']['contracts'] = {'2025-05': 288, '2026-01': 288}
     with pytest.raises(ValueError, match='sales_timing_catch_up_required'):
@@ -164,6 +203,11 @@ def test_request_uses_selected_session_snapshot_and_rejects_stale_event(inputs):
     assert result['source_snapshot'] == catalog['snapshot_id']
     assert result['session_id'] == session['session_id']
     assert result['inputs'] == inputs
+    for side in ('baseline', 'alternative'):
+        inputs[side]['balance_month'] = '2025-05'
+        assert post(0) == (422, {'error': f'sales_timing_balance_before_normal_payments_{side}'})
+        inputs[side]['balance_month'] = '2028-08'
+    assert post(0)[0] == 200
     view = session['view']
     handler.store().command(session['session_id'], dict(operation='edit', operation_id='edit',
         revision=view['revision'], request=view['request']))

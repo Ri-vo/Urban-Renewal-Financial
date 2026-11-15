@@ -95,4 +95,6 @@ Shared funding supplies opening cash, a month-to-KRW construction payment map, a
 
 The response echoes inputs, session/event and source snapshot and includes source dates and conditions, outcome metrics, both scenario ledgers and diligence items. It is read-only with respect to existing sessions. An event mismatch returns 409, invalid inputs or ineligible Site return 422, and a calculation failure returns 500. The frontend clears current timing results on edits or workflow changes. This calculation is `scenario_only` and is scoped to the A/B review and Decision Brief.
 
+For each nonzero contracting cohort, the balance month must be at or after the second deposit and the last normal installment after banking-day adjustment and catch-up. An earlier balance returns HTTP 422 with `sales_timing_balance_before_normal_payments_baseline` or `sales_timing_balance_before_normal_payments_alternative`, which identifies the field to correct. Collection delay runs after this validation and may move installment receipts past the balance month or horizon.
+
 Regression check: `python -m pytest tests/test_sales_timing.py -q`.

@@ -80,7 +80,7 @@ def round_share(amount, numerator, denominator):
     return (2 * amount * numerator + denominator) // (2 * denominator)
 
 
-def schedule(inputs, source):
+def schedule(inputs, source, *, side):
     fields(inputs, ('contracts', 'catch_up', 'deposit_second_month_offset', 'balance_month', 'delay'),
            'sales_timing_invalid_scenario')
     contracts = inputs['contracts']
@@ -114,17 +114,20 @@ def schedule(inputs, source):
             continue
         current = previous + count
         contract_month = month(period)
-        due = [contract_month, contract_month + deposit_offset, *date_months, balance]
-        if min(due) < contract_month and inputs['catch_up'] is None:
+        if min(date_months) < contract_month and inputs['catch_up'] is None:
             raise ValueError('sales_timing_catch_up_required')
+        normal_due = [contract_month, contract_month + deposit_offset,
+                      *(max(contract_month, due_month) for due_month in date_months)]
+        if balance < max(normal_due):
+            raise ValueError('sales_timing_balance_before_normal_payments_' + side)
         # Weighted average of the verified inventory. Round the cumulative cohorts
         # and assign the whole-won residual to balance so principal always reconciles.
         amounts = [round_share(total, current, UNITS) - round_share(total, previous, UNITS)
                    for total in (NOMINAL, first_total, second_total, *([single_total] * 6))]
         principal, *payments = amounts
         payments.append(principal - sum(payments))
-        for stream, due_month, amount in zip(streams, due, payments, strict=True):
-            stream[max(contract_month, due_month)] += amount
+        for stream, due_month, amount in zip(streams, [*normal_due, balance], payments, strict=True):
+            stream[due_month] += amount
         previous = current
 
     horizon_end = month(MONTHS[-1])
@@ -220,7 +223,7 @@ def run_pair(view, inputs):
     values = {}
     details = {}
     for key in ('baseline', 'alternative'):
-        terms = schedule(inputs[key], source)
+        terms = schedule(inputs[key], source, side=key)
         allocations = terms.pop('allocations')
         exact = dict(general_sale_schedule=(terms['contracted_krw'], allocations),
                      construction_schedule=construction)

@@ -16,7 +16,7 @@ import './review.css';
 import './source-matrix.css';
 import { PipelineWorkspace } from './deal-pipeline';
 import type { ReviewWorkspaceProps } from './deal-pipeline';
-import { SalesTiming, timingErrors } from './sales-timing';
+import { SalesTiming } from './sales-timing';
 import type { TimingReply } from './sales-timing-contract';
 
 const api = createApiClient();
@@ -330,8 +330,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 setTiming(await api.salesTiming(session, inputs));
                 setMessage('계약·수납 시차 비교 결과를 확인하세요.');
               } catch (error) {
-                const code = error instanceof ApiError ? error.message : '';
-                setTimingError(timingErrors[code] ?? '계약·수납 시차 비교에 실패했습니다. 입력을 확인하고 다시 계산하세요.');
+                setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
               }
             })} />} />
       {review.decision && <section aria-label="판단 당시 조건">

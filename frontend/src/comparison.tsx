@@ -1,4 +1,5 @@
 import type { Comparison } from './contracts';
+import type { ReactNode } from 'react';
 
 export type ComparisonView = Comparison['comparison'];
 
@@ -17,10 +18,11 @@ export function comparisonAmount(value: number | null) {
   return value === null ? '미산정' : value.toLocaleString('ko-KR');
 }
 
-export function ScenarioComparison({ comparison, ready, onCompare }: {
+export function ScenarioComparison({ comparison, ready, onCompare, timing }: {
   comparison: ComparisonView | null;
   ready: boolean;
   onCompare: () => void;
+  timing?: ReactNode;
 }) {
   return <section className="card">
     <p className="eyebrow">03 / SCENARIO COMPARISON</p><h2>기준 A와 대안 B</h2>
@@ -44,5 +46,6 @@ export function ScenarioComparison({ comparison, ready, onCompare }: {
       </table>
       <p className="muted">변경 입력 · {comparison.changed_input_paths.join(', ')}</p>
     </> : <p className="bad">비교 불가 · {comparison?.reason ?? '유효한 현재 A/B 계산이 필요합니다.'}</p>}
+    {timing}
   </section>;
 }

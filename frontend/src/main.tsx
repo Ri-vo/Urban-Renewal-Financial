@@ -16,6 +16,8 @@ import './review.css';
 import './source-matrix.css';
 import { PipelineWorkspace } from './deal-pipeline';
 import type { ReviewWorkspaceProps } from './deal-pipeline';
+import { SalesTiming, timingErrors } from './sales-timing';
+import type { TimingReply } from './sales-timing-contract';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -46,6 +48,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(null);
+  const [timing, setTiming] = useState<TimingReply | null>(null);
+  const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
@@ -80,6 +84,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    setTiming(null);
+    setTimingError('');
     try {
       if (pair) {
         setPair(null);
@@ -315,13 +321,25 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </section>}
       </section>
       <ScenarioComparison comparison={comparison} ready={!busy && !needsRefresh && !!reviewState.currentResult(session)}
-        onCompare={() => { if (session) void task(() => compare(session)); }} />
+        onCompare={() => { if (session) void task(() => compare(session)); }}
+        timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
+          <SalesTiming key={session.session_id} busy={busy || needsRefresh} reply={timing} serverError={timingError}
+            onDirty={() => { setTiming(null); setTimingError(''); }}
+            onRun={inputs => void task(async () => {
+              try {
+                setTiming(await api.salesTiming(session, inputs));
+                setMessage('계약·수납 시차 비교 결과를 확인하세요.');
+              } catch (error) {
+                const code = error instanceof ApiError ? error.message : '';
+                setTimingError(timingErrors[code] ?? '계약·수납 시차 비교에 실패했습니다. 입력을 확인하고 다시 계산하세요.');
+              }
+            })} />} />
       {review.decision && <section aria-label="판단 당시 조건">
         <p>{!decisionInherited && decisionBasis && session && JSON.stringify(decisionBasis) === JSON.stringify(session.view.request)
           ? '현재 조건에서 확인한 판단' : '이전 분석 조건에서 선택 · 현재 조건에서 재확인 필요'}</p>
         <button disabled={busy || !session} onClick={() => { setDecisionBasis(session?.view.request ?? null); setDecisionInherited(false); }}>현재 조건에서 판단 재확인</button>
       </section>}
-      <DecisionBrief key={reviewKey} session={session} comparison={comparison} review={review} onChange={next => {
+      <DecisionBrief key={reviewKey} session={session} comparison={comparison} timing={timing} review={review} onChange={next => {
         if (next.decision !== review.decision) { setDecisionBasis(session?.view.request ?? null); setDecisionInherited(false); }
         setReview(next);
       }}

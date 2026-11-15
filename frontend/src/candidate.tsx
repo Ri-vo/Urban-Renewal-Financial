@@ -74,17 +74,24 @@ function sourceModeLabel(mode: string) {
   return ({ mock: '합성 예시', recorded: '기록 자료', live: '실시간 자료' } as Record<string, string>)[mode] ?? '자료 모드 미확인';
 }
 
+const candidateFactRows = [
+  ['관할 지역', ['jurisdiction', 'district', 'sigungu']],
+  ['사업 유형', ['project_type', 'business_type']],
+  ['추진 단계', ['project_stage', 'stage']],
+] as const;
+
+function candidateFacts(site: NonNullable<Source['records']>[number]) {
+  // Preserve supplied values; never infer a real stage from a review status or name.
+  return candidateFactRows.map(([label, keys]) => {
+    const field = keys.map(key => site.fields[key]).find(item => item &&
+      ((typeof item.value === 'string' && item.value.trim() !== '') || typeof item.value === 'number'));
+    return { label, value: field ? String(field.value) : '미확인' };
+  });
+}
+
 function CandidateFacts({ site }: { site: NonNullable<Source['records']>[number] }) {
-  // Display only supplied facts. Missing fields never acquire a stage or jurisdiction.
-  const rows = [
-    ['관할 지역', ['jurisdiction', 'district', 'sigungu']],
-    ['사업 유형', ['project_type', 'business_type']],
-    ['추진 단계', ['project_stage', 'stage']],
-  ] as const;
-  return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
-    const field = keys.map(key => site.fields[key]).find(item => item && (typeof item.value === 'string' || typeof item.value === 'number'));
-    return <div key={label}><dt>{label}</dt><dd>{field ? String(field.value) : '미확인'}</dd></div>;
-  })}</dl>;
+  return <dl className="d4-candidate-facts">{candidateFacts(site).map(({ label, value }) =>
+    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
 function siteName(site: NonNullable<Source['records']>[number]) {
@@ -108,13 +115,13 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     <div className="claim-warning">
       <strong><span aria-hidden="true">∅ </span>법적 적용 미판정 · 전문가 검토 필요</strong>
       <p>자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
-      <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>
+      {readerEntry !== 'screening' && <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>}
     </div>
     <div className="d4-next-action">
       {readerEntry === 'screening' ? <>
         <p className="d4-action-label">다음 검토</p>
         <h4>이 자료부터 확인하세요</h4>
-        <p>선택한 사업지의 근거를 열고, 아래 자료의 확보 여부를 확인하세요.</p>
+        <p>근거를 열어 아래 세 가지 자료를 확인하세요.</p>
       </> : <p><strong>먼저 근거·판본을 확인하세요.</strong> 자료가 부족하면 추가 실사 또는 보류를 검토하세요. 금융 분석은 별도 가정입니다.</p>}
       {session && <EvidenceReader session={session} entry={readerEntry} />}
       {readerEntry === 'screening' && <><ol className="d4-due-diligence" aria-label="추가 실사 자료">
@@ -122,7 +129,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
         <li><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>
         <li><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
       </ol>
-      <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 추가 실사 또는 보류를 검토하고, 금융 분석은 별도 가정으로 진행하세요.</p></>}
+      <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p></>}
     </div>
     <h4>항목별 확인 상태</h4>
     <dl className="claim-overview">
@@ -273,15 +280,14 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     </section>
     {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
       <div className="d4-atlas-title"><p className="eyebrow">후보 탐색 · 근거 검토</p><h2>어떤 사업지를 더 확인할까요</h2><p className="muted">목록에서 선택하면 오른쪽에 확인된 사실과 주요 미확인이 표시됩니다.</p></div>
-      <div className="d4-candidate-list"><h3>검토 후보 <span>{choices.length}건</span></h3><p className="muted">현재 선택 원천 · 투자 순위 아님</p><ul aria-label="검토할 사업지">{choices.map(site => <li key={site.site_id}><button type="button" disabled={busy} aria-pressed={site.site_id===siteId} onClick={()=>chooseSite(site.site_id)}><strong>{siteName(site)}</strong><span>자료 기준일 {Array.from(new Set(Object.values(site.fields).map(field=>field.evidence.reference_date).filter(Boolean))).join(', ') || '미확인'} · {sourceModeLabel(source.mode)}</span><span>{site.site_id===siteId?'선택됨 · 상세 표시 중':'상세 확인 →'}</span></button></li>)}</ul><p className="muted d4-selection-help">후보를 선택해도 금융 입력은 바뀌지 않습니다. 아래에서 가정 분리를 확인한 뒤 연결하세요.</p></div>
+      <div className="d4-candidate-list"><h3>검토 후보 <span>{choices.length}건</span></h3><p className="muted">현재 선택 원천 · 투자 순위 아님</p><ul aria-label="검토할 사업지">{choices.map(site => <li key={site.site_id}><button type="button" disabled={busy} aria-pressed={site.site_id===siteId} onClick={()=>chooseSite(site.site_id)}><strong>{siteName(site)}</strong><span className="d4-list-facts">{candidateFacts(site).map(({ label, value }) => <span key={label}><span className="d4-fact-label">{label}</span><span className="d4-fact-value">{value}</span></span>)}</span><span className="d4-source-caption">자료 기준일 {Array.from(new Set(Object.values(site.fields).map(field=>field.evidence.reference_date).filter(Boolean))).join(', ') || '미확인'} · {sourceModeLabel(source.mode)}</span><span>{site.site_id===siteId?'선택됨 · 상세 표시 중':'상세 확인 →'}</span></button></li>)}</ul><p className="muted d4-selection-help">후보를 선택해도 금융 입력은 바뀌지 않습니다. 아래에서 가정 분리를 확인한 뒤 연결하세요.</p></div>
       {selectedSite && <aside className="d4-inspector" aria-label="선택한 사업지 상세">
         <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · 선택한 사업지 상세</h3>
         {matrixReturn && <button type="button" className="secondary" onClick={() => {
           if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
         }}>비교표로 돌아가기</button>}
-        <CandidateFacts site={selectedSite} />
-        <p className="d4-key-unknown">{atlasPosition(source, selectedSite).description}</p>
-        <p className="muted">다음 확인: 선택 후보 근거에서 출처·기준일·확인 범위를 살펴보세요.</p>
+        <div className="d4-inspector-limit"><p className="d4-section-label">현재 확인 범위</p><p className="d4-key-unknown">{atlasPosition(source, selectedSite).description}</p></div>
+        <p className="d4-section-label">제공된 후보 정보 · 공식 확인 여부는 근거 참조</p><CandidateFacts site={selectedSite} />
         <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
         <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
@@ -309,7 +315,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         }} />
     </section></>}
     <section className="card">
-      <p className="eyebrow">INTERNAL PREVIEW / WFS VECTOR · WMS FALLBACK</p>
+      <p className="eyebrow">보조 자료 · 행정구 경계</p>
       <h2>구로구 주변 행정구 참고 지도</h2>
       <p className="muted">선택 사업지와 연결되지 않는 독립 시군구 경계 미리보기입니다. 외부 데이터는 지도 열기 시에만 요청합니다. 실사업 위치, 구역 Polygon, 법적 판정에는 사용하지 않습니다.</p>
       <button type="button" className="secondary"

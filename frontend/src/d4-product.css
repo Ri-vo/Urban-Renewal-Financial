@@ -109,3 +109,15 @@
 .d4-judgment .d4-action-note{color:var(--muted);font-size:13px!important;margin-bottom:0}
 @media(max-width:850px){.d4-screening-layout .d4-next-action{margin-bottom:22px;padding:20px}.d4-atlas-layout .d4-candidate-list{margin-bottom:22px}}
 @media(forced-colors:active){.d4-screening-layout .d4-next-action{background:Canvas;border-color:CanvasText}.d4-candidate-list button:hover:not(:disabled){background:Canvas}}
+
+/* P26 reading order: candidate identity, comparable facts, then provenance. */
+.d4-candidate-list .d4-list-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;width:100%;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.d4-candidate-list .d4-list-facts>span:last-child{grid-column:1/-1}
+.d4-candidate-list .d4-fact-label{display:block;color:#A6ADBA;font-size:11px;font-weight:400}
+.d4-candidate-list .d4-fact-value{display:block;color:#F4F5F7;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.d4-candidate-list .d4-source-caption{color:#A6ADBA;font-size:12px;font-weight:400}
+.d4-atlas-layout .d4-inspector-limit{border-left:3px solid #D9C7A3;padding:4px 0 4px 16px;margin:20px 0 24px}
+.d4-atlas-layout .d4-section-label{color:#A6ADBA;font-size:12px;font-weight:400;margin:0 0 8px}
+.d4-atlas-layout .d4-key-unknown{font-size:19px;line-height:1.6;margin:0}
+.d4-atlas-layout .d4-candidate-facts{border-top:0;padding-top:0;margin-top:0}
+.d4-screening-layout .claim-overview dt{font-weight:600}

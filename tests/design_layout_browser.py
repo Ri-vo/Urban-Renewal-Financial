@@ -86,7 +86,10 @@ def main():
     records=[]
     for index in range(3):
      row=copy.deepcopy(seed);row['site_id']='mock:selection-'+str(index)
-     row['fields']['site_name']['value']='합성 선택 후보 '+str(index+1);records.append(row)
+     row['fields']['site_name']['value']='합성 선택 후보 '+str(index+1)
+     for key,value in [('jurisdiction','시험 지역'),('project_type','시험 사업유형'),('project_stage','자료상 시험 단계' if index==1 else '')]:
+      row['fields'][key]=copy.deepcopy(seed['fields']['site_name']);row['fields'][key]['value']=value
+     records.append(row)
     payload['response']['records']=payload['view']['sites']=records
     route.fulfill(response=response,json=payload)
    page.route('**/api/review/source?case=mock',multiple_candidates)
@@ -94,10 +97,14 @@ def main():
    buttons=page.get_by_role('list',name='검토할 사업지').get_by_role('button');expect(buttons).to_have_count(3)
    consent=page.get_by_role('checkbox',name='원천은 사업지 식별·근거로 사용하며',exact=False)
    connect=page.get_by_role('button',name='이 사업지로 Plan·Finance 연결',exact=True)
+   expect(buttons.nth(0)).to_contain_text('추진 단계미확인')
+   expect(buttons.nth(1)).to_contain_text('자료상 시험 단계')
+   expect(buttons.nth(1)).to_contain_text('시험 지역')
    consent.check();expect(connect).to_be_enabled()
    buttons.nth(1).press('Enter');expect(buttons.nth(1)).to_be_focused();expect(buttons.nth(1)).to_have_attribute('aria-pressed','true')
    expect(consent).not_to_be_checked();expect(connect).to_be_disabled()
    expect(page.get_by_role('complementary',name='선택한 사업지 상세').get_by_role('heading')).to_have_text('합성 선택 후보 2 · 선택한 사업지 상세')
+   expect(page.locator('.d4-inspector .d4-candidate-facts')).to_contain_text('자료상 시험 단계')
    buttons.nth(1).press('Tab');expect(buttons.nth(2)).to_be_focused();buttons.nth(2).press('Space')
    expect(buttons.nth(2)).to_have_attribute('aria-pressed','true')
    expect(page.locator('.d4-candidate-list button[aria-pressed=true]')).to_have_count(1)

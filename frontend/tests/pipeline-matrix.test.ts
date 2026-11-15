@@ -49,3 +49,36 @@ test('changed snapshot/version, duplicate Site and unavailable source cannot res
   assert.equal(result.state, 'available');
   if (result.state === 'available') assert.equal(result.originalState, 'timeout');
 });
+
+test('rechecking a saved identity requires current evidence for the selected row and snapshot', async () => {
+  const { raw, response } = fixture();
+  const siteVersion = 'c'.repeat(64);
+  const refs = ['https://example.invalid/official-notice'];
+  const saved: DealCase = { ...deal, identity: { officialId: 'official-a', jurisdiction: 'city',
+    businessScope: 'project', edition: 'edition-1', sourceMode: 'recorded', sourceState: 'ready',
+    sourceVersion: response.source_version, siteVersion, sourceSnapshot: snapshot, selectedSiteId: 'a', evidenceRefs: refs } };
+  const originalRow = response.records![0];
+  const evidence = { official_site_id: 'official-a', jurisdiction: 'city', business_scope: 'project',
+    administrative_edition: 'edition-1', site_id: 'a', site_version: siteVersion,
+    source_version: response.source_version, source_snapshot: snapshot, source_refs: refs };
+  const current: SiteSource = { ...response, mode: 'recorded', freshness: { retrieval: 'current', reference: 'current' },
+    records: [{ ...originalRow, version: siteVersion, verified_site_identity: evidence }] };
+  const bound = JSON.parse(raw);
+  bound.sourceSelection.source_case = 'recorded';
+  const read = (next: SiteSource) => resolveDealSource(saved, JSON.stringify(bound), async () => ({ response: next }));
+
+  const match = await read(current);
+  assert.equal(match.state, 'available');
+  assert.equal(match.identityIssue, undefined);
+  const stale = await read({ ...current, freshness: { retrieval: 'stale', reference: 'current' } });
+  assert.equal(stale.state, 'unavailable');
+  assert.match(stale.reason, /원천 최신성/);
+  const replaced = await read({ ...current, snapshot_id: 'b'.repeat(64), records: [{ ...originalRow, version: siteVersion }] });
+  assert.equal(replaced.state, 'unavailable');
+  assert.match(replaced.reason, /snapshot/);
+  for (const verified_site_identity of [undefined, { ...evidence, administrative_edition: 'edition-2' }]) {
+    const result = await read({ ...current, records: [{ ...originalRow, version: siteVersion, verified_site_identity }] });
+    assert.equal(result.state, 'available');
+    assert.match(result.identityIssue ?? '', /인가판본 근거를 다시 확인/);
+  }
+});

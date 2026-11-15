@@ -45,8 +45,54 @@ def workflow(page, origin, evidence):
         run = runs[index]
         current = page.request.get(f"{origin}/api/x1/sessions/{run['session_id']}").json()
         assert current['view']['result'] == run['view']['result']
+
+    matrix = page.get_by_role('region', name='Pipeline 제안 자료 비교')
+    matrix.get_by_role('checkbox').nth(0).check()
+    matrix.get_by_role('checkbox').nth(1).check()
+    refresh = matrix.get_by_role('button', name='선택 제안의 원천 재확인')
+    shared = '동일 Site 참조 통합 · 제안별 기록 보존'
+    matches = rows.get_by_text(shared, exact=False)
+    refresh.click()
+    expect(matrix.get_by_role('table')).to_be_visible()
+    expect(matches).to_have_count(2)
+
+    recorded = page.request.get(f'{origin}/api/review/source?case=recorded').json()
+    for state, expected in (
+        ('stale', '원천 최신성 확인 필요'),
+        ('replaced', '저장한 원천 판본·snapshot과 현재 자료가 다름'),
+    ):
+        def change_one_response(route):
+            payload = route.fetch().json()
+            response, view = payload['response'], payload['view']
+            if state == 'stale':
+                for source in (response, view):
+                    source.update(state='stale', freshness={'retrieval': 'stale', 'reference': 'current'})
+                view['can_select'] = False
+            else:
+                for source in (response, view):
+                    source['snapshot_id'] = 'b' * 64
+                for row in [*response['records'], *view['sites']]:
+                    row.pop('verified_site_identity', None)
+            route.fulfill(json=payload)
+
+        url = '**/api/review/source?case=recorded'
+        page.route(url, change_one_response, times=1)
+        refresh.click()
+        expect(matrix.get_by_role('table')).to_be_visible()
+        expect(matches).to_have_count(0)
+        expect(rows.get_by_text(expected, exact=False)).to_have_count(1)
+        expect(rows.get_by_text('검증된 공식 Site 참조 · 일치하는 제안 없음', exact=False)).to_have_count(1)
+        for index, decision in enumerate(('continue', 'hold')):
+            rows.nth(index).get_by_role('button', name='Synthetic Renewal Site · 열기').click()
+            expect(page.get_by_label('검토 메모')).to_have_value(f'deal-{index}')
+            expect(page.get_by_label('수동 판단')).to_have_value(decision)
+        assert page.request.get(f'{origin}/api/review/source?case=recorded').json() == recorded
+        refresh.click()
+        expect(matrix.get_by_role('table')).to_be_visible()
+        expect(matches).to_have_count(2)
+
     page.get_by_role('region', name='Deal Pipeline').screenshot(path=evidence)
-    print('PASS 1440px Pipeline: shared Site reference and independently reopened deals and Runs')
+    print('PASS 1440px Pipeline: independent deals and Runs; stale or replaced evidence removes grouping until reverified')
 
 
 def main():

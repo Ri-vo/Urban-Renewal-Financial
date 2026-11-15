@@ -38,6 +38,13 @@ def main():
         expect(table).to_contain_text('Rule OFF')
         expect(table).not_to_contain_text('987654321')
         expect(table.locator('a')).to_have_count(0)
+        expect(matrix.get_by_role('status')).to_contain_text('현재 정량 비교 가능한 항목 없음')
+        # Next steps remain visible while evidence details are still collapsed.
+        expect(table.locator('details[open]')).to_have_count(0)
+        next_steps = table.get_by_text('원천별 비교 권한·동일 지표 정의·기준일·공간 범위 근거가 필요합니다.', exact=False)
+        expect(next_steps).to_have_count(3)
+        for next_step in next_steps.all():
+            expect(next_step).to_be_visible()
         for detail in table.locator('summary').all():
             detail.click()
         assert 'RESTRICTED' not in table.inner_html()

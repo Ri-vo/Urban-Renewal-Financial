@@ -33,37 +33,46 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved }: ReviewWorkspaceProps) {
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
+  liveReview, retainLiveReview }: ReviewWorkspaceProps) {
   const entryHeading = useRef<HTMLHeadingElement>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk'>('finance');
-  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
-  const [decisionInherited, setDecisionInherited] = useState(!!saved?.decision);
+  const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
-  const [message, setMessage] = useState(saved
+  const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
-  const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(null);
-  const [lastRun, setLastRun] = useState<Session | null>(null);
+  const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
+  const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const compositionFormId = useId();
   const [timing, setTiming] = useState<TimingReply | null>(null);
   const [timingError, setTimingError] = useState('');
-  const baseline = useRef<ReviewRequest | null>(null);
-  const screeningTemplate = useRef<Session['view'] | null>(null);
+  const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
+  const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
-  const liveSessions = useRef<{ current: Session | null; baseline: Session | null }>({ current: null, baseline: null });
-  useEffect(() => { liveSessions.current = { current: session, baseline: pair?.baseline ?? null }; }, [session, pair]);
+  const liveSessions = useRef(liveReview);
+  const transferred = useRef(false);
+  function currentLiveReview() {
+    return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
+      screeningTemplate: screeningTemplate.current } : undefined;
+  }
+  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
   useEffect(() => () => {
-    for (const owned of [liveSessions.current.current, liveSessions.current.baseline]) {
+    const live = liveSessions.current;
+    if (transferred.current || !live) return;
+    if (retainLiveReview) { retainLiveReview(live); return; }
+    for (const owned of [live.session, live.pair?.baseline]) {
       if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
     }
   }, []);
@@ -318,8 +327,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         })} /></div>
       {session && onCapture && <button disabled={busy || needsRefresh} onClick={() => {
         const restoreA = baseline.current;
-        if (restoreA) onCapture(session, reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
-          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
+        const live = currentLiveReview();
+        if (restoreA && live) transferred.current = onCapture(live,
+          reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
+            restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
       }}>이 검토를 Pipeline에 보관</button>}
       <section className="card"><h2 ref={screeningHeading} tabIndex={-1}
         aria-label={session?.source_selection ? 'Plan·Finance 연결 완료 · 선택 사업지 · Screening · 금융 입력은 미검증 가정 · 법적 적용 미판정' : undefined}>선택 사업지 · Screening</h2>

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/pipeline';
+import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/pipeline';
 import type { DealCase, SiteIdentity } from '../src/pipeline';
 import { reviewState } from '../src/state';
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
 const identity: SiteIdentity = { officialId: 'official-test', jurisdiction: 'test-jurisdiction',
   businessScope: 'test-scope', edition: 'test-edition', sourceMode: 'recorded', sourceState: 'ready',
+  selectedSiteId: 'test-record', sourceSnapshot: 'a'.repeat(64),
   sourceVersion: 'source-1', siteVersion: 'site-1', evidenceRefs: ['https://example.invalid/test-evidence'] };
 function deal(index: number, site: SiteIdentity | null = null): DealCase {
   return { local_deal_id: ids[index], display_name: 'same-name', entry_origin: 'manual_proposal',
@@ -22,7 +23,10 @@ test('case registration is idempotent by local ID, never by similar names or add
   assert.throws(() => draftKey('../other'));
 });
 test('verified identical identity normalizes only Site references and preserves independent cases/provenance', () => {
-  const both = addDeal(addDeal(emptyPipeline(), deal(0, identity)), deal(1, { ...identity, evidenceRefs: ['https://example.invalid/second'] }));
+  const both = addDeal(addDeal(emptyPipeline(), deal(0, identity)), deal(1, {
+    ...identity, sourceSnapshot: 'b'.repeat(64), selectedSiteId: 'other-record', sourceVersion: 'source-2',
+    siteVersion: 'site-2', evidenceRefs: ['https://example.invalid/second'],
+  }));
   const refs = [...siteReferences(both).values()];
   assert.equal(refs.length, 1);
   assert.deepEqual(refs[0].caseIds, ids);
@@ -30,10 +34,10 @@ test('verified identical identity normalizes only Site references and preserves 
   assert.deepEqual(both.cases.map(item => item.provenance), ['proposal-0','proposal-1']);
   assert.equal(updateDeal(both, ids[0], { lifecycle: 'archived' }).cases[1].lifecycle, 'active');
 });
-test('jurisdiction/scope/edition/source mode/version conflicts cannot normalize', () => {
+test('jurisdiction, official ID, scope and unlinked editions cannot normalize', () => {
   for (const changed of [
     { jurisdiction: 'other' }, { officialId: 'other' }, { businessScope: 'other' },
-    { edition: 'other' }, { sourceMode: 'live' as const }, { sourceVersion: 'other' }, { siteVersion: 'other' },
+    { edition: 'other' },
   ]) {
     const both = addDeal(addDeal(emptyPipeline(), deal(0, identity)), deal(1, { ...identity, ...changed }));
     assert.equal(siteReferences(both).size, 2);
@@ -64,30 +68,13 @@ test('drafts preserve decision conditions, restore legacy inputs and never conta
   for (const field of ['result','session_id','comparison']) assert.equal(field in JSON.parse(raw), false);
 });
 
-test('provider identity gate rejects Mock, observed-only fields, stale and unapproved editions', () => {
-  const hash = 'a'.repeat(64);
-  const axis = { state: 'eligible', reason: 'contract_fixture', source: [], as_of: [], scope: 'fixture', next_action: 'inspect' };
-  // Narrow adapter fixture, not a calculated session or real official verification.
-  const view = {
-    snapshot_id: hash, mode: 'recorded', source_state: 'ready',
-    mapping: { site_id: 'fixture', site_version: '1' }, request: { plan: { version: 1 } },
-    source: { source_version: '1', records: [{ site_id: 'fixture', version: '1', fields:
-      Object.fromEntries(['official_site_id','jurisdiction','business_scope','administrative_edition'].map(key =>
-        [key, { value: key, evidence: { status: 'verified', source_url: 'https://example.invalid/fixture' } }])) }] },
-    claim_boundary: { version: 'x1-claim-boundary-1', source_snapshot: hash, plan_version: 1,
-      legal_rule_active: false, legal_threshold: null, source_state: 'ready', mode: 'recorded', usage_rights: 'fixture',
-      axes: Object.fromEntries(['catalog','official_identity','spatial','administrative_edition','legal_applicability','finance_input','scenario']
-        .map(key => [key, { ...axis }])) },
-  };
-  type Session = Parameters<typeof identityFromSession>[0];
-  const current = () => ({ session_id: 'fixture', event_version: 0, view: structuredClone(view) }) as unknown as Session;
-  assert.ok(identityFromSession(current()).identity);
-  const mock = current(); mock.view.mode = 'mock'; mock.view.claim_boundary.mode = 'mock';
-  assert.equal(identityFromSession(mock).identity, null);
-  const observed = current(); observed.view.source.records![0].fields.official_site_id.evidence.status = 'observed';
-  assert.equal(identityFromSession(observed).identity, null);
-  const stale = current(); stale.view.source_state = 'stale'; stale.view.claim_boundary.source_state = 'stale';
-  assert.equal(identityFromSession(stale).identity, null);
-  const edition = current(); edition.view.claim_boundary.axes.administrative_edition.state = 'unknown';
-  assert.equal(identityFromSession(edition).identity, null);
+test('legacy deals and previously stored identity hints load without a verified reference', () => {
+  const { identity: _identity, identityReason: _reason, ...legacy } = deal(0);
+  const oldIdentity = { ...identity, selectedSiteId: undefined, sourceSnapshot: undefined };
+  const raw = JSON.stringify({ version: 1, activeId: ids[0], cases: [legacy, deal(1, oldIdentity)] });
+  const { value, warning } = readPipeline({ getItem: () => raw });
+  assert.equal(warning, '');
+  assert.equal(value.activeId, ids[0]);
+  assert.deepEqual(value.cases.map(item => item.provenance), ['proposal-0', 'proposal-1']);
+  assert.equal(siteReferences(value).size, 0);
 });

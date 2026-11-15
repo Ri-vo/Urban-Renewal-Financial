@@ -71,6 +71,13 @@ Use an LF checkout on Windows (`git clone -c core.autocrlf=false`) because the s
 
 The root Python suite and loopback React contracts run in CI. See the [startup instructions](README.md) to replay the built Review app in Chrome. I1 owns product-level integration.
 
+## Pipeline Site references
+
+- A B1 provider may attach `records[].verified_site_identity` only when authoritative records establish the official Site ID, jurisdiction, full business scope, applicable administrative edition and the links to the selected catalog record. References must identify those source documents. The attestation binds the B1 site ID, site version, source version and snapshot ID. Compute the snapshot digest with the attestation content included, omitting its `source_snapshot` backlink, then attach that digest as its backlink. Catalog field provenance keeps its existing statuses.
+- X1 publishes the attestation under `claim_boundary.verified_site_identity` only for a single matching selection with current source retrieval and reference dates. In that case `official_identity` and `administrative_edition` are both `eligible`. Review source selection preserves the original snapshot when narrowing the records. React checks the claim against the selected B1 record and session binding before grouping.
+- Pipeline keys its shared Site reference on the verified official ID, jurisdiction, business scope and exact administrative edition. A matching name, local code or older notice cannot link editions. No approved edition-equivalence evidence is implemented. Deal IDs, evidence, drafts and live sessions stay per deal. Stored drafts restore inputs, judgments and notes after reload. Live Runs remain available when switching between verified deals within the current app instance.
+- Recorded Gocheok 4 has an observed OA-22856 catalog row. The retained Seoul project ID and dated Guro notices do not establish the selected row's controlling edition and full applicable scope in the presence of the unresolved 2026 disclosure. No verification is attached. The positive HTTP integration injects a fictional catalog at the B1 provider boundary.
+
 ## FS2 Risk over Review HTTP
 
 The existing Review server exposes these same-origin routes under `/api/x1/sessions/{session_id}/risk`.

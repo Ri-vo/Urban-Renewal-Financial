@@ -1,19 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
-import type { Session } from './contracts';
+import type { Comparison, ReviewRequest, Session } from './contracts';
 import { reviewState } from './state';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReference, siteReferences, updateDeal } from './pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
 import { PipelineMatrix } from './pipeline-matrix-view';
 import { proposalOverview } from './proposal-overview';
 
+export interface LiveReview {
+  session: Session;
+  pair: { reply: Comparison; baseline: Session } | null;
+  lastRun: Session | null;
+  baseline: ReviewRequest | null;
+  screeningTemplate: Session['view'] | null;
+  needsRefresh: boolean;
+  decisionInherited: boolean;
+}
 export interface ReviewWorkspaceProps {
   entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
   onEntryHandled?: () => void;
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
-  onCapture?: (session: Session, rawDraft: string, entryMode?: 'candidate' | 'assumed') => void;
+  onCapture?: (live: LiveReview, rawDraft: string, entryMode: 'candidate' | 'assumed') => boolean;
+  liveReview?: LiveReview;
+  retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
   onDraftSaved?: () => void;
 }
@@ -23,6 +34,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     catch { return { value: emptyPipeline(), warning: '탭 저장 접근 실패 · 현재 화면에서만 유지' }; }
   });
   const [pipeline, setPipeline] = useState(loaded.value);
+  const liveReviews = useRef(new Map<string, LiveReview>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [, setDraftRevision] = useState(0);
@@ -34,7 +46,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const archiveToggleRef = useRef<HTMLButtonElement>(null);
   const pendingArchiveFocus = useRef(false);
   const pendingDetailFocus = useRef<string | null>(null);
-  const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
+  const cases = pipeline.cases.map(deal => {
+    try { return withBoundDraft(deal, sessionStorage.getItem(draftKey(deal.local_deal_id))); }
+    catch { return withBoundDraft(deal, null); }
+  });
+  const active = cases.find(deal => deal.local_deal_id === pipeline.activeId);
   function commit(next: Pipeline, successAnnouncement?: string) {
     if (loaded.warning) { setMessage(loaded.warning); return false; }
     try {
@@ -61,12 +77,19 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       return commit(addDeal(pipeline, deal), `제안 등록 완료: ${deal.display_name}`);
     } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); return false; }
   }
-  function capture(session: Session, rawDraft: string, entryMode: 'candidate' | 'assumed' = 'candidate') {
+  function capture(live: LiveReview, rawDraft: string, entryMode: 'candidate' | 'assumed') {
+    const { session } = live;
     const name = session.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-    register({ local_deal_id: crypto.randomUUID(), display_name: entryMode === 'assumed' ? '가정 경제성 검토' : typeof name === 'string' ? name : session.view.mapping.site_id,
+    const id = crypto.randomUUID();
+    const evidence = identityFromSession(session);
+    const registered = register({ local_deal_id: id, display_name: entryMode === 'assumed' ? '가정 경제성 검토' : typeof name === 'string' ? name : session.view.mapping.site_id,
       entry_origin: entryMode === 'assumed' ? 'manual_proposal' : 'atlas', provenance: JSON.stringify({ mode: session.view.mode, state: session.view.source_state,
         snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
-      official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...identityFromSession(session) }, rawDraft);
+      official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...evidence }, rawDraft);
+    if (!registered || active || !siteReference(evidence.identity)) return false;
+    // The new DealCase owns this Atlas session; grouping never shares it with another case.
+    liveReviews.current.set(id, live);
+    return true;
   }
   useEffect(() => {
     if (active && pendingDetailFocus.current === active.local_deal_id) {
@@ -92,7 +115,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     // When the selected case is already active, React may not rerun the effect.
     if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
   }
-  const refs = siteReferences(pipeline);
+  const references = siteReferences({ ...pipeline, cases });
+  const activeId = active?.local_deal_id;
   return <>
     <section className="card" aria-label="세 가지 업무 진입">
       <h2>오늘 이어갈 검토를 선택하세요</h2>
@@ -132,9 +156,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       </div><button>제안 등록</button></fieldset></form>
       <button ref={archiveToggleRef} type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
       {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
-      <ul className="pipeline-overview">{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
-        const ref = siteReference(deal.identity);
-        const group = ref ? refs.get(ref) : null;
+      <ul className="pipeline-overview">{cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
         const overview = proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id);
         const number = pipeline.cases.findIndex(item => item.local_deal_id === deal.local_deal_id) + 1;
         const summaryId = `proposal-summary-${deal.local_deal_id}`;
@@ -144,9 +166,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(deal)}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
           </div>
           <p id={summaryId}><strong>저장된 수동 판단: {overview.decision}</strong> · {overview.action}</p>
-          <p>{deal.identity ? '공식 Site 참조 있음 · 독립 제안' : '공식 사업지 미연결·미확인'} · {deal.lifecycle === 'active' ? '현재 목록' : '보관함'} · 목록에서 계산 결과를 복원하지 않습니다.</p>
+          <p>{identityStatus(deal, cases, references)} · {deal.lifecycle === 'active' ? '현재 목록' : '보관함'}</p>
           <details><summary>제안 {number} 출처·연결·복원 범위</summary><p>{overview.detail}</p>
-            <p>{deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</p>
           </details>
         </li>;
       })}</ul>
@@ -156,7 +177,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         <p>독립 제안 · 보관은 삭제나 사업 부적합 판정이 아닙니다. 입력·메모를 복원한 뒤 현재 조건을 재확인하세요.</p>
         <details><summary>현재 제안의 출처·식별 상세</summary>
         <p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p>
-        <p>공식 Site ID 참고값: {active.official_id_hint || 'Unknown'} · {active.identityReason}</p>
+        <p>{identityStatus(active, cases, references)}</p>
+        <p>공식 Site ID: {active.identity?.selectedSiteId ? active.identity.officialId : active.official_id_hint || '미확인'}</p>
         <p>원본 제안·출처: {active.provenance || 'Unknown'}</p>
         </details>
         <form onSubmit={event => {
@@ -171,6 +193,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     </section>
     {pipeline.cases.length >= 2 && <section className="card"><PipelineMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} /></section>}
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
+      liveReview={activeId ? liveReviews.current.get(activeId) : undefined}
+      retainLiveReview={activeId && siteReference(active?.identity ?? null) ? live => liveReviews.current.set(activeId, live) : undefined}
       onEntryHandled={() => setEntryRequest(undefined)}
       onDraftSaved={onDraftSaved}
       caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />

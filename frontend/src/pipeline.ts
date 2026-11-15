@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { reviewState } from './state';
+import { verifiedSiteIdentitySchema } from './contracts';
 import type { Session } from './contracts';
 
 export const PIPELINE_KEY = 'urban-deal-pipeline-v1';
@@ -8,6 +9,8 @@ const identitySchema = z.object({
   edition: z.string().min(1), sourceMode: z.enum(['recorded','live']),
   sourceState: z.literal('ready'), sourceVersion: z.string().min(1), siteVersion: z.string().min(1),
   evidenceRefs: z.array(z.string().min(1)).min(1),
+  sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  selectedSiteId: z.string().min(1).optional(),
 });
 export type SiteIdentity = z.infer<typeof identitySchema>;
 const dealSchema = z.object({
@@ -15,7 +18,8 @@ const dealSchema = z.object({
   entry_origin: z.enum(['atlas','manual_proposal']),
   provenance: z.string().max(2000), official_id_hint: z.string().max(200),
   lifecycle: z.enum(['active','archived']), created_at: z.string(),
-  identity: identitySchema.nullable(), identityReason: z.string(),
+  identity: identitySchema.nullable().default(null),
+  identityReason: z.string().default('저장된 공식 사업 식별·인가판본 근거 없음 · 별도 관리'),
 });
 export type DealCase = z.infer<typeof dealSchema>;
 const registrySchema = z.object({
@@ -51,9 +55,33 @@ export function updateDeal(value: Pipeline, id: string, change: Pick<Partial<Dea
 export function siteReference(identity: SiteIdentity | null): string | null {
   if (!identity) return null;
   const parsed = identitySchema.parse(identity);
-  // Include edition and source state/version: never merge through an unresolved version transition.
-  return JSON.stringify([parsed.officialId, parsed.jurisdiction, parsed.businessScope, parsed.edition,
-    parsed.sourceMode, parsed.sourceState, parsed.sourceVersion, parsed.siteVersion]);
+  if (!parsed.sourceSnapshot || !parsed.selectedSiteId) return null;
+  // Evidence remains attached to each DealCase. Only the verified official tuple identifies the shared reference.
+  return JSON.stringify([parsed.officialId, parsed.jurisdiction, parsed.businessScope, parsed.edition]);
+}
+export function withBoundDraft(deal: DealCase, rawDraft: string | null): DealCase {
+  const identity = deal.identity;
+  if (!identity?.sourceSnapshot || !identity.selectedSiteId) return deal;
+  const draft = reviewState.restoreInputs(rawDraft);
+  if (draft?.sourceSnapshot === identity.sourceSnapshot &&
+      draft.sourceSelection?.source_snapshot === identity.sourceSnapshot &&
+      draft.sourceSelection.site_id === identity.selectedSiteId &&
+      [draft.restoreA, draft.restoreB].every(request =>
+        request.plan.site_id === identity.selectedSiteId && request.scenario.site_id === identity.selectedSiteId)) return deal;
+  return { ...deal, identity: null, identityReason: '저장된 제안의 선택 사업지·스냅샷과 식별 근거가 다름 · 별도 관리' };
+}
+export function identityStatus(deal: DealCase, cases: DealCase[], references: ReturnType<typeof siteReferences>) {
+  const key = siteReference(deal.identity);
+  if (!key) return deal.identity ? '저장된 식별 근거의 원천 결속 미확인 · 별도 관리' : deal.identityReason;
+  const identity = deal.identity!;
+  if ((references.get(key)?.caseIds.length ?? 0) > 1)
+    return '동일 Site 참조 통합 · 제안별 기록 보존';
+  if (cases.some(other => other.local_deal_id !== deal.local_deal_id && siteReference(other.identity) &&
+      (other.identity?.officialId === identity.officialId || other.identity?.selectedSiteId === identity.selectedSiteId)))
+    return '공식 ID·관할·사업범위 또는 인가판본의 근거 불일치 · 별도 관리';
+  if (cases.some(other => other.display_name === deal.display_name && siteReference(other.identity) &&
+      other.identity?.officialId !== identity.officialId)) return '이름이 같은 제안과 공식 Site ID가 다름 · 별도 관리';
+  return '검증된 공식 Site 참조 · 일치하는 제안 없음';
 }
 export function siteReferences(value: Pipeline) {
   const references = new Map<string, { caseIds: string[]; evidenceRefs: string[] }>();
@@ -69,23 +97,31 @@ export function siteReferences(value: Pipeline) {
 export function identityFromSession(session: Session): { identity: SiteIdentity | null; identityReason: string } {
   const view = session.view;
   const claim = reviewState.claim(session);
-  if (!claim || view.mode === 'mock' || view.source_state !== 'ready' ||
-      claim.axes.official_identity.state !== 'eligible' || claim.axes.administrative_edition.state !== 'eligible') {
-    return { identity: null, identityReason: '공식 식별·인가판본 근거 미확인 또는 원천 상태 불충족 · 자동 통합 차단' };
+  const separate = (reason: string) => ({ identity: null, identityReason: reason + ' · 별도 관리' });
+  if (view.mode === 'mock') return separate('모의 후보의 공식 사업 식별 미확인');
+  if (view.source_state !== 'ready' || view.source.freshness.reference !== 'current' ||
+      view.source.freshness.retrieval !== 'current') return separate('원천 상태 또는 최신성 확인 필요');
+  const bindingReason = '선택한 후보·원천 스냅샷과 근거의 결속 불일치';
+  if (!claim || claim.axes.official_identity.reason === 'identity_binding_mismatch') return separate(bindingReason);
+  if (claim.axes.official_identity.state !== 'eligible' || claim.axes.administrative_edition.state !== 'eligible') {
+    return separate('공식 ID·관할·사업범위·적용 인가판본의 검증 근거 부족');
   }
-  const record = view.source.records?.find(row => row.site_id === view.mapping.site_id && row.version === view.mapping.site_version);
-  const keys = ['official_site_id', 'jurisdiction', 'business_scope', 'administrative_edition'] as const;
-  const fields = keys.map(key => record?.fields[key]);
-  // Only an explicit provider verification can bind official identity. Observed catalog row codes do not qualify.
-  if (fields.some(field => field?.evidence.status !== 'verified' || typeof field.value !== 'string' ||
-      !field.value.trim() || typeof field.evidence.source_url !== 'string' || !field.evidence.source_url)) {
-    return { identity: null, identityReason: '검증된 공식 ID·관할·동일 사업범위·판본 필드 부족 · 자동 통합 차단' };
-  }
+  const records = view.source.records ?? [];
+  const [record] = records;
+  const selected = verifiedSiteIdentitySchema.safeParse(record?.verified_site_identity);
+  const verified = verifiedSiteIdentitySchema.safeParse(claim.verified_site_identity);
+  if (!selected.success || !verified.success) return separate('공식 식별·인가판본의 검증 근거 형식 불충족');
+  const evidence = verified.data;
+  if (records.length !== 1 || evidence.site_id !== record.site_id || evidence.site_version !== record.version ||
+      evidence.site_id !== view.mapping.site_id || evidence.site_version !== view.mapping.site_version ||
+      evidence.source_version !== view.source.source_version || evidence.source_snapshot !== view.snapshot_id ||
+      evidence.source_snapshot !== view.source.snapshot_id || evidence.source_snapshot !== view.mapping.snapshot_id ||
+      JSON.stringify(evidence) !== JSON.stringify(selected.data)) return separate(bindingReason);
   const identity = identitySchema.parse({
-    officialId: fields[0]!.value, jurisdiction: fields[1]!.value, businessScope: fields[2]!.value,
-    edition: fields[3]!.value, sourceMode: view.mode, sourceState: view.source_state,
-    sourceVersion: view.source.source_version, siteVersion: view.mapping.site_version,
-    evidenceRefs: fields.map(field => String(field!.evidence.source_url)),
+    officialId: evidence.official_site_id, jurisdiction: evidence.jurisdiction, businessScope: evidence.business_scope,
+    edition: evidence.administrative_edition, sourceMode: view.mode, sourceState: view.source_state,
+    sourceVersion: evidence.source_version, siteVersion: evidence.site_version,
+    sourceSnapshot: evidence.source_snapshot, selectedSiteId: evidence.site_id, evidenceRefs: evidence.source_refs,
   });
-  return { identity, identityReason: '검증된 동일 Site 참조만 정규화 · 제안·판단·시나리오는 독립' };
+  return { identity, identityReason: '공식 사업 식별·인가판본 검증됨' };
 }

@@ -2,3 +2,29 @@
 
 .d4.design-preview nav.task-nav{display:flex;flex-wrap:wrap;gap:10px;background:transparent;border:0;padding:0;margin:18px 0 26px}
 .d4.design-preview nav.task-nav button{display:inline-block;width:auto;margin:0;border:1px solid #6B7280;text-align:left}
+
+/* D6/7/8 consume D13 #104 controls without importing the D13 preview shell.
+   Keep native inputs, labels, checked state and keyboard semantics. */
+.d4.design-preview{--control-line:#6B7280;--focus:#9FB0CF}
+.d4.design-preview button,.d4.design-preview input,.d4.design-preview select,.d4.design-preview textarea{font:inherit}
+.d4.design-preview textarea{background:var(--pale);border-color:var(--control-line);resize:vertical}
+.d4.design-preview input:not([type=checkbox]):not([type=radio]),.d4.design-preview select{background-color:var(--pale);border-color:var(--control-line)}
+.d4.design-preview input[type=checkbox],.d4.design-preview input[type=radio]{appearance:none;display:inline-grid;place-content:center;flex:0 0 20px;width:20px;height:20px;min-height:20px;padding:0;margin:0;border:1px solid var(--control-line);background:var(--pale);vertical-align:middle;cursor:pointer}
+.d4.design-preview input[type=checkbox]{border-radius:4px}
+.d4.design-preview input[type=radio]{border-radius:50%}
+.d4.design-preview input[type=checkbox]:checked::after{content:'✓';font-size:14px;line-height:1;color:var(--ink)}
+.d4.design-preview input[type=checkbox]:indeterminate::after{content:'';width:10px;height:2px;background:var(--ink)}
+.d4.design-preview input[type=radio]:checked::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.d4.design-preview input:disabled,.d4.design-preview select:disabled,.d4.design-preview textarea:disabled,.d4.design-preview button:disabled{cursor:not-allowed;opacity:.5}
+.d4.design-preview :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.d4.design-preview .lab-controls label{flex-wrap:wrap;min-width:0;max-width:100%}
+.d4.design-preview .lab-controls select{max-width:100%}
+.d4.design-preview .toolbar>label{min-width:0;max-width:100%}
+.d4.design-preview header{flex-wrap:wrap}
+@media(forced-colors:active){
+ .d4.design-preview input[type=checkbox],.d4.design-preview input[type=radio]{appearance:auto;forced-color-adjust:auto}
+ .d4.design-preview input[type=checkbox]::after,.d4.design-preview input[type=radio]::after{content:none}
+ .d4.design-preview textarea,.d4.design-preview input,.d4.design-preview select{border-color:ButtonText}
+ .d4.design-preview :focus-visible{outline-color:Highlight}
+}
+

@@ -29,7 +29,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled }: ReviewWorkspaceProps) {
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved }: ReviewWorkspaceProps) {
   const entryHeading = useRef<HTMLHeadingElement>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -74,10 +74,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           : saved?.sourceSelection,
       }, session?.view.snapshot_id ?? saved?.sourceSnapshot, draftStorageKey);
       setStorageUnavailable(false);
+      onDraftSaved?.();
     } catch {
       setStorageUnavailable(true);
     }
-  }, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey]);
+  }, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 

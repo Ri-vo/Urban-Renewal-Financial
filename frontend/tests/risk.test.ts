@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { riskRunRequest } from '../src/risk-contract';
+import { riskRunRequest, salePriceScope } from '../src/risk-contract';
+import type { Session } from '../src/contracts';
 import { riskChange, riskValues } from '../src/risk-input';
 
 test('percent and bp inputs produce exact ordered absolute values, including zero', () => {
@@ -25,4 +26,25 @@ test('invalid units, ranges and precision never silently round or turn blanks in
   assert.ok(riskRunRequest.safeParse(body).success);
   assert.ok(!riskRunRequest.safeParse({ ...body, values: [null] }).success);
   assert.ok(!riskRunRequest.safeParse({ ...body, second_axis: 'sale_price' }).success);
+});
+
+test('sale-price disclosure names the single affected row and excludes all other rows', () => {
+  const sample = {
+    view: {
+      request: {
+        scenario: {
+          price_rows: [
+            { row_id: 'S01-1', units: 1, price_krw: 957700000 },
+            { row_id: 'S01-2', units: 18, price_krw: 987900000 },
+          ],
+        },
+      },
+    },
+  } as unknown as Session;
+  const label = salePriceScope(sample);
+  assert.match(label, /첫 번째 가격 행/);
+  assert.match(label, /S01-1/);
+  assert.match(label, /1세대만 변경/);
+  assert.match(label, /나머지 1개 가격 행은 유지/);
+  assert.match(label, /전체 가격표 일괄 변경은 미지원/);
 });

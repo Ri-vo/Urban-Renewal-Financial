@@ -1,0 +1,18 @@
+{
+  "http_react": "PASS",
+  "recorded_selection": "BLOCKED",
+  "selection_message": "작업 실패 · binding_mismatch",
+  "price_scope_disclosure": "FAIL",
+  "selected_price_label": "일반분양 단가",
+  "price_result_caption": "일반분양 단가 · 입력 순서",
+  "first_row_disclosed": false,
+  "viewport_width": 1440,
+  "checks": [
+    "recorded evidence and assumptions",
+    "partial and unavailable profit",
+    "percent to first-row absolute value",
+    "point error and null metrics",
+    "edit and Undo hide stale result"
+  ],
+  "chrome_version": "157.0.8103.39"
+}

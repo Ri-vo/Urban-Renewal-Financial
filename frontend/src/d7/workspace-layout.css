@@ -1,0 +1,60 @@
+/* D7 consumer layout only. D13 tokens and A list/detail ownership retained. */
+.d4.d7 main{max-width:1440px;padding:36px 48px 48px}
+.d4.d7 h1{font-size:34px;letter-spacing:-1.2px;max-width:920px}
+.d4.d7 .intro{margin-top:10px;color:var(--muted)}
+.d4.d7 .workspace-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;background:var(--paper);margin:28px 0 24px}
+.d4.d7 .workspace-overview>div{padding:22px 26px;border-right:1px solid var(--line)}
+.d4.d7 .workspace-overview>div:last-child{border:0}
+.d4.d7 .workspace-overview span{font-size:13px;color:var(--muted)}
+.d4.d7 .workspace-overview strong{display:block;font-size:36px;letter-spacing:-1px;line-height:1.3;margin:8px 0}
+.d4.d7 .workspace-overview small{font-size:14px;font-weight:400;margin-left:8px;color:var(--muted)}
+.d4.d7 .workspace-overview p{font-size:12px;color:var(--muted)}
+.d4.d7 .task-nav{border-bottom:1px solid var(--line);padding:0;margin:0 0 24px;gap:24px;background:transparent}
+.d4.d7 .task-nav button{border:0;border-radius:0;padding:12px 0;background:transparent;color:var(--muted)}
+.d4.d7 .task-nav button[aria-current=page]{border-bottom:3px solid #9FB0CF;color:var(--ink)}
+.d4.d7 .grid3{gap:16px}.d4.d7 .entry-card{padding:24px;display:flex;flex-direction:column;min-height:224px;border-top:2px solid #6B7280}
+.d4.d7 .entry-card .number{font-size:12px;letter-spacing:1px;color:var(--muted)}
+.d4.d7 .entry-card h2{font-size:23px;line-height:1.35;margin:16px 0 10px}
+.d4.d7 .entry-card p{font-size:14px;color:var(--muted);max-width:30ch}
+.d4.d7 .entry-card button{margin-top:auto;align-self:flex-start;background:#F4F5F7;color:#0B0D11}
+.d4.d7 .status-line{margin:20px 0 12px;font-size:13px;color:var(--muted);min-height:24px}
+.d4.d7 .grid2{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.d4.d7 .deal-row button{padding:22px 14px;gap:20px}.d4.d7 .deal-row strong{font-size:17px}.d4.d7 .deal-row small{margin-top:8px;font-size:13px}
+.d4.d7 .deal-row button[aria-pressed=true]{background:var(--pale);border-left:3px solid #9FB0CF}
+.d4.d7 .workspace-guide{background:transparent;min-height:330px}.d4.d7 .workspace-guide h2{font-size:26px;line-height:1.5;margin:12px 0 24px}
+.d4.d7 .workspace-guide ol{margin:0;padding-left:22px;color:var(--muted)}.d4.d7 .workspace-guide li{padding:10px 0}.d4.d7 .workspace-guide li strong{display:block;color:var(--ink);margin-bottom:4px}.d4.d7 .workspace-guide li span{font-size:13px}
+.d4.d7 [aria-label="선택 제안 상세"]>h2{font-size:30px;line-height:1.4}
+.d4.d7 .toolbar{padding:20px;border:1px solid var(--line);background:var(--paper);border-radius:8px}
+@media(max-width:900px){.d4.d7 main{padding:24px}.d4.d7 .workspace-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.d4.d7 .grid2,.d4.d7 .grid3{grid-template-columns:1fr}.d4.d7 .workspace-overview>div{border-bottom:1px solid var(--line)}}
+@media(forced-colors:active){.d4.d7 .deal-row button[aria-pressed=true],.d4.d7 .task-nav button[aria-current=page]{border-color:Highlight}.d4.d7 .workspace-overview{border-color:CanvasText}}
+.d4.d7 main{padding-top:24px}
+.d4.d7 .workspace-overview{margin:20px 0 18px}
+.d4.d7 .workspace-overview>div{padding:14px 22px}
+.d4.d7 .workspace-overview strong{font-size:30px;margin:4px 0}
+.d4.d7 nav.task-nav{gap:24px;border-bottom:1px solid var(--line);margin:16px 0 20px}
+.d4.d7 nav.task-nav button{border:0;padding:10px 0}
+.d4.d7 nav.task-nav button[aria-current=page]{border-bottom:3px solid #9FB0CF}
+.d4.d7 .entry-card{gap:8px;min-height:190px;padding:20px}
+.d4.d7 .entry-card h2{margin:6px 0 2px;font-size:21px}
+.d4.d7 .entry-card p{margin-bottom:8px}
+.d4.d7 .compact-list li{padding:8px 0}.d4.d7 .deal-row button{padding:16px 14px}
+.d4.d7 .section-gap{margin-top:18px}
+
+/* Keep the overview available while giving active proposal work the first screen. */
+.d4.d7 .workspace-view--pipeline>.kicker{margin-bottom:4px}
+.d4.d7 .workspace-view--pipeline>h1{font-size:28px;line-height:1.35}
+.d4.d7 .workspace-view--pipeline>.intro{margin:6px 0 14px;font-size:14px}
+.d4.d7 .workspace-view--pipeline .workspace-overview{margin:14px 0 10px}
+.d4.d7 .workspace-view--pipeline .workspace-overview>div{padding:10px 18px}
+.d4.d7 .workspace-view--pipeline .workspace-overview strong{display:inline-block;font-size:22px;line-height:1.4;margin:0 0 0 12px}
+.d4.d7 .workspace-view--pipeline .workspace-overview p{margin-top:3px;font-size:12px}
+.d4.d7 .workspace-view--pipeline nav.task-nav{margin:8px 0 12px}
+.d4.d7 .workspace-view--pipeline .toolbar{padding:12px 16px;margin:12px 0;gap:12px}
+.d4.d7 .workspace-view--pipeline .toolbar label{display:grid;gap:5px;font-size:13px}
+.d4.d7 .workspace-view--pipeline .status-line{margin:10px 0;line-height:1.6}
+.d4.d7 .workspace-view--pipeline .grid2{margin-top:12px}
+.d4.d7 .workspace-view--pipeline .grid2>.panel{padding:20px}
+.d4.d7 .workspace-view--pipeline [aria-label="선택 제안 상세"] .detail-heading{margin:10px 0 4px}
+.d4.d7 .workspace-view--pipeline [aria-label="선택 제안 상세"]>h2{font-size:26px}
+.d4.d7 .workspace-view--pipeline [aria-label="선택 제안 상세"] .intro{margin:6px 0 14px;font-size:14px}
+.d4.d7 .workspace-view--pipeline .notice{margin:14px 0;padding:12px}

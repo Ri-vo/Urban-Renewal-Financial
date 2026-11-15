@@ -23,3 +23,8 @@
 .risk-chart svg { display: block; width: min(100%, 330px); color: #526b82; }
 .risk-chart rect, .risk-chart circle { fill: #2459a8; }
 
+.field-error { display: block; margin-top: -10px; }
+input[aria-invalid="true"] { border-color: #b13f33; }
+.comparison-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.comparison-status p, .judgment-status p { margin: 0; }
+.comparison-basis summary { width: fit-content; cursor: pointer; color: #2459a8; font-weight: bold; }

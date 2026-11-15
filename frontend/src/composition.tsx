@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { z } from 'zod';
 import type { ReviewRequest, Session } from './contracts';
 
@@ -26,12 +27,27 @@ const fields = [
   { name: 'footprint', label: '기준 건축면적 가정 (㎡)', step: '0.1' },
 ] as const;
 
-export function Composition({ session, busy, onEdit, onUndo }: {
+export type CompositionDraft = {
+  valid: boolean;
+  negativeFootprint: boolean;
+  footprint: number;
+  rate: number;
+};
+
+export function reviewInterestRate(request: ReviewRequest) {
+  return inputs(request)?.finance.loan.annual_rate_bps.value ?? null;
+}
+
+export function Composition({ session, busy, formId, onDraftChange, onEdit, onUndo }: {
   session: Session;
   busy: boolean;
-  onEdit: (request: ReviewRequest) => void;
+  formId?: string;
+  onDraftChange?: (draft: CompositionDraft) => void;
+  onEdit: (request: ReviewRequest, recalculate: boolean) => void;
   onUndo: () => void;
 }) {
+  const errorId = useId();
+  const [negativeFootprint, setNegativeFootprint] = useState(false);
   const request = session.view.request;
   const current = inputs(request);
   if (!current) return <p className="bad">조건 입력 형식 미지원 · 미산정</p>;
@@ -42,7 +58,7 @@ export function Composition({ session, busy, onEdit, onUndo }: {
     footprint: current.plan.areas.building_footprint_m2,
   };
 
-  return <form key={session.event_version} onSubmit={event => {
+  return <form id={formId} key={session.event_version} onSubmit={event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const price = String(form.get('price') ?? '');
@@ -72,17 +88,34 @@ export function Composition({ session, busy, onEdit, onUndo }: {
         },
       },
     };
-    onEdit(edited);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    onEdit(edited, submitter?.hasAttribute('data-recalculate') === true);
   }} onInput={event => {
-    const price = event.currentTarget.elements.namedItem('price');
-    if (price instanceof HTMLInputElement) price.setCustomValidity('');
+    const controls = fields.map(({ name }) => event.currentTarget.elements.namedItem(name) as HTMLInputElement);
+    const [price, , rate, footprint] = controls;
+    price.setCustomValidity('');
+    const isNegative = footprint.valueAsNumber < 0;
+    setNegativeFootprint(isNegative);
+    onDraftChange?.({
+      valid: controls.every(input => input.validity.valid),
+      negativeFootprint: isNegative,
+      footprint: footprint.valueAsNumber,
+      rate: rate.valueAsNumber,
+    });
   }}>
     <fieldset disabled={busy}>
       <legend>미검증 가정</legend>
       <div className="fields">{fields.map(({ name, label, step }) =>
-        <label key={name}>{label}
-          <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />
-        </label>)}</div>
+        <div key={name}>
+          <label>{label}
+            <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''}
+              aria-invalid={name === 'footprint' && negativeFootprint ? true : undefined}
+              aria-describedby={name === 'footprint' && negativeFootprint ? errorId : undefined} />
+          </label>
+          {name === 'footprint' && negativeFootprint && <p id={errorId} className="bad field-error" role="alert">
+            건축면적을 0㎡보다 크게 입력하세요.
+          </p>}
+        </div>)}</div>
       <div className="actions">
         <button type="submit">조건 적용 · 이전 결과 숨기기</button>
         <button type="button" className="secondary" onClick={onUndo}>입력 Undo</button>

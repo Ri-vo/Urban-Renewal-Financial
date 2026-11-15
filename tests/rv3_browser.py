@@ -27,7 +27,8 @@ def workflow(page, origin, evidence):
     assert candidate['view']['mapping']['plan_site_id'] == 'gocheok4'
     assert candidate['source_selection']['site_id'] != 'gocheok4'
     status = page.locator('#message')
-    expect(status).to_contain_text('binding_mismatch')
+    expect(status).to_contain_text('작업 실패 · 연결과 현재 입력을 확인한 뒤 다시 시도하세요.')
+    expect(page.get_by_text('계약 속도·중도금 수납 시차 비교', exact=True)).to_have_count(0)
     selection_message = status.inner_text()
 
     # Test-only create factory enters the actual Risk workspace with the same R5
@@ -64,6 +65,7 @@ def workflow(page, origin, evidence):
     caption = table.locator('caption').inner_text()
     price_text = risk.inner_text()
     first_row_disclosed = any(term in price_text for term in ('첫 가격 행', '첫 번째 가격 행', '첫 행'))
+    assert first_row_disclosed, price_text
     risk.screenshot(path=evidence / 'price-scope.png')
 
     risk.get_by_label('변수', exact=True).select_option('interest_rate')

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Session } from './contracts';
 import { reviewState } from './state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, savePipeline, siteReference, siteReferences, updateDeal } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
+import { PipelineMatrix } from './pipeline-matrix-view';
+import { proposalOverview } from './proposal-overview';
 
 export interface ReviewWorkspaceProps {
   entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
@@ -13,6 +15,7 @@ export interface ReviewWorkspaceProps {
   manualCase?: boolean;
   onCapture?: (session: Session, rawDraft: string, entryMode?: 'candidate' | 'assumed') => void;
   onBusyChange?: (busy: boolean) => void;
+  onDraftSaved?: () => void;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const [loaded] = useState(() => {
@@ -22,6 +25,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [pipeline, setPipeline] = useState(loaded.value);
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
+  const [, setDraftRevision] = useState(0);
+  const onDraftSaved = useCallback(() => setDraftRevision(value => value + 1), []);
   const [showArchived, setShowArchived] = useState(false);
   const [entryRequest, setEntryRequest] = useState<ReviewWorkspaceProps['entryRequest']>();
   const proposalName = useRef<HTMLInputElement>(null);
@@ -96,7 +101,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           setPipeline(value => ({ ...value, activeId: null }));
           setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 }));
         }}>후보를 새로 찾기</button>
-        <button disabled={busy} className="secondary" onClick={() => {
+        <button disabled={busy} onClick={() => {
           proposalName.current?.focus(); proposalName.current?.scrollIntoView({ block: 'center' });
         }}>기존 제안 검토</button>
         <button disabled={busy} onClick={() => {
@@ -127,20 +132,33 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       </div><button>제안 등록</button></fieldset></form>
       <button ref={archiveToggleRef} type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
       {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
-      <ul>{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
+      <ul className="pipeline-overview">{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
         const ref = siteReference(deal.identity);
         const group = ref ? refs.get(ref) : null;
+        const overview = proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id);
+        const number = pipeline.cases.findIndex(item => item.local_deal_id === deal.local_deal_id) + 1;
+        const summaryId = `proposal-summary-${deal.local_deal_id}`;
         return <li key={deal.local_deal_id}>
-          <button disabled={busy} onClick={() => openDeal(deal)}>{deal.display_name} · 열기</button>
-          <span> · {deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</span>
+          <div className="pipeline-row-actions"><span className="muted">제안 {number}</span>
+          <button aria-describedby={summaryId} disabled={busy} onClick={() => openDeal(deal)}>{deal.display_name} · 열기</button>
           <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(deal)}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
+          </div>
+          <p id={summaryId}><strong>저장된 수동 판단: {overview.decision}</strong> · {overview.action}</p>
+          <p>{deal.identity ? '공식 Site 참조 있음 · 독립 제안' : '공식 사업지 미연결·미확인'} · {deal.lifecycle === 'active' ? '현재 목록' : '보관함'} · 목록에서 계산 결과를 복원하지 않습니다.</p>
+          <details><summary>제안 {number} 출처·연결·복원 범위</summary><p>{overview.detail}</p>
+            <p>{deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</p>
+          </details>
         </li>;
       })}</ul>
       <button className="secondary" disabled={busy} onClick={() => commit({ ...pipeline, activeId: null })}>Atlas · 기존 검토로 돌아가기</button>
       {active && <aside aria-label="현재 제안 상세">
-        <h3 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
+        <h3 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h3>
+        <p>독립 제안 · 보관은 삭제나 사업 부적합 판정이 아닙니다. 입력·메모를 복원한 뒤 현재 조건을 재확인하세요.</p>
+        <details><summary>현재 제안의 출처·식별 상세</summary>
+        <p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p>
         <p>공식 Site ID 참고값: {active.official_id_hint || 'Unknown'} · {active.identityReason}</p>
         <p>원본 제안·출처: {active.provenance || 'Unknown'}</p>
+        </details>
         <form onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? ''), provenance: String(form.get('details') ?? '') }));
@@ -151,8 +169,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </fieldset></form>
       </aside>}
     </section>
+    {pipeline.cases.length >= 2 && <section className="card"><PipelineMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} /></section>}
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       onEntryHandled={() => setEntryRequest(undefined)}
+      onDraftSaved={onDraftSaved}
       caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
   </>;
 }

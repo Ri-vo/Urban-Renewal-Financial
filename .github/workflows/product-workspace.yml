@@ -1,7 +1,7 @@
 name: Product Workspace entry and save safety
 on:
   pull_request:
-    paths: ['frontend/**', 'tests/product_workspace_browser.py', '.github/workflows/product-workspace.yml']
+    paths: ['frontend/**', 'tests/product_workspace_browser.py', 'tests/d7_product_overview_browser.py', '.github/workflows/product-workspace.yml']
 permissions:
   contents: read
 jobs:
@@ -21,8 +21,13 @@ jobs:
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend run typecheck
       - run: npm --prefix frontend test
+      - run: node --import tsx --test tests/pipeline-matrix.test.ts
+        working-directory: frontend
+      - run: node --import tsx --test tests/proposal-overview.test.ts
+        working-directory: frontend
       - run: npm --prefix frontend run build
       - run: python -m tests.product_workspace_browser
+      - run: python -m tests.d7_product_overview_browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

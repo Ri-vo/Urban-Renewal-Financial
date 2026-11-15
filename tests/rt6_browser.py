@@ -58,7 +58,8 @@ def react_workflow(page, origin, evidence):
     status = page.locator('#message')
     finance = page.locator(FINANCE_TABLE)
     pair = page.get_by_role('table', name='A/B 비교 (원)')
-    calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')
+    calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산', exact=True).or_(
+        page.get_by_role('button', name='다시 계산', exact=True))
     compare = page.get_by_role('button', name='현재 대안으로 A/B 비교')
     refresh = page.get_by_role('button', name='현재 세션 다시 조회')
     edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')
@@ -103,7 +104,7 @@ def react_workflow(page, origin, evidence):
     expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
     use_source = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
     expect(use_source).to_be_disabled()
-    page.get_by_role('checkbox').check()
+    page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False).check()
     with page.expect_response('**/api/review/sessions') as selected:
         use_source.click()
     original = selected.value.json()
@@ -147,7 +148,7 @@ def react_workflow(page, origin, evidence):
     edit.click()
     expect(status).to_contain_text('작업 실패')
     expect(edit).to_be_disabled()
-    expect(calculate).to_be_disabled()
+    expect(calculate).to_have_count(0)
     expect(finance).to_have_count(0)
     expect(page.get_by_text('현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.', exact=False).first).to_be_visible()
     expect(page.get_by_text('Compare only compatible current runs', exact=False)).to_have_count(0)
@@ -179,7 +180,7 @@ def react_workflow(page, origin, evidence):
 
     page.route(COMPARE, wrong_comparison, times=1)
     compare.click()
-    expect(status).to_contain_text('binding_mismatch')
+    expect(status).to_contain_text('작업 실패')
     expect(pair).to_have_count(0)
     expect(page.get_by_text('최종 현금 변화', exact=False)).to_have_count(0)
     expect(finance).to_be_visible()
@@ -260,7 +261,7 @@ def react_workflow(page, origin, evidence):
         JSON.stringify({ ...draft, sourceSnapshot: 'f'.repeat(64) }))""", draft)
     page.reload()
     restore.click()
-    expect(status).to_contain_text('saved_context_changed')
+    expect(status).to_contain_text('작업 실패')
     expect(finance).to_have_count(0)
     expect(note).to_have_value('persisted fallback note')
     page.evaluate("""draft => {
@@ -294,7 +295,7 @@ def react_workflow(page, origin, evidence):
 
     page.route('**/api/x1/sessions/' + rebuilt['session_id'], wrong_refresh, times=1)
     refresh.click()
-    expect(status).to_contain_text('binding_mismatch')
+    expect(status).to_contain_text('작업 실패')
     expect(edit).to_be_disabled()
     expect(finance).to_have_count(0)
     expect(note).to_have_value('persisted fallback note')
@@ -303,6 +304,125 @@ def react_workflow(page, origin, evidence):
     expect(finance).to_have_count(0)
     page.screenshot(path=evidence / 'react-restored-brief.png', full_page=True)
     print('PASS unsupported Finance, Brief/Undo, prior draft, exact source, corrupt snapshot and invalid refresh', flush=True)
+
+
+def review_state_workflow(page, origin, evidence):
+    page.goto(origin)
+    assert page.evaluate('window.innerWidth') == 1440
+    page.get_by_role('button', name='가정 경제성 바로 시작', exact=True).click()
+    edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')
+    calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산', exact=True)
+    calculate_again = page.get_by_role('button', name='다시 계산', exact=True)
+    compare = page.get_by_role('button', name='현재 대안으로 A/B 비교')
+    status = page.locator('#message')
+    comparison = page.get_by_role('region', name='기준 A와 대안 B')
+    pair = comparison.get_by_role('table', name='A/B 비교 (원)')
+    ledger = page.locator(FINANCE_TABLE)
+    footprint = page.locator('input[name=footprint]')
+    rate = page.locator('input[name=rate]')
+    note = page.get_by_label('검토 메모')
+    historical = page.get_by_text('이전 조건에서 기록한 판단', exact=True)
+    reconfirm = page.get_by_role('button', name='현재 조건으로 재확인', exact=True)
+    finance_cost = pair.get_by_role('row', name='금융비용', exact=True).locator('td')
+    profit_delta = pair.get_by_role('row', name='범위 내 이익', exact=True).locator('td').last
+
+    # Use a partial-accounting offline fixture so one row is unavailable while the
+    # same calculation on both sides yields a valid zero in the other row.
+    def partial_budget(route):
+        data = route.request.post_data_json
+        if data['operation'] == 'edit':
+            data['request']['budget']['coverage'] = 'partial'
+            route.fallback(post_data=data)
+        else:
+            route.fallback()
+
+    page.route(COMMANDS, partial_budget)
+    edit.click()
+    expect(status).to_contain_text('조건 적용 완료')
+    calculate.click()
+    expect(ledger).to_be_visible()
+    compare.click()
+    expect(finance_cost.last).to_have_text('0')
+    expect(profit_delta).to_have_text('미산정 · 일부 비용 범위')
+    page.unroute(COMMANDS, partial_budget)
+    comparison.screenshot(path=evidence / 'ux-01-zero-and-unavailable.png')
+
+    page.get_by_label('수동 판단').select_option('hold')
+    note.fill('공사비 기준과 자금 부족 재검토')
+    original_footprint = footprint.input_value()
+    footprint.fill('-1')
+    expect(footprint).to_have_attribute('aria-invalid', 'true')
+    expect(footprint).to_have_accessible_description('건축면적을 0㎡보다 크게 입력하세요.')
+    expect(ledger).to_have_count(0)
+    expect(finance_cost.first).not_to_have_text('미산정')
+    expect(finance_cost.nth(1)).to_have_text('미산정')
+    footprint.locator('xpath=ancestor::form').screenshot(path=evidence / 'ux-02-negative-footprint.png')
+    footprint.fill('0')
+    expect(footprint).not_to_have_attribute('aria-invalid', 'true')
+    assert footprint.evaluate('(input) => input.validity.valid')
+    footprint.fill(original_footprint)
+    expect(ledger).to_be_visible()
+
+    original_a = finance_cost.first.inner_text()
+    next_rate = str(int(rate.input_value()) + 1200)
+    rate.fill(next_rate)
+    expect(comparison.get_by_text('B안 금리가 바뀌었습니다.', exact=True)).to_have_count(1)
+    expect(historical).to_be_visible()
+    expect(reconfirm).to_have_count(0)
+    expect(finance_cost.first).to_have_text(original_a)
+    expect(finance_cost.nth(1)).to_have_text('미산정')
+    expect(finance_cost.last).to_have_text('미산정')
+    expect(comparison.get_by_text('대안 B 건축연면적 가정', exact=False)).to_be_visible()
+    expect(comparison.get_by_role('table', name='월별 차이 (원)')).to_have_count(0)
+    footprint.fill('-1')
+    expect(calculate_again).to_have_count(0)
+    footprint.fill(original_footprint)
+    comparison.screenshot(path=evidence / 'ux-03-rate-before-recalculation.png')
+    with page.expect_response(COMPARE) as recalculated:
+        calculate_again.click()
+    actual = recalculated.value.json()['comparison']
+    assert actual['state'] == 'comparable'
+    assert actual['metrics']['finance_cost']['delta'] == 5
+    expect(finance_cost.last).to_have_text('5')
+    expect(comparison.get_by_text('B안 금리가 바뀌었습니다.', exact=True)).to_have_count(0)
+    expect(historical).to_be_visible()
+    expect(note).to_have_value('공사비 기준과 자금 부족 재검토')
+    comparison.screenshot(path=evidence / 'ux-04-rate-after-recalculation.png')
+    historical.locator('xpath=ancestor::fieldset').screenshot(path=evidence / 'ux-05-historical-judgment.png')
+    reconfirm.click()
+    expect(historical).to_have_count(0)
+    current = page.get_by_text('현재 조건에서 확인한 판단', exact=True)
+    expect(current).to_be_visible()
+    expect(note).to_have_value('공사비 기준과 자금 부족 재검토')
+    current.locator('xpath=ancestor::fieldset').screenshot(path=evidence / 'ux-06-reconfirmed-judgment.png')
+
+    # The product exposes no control for changing the quantity definition. Exercise
+    # the exact server contract by editing the offline request before it reaches X1.
+    def other_basis(route):
+        data = route.request.post_data_json
+        assert data['operation'] == 'edit'
+        plan = data['request']['plan']
+        plan.update(construction_basis='explicit', construction_basis_area_m2='28000')
+        route.fallback(post_data=data)
+
+    page.route(COMMANDS, other_basis, times=1)
+    edit.click()
+    expect(status).to_contain_text('조건 적용 완료')
+    with page.expect_response(COMPARE) as blocked:
+        calculate.click()
+    actual = blocked.value.json()['comparison']
+    assert actual['reason'] == 'incompatible_definition_unit_or_horizon'
+    assert actual['metrics'] is None
+    expect(pair.get_by_role('row', name='금융 전 비용', exact=True).locator('td').last).to_have_text('공사비 기준면적이 다릅니다.')
+    expect(comparison.get_by_role('table', name='월별 차이 (원)')).to_have_count(0)
+    comparison.get_by_text('비교 기준 보기', exact=True).click()
+    definitions = comparison.get_by_role('row', name='면적 정의', exact=False)
+    expect(definitions).to_contain_text('건축연면적')
+    expect(definitions).to_contain_text('별도 입력한 공사비 기준면적')
+    expect(comparison.get_by_role('row', name='적용 면적 (㎡)', exact=False)).to_contain_text('28000')
+    expect(comparison.get_by_role('row', name='근거 상태', exact=False)).to_contain_text('가정')
+    comparison.screenshot(path=evidence / 'ux-07-incompatible-area-basis.png')
+    print('PASS 1440px React comparison, local footprint validation, recalculation, basis disclosure and judgment lifecycle', flush=True)
 
 
 def main():
@@ -325,8 +445,8 @@ def main():
         from tests.dev7_browser import assumed_finance_workflow
         from tests.dev67_browser import integrated_workflow
         # DEV6 injects storage denial. Isolate its init script from later replays.
-        for workflow in (pipeline_workflow, assumed_finance_workflow, integrated_workflow):
-            with browser.new_context() as context:
+        for workflow in (review_state_workflow, pipeline_workflow, assumed_finance_workflow, integrated_workflow):
+            with browser.new_context(viewport={"width": 1440, "height": 1000}) as context:
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))

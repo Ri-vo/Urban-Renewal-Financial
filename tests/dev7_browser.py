@@ -15,7 +15,8 @@ def assumed_finance_workflow(page, origin, evidence):
     expect(page.get_by_text('C · 제한 Assumed Finance', exact=False)).to_be_visible()
     assert not unexpected, unexpected
     fields = ['일반분양 단가 (원/세대)', '공사비 단가 (원/㎡)', '연 금리 (bps, 0 허용)', '기준 건축면적 가정 (㎡)']
-    calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')
+    calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산', exact=True).or_(
+        page.get_by_role('button', name='다시 계산', exact=True))
     edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')
     ledger = page.get_by_role('table', name='대안 월별 수지 (원)')
     summary = page.get_by_role('region', name='현재 가정 경제성 요약')

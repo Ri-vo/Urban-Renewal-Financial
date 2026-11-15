@@ -70,6 +70,19 @@ def run_point(baseline, screening_service, variable, value, run_id):
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         container[path[-1]] = value
+        if variable == 'sale_price':
+            # The baseline notice remains the evidence for the *original* unit price.
+            # The changed price and resulting receipts are a scenario assumption,
+            # not a second observation from that notice.
+            row = request['scenario']['price_rows'][0]
+            evidence = request['budget']['base_evidence']['general_sale']
+            evidence['status'] = 'assumed'
+            evidence['note'] = (
+                'scenario_only Risk assumption: first price row '
+                f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit; "
+                'the source_ref and as_of identify baseline evidence only, '
+                'not an observed price for this alternative; other rows are unchanged.'
+            )
     try:
         fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service)
         fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
@@ -88,7 +101,18 @@ def run_point(baseline, screening_service, variable, value, run_id):
         if pair['state'] != 'comparable':
             return dict(point, reason=pair['reason'])
         changed_path = '.'.join(str(k) for k in path).replace('.0.', '[0].')
-        if pair['changed_input_paths'] != ([] if original == adjusted else [changed_path]):
+        changed = set(pair['changed_input_paths'])
+        expected = set() if original == adjusted else {changed_path}
+        if original != adjusted and variable == 'sale_price':
+            # Only the evidence classification/note may accompany this one
+            # financial input change. Keep every other field immutable.
+            allowed = expected | {
+                'budget.base_evidence.general_sale.status',
+                'budget.base_evidence.general_sale.note',
+            }
+            if not expected.issubset(changed) or not changed.issubset(allowed):
+                return dict(point, reason='unexpected_changed_inputs')
+        elif changed != expected:
             return dict(point, reason='unexpected_changed_inputs')
         metrics = {metric: pair['metrics'][metric] for metric in sorted(GOALS)}
         if (metrics['project_profit']['reason'] not in (None, 'partial_coverage')

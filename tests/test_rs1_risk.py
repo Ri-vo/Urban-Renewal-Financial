@@ -215,3 +215,38 @@ def test_boundary_only_links_sampled_transition_and_refuses_nonmonotonic_points(
     assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=middle['run_id'])
     high['metrics']['project_profit']['alternative'] = -1
     assert boundary_candidate('sale_price', group['points'], goal) is None
+
+
+def test_changed_sale_price_is_assumed_and_keeps_original_source_separate():
+    """A Risk alternative cannot masquerade as an observed source price."""
+    from services.x1_consumer.comparison import compare
+
+    store, sid = setup_store()
+    original = store.get(sid)
+    base_evidence = original['view']['request']['budget']['base_evidence']['general_sale']
+    baseline = store.risk_baseline(sid)
+    observed_results = []
+    execute = Pipeline.execute
+
+    def capture(ticket, service):
+        reply = execute(ticket, service)
+        observed_results.append(reply['finance']['result'])
+        return reply
+
+    with patch.object(Pipeline, 'execute', side_effect=capture):
+        group = store.run_risk(baseline, 'provenance', 'sale_price', [9, 10])
+    changed, unchanged = group['points']
+    assert changed['state'] == unchanged['state'] == 'calculated'
+    assert observed_results[0]['lines']
+    changed_line = next(line for line in observed_results[0]['lines'] if line['id'] == 'general_sale')
+    reference_line = next(line for line in observed_results[1]['lines'] if line['id'] == 'general_sale')
+    assert changed_line['provenance']['status'] == 'assumed'
+    assert changed_line['provenance']['source_ref'] == base_evidence['source_ref']
+    assert 'baseline evidence only' in changed_line['provenance']['note']
+    assert 'first price row' in changed_line['provenance']['note']
+    assert reference_line['provenance'] == base_evidence | {
+        'c1_binding': reference_line['provenance']['c1_binding']
+    }
+    assert store.get(sid) == original
+    assert changed['metrics']['project_profit']['delta'] == -100
+    assert unchanged['metrics']['project_profit']['delta'] == 0

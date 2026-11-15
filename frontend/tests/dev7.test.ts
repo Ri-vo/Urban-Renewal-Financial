@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sessionSchema } from '../src/contracts';
 import { Finance } from '../src/finance';
+import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/finance-disclosure';
 import { hideResult, reviewState } from '../src/state';
 
 const hash = 'a'.repeat(64);
@@ -74,4 +75,59 @@ test('direct-entry input-only drafts preserve mode and never restore runs or del
   const legacy = { ...JSON.parse(raw) }; delete legacy.entryMode;
   assert.equal(reviewState.restoreInputs(JSON.stringify(legacy))?.entryMode, undefined);
   assert.equal(reviewState.restoreInputs(JSON.stringify({ ...legacy, entryMode: 'live-approved' })), null);
+});
+
+test('fixed-context notice uses supplied period/maturity and preserves unknown versus valid zero', () => {
+  const s = session();
+  s.view.request.scenario.periods = ['2030-04', '2030-05'];
+  s.view.request.finance = { opening_cash: { value: 0, status: 'assumed' },
+    loan: { limit: { value: null, status: 'unknown' }, maturity: '2030-09' } };
+  const before = JSON.stringify(s);
+  assert.equal(financeContext(s)?.scenario.periods.length, 2);
+  const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
+  assert.match(html, /2030-04 ~ 2030-05 · 2개월/);
+  assert.match(html, /가정 대출 만기<\/dt><dd>2030-09/);
+  assert.match(html, /현재 대출 한도<\/dt><dd>미확인/);
+  assert.match(html, /현재 시작 현금<\/dt><dd>0원/);
+  assert.doesNotMatch(html, /2026-11|2027-01|3개월/);
+  assert.equal(JSON.stringify(s), before);
+  const help = renderToStaticMarkup(createElement(CashFlowHelp, { session: s }));
+  assert.match(help, /2030-09/);
+  assert.match(help, /마지막 표시 월을 만기로 추정하지/);
+});
+
+test('missing fixed context does not fabricate dates or amounts', () => {
+  const s = session();
+  assert.equal(financeContext(s), null);
+  const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
+  assert.match(html, /기간·만기·금융 조건을 확인할 수 없습니다/);
+  assert.doesNotMatch(html, /현재 대출 한도<\/dt><dd>0|3개월/);
+});
+
+test('budget breakdown exposes only current provider cost lines, including explicit zero', () => {
+  const s = session();
+  if (s.view.result?.status !== 'calculated') throw Error('fixture result');
+  s.view.result.lines = [{ id: 'construction', side: 'cost', economic_total: 45 },
+    { id: 'cost.tax', side: 'cost', economic_total: 0 },
+    { id: 'general_sale', side: 'revenue', economic_total: 9999999 }];
+  const before = JSON.stringify(s);
+  const html = renderToStaticMarkup(createElement(BudgetBreakdown, { session: s }));
+  assert.match(html, /직접공사비<\/th><td>45/);
+  assert.match(html, /세금<\/th><td>0/);
+  assert.doesNotMatch(html, /9,999,999|9999999/);
+  assert.equal(JSON.stringify(s), before);
+  const stale = renderToStaticMarkup(createElement(BudgetBreakdown, { session: hideResult(s) }));
+  assert.doesNotMatch(stale, /<table>|<td>/);
+});
+
+test('cash deficit and distribution warning are explained without claiming real eligibility', () => {
+  const s = session();
+  s.view.finance_safety.warnings = ['distribution_during_funding_shortfall'];
+  const html = renderToStaticMarkup(createElement(Finance, { session: s }));
+  assert.match(html, /원금 상환액/);
+  assert.match(html, /월말 차입잔액/);
+  assert.match(html, /월말 부족액/);
+  assert.match(html, /실제 사업의 분배 가능성을 확정하는 판정은 아닙니다/);
+  assert.match(html, /이것만으로 만기 상환 실패라고 판단하지 않습니다/);
+  assert.match(html, /차입잔액 0원이어도 월말 부족액이 남으면/);
 });

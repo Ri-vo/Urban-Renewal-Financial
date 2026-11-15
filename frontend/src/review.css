@@ -35,3 +35,5 @@ input[aria-invalid="true"] { border-color: #b13f33; }
 .comparison-status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .comparison-status p, .judgment-status p { margin: 0; }
 .comparison-basis summary { width: fit-content; cursor: pointer; color: #2459a8; font-weight: bold; }
+
+.finance-schedule-table{overflow-x:auto}.finance-schedule-table input{min-width:12ch;margin:0}

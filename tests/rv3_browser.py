@@ -42,7 +42,7 @@ def workflow(page, origin, evidence):
     assert view['mode'] == 'recorded' and view['mapping_verified'] is False
     assert view['actual_project_verified'] is False and view['legal_status'] == 'needs_expert'
     assert view['request']['budget']['base_evidence']['general_sale']['source_ref'].endswith(PDF)
-    page.get_by_text('비편집 가정·기간·회계 범위 원문', exact=True).click()
+    page.get_by_text('전체 가정·기간·회계 범위 원문', exact=True).click()
     expect(page.get_by_text(PDF, exact=False).first).to_be_visible()
     page.get_by_role('button', name='Risk / 민감도', exact=True).click()
     risk = page.get_by_role('region', name='Risk / 단변량 민감도')

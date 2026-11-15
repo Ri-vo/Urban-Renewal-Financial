@@ -5,7 +5,9 @@ import { CandidateSelection, CandidateSummary } from './candidate';
 import type { Source } from './candidate';
 import { Composition, reviewInterestRate } from './composition';
 import type { CompositionDraft } from './composition';
+import { FinanceScheduleEditor } from './finance-schedule';
 import { Finance } from './finance';
+import { FinanceAssumptionNotice } from './finance-disclosure';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
@@ -328,12 +330,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <section className="card">
         <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
         {session ? <>
-          <p>편집은 일반분양 단가·공사비 단가·연 금리·건축면적 가정 4개입니다. 기간·일정·자본·대출 한도/상환·VAT·비용 포함범위는 Fixture의 읽기 전용 가정입니다.</p>
-          <details><summary>비편집 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
+          <FinanceAssumptionNotice session={session} />
+          <p>기본 가정 4개를 입력하고, 필요하면 기간·월별 차입·상환 가정을 펼쳐 수정하세요. 각 입력 영역의 적용 버튼을 누른 뒤 재계산하세요.</p>
+          <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh}
             formId={compositionFormId} onDraftChange={setDraft}
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))}
             onUndo={() => { setDraft(null); void task(() => mutate(session, { operation: 'undo' })); }} />
+          <FinanceScheduleEditor session={session} busy={busy || needsRefresh}
+            onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
           {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
           <div className="actions">
             {!rateChanged && <button disabled={!canCalculate || pendingRate}

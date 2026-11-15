@@ -1,0 +1,40 @@
+name: D6 D7 D8 TSX feedback previews
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'tests/design_remaining_browser.py'
+      - 'docs/design/D6/**'
+      - 'docs/design/D7/**'
+      - 'docs/design/D8/**'
+      - '.github/workflows/design-remaining-tsx.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  design-previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run typecheck
+      - run: npm --prefix frontend run test
+      - run: node --import tsx --test tests/design-remaining.test.ts
+        working-directory: frontend
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend install --no-save --package-lock=false axe-core@4.10.3
+      - run: python -m pip install playwright==1.64.1
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/design_remaining_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d6-d7-d8-react-evidence
+          path: tmp/design-remaining/

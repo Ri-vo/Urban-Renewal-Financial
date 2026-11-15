@@ -272,6 +272,14 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
         for key in path[:-1]:
             target = target[key]
         target[path[-1]] = value
+        if axis == 'sale_price':
+            # The changed price is the sole numerical edit. Its evidence must
+            # explicitly describe the assumption while retaining the baseline source.
+            actual_evidence = result['input_snapshot']['budget']['base_evidence']['general_sale']
+            expected_evidence = updated['budget']['base_evidence']['general_sale']
+            assert actual_evidence['status'] == 'assumed'
+            assert 'baseline evidence only' in actual_evidence['note']
+            expected_evidence.update(status='assumed', note=actual_evidence['note'])
         assert result['input_snapshot'] == updated
         assert point['monthly_deficits'] == [{k: r[k] for k in ('month', 'cash_deficit')} for r in rows]
         assert point['metrics']['maximum_cash_deficit'] == dict(
@@ -288,9 +296,7 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
         assert high['closing_cash'] - base['closing_cash'] == -1_950_000_000
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='RS1 retains S01 general-sale provenance for the hypothetical changed price')
-def test_real_05_hypothetical_price_does_not_reuse_notice_provenance(monkeypatch):
+def test_real_05_hypothetical_price_retains_only_baseline_notice_provenance(monkeypatch):
     store, session = store_for()
     baseline = store.risk_baseline(session['session_id'])
     execute = Pipeline.execute
@@ -307,9 +313,18 @@ def test_real_05_hypothetical_price_does_not_reuse_notice_provenance(monkeypatch
         pytest.fail(f"Price point must calculate before checking provenance: {point['reason']}")
     result, = captured
     sale, = [line for line in result['lines'] if line['id'] == 'general_sale']
-    assert not (sale['economic_total'] != SALE and sale['provenance']['status'] == 'derived'
-                and PDF in sale['provenance']['source_ref']
-                and 'original-price' in sale['provenance']['note'])
+    original_evidence = session['view']['request']['budget']['base_evidence']['general_sale']
+    assert original_evidence['status'] == 'derived'
+    assert PDF in original_evidence['source_ref']
+    assert sale['economic_total'] == SALE + 95_770_000
+    provenance = sale['provenance']
+    assert provenance['status'] == 'assumed'
+    assert provenance['source_ref'] == original_evidence['source_ref']
+    assert provenance['as_of'] == original_evidence['as_of']
+    assert 'baseline evidence only' in provenance['note']
+    assert 'first price row' in provenance['note']
+    assert '957700000 to 1053470000 KRW/unit' in provenance['note']
+    assert store.get(session['session_id']) == session
 
 
 def test_real_05_whole_schedule_is_a_different_unsupported_operation():

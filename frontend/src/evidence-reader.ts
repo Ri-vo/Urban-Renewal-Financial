@@ -51,8 +51,14 @@ export function projectEvidence(input: Session, context: EvidenceContext, field:
   if (!parsed.success) return { state: 'unavailable', reason: 'invalid_session' } as const;
   const session = parsed.data;
   if (!sameEvidenceContext(context, session)) return { state: 'stale', reason: 'context_changed' } as const;
+  if (!['ready', 'partial', 'missing_fields'].includes(session.view.source_state)) {
+    return { state: 'unavailable', reason: 'source_unavailable' } as const;
+  }
   const claim = reviewState.claim(session);
   if (!claim) return { state: 'unavailable', reason: 'claim_unbound' } as const;
+  if (['denied', 'revoked', 'expired', 'restricted'].includes(claim.usage_rights)) {
+    return { state: 'unavailable', reason: 'rights_restricted' } as const;
+  }
   const rows = session.view.source.records?.filter(row => row.site_id === context.siteId && row.version === context.siteVersion) ?? [];
   if (rows.length !== 1) return { state: 'unavailable', reason: 'selected_site_unavailable' } as const;
   const item = Object.hasOwn(rows[0].fields, field) ? rows[0].fields[field] : undefined;

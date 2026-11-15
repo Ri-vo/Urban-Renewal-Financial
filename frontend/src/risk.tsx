@@ -4,14 +4,14 @@ import type { createApiClient } from './api';
 import { comparisonAmount } from './comparison';
 import type { Session } from './contracts';
 import { FinanceSafetyDisclosure } from './finance';
-import { baselineRiskValue, riskRunRequest } from './risk-contract';
+import { baselineRiskValue, riskRunRequest, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
 import { riskChange, riskValues } from './risk-input';
 import type { InputMode } from './risk-input';
 import { reviewState } from './state';
 
 const axes = {
-  sale_price: { label: '일반분양 단가', unit: '원/세대' },
+  sale_price: { label: '일반분양 단가 · 첫 가격 행', unit: '원/세대' },
   construction_cost: { label: '직접 공사비 단가', unit: '원/㎡' },
   interest_rate: { label: '연 대출 금리', unit: 'bp/년' },
 };
@@ -89,13 +89,14 @@ function Bars({ group, metric, label }: { group: Finished; metric: MetricName; l
   </figure>;
 }
 
-function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
+function Results({ group, attempt, saleScope }: { group: Finished; attempt: Attempt; saleScope: string }) {
   const { label, unit } = axes[group.variable];
   const conditions = attempt.raw.split(/[,\n]/);
   const { goal } = group;
   const boundary = boundaryText(group);
   return <section aria-label="민감도 계산 결과">
     <h3>조건별 결과</h3>
+    {group.variable === 'sale_price' && <p className="muted">{saleScope} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
     <p className="muted">Assumed · scenario_only · {group.baseline.run.source_mode} · 비용 범위 {group.baseline.run.comparison_basis.coverage}</p>
     <p>금액 표기 순서는 기준 / 실험 / 차이(실험 − 기준)입니다. 최초 부족 월은 월말 부족액이 0보다 큰 첫 달입니다.</p>
     {goal && <p>목표 · {goalLabels[goal.metric]} {comparisonAmount(goal.target)}원</p>}
@@ -227,11 +228,12 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           </select></label>
         </div>
         <p>현재 기준값 · {original === null ? '미산정 · 입력 미지원' : `${original} ${unit}`}</p>
+        {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
         {variable === 'interest_rate' && baseline.run.comparison_basis.interest_mode === 'explicit_schedule' &&
           <p className="muted">이 시나리오의 이자는 고정 납부 일정으로 계산됩니다. 금리 변경은 그 일정을 바꾸지 않습니다.</p>}
         <label>실험 조건 ({modeLabel})
           <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
-            aria-describedby="risk-input-help" />
+            aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
         </label>
         <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요. 분양가와 금리의 적용값은 정수여야 합니다.</p>
         <p role="status" className="risk-preview">{values ? `실행 순서 (${unit}) · ${values.join(' → ')}` :
@@ -255,6 +257,6 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     {runError && <p role="alert" className="bad">{runError.code} · {runError.message}</p>}
     {attempt && (retry || group?.state === 'calculating') && <button type="button" disabled={calculating}
       onClick={() => execute(attempt, !retry)}>{retry ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}</button>}
-    {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} />}
+    {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} saleScope={salePriceScope(session)} />}
   </>;
 }

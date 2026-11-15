@@ -6,6 +6,8 @@ import { atlasPosition } from './atlas-candidate';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
+import { EvidenceReader } from './evidence-reader-view';
+import { StatusBadge } from './d13/components';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
@@ -49,7 +51,7 @@ const axisNames = {
 
 function siteName(site: NonNullable<Source['records']>[number]) {
   const value = site.fields.site_name?.value;
-  return typeof value === 'string' && value ? value : site.site_id;
+  return typeof value === 'string' && value ? value : '이름 미확인 후보';
 }
 
 function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
@@ -61,40 +63,49 @@ function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
     </p>)}</>;
 }
 
-export function ClaimBoundary({ session }: { session: Session | null }) {
+export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
   if (!claim) return <p className="bad">Claim 미연결 · 공식 관계와 법적 적격 미판정</p>;
   return <>
-    <p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights} · Rule OFF / 법적 상한 미확인</p>
-    <dl>
+    <p className="claim-warning">Rule OFF / 법적 상한 미확인 · 자동 법적 판정 꺼짐</p>
+    <dl className="claim-overview">
       {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
         const axis = claim.axes[key];
         return <div key={key}><dt>{axisNames[key]}</dt>
-          <dd>{axis.state} / {axis.reason} · {axis.as_of.join(', ') || '기준일 미확인'}
-            {' · '}{axis.scope} / {axis.next_action}</dd></div>;
+          <dd><StatusBadge label={key === 'legal_applicability' ? '법적 Rule OFF' :
+            ({ eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const)[axis.state]} />
+            <p>{axis.next_action}</p>
+            <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
+              <p>{axis.reason} · {axis.as_of.join(', ') || '기준일 미확인'} · {axis.scope}</p>
+            </details></dd></div>;
       })}
     </dl>
-    <details><summary>주장별 출처·조회일·범위 원문</summary><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+    <details><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+    {session && <EvidenceReader session={session} entry={readerEntry} />}
   </>;
 }
 
 export function CandidateSummary({ session }: { session: Session | null }) {
   if (!session) return <ClaimBoundary session={null} />;
   const { view, source_selection: selection } = session;
+  const selected = view.source.records?.find(site => site.site_id === view.mapping.site_id && site.version === view.mapping.site_version);
   return <>
-    <p>{view.mapping.site_id} · {view.mode}/{view.source_state} · {view.mapping.site_version}</p>
-    <p>원천 {view.source.source_version} · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
+    <h3>{selected ? siteName(selected) : '선택 사업지 근거 미확인'}</h3>
+    <p>공식 식별·인가판본·법적 적용은 독립적으로 확인해야 합니다.</p>
+    <p className="muted">{view.mode} 자료 · 조회 {view.freshness.retrieval} / 기준일 {view.freshness.reference}</p>
     {selection && <p>명시 선택 · 원 조회 {selection.original_state}
       {selection.use_fallback ? ' · 기록 후보 사용' : ''} · Plan·Finance 미검증 가정</p>}
     <p>법규 {view.legal_status} · Screening {view.screening_state} · 실제 활성 Rule 0</p>
-    <p>Plan {view.request.plan.plan_id} v{view.request.plan.version} · Site {view.request.plan.site_id}</p>
-    {view.source.records?.filter(site => site.site_id === view.mapping.site_id).map(site =>
-      <Evidence key={site.site_id} site={site} />)}
+    <details><summary>선택 사업지 관측값·출처</summary>
+      {selected && <Evidence key={selected.site_id} site={selected} />}
+    </details>
     <details><summary>원천·매핑·버전 상세</summary><pre>{JSON.stringify({
       mapping: view.mapping, screening_mapping: view.screening_mapping, snapshot: view.snapshot_id,
-      contract: view.contract_version,
+      contract: view.contract_version, plan: view.request.plan.plan_id, plan_version: view.request.plan.version,
+      source_version: view.source.source_version,
     }, null, 2)}</pre></details>
     <ClaimBoundary session={session} />
+    <EvidenceReader session={session} entry="inspector" />
   </>;
 }
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/rv3-risk-source-scope-20261112]
   push:
     branches: [main]
   workflow_dispatch:

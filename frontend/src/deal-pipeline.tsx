@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Session } from './contracts';
 import { reviewState } from './state';
@@ -6,6 +6,8 @@ import { addDeal, draftKey, emptyPipeline, identityFromSession, readPipeline, sa
 import type { DealCase, Pipeline } from './pipeline';
 
 export interface ReviewWorkspaceProps {
+  entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
+  onEntryHandled?: () => void;
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
@@ -21,12 +23,26 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [entryRequest, setEntryRequest] = useState<ReviewWorkspaceProps['entryRequest']>();
+  const proposalName = useRef<HTMLInputElement>(null);
+  const detailHeadingRef = useRef<HTMLHeadingElement>(null);
+  const archiveToggleRef = useRef<HTMLButtonElement>(null);
+  const pendingArchiveFocus = useRef(false);
+  const pendingDetailFocus = useRef<string | null>(null);
   const active = pipeline.cases.find(deal => deal.local_deal_id === pipeline.activeId);
-  function commit(next: Pipeline) {
-    setPipeline(next);
-    if (loaded.warning) { setMessage(loaded.warning); return; }
-    try { savePipeline(sessionStorage, next); setMessage('동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.'); }
-    catch { setMessage('탭 저장 실패 · 현재 화면에서만 유지, 새로고침 시 복구 미보장'); }
+  function commit(next: Pipeline, successAnnouncement?: string) {
+    if (loaded.warning) { setMessage(loaded.warning); return false; }
+    try {
+      savePipeline(sessionStorage, next);
+      setPipeline(next);
+      setMessage(successAnnouncement
+        ? `${successAnnouncement} · 동일 탭에 임시 보관했습니다. 계산 결과는 저장하지 않습니다.`
+        : '동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.');
+      return true;
+    } catch {
+      setMessage('탭 저장 실패 · 기존 제안·현재 검토·입력 유지, 다시 시도하세요.');
+      return false;
+    }
   }
   function register(deal: DealCase, rawDraft?: string) {
     try {
@@ -37,8 +53,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         if (loaded.warning) throw Error('storage_version');
         sessionStorage.setItem(draftKey(deal.local_deal_id), reviewState.saveInputs(draft));
       }
-      commit(addDeal(pipeline, deal));
-    } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); }
+      return commit(addDeal(pipeline, deal), `제안 등록 완료: ${deal.display_name}`);
+    } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); return false; }
   }
   function capture(session: Session, rawDraft: string, entryMode: 'candidate' | 'assumed' = 'candidate') {
     const name = session.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
@@ -47,8 +63,49 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
       official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...identityFromSession(session) }, rawDraft);
   }
+  useEffect(() => {
+    if (active && pendingDetailFocus.current === active.local_deal_id) {
+      detailHeadingRef.current?.focus();
+      pendingDetailFocus.current = null;
+    }
+  }, [active?.local_deal_id]);
+  useEffect(() => {
+    if (pendingArchiveFocus.current) {
+      archiveToggleRef.current?.focus();
+      pendingArchiveFocus.current = false;
+    }
+  }, [pipeline]);
+  function changeArchiveState(deal: DealCase) {
+    const archiving = deal.lifecycle === 'active';
+    pendingArchiveFocus.current = true;
+    if (!commit(updateDeal(pipeline, deal.local_deal_id, { lifecycle: archiving ? 'archived' : 'active' }),
+      `${deal.display_name} · ${archiving ? '아카이브 완료' : '다시 활성화 완료'}`)) pendingArchiveFocus.current = false;
+  }
+  function openDeal(deal: DealCase) {
+    pendingDetailFocus.current = deal.local_deal_id;
+    if (!commit({ ...pipeline, activeId: deal.local_deal_id }, `제안 상세 열기 완료: ${deal.display_name}`)) pendingDetailFocus.current = null;
+    // When the selected case is already active, React may not rerun the effect.
+    if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
+  }
   const refs = siteReferences(pipeline);
   return <>
+    <section className="card" aria-label="세 가지 업무 진입">
+      <h2>오늘 이어갈 검토를 선택하세요</h2>
+      <div className="actions">
+        <button disabled={busy} onClick={() => {
+          setPipeline(value => ({ ...value, activeId: null }));
+          setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 }));
+        }}>후보를 새로 찾기</button>
+        <button disabled={busy} className="secondary" onClick={() => {
+          proposalName.current?.focus(); proposalName.current?.scrollIntoView({ block: 'center' });
+        }}>기존 제안 검토</button>
+        <button disabled={busy} onClick={() => {
+          setPipeline(value => ({ ...value, activeId: null }));
+          setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 }));
+        }}>새 가정 경제성 검토</button>
+      </div>
+      <p>후보 탐색·독립 제안·공식 Site 미연결 가정 분석을 시작할 수 있습니다. 실제 PF·법적 적용은 미판정입니다.</p>
+    </section>
     <section className="card" aria-label="Deal Pipeline">
       <h2>Deal Pipeline · 기존 사업 제안</h2>
       <p>Atlas 후보와 수동 제안을 같은 탭에서 보관합니다. local Deal ID는 공식 사업 ID가 아닙니다. 다른 탭·기기·탭 종료 후 복구는 보장하지 않습니다.</p>
@@ -58,31 +115,30 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         const fields = new FormData(event.currentTarget);
         const name = String(fields.get('name') ?? '').trim();
         if (!name) return;
-        register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal',
+        const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal',
           provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''),
           lifecycle: 'active', created_at: new Date().toISOString(), identity: null,
           identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
-        event.currentTarget.reset();
+        if (saved) event.currentTarget.reset();
       }}><fieldset disabled={busy || !!loaded.warning}><legend>수동 제안 등록</legend><div className="fields">
-        <label>제안명<input name="name" required maxLength={120} /></label>
+        <label>제안명<input ref={proposalName} name="name" required maxLength={120} /></label>
         <label>제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
         <label>공식 Site ID 참고값 (선택·미확인)<input name="official" maxLength={200} /></label>
       </div><button>제안 등록</button></fieldset></form>
-      <button type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
+      <button ref={archiveToggleRef} type="button" className="secondary" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>아카이브 포함</button>
       {!pipeline.cases.length && <p>보관한 제안이 없습니다. 수동 제안을 등록하거나 아래 Atlas 검토를 보관하세요.</p>}
       <ul>{pipeline.cases.filter(deal => showArchived || deal.lifecycle === 'active').map(deal => {
         const ref = siteReference(deal.identity);
         const group = ref ? refs.get(ref) : null;
         return <li key={deal.local_deal_id}>
-          <button disabled={busy} onClick={() => commit({ ...pipeline, activeId: deal.local_deal_id })}>{deal.display_name} · 열기</button>
+          <button disabled={busy} onClick={() => openDeal(deal)}>{deal.display_name} · 열기</button>
           <span> · {deal.lifecycle} · {deal.entry_origin} · {group && group.caseIds.length > 1 ? '동일 Site 참조 통합 · 제안별 기록 보존' : deal.identityReason}</span>
-          <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => commit(updateDeal(pipeline, deal.local_deal_id,
-            { lifecycle: deal.lifecycle === 'active' ? 'archived' : 'active' }))}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
+          <button className="secondary" disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(deal)}>{deal.lifecycle === 'active' ? '아카이브' : '다시 활성화'}</button>
         </li>;
       })}</ul>
       <button className="secondary" disabled={busy} onClick={() => commit({ ...pipeline, activeId: null })}>Atlas · 기존 검토로 돌아가기</button>
       {active && <aside aria-label="현재 제안 상세">
-        <h3>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
+        <h3 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h3><p>local Deal ID {active.local_deal_id} · {active.lifecycle} · 아카이브는 부적합 판단이 아닙니다.</p>
         <p>공식 Site ID 참고값: {active.official_id_hint || 'Unknown'} · {active.identityReason}</p>
         <p>원본 제안·출처: {active.provenance || 'Unknown'}</p>
         <form onSubmit={event => {
@@ -95,7 +151,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </fieldset></form>
       </aside>}
     </section>
-    <Review key={active?.local_deal_id ?? 'legacy-review'} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
+    <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
+      onEntryHandled={() => setEntryRequest(undefined)}
       caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
   </>;
 }

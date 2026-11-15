@@ -14,4 +14,6 @@ test('D7 archive does not delete or merge cases',()=>{h7.run("archiveCase('CASE-
 test('D7 resume return restores initiating control without restoring old Run numbers',()=>{const opener=h7.context.document.activeElement;h7.run('resume(1);closeResume()');assert.equal(opener.focused,true);assert.match(h7.elements.status.textContent,/목록 복귀/)});
 test('D7 failed archive keeps existing archive membership unchanged',()=>{h7.elements['save-fail'].checked=true;const before=h7.run("archived.has('CASE-004')");h7.run("archiveCase('CASE-004')");assert.equal(h7.run("archived.has('CASE-004')"),before);assert.match(h7.elements.status.textContent,/저장 실패/)});
 test('D7 blank name cannot create a proposal or advance its stable key',()=>{h7.elements['save-fail'].checked=false;h7.elements['new-name'].value='   ';const before=h7.run('serial');h7.run('registerCase()');assert.equal(h7.run('serial'),before);assert.match(h7.elements.status.textContent,/이름을 입력/)});
+test('D7 newly registered proposal resumes its own name',()=>{h7.elements['new-name'].value='새 검토';h7.run('registerCase();resume(5)');assert.equal(h7.elements['resume-title'].textContent,'새 검토')});
 console.log(JSON.stringify({level:'Node VM + DOM model; not browser/user observation',variant,passed:passed.length,tests:passed},null,2));
+

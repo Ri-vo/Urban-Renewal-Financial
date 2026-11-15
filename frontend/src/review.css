@@ -5,6 +5,16 @@
 .risk-workspace :focus-visible { outline: 2px solid #2459a8; outline-offset: 3px; }
 [aria-label="Finance 분석 모드"] button[aria-pressed="true"] { background: #2459a8; color: white; }
 .risk-preview { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.product-evidence-reader { width: min(860px, 92vw); max-height: 90vh; overflow: auto; padding: 28px; color: #15283c; background: white; border: 1px solid #637384; border-radius: 8px; }
+.product-evidence-reader::backdrop { background: #142c37bb; }
+.claim-warning { font-weight: bold; border-left: 4px solid #9b4324; padding: 12px; background: #fff1e9; }
+.claim-overview > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 18px; padding: 15px 0; border-bottom: 1px solid #dce2e8; }
+.claim-overview dt { font-weight: bold; }
+.claim-overview dd { margin: 0; min-width: 0; }
+.claim-overview dd p { margin: 7px 0; }
+.claim-overview .d13-badge { display: inline-flex; gap: 6px; border: 1px solid #637384; padding: 2px 9px; border-radius: 16px; }
+.product-evidence-reader dd { margin: 0 0 12px; overflow-wrap: anywhere; }
+.product-evidence-reader :focus-visible { outline: 3px solid #2459a8; outline-offset: 3px; }
 .risk-table { max-width: 100%; overflow-x: auto; font-variant-numeric: tabular-nums; }
 .risk-table td:nth-child(3) { white-space: normal; min-width: 11rem; }
 .risk-table code { overflow-wrap: anywhere; }
@@ -12,3 +22,4 @@
 .risk-chart { margin: 12px 0; }
 .risk-chart svg { display: block; width: min(100%, 330px); color: #526b82; }
 .risk-chart rect, .risk-chart circle { fill: #2459a8; }
+

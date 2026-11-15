@@ -2,6 +2,7 @@
 Current real offline source has fewer than two candidates; no real comparison-rights PASS.
 """
 import copy
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from tests.rt6_browser import review_server
@@ -10,7 +11,7 @@ def main():
     out = Path('tmp/product-reader')
     out.mkdir(parents=True, exist_ok=True)
     with review_server(), sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=os.environ.get('D4_CHROMIUM_EXECUTABLE') or None)
         page = browser.new_page(viewport={'width':1440,'height':1000})
         page.goto('http://127.0.0.1:8767/')
         def multirow_fixture(route):
@@ -50,8 +51,8 @@ def main():
         assert 'RESTRICTED' not in table.inner_html()
         opener = matrix.get_by_role('button', name='합성 비교 후보 2 Inspector 선택', exact=True)
         opener.click()
-        inspector = page.get_by_role('complementary', name='선택 후보 근거 Inspector')
-        expect(inspector.get_by_role('heading')).to_have_text('합성 비교 후보 2 · Inspector')
+        inspector = page.get_by_role('complementary', name='선택한 사업지 상세')
+        expect(inspector.get_by_role('heading')).to_have_text('합성 비교 후보 2 · 선택한 사업지 상세')
         inspector.get_by_role('button', name='비교표로 돌아가기', exact=True).click()
         expect(opener).to_be_focused()
         expect(matrix.get_by_role('checkbox', checked=True)).to_have_count(3)
@@ -62,7 +63,7 @@ def main():
         page.get_by_role('combobox', name='원천 조회 모드').select_option('empty')
         expect(matrix).to_have_count(0)
         page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
-        expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+        expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
         expect(matrix).to_have_count(0)
         browser.close()
 

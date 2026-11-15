@@ -75,10 +75,10 @@ def react_workflow(page, origin, evidence):
         inspect.click()
     mode.select_option('empty')
     inspect.click()
-    expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+    expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
     assert len(delayed) == 1
     delayed[0].fulfill(response=delayed[0].fetch())
-    expect(page.get_by_text('정상 조회 0건', exact=False)).to_be_visible()
+    expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
     expect(page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')).to_have_count(0)
 
     def contradictory_source(route):
@@ -98,7 +98,7 @@ def react_workflow(page, origin, evidence):
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
     # FM2: a recorded candidate stays list-selectable while its Site location is unknown.
-    inspector = page.get_by_role('complementary', name='선택 후보 근거 Inspector')
+    inspector = page.get_by_role('complementary', name='선택한 사업지 상세')
     expect(inspector).to_be_visible()
     expect(inspector.get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
     expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
@@ -108,9 +108,9 @@ def react_workflow(page, origin, evidence):
     with page.expect_response('**/api/review/sessions') as selected:
         use_source.click()
     original = selected.value.json()
-    expect(status).to_contain_text('후보 선택 완료')
-    expect(page.locator('dt')).to_have_count(14)
-    expect(page.get_by_text('Rule OFF / 법적 상한 미확인', exact=False)).to_have_count(2)
+    expect(status).to_contain_text('Plan·Finance 연결 완료')
+    expect(page.locator('.claim-overview dt')).to_have_count(14)
+    expect(page.get_by_text('자동 법적 판정 꺼짐 · 법적 상한 미확인', exact=True)).to_have_count(2)
     page.get_by_text('선택 사업지 관측값·출처', exact=True).click()
     expect(page.get_by_text('geometry: Unknown', exact=False).last).to_be_visible()
     claim = original['view']['claim_boundary']
@@ -150,7 +150,7 @@ def react_workflow(page, origin, evidence):
     expect(edit).to_be_disabled()
     expect(calculate).to_have_count(0)
     expect(finance).to_have_count(0)
-    expect(page.get_by_text('현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.', exact=False).first).to_be_visible()
+    expect(page.locator('p:visible').filter(has_text='현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.').first).to_be_visible()
     expect(page.get_by_text('Compare only compatible current runs', exact=False)).to_have_count(0)
     refresh.click()
     expect(status).to_contain_text('현재 서버 상태 조회 완료')
@@ -223,7 +223,7 @@ def react_workflow(page, origin, evidence):
     expect(status).to_contain_text('후보 선택 완료')
     calculate.click()
     expect(finance).to_be_visible()
-    expect(page.get_by_text('법규 needs_expert', exact=False)).to_be_visible()
+    expect(page.locator('.claim-warning').first).to_contain_text('법적 적용 미판정 · 전문가 검토 필요')
     expect(page.get_by_text('scenario_only · 명시 가정 계산', exact=False)).to_be_visible()
 
     # Abort before the write reaches X1. A refresh of the unchanged session must not revive numbers.
@@ -238,7 +238,7 @@ def react_workflow(page, origin, evidence):
 
     # Recreate a real recorded fallback selection and persist user changes on that same source.
     use_source.click()
-    expect(status).to_contain_text('후보 선택 완료')
+    expect(status).to_contain_text('Plan·Finance 연결 완료')
     rate.fill('0')
     edit.click()
     expect(status).to_contain_text('조건 적용 완료')

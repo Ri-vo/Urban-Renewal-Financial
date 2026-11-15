@@ -1,0 +1,231 @@
+{
+  "browser_executable": "/tmp/peak-browser/chrome-headless-shell-linux64/chrome-headless-shell",
+  "fixture": "offline mock, real Review/X1 API",
+  "viewport": 1440,
+  "checks": [
+    "A5-7 checkbox Space and connection disabled/enabled",
+    "A8 repeated connection focuses named result heading",
+    "A10-11 seven axes toggle and all closed retain legal warning",
+    "A12 all three Reader entry contexts preserve note/storage and Escape restores opener",
+    "B14-17 actual calculation and comparison tables",
+    "B15-16 edit invalidates results and comparison; Undo restores input only",
+    "A4 forward/reverse keyboard traversal reaches source and input controls"
+  ],
+  "axe": [
+    {
+      "screen": "atlas-inspector",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "screening",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "evidence-Inspector",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "dialog[aria-labelledby=\"_r_1_\"] > p:nth-child(3)"
+            ],
+            [
+              "dialog[aria-labelledby=\"_r_1_\"] > p:nth-child(11)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "evidence-Screening",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "dialog[aria-labelledby=\"_r_0_\"] > p:nth-child(3)"
+            ],
+            [
+              "dialog[aria-labelledby=\"_r_0_\"] > p:nth-child(11)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "evidence-Brief",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "dialog[aria-labelledby=\"_r_3_\"] > p:nth-child(13)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "calculated-comparison",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(6) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(7) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(6) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(7) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "tab_order": [
+    "SUMMARY:비편집 가정·기간·회계 범위 원문",
+    "INPUT:price",
+    "INPUT:cost",
+    "INPUT:rate",
+    "INPUT:footprint",
+    "BUTTON:조건 적용 · 이전 결과 숨기기",
+    "BUTTON:입력 Undo",
+    "BUTTON:명시적 가정 연결 · 재계산",
+    "BUTTON:현재 세션 다시 조회",
+    "BUTTON:Finance",
+    "BUTTON:Risk / 민감도",
+    "BUTTON:Brief 근거·판본 열람",
+    "SUMMARY:후보 목록 사유·기준일·범위",
+    "SUMMARY:공식 사업 식별 사유·기준일·범위",
+    "SUMMARY:공간 범위 사유·기준일·범위",
+    "SUMMARY:적용 인가판본 사유·기준일·범위",
+    "SUMMARY:법적 적용성 사유·기준일·범위",
+    "SUMMARY:금융 입력 사유·기준일·범위",
+    "SUMMARY:가정 시나리오 사유·기준일·범위",
+    "SUMMARY:주장별 출처·조회일·범위 원문",
+    "SELECT:미선택검토 계속조건 수정보류",
+    "TEXTAREA:세 진입점 왕복 후 유지할 메모",
+    "BUTTON:직전 판단·메모 되돌리기",
+    "BODY:오늘 이어갈 검토를 선택하세요후보를 새로 찾기기존 제안 검토새 가정 경제성 검토후보 탐색·독립 제안·공식 S",
+    "BUTTON:후보를 새로 찾기",
+    "BUTTON:기존 제안 검토",
+    "BUTTON:새 가정 경제성 검토",
+    "INPUT:name",
+    "TEXTAREA:provenance",
+    "INPUT:official",
+    "BUTTON:제안 등록",
+    "BUTTON:아카이브 포함",
+    "BUTTON:Atlas · 기존 검토로 돌아가기",
+    "BUTTON:가정 경제성 바로 시작",
+    "SELECT:합성 후보 · 검토 예시기록 자료 · 저장된 관찰정상 0건 · 상태 시험인증 오류 · 상태 시험시간 초과 ·",
+    "BUTTON:원천 조회 / 재조회",
+    "SUMMARY:조회된 원천 행·근거 전체 (1)",
+    "SUMMARY:원천 판본·기술 정보·제약",
+    "BUTTON:Synthetic Site관할 지역미확인사업 유형미확인추진 단계미확인자료 기준일 미확인 · 합성 예시선택됨 ",
+    "SUMMARY:자료 식별자·원천 판본 상세",
+    "SUMMARY:선택 후보 근거·기준일 자세히 보기",
+    "INPUT:",
+    "BUTTON:이 사업지로 Plan·Finance 연결",
+    "BUTTON:참고 지도 열기 (내부 실험)",
+    "SELECT:합성 사업지 · 산술 검토고척4 법규 미판정 + 합성 금융법정 면적 결측",
+    "BUTTON:선택 / 새 검토",
+    "BUTTON:이 검토를 Pipeline에 보관",
+    "SUMMARY:선택 사업지 관측값·출처",
+    "SUMMARY:원천·매핑·버전 상세",
+    "BUTTON:Screening 근거·판본 열람",
+    "SUMMARY:후보 목록 사유·기준일·범위",
+    "SUMMARY:공식 사업 식별 사유·기준일·범위",
+    "SUMMARY:공간 범위 사유·기준일·범위",
+    "SUMMARY:적용 인가판본 사유·기준일·범위",
+    "SUMMARY:법적 적용성 사유·기준일·범위",
+    "SUMMARY:금융 입력 사유·기준일·범위",
+    "SUMMARY:가정 시나리오 사유·기준일·범위",
+    "SUMMARY:주장별 출처·조회일·범위 원문",
+    "BUTTON:Inspector 근거·판본 열람",
+    "SUMMARY:비편집 가정·기간·회계 범위 원문",
+    "INPUT:price",
+    "INPUT:cost",
+    "INPUT:rate",
+    "INPUT:footprint",
+    "BUTTON:조건 적용 · 이전 결과 숨기기",
+    "BUTTON:입력 Undo",
+    "BUTTON:명시적 가정 연결 · 재계산",
+    "BUTTON:현재 세션 다시 조회",
+    "BUTTON:Finance",
+    "BUTTON:Risk / 민감도",
+    "BUTTON:Brief 근거·판본 열람",
+    "SUMMARY:후보 목록 사유·기준일·범위",
+    "SUMMARY:공식 사업 식별 사유·기준일·범위",
+    "SUMMARY:공간 범위 사유·기준일·범위",
+    "SUMMARY:적용 인가판본 사유·기준일·범위",
+    "SUMMARY:법적 적용성 사유·기준일·범위",
+    "SUMMARY:금융 입력 사유·기준일·범위",
+    "SUMMARY:가정 시나리오 사유·기준일·범위",
+    "SUMMARY:주장별 출처·조회일·범위 원문",
+    "SELECT:미선택검토 계속조건 수정보류",
+    "TEXTAREA:세 진입점 왕복 후 유지할 메모",
+    "BUTTON:직전 판단·메모 되돌리기",
+    "BODY:오늘 이어갈 검토를 선택하세요후보를 새로 찾기기존 제안 검토새 가정 경제성 검토후보 탐색·독립 제안·공식 S",
+    "BUTTON:후보를 새로 찾기",
+    "BUTTON:기존 제안 검토",
+    "BUTTON:새 가정 경제성 검토",
+    "INPUT:name",
+    "TEXTAREA:provenance",
+    "INPUT:official",
+    "BUTTON:제안 등록",
+    "BUTTON:아카이브 포함",
+    "BUTTON:Atlas · 기존 검토로 돌아가기",
+    "BUTTON:가정 경제성 바로 시작",
+    "SELECT:합성 후보 · 검토 예시기록 자료 · 저장된 관찰정상 0건 · 상태 시험인증 오류 · 상태 시험시간 초과 ·",
+    "BUTTON:원천 조회 / 재조회",
+    "SUMMARY:조회된 원천 행·근거 전체 (1)",
+    "SUMMARY:원천 판본·기술 정보·제약",
+    "BUTTON:Synthetic Site관할 지역미확인사업 유형미확인추진 단계미확인자료 기준일 미확인 · 합성 예시선택됨 ",
+    "SUMMARY:자료 식별자·원천 판본 상세",
+    "SUMMARY:선택 후보 근거·기준일 자세히 보기"
+  ],
+  "status": "pass"
+}

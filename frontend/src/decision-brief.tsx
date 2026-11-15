@@ -5,6 +5,8 @@ import { comparisonAmount } from './comparison';
 import type { ComparisonView } from './comparison';
 import type { Session } from './contracts';
 import { FinanceSafetyDisclosure } from './finance';
+import { SalesTimingAssumptions } from './sales-timing';
+import type { TimingReply } from './sales-timing-contract';
 
 const KEY = 'urban-review-react-context';
 const PREVIOUS_DRAFT_KEY = 'urban-review-context';
@@ -33,9 +35,10 @@ function briefAmount(value: number | null) {
   return value === null ? '미산정' : `${comparisonAmount(value)}원`;
 }
 
-export function DecisionBrief({ session, comparison, review, onChange, busy, editable, historicalDecision, onReconfirm }: {
+export function DecisionBrief({ session, comparison, timing, review, onChange, busy, editable, historicalDecision, onReconfirm }: {
   session: Session | null;
   comparison: ComparisonView | null;
+  timing?: TimingReply | null;
   review: ReviewNote;
   onChange: (review: ReviewNote, reason?: 'undo') => void;
   historicalDecision?: boolean;
@@ -58,6 +61,15 @@ export function DecisionBrief({ session, comparison, review, onChange, busy, edi
       {' · '}이익과 자금조달 충분성은 별도로 검토하세요.</p>}
     <p>Unknown · 공식 구역·법정 면적·최신 인가와 금융약정·실제 법규 적용은 미확인입니다. needs_expert 유지.</p>
     <p>다음 확인 · 승인 면적과 변경대비표, 비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거.</p>
+    {timing && <section aria-label="일반분양 수납 검토 근거">
+      <h3>일반분양 수납 검토 근거</h3>
+      <p>scenario_only · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'}
+        {' · '}최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p>
+      <SalesTimingAssumptions reply={timing} />
+      <h4>실사에서 확인할 자료</h4>
+      <p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p>
+      <ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul>
+    </section>}
     <ClaimBoundary session={session} readerEntry="brief" />
     <FinanceSafetyDisclosure session={session} current={!!result} />
     <fieldset disabled={busy || !editable}>

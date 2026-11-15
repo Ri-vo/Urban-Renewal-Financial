@@ -17,6 +17,8 @@ import './review.css';
 import './source-matrix.css';
 import { PipelineWorkspace } from './deal-pipeline';
 import type { ReviewWorkspaceProps } from './deal-pipeline';
+import { SalesTiming } from './sales-timing';
+import type { TimingReply } from './sales-timing-contract';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -51,6 +53,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [lastRun, setLastRun] = useState<Session | null>(null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const compositionFormId = useId();
+  const [timing, setTiming] = useState<TimingReply | null>(null);
+  const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(null);
   const screeningTemplate = useRef<Session['view'] | null>(null);
   const lock = useRef(false);
@@ -86,6 +90,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    setTiming(null);
+    setTimingError('');
     try {
       await work();
     } catch {
@@ -269,6 +275,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const rateChanged = lastRate !== null && (pendingRate || appliedRate !== lastRate);
   const draftBlocked = draft?.negativeFootprint || pendingRate;
   const displayedSession = draftBlocked && session ? hideResult(session) : session;
+  const displayedTiming = draftBlocked || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
   const canCalculate = !!session && !busy && !needsRefresh && !draft?.negativeFootprint &&
@@ -356,8 +363,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             : <button onClick={() => void task(() => calculate(session))}>다시 계산</button>
         ) : null}
         ready={!busy && !needsRefresh && !!currentResult}
-        onCompare={() => { if (session) void task(() => compare(session)); }} />
-      <DecisionBrief key={reviewKey} session={displayedSession} comparison={comparison} review={review}
+        onCompare={() => { if (session) void task(() => compare(session)); }}
+        timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
+          <SalesTiming key={session.session_id} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
+            onDirty={() => { setTiming(null); setTimingError(''); }}
+            onRun={inputs => void task(async () => {
+              try {
+                setTiming(await api.salesTiming(session, inputs));
+                setMessage('계약·수납 시차 비교 결과를 확인하세요.');
+              } catch (error) {
+                setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
+              }
+            })} />} />
+      <DecisionBrief key={reviewKey} session={displayedSession} comparison={comparison} timing={displayedTiming} review={review}
         historicalDecision={historicalDecision}
         onReconfirm={!busy && !needsRefresh && currentResult && session ? () => {
           setDecisionBasis(session.view.request);

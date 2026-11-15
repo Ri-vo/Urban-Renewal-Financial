@@ -82,7 +82,7 @@ def evidence(item, unit, path, missing):
     return value
 
 
-def binding(request):
+def binding(request, *, general_sale_schedule=None, construction_schedule=None):
     """Token to store at request dispatch and compare against current state on accept."""
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
@@ -90,17 +90,19 @@ def binding(request):
     q = c1.calculate(request['plan'])
     s = request['scenario']
     c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    identity = request if general_sale_schedule is construction_schedule is None else dict(
+        request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
     return dict(contract_version=CONTRACT, model_version=MODEL, quantity_model_version=c1.MODEL,
                 site_id=q['site_id'], plan_id=q['plan_id'], plan_version=q['plan_version'],
                 source_version=q['source_version'], scenario_id=s['scenario_id'],
                 scenario_version=s['version'], quantity_hash=q['input_snapshot_hash'],
-                scenario_hash=c1.digest(s), input_hash=c1.digest(request))
+                scenario_hash=c1.digest(s), input_hash=c1.digest(identity))
 
 
-def calculate(request, expected):
+def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None):
     """Pure calculation: unknowns block totals; negative cash remains unfunded."""
     request, expected = deepcopy((request, expected))
-    token = binding(request)
+    token = binding(request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
@@ -170,7 +172,25 @@ def calculate(request, expected):
         # C1 source and snapshot retained along with explicit valuation assumptions.
         evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
                  'KRW', key, missing)
-        line(key, side, val, val, weights, dict(**meta, c1_binding=token))
+        if key == 'general_sale' and general_sale_schedule is not None:
+            contracted, allocations = general_sale_schedule
+            if (type(contracted) is not int or val is None or not 0 <= contracted <= val
+                    or len(allocations) != len(periods)
+                    or any(type(amount) is not int or amount < 0 for amount in allocations)
+                    or sum(allocations) > contracted):
+                raise ContractError('invalid_general_sale_schedule')
+            lines.append(dict(id=key, side=side, economic_total=contracted,
+                              cash_total=sum(allocations), allocations=list(allocations),
+                              provenance=dict(**meta, c1_binding=token)))
+        elif key == 'construction' and construction_schedule is not None:
+            if (len(construction_schedule) != len(periods)
+                    or any(type(amount) is not int or amount < 0 for amount in construction_schedule)
+                    or sum(construction_schedule) != val):
+                raise ContractError('invalid_construction_schedule')
+            lines.append(dict(id=key, side=side, economic_total=val, cash_total=val,
+                              allocations=list(construction_schedule), provenance=dict(**meta, c1_binding=token)))
+        else:
+            line(key, side, val, val, weights, dict(**meta, c1_binding=token))
     for side, collection in (('revenue', budget['revenues']), ('cost', budget['costs'])):
         for key, item in collection.items():
             path = side + '.' + key

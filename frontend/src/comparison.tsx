@@ -88,7 +88,7 @@ function unchangedQuantity(alternative: Session | null, lastRun: Session | null,
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  baselineComparison, draftFootprint, rateChanged, recalculate, ready, onCompare }: {
+  baselineComparison, draftFootprint, rateChanged, recalculate, ready, onCompare, timing }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
@@ -99,6 +99,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   recalculate?: ReactNode;
   ready: boolean;
   onCompare: () => void;
+  timing?: ReactNode;
 }) {
   const a = reviewState.currentResult(baseline);
   const b = reviewState.currentResult(alternative);
@@ -148,6 +149,8 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
           {monthly.map(([key]) => <td key={key}>{comparisonAmount(period.metrics[key].delta)}</td>)}</tr>)}</tbody>
       </table>
+      <p className="muted">변경 입력 · {comparable.changed_input_paths.join(', ')}</p>
     </>}
+    {timing}
   </section>;
 }

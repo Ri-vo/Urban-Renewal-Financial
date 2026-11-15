@@ -5,9 +5,10 @@ from unittest.mock import patch
 
 import pytest
 
+from domain.finance.dev1_model import binding
 from services.x1_consumer.api import build_pipeline
 from services.x1_consumer.r5_hybrid import R5_INPUT, classified_r5_request
-from services.x1_consumer.sessions import SessionStore
+from services.x1_consumer.sessions import SessionError, SessionStore
 from services.x1_consumer.pipeline import Pipeline
 
 
@@ -66,6 +67,32 @@ def test_r5_classification_rejects_a_modified_fixed_fixture(monkeypatch, tmp_pat
     monkeypatch.setattr(r5_hybrid, 'R5_INPUT', path)
     with pytest.raises(ValueError, match='r5_fixed_source_or_scope_changed'):
         classified_r5_request()
+
+
+def test_r5_rejects_changed_finance_even_with_regenerated_binding(monkeypatch, tmp_path):
+    from services.x1_consumer import r5_hybrid
+
+    request = json.loads(R5_INPUT.read_text(encoding='utf-8'))
+    request['finance']['loan']['annual_rate_bps']['value'] = 700
+    input_path = tmp_path / 'baseline_input.json'
+    binding_path = tmp_path / 'baseline_binding.json'
+    input_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    binding_path.write_text(json.dumps(binding(request)), encoding='utf-8')
+    monkeypatch.setattr(r5_hybrid, 'R5_INPUT', input_path)
+    monkeypatch.setattr(r5_hybrid, 'R5_BINDING', binding_path)
+
+    with pytest.raises(SessionError) as failure:
+        build_pipeline('r5_gocheok_hybrid', calculate=False)
+    assert failure.value.code == 'r5_fixed_source_or_scope_changed'
+    assert failure.value.status == 400
+
+
+def test_r5_missing_fixed_source_has_specific_reason(monkeypatch, tmp_path):
+    from services.x1_consumer import r5_hybrid
+
+    monkeypatch.setattr(r5_hybrid, 'R5_INPUT', tmp_path / 'missing.json')
+    with pytest.raises(SessionError, match='r5_fixed_source_unavailable'):
+        build_pipeline('r5_gocheok_hybrid', calculate=False)
 
 
 def test_r5_first_row_alternative_provenance_is_assumed_not_original_notice():

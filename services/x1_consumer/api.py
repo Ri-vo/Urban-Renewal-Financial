@@ -27,8 +27,11 @@ def build_pipeline(case='synthetic', *, calculate=True):
         raise ValueError('unsupported_example')
     if case == 'r5_gocheok_hybrid':
         # Explicit offline R5 scenario; never the standard Recorded selection.
-        from .r5_hybrid import build_r5_pipeline
-        return build_r5_pipeline(calculate=calculate)
+        from .r5_hybrid import R5InputError, build_r5_pipeline
+        try:
+            return build_r5_pipeline(calculate=calculate)
+        except R5InputError as error:
+            raise SessionError(str(error)) from None
     source = DataService(now='2026-11-05T10:00:00+00:00').query('sites', mode='mock')
     request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text(encoding='utf-8'))
     from .finance_input import fixture_scope

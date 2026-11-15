@@ -85,6 +85,12 @@ The result lookup posts the complete reference in the body. Use the existing JSO
 
 The client validates the reference against the active Site, Plan, Scenario, Run, accounting scope and horizon, and re-reads the group before display. An edit, Undo, recalculation, source or workspace change drops the current Risk display. Results are assumption-based and stay out of same-tab draft persistence and the Decision Brief. See the [RS1 input and result contract](../x1_consumer/RISK_HANDOFF.md).
 
+### Fixed Gocheok 4 R5 example
+
+Create an offline session with `POST /api/x1/sessions` and `{"case":"r5_gocheok_hybrid"}`, then calculate with the normal session command before requesting a Risk baseline. This opt-in example uses the pinned R5 input and a production semantic declaration for the partial scenario. Standard Recorded selection uses the existing single-row assumption model.
+
+The fixed example returns HTTP 400 with `r5_fixed_source_or_scope_changed` if the input or archived binding differs from the pinned case, or `r5_fixed_source_unavailable` if the required fixture cannot be read. The fixed example retains partial coverage, null project profit and unverified Site identity.
+
 ## 고척4 계약 속도·수납 시차 A/B
 
 `POST /api/x1/sessions/{session_id}/sales-timing` accepts `event_version` and `inputs` for the current recorded Gocheok 4 review. The request contains shared `funding` and separate `baseline` and `alternative` scenarios. Each scenario supplies a month-to-new-contract-count map, an assumed second-deposit month offset, a normal move-in balance month, a nullable catch-up rule and a nullable installment deferral (number, share in basis points, and months). The catch-up rule must be explicit when a nonzero cohort contracts after a payment month.

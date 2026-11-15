@@ -4,6 +4,7 @@ This is not a public data importer or official Site identity verification.
 Historical R5 reports remain byte-for-byte unchanged. Classification is
 based on this fixed and documented scenario, never inferred from free text.
 """
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -20,6 +21,12 @@ R5_INPUT = ROOT / 'experiments/r5-input-validation/reports/baseline_input.json'
 R5_BINDING = ROOT / 'experiments/r5-input-validation/reports/baseline_binding.json'
 SCREENING_INPUT = ROOT / 'services/screening_adapter/fixtures/gocheok4.json'
 SOURCE_SHA256 = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
+# Pin the LF-normalized input independently of the archived binding.
+R5_INPUT_SHA256 = 'ea661a1b66db5593943cba1e485dc83afdf05719f28917b45be28d87b8ce98ff'
+
+
+class R5InputError(ValueError):
+    """Stable rejection reason for the fixed R5 example."""
 
 
 def classified_r5_request():
@@ -28,9 +35,16 @@ def classified_r5_request():
     Rejection, rather than guessing, is intentional for unknown/changed
     source fixtures and nonzero excluded revenue or cost streams.
     """
-    request = json.loads(R5_INPUT.read_text(encoding='utf-8'))
-    if dev1_binding(request) != json.loads(R5_BINDING.read_text(encoding='utf-8')):
-        raise ValueError('r5_fixed_source_or_scope_changed')
+    try:
+        source = R5_INPUT.read_text(encoding='utf-8')
+        archived_binding = json.loads(R5_BINDING.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        raise R5InputError('r5_fixed_source_unavailable') from None
+    if sha256(source.encode('utf-8')).hexdigest() != R5_INPUT_SHA256:
+        raise R5InputError('r5_fixed_source_or_scope_changed')
+    request = json.loads(source)
+    if dev1_binding(request) != archived_binding:
+        raise R5InputError('r5_fixed_source_or_scope_changed')
     plan, budget, scenario = (request[key] for key in ('plan', 'budget', 'scenario'))
     evidence = budget['base_evidence']
     if (plan['site_id'] != 'gocheok4'
@@ -44,7 +58,7 @@ def classified_r5_request():
             or sum(row['units'] for row in scenario['price_rows']) != 576
             or sum(row['units'] * row['price_krw'] for row in scenario['price_rows']) != 584_993_500_000
             or len(scenario['periods']) != 40):
-        raise ValueError('r5_fixed_source_or_scope_changed')
+        raise R5InputError('r5_fixed_source_or_scope_changed')
 
     # Excluded streams are scenario assumptions of zero, not observed
     # absence of real revenue or cost. Do not classify a nonzero stream
@@ -55,7 +69,7 @@ def classified_r5_request():
                     or row['cash_total']['value'] != 0
                     or row['economic_total']['status'] != 'assumed'
                     or row['cash_total']['status'] != 'assumed'):
-                raise ValueError('r5_excluded_stream_not_explicit_zero')
+                raise R5InputError('r5_excluded_stream_not_explicit_zero')
 
     definitions = dict(construction=evidence['construction'], **budget['costs'])
     request['semantic_scope'] = dict(
@@ -79,7 +93,7 @@ def build_r5_pipeline(*, calculate=True):
     source = inspect('recorded')['response']
     site, = source['records']
     if site['fields']['site_name']['value'] != '고척4':
-        raise ValueError('r5_recorded_candidate_changed')
+        raise R5InputError('r5_recorded_candidate_changed')
     mapping = dict(
         site_id=site['site_id'], site_version=site['version'],
         snapshot_id=source['snapshot_id'], plan_site_id=request['plan']['site_id'],

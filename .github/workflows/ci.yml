@@ -116,6 +116,7 @@ jobs:
           python -m tests.bm4_browser tmp/bm4-browser
           python -m tests.sp2_browser tmp/sp2-browser
           python -m tests.rt6_browser tmp/rt6-browser
+          python -m tests.site_identity_browser tmp/rt6-browser/pipeline-site-identity.png
           python -m tests.fs2_browser tmp/fs2-browser
           python -m tests.rv3_browser tmp/rv3-browser
       - uses: actions/upload-artifact@v4

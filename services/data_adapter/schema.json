@@ -38,10 +38,28 @@
       "if": {"properties": {"value": {"type": "null"}}},
       "then": {"properties": {"evidence": {"properties": {"status": {"const": "unknown"}}}}}
     },
+    "identityText": {"type": "string", "pattern": "^\\S(?:.*\\S)?$"},
+    "verifiedSiteIdentity": {
+      "type": "object",
+      "required": ["site_id", "site_version", "source_version", "source_snapshot", "official_site_id", "jurisdiction", "business_scope", "administrative_edition", "source_refs"],
+      "properties": {
+        "site_id": {"$ref": "#/$defs/identityText"},
+        "site_version": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_version": {"$ref": "#/$defs/identityText"},
+        "source_snapshot": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "official_site_id": {"$ref": "#/$defs/identityText"},
+        "jurisdiction": {"$ref": "#/$defs/identityText"},
+        "business_scope": {"$ref": "#/$defs/identityText"},
+        "administrative_edition": {"$ref": "#/$defs/identityText"},
+        "source_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^https://[^\\s/]+(?:/[^\\s]*)?$"}}
+      },
+      "additionalProperties": false
+    },
     "site": {
       "type": "object", "required": ["site_id", "version", "fields"],
       "properties": {
         "site_id": {"type": "string"}, "version": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "verified_site_identity": {"$ref": "#/$defs/verifiedSiteIdentity"},
         "fields": {"type": "object", "required": ["parcel_ids", "geometry", "legal_site_area_m2", "land_price_krw_m2", "development_revenue_krw", "authoritative_rule"], "additionalProperties": {"$ref": "#/$defs/field"}}
       },
       "additionalProperties": false

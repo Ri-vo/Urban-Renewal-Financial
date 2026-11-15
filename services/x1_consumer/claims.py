@@ -1,10 +1,44 @@
-"""P9 projection of existing X1 evidence; no new identity, legal or finance engine."""
+"""Project B1 evidence and existing X1 limitations into independent claim axes."""
 from copy import deepcopy
+import re
+
 from .finance_safety import finance_safety
 
 VERSION = 'x1-claim-boundary-1'
 AXES = ('catalog', 'official_identity', 'spatial', 'administrative_edition',
         'legal_applicability', 'finance_input', 'scenario')
+
+IDENTITY_VALUES = ('official_site_id', 'jurisdiction', 'business_scope', 'administrative_edition')
+
+
+def selected_site_identity(view):
+    source, mapping = view['source'], view['mapping']
+    if source['mode'] not in ('recorded', 'live'):
+        return None, 'official_crosswalk_unverified'
+    if source['state'] != 'ready' or source['freshness'] != {'retrieval': 'current', 'reference': 'current'}:
+        return None, 'identity_source_not_current'
+    records = source['records'] or []
+    if len(records) != 1 or view['snapshot_id'] != source['snapshot_id'] or mapping['snapshot_id'] != source['snapshot_id']:
+        return None, 'identity_binding_mismatch'
+    record = records[0]
+    if (record['site_id'], record['version']) != (mapping['site_id'], mapping['site_version']):
+        return None, 'identity_binding_mismatch'
+    evidence = record.get('verified_site_identity')
+    if evidence is None:
+        return None, 'official_crosswalk_unverified'
+    expected = dict(site_id=record['site_id'], site_version=record['version'],
+                    source_version=source['source_version'], source_snapshot=source['snapshot_id'])
+    if not isinstance(evidence, dict) or any(evidence.get(key) != value for key, value in expected.items()):
+        return None, 'identity_binding_mismatch'
+    refs = evidence.get('source_refs')
+    if (set(evidence) != {*expected, *IDENTITY_VALUES, 'source_refs'} or
+            any(not isinstance(evidence[key], str) or not re.fullmatch(r'\S(?:.*\S)?', evidence[key])
+                for key in IDENTITY_VALUES) or
+            not isinstance(refs, list) or not refs or
+            any(not isinstance(ref, str) or not re.fullmatch(r'https://[^\s/]+(?:/[^\s]*)?', ref)
+                for ref in refs) or len(set(refs)) != len(refs)):
+        return None, 'identity_evidence_incomplete'
+    return deepcopy(evidence), 'verified_selected_site'
 
 
 def claim_boundary(view):
@@ -12,7 +46,7 @@ def claim_boundary(view):
     fields = [dict(field=k, **deepcopy(v['evidence']))
               for row in (source['records'] or []) for k, v in row['fields'].items()]
     dates = sorted({e['reference_date'] for e in fields if e.get('reference_date')})
-    # These references support source observations only, never an official crosswalk.
+    identity, identity_reason = selected_site_identity(view)
     def item(state, reason, scope, action, evidence=()):
         evidence = list(evidence)
         return dict(state=state, reason=reason, source=evidence,
@@ -44,13 +78,13 @@ def claim_boundary(view):
         'catalog': item('limited' if available else 'unknown', source_reason,
                         'Dated source catalog; current participation opportunity not assessed',
                         catalog_action, fields),
-        'official_identity': item('unknown', 'official_crosswalk_unverified',
-                        'Catalog/source-local IDs only; no official project-to-HUB join',
-                        'Obtain authoritative project/notice-to-permit crosswalk'),
+        'official_identity': item('unknown', identity_reason,
+                        'Official project, jurisdiction and scope are unconfirmed for this selection',
+                        'Verify the official project crosswalk for the selected source record'),
         'spatial': item('unknown', 'official_boundary_unverified',
                         'No verified project polygon, full PNU set or legal site area',
                         'Inspect dated official boundary; separate assumptions may continue'),
-        'administrative_edition': item('unknown', 'version_unverified',
+        'administrative_edition': item('unknown', 'version_unverified' if identity_reason == 'official_crosswalk_unverified' else identity_reason,
                         'Address/date/partial-area agreement does not establish controlling edition',
                         'Obtain the applicable approval/amendment and authoritative linkage'),
         'legal_applicability': item('blocked', 'needs_expert',
@@ -64,10 +98,18 @@ def claim_boundary(view):
                         ('Compare only compatible current runs within the declared scope'
                          if finance_reason == 'scenario_only' else finance_action)),
     }
+    if identity:
+        refs = [dict(source_url=ref) for ref in identity['source_refs']]
+        axes['official_identity'] = item('eligible', identity_reason,
+            'Verified official project, jurisdiction and scope of the selected record',
+            'Use only for Site references in Pipeline', refs)
+        axes['administrative_edition'] = item('eligible', identity_reason,
+            'Verified edition of the selected record', 'Keep unlinked editions separate', refs)
     return dict(version=VERSION, source_snapshot=view['snapshot_id'],
                 plan_version=view['request']['plan']['version'], axes=axes,
                 source_state=state, mode=source['mode'],
                 retrieved_at=source.get('retrieved_at'), reference_dates=dates,
                 usage_rights='unverified', limitations=deepcopy(source.get('limitations', [])),
                 legal_rule_active=False, legal_threshold=None,
-                missing_inputs=deepcopy(result.get('missing_inputs', [])) if result else [])
+                missing_inputs=deepcopy(result.get('missing_inputs', [])) if result else [],
+                **({'verified_site_identity': identity} if identity else {}))

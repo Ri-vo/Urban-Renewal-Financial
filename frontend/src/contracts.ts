@@ -29,6 +29,14 @@ const siteField = z.looseObject({
     spatial_scope: z.string().nullish(), unit: z.string().nullish(),
   }),
 });
+const identityText = z.string().regex(/^\S(?:.*\S)?$/u);
+export const verifiedSiteIdentitySchema = z.strictObject({
+  site_id: identityText, site_version: snapshot, source_version: identityText, source_snapshot: snapshot,
+  official_site_id: identityText, jurisdiction: identityText, business_scope: identityText,
+  administrative_edition: identityText,
+  source_refs: z.array(z.string().regex(/^https:\/\/[^\s/]+(?:\/[^\s]*)?$/u)).min(1)
+    .refine(refs => new Set(refs).size === refs.length),
+});
 const site = z.looseObject({ site_id: id, version: id, fields: z.record(z.string(), siteField) });
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),

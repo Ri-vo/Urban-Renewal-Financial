@@ -40,6 +40,9 @@
         "legal_threshold"
       ],
       "properties": {
+        "verified_site_identity": {
+          "$ref": "urn:urban-renewal:b1-data-v1#/$defs/verifiedSiteIdentity"
+        },
         "version": {
           "const": "x1-claim-boundary-1"
         },

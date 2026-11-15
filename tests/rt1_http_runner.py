@@ -6,6 +6,7 @@ import subprocess
 from threading import Thread
 
 from .rt1_contract_fixtures import fixtures
+from .site_identity_fixture import use_synthetic_catalog
 from services.review_ui.server import Handler
 from services.x1_consumer.api import decimal_json
 
@@ -32,6 +33,8 @@ def run():
             origin = f'http://127.0.0.1:{server.server_port}'
             node_test('api', origin)
             node_test('rv1', origin, payload=payload)
+            with use_synthetic_catalog():
+                node_test('site-identity', origin)
         finally:
             server.shutdown()
             thread.join()

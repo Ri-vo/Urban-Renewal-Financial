@@ -6,6 +6,8 @@ import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from 
 import { matchesComparison } from './state';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './risk-contract';
 import type { RiskBaseline, RiskRequest } from './risk-contract';
+import { timingReplySchema } from './sales-timing-contract';
+import type { TimingInputs } from './sales-timing-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -98,6 +100,14 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {
+      const reply = await request(timingReplySchema, sessionPath(session) + '/sales-timing', signal, 'POST', {
+        event_version: session.event_version, inputs,
+      });
+      checkBinding(reply.session_id === session.session_id && reply.event_version === session.event_version &&
+        reply.source_snapshot === session.view.snapshot_id && JSON.stringify(reply.inputs) === JSON.stringify(inputs));
+      return reply;
+    },
     async riskBaseline(session: Session, signal?: AbortSignal) {
       const baseline = await request(riskBaselineSchema, sessionPath(session) + '/risk/baseline', signal);
       checkBinding(matchesRiskBaseline(baseline, session));

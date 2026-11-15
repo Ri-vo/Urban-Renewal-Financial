@@ -3,11 +3,15 @@ import type { Session } from './contracts';
 import { evidenceContext, projectEvidence, type EvidenceContext, type EvidenceEntry } from './evidence-reader';
 
 const entries = { inspector: 'Inspector', screening: 'Screening', brief: 'Brief' };
+const fieldLabels: Record<string, string> = {
+  site_name: '사업지 이름', bcr: '건폐율 관측값', far: '용적률 관측값',
+};
 
 // Reads the existing selected-session projection. No fixture, fetch, Run or note copy.
 export function EvidenceReader({ session, entry }: { session: Session; entry: EvidenceEntry }) {
   const [context, setContext] = useState<EvidenceContext | null>(null);
   const [field, setField] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -21,22 +25,25 @@ export function EvidenceReader({ session, entry }: { session: Session; entry: Ev
   function close() {
     dialog.current?.close();
     setContext(null);
+    setExpanded(false);
     opener.current?.focus();
   }
   return <>
     <button type="button" className="secondary" ref={opener} disabled={!fields.length}
-      onClick={() => { setField(fields[0]); setContext(evidenceContext(session, entry)); }}>
+      onClick={() => { setExpanded(false); setField(fields[0]); setContext(evidenceContext(session, entry)); }}>
       {entries[entry]} 근거·판본 열람
     </button>
     {!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}
-    <dialog ref={dialog} className="product-evidence-reader" aria-labelledby={title}
-      onCancel={event => { event.preventDefault(); close(); }} onClose={() => setContext(null)}>
+    <dialog ref={dialog} className={`product-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
+      onCancel={event => { event.preventDefault(); close(); }} onClose={() => { setContext(null); setExpanded(false); }}>
       <h2 id={title}>판단 전에 확인할 근거</h2>
+      <button type="button" className="secondary" aria-pressed={expanded}
+        onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
       <p className="bad">법적 적용 미판정 · Rule OFF · 법적 상한 미확인</p>
       <p>{entries[entry]}에서 열람 · 닫으면 같은 사업지·입력·메모로 돌아갑니다.</p>
       {projection?.state === 'available' ? <>
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
-          {fields.map(key => <option key={key} value={key}>{key}</option>)}
+          {fields.map(key => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : key}</option>)}
         </select></label>
         <h3>자료에 기록된 관측값</h3>
         <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : JSON.stringify(projection.observation.value)}
@@ -65,3 +72,4 @@ export function EvidenceReader({ session, entry }: { session: Session; entry: Ev
     </dialog>
   </>;
 }
+

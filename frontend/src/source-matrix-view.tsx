@@ -22,6 +22,7 @@ export function SourceMatrix({ source, busy, onInspect }: {
           ? [...previous, row.site_id] : previous.filter(id => id !== row.site_id))} />{name(row)}</label>)}
     </fieldset>}
     {!rows.length ? <p role="status">{choices.length < 2 ? '현재 원천에 서로 다른 후보가 2개 미만입니다. 비교 가능한 후보 자료를 추가 확보해야 합니다.' : '후보 2~3개를 선택하면 비교표를 표시합니다.'}</p> : <>
+      <p role="status">현재 정량 비교 가능한 항목 없음 · 공개 가능한 사실 검토와 필요한 자료 확인은 계속할 수 있습니다.</p>
       <div style={{ overflowX: 'auto' }}><table><caption>서로 다른 사업지의 자료 준비도 · 투자 순위 없음</caption>
         <thead><tr><th scope="col">확인 항목</th>{rows.map(row => <th scope="col" key={row.site_id}>{name(row)}</th>)}</tr></thead>
         <tbody>
@@ -30,7 +31,8 @@ export function SourceMatrix({ source, busy, onInspect }: {
           <tr><th scope="row">법적 적용성</th>{rows.map(row => <td key={row.site_id}>Rule OFF · 법적 상한 미확인</td>)}</tr>
           <tr><th scope="row">가정 시나리오</th>{rows.map(row => <td key={row.site_id}>이 표에서 계산하지 않음 · 별도 가정 검토</td>)}</tr>
           <tr><th scope="row">정량 지표</th>{rows.map(row => { const cell = matrixQuantitativeCell(source, row.site_id); return <td key={row.site_id}>
-            <strong>비교불가</strong><p>{cell.reason}</p><details><summary>{name(row)} 정량 셀 확인 조건</summary><p>{cell.next}</p><p>제한된 값·원문·직접 주소는 제공하지 않습니다.</p></details>
+            <strong>비교불가</strong><p>{cell.reason}</p><p><strong>다음 확인:</strong> {cell.next}</p>
+            <details><summary>{name(row)} 정량 셀 확인 조건</summary><p>제한된 값·원문·직접 주소는 제공하지 않습니다.</p></details>
           </td>; })}</tr>
           <tr><th scope="row">다음 행동</th>{rows.map(row => <td key={row.site_id}><button type="button" disabled={busy}
             onClick={event => onInspect(row.site_id, event.currentTarget)}>{name(row)} Inspector 선택</button></td>)}</tr>

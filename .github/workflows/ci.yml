@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/rv3-risk-source-scope-20261112]
   push:
     branches: [main]
   workflow_dispatch:
@@ -40,8 +40,15 @@ jobs:
           if [ -f requirements-dev.txt ]; then
             python -m pip install -r requirements-dev.txt
           fi
-      - name: Mandatory offline Python baseline (compile/C1/DEV1/R2/R3/root)
+      - name: Mandatory offline Python baseline (compile/C1/DEV1/R2/R3/root including RV3)
+        env:
+          RV3_EVIDENCE: tmp/rv3-service
         run: python -m tools.verify core
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: rv3-service-evidence
+          path: tmp/rv3-service/
       - name: Report validation scope
         shell: bash
         run: |
@@ -110,6 +117,7 @@ jobs:
           python -m tests.sp2_browser tmp/sp2-browser
           python -m tests.rt6_browser tmp/rt6-browser
           python -m tests.fs2_browser tmp/fs2-browser
+          python -m tests.rv3_browser tmp/rv3-browser
       - uses: actions/upload-artifact@v4
         if: ${{ always() && hashFiles('frontend/package-lock.json') != '' }}
         with:
@@ -120,3 +128,4 @@ jobs:
             tmp/sp2-browser/
             tmp/rt6-browser/
             tmp/fs2-browser/
+            tmp/rv3-browser/

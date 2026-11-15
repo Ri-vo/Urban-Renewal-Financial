@@ -10,7 +10,7 @@
     "experiments/c1-quantity-validation/quantity.py": "dc36c7cd6680603b8c3dba49b17ea80e5b7dd33b100b5cb750859565d2cb77dd",
     "urban-renewal-data/scripts/quantity_finance_adapter.py": "95d5b2c7ba6eb3529393ed2363081ba8ed6d6373c7e86c95799cf195e0af9a16",
     "urban-renewal-data/scripts/build_gocheok_scenarios.py": "da31034e2d4db2bd818977ef9698bde9fc9f1d0bc6b7a2357b7ba33e793129fb",
-    "services/data_adapter/schema.json": "e61e3a0ac79bcf3db3d48e09a2febc44a7fecd32f76b5ac73254cd30f095f4b3",
+    "services/data_adapter/schema.json": "abe9493894bfb00e89729f57e291c2a923fbc9a4c90329c31b542c5d05c9930a",
     "experiments/r3-public-data-validation/reports/closure-20261105/source_matrix.csv": "2b2d08e4851909022bdd28dd3a7ccf35bfad5256404401c89005fc40a5907d6a",
     "experiments/r3-public-data-validation/reports/closure-20261105/offline_verification.json": "f6643f1b8f78c99fa93e043509c37fef6fe50067f85616b5dc802e6f29e07563",
     "urban-renewal-data/data/refinancing_guidelines_202509.json": "453abd8ad6be57d2919b2e2223ce9a061a45db9da0b8b9b333cd73d2b27ae6c9",

@@ -1,0 +1,996 @@
+{
+  "input_basis": "Synthetic integer KRW, no DEV1 imports or calls",
+  "actual_basis": "Observed output of test-only arithmetic and evidence gates",
+  "verified_actual_termination_cases": 0,
+  "cases": {
+    "T01": {
+      "input": {
+        "name": "Stop Now",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 10,
+        "opening_debt": {},
+        "financing_stage": "undrawn",
+        "construction_stage": "prestart",
+        "events": [
+          {
+            "date": "2026-03-01",
+            "kind": "disposal",
+            "amount": 90,
+            "obligation": "sale"
+          },
+          {
+            "date": "2026-01-15",
+            "kind": "work",
+            "amount": 60,
+            "obligation": "work"
+          }
+        ],
+        "missing_coverage": []
+      },
+      "derivation": "10 - 60 = -50 in January; -50 + 90 = 40 in March.",
+      "expected": {
+        "closing_cash": 40,
+        "first_shortfall": "2026-01-15",
+        "peak_shortfall": 50,
+        "account_path": [
+          {
+            "date": "2026-01-15",
+            "cash": -50,
+            "debt": {}
+          },
+          {
+            "date": "2026-03-01",
+            "cash": 40,
+            "debt": {}
+          }
+        ]
+      },
+      "actual": {
+        "closing_cash": 40,
+        "first_shortfall": "2026-01-15",
+        "peak_shortfall": 50,
+        "account_path": [
+          {
+            "date": "2026-01-15",
+            "cash": -50,
+            "debt": {}
+          },
+          {
+            "date": "2026-03-01",
+            "cash": 40,
+            "debt": {}
+          }
+        ]
+      },
+      "difference": {
+        "closing_cash": 0,
+        "first_shortfall": "equal",
+        "peak_shortfall": 0,
+        "account_path": [
+          {
+            "date": "equal",
+            "cash": 0,
+            "debt": {}
+          },
+          {
+            "date": "equal",
+            "cash": 0,
+            "debt": {}
+          }
+        ]
+      },
+      "verdict": "PASS"
+    },
+    "T02": {
+      "input": {
+        "name": "Continue",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 20,
+        "opening_debt": {
+          "bridge": 80,
+          "PF": 0
+        },
+        "financing_stage": "bridge_drawn",
+        "construction_stage": "prestart",
+        "events": [
+          {
+            "date": "2026-01-10",
+            "kind": "draw",
+            "amount": 100,
+            "obligation": "pf-draw",
+            "facility": "PF"
+          },
+          {
+            "date": "2026-01-11",
+            "kind": "principal",
+            "amount": 80,
+            "obligation": "bridge-pay",
+            "facility": "bridge"
+          }
+        ],
+        "missing_coverage": []
+      },
+      "derivation": "PF draw lifts cash to 120 and gross debt to 180 while both facilities coexist. Bridge principal then takes cash to 40 and debt to 100. Neither event is operating cost.",
+      "expected": {
+        "closing_cash": 40,
+        "closing_debt": {
+          "PF": 100,
+          "bridge": 0
+        },
+        "known_paid_or_received": {
+          "draw": 100,
+          "principal": 80
+        },
+        "account_path": [
+          {
+            "date": "2026-01-10",
+            "cash": 120,
+            "debt": {
+              "bridge": 80,
+              "PF": 100
+            }
+          },
+          {
+            "date": "2026-01-11",
+            "cash": 40,
+            "debt": {
+              "bridge": 0,
+              "PF": 100
+            }
+          }
+        ],
+        "financing_stage": "bridge_drawn",
+        "construction_stage": "prestart"
+      },
+      "actual": {
+        "closing_cash": 40,
+        "closing_debt": {
+          "PF": 100,
+          "bridge": 0
+        },
+        "known_paid_or_received": {
+          "draw": 100,
+          "principal": 80
+        },
+        "account_path": [
+          {
+            "date": "2026-01-10",
+            "cash": 120,
+            "debt": {
+              "PF": 100,
+              "bridge": 80
+            }
+          },
+          {
+            "date": "2026-01-11",
+            "cash": 40,
+            "debt": {
+              "PF": 100,
+              "bridge": 0
+            }
+          }
+        ],
+        "financing_stage": "bridge_drawn",
+        "construction_stage": "prestart"
+      },
+      "difference": {
+        "closing_cash": 0,
+        "closing_debt": {
+          "PF": 0,
+          "bridge": 0
+        },
+        "known_paid_or_received": {
+          "draw": 0,
+          "principal": 0
+        },
+        "account_path": [
+          {
+            "date": "equal",
+            "cash": 0,
+            "debt": {
+              "bridge": 0,
+              "PF": 0
+            }
+          },
+          {
+            "date": "equal",
+            "cash": 0,
+            "debt": {
+              "bridge": 0,
+              "PF": 0
+            }
+          }
+        ],
+        "financing_stage": "equal",
+        "construction_stage": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T03": {
+      "input": {
+        "name": "Stop Now",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 30,
+        "opening_debt": {
+          "PF": 0
+        },
+        "financing_stage": "undrawn",
+        "construction_stage": "in_progress",
+        "events": [
+          {
+            "date": "2026-02-01",
+            "kind": "cancellation",
+            "amount": null,
+            "obligation": "pf-cancel"
+          }
+        ],
+        "missing_coverage": [],
+        "facility_limits": {
+          "PF": 100
+        }
+      },
+      "derivation": "A limit of 100 with no draw leaves zero outstanding. The fee is unknown, so final cash is unavailable.",
+      "expected": {
+        "closing_debt": {
+          "PF": 0
+        },
+        "facility_limits": {
+          "PF": 100
+        },
+        "closing_cash": null,
+        "status": "evidence-blocked",
+        "unknown": [
+          "pf-cancel"
+        ],
+        "known_paid_or_received": {},
+        "financing_stage": "undrawn",
+        "construction_stage": "in_progress"
+      },
+      "actual": {
+        "closing_debt": {
+          "PF": 0
+        },
+        "facility_limits": {
+          "PF": 100
+        },
+        "closing_cash": null,
+        "status": "evidence-blocked",
+        "unknown": [
+          "pf-cancel"
+        ],
+        "known_paid_or_received": {},
+        "financing_stage": "undrawn",
+        "construction_stage": "in_progress"
+      },
+      "difference": {
+        "closing_debt": {
+          "PF": 0
+        },
+        "facility_limits": {
+          "PF": 0
+        },
+        "closing_cash": "equal",
+        "status": "equal",
+        "unknown": [
+          "equal"
+        ],
+        "known_paid_or_received": {},
+        "financing_stage": "equal",
+        "construction_stage": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T04": {
+      "input": {
+        "advance_paid": 30,
+        "applied_offset": 20,
+        "certified_earned": 100,
+        "progress_paid": 55,
+        "settled_damages": 12
+      },
+      "derivation": "100 - 55 - 20 = 25 unpaid work. Add 12 damages for 37 due. Unapplied advance is 10.",
+      "expected": {
+        "advance_paid": 30,
+        "applied_offset": 20,
+        "earned": 100,
+        "progress_paid": 55,
+        "unpaid_work": 25,
+        "unapplied_advance": 10,
+        "damages": 12,
+        "construction_cash_due": 37
+      },
+      "actual": {
+        "advance_paid": 30,
+        "applied_offset": 20,
+        "earned": 100,
+        "progress_paid": 55,
+        "damages": 12,
+        "unpaid_work": 25,
+        "unapplied_advance": 10,
+        "construction_cash_due": 37
+      },
+      "difference": {
+        "advance_paid": 0,
+        "applied_offset": 0,
+        "earned": 0,
+        "progress_paid": 0,
+        "unpaid_work": 0,
+        "unapplied_advance": 0,
+        "damages": 0,
+        "construction_cash_due": 0
+      },
+      "verdict": "PASS"
+    },
+    "T05": {
+      "input": {
+        "physical_progress_percent": 60,
+        "contract_budget": 200,
+        "advance_paid": 30,
+        "applied_offset": null,
+        "certified_earned": null,
+        "progress_paid": null,
+        "settled_damages": null
+      },
+      "derivation": "A physical progress observation and budget supply neither certified earned value nor payment history.",
+      "expected": {
+        "unpaid_work": null,
+        "construction_cash_due": null,
+        "earned": null,
+        "progress_paid": null
+      },
+      "actual": {
+        "unpaid_work": null,
+        "construction_cash_due": null,
+        "earned": null,
+        "progress_paid": null
+      },
+      "difference": {
+        "unpaid_work": "equal",
+        "construction_cash_due": "equal",
+        "earned": "equal",
+        "progress_paid": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T06": {
+      "input": {
+        "scenario": {
+          "name": "Stop Now",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 100,
+          "opening_debt": {
+            "PF": 40
+          },
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-02-01",
+              "kind": "refund",
+              "amount": 30,
+              "obligation": "buyer"
+            },
+            {
+              "date": "2026-02-02",
+              "kind": "work",
+              "amount": 10,
+              "obligation": "work"
+            }
+          ],
+          "missing_coverage": []
+        },
+        "guarantee": {
+          "limit": 70,
+          "enforced": false
+        }
+      },
+      "derivation": "Cash of 100 pays 30 refund and 10 work, leaving 60. The guarantee limit is contingent. Project and investor loss bases are unavailable.",
+      "expected": {
+        "closing_cash": 60,
+        "buyer_refund": 30,
+        "operating_work_paid": 10,
+        "operating_loss": null,
+        "guarantee_contingent_limit": 70,
+        "guarantee_cash_paid": null,
+        "investor_loss": null
+      },
+      "actual": {
+        "closing_cash": 60,
+        "buyer_refund": 30,
+        "operating_work_paid": 10,
+        "operating_loss": null,
+        "guarantee_contingent_limit": 70,
+        "guarantee_cash_paid": null,
+        "investor_loss": null
+      },
+      "difference": {
+        "closing_cash": 0,
+        "buyer_refund": 0,
+        "operating_work_paid": 0,
+        "operating_loss": "equal",
+        "guarantee_contingent_limit": 0,
+        "guarantee_cash_paid": "equal",
+        "investor_loss": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T07": {
+      "input": {
+        "name": "Stop Now",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 40,
+        "opening_debt": {},
+        "financing_stage": "undrawn",
+        "construction_stage": "prestart",
+        "events": [
+          {
+            "date": "2025-12-01",
+            "kind": "work",
+            "amount": 50,
+            "obligation": "historical-work"
+          },
+          {
+            "date": "2026-02-01",
+            "kind": "damage",
+            "amount": 15,
+            "obligation": "new-closeout"
+          },
+          {
+            "date": "2026-03-01",
+            "kind": "recovery",
+            "amount": 12,
+            "obligation": "asset-recovery"
+          }
+        ],
+        "missing_coverage": []
+      },
+      "derivation": "Prior 50 is already reflected in opening cash. Future cash is 40 - 15 + 12 = 37.",
+      "expected": {
+        "closing_cash": 37,
+        "paid_before_as_of": 50,
+        "known_paid_or_received": {
+          "damage": 15,
+          "recovery": 12
+        }
+      },
+      "actual": {
+        "closing_cash": 37,
+        "paid_before_as_of": 50,
+        "known_paid_or_received": {
+          "damage": 15,
+          "recovery": 12
+        }
+      },
+      "difference": {
+        "closing_cash": 0,
+        "paid_before_as_of": 0,
+        "known_paid_or_received": {
+          "damage": 0,
+          "recovery": 0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "T08": {
+      "input": {
+        "old": {
+          "name": "Hold & Sell",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 20,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-04-20",
+              "kind": "disposal",
+              "amount": 80,
+              "obligation": "sale"
+            }
+          ],
+          "missing_coverage": []
+        },
+        "edited": {
+          "name": "Hold & Sell",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 30,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-04-20",
+              "kind": "disposal",
+              "amount": 80,
+              "obligation": "sale"
+            }
+          ],
+          "missing_coverage": []
+        },
+        "unknown": {
+          "name": "Continue",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": null,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-02-01",
+              "kind": "work",
+              "amount": 40,
+              "obligation": "work"
+            }
+          ],
+          "missing_coverage": []
+        }
+      },
+      "derivation": "Changed snapshot invalidates the old result for the new inputs. Unknown opening cash blocks the other result.",
+      "expected": {
+        "stale_status": "stale",
+        "stale_cash": null,
+        "unknown_status": "evidence-blocked",
+        "unknown_cash": null,
+        "unknown_inputs": [
+          "opening_cash"
+        ],
+        "comparison_delta": null
+      },
+      "actual": {
+        "stale_status": "stale",
+        "stale_cash": null,
+        "unknown_status": "evidence-blocked",
+        "unknown_cash": null,
+        "unknown_inputs": [
+          "opening_cash"
+        ],
+        "comparison_delta": null
+      },
+      "difference": {
+        "stale_status": "equal",
+        "stale_cash": "equal",
+        "unknown_status": "equal",
+        "unknown_cash": "equal",
+        "unknown_inputs": [
+          "equal"
+        ],
+        "comparison_delta": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T09": {
+      "input": {
+        "name": "Hold & Sell",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 10,
+        "opening_debt": {
+          "PF": 20
+        },
+        "financing_stage": "undrawn",
+        "construction_stage": "prestart",
+        "events": [
+          {
+            "date": "2026-01-31",
+            "kind": "holding",
+            "amount": 8,
+            "obligation": "hold-jan"
+          },
+          {
+            "date": "2026-02-28",
+            "kind": "holding",
+            "amount": 8,
+            "obligation": "hold-feb"
+          },
+          {
+            "date": "2026-03-10",
+            "kind": "interest",
+            "amount": 4,
+            "obligation": "remaining-interest"
+          },
+          {
+            "date": "2026-03-31",
+            "kind": "disposal",
+            "amount": 80,
+            "obligation": "sale"
+          },
+          {
+            "date": "2026-04-01",
+            "kind": "principal",
+            "amount": 20,
+            "obligation": "payoff",
+            "facility": "PF"
+          }
+        ],
+        "missing_coverage": []
+      },
+      "derivation": "89 days from January 1 to March 31. Holding is 16 and interest 4. Cash 10 - 16 - 4 + 80 - 20 = 50.",
+      "expected": {
+        "receipt_date": "2026-03-31",
+        "hold_days": 89,
+        "holding_cost": 16,
+        "remaining_financing_cost": 4,
+        "principal_repaid": 20,
+        "closing_cash": 50,
+        "first_shortfall": "2026-02-28",
+        "delta_npv": null
+      },
+      "actual": {
+        "receipt_date": "2026-03-31",
+        "hold_days": 89,
+        "holding_cost": 16,
+        "remaining_financing_cost": 4,
+        "principal_repaid": 20,
+        "closing_cash": 50,
+        "first_shortfall": "2026-02-28",
+        "delta_npv": null
+      },
+      "difference": {
+        "receipt_date": "equal",
+        "hold_days": 0,
+        "holding_cost": 0,
+        "remaining_financing_cost": 0,
+        "principal_repaid": 0,
+        "closing_cash": 0,
+        "first_shortfall": "equal",
+        "delta_npv": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T10": {
+      "input": {
+        "unconfirmed": {
+          "scenario": {
+            "name": "Stop Now",
+            "account": "synthetic-project-SPC",
+            "as_of": "2026-01-01",
+            "through": "2026-04-30",
+            "opening_cash": 70,
+            "opening_debt": {
+              "PF": 60
+            },
+            "financing_stage": "undrawn",
+            "construction_stage": "prestart",
+            "events": [],
+            "missing_coverage": []
+          },
+          "guarantee": {
+            "limit": 50,
+            "enforced": false
+          }
+        },
+        "enforced": {
+          "scenario": {
+            "name": "Stop Now",
+            "account": "synthetic-project-SPC",
+            "as_of": "2026-01-01",
+            "through": "2026-04-30",
+            "opening_cash": 70,
+            "opening_debt": {
+              "PF": 60
+            },
+            "financing_stage": "undrawn",
+            "construction_stage": "prestart",
+            "events": [
+              {
+                "date": "2026-02-01",
+                "kind": "guarantee_payment",
+                "amount": 15,
+                "obligation": "guarantee-call"
+              }
+            ],
+            "missing_coverage": []
+          },
+          "guarantee": {
+            "limit": 50,
+            "enforced": true
+          }
+        }
+      },
+      "derivation": "Unconfirmed guarantee produces no cash entry. A confirmed, separately payable 15 reduces cash to 55. Without evidence of lender credit or recourse, keep lender debt at 60 and suppress aggregate exposure.",
+      "expected": {
+        "unconfirmed": {
+          "closing_cash": 70,
+          "lender_outstanding": 60,
+          "guarantee_contingent_limit": 50,
+          "guarantee_cash_paid": null,
+          "combined_credit_exposure": null
+        },
+        "enforced": {
+          "closing_cash": 55,
+          "lender_outstanding": 60,
+          "guarantee_contingent_limit": 50,
+          "guarantee_cash_paid": 15,
+          "combined_credit_exposure": null
+        }
+      },
+      "actual": {
+        "unconfirmed": {
+          "closing_cash": 70,
+          "lender_outstanding": 60,
+          "guarantee_contingent_limit": 50,
+          "guarantee_cash_paid": null,
+          "combined_credit_exposure": null
+        },
+        "enforced": {
+          "closing_cash": 55,
+          "lender_outstanding": 60,
+          "guarantee_contingent_limit": 50,
+          "guarantee_cash_paid": 15,
+          "combined_credit_exposure": null
+        }
+      },
+      "difference": {
+        "unconfirmed": {
+          "closing_cash": 0,
+          "lender_outstanding": 0,
+          "guarantee_contingent_limit": 0,
+          "guarantee_cash_paid": "equal",
+          "combined_credit_exposure": "equal"
+        },
+        "enforced": {
+          "closing_cash": 0,
+          "lender_outstanding": 0,
+          "guarantee_contingent_limit": 0,
+          "guarantee_cash_paid": 0,
+          "combined_credit_exposure": "equal"
+        }
+      },
+      "verdict": "PASS"
+    },
+    "T11": {
+      "input": {
+        "original": {
+          "name": "Hold & Sell",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 20,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-04-20",
+              "kind": "disposal",
+              "amount": 80,
+              "obligation": "sale"
+            }
+          ],
+          "missing_coverage": []
+        },
+        "new_price": 85,
+        "new_date": "2026-04-22"
+      },
+      "derivation": "Base, price-only edit and date-only edit are three snapshots. Original cash stays 20 + 80 = 100.",
+      "expected": {
+        "unique_snapshots": 3,
+        "original_preserved": true,
+        "original_cash": 100,
+        "new_price_cash": 105,
+        "new_timing_receipt": "2026-04-22",
+        "old_run_at_new_price": "stale",
+        "old_run_at_new_date": "stale"
+      },
+      "actual": {
+        "unique_snapshots": 3,
+        "original_preserved": true,
+        "original_cash": 100,
+        "new_price_cash": 105,
+        "new_timing_receipt": "2026-04-22",
+        "old_run_at_new_price": "stale",
+        "old_run_at_new_date": "stale"
+      },
+      "difference": {
+        "unique_snapshots": 0,
+        "original_preserved": "equal",
+        "original_cash": 0,
+        "new_price_cash": 0,
+        "new_timing_receipt": "equal",
+        "old_run_at_new_price": "equal",
+        "old_run_at_new_date": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T12": {
+      "input": {
+        "name": "Stop Now",
+        "account": "synthetic-project-SPC",
+        "as_of": "2026-01-01",
+        "through": "2026-04-30",
+        "opening_cash": 70,
+        "opening_debt": {},
+        "financing_stage": "undrawn",
+        "construction_stage": "prestart",
+        "events": [
+          {
+            "date": "2026-02-01",
+            "kind": "damage",
+            "amount": 15,
+            "obligation": "contract-a",
+            "payment_id": "p1"
+          },
+          {
+            "date": "2026-02-02",
+            "kind": "work",
+            "amount": 15,
+            "obligation": "contract-a",
+            "payment_id": "p2"
+          }
+        ],
+        "missing_coverage": []
+      },
+      "derivation": "A single obligation is entered under two payment IDs and categories. Stop before posting either entry.",
+      "expected": {
+        "status": "blocked_duplicate",
+        "duplicates": [
+          "contract-a"
+        ],
+        "closing_cash": null
+      },
+      "actual": {
+        "status": "blocked_duplicate",
+        "duplicates": [
+          "contract-a"
+        ],
+        "closing_cash": null
+      },
+      "difference": {
+        "status": "equal",
+        "duplicates": [
+          "equal"
+        ],
+        "closing_cash": "equal"
+      },
+      "verdict": "PASS"
+    },
+    "T13": {
+      "input": {
+        "cash_after_disposal": 40,
+        "investor_claim": 20,
+        "unknown_priority": null,
+        "verified_senior_claims": [
+          30
+        ]
+      },
+      "derivation": "Missing priority blocks recovery even with positive cash. A verified senior 30 leaves 10 against a claim of 20.",
+      "expected": {
+        "without_priority": null,
+        "with_priority": 10
+      },
+      "actual": {
+        "without_priority": null,
+        "with_priority": 10
+      },
+      "difference": {
+        "without_priority": "equal",
+        "with_priority": 0
+      },
+      "verdict": "PASS"
+    },
+    "T14": {
+      "input": [
+        {
+          "name": "Continue",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 100,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-02-01",
+              "kind": "work",
+              "amount": 40,
+              "obligation": "work-feb"
+            }
+          ],
+          "missing_coverage": []
+        },
+        {
+          "name": "Stop Now",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 100,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-02-01",
+              "kind": "damage",
+              "amount": 10,
+              "obligation": "known"
+            }
+          ],
+          "missing_coverage": [
+            "refund"
+          ]
+        },
+        {
+          "name": "Hold & Sell",
+          "account": "synthetic-project-SPC",
+          "as_of": "2026-01-01",
+          "through": "2026-04-30",
+          "opening_cash": 20,
+          "opening_debt": {},
+          "financing_stage": "undrawn",
+          "construction_stage": "prestart",
+          "events": [
+            {
+              "date": "2026-04-20",
+              "kind": "disposal",
+              "amount": null,
+              "obligation": "sale"
+            }
+          ],
+          "missing_coverage": []
+        }
+      ],
+      "derivation": "Continue has scoped cash of 60. Stop Now lacks refund coverage and Hold & Sell lacks a receipt amount. Each retains its own evidence state and there is no common outcome comparison.",
+      "expected": {
+        "amounts": {
+          "Continue": 60,
+          "Stop Now": null,
+          "Hold & Sell": null
+        },
+        "coverage": {
+          "Continue": "assumption-only",
+          "Stop Now": "partial",
+          "Hold & Sell": "evidence-blocked"
+        },
+        "delta": null,
+        "ranking": null
+      },
+      "actual": {
+        "amounts": {
+          "Continue": 60,
+          "Stop Now": null,
+          "Hold & Sell": null
+        },
+        "coverage": {
+          "Continue": "assumption-only",
+          "Stop Now": "partial",
+          "Hold & Sell": "evidence-blocked"
+        },
+        "delta": null,
+        "ranking": null
+      },
+      "difference": {
+        "amounts": {
+          "Continue": 0,
+          "Stop Now": "equal",
+          "Hold & Sell": "equal"
+        },
+        "coverage": {
+          "Continue": "equal",
+          "Stop Now": "equal",
+          "Hold & Sell": "equal"
+        },
+        "delta": "equal",
+        "ranking": "equal"
+      },
+      "verdict": "PASS"
+    }
+  }
+}

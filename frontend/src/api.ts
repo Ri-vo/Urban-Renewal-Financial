@@ -4,6 +4,7 @@ import {
 } from './contracts';
 import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
+import { matchesRebind, rebindReplySchema, type RebindIntent } from './rebind-contract';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './risk-contract';
 import type { RiskBaseline, RiskRequest } from './risk-contract';
 import { timingReplySchema } from './sales-timing-contract';
@@ -141,6 +142,13 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
         context.source_case === selection.source_case && context.use_fallback === selection.use_fallback &&
         context.selected_mode === reply.view.mode &&
         reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
+      return reply;
+    },
+    async rebind(intent: RebindIntent) {
+      const reply = await request(rebindReplySchema, '/api/review/sessions', undefined, 'POST', {
+        ...intent.selection, rebinding: intent.rebinding,
+      });
+      checkBinding(matchesRebind(reply, intent));
       return reply;
     },
     async refresh(session: Session, signal?: AbortSignal) {

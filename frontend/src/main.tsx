@@ -8,6 +8,7 @@ import type { CompositionDraft } from './composition';
 import { FinanceScheduleEditor } from './finance-schedule';
 import { Finance } from './finance';
 import { Redevelopment } from './d11/studio';
+import { RecordedRebind } from './recorded-rebind';
 import { FinanceAssumptionNotice } from './finance-disclosure';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
@@ -38,7 +39,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
   const entryHeading = useRef<HTMLHeadingElement>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
@@ -183,6 +184,30 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
+  function openRebound(target: Session) {
+    const origin = currentLiveReview();
+    if (!origin || !onRebound || storageUnavailable) return false;
+    const request = target.view.request;
+    const opened = onRebound(origin, { session: target, baseline: request, pair: null, lastRun: target,
+      screeningTemplate: target.view, needsRefresh: false, decisionInherited: false },
+      reviewState.saveInputs({ ...blankNote, case: 'gocheok_hold', entryMode: 'candidate',
+        restoreA: request, restoreB: request, sourceSelection: target.source_selection,
+        sourceSnapshot: target.view.snapshot_id }));
+    if (opened) transferred.current = true;
+    return opened;
+  }
+
+  function recoverOrigin() {
+    if (!session) return;
+    const origin = session;
+    void task(async () => {
+      await restore({ ...review, decisionBasis, case: caseName, entryMode,
+        restoreA: baseline.current ?? origin.view.request, restoreB: origin.view.request,
+        sourceSelection: null, sourceSnapshot: origin.view.snapshot_id });
+      await release(origin);
+    });
+  }
+
   async function createBoundSession(example: typeof caseName, selection?: SourceSelection | null) {
     if (selection) {
       const { response } = await api.source(selection.source_case);
@@ -316,6 +341,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {entryMode === 'assumed' && <button className="secondary" disabled={busy} onClick={() => setEntryMode('candidate')}>후보 탐색으로 돌아가기</button>}
       </section>}
       {entryMode === 'assumed' && <p role="status">C · 제한 Assumed Finance · 공식 Site 미연결 · 같은 탭 입력·메모만 복원 · 다른 탭·기기·탭 종료 후 복구 미보장</p>}
+      {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound &&
+        <RecordedRebind key={session.session_id} api={api} origin={session}
+          blocked={busy || needsRefresh || storageUnavailable || !!draft?.dirty || scheduleDirty}
+          onOpen={openRebound} onRecover={recoverOrigin} />}
       {caseLabel && <section className="card" aria-label="제안 검토 컨텍스트">
         <h2>{caseLabel} · 독립 제안 검토</h2>
         <p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>

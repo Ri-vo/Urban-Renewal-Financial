@@ -62,7 +62,10 @@
 .d4-atlas-title{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .d4-atlas-title h2{font-size:30px;margin:8px 0}.d4-atlas-title p{margin:0}
 .d4-candidate-list{grid-column:1;grid-row:2}.d4-candidate-list h3{font-size:16px;margin:0}.d4-candidate-list h3 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:10px}
-.d4-candidate-list ul{list-style:none;padding:0;margin:16px 0 0}.d4-candidate-list button{display:flex;flex-direction:column;text-align:left;gap:16px;width:100%;padding:20px;background:transparent;color:var(--ink);border-color:var(--line)}
+.d4-candidate-search{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.d4-candidate-search label{flex-basis:100%}
+.d4-candidate-search input{background:#0B0D11;color:var(--ink);border-color:#6B7280;margin-bottom:0}
+.d4-candidate-list ul{list-style:none;padding:0;margin:16px 0 0}.d4-candidate-list li>button{display:flex;flex-direction:column;text-align:left;gap:16px;width:100%;padding:20px;background:transparent;color:var(--ink);border-color:var(--line)}
 .d4-candidate-list button[aria-pressed=true]{background:#1B202B;border-color:#9FB0CF}.d4-candidate-list strong{font-size:18px}.d4-candidate-list button span{font-size:12px;color:#B7C5E0}
 .d4-atlas-layout>label:has(select){grid-column:1;grid-row:3}
 .d4-atlas-layout .d4-inspector{grid-column:2;grid-row:2/5;border:1px solid var(--line);background:#0B0D11;border-radius:8px;padding:24px;margin:0}
@@ -91,8 +94,8 @@
 
 /* A refinement: one candidate selector and an actionable due-diligence column. */
 .d4-candidate-list ul{display:grid;gap:10px}
-.d4-candidate-list button{border-radius:6px;gap:10px;min-height:116px;line-height:1.6}
-.d4-candidate-list button:hover:not(:disabled){background:#1B202B}
+.d4-candidate-list li>button{border-radius:6px;gap:10px;min-height:116px;line-height:1.6}
+.d4-candidate-list li>button:hover:not(:disabled){background:#1B202B}
 .d4-atlas-layout .d4-inspector{grid-row:2}
 .d4-atlas-layout .d4-selection-help{font-size:13px;line-height:1.8;margin-top:18px}
 .d4-screening-layout{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start}
@@ -108,7 +111,7 @@
 .d4-due-diligence span{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.7}
 .d4-judgment .d4-action-note{color:var(--muted);font-size:13px!important;margin-bottom:0}
 @media(max-width:850px){.d4-screening-layout .d4-next-action{margin-bottom:22px;padding:20px}.d4-atlas-layout .d4-candidate-list{margin-bottom:22px}}
-@media(forced-colors:active){.d4-screening-layout .d4-next-action{background:Canvas;border-color:CanvasText}.d4-candidate-list button:hover:not(:disabled){background:Canvas}}
+@media(forced-colors:active){.d4-screening-layout .d4-next-action{background:Canvas;border-color:CanvasText}.d4-candidate-list li>button:hover:not(:disabled){background:Canvas}}
 
 /* P26 reading order: candidate identity, comparable facts, then provenance. */
 .d4-candidate-list .d4-list-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;width:100%;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}

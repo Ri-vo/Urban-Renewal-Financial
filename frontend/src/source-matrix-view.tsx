@@ -7,8 +7,11 @@ function name(row: NonNullable<SiteSource['records']>[number]) {
   return typeof value === 'string' && value ? value : '이름 미확인 후보';
 }
 
-export function SourceMatrix({ source, busy, onInspect }: {
-  source: SiteSource; busy: boolean; onInspect: (id: string, opener: HTMLButtonElement) => void;
+export function SourceMatrix({ source, busy, inspectableIds, onInspect }: {
+  source: SiteSource;
+  busy: boolean;
+  inspectableIds: ReadonlySet<string>;
+  onInspect: (id: string, opener: HTMLButtonElement) => void;
 }) {
   const [ids, setIds] = useState<string[]>([]);
   const choices = matrixCandidates(source);
@@ -34,7 +37,7 @@ export function SourceMatrix({ source, busy, onInspect }: {
             <strong>비교불가</strong><p>{cell.reason}</p><p><strong>다음 확인:</strong> {cell.next}</p>
             <details><summary>{name(row)} 정량 셀 확인 조건</summary><p>제한된 값·원문·직접 주소는 제공하지 않습니다.</p></details>
           </td>; })}</tr>
-          <tr><th scope="row">다음 행동</th>{rows.map(row => <td key={row.site_id}><button type="button" disabled={busy}
+          <tr><th scope="row">다음 행동</th>{rows.map(row => <td key={row.site_id}><button type="button" disabled={busy || !inspectableIds.has(row.site_id)}
             onClick={event => onInspect(row.site_id, event.currentTarget)}>{name(row)} Inspector 선택</button></td>)}</tr>
         </tbody>
       </table></div>

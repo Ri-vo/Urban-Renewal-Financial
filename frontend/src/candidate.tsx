@@ -6,6 +6,7 @@ import { atlasPosition } from './atlas-candidate';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
+import { candidateEvidenceContext } from './evidence-reader';
 import { EvidenceReader } from './evidence-reader-view';
 import { StatusBadge } from './d13/components';
 import { SourceMatrix } from './source-matrix-view';
@@ -217,6 +218,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const [referenceOpen, setReferenceOpen] = useState(false);
   const matrixOpener = useRef<HTMLButtonElement | null>(null);
   const inspectorHeading = useRef<HTMLHeadingElement>(null);
+  const sourceHeading = useRef<HTMLHeadingElement>(null);
+  const [readerOpenerContainer, setReaderOpenerContainer] = useState<HTMLDivElement | null>(null);
   const [matrixReturn, setMatrixReturn] = useState(false);
   const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
   const [request] = useState(() => new LatestRequest());
@@ -287,7 +290,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   return <>
     <section className="card d4-source-layout">
       <p className="eyebrow">후보 자료 조회</p>
-      <h2>자료의 상태부터 확인하세요</h2>
+      <h2 ref={sourceHeading} tabIndex={-1}>자료의 상태부터 확인하세요</h2>
       <div className="fields">
         <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
           clear();
@@ -362,6 +365,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         <p className="d4-section-label">제공된 후보 정보 · 공식 확인 여부는 근거 참조</p><CandidateFacts site={selectedSite} />
         <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
         <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
+        <div ref={setReaderOpenerContainer} />
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
           <Evidence site={selectedSite} />
         </details>
@@ -386,6 +390,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </section></>}
+    <EvidenceReader entry="inspector" source={source}
+      candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
+      openerContainer={readerOpenerContainer}
+      focusFallback={() => inspectorHeading.current ?? sourceHeading.current} />
     <section className="card">
       <p className="eyebrow">보조 자료 · 행정구 경계</p>
       <h2>구로구 주변 행정구 참고 지도</h2>

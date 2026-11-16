@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { reviewState } from './state';
+import type { JudgmentEvidence } from './state';
+import { judgmentEvidence } from './evidence-reader';
 import { ClaimBoundary } from './candidate';
 import { comparisonAmount } from './comparison';
 import type { ComparisonView } from './comparison';
@@ -25,7 +27,7 @@ export function saveReview(review: Parameters<typeof reviewState.saveInputs>[0],
 }
 
 export type Decision = NonNullable<ReturnType<typeof readReview>>['decision'];
-export type ReviewNote = { decision: Decision; note: string };
+export type ReviewNote = { decision: Decision; note: string; judgmentEvidence?: JudgmentEvidence | null };
 
 const decisions: Record<Decision, string> = {
   '': '미선택', continue: '검토 계속', revise: '조건 수정', hold: '보류',
@@ -35,13 +37,31 @@ function briefAmount(value: number | null) {
   return value === null ? '미산정' : `${comparisonAmount(value)}원`;
 }
 
-export function DecisionBrief({ session, comparison, timing, review, onChange, busy, editable, historicalDecision, onReconfirm }: {
+function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentEvidence | null }) {
+  return <section>
+    <h3>{title}</h3>
+    {evidence ? <>
+      <p>원천 판본 {evidence.sourceVersion} · 자료 모드 {evidence.mode}</p>
+      <p className="muted">스냅샷 {evidence.snapshot}</p>
+      {evidence.references.length > 0 ? <div className="evidence-table"><table aria-label={title}>
+        <thead><tr><th scope="col">출처</th><th scope="col">자료 판본</th><th scope="col">기준일</th></tr></thead>
+        <tbody>{evidence.references.map(reference => <tr key={JSON.stringify(reference)}>
+          <td>{reference.sourceId ?? '미확인'}</td><td>{reference.version ?? '미확인'}</td>
+          <td>{reference.referenceDate ?? '미확인'}</td>
+        </tr>)}</tbody>
+      </table></div> : <p>출처·자료 판본·기준일 미확인</p>}
+    </> : <p>근거를 확인할 수 없습니다.</p>}
+  </section>;
+}
+
+export function DecisionBrief({ session, comparison, timing, review, onChange, busy, editable, historicalDecision, onReconfirm, evidencePending }: {
   session: Session | null;
   comparison: ComparisonView | null;
   timing?: TimingReply | null;
   review: ReviewNote;
   onChange: (review: ReviewNote, reason?: 'undo') => void;
   historicalDecision?: boolean;
+  evidencePending?: boolean;
   onReconfirm?: () => void;
   busy: boolean;
   editable: boolean;
@@ -49,6 +69,11 @@ export function DecisionBrief({ session, comparison, timing, review, onChange, b
   const [history, setHistory] = useState<ReviewNote[]>([]);
   const noteEditing = useRef(false);
   const result = reviewState.currentResult(session);
+  const currentEvidence = evidencePending ? null : judgmentEvidence(session);
+  const recordedEvidence = review.judgmentEvidence ?? null;
+  const evidenceChanged = !!recordedEvidence && !!currentEvidence &&
+    JSON.stringify(recordedEvidence) !== JSON.stringify(currentEvidence);
+  const needsRecheck = historicalDecision || evidenceChanged;
   const saveHistory = () => setHistory(previous => [...previous.slice(-29), review]);
 
   return <section className="card">
@@ -71,6 +96,12 @@ export function DecisionBrief({ session, comparison, timing, review, onChange, b
       <ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul>
     </section>}
     <ClaimBoundary session={session} readerEntry="brief" />
+    {review.decision && <>
+      <BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} />
+      <BriefEvidence title="현재 근거" evidence={currentEvidence} />
+      {evidenceChanged && <p role="status">판단 당시와 현재의 원천이 다릅니다. 현재 근거를 열어 출처와 판본을 다시 확인하세요.</p>}
+      {recordedEvidence && !currentEvidence && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}
+    </>}
     <FinanceSafetyDisclosure session={session} current={!!result} />
     <fieldset disabled={busy || !editable}>
       <legend>수동 검토</legend>
@@ -80,13 +111,13 @@ export function DecisionBrief({ session, comparison, timing, review, onChange, b
             const value = event.target.value;
             if (!Object.hasOwn(decisions, value)) return;
             saveHistory();
-            onChange({ ...review, decision: value as Decision });
+            onChange({ ...review, decision: value as Decision, judgmentEvidence: value ? currentEvidence : null });
           }}>{Object.entries(decisions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-          {historicalDecision && <div className="judgment-status">
+          {needsRecheck && <div className="judgment-status">
             <p role="status">이전 조건에서 기록한 판단</p>
-            {onReconfirm && <button type="button" className="secondary" onClick={onReconfirm}>현재 조건으로 재확인</button>}
+            {onReconfirm && <button type="button" className="secondary" onClick={() => { saveHistory(); onReconfirm(); }}>현재 조건으로 재확인</button>}
           </div>}
-          {review.decision && !historicalDecision && result && <p className="muted" role="status">현재 조건에서 확인한 판단</p>}
+          {review.decision && !needsRecheck && result && <p className="muted" role="status">현재 조건에서 확인한 판단</p>}
         </div>
         <label>검토 메모<textarea value={review.note} maxLength={2000} rows={3}
           onBlur={() => { noteEditing.current = false; }} onChange={event => {

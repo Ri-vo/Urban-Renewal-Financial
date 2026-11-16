@@ -4,6 +4,21 @@ import type { Comparison, ReviewRequest, Session, SourceSelection } from './cont
 
 type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
 const STORAGE_VERSION = 'review-ui-1';
+const judgmentEvidenceSchema = z.object({
+  siteId: z.string(),
+  siteVersion: z.string(),
+  mode: z.enum(['mock', 'recorded', 'live']),
+  sourceVersion: z.string(),
+  snapshot: z.string().regex(/^[a-f0-9]{64}$/),
+  references: z.array(z.object({
+    sourceId: z.string().nullable(),
+    version: z.string().nullable(),
+    referenceDate: z.string().nullable(),
+  })),
+});
+
+export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
+
 const reviewDraft = z.object({
   case: z.enum(['synthetic', 'missing_area', 'gocheok_hold']),
   entryMode: z.enum(['candidate', 'assumed']).optional(),
@@ -12,6 +27,7 @@ const reviewDraft = z.object({
   decision: z.enum(['', 'continue', 'revise', 'hold']),
   note: z.string().max(2000),
   decisionBasis: requestSchema.nullish(),
+  judgmentEvidence: judgmentEvidenceSchema.nullish().catch(null),
   sourceSelection: selectionSchema.nullish(),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
@@ -24,6 +40,7 @@ interface ReviewInputs {
   decision: z.infer<typeof reviewDraft>['decision'];
   note: string;
   decisionBasis?: ReviewRequest | null;
+  judgmentEvidence?: JudgmentEvidence | null;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
 }
@@ -112,10 +129,10 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
     version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
-    sourceSelection: sourceSelection ?? null, sourceSnapshot,
+    judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }
 

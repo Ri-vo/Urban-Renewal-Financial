@@ -9,6 +9,14 @@ const send: typeof fetch = (path, options) => fetch(new URL(String(path), origin
 const api = createApiClient({ fetch: send });
 
 assert.equal((await api.health()).production, false);
+const { response: recorded } = await api.source('recorded');
+assert.equal(recorded.mode, 'recorded');
+assert.equal(recorded.records?.length, 1);
+const fields = recorded.records![0].fields;
+assert.deepEqual([fields.district?.value, fields.project_type?.value, fields.stage?.value],
+  ['구로구', '주택정비형 재개발', '착공']);
+console.log('Recorded B1: district, project_type, and stage parsed for the offline candidate');
+
 const source = await api.source('auth_error');
 assert.equal(source.response.state, 'auth_error');
 assert.equal(source.response.records, null);

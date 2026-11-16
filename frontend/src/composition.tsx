@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { z } from 'zod';
 import type { ReviewRequest, Session } from './contracts';
+import { validFootprint } from './d10/studio-model';
 
 const integer = z.int().nonnegative();
 const decimal = z.union([z.string(), z.number()]).nullable();
@@ -30,8 +31,6 @@ const fields = [
 export type CompositionDraft = {
   valid: boolean;
   dirty: boolean;
-  negativeFootprint: boolean;
-  footprint: number;
   rate: number;
 };
 
@@ -39,16 +38,17 @@ export function reviewInterestRate(request: ReviewRequest) {
   return inputs(request)?.finance.loan.annual_rate_bps.value ?? null;
 }
 
-export function Composition({ session, busy, formId, onDraftChange, onEdit, onUndo }: {
+export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo }: {
   session: Session;
   busy: boolean;
   formId?: string;
+  footprint: string;
+  onFootprint: (value: string) => void;
   onDraftChange?: (draft: CompositionDraft) => void;
   onEdit: (request: ReviewRequest, recalculate: boolean) => void;
   onUndo: () => void;
 }) {
   const errorId = useId();
-  const [negativeFootprint, setNegativeFootprint] = useState(false);
   const request = session.view.request;
   const current = inputs(request);
   if (!current) return <p className="bad">조건 입력 형식 미지원 · 미산정</p>;
@@ -56,8 +56,9 @@ export function Composition({ session, busy, formId, onDraftChange, onEdit, onUn
     price: current.scenario.price_rows[0].price_krw,
     cost: current.scenario.construction_rate_krw_m2,
     rate: current.finance.loan.annual_rate_bps.value,
-    footprint: current.plan.areas.building_footprint_m2,
   };
+
+  const invalidFootprint = footprint !== '' && !validFootprint(footprint);
 
   return <form id={formId} key={session.event_version} onSubmit={event => {
     event.preventDefault();
@@ -66,7 +67,7 @@ export function Composition({ session, busy, formId, onDraftChange, onEdit, onUn
     const cost = String(form.get('cost') ?? '');
     const rate = String(form.get('rate') ?? '');
     const footprint = String(form.get('footprint') ?? '');
-    if (![price, cost, rate, footprint].every(value => value && Number.isFinite(Number(value)) && Number(value) >= 0) ||
+    if (!validFootprint(footprint) || ![price, cost, rate].every(value => value && Number.isFinite(Number(value)) && Number(value) >= 0) ||
         !Number.isSafeInteger(Number(price)) || !Number.isSafeInteger(Number(rate))) {
       const priceInput = event.currentTarget.elements.namedItem('price');
       if (priceInput instanceof HTMLInputElement) {
@@ -92,21 +93,18 @@ export function Composition({ session, busy, formId, onDraftChange, onEdit, onUn
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     onEdit(edited, submitter?.hasAttribute('data-recalculate') === true);
   }} onInput={event => {
-    const controls = fields.map(({ name }) => event.currentTarget.elements.namedItem(name) as HTMLInputElement);
-    const [price, , rate, footprint] = controls;
-    price.setCustomValidity('');
-    const isNegative = footprint.valueAsNumber < 0;
-    setNegativeFootprint(isNegative);
+    const controls = (['price', 'cost', 'rate'] as const).map(name =>
+      ({ name, input: event.currentTarget.elements.namedItem(name) as HTMLInputElement }));
+    const [price, , rate] = controls;
+    price.input.setCustomValidity('');
     onDraftChange?.({
-      valid: controls.every(input => input.validity.valid),
-      dirty: controls.some((input, index) => {
-        const applied = values[fields[index].name];
+      valid: controls.every(({ input }) => input.validity.valid),
+      dirty: controls.some(({ input, name }) => {
+        const applied = values[name];
         if (applied == null) return input.value !== '' || input.validity.badInput;
         return input.value === '' || input.valueAsNumber !== Number(applied);
       }),
-      negativeFootprint: isNegative,
-      footprint: footprint.valueAsNumber,
-      rate: rate.valueAsNumber,
+      rate: rate.input.valueAsNumber,
     });
   }}>
     <fieldset disabled={busy}>
@@ -114,11 +112,12 @@ export function Composition({ session, busy, formId, onDraftChange, onEdit, onUn
       <div className="fields">{fields.map(({ name, label, step }) =>
         <div key={name}>
           <label>{label}
-            <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''}
-              aria-invalid={name === 'footprint' && negativeFootprint ? true : undefined}
-              aria-describedby={name === 'footprint' && negativeFootprint ? errorId : undefined} />
+            {name === 'footprint' ? <input name={name} type="number" min="0.1" step={step} required value={footprint}
+              onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined}
+              aria-describedby={invalidFootprint ? errorId : undefined} /> :
+              <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}
           </label>
-          {name === 'footprint' && negativeFootprint && <p id={errorId} className="bad field-error" role="alert">
+          {name === 'footprint' && invalidFootprint && <p id={errorId} className="bad field-error" role="alert">
             건축면적을 0㎡보다 크게 입력하세요.
           </p>}
         </div>)}</div>

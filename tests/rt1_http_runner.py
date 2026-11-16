@@ -34,6 +34,7 @@ def run():
             node_test('api', origin)
             node_test('d11-studio', origin)
             node_test('dev8-rebind', origin)
+            node_test('fs4-spatial', origin)
             node_test('rv1', origin, payload=payload)
             with use_synthetic_catalog():
                 node_test('site-identity', origin)

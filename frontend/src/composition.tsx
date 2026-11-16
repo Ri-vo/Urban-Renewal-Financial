@@ -29,6 +29,7 @@ const fields = [
 
 export type CompositionDraft = {
   valid: boolean;
+  dirty: boolean;
   negativeFootprint: boolean;
   footprint: number;
   rate: number;
@@ -98,6 +99,11 @@ export function Composition({ session, busy, formId, onDraftChange, onEdit, onUn
     setNegativeFootprint(isNegative);
     onDraftChange?.({
       valid: controls.every(input => input.validity.valid),
+      dirty: controls.some((input, index) => {
+        const applied = values[fields[index].name];
+        if (applied == null) return input.value !== '' || input.validity.badInput;
+        return input.value === '' || input.valueAsNumber !== Number(applied);
+      }),
       negativeFootprint: isNegative,
       footprint: footprint.valueAsNumber,
       rate: rate.valueAsNumber,

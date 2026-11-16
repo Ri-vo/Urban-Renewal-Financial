@@ -40,6 +40,21 @@ export function FinanceSafetyDisclosure({ session, current }: { session: Session
   </>;
 }
 
+type CashFlowPeriods = NonNullable<ReturnType<typeof reviewState.currentResult>>['periods'];
+
+export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
+  return <table>
+    <caption>대안 월별 수지 (원)</caption>
+    <thead><tr><th scope="col">대안 월</th>
+      {periodFields.map(([key, label]) => <th scope="col" key={key}>{label} (원)</th>)}
+    </tr></thead>
+    <tbody>{periods.map(period => <tr key={period.month}>
+      <th scope="row">{period.month}</th>
+      {periodFields.map(([key]) => <td key={key}>{money.format(period[key])}</td>)}
+    </tr>)}</tbody>
+  </table>;
+}
+
 export function Finance({ session }: { session: Session | null }) {
   const result = reviewState.currentResult(session);
   const area = quantity.safeParse(result?.quantity);
@@ -65,16 +80,7 @@ export function Finance({ session }: { session: Session | null }) {
       </section>
       <h3>월별 Cash Flow 상세</h3>
       {session && <CashFlowHelp session={session} />}
-      <table>
-        <caption>대안 월별 수지 (원)</caption>
-        <thead><tr><th scope="col">대안 월</th>
-          {periodFields.map(([key, label]) => <th scope="col" key={key}>{label} (원)</th>)}
-        </tr></thead>
-        <tbody>{result.periods.map(period => <tr key={period.month}>
-          <th scope="row">{period.month}</th>
-          {periodFields.map(([key]) => <td key={key}>{money.format(period[key])}</td>)}
-        </tr>)}</tbody>
-      </table>
+      <CashFlowTable periods={result.periods} />
       <p className="muted">수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} ㎡ · {result.binding.model_version}</p>
     </> : <p className="bad">{session?.view.calculation_error
       ? `계산 오류 · ${session.view.calculation_error.code}`

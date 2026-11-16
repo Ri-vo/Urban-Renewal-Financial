@@ -74,19 +74,41 @@ function sourceModeLabel(mode: string) {
   return ({ mock: '합성 예시', recorded: '기록 자료', live: '실시간 자료' } as Record<string, string>)[mode] ?? '자료 모드 미확인';
 }
 
+const regionKeys = ['jurisdiction', 'district', 'sigungu'];
+const projectTypeKeys = ['project_type', 'business_type'];
 const candidateFactRows = [
-  ['관할 지역', ['jurisdiction', 'district', 'sigungu']],
-  ['사업 유형', ['project_type', 'business_type']],
+  ['관할 지역', regionKeys],
+  ['사업 유형', projectTypeKeys],
   ['추진 단계', ['project_stage', 'stage']],
 ] as const;
 
-function candidateFacts(site: NonNullable<Source['records']>[number]) {
+type Candidate = NonNullable<Source['records']>[number];
+
+function candidateFact(site: Candidate, keys: readonly string[]) {
+  const field = keys.map(key => site.fields[key]).find(item => item &&
+    ((typeof item.value === 'string' && item.value.trim() !== '') || typeof item.value === 'number'));
+  return field ? String(field.value) : undefined;
+}
+
+function candidateFacts(site: Candidate) {
   // Preserve supplied values; never infer a real stage from a review status or name.
-  return candidateFactRows.map(([label, keys]) => {
-    const field = keys.map(key => site.fields[key]).find(item => item &&
-      ((typeof item.value === 'string' && item.value.trim() !== '') || typeof item.value === 'number'));
-    return { label, value: field ? String(field.value) : '미확인' };
-  });
+  return candidateFactRows.map(([label, keys]) => ({ label, value: candidateFact(site, keys) ?? '미확인' }));
+}
+
+function matchesSearch(site: Candidate, query: string) {
+  if (!query) return true;
+  const searchableFields = [
+    site.fields.site_name?.value,
+    candidateFact(site, regionKeys),
+    candidateFact(site, projectTypeKeys),
+  ];
+  return searchableFields.some(value => typeof value === 'string' && value.toLowerCase().includes(query));
+}
+
+function referenceDates(sites: Candidate[]) {
+  return Array.from(new Set(sites.flatMap(site =>
+    Object.values(site.fields).map(field => field.evidence.reference_date).filter(Boolean),
+  ))).join(', ') || '미확인';
 }
 
 function CandidateFacts({ site }: { site: NonNullable<Source['records']>[number] }) {
@@ -190,6 +212,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [searchDraft, setSearchDraft] = useState('');
+  const [query, setQuery] = useState('');
   const [referenceOpen, setReferenceOpen] = useState(false);
   const matrixOpener = useRef<HTMLButtonElement | null>(null);
   const inspectorHeading = useRef<HTMLHeadingElement>(null);
@@ -203,28 +227,46 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const source = fallback ? original?.fallback : original;
   useEffect(() => { matrixOpener.current = null; setMatrixReturn(false); }, [source?.snapshot_id, fallback]);
   const choices = source && selectable(source) ? source.records ?? [] : [];
-  const selectedSite = choices.find(site => site.site_id === siteId);
+  const matches = choices.filter(site => matchesSearch(site, query));
+  const matchingIds = new Set(matches.map(site => site.site_id));
+  const selectedSite = matches.find(site => site.site_id === siteId);
   const markers = source && !fallback && inspection?.fixture_case === 'mock'
-    ? choices.flatMap(site => {
+    ? matches.flatMap(site => {
       const point = syntheticPoint(source, site);
       return point ? [{ ...point, siteId: site.site_id, name: siteName(site) }] : [];
     })
     : [];
 
   function chooseSite(nextSiteId: string) {
-    if (busy || !choices.some(site => site.site_id === nextSiteId)) return;
+    if (busy || !matchingIds.has(nextSiteId)) return;
     setSiteId(nextSiteId);
     setConfirmed(false);
   }
 
-  function clear() {
+  function clearSelection() {
     matrixOpener.current = null;
     setMatrixReturn(false);
+    setSiteId('');
+    setConfirmed(false);
+  }
+
+  function resetSearch() {
+    setSearchDraft('');
+    setQuery('');
+  }
+
+  function applySearch() {
+    const nextQuery = searchDraft.trim().toLowerCase();
+    setQuery(nextQuery);
+    if (selectedSite && !matchesSearch(selectedSite, nextQuery)) clearSelection();
+  }
+
+  function clear() {
+    clearSelection();
+    resetSearch();
     request.invalidate();
     setInspection(null);
     setFallback(false);
-    setConfirmed(false);
-    setSiteId('');
   }
 
   function inspect() {
@@ -232,11 +274,12 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     setStatus('조회 중 · 이전 후보 숨김');
     void request.run(signal => api.source(fixture, signal), outcome => {
       if ('error' in outcome) {
-        setStatus('원천 응답 실패 또는 계약 불일치 · 건수 미산정');
+        setStatus('원천 조회 실패 또는 응답 형식 불일치 · 건수 미산정');
         return;
       }
       setInspection(outcome.value);
-      setSiteId(outcome.value.response.records?.[0]?.site_id ?? '');
+      const response = outcome.value.response;
+      if (selectable(response)) setSiteId(response.records?.[0]?.site_id ?? '');
       setStatus('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');
     });
   }
@@ -254,7 +297,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         <div><button disabled={busy} onClick={inspect}>원천 조회 / 재조회</button>
           {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
             setFallback(true);
-            setConfirmed(false);
+            resetSearch();
+            clearSelection();
             setSiteId(original.fallback?.records?.[0]?.site_id ?? '');
           }}>기록자료를 명시적으로 열기</button>}</div>
       </div>
@@ -263,14 +307,17 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
         {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
         <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
+        <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
         {source.state === 'empty' && source.records?.length === 0
           ? <p>정상 조회 0건 · 금액/면적은 별도 확인</p>
-          : !selectable(source) && <p className="bad">조회 실패/미확인 · 건수 미산정</p>}
-        <details><summary>조회된 원천 행·근거 전체 ({source.records?.length ?? '미확인'})</summary>
-          {source.records?.map(site => <div key={site.site_id}>
+          : source.state === 'stale'
+            ? <p className="bad">원천 자료가 오래되어 후보와 관측값을 숨겼습니다. 원천을 재조회하세요.</p>
+            : !selectable(source) && <p className="bad">원천 조회 실패/미확인 · 건수 미산정</p>}
+        {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
+          {choices.map(site => <div key={site.site_id}>
             <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
           </div>)}
-        </details>
+        </details>}
         <details><summary>원천 판본·기술 정보·제약</summary><pre>{JSON.stringify({
           contract: source.contract_version, source_version: source.source_version,
           snapshot: source.snapshot_id, limitations: source.limitations,
@@ -280,7 +327,32 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     </section>
     {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
       <div className="d4-atlas-title"><p className="eyebrow">후보 탐색 · 근거 검토</p><h2>어떤 사업지를 더 확인할까요</h2><p className="muted">목록에서 선택하면 오른쪽에 확인된 사실과 주요 미확인이 표시됩니다.</p></div>
-      <div className="d4-candidate-list"><h3>검토 후보 <span>{choices.length}건</span></h3><p className="muted">현재 선택 원천 · 투자 순위 아님</p><ul aria-label="검토할 사업지">{choices.map(site => <li key={site.site_id}><button type="button" disabled={busy} aria-pressed={site.site_id===siteId} onClick={()=>chooseSite(site.site_id)}><strong>{siteName(site)}</strong><span className="d4-list-facts">{candidateFacts(site).map(({ label, value }) => <span key={label}><span className="d4-fact-label">{label}</span><span className="d4-fact-value">{value}</span></span>)}</span><span className="d4-source-caption">자료 기준일 {Array.from(new Set(Object.values(site.fields).map(field=>field.evidence.reference_date).filter(Boolean))).join(', ') || '미확인'} · {sourceModeLabel(source.mode)}</span><span>{site.site_id===siteId?'선택됨 · 상세 표시 중':'상세 확인 →'}</span></button></li>)}</ul><p className="muted d4-selection-help">후보를 선택해도 금융 입력은 바뀌지 않습니다. 아래에서 가정 분리를 확인한 뒤 연결하세요.</p></div>
+      <div className="d4-candidate-list">
+        <h3>검토 후보</h3>
+        <form className="d4-candidate-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
+          <label>후보명 · 지역 · 사업 유형 검색
+            <input type="search" value={searchDraft} disabled={busy} onChange={event => setSearchDraft(event.target.value)} />
+          </label>
+          <button type="submit" disabled={busy}>검색</button>
+          <button type="button" className="secondary" disabled={busy || (!searchDraft && !query)} onClick={resetSearch}>초기화</button>
+        </form>
+        <p role="status" className="muted">불러온 후보 {choices.length}건{query && ` · 검색 일치 후보 ${matches.length}건`}</p>
+        {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다.</p> : <>
+          <ul aria-label="검토할 사업지">{matches.map(site => <li key={site.site_id}>
+            <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
+              <strong>{siteName(site)}</strong>
+              <span className="d4-list-facts">{candidateFacts(site).map(({ label, value }) => <span key={label}>
+                <span className="d4-fact-label">{label}</span><span className="d4-fact-value">{value}</span>
+              </span>)}</span>
+              <span className="d4-source-caption">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}
+                {typeof site.fields.site_name?.evidence.source_id === 'string' && ` · 출처 ${site.fields.site_name.evidence.source_id}`}
+              </span>
+              <span>{site.site_id === siteId ? '선택됨 · 상세 표시 중' : '상세 확인 →'}</span>
+            </button>
+          </li>)}</ul>
+          <p className="muted d4-selection-help">후보를 선택한 뒤 아래에서 가정 분리를 확인하고 연결하세요.</p>
+        </>}
+      </div>
       {selectedSite && <aside className="d4-inspector" aria-label="선택한 사업지 상세">
         <h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)} · 선택한 사업지 상세</h3>
         {matrixReturn && <button type="button" className="secondary" onClick={() => {
@@ -298,17 +370,17 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
           <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
         </Suspense>
-        : <p className="muted">검증된 사업지 핀이 없습니다. 후보 목록으로 선택하고 사업지 상세에서 위치 상태를 확인하세요.</p>}
-      <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
+        : matches.length > 0 && <p className="muted">검증된 사업지 핀이 없습니다. 후보 목록으로 선택하고 사업지 상세에서 위치 상태를 확인하세요.</p>}
+      <label><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
       <p className="muted">다음 단계에서는 관측된 자료를 금융 가정으로 자동 입력하지 않고, 별도 확인을 거쳐 분석합니다.</p>
-      <button disabled={busy || !confirmed || !choices.some(site => site.site_id === siteId)}
+      <button disabled={busy || !confirmed || !selectedSite}
         onClick={() => onSource({
           source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
           site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
         }, source, original)}>이 사업지로 Plan·Finance 연결</button>
     </section><section className="card">
-      <SourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy}
+      <SourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });

@@ -83,10 +83,31 @@ export function evidenceRightsRestricted(value: unknown) {
 
 function boundLegalNotices(source: SiteSource, row: Candidate) {
   const evidence = source.legal_notice_evidence;
-  if (!evidence || source.mode !== 'recorded' || source.freshness.reference === 'stale' ||
+  if (!evidence || source.mode !== 'recorded' || evidenceSourceStale(source.freshness) ||
+      evidenceRightsRestricted(evidence.usage_rights) ||
+      evidence.notices.some(notice => evidenceRightsRestricted(notice.usage_rights)) ||
+      evidenceRightsRestricted(evidence.change_record.usage_rights) ||
+      evidenceRightsRestricted(row.fields.source_code?.evidence.usage_rights) ||
       evidence.site_id !== row.site_id || evidence.site_version !== row.version ||
       evidence.source_version !== source.source_version || evidence.source_snapshot !== source.snapshot_id) return null;
   return evidence;
+}
+
+const legalHold = { ruleActive: false, threshold: null, status: 'needs_expert' } as const;
+
+function evidenceSourceStale(freshness: SiteSource['freshness']) {
+  return freshness.retrieval === 'stale' || freshness.reference === 'stale';
+}
+
+function projectLegalNotices(source: SiteSource, row: Candidate) {
+  const evidence = boundLegalNotices(source, row);
+  if (!evidence) return null;
+  return {
+    ...evidence,
+    comparison: 'available',
+    currentApplicability: 'unresolved',
+    workflowImpact: { legalDetermination: 'hold', assumedFinance: 'existing_eligibility' },
+  } as const;
 }
 
 function sourceMetadata(evidence: { source_id?: unknown; source_version?: unknown; reference_date?: unknown }) {
@@ -108,7 +129,8 @@ const versionEvidence = z.object({
 });
 
 function originalDocument(evidence: EvidenceField['evidence'], sourceUrl: string | null) {
-  const access = documentAccess.safeParse(evidence.document_access).data ?? 'not_verified';
+  const access: z.infer<typeof documentAccess> | 'not_verified' =
+    documentAccess.safeParse(evidence.document_access).data ?? 'not_verified';
   const page = sourceUrl?.match(/#page=([1-9][0-9]*)(?:&|$)/)?.[1];
   const locator = access === 'access_denied' ? null : text(evidence.document_locator) ?? (page ? `페이지 ${page}` : null);
   const conflicts = Array.isArray(evidence.conflicting_versions) && access !== 'access_denied'
@@ -121,7 +143,7 @@ function originalDocument(evidence: EvidenceField['evidence'], sourceUrl: string
         : [];
     })
     : [];
-  return { access, locator, legalEdition: null, conflicts: conflicts.length > 1 ? conflicts : [] };
+  return { access, locator, legalEdition: null, conflicts: conflicts.length > 1 ? conflicts : [] } as const;
 }
 
 function projectField(source: SiteSource, row: Candidate, field: string, rights: string) {
@@ -148,27 +170,30 @@ function projectField(source: SiteSource, row: Candidate, field: string, rights:
 
 export function projectCandidateEvidence(source: SiteSource | undefined, current: CandidateContext | null,
   opened: CandidateContext, field: string) {
-  if (!source || !current || opened.noticeVersion !== current.noticeVersion ||
-      (Object.keys(opened) as (keyof CandidateContext)[]).some(key => opened[key] !== current[key])) {
-    return { state: 'stale', reason: 'context_changed' } as const;
-  }
-  if (!selectable(source) || source.freshness.retrieval === 'stale') {
+  if (!source || !current) return { state: 'stale', reason: 'context_changed' } as const;
+  if (!selectable(source) || evidenceSourceStale(source.freshness)) {
     return { state: 'unavailable', reason: 'source_unavailable' } as const;
   }
   const row = selectedEvidenceRow(source, current.siteId, current.siteVersion);
   if (!row) return { state: 'unavailable', reason: 'selected_site_unavailable' } as const;
+  const actual = candidateEvidenceContext(source, row);
+  const keys = Object.keys(actual) as (keyof CandidateContext)[];
+  if (opened.noticeVersion !== actual.noticeVersion || current.noticeVersion !== actual.noticeVersion ||
+      keys.some(key => actual[key] !== opened[key] || actual[key] !== current[key])) {
+    return { state: 'stale', reason: 'context_changed' } as const;
+  }
   if (evidenceRightsRestricted(source.usage_rights) || evidenceRightsRestricted(row.usage_rights)) {
     return { state: 'unavailable', reason: 'rights_restricted' } as const;
   }
   const value = projectField(source, row, field, 'unknown');
-  return value.state === 'available' ? { ...value, notices: boundLegalNotices(source, row), applicability: null } : value;
+  return value.state === 'available' ? { ...value, notices: projectLegalNotices(source, row), applicability: { ...legalHold, nextAction: null } } : value;
 }
 
 function sessionEvidence(session: Session) {
   const { view } = session;
   const source = view.source;
   if (!['ready', 'partial', 'missing_fields'].includes(view.source_state) ||
-      source.freshness.retrieval === 'stale' || view.freshness.retrieval === 'stale') {
+      evidenceSourceStale(source.freshness) || evidenceSourceStale(view.freshness)) {
     return { state: 'unavailable', reason: 'source_unavailable', sourceState: view.source_state } as const;
   }
   const claim = reviewState.claim(session);
@@ -193,8 +218,8 @@ export function projectEvidence(input: Session, context: EvidenceContext, field:
   const value = projectField(source, row, field, claim.usage_rights);
   if (value.state !== 'available') return value;
   return {
-    ...value, context: { ...context }, notices: boundLegalNotices(source, row),
-    applicability: { ruleActive: false as const, threshold: null, status: 'needs_expert' as const,
+    ...value, context: { ...context }, notices: projectLegalNotices(source, row),
+    applicability: { ...legalHold,
       reason: claim.axes.legal_applicability.reason, nextAction: claim.axes.legal_applicability.next_action },
     calculation: { state: session.view.calculation_state, legalApproval: false as const },
   };
@@ -224,4 +249,20 @@ export function judgmentEvidence(session: Session | null): JudgmentEvidence | nu
     ...candidateEvidenceContext(source, row),
     references: [...references.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, reference]) => reference),
   };
+}
+
+export function briefEvidenceState(saved: JudgmentEvidence | null | undefined, session: Session | null) {
+  const historical = saved ?? null;
+  const current = judgmentEvidence(session);
+  if (!historical) return { historical, current, recheck: null } as const;
+  if (!current) return { historical, current, recheck: 'current_unavailable' } as const;
+  const changed = historical.siteId !== current.siteId || historical.siteVersion !== current.siteVersion ||
+    historical.mode !== current.mode || historical.sourceVersion !== current.sourceVersion ||
+    historical.snapshot !== current.snapshot || historical.noticeVersion !== current.noticeVersion ||
+    historical.references.length !== current.references.length || historical.references.some((reference, i) => {
+      const match = current.references[i];
+      return reference.sourceId !== match.sourceId || reference.version !== match.version ||
+        reference.referenceDate !== match.referenceDate;
+    });
+  return { historical, current, recheck: changed ? 'evidence_changed' : null } as const;
 }

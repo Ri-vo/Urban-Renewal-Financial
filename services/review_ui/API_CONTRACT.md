@@ -101,7 +101,18 @@ observations. Decimal strings retain the displayed source precision. The 2026
 change record carries metadata only, with change details, effective date and current
 disclosure status set to null. This evidence is separate from B1 catalog fields,
 the verified identity attestation, legal rule inputs, and Finance assumptions.
+The Reader exposes independent historical comparison and current applicability states.
+Unresolved applicability holds the legal determination with Rule OFF and a null
+threshold. Assumed Finance keeps its existing eligibility rules. A stale or
+mismatched binding suppresses the prior projection. Optional restricted usage
+rights on the notice packet or on one of its records suppress the packet.
+
 The Brief stores the notice references and evidence version at judgment time.
+A changed evidence version requires rechecking even when the B1 snapshot matches.
+Legacy Briefs without judgment evidence keep that history unavailable.
+
+Run `python -m tests.dev10_reader_runner` for direct Review route and frontend
+state coverage. Add `--http` for a loopback transport check.
 Its current Reader uses the evidence bound to the current session.
 
 ## FS2 Risk over Review HTTP

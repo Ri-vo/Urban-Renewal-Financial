@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { reviewState } from './state';
 import type { JudgmentEvidence } from './state';
-import { judgmentEvidence } from './evidence-reader';
+import { briefEvidenceState } from './evidence-reader';
 import { ClaimBoundary } from './candidate';
 import { comparisonAmount } from './comparison';
 import type { ComparisonView } from './comparison';
@@ -69,11 +69,9 @@ export function DecisionBrief({ session, comparison, timing, review, onChange, b
   const [history, setHistory] = useState<ReviewNote[]>([]);
   const noteEditing = useRef(false);
   const result = reviewState.currentResult(session);
-  const currentEvidence = evidencePending ? null : judgmentEvidence(session);
-  const recordedEvidence = review.judgmentEvidence ?? null;
-  const evidenceChanged = !!recordedEvidence && !!currentEvidence &&
-    JSON.stringify(recordedEvidence) !== JSON.stringify(currentEvidence);
-  const needsRecheck = historicalDecision || evidenceChanged;
+  const { historical: recordedEvidence, current: currentEvidence, recheck } =
+    briefEvidenceState(review.judgmentEvidence, evidencePending ? null : session);
+  const needsRecheck = historicalDecision || recheck !== null;
   const saveHistory = () => setHistory(previous => [...previous.slice(-29), review]);
 
   return <section className="card">
@@ -99,8 +97,8 @@ export function DecisionBrief({ session, comparison, timing, review, onChange, b
     {review.decision && <>
       <BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} />
       <BriefEvidence title="현재 근거" evidence={currentEvidence} />
-      {evidenceChanged && <p role="status">판단 당시와 현재의 원천이 다릅니다. 현재 근거를 열어 출처와 판본을 다시 확인하세요.</p>}
-      {recordedEvidence && !currentEvidence && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}
+      {recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 현재 근거를 열어 출처와 판본을 다시 확인하세요.</p>}
+      {recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}
     </>}
     <FinanceSafetyDisclosure session={session} current={!!result} />
     <fieldset disabled={busy || !editable}>

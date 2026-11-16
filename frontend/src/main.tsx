@@ -340,9 +340,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const canCalculate = !!session && !busy && !needsRefresh && (!pendingFootprint || validFootprint(footprint)) &&
-    ['ready', 'partial', 'missing_fields'].includes(session.view.source_state) &&
-    !!(session.view.screening_input || screeningTemplate.current?.screening_input);
+  const canCalculate = reviewState.canCalculate(session, {
+    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint),
+  }, screeningTemplate.current);
   const canCompare = !busy && !needsRefresh && !!currentResult &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
   const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||

@@ -115,6 +115,14 @@ function financeSupport(session: Session | null) {
   return financeSafetySchema.safeParse(session?.view.finance_safety).data ?? null;
 }
 
+function canCalculate(session: Session | null, { busy, needsRefresh, footprintValid }: {
+  busy: boolean; needsRefresh: boolean; footprintValid: boolean;
+}, screeningTemplate?: Session['view'] | null) {
+  return !!session && !busy && !needsRefresh && footprintValid &&
+    ['ready', 'partial', 'missing_fields'].includes(session.view.source_state) &&
+    !!(session.view.screening_input || screeningTemplate?.screening_input);
+}
+
 function currentResult(session: Session | null) {
   if (!session || !claim(session) || financeSupport(session)?.support !== 'limited') return null;
   return boundResult(session);
@@ -149,4 +157,4 @@ function restoreInputs(raw: string | null) {
   }
 }
 
-export const reviewState = { claim, financeSupport, currentResult, currentComparison, saveInputs, restoreInputs };
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentComparison, saveInputs, restoreInputs };

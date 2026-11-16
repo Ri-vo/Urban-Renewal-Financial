@@ -390,7 +390,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </section></>}
-    <EvidenceReader entry="inspector" source={source}
+    <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}
       focusFallback={() => inspectorHeading.current ?? sourceHeading.current} />

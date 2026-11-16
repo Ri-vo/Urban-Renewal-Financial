@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import type { ReviewRequest, Session } from './contracts';
 
@@ -115,18 +115,31 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   for (const scope of Object.values(result.semantic_scope.cost_finance)) scope.periods = [...draft.months];
   return { ...request, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget, semantic_scope: result.semantic_scope };
 }
-export function FinanceScheduleEditor({ session, busy, onEdit }: { session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void }) {
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange }: {
+  session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
+}) {
   const context = scheduleContext(session.view.request);
   return <details><summary>기간·월별 차입·상환 가정 수정</summary>
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </details>;
 }
-function ScheduleForm({ context, request, busy, onEdit }: { context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void }) {
-  const [draft, setDraft] = useState(() => scheduleDraft(context));
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
+  context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
+}) {
+  const [initialDraft] = useState(() => scheduleDraft(context));
+  const [draft, setDraft] = useState(initialDraft);
   const [start, setStart] = useState(draft.months[0]); const [end, setEnd] = useState(draft.months.at(-1)!);
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
+  const dirty = start !== initialDraft.months[0] || end !== initialDraft.months.at(-1) ||
+    draft.months.join() !== initialDraft.months.join() ||
+    Object.entries(draft.values).some(([key, value]) => {
+      const rowMonth = /\.(\d{4}-\d{2})$/.exec(key)?.[1];
+      return (!rowMonth || draft.months.includes(rowMonth)) && value !== (initialDraft.values[key] ?? '');
+    });
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const change = (key: string, value: string) => { setDraft(d => ({ ...d, values: { ...d.values, [key]: value } })); setError(''); };
   const input = (key: string, label: string, type = 'number', step = '1') => <input aria-label={label} type={type} min={type === 'number' ? '0' : undefined} step={step}
     required value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} />;

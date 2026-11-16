@@ -7,6 +7,7 @@ import { Composition, reviewInterestRate } from './composition';
 import type { CompositionDraft } from './composition';
 import { FinanceScheduleEditor } from './finance-schedule';
 import { Finance } from './finance';
+import { Redevelopment } from './d11/studio';
 import { FinanceAssumptionNotice } from './finance-disclosure';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
@@ -17,6 +18,9 @@ import type { Command, Comparison, ReviewRequest, Session, SourceSelection } fro
 import { hideResult, reviewState } from './state';
 import './review.css';
 import './source-matrix.css';
+import './d13/tokens.css';
+import './d13/product.css';
+import './d11/product.css';
 import { PipelineWorkspace } from './deal-pipeline';
 import type { ReviewWorkspaceProps } from './deal-pipeline';
 import { SalesTiming } from './sales-timing';
@@ -39,7 +43,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
-  const [financeMode, setFinanceMode] = useState<'finance' | 'risk'>('finance');
+  const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment'>('finance');
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
@@ -55,6 +59,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
+  const [scheduleDirty, setScheduleDirty] = useState(false);
   const compositionFormId = useId();
   const [timing, setTiming] = useState<TimingReply | null>(null);
   const [timingError, setTimingError] = useState('');
@@ -285,8 +290,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
   const rateChanged = lastRate !== null && (pendingRate || appliedRate !== lastRate);
   const draftBlocked = draft?.negativeFootprint || pendingRate;
-  const displayedSession = draftBlocked && session ? hideResult(session) : session;
-  const displayedTiming = draftBlocked || needsRefresh ? null : timing;
+  const d11InputPending = busy || needsRefresh || !!draft?.dirty || scheduleDirty;
+  const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
+  const displayedSession = hideCurrent && session ? hideResult(session) : session;
+  const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
   const canCalculate = !!session && !busy && !needsRefresh && !draft?.negativeFootprint &&
@@ -349,7 +356,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))}
             onUndo={() => { setDraft(null); void task(() => mutate(session, { operation: 'undo' })); }} />
           <FinanceScheduleEditor session={session} busy={busy || needsRefresh}
-            onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+            onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
           {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
           <div className="actions">
             {!rateChanged && <button disabled={!canCalculate || pendingRate}
@@ -362,8 +369,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             onClick={() => setFinanceMode('finance')}>Finance</button>
           <button type="button" className="secondary" aria-pressed={financeMode === 'risk'}
             onClick={() => setFinanceMode('risk')}>Risk / 민감도</button>
+          <button type="button" className="secondary" aria-pressed={financeMode === 'redevelopment'}
+            onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button>
         </div>}
-        {financeMode === 'finance' ? <Finance session={displayedSession} /> :
+        {financeMode === 'finance' && <Finance session={displayedSession} />}
+        {financeMode === 'redevelopment' && <Redevelopment session={displayedSession}
+          pendingInput={d11InputPending} />}
+        {financeMode === 'risk' &&
           <section aria-labelledby="risk-heading" className="risk-workspace">
             <h3 id="risk-heading">Risk / 단변량 민감도</h3>
             <p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p>

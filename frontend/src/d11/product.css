@@ -79,3 +79,13 @@
 .d13-app.d13-product.d11-app .d11-perspectives button:hover{background:transparent;color:var(--ink)}
 .d13-app.d13-product.d11-app .d11-perspectives button[aria-current=page]:hover{color:var(--accent)}
 .d13-app.d13-product.d11-app .d11-primary:hover:not(:disabled){background:#D9DDE3;color:var(--canvas)}
+
+/* Embedded in the existing Deal Studio shell. */
+.d13-app.d11-studio{min-height:0;padding:20px}
+.d11-studio .d11-aside dd{overflow-wrap:anywhere}
+.d11-studio .d11-field[data-priority=primary] h3,.d11-studio .d11-alert[data-priority=primary] .d13-badge{font-weight:750}
+.d11-studio .d11-field[data-priority=supporting] .d11-field__value>strong{font-size:14px}
+.d11-studio .d11-field-actions{display:grid;justify-items:start}
+.d11-studio .d11-field-actions button{color:var(--accent)}
+.d11-studio dialog{width:min(880px,calc(100vw - 60px))}
+.d11-studio .d11-stage{min-height:0;background:transparent;border-top:0}

@@ -32,6 +32,7 @@ def run():
         try:
             origin = f'http://127.0.0.1:{server.server_port}'
             node_test('api', origin)
+            node_test('d11-studio', origin)
             node_test('rv1', origin, payload=payload)
             with use_synthetic_catalog():
                 node_test('site-identity', origin)

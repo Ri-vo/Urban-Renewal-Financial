@@ -111,3 +111,11 @@ The response echoes inputs, session/event and source snapshot and includes sourc
 For each nonzero contracting cohort, the balance month must be at or after the second deposit and the last normal installment after banking-day adjustment and catch-up. An earlier balance returns HTTP 422 with `sales_timing_balance_before_normal_payments_baseline` or `sales_timing_balance_before_normal_payments_alternative`, which identifies the field to correct. Collection delay runs after this validation and may move installment receipts past the balance month or horizon.
 
 Regression check: `python -m pytest tests/test_sales_timing.py -q`.
+
+## FS6 / FS9 D11 in Deal Studio
+
+The production Review entry passes the selected X1 session to the D11 mode. D11 uses the current-result selector, B1 snapshot binding and DEV1 `general_sale` / `construction` cost-and-revenue lines, C1 assumed GFA, and DEV1 monthly cash flow. The project values retain model scope. D11 has no cross-perspective delta. Unapplied inputs, a stale binding or an unavailable source suppress dependent amounts.
+
+F05 is the DEV1 `lines[id=construction,side=cost]` model amount. `provenance.c1_binding` identifies the model input and `vat_basis` describes the accounting line. Neither provides a verified construction contract reference. B1 Site fields and the X1 Claim axes also provide no authorized F12 projection. A supported F05-to-F12 link requires a provider-confirmed relation from that exact cost scope to an F12 record bound to the selected Site/version and source snapshot, with the effective document edition, contract identifier/scope, parties, reference date, VAT basis, and separate value and document access decisions. There is no such endpoint or response field today. The F05 action therefore opens the existing unavailable state at the originating item and emits no contract amount or document URL. F07–F11 likewise lack an authorized rights-value projection. F02/F15 have no verified stage-to-effective-edition and permitted-document binding; the conceptual 2D stage strip and Rule OFF remain available.
+
+The D11 contract test uses the same Review HTTP runner above. I1 owns the rendered 1440 CSS px experience, including the Close, browser Back and Escape interactions, focus restoration and preservation of inputs and notes.

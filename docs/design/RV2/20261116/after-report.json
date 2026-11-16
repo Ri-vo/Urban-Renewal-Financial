@@ -1,0 +1,67 @@
+{
+  "fixture": "offline mock/recorded and failure cases; no external acquisition",
+  "width": 1440,
+  "human_observation": "not_run",
+  "checks": [
+    "connection requires explicit assumption consent; multi-candidate reset also covered by design_layout_browser",
+    "seven independent axes, visible blocking guidance, three Reader returns, note/storage unchanged",
+    "empty/auth/timeout/failure/stale/version_changed remain distinct; old candidates hidden",
+    "local empty search, reset and connection guard",
+    "React A preview keeps seven reasons visible; stale numeric value hidden"
+  ],
+  "axe": [
+    {
+      "screen": "screening",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "atlas",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".d4-screening-layout > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".d4-screening-layout > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-warning > strong > span[aria-hidden=\"true\"]"
+            ],
+            [
+              ".card:nth-child(9) > .d4-judgment > .claim-overview > div:nth-child(1) > dd > .d13-badge--neutral.d13-badge > .d13-badge__icon[aria-hidden=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "preview-screening",
+      "violations": [],
+      "incomplete": []
+    }
+  ],
+  "errors": [],
+  "status": "pass"
+}

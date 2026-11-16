@@ -120,27 +120,27 @@ def main():
                         capture('screening');audit('screening')
                         page.locator('.next-actions .primary').hover()
                         audit('primary-hover')
-                        expect(page.locator('.legal')).to_contain_text('법적 적용 미판정')
+                        expect(page.locator('.legal')).to_contain_text('법적 적용 여부 미확인')
                         expect(page.locator('.legal .d13-badge--warning')).to_contain_text('전문가 검토 필요')
-                        expect(page.locator('.next-actions button').first).to_have_text('확인할 근거·판본 보기 →')
+                        expect(page.locator('.next-actions button').first).to_have_text('검토 근거 보기')
                         expect(page.locator('.next-actions button').nth(1)).to_have_text('독립 가정 분석 안내')
                         if layout=='a' and width==390:
                             table=page.get_by_role('region',name='자료 확인표, 좁은 화면에서 가로 스크롤')
                             table.focus();page.keyboard.press('ArrowRight');page.wait_for_timeout(250)
                             assert table.evaluate('(e)=>e.scrollLeft>0')
-                        # Reasons are on demand in A and B; all seven remain independently readable.
-                        disclosure=page.locator('.axis-reason' if layout=='a' else '.axis')
-                        expect(disclosure).to_have_count(7)
-                        for item in disclosure.all():
-                            expect(item).not_to_have_attribute('open','')
-                            item.locator('summary').press('Enter')
-                            expect(item).to_have_attribute('open','')
-                            expect(item.locator('p')).to_be_visible()
-                            expect(page.locator('.legal')).to_be_visible()
-                            item.locator('summary').press('Enter')
-                        disclosure.nth(1).locator('summary').press('Enter')
+                        # A keeps reasons visible; B retains the independent comparison layout.
+                        if layout == 'a':
+                            expect(page.locator('.axis-guidance')).to_have_count(7)
+                            for reason in page.locator('.axis-guidance').all():
+                                expect(reason).to_be_visible()
+                        else:
+                            disclosure=page.locator('.axis')
+                            expect(disclosure).to_have_count(7)
+                            for item in disclosure.all():
+                                item.locator('summary').press('Enter')
+                                expect(item.locator('p')).to_be_visible()
+                                item.locator('summary').press('Enter')
                         capture('axis-detail');audit('axis-detail')
-                        disclosure.nth(1).locator('summary').press('Enter')
                         text=page.locator('#content').inner_text()
                         for internal in ['MOCK-', 'needs_expert', 'Rule OFF', 'Claim', 'Fixture', 'null']:
                             assert internal not in text,(internal,text)

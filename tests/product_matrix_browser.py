@@ -29,7 +29,7 @@ def main():
             payload['response']['records'] = payload['view']['sites'] = records
             route.fulfill(response=response, json=payload)
         page.route('**/api/review/source?case=mock', multirow_fixture)
-        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
         matrix = page.get_by_role('region', name='사업지 간 자료 준비도 비교')
         expect(matrix.get_by_role('checkbox')).to_have_count(3)
         for checkbox in matrix.get_by_role('checkbox').all():
@@ -62,10 +62,11 @@ def main():
         page.screenshot(path=str(out/'product-matrix-mocked-wire.png'), full_page=True)
         page.get_by_role('combobox', name='원천 조회 모드').select_option('empty')
         expect(matrix).to_have_count(0)
-        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
-        expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
+        expect(page.get_by_text('조회 결과가 없습니다. 금액과 면적은 별도로 확인해야 합니다.', exact=True)).to_be_visible()
         expect(matrix).to_have_count(0)
         browser.close()
 
 if __name__ == '__main__':
     main()
+

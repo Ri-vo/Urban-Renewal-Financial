@@ -1,0 +1,9 @@
+{
+  "fixture": "offline mock/recorded and failure cases; no external acquisition",
+  "width": 1440,
+  "human_observation": "not_run",
+  "checks": [],
+  "axe": [],
+  "errors": [],
+  "status": "pass"
+}

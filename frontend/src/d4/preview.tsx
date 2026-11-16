@@ -8,7 +8,7 @@ function Badge({children}: {children: string}) { return <span className="badge">
 function Facts({candidate,state}: {candidate:Candidate;state:PreviewState}) {
   return <dl className="facts">
     <div><dt>공식 식별</dt><dd>{displayStatus(candidate.identity)}</dd></div>
-    <div><dt>추진단계</dt><dd>미확인 — 시안에서 추정하지 않음</dd></div>
+    <div><dt>추진단계</dt><dd>미확인</dd></div>
     <div><dt>문서 기준일</dt><dd>{candidate.referenceDate}</dd></div>
     <div><dt>수집일 예시</dt><dd>{candidate.retrievedAt}</dd></div>
     <div><dt>문서 면적</dt><dd data-testid="area">{areaLabel(candidate.area,state)}</dd></div>
@@ -95,13 +95,13 @@ export function D4Preview() {
               {(layout==='a'||detail)&&<aside className="panel padded detail-panel" aria-label="선택 후보 상세">{inspector||<div className="empty"><h2>검토할 후보를 선택하세요</h2><p>선택 전에는 근거·수치를 표시하지 않습니다.</p><p>지도는 공간 근거·표시권리 확인 전까지 보류합니다.</p></div>}</aside>}
             </div>
           </>:!candidate?<section className="panel empty"><h2>이번 조회의 사전 검토 대상 없음</h2><p>이전 후보의 수치·근거·검토 상태를 표시하지 않습니다.</p><button onClick={()=>navigate('atlas')}>후보 선택으로 돌아가기</button></section>:<>
-            <div className="notice legal" role="note"><div className="legal-heading"><strong>법적 적용 미판정</strong><Badge>Rule OFF</Badge></div><p>자동 법적 판정은 꺼져 있습니다. 법정 대지·유효 조례·인가/변경판본·예외·독립 검산 근거를 확인해야 합니다.</p></div>
+            <div className="notice legal" role="note"><div className="legal-heading"><strong>법적 적용 여부 미확인</strong><Badge>Rule OFF</Badge></div><p>표시된 문서값은 법적 허용값이 아닙니다. 자동 법적 판정은 제공하지 않습니다.</p></div>
             <div className="screen-grid">
               <section className="panel"><div className="panel-title"><h2>{layout==='a'?'자료 확인 현황':'01 · 확인된 사실과 근거'}</h2><Badge>7개 독립 축</Badge></div>
-                {layout==='a'?<div className="table-scroll" tabIndex={0} role="region" aria-label="자료 확인표, 좁은 화면에서 가로 스크롤"><table><caption className="sr-only">합성 후보의 7개 독립 검토 상태</caption><thead><tr><th scope="col">확인 항목</th><th scope="col">현재 상태</th><th scope="col">사유·근거</th></tr></thead><tbody>{axes(candidate,state).map(([name,status,reason])=><tr key={name}><th scope="row">{name}</th><td><Badge>{status}</Badge></td><td><details className="axis-reason"><summary>{name} 사유 보기</summary><p>{reason}</p></details></td></tr>)}</tbody></table></div>:<div className="padded"><p className="muted">항목을 펼치면 사유와 확인할 내용을 읽을 수 있습니다.</p>{axes(candidate,state).map(([name,status,reason])=><details className="axis" key={name}><summary>{name} <Badge>{status}</Badge></summary><p>{reason}</p></details>)}</div>}
+                {layout==='a'?<div className="table-scroll" tabIndex={0} role="region" aria-label="자료 확인표, 좁은 화면에서 가로 스크롤"><table><caption className="sr-only">합성 후보의 7개 독립 검토 상태</caption><thead><tr><th scope="col">확인 항목</th><th scope="col">현재 상태</th><th scope="col">사유·근거</th></tr></thead><tbody>{axes(candidate,state).map(([name,status,reason])=><tr key={name}><th scope="row">{name}</th><td><Badge>{status}</Badge></td><td><p className="axis-guidance">{reason}</p></td></tr>)}</tbody></table></div>:<div className="padded"><p className="muted">항목을 펼치면 사유와 확인할 내용을 읽을 수 있습니다.</p>{axes(candidate,state).map(([name,status,reason])=><details className="axis" key={name}><summary>{name} <Badge>{status}</Badge></summary><p>{reason}</p></details>)}</div>}
                 <div className="padded"><details className="observation-disclosure"><summary>문서 관측값 확인 · 법적 허용값 아님</summary><dl className="facts"><div><dt>문서 면적</dt><dd data-testid="area">{areaLabel(candidate.area,state)}</dd></div><div><dt>법적 허용면적</dt><dd>미판정 · 문서 면적과 별개</dd></div></dl></details></div>
               </section>
-              <aside className="panel padded next"><h2>{layout==='a'?'다음 확인할 일':'03 · 다음 확인할 일'}</h2><p className="next-intro">문서의 출처·판본부터 확인하세요.</p><div className="next-actions"><button className="primary" onClick={e=>open('evidence',e.currentTarget)}>확인할 근거·판본 보기 →</button><button onClick={e=>open('finance',e.currentTarget)}>독립 가정 분석 안내</button><p className="muted">가정 분석은 법적 승인과 별개입니다.</p></div></aside>
+              <aside className="panel padded next"><h2>{layout==='a'?'다음에 확인할 자료':'03 · 다음에 확인할 자료'}</h2><ul><li>사업지·대지 범위</li><li>인가·변경 고시와 효력일</li><li>적용 조례·예외 조건과 전문가 검토</li></ul><div className="next-actions"><button className="primary" onClick={e=>open('evidence',e.currentTarget)}>검토 근거 보기</button><button onClick={e=>open('finance',e.currentTarget)}>독립 가정 분석 안내</button><p className="muted">가정 분석은 법적 승인과 별개입니다.</p></div></aside>
             </div>
           </>}
         </>}
@@ -115,4 +115,5 @@ export function D4Preview() {
     </dialog>
   </div>;
 }
+
 

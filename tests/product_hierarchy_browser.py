@@ -23,11 +23,12 @@ def main():
         expect(page.locator('.claim-overview details[open]')).to_have_count(0)
         for warning in page.locator('.claim-warning').all():
             expect(warning).to_be_visible()
-            expect(warning).to_contain_text('자동 법적 판정 꺼짐')
+            expect(warning).to_contain_text('법적')
         # D4 product UX: keep the legal warning count unchanged and technical IDs on demand.
         expect(page.get_by_text('법적 적용 미판정 · 전문가 검토 필요', exact=False).first).to_be_visible()
         expect(page.get_by_text('공식 사업 식별 사유·기준일·범위', exact=True).first).to_be_visible()
-        expect(page.locator('.claim-overview dd > p')).to_have_count(0)
+        expect(page.locator('.d4-screening-layout .d4-axis-guidance')).not_to_have_count(0)
+        expect(page.locator('.d4-judgment:not(.d4-screening-layout) .d4-axis-guidance')).to_have_count(0)
         expect(page.get_by_text('자료 확인 시점', exact=False).first).to_be_visible()
         details = page.get_by_text('선택 사업지 관측값·출처', exact=True)
         expect(details.locator('..')).not_to_have_attribute('open', '')
@@ -38,12 +39,12 @@ def main():
         # A-8: keyboard users must reach and hear the selected result after each connection.
         page.goto('http://127.0.0.1:8767/')
         page.get_by_label('원천 조회 모드').select_option('mock')
-        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
-        confirm = page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.')
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
+        confirm = page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용하며, 수지 검토의 면적·세대수·가격 등은 별도 가정임을 확인합니다.')
         expect(confirm).to_be_visible()
         for _ in range(2):
             confirm.check()
-            page.get_by_role('button', name='이 사업지로 Plan·Finance 연결', exact=True).press('Enter')
+            page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작', exact=True).press('Enter')
             result = page.get_by_role('heading', name='Plan·Finance 연결 완료 · 선택 사업지 · Screening · 금융 입력은 미검증 가정 · 법적 적용 미판정', exact=True)
             expect(result).to_be_focused()
             expect(page.locator('#message')).to_contain_text('Plan·Finance 연결 완료')

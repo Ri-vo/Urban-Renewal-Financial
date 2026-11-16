@@ -21,6 +21,7 @@
 .d4-judgment .claim-overview dd > details { margin-top: 8px; }
 .d4-judgment summary { cursor: pointer; color: var(--focus); font-size: 13px; padding: 5px 0; }
 .d4-judgment .claim-overview .d13-badge { border-color: var(--control-line); color: var(--ink); border-radius: 3px; font-size: 13px; }
+.d4-judgment .claim-overview .d13-badge--neutral { background: var(--surface-alt); }
 .d4-judgment .claim-overview .d13-badge--warning { color: var(--warning); }
 .d4-judgment .claim-overview p, .d4-judgment .d4-technical { color: var(--muted); font-size: 13px; }
 .d4-judgment pre { color: var(--muted); }
@@ -124,3 +125,9 @@
 .d4-atlas-layout .d4-key-unknown{font-size:19px;line-height:1.6;margin:0}
 .d4-atlas-layout .d4-candidate-facts{border-top:0;padding-top:0;margin-top:0}
 .d4-screening-layout .claim-overview dt{font-weight:600}
+
+
+/* RV2: keep blocking guidance visible beside its independent claim state. */
+.d4-screening-layout .claim-overview dd { display: block; }
+.d4-screening-layout .claim-overview .d4-axis-guidance { margin: 8px 0; line-height: 1.6; color: var(--ink); }
+.d4-screening-layout .claim-overview dd > details { margin-top: 8px; }

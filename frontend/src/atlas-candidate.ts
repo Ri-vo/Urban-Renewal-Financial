@@ -22,7 +22,7 @@ export function atlasPosition(source: SiteSource, site: SiteRow): {
   if (!geometry || geometry.value === null || geometry.value === undefined) {
     return {
       state: 'unknown',
-      description: '사업지 위치 미확인 · 후보 목록과 근거 검토는 계속할 수 있습니다.',
+      description: '위치 미확인. 후보 목록과 근거는 확인할 수 있습니다.',
       allowMarker: false,
     };
   }
@@ -32,3 +32,4 @@ export function atlasPosition(source: SiteSource, site: SiteRow): {
     allowMarker: false,
   };
 }
+

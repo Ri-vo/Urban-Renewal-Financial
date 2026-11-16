@@ -6,6 +6,7 @@ import { atlasPosition } from './atlas-candidate';
 import { exampleCase, selectable, sourceCase } from './contracts';
 import type { ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { reviewState } from './state';
+import { claimGuidance, sourceProblem } from './candidate-copy';
 import { candidateEvidenceContext } from './evidence-reader';
 import { EvidenceReader } from './evidence-reader-view';
 import { StatusBadge } from './d13/components';
@@ -133,24 +134,22 @@ function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
 
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
-  if (!claim) return <p className="bad">사업지 근거 미연결 · 공식 관계와 법적 적격 미판정</p>;
+  if (!claim) return <p className="bad">{readerEntry === 'screening' ? '연결된 사업지 근거가 없습니다. 후보 자료를 선택해 주세요. 법적 적용 여부 미확인.' : '사업지 근거 미연결 · 공식 관계와 법적 적격 미판정'}</p>;
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">
-      <strong><span aria-hidden="true">∅ </span>법적 적용 미판정 · 전문가 검토 필요</strong>
-      <p>자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
+      <strong><span aria-hidden="true">∅ </span>{readerEntry === 'screening' ? '법적 적용 여부 미확인 · 전문가 검토 필요' : '법적 적용 미판정 · 전문가 검토 필요'}</strong>
+      <p>{readerEntry === 'screening' ? '표시된 문서값은 법적 허용값이 아닙니다. 자동 법적 판정은 제공하지 않습니다.' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
       {readerEntry !== 'screening' && <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>}
     </div>
     <div className="d4-next-action">
       {readerEntry === 'screening' ? <>
-        <p className="d4-action-label">다음 검토</p>
-        <h4>이 자료부터 확인하세요</h4>
-        <p>근거를 열어 아래 세 가지 자료를 확인하세요.</p>
+        <h4>다음에 확인할 자료</h4>
       </> : <p><strong>먼저 근거·판본을 확인하세요.</strong> 자료가 부족하면 추가 실사 또는 보류를 검토하세요. 금융 분석은 별도 가정입니다.</p>}
       {session && <EvidenceReader session={session} entry={readerEntry} />}
       {readerEntry === 'screening' && <><ol className="d4-due-diligence" aria-label="추가 실사 자료">
-        <li><strong>사업지와 대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></li>
-        <li><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>
-        <li><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
+        <li><strong>사업지·대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></li>
+        <li><strong>인가·변경 고시와 효력일</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>
+        <li><strong>적용 조례·예외 조건</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
       </ol>
       <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p></>}
     </div>
@@ -158,9 +157,11 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     <dl className="claim-overview">
       {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
         const axis = claim.axes[key];
+        const guidance = readerEntry === 'screening' ? claimGuidance(key, axis.state, axis.reason) : null;
         return <div key={key}><dt>{axisNames[key]}</dt>
           <dd><StatusBadge label={key === 'legal_applicability' ? '전문가 검토 필요' :
             ({ eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const)[axis.state]} />
+            {guidance && <p className="d4-axis-guidance">{guidance}</p>}
             <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
               <p>{axisQuestions[key]}</p>
               <p>자료 기준일 · {axis.as_of.join(', ') || '미확인'}</p>
@@ -277,7 +278,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     setStatus('조회 중 · 이전 후보 숨김');
     void request.run(signal => api.source(fixture, signal), outcome => {
       if ('error' in outcome) {
-        setStatus('원천 조회 실패 또는 응답 형식 불일치 · 건수 미산정');
+        setStatus('자료 응답을 확인할 수 없습니다. 다시 조회하세요. 후보 건수는 확인할 수 없습니다.');
         return;
       }
       setInspection(outcome.value);
@@ -297,7 +298,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           setFixture(sourceCase.parse(e.target.value));
           setStatus('원천 조회를 실행하세요.');
         }}>{sourceCase.options.map(key => <option key={key} value={key}>{sourceLabels[key]}</option>)}</select></label>
-        <div><button disabled={busy} onClick={inspect}>원천 조회 / 재조회</button>
+        <div><button disabled={busy} onClick={inspect}>자료 조회 / 다시 조회</button>
           {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
             setFallback(true);
             resetSearch();
@@ -312,10 +313,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
         <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
         {source.state === 'empty' && source.records?.length === 0
-          ? <p>정상 조회 0건 · 금액/면적은 별도 확인</p>
-          : source.state === 'stale'
-            ? <p className="bad">원천 자료가 오래되어 후보와 관측값을 숨겼습니다. 원천을 재조회하세요.</p>
-            : !selectable(source) && <p className="bad">원천 조회 실패/미확인 · 건수 미산정</p>}
+          ? <p>{sourceProblem('empty')}</p>
+          : !selectable(source) && <p className="bad">{sourceProblem(source.state)}</p>}
         {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
           {choices.map(site => <div key={site.site_id}>
             <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
@@ -340,7 +339,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           <button type="button" className="secondary" disabled={busy || (!searchDraft && !query)} onClick={resetSearch}>초기화</button>
         </form>
         <p role="status" className="muted">불러온 후보 {choices.length}건{query && ` · 검색 일치 후보 ${matches.length}건`}</p>
-        {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다.</p> : <>
+        {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.</p> : <>
           <ul aria-label="검토할 사업지">{matches.map(site => <li key={site.site_id}>
             <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
               <strong>{siteName(site)}</strong>
@@ -374,15 +373,15 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
         ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
           <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
         </Suspense>
-        : matches.length > 0 && <p className="muted">검증된 사업지 핀이 없습니다. 후보 목록으로 선택하고 사업지 상세에서 위치 상태를 확인하세요.</p>}
+        : matches.length > 0 && <p className="muted">지도에 표시할 위치가 없습니다. 목록에서 후보를 선택하세요.</p>}
       <label><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
-        원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.</label>
-      <p className="muted">다음 단계에서는 관측된 자료를 금융 가정으로 자동 입력하지 않고, 별도 확인을 거쳐 분석합니다.</p>
+        이 자료는 사업지와 근거 확인에 사용하며, 수지 검토의 면적·세대수·가격 등은 별도 가정임을 확인합니다.</label>
+      <p className="muted">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
       <button disabled={busy || !confirmed || !selectedSite}
         onClick={() => onSource({
           source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
           site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
-        }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+        }, source, original)}>이 사업지로 계획·수지 검토 시작</button>
     </section><section className="card">
       <SourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
@@ -418,3 +417,4 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
     </section>
   </>;
 }
+

@@ -67,7 +67,7 @@ def react_workflow(page, origin, evidence):
     restore = page.get_by_role('button', name='저장 입력으로 세션 재구성')
     select = page.get_by_role('button', name='선택 / 새 검토')
     mode = page.get_by_label('원천 조회 모드')
-    inspect = page.get_by_role('button', name='원천 조회 / 재조회')
+    inspect = page.get_by_role('button', name='자료 조회 / 다시 조회')
     mock_url = '**/api/review/source?case=mock'
     delayed = []
     page.route(mock_url, lambda route: delayed.append(route), times=1)
@@ -75,11 +75,11 @@ def react_workflow(page, origin, evidence):
         inspect.click()
     mode.select_option('empty')
     inspect.click()
-    expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
+    expect(page.get_by_text('조회 결과가 없습니다. 금액과 면적은 별도로 확인해야 합니다.', exact=True)).to_be_visible()
     assert len(delayed) == 1
     delayed[0].fulfill(response=delayed[0].fetch())
-    expect(page.get_by_text('정상 조회 0건 · 금액/면적은 별도 확인', exact=True)).to_be_visible()
-    expect(page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')).to_have_count(0)
+    expect(page.get_by_text('조회 결과가 없습니다. 금액과 면적은 별도로 확인해야 합니다.', exact=True)).to_be_visible()
+    expect(page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작')).to_have_count(0)
 
     def contradictory_source(route):
         response = route.fetch()
@@ -90,27 +90,27 @@ def react_workflow(page, origin, evidence):
     page.route('**/api/review/source?case=stale', contradictory_source, times=1)
     mode.select_option('stale')
     inspect.click()
-    expect(page.get_by_text('원천 응답 실패 또는 계약 불일치', exact=False)).to_be_visible()
-    expect(page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')).to_have_count(0)
+    expect(page.get_by_text('자료 응답을 확인할 수 없습니다.', exact=False)).to_be_visible()
+    expect(page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작')).to_have_count(0)
     mode.select_option('timeout')
     inspect.click()
-    expect(page.get_by_text('조회 실패/미확인', exact=False)).to_be_visible()
+    expect(page.get_by_text('자료 조회 시간이 초과되었습니다.', exact=False)).to_be_visible()
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
     # FM2: a recorded candidate stays list-selectable while its Site location is unknown.
     inspector = page.get_by_role('complementary', name='선택한 사업지 상세')
     expect(inspector).to_be_visible()
-    expect(inspector.get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
-    expect(page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False)).to_be_visible()
-    use_source = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
+    expect(inspector.get_by_text('위치 미확인', exact=False)).to_be_visible()
+    expect(page.get_by_text('지도에 표시할 위치가 없습니다.', exact=False)).to_be_visible()
+    use_source = page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작')
     expect(use_source).to_be_disabled()
-    page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False).check()
+    page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용하며', exact=False).check()
     with page.expect_response('**/api/review/sessions') as selected:
         use_source.click()
     original = selected.value.json()
     expect(status).to_contain_text('Plan·Finance 연결 완료')
     expect(page.locator('.claim-overview dt')).to_have_count(14)
-    expect(page.get_by_text('자동 법적 판정 꺼짐 · 법적 상한 미확인', exact=True)).to_have_count(2)
+    expect(page.get_by_text('자동 법적 판정 꺼짐 · 법적 상한 미확인', exact=True)).to_have_count(1)
     page.get_by_text('선택 사업지 관측값·출처', exact=True).click()
     expect(page.get_by_text('geometry: Unknown', exact=False).last).to_be_visible()
     claim = original['view']['claim_boundary']
@@ -134,8 +134,10 @@ def react_workflow(page, origin, evidence):
     old_price, old_rate = price.input_value(), rate.input_value()
     price.fill('-1')
     assert price.evaluate('(input) => input.validity.rangeUnderflow')
+    # Current draft changes immediately hide stale output, even before invalid submit.
+    expect(finance).to_have_count(0)
     edit.click()
-    expect(finance).to_be_visible()
+    expect(finance).to_have_count(0)
     price.fill('9')
     rate.fill('0')
 
@@ -223,7 +225,7 @@ def react_workflow(page, origin, evidence):
     expect(status).to_contain_text('후보 선택 완료')
     calculate.click()
     expect(finance).to_be_visible()
-    expect(page.locator('.claim-warning').first).to_contain_text('법적 적용 미판정 · 전문가 검토 필요')
+    expect(page.locator('.d4-screening-layout .claim-warning')).to_contain_text('법적 적용 여부 미확인 · 전문가 검토 필요')
     expect(page.get_by_text('scenario_only · 명시 가정 계산', exact=False)).to_be_visible()
 
     # Abort before the write reaches X1. A refresh of the unchanged session must not revive numbers.
@@ -261,7 +263,7 @@ def react_workflow(page, origin, evidence):
         JSON.stringify({ ...draft, sourceSnapshot: 'f'.repeat(64) }))""", draft)
     page.reload()
     restore.click()
-    expect(status).to_contain_text('작업 실패')
+    expect(status).to_contain_text('원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.')
     expect(finance).to_have_count(0)
     expect(note).to_have_value('persisted fallback note')
     page.evaluate("""draft => {
@@ -457,3 +459,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

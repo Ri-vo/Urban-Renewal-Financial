@@ -15,12 +15,12 @@ def workflow(page, origin, evidence):
     runs = []
     for index, decision in enumerate(('continue', 'hold')):
         page.get_by_label('원천 조회 모드').select_option('recorded')
-        page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
         choices = page.get_by_role('list', name='검토할 사업지').get_by_role('button')
         expect(choices).to_have_count(7)
         choices.nth(index).click()
-        page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용', exact=False).check()
-        page.get_by_role('button', name='이 사업지로 Plan·Finance 연결').click()
+        page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용', exact=False).check()
+        page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작').click()
         with page.expect_response('**/api/x1/sessions/*/commands') as response:
             page.get_by_role('button', name='명시적 가정 연결 · 재계산').click()
         run = response.value.json()
@@ -116,3 +116,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

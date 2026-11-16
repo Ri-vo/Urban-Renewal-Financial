@@ -88,7 +88,7 @@ def vector_pixels(page, png, coordinates):
 def recorded(page):
     choose_source(page, "timeout")
     page.get_by_role("button", name="기록자료를 명시적으로 열기").click()
-    expect(page.get_by_role("complementary", name="선택 후보 근거 Inspector").get_by_text("사업지 위치 미확인", exact=False)).to_be_visible()
+    expect(page.get_by_role("complementary", name="선택 후보 근거 Inspector").get_by_text("위치 미확인", exact=False)).to_be_visible()
     expect(page.locator(".maplibregl-marker")).to_have_count(0)
     listing = page.get_by_label("사업지 선택")
     expect(listing).to_have_value(RECORDED)
@@ -99,7 +99,7 @@ def connect_recorded(page):
     page.get_by_label("사업지 선택").select_option(RECORDED)
     page.get_by_role("checkbox").check()
     with page.expect_response("**/api/review/sessions") as selected:
-        page.get_by_role("button", name="이 사업지로 Plan·Finance 연결").click()
+        page.get_by_role("button", name="이 사업지로 계획·수지 검토 시작").click()
     assert selected.value.status == 201
     reply = selected.value.json()
     assert reply["source_selection"]["site_id"] == RECORDED

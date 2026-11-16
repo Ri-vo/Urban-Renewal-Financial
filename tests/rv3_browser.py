@@ -17,8 +17,8 @@ from tests.test_rv3_r5_risk import PDF, pipeline, report, with_semantics
 def workflow(page, origin, evidence):
     page.goto(origin)
     page.get_by_label('원천 조회 모드').select_option('recorded')
-    page.get_by_role('button', name='원천 조회 / 재조회', exact=True).click()
-    use = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
+    page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
+    use = page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작')
     page.get_by_role('checkbox').check()
     with page.expect_response('**/api/review/sessions') as selected:
         use.click()
@@ -140,3 +140,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

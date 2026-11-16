@@ -27,6 +27,9 @@ def select_source(body):
     if len(matches)!=1:raise SessionError('selected_site_not_found',409)
     # Filter to one selected Site, but preserve the original response snapshot identity.
     selected=deepcopy(source);selected['records']=deepcopy(matches)
+    notices = selected.get('legal_notice_evidence')
+    if notices and (notices['site_id'], notices['site_version']) != (matches[0]['site_id'], matches[0]['version']):
+        selected.pop('legal_notice_evidence')
     context={**deepcopy(body),'selected_mode':source['mode'],
              'original_state':original['state'],'mapping_verified':False}
     return selected,context

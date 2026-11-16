@@ -10,6 +10,7 @@ const judgmentEvidenceSchema = z.object({
   mode: z.enum(['mock', 'recorded', 'live']),
   sourceVersion: z.string(),
   snapshot: z.string().regex(/^[a-f0-9]{64}$/),
+  noticeVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   references: z.array(z.object({
     sourceId: z.string().nullable(),
     version: z.string().nullable(),

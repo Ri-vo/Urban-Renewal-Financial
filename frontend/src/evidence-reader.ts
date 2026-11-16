@@ -17,21 +17,26 @@ export interface EvidenceContext {
   scenarioId: string;
   scenarioVersion: number;
   sourceVersion: string;
+  noticeVersion?: string;
 }
 
 // Context identity only: never persist Run amounts, notes or legal conclusions here.
 export function evidenceContext(session: Session, entry: EvidenceEntry): EvidenceContext {
   const { view } = session;
+  const row = selectedEvidenceRow(view.source, view.mapping.site_id, view.mapping.site_version);
+  const noticeVersion = row && boundLegalNotices(view.source, row)?.version;
   return { entry, sessionId: session.session_id, eventVersion: session.event_version,
     siteId: view.mapping.site_id, siteVersion: view.mapping.site_version,
     snapshot: view.snapshot_id, planId: view.request.plan.plan_id,
     planVersion: view.request.plan.version, scenarioId: view.request.scenario.scenario_id,
-    scenarioVersion: view.request.scenario.version, sourceVersion: view.source.source_version };
+    scenarioVersion: view.request.scenario.version, sourceVersion: view.source.source_version,
+    ...(noticeVersion ? { noticeVersion } : {}) };
 }
 
 export function sameEvidenceContext(context: EvidenceContext, session: Session): boolean {
   const current = evidenceContext(session, context.entry);
-  return (Object.keys(current) as (keyof EvidenceContext)[]).every(key => current[key] === context[key]);
+  return current.noticeVersion === context.noticeVersion &&
+    (Object.keys(current) as (keyof EvidenceContext)[]).every(key => current[key] === context[key]);
 }
 
 function text(value: unknown): string | null {
@@ -56,11 +61,14 @@ type CandidateContext = {
   mode: SiteSource['mode'];
   sourceVersion: string;
   snapshot: string;
+  noticeVersion?: string;
 };
 
 export function candidateEvidenceContext(source: SiteSource, site: Candidate): CandidateContext {
+  const noticeVersion = boundLegalNotices(source, site)?.version;
   return { siteId: site.site_id, siteVersion: site.version, mode: source.mode,
-    sourceVersion: source.source_version, snapshot: source.snapshot_id };
+    sourceVersion: source.source_version, snapshot: source.snapshot_id,
+    ...(noticeVersion ? { noticeVersion } : {}) };
 }
 
 export function selectedEvidenceRow(source: SiteSource, siteId: string, siteVersion: string) {
@@ -71,6 +79,14 @@ export function selectedEvidenceRow(source: SiteSource, siteId: string, siteVers
 const restrictedRights = ['denied', 'revoked', 'expired', 'restricted'];
 export function evidenceRightsRestricted(value: unknown) {
   return typeof value === 'string' && restrictedRights.includes(value);
+}
+
+function boundLegalNotices(source: SiteSource, row: Candidate) {
+  const evidence = source.legal_notice_evidence;
+  if (!evidence || source.mode !== 'recorded' || source.freshness.reference === 'stale' ||
+      evidence.site_id !== row.site_id || evidence.site_version !== row.version ||
+      evidence.source_version !== source.source_version || evidence.source_snapshot !== source.snapshot_id) return null;
+  return evidence;
 }
 
 function sourceMetadata(evidence: { source_id?: unknown; source_version?: unknown; reference_date?: unknown }) {
@@ -132,7 +148,8 @@ function projectField(source: SiteSource, row: Candidate, field: string, rights:
 
 export function projectCandidateEvidence(source: SiteSource | undefined, current: CandidateContext | null,
   opened: CandidateContext, field: string) {
-  if (!source || !current || (Object.keys(opened) as (keyof CandidateContext)[]).some(key => opened[key] !== current[key])) {
+  if (!source || !current || opened.noticeVersion !== current.noticeVersion ||
+      (Object.keys(opened) as (keyof CandidateContext)[]).some(key => opened[key] !== current[key])) {
     return { state: 'stale', reason: 'context_changed' } as const;
   }
   if (!selectable(source) || source.freshness.retrieval === 'stale') {
@@ -144,7 +161,7 @@ export function projectCandidateEvidence(source: SiteSource | undefined, current
     return { state: 'unavailable', reason: 'rights_restricted' } as const;
   }
   const value = projectField(source, row, field, 'unknown');
-  return value.state === 'available' ? { ...value, applicability: null } : value;
+  return value.state === 'available' ? { ...value, notices: boundLegalNotices(source, row), applicability: null } : value;
 }
 
 function sessionEvidence(session: Session) {
@@ -176,7 +193,7 @@ export function projectEvidence(input: Session, context: EvidenceContext, field:
   const value = projectField(source, row, field, claim.usage_rights);
   if (value.state !== 'available') return value;
   return {
-    ...value, context: { ...context },
+    ...value, context: { ...context }, notices: boundLegalNotices(source, row),
     applicability: { ruleActive: false as const, threshold: null, status: 'needs_expert' as const,
       reason: claim.axes.legal_applicability.reason, nextAction: claim.axes.legal_applicability.next_action },
     calculation: { state: session.view.calculation_state, legalApproval: false as const },
@@ -195,6 +212,13 @@ export function judgmentEvidence(session: Session | null): JudgmentEvidence | nu
     if (reference.sourceId || reference.version || reference.referenceDate) {
       references.set(JSON.stringify(reference), reference);
     }
+  }
+  const notices = boundLegalNotices(source, row);
+  for (const notice of notices?.notices ?? []) {
+    const reference = {
+      sourceId: notice.authority, version: notice.number, referenceDate: notice.publication_date,
+    };
+    references.set(JSON.stringify(reference), reference);
   }
   return {
     ...candidateEvidenceContext(source, row),

@@ -1,0 +1,104 @@
+"""Reviewed historical notice observations for the Recorded Gocheok 4 Site."""
+from pathlib import Path
+
+from services.data_adapter.service import digest, read_json
+
+
+ROOT = Path(__file__).resolve().parents[2]
+AUTHORITY = '서울특별시 구로구'
+GAZETTE = 'https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo='
+NOTICE_2025_SHA256 = '2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a'
+RESTRICTED = ('denied', 'revoked', 'expired', 'restricted')
+
+
+def attach_legal_notices(source):
+    """Add Review-only evidence with a backlink to the original B1 snapshot."""
+    if (source['mode'] != 'recorded'
+            or source['state'] not in ('ready', 'partial', 'missing_fields')
+            or 'stale' in source['freshness'].values()
+            or source.get('usage_rights') in RESTRICTED):
+        return source
+    rows = [row for row in source['records'] or [] if row['site_id'] == 'seoul:OA-22856:1081']
+    if len(rows) != 1 or rows[0].get('usage_rights') in RESTRICTED:
+        return source
+    row = rows[0]
+    try:
+        payload = _reviewed_notices(row)
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
+        # A missing or inconsistent evidence packet must leave catalog selection usable.
+        return source
+    if payload is not None:
+        evidence = dict(payload, site_id=row['site_id'], site_version=row['version'],
+                        source_version=source['source_version'], source_snapshot=source['snapshot_id'])
+        source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
+    return source
+
+
+def _reviewed_notices(row):
+    context = read_json(ROOT / 'experiments/r8-legal-api/fixtures/administrative_context.json')
+    reviewed = context['sites']['gocheok4']
+    catalog = row['fields']['source_code']
+    anchor = next(item for item in reviewed['identity_evidence'] if item.get('source_id') == '1081')
+    catalog_evidence = catalog['evidence']
+    if (reviewed['official_project_id'] != '530900000056X73'
+            or str(catalog['value']) != anchor['source_id']
+            or catalog_evidence['source_id'] != 'OA-22856'
+            or catalog_evidence['response_sha256'] != anchor['sha256']
+            or catalog_evidence['reference_date'] != anchor['reference_date']
+            or catalog_evidence.get('usage_rights') in RESTRICTED):
+        return None
+
+    approved = read_json(ROOT / 'urban-renewal-data/data/approved_plan_20250814.json')
+    prior = next(item for item in reviewed['amendments'] if item['id'] == '2022-121')
+    document = next(item for item in reviewed['notice_evidence']
+                    if item.get('evidence_id') == 'guro_gazette_attachment_2')
+    change = read_json(ROOT / 'experiments/g1-official-boundary/reports/approval_2026_metadata.json')
+    change_ref = next(item for item in reviewed['amendments'] if item['id'] == '도시개발과-8442')
+    if (not prior['anchors']['2022-121'] or not prior['anchors']['2025-134']
+            or approved['source_sha256'] != document['sha256'] or document['sha256'] != NOTICE_2025_SHA256
+            or approved['reference_date'] != document['reference_date']
+            or approved['notice_number'] != reviewed['notice_id']
+            or approved['status'] != 'observed' or 4 not in approved['source_pages']
+            or change['document_no'] != change_ref['id']
+            or change['produced_date'].replace('.', '-') != change_ref['reference_date']
+            or change['source_sha256'] != change_ref['sha256']
+            or change['source_url'] != change_ref['source_uri']):
+        return None
+
+    return {
+        'official_project_id': reviewed['official_project_id'],
+        'notices': [
+            {
+                'authority': AUTHORITY, 'number': '구로구 고시 제2022-121호',
+                'publication_date': prior['reference_date'],
+                'gazette_number': 2160, 'official_url': GAZETTE + '139576',
+                'pdf_page': 33, 'section': '6',
+                'sha256': '3945aaf6ce12463c4b26116f0ca7d7e615f8df2d5d310150f0542e71d99280ce',
+                'observations': {
+                    'site_area_m2': '33672.80',
+                    'building_footprint_m2': '6758.6927',
+                    'gross_floor_area_m2': '147239.5269',
+                    'building_coverage_ratio_pct': '20.07',
+                    'floor_area_ratio_pct': '269.80',
+                },
+            },
+            {
+                'authority': AUTHORITY, 'number': approved['notice_number'],
+                'publication_date': approved['reference_date'],
+                'gazette_number': approved['gazette_number'], 'official_url': GAZETTE + '222799',
+                'pdf_page': 4, 'section': '6', 'sha256': approved['source_sha256'],
+                'cites_prior_amendment': '2022-121',
+                'observations': {key: approved['site'][key] for key in (
+                    'site_area_m2', 'building_footprint_m2', 'gross_floor_area_m2',
+                    'building_coverage_ratio_pct', 'floor_area_ratio_pct',
+                )},
+            },
+        ],
+        'change_record': {
+            'authority': change['institution'], 'number': change['document_no'],
+            'record_date': change_ref['reference_date'], 'official_url': change['source_url'],
+            'metadata_sha256': change['source_sha256'],
+            'document_access': 'contents_unavailable',
+            'change_details': None, 'effective_date': None, 'current_disclosure_status': None,
+        },
+    }

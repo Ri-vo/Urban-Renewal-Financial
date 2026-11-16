@@ -9,6 +9,8 @@ import { FinanceScheduleEditor } from './finance-schedule';
 import { Finance } from './finance';
 import { Redevelopment } from './d11/studio';
 import { RecordedRebind } from './recorded-rebind';
+import { SpatialStudio } from './d10/studio';
+import { capturePlan, planFootprint, validFootprint } from './d10/studio-model';
 import { FinanceAssumptionNotice } from './finance-disclosure';
 import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
@@ -44,7 +46,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
-  const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment'>('finance');
+  const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
@@ -60,11 +62,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
+  const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
   const compositionFormId = useId();
   const [timing, setTiming] = useState<TimingReply | null>(null);
   const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
+  const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
   const liveSessions = useRef(liveReview);
@@ -146,6 +150,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const next = await load();
     screeningTemplate.current = next.view;
     baseline.current = next.view.request;
+    baselinePlan.current = capturePlan(next, next.view.request);
     setCaseName(example);
     setFinanceMode('finance');
     setEntryMode(entry);
@@ -156,6 +161,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setReviewKey(key => key + 1);
     setPair(null);
     setDraft(null);
+    setFootprintDraft(null);
     setLastRun(reviewState.currentResult(next) ? next : null);
     setSession(next);
     setNeedsRefresh(false);
@@ -175,6 +181,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
       screeningTemplate.current = next.view;
       baseline.current = inputs.restoreA;
+      baselinePlan.current = capturePlan(next, inputs.restoreA);
       publish(hideResult(reply), next);
       setSaved(null);
       setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
@@ -246,6 +253,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setSession({ ...reply, source_selection: previous.source_selection });
     setNeedsRefresh(false);
     setDraft(null);
+    setFootprintDraft(null);
     if (reviewState.currentResult(reply)) setLastRun(reply);
   }
 
@@ -314,16 +322,21 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
   const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
   const rateChanged = lastRate !== null && (pendingRate || appliedRate !== lastRate);
-  const draftBlocked = draft?.negativeFootprint || pendingRate;
-  const d11InputPending = busy || needsRefresh || !!draft?.dirty || scheduleDirty;
+  const appliedFootprint = session && planFootprint(session.view.request);
+  const footprint = footprintDraft ?? appliedFootprint ?? '';
+  const pendingFootprint = footprint !== (appliedFootprint ?? '');
+  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty;
+  const d11InputPending = busy || needsRefresh || draftBlocked;
   const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const canCalculate = !!session && !busy && !needsRefresh && !draft?.negativeFootprint &&
+  const canCalculate = !!session && !busy && !needsRefresh && (!pendingFootprint || validFootprint(footprint)) &&
     ['ready', 'partial', 'missing_fields'].includes(session.view.source_state) &&
     !!(session.view.screening_input || screeningTemplate.current?.screening_input);
+  const canCompare = !busy && !needsRefresh && !!currentResult &&
+    !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
   const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
@@ -343,7 +356,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {entryMode === 'assumed' && <p role="status">C · 제한 Assumed Finance · 공식 Site 미연결 · 같은 탭 입력·메모만 복원 · 다른 탭·기기·탭 종료 후 복구 미보장</p>}
       {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound &&
         <RecordedRebind key={session.session_id} api={api} origin={session}
-          blocked={busy || needsRefresh || storageUnavailable || !!draft?.dirty || scheduleDirty}
+          blocked={busy || needsRefresh || storageUnavailable || draftBlocked}
           onOpen={openRebound} onRecover={recoverOrigin} />}
       {caseLabel && <section className="card" aria-label="제안 검토 컨텍스트">
         <h2>{caseLabel} · 독립 제안 검토</h2>
@@ -381,14 +394,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <p>기본 가정 4개를 입력하고, 필요하면 기간·월별 차입·상환 가정을 펼쳐 수정하세요. 각 입력 영역의 적용 버튼을 누른 뒤 재계산하세요.</p>
           <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh}
-            formId={compositionFormId} onDraftChange={setDraft}
+            formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))}
-            onUndo={() => { setDraft(null); void task(() => mutate(session, { operation: 'undo' })); }} />
+            onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
           <FinanceScheduleEditor session={session} busy={busy || needsRefresh}
             onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
           {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
           <div className="actions">
-            {!rateChanged && <button disabled={!canCalculate || pendingRate}
+            {!rateChanged && <button disabled={!canCalculate || draftBlocked}
               onClick={() => void task(() => calculate(session))}>명시적 가정 연결 · 재계산</button>}
             <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
           </div>
@@ -398,9 +411,17 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             onClick={() => setFinanceMode('finance')}>Finance</button>
           <button type="button" className="secondary" aria-pressed={financeMode === 'risk'}
             onClick={() => setFinanceMode('risk')}>Risk / 민감도</button>
+          <button type="button" className="secondary" aria-pressed={financeMode === 'spatial'}
+            onClick={() => setFinanceMode('spatial')}>Spatial Studio</button>
           <button type="button" className="secondary" aria-pressed={financeMode === 'redevelopment'}
             onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button>
         </div>}
+        {financeMode === 'spatial' && session && <SpatialStudio session={session} baseline={baselinePlan.current}
+          baselineRun={pair?.baseline ?? null} footprint={footprint} pending={pendingFootprint || busy || needsRefresh}
+          locked={busy || needsRefresh} formId={compositionFormId} compareReady={canCompare}
+          onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+          onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}
+          onCompare={() => void task(() => compare(session))} />}
         {financeMode === 'finance' && <Finance session={displayedSession} />}
         {financeMode === 'redevelopment' && <Redevelopment session={displayedSession}
           pendingInput={d11InputPending} />}
@@ -413,13 +434,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </section>}
       </section>
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
-        lastRun={lastRun} baselineComparison={pair?.reply.comparison} draftFootprint={draft?.footprint} rateChanged={rateChanged}
-        recalculate={rateChanged && canCalculate && session && (!draft || draft.valid) ? (
-          pendingRate
+        lastRun={lastRun} baselineComparison={pair?.reply.comparison} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
+        recalculate={rateChanged && canCalculate && !scheduleDirty && session && (!draft || draft.valid) ? (
+          draftBlocked
             ? <button type="submit" form={compositionFormId} data-recalculate>다시 계산</button>
             : <button onClick={() => void task(() => calculate(session))}>다시 계산</button>
         ) : null}
-        ready={!busy && !needsRefresh && !!currentResult}
+        ready={canCompare}
         onCompare={() => { if (session) void task(() => compare(session)); }}
         timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
           <SalesTiming key={session.session_id} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}

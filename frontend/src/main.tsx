@@ -16,6 +16,7 @@ import { RiskWorkspace } from './risk';
 import { ScenarioComparison } from './comparison';
 import { DecisionBrief, readReview, saveReview } from './decision-brief';
 import type { ReviewNote } from './decision-brief';
+import { judgmentEvidence } from './evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
@@ -53,7 +54,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
-  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note } : blankNote);
+  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
@@ -115,8 +116,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setTimingError('');
     try {
       await work();
-    } catch {
-      setMessage('작업 실패 · 연결과 현재 입력을 확인한 뒤 다시 시도하세요.');
+    } catch (error) {
+      const sourceChanged = error instanceof ApiError && error.code === 'source_snapshot_changed';
+      setMessage(sourceChanged ? '원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.'
+        : '작업 실패 · 연결과 현재 입력을 확인한 뒤 다시 시도하세요.');
     } finally {
       lock.current = false;
       setBusy(false);
@@ -148,6 +151,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   async function replace(example: typeof caseName, load: () => Promise<Session>, entry: typeof entryMode = 'candidate') {
     const next = await load();
+    const previousSite = session?.view.mapping.site_id ?? saved?.sourceSelection?.site_id ?? saved?.restoreB.plan.site_id;
+    const preserveJudgment = !!next.source_selection && !!review.decision && previousSite === next.view.mapping.site_id;
+    const active = preserveJudgment ? hideResult(next) : next;
     screeningTemplate.current = next.view;
     baseline.current = next.view.request;
     baselinePlan.current = capturePlan(next, next.view.request);
@@ -155,15 +161,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setFinanceMode('finance');
     setEntryMode(entry);
     setSaved(null);
-    setReview(blankNote);
+    if (!preserveJudgment) setReview(blankNote);
     setDecisionBasis(null);
-    setDecisionInherited(false);
+    setDecisionInherited(preserveJudgment);
     setReviewKey(key => key + 1);
     setPair(null);
     setDraft(null);
     setFootprintDraft(null);
-    setLastRun(reviewState.currentResult(next) ? next : null);
-    setSession(next);
+    setLastRun(reviewState.currentResult(active) ? active : null);
+    setSession(active);
     setNeedsRefresh(false);
     setMessage(entry === 'assumed' ? '가정 경제성 · 공식 Site 미연결 · 현재 입력으로 재계산하세요.' : '후보 선택 완료 · 원천과 가정을 확인하세요.');
     if (pair) await release(pair.baseline);
@@ -173,8 +179,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   async function restore(inputs: NonNullable<typeof saved>) {
     const next = await createBoundSession(inputs.case, inputs.sourceSelection);
     try {
-      if ((inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) ||
-          !sameInputContext(inputs.restoreA, next.view.request) ||
+      if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
+        throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
+      }
+      if (!sameInputContext(inputs.restoreA, next.view.request) ||
           !sameInputContext(inputs.restoreB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
@@ -332,9 +340,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const canCalculate = !!session && !busy && !needsRefresh && (!pendingFootprint || validFootprint(footprint)) &&
-    ['ready', 'partial', 'missing_fields'].includes(session.view.source_state) &&
-    !!(session.view.screening_input || screeningTemplate.current?.screening_input);
+  const canCalculate = reviewState.canCalculate(session, {
+    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint),
+  }, screeningTemplate.current);
   const canCompare = !busy && !needsRefresh && !!currentResult &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
   const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||
@@ -454,13 +462,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               }
             })} />} />
       <DecisionBrief key={reviewKey} session={displayedSession} comparison={comparison} timing={displayedTiming} review={review}
-        historicalDecision={historicalDecision}
+        historicalDecision={historicalDecision} evidencePending={needsRefresh}
         onReconfirm={!busy && !needsRefresh && currentResult && session ? () => {
           setDecisionBasis(session.view.request);
           setDecisionInherited(false);
+          setReview(previous => ({ ...previous, judgmentEvidence: judgmentEvidence(session) }));
         } : undefined}
         onChange={(next, reason) => {
-          if (next.decision !== review.decision) {
+          if (next.decision !== review.decision ||
+              (reason === 'undo' && next.judgmentEvidence !== review.judgmentEvidence)) {
             setDecisionBasis(reason === 'undo' ? null : session?.view.request ?? null);
             setDecisionInherited(!currentResult || reason === 'undo');
           }

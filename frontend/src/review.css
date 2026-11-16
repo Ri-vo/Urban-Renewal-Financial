@@ -20,6 +20,7 @@
 .claim-overview dd { margin: 0; min-width: 0; }
 .claim-overview dd p { margin: 7px 0; }
 .claim-overview .d13-badge { display: inline-flex; gap: 6px; border: 1px solid #637384; padding: 2px 9px; border-radius: 16px; }
+.evidence-table { max-width: 100%; overflow-x: auto; }
 .product-evidence-reader dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 .product-evidence-reader :focus-visible { outline: 3px solid #2459a8; outline-offset: 3px; }
 .risk-table { max-width: 100%; overflow-x: auto; font-variant-numeric: tabular-nums; }

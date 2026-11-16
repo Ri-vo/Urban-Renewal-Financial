@@ -84,6 +84,37 @@ The root Python suite and loopback React contracts run in CI. See the [startup i
 - Pipeline keys its shared Site reference on the verified official ID, jurisdiction, business scope and exact administrative edition. A matching name, local code or older notice cannot link editions. No approved edition-equivalence evidence is implemented. Deal IDs, evidence, drafts and live sessions stay per deal. Stored drafts restore inputs, judgments and notes after reload. Live Runs remain available when switching between verified deals within the current app instance.
 - Recorded Gocheok 4 has an observed OA-22856 catalog row. The retained Seoul project ID and dated Guro notices do not establish the selected row's controlling edition and full applicable scope in the presence of the unresolved 2026 disclosure. No verification is attached. The positive HTTP integration injects a fictional catalog at the B1 provider boundary.
 
+## DEV10 historical notice evidence
+
+`GET /api/review/source?case=recorded` may supply `response.legal_notice_evidence`.
+An explicitly chosen Recorded fallback can carry the same field under `response.fallback`.
+The existing selected-session response retains it in `view.source` for the matching Site.
+The field is optional. It binds the reviewed historical association to `site_id`,
+`site_version`, `source_version`, and `source_snapshot`. The original B1 snapshot
+continues to identify catalog data and saved selections. The evidence `version`
+digests the notice packet and its bound context so the Reader can invalidate a
+comparison independently of catalog changes.
+
+The packet carries the official project ID, official gazette URLs, publication dates,
+PDF page and section locators, document SHA-256 values, and two sets of published
+observations. Decimal strings retain the displayed source precision. The 2026
+change record carries metadata only, with change details, effective date and current
+disclosure status set to null. This evidence is separate from B1 catalog fields,
+the verified identity attestation, legal rule inputs, and Finance assumptions.
+The Reader exposes independent historical comparison and current applicability states.
+Unresolved applicability holds the legal determination with Rule OFF and a null
+threshold. Assumed Finance keeps its existing eligibility rules. A stale or
+mismatched binding suppresses the prior projection. Optional restricted usage
+rights on the notice packet or on one of its records suppress the packet.
+
+The Brief stores the notice references and evidence version at judgment time.
+A changed evidence version requires rechecking even when the B1 snapshot matches.
+Legacy Briefs without judgment evidence keep that history unavailable.
+
+Run `python -m tests.dev10_reader_runner` for direct Review route and frontend
+state coverage. Add `--http` for a loopback transport check.
+Its current Reader uses the evidence bound to the current session.
+
 ## FS2 Risk over Review HTTP
 
 The existing Review server exposes these same-origin routes under `/api/x1/sessions/{session_id}/risk`.

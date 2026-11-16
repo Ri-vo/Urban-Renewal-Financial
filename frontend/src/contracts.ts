@@ -38,6 +38,34 @@ export const verifiedSiteIdentitySchema = z.strictObject({
     .refine(refs => new Set(refs).size === refs.length),
 });
 const site = z.looseObject({ site_id: id, version: id, fields: z.record(z.string(), siteField) });
+const publishedDecimal = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
+const evidenceDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const officialUrl = z.url({ protocol: /^https$/ }).refine(value => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return !url.username && !url.password;
+});
+const legalNotice = z.object({
+  authority: id, number: id, publication_date: evidenceDate, gazette_number: version,
+  official_url: officialUrl, pdf_page: version, section: id, sha256: snapshot,
+  cites_prior_amendment: id.optional(),
+  usage_rights: id.optional(),
+  observations: z.object({
+    site_area_m2: publishedDecimal, building_footprint_m2: publishedDecimal,
+    gross_floor_area_m2: publishedDecimal, building_coverage_ratio_pct: publishedDecimal,
+    floor_area_ratio_pct: publishedDecimal,
+  }),
+});
+const legalNoticeEvidence = z.object({
+  site_id: id, site_version: snapshot, source_version: id, source_snapshot: snapshot,
+  version: snapshot, official_project_id: id, usage_rights: id.optional(),
+  notices: z.tuple([legalNotice, legalNotice]).refine(([a, b]) => a.number !== b.number),
+  change_record: z.object({
+    authority: id, number: id, record_date: evidenceDate, official_url: officialUrl,
+    metadata_sha256: snapshot, document_access: z.literal('contents_unavailable'), usage_rights: id.optional(),
+    change_details: z.null(), effective_date: z.null(), current_disclosure_status: z.null(),
+  }),
+});
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),
   source: z.literal('sites'),
@@ -46,6 +74,7 @@ const siteSource = z.looseObject({
   mode, state: sourceState, freshness,
   records: z.array(site).nullable(),
   total_count: counter.nullable().optional(),
+  legal_notice_evidence: legalNoticeEvidence.optional().catch(undefined),
 });
 const sourceResponse = siteSource.extend({ fallback: siteSource.nullable().optional() });
 const sourceView = z.looseObject({

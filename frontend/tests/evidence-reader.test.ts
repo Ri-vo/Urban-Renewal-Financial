@@ -86,10 +86,18 @@ test('URL availability never fabricates original access and rejects active or cr
 });
 
 test('unavailable sources and explicitly restricted rights expose no observation or URL', () => {
-  for (const source_state of ['stale', 'version_changed', 'timeout', 'source_failure'] as const) {
+  for (const source_state of ['empty', 'auth_error', 'timeout', 'malformed_response', 'stale',
+    'version_changed', 'source_failure', 'disabled', 'unsupported'] as const) {
     const session = fixture();
     session.view.source_state = session.view.source.state = session.view.claim_boundary.source_state = source_state;
-    assert.equal(projectEvidence(session, evidenceContext(session, 'brief'), 'bcr').state, 'unavailable');
+    if (source_state === 'empty') session.view.source.records = [];
+    if (source_state === 'auth_error') session.view.source.records = null;
+    const context = evidenceContext(session, 'brief');
+    assert.deepEqual(projectEvidence(session, context, 'bcr'), {
+      state: 'unavailable', reason: 'source_unavailable', sourceState: source_state,
+    });
+    assert.deepEqual(projectEvidence(session, { ...context, eventVersion: context.eventVersion + 1 }, 'bcr'),
+      { state: 'stale', reason: 'context_changed' });
   }
   for (const rights of ['denied', 'revoked', 'expired', 'restricted']) {
     const session = fixture();

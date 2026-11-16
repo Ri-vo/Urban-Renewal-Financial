@@ -51,8 +51,9 @@ export function projectEvidence(input: Session, context: EvidenceContext, field:
   if (!parsed.success) return { state: 'unavailable', reason: 'invalid_session' } as const;
   const session = parsed.data;
   if (!sameEvidenceContext(context, session)) return { state: 'stale', reason: 'context_changed' } as const;
-  if (!['ready', 'partial', 'missing_fields'].includes(session.view.source_state)) {
-    return { state: 'unavailable', reason: 'source_unavailable' } as const;
+  const sourceState = session.view.source_state;
+  if (sourceState !== 'ready' && sourceState !== 'partial' && sourceState !== 'missing_fields') {
+    return { state: 'unavailable', reason: 'source_unavailable', sourceState } as const;
   }
   const claim = reviewState.claim(session);
   if (!claim) return { state: 'unavailable', reason: 'claim_unbound' } as const;

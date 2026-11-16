@@ -57,6 +57,12 @@
 
 This contract covers dated Recorded catalog identity and the shipped single-row, assumption-based Finance model. The existing Review source route has no Live Site selection contract. Mock selection remains available through the existing non-rebinding flow for fictional examples. Neither a successful rebind nor a Recorded candidate verifies official identity, legal applicability, actual project economics, or PF eligibility. Browser note/storage handling and the React workflow belong to DEV8. Session and retry records are process-local and bounded.
 
+### DEV8 product boundary
+
+The Recorded Site action is available within a committed, unbound Assumed Finance review. It previews the four values and explicitly selected snapshot, retries an uncertain confirmation with the same operation ID, and opens the validated reply as a separate Pipeline case. The origin and destination retain independent same-tab input records and process-local sessions. Cancelled or superseded replies release only the validated destination where its ID is known.
+
+The ordinary Site-selection endpoint recreates a default Plan/Scenario lineage. It cannot recreate a stored rebound lineage after the original live session has expired, or independently clone a rebound Plan as an A/B baseline. Saved inputs remain viewable. The app requires a new BF1 confirmation for a new rebound context and does not treat default-lineage runs as equivalent.
+
 ## Run the checks
 
 From the repository root with Python and Node available:

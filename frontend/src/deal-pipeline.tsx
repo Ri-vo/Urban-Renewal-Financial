@@ -24,6 +24,7 @@ export interface ReviewWorkspaceProps {
   caseLabel?: string;
   manualCase?: boolean;
   onCapture?: (live: LiveReview, rawDraft: string, entryMode: 'candidate' | 'assumed') => boolean;
+  onRebound?: (origin: LiveReview, target: LiveReview, rawDraft: string) => boolean;
   liveReview?: LiveReview;
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -37,6 +38,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [pipeline, setPipeline] = useState(loaded.value);
   const [identityIssues, setIdentityIssues] = useState(() => new Map<string, string>());
   const liveReviews = useRef(new Map<string, LiveReview>());
+  const reboundContexts = useRef(new Set<string>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [, setDraftRevision] = useState(0);
@@ -85,6 +87,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   function register(deal: DealCase, rawDraft?: string) {
     try {
+      const next = addDeal(pipeline, deal);
       // Draft is input-only and has its own case key; registry never stores Run/Delta.
       if (rawDraft) {
         const draft = reviewState.restoreInputs(rawDraft);
@@ -92,7 +95,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         if (loaded.warning) throw Error('storage_version');
         sessionStorage.setItem(draftKey(deal.local_deal_id), reviewState.saveInputs(draft));
       }
-      return commit(addDeal(pipeline, deal), `제안 등록 완료: ${deal.display_name}`);
+      const registered = commit(next, `제안 등록 완료: ${deal.display_name}`);
+      if (!registered && rawDraft) sessionStorage.removeItem(draftKey(deal.local_deal_id));
+      return registered;
     } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); return false; }
   }
   function capture(live: LiveReview, rawDraft: string, entryMode: 'candidate' | 'assumed') {
@@ -107,6 +112,22 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     if (!registered || active || !siteReference(evidence.identity)) return false;
     // The new DealCase owns this Atlas session; grouping never shares it with another case.
     liveReviews.current.set(id, live);
+    return true;
+  }
+  const reviewId = active?.local_deal_id ?? 'legacy-review';
+  function openRebound(origin: LiveReview, target: LiveReview, rawDraft: string) {
+    const { mapping, source } = target.session.view;
+    const name = source.records?.[0]?.fields.site_name?.value;
+    const id = crypto.randomUUID();
+    if (!register({ local_deal_id: id, display_name: typeof name === 'string' ? name : mapping.site_id,
+      entry_origin: 'atlas', provenance: `Recorded · ${source.source_version} · ${source.snapshot_id}`,
+      official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(),
+      ...identityFromSession(target.session) }, rawDraft)) return false;
+    liveReviews.current.set(reviewId, origin);
+    liveReviews.current.set(id, target);
+    reboundContexts.current.add(reviewId);
+    reboundContexts.current.add(id);
+    pendingDetailFocus.current = id;
     return true;
   }
   useEffect(() => {
@@ -212,8 +233,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     {pipeline.cases.length >= 2 && <section className="card"><PipelineMatrix cases={pipeline.cases} busy={busy}
       onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
-      liveReview={activeId ? liveReviews.current.get(activeId) : undefined}
-      retainLiveReview={activeId && siteReference(active?.identity ?? null) ? live => liveReviews.current.set(activeId, live) : undefined}
+      liveReview={liveReviews.current.get(reviewId)}
+      retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null))
+        ? live => liveReviews.current.set(reviewId, live) : undefined}
+      onRebound={openRebound}
       onEntryHandled={() => setEntryRequest(undefined)}
       onDraftSaved={onDraftSaved}
       caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />

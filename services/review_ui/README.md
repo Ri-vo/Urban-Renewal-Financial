@@ -59,8 +59,18 @@ LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고
 `python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
 한 건 조회해 확인 결과만 출력합니다.
 
-루트 `.env`가 없으면 실행 도구는 기존 암호화 설정인 `.env.enc`를 사용합니다.
-이 경우에만 [age](https://github.com/FiloSottile/age)를 설치합니다
+루트 `.env`가 없으면 실행 도구는 암호화 설정 `.env.enc`를 사용합니다.
+현재 파일은 AES-256-GCM과 scrypt로 암호화되어 있으며, 실행할 때 관리자에게
+별도로 전달받은 암호를 숨김 입력합니다. 암호는 Git에 넣지 마세요. 이 방식은
+현재 실행할 때마다 암호 입력이 필요하며, 사용자별 권한 철회 기능은 없습니다.
+접근을 철회하려면 API 키와 암호화 암호를 교체해야 합니다.
+
+관리자 복구 정보는 생성한 Windows 계정의
+`E:\\workspace\\urf-env-admin\\recovery.dpapi`에 보호되어 있습니다.
+이 파일은 해당 계정에서만 복구할 수 있으므로 관리자 본인이 백업 및 안전한 전달을
+관리해야 합니다. 비밀을 채팅이나 GitHub에 게시하지 마세요.
+
+아래 안내는 새 age 형식 파일을 생성할 때 적용합니다. 이 경우에만 [age](https://github.com/FiloSottile/age)를 설치합니다
 (Windows PowerShell에서 `winget install --id FiloSottile.age`).
 개인키는 PC에서 생성하고 **공개키 한 줄만** 관리자에게 전달합니다.
 

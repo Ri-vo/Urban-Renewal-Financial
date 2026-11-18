@@ -54,6 +54,19 @@ class DesignatedTests(unittest.TestCase):
         self.assertEqual(collect('pf', NOTICE)[0][4], date(2026, 10, 1))
         self.assertEqual(get.call_args.kwargs['params']['cond[PBLANC_NO::EQ]'], '002')
 
+    @patch.dict('os.environ', {'law_open_api': 'fake-law', 'data_go_api': 'fake-pf'}, clear=True)
+    @patch('services.data_adapter.designated.requests.get')
+    def test_team_key_names(self, get):
+        targets = json.loads((HERE / 'designated_targets.json').read_text())
+        get.return_value.status_code = 200
+        get.return_value.content = (FIXTURES / 'seoul_a_body.xml').read_bytes()
+        collect('law', targets['law'][0])
+        self.assertEqual(get.call_args.kwargs['params']['OC'], 'fake-law')
+        get.return_value.json.return_value = {'matchCount': 1, 'data': [
+            {'HOUSE_MANAGE_NO': '001', 'PBLANC_NO': '002'}]}
+        collect('pf', NOTICE)
+        self.assertEqual(get.call_args.kwargs['params']['serviceKey'], 'fake-pf')
+
     def test_backend_key_binding_and_empty(self):
         conn = Mock()
         conn.execute.return_value.fetchone.return_value = None

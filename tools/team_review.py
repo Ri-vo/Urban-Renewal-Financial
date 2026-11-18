@@ -2,6 +2,7 @@
 import argparse
 import base64
 import getpass
+import hashlib
 import json
 from io import StringIO
 import os
@@ -23,9 +24,23 @@ def decrypt_settings(encrypted, identity):
             if (obj.get("version"), obj.get("kdf"), obj.get("cipher")) != (1, "scrypt-n32768-r8-p1", "AES-256-GCM"):
                 raise ValueError
             decode = lambda value: base64.b64decode(value, validate=True)
-            password = getpass.getpass("관리자가 제공한 복호화 암호: ").encode("utf-8")
-            key = Scrypt(salt=decode(obj["salt"]), length=32, n=32768, r=8, p=1).derive(password)
-            return AESGCM(key).decrypt(decode(obj["nonce"]), decode(obj["ciphertext"]), b"URF-env-v1")
+            import keyring
+            backend = keyring.get_keyring()
+            backend_type = (type(backend).__module__, type(backend).__name__)
+            if backend_type not in {
+                ("keyring.backends.Windows", "WinVaultKeyring"),
+                ("keyring.backends.macOS", "Keyring"),
+                ("keyring.backends.SecretService", "Keyring"),
+            }:
+                raise ValueError
+            account = hashlib.sha256(data).hexdigest()
+            password = keyring.get_password("finformfarm.team-env", account)
+            if password is None:
+                password = getpass.getpass("Notion에서 복사한 복호화 암호: ")
+            key = Scrypt(salt=decode(obj["salt"]), length=32, n=32768, r=8, p=1).derive(password.encode("utf-8"))
+            plaintext = AESGCM(key).decrypt(decode(obj["nonce"]), decode(obj["ciphertext"]), b"URF-env-v1")
+            keyring.set_password("finformfarm.team-env", account, password)
+            return plaintext
         except Exception:
             raise ValueError("암호화 설정을 열 수 없습니다. 암호와 파일을 확인하세요.") from None
     identity = identity.expanduser().resolve()

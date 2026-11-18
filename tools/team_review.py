@@ -1,5 +1,8 @@
 """Run the local Review server with the team's VWorld settings."""
 import argparse
+import base64
+import getpass
+import json
 from io import StringIO
 import os
 from pathlib import Path
@@ -11,6 +14,20 @@ IDENTITY = Path.home() / ".config" / "finformfarm" / "age-identity.txt"
 
 
 def decrypt_settings(encrypted, identity):
+    data = encrypted.read_bytes()
+    if data.lstrip().startswith(b"{"):
+        try:
+            from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            obj = json.loads(data)
+            if (obj.get("version"), obj.get("kdf"), obj.get("cipher")) != (1, "scrypt-n32768-r8-p1", "AES-256-GCM"):
+                raise ValueError
+            decode = lambda value: base64.b64decode(value, validate=True)
+            password = getpass.getpass("관리자가 제공한 복호화 암호: ").encode("utf-8")
+            key = Scrypt(salt=decode(obj["salt"]), length=32, n=32768, r=8, p=1).derive(password)
+            return AESGCM(key).decrypt(decode(obj["nonce"]), decode(obj["ciphertext"]), b"URF-env-v1")
+        except Exception:
+            raise ValueError("암호화 설정을 열 수 없습니다. 암호와 파일을 확인하세요.") from None
     identity = identity.expanduser().resolve()
     if not identity.is_file():
         raise ValueError("age 개인키 파일을 찾을 수 없습니다. 초기 설정 안내를 확인하세요.")

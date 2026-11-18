@@ -10,4 +10,3 @@ def reconcile_bcr(site_area, footprint, published_percent):
             "published_percent": published_percent,
             "rounding_consistent": rounded == Decimal(published_percent),
             "legal_outcome": "unknown"}
-

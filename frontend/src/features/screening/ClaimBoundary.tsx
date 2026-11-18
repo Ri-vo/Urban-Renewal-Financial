@@ -67,4 +67,3 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
   </div>;
 }
-

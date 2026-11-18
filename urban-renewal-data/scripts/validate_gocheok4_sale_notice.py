@@ -58,4 +58,3 @@ def validate_and_export_sale_notice():
 
 if __name__ == '__main__':
     validate_and_export_sale_notice()
-

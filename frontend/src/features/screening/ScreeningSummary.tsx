@@ -26,4 +26,3 @@ export function CandidateSummary({ session }: { session: Session | null }) {
     <EvidenceReader session={session} entry="inspector" />
   </>;
 }
-

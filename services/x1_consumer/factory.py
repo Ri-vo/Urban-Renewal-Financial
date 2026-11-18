@@ -53,4 +53,3 @@ def build_pipeline(case='synthetic', *, calculate=True):
         if case == 'undo':
             pipeline.undo(pipeline.revision)
     return pipeline
-

@@ -14,4 +14,3 @@ function tone(label: string): string {
 export function StatusBadge({label}: {label:string}) {
   return <span className={`d13-badge d13-badge--${tone(label)}`}><span aria-hidden="true" className="d13-badge__icon">{icon[label] ?? '·'}</span>{label}</span>;
 }
-

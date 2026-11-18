@@ -21,12 +21,16 @@ SUITES = {
     "root": (("-m", "pytest", "tests", "services/screening_adapter/tests", "services/v1_validation", "services/x1_consumer", "-q", "-p", "no:cacheprovider"), None),
 }
 CORE = tuple(SUITES)
+# The DEV1 contract workflow runs both suites as part of its offline replay.
+CORE_WITHOUT_REPLAY_TESTS = tuple(suite for suite in CORE if suite not in ("c1", "dev1"))
 
 
 def suite_commands(name: str):
     """Return immutable commands; never silently omit a mandatory suite."""
     if name == "core":
         return CORE
+    if name == "core-without-replay-tests":
+        return CORE_WITHOUT_REPLAY_TESTS
     if name in SUITES:
         return (name,)
     raise ValueError(f"unknown_suite:{name}")
@@ -51,7 +55,7 @@ def run(name: str) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=("list", "core", *SUITES))
+    parser.add_argument("suite", choices=("list", "core", "core-without-replay-tests", *SUITES))
     args = parser.parse_args()
     if args.suite == "list":
         for name in CORE:

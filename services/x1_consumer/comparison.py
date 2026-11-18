@@ -61,29 +61,55 @@ def metric_delta(a,b,reason=None):
 _delta = metric_delta  # Preserve the existing import path.
 
 
+def _view_blocker(view):
+    if view['calculation_state'] != 'current':
+        return 'run_not_current'
+    if view['source_state'] not in ('ready', 'partial', 'missing_fields'):
+        return 'source_not_available'
+    if not valid_view(view):
+        return 'invalid_run_binding'
+    if view['result']['status'] != 'calculated':
+        return 'missing_financial_inputs'
+    return None
+
+
+def _pair_blocker(a, b, *, baseline_basis=None):
+    if (a['mapping']['site_id'], a['request']['plan']['site_id']) != (
+            b['mapping']['site_id'], b['request']['plan']['site_id']):
+        return 'different_site'
+    if (a['snapshot_id'], a['mode'], a['source']['source_version'], a['mapping']['site_version']) != (
+            b['snapshot_id'], b['mode'], b['source']['source_version'], b['mapping']['site_version']):
+        return 'different_source_snapshot'
+    if baseline_basis is None:
+        baseline_basis = _basis(a)
+    if baseline_basis != _basis(b):
+        return 'incompatible_definition_unit_or_horizon'
+    return None
+
+
+def _periods_match(view):
+    return [p['month'] for p in view['result']['periods']] == view['request']['scenario']['periods']
+
+
+def _summary_deltas(keys, baseline_values, alternative_values, partial):
+    return {key: metric_delta(baseline_values[key], alternative_values[key],
+                             'partial_coverage' if partial and key == 'project_profit' else None)
+            for key in keys}
+
+
 def compare(baseline,alternative):
     """Pure calculation; no ranking, legal activation, UI/storage or source promotion."""
     try:
         a,b=baseline,alternative
-        for view in (a,b):
-            if view['calculation_state']!='current':return _blocked('run_not_current')
-            if view['source_state'] not in ('ready','partial','missing_fields'):
-                return _blocked('source_not_available')
-            if not valid_view(view):
-                return _blocked('invalid_run_binding')
-            if view['result']['status']!='calculated':return _blocked('missing_financial_inputs')
-        if (a['mapping']['site_id'],a['request']['plan']['site_id']) != (b['mapping']['site_id'],b['request']['plan']['site_id']):
-            return _blocked('different_site')
-        if (a['snapshot_id'], a['mode'], a['source']['source_version'], a['mapping']['site_version']) != (
-                b['snapshot_id'], b['mode'], b['source']['source_version'], b['mapping']['site_version']):
-            return _blocked('different_source_snapshot')
-        if _basis(a)!=_basis(b):return _blocked('incompatible_definition_unit_or_horizon')
-        for view in (a,b):
-            if [p['month'] for p in view['result']['periods']]!=view['request']['scenario']['periods']:
-                return _blocked('incompatible_periods')
+        if reason := _view_blocker(a) or _view_blocker(b):
+            return _blocked(reason)
+        if reason := _pair_blocker(a, b):
+            return _blocked(reason)
+        if not _periods_match(a) or not _periods_match(b):
+            return _blocked('incompatible_periods')
         av,bv=summary_values(a),summary_values(b)
         partial=a['request']['budget']['coverage']=='partial'
-        metrics={k:metric_delta(av[k],bv[k],'partial_coverage' if partial and k=='project_profit' else None) for k in SUMMARY}
+        metrics=_summary_deltas(SUMMARY,av,bv,partial)
         periods=[dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
                  for pa,pb in zip(a['result']['periods'],b['result']['periods'])]
         identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],

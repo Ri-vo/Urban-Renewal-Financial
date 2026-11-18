@@ -9,13 +9,16 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT/'urban-renewal-data'
 
 
+DEV1_TESTS = ['-m', 'unittest', 'discover', '-s', 'urban-renewal-data/tests', '-v']
+
+
 def main():
     for name in ('derived', 'validation', 'notes'):
         (DATA/name).mkdir(exist_ok=True)
     commands = [
         ['-m', 'compileall', '-q', 'urban-renewal-data/scripts', 'tools/c1_validation'],
         ['-m', 'tools.c1_validation.run_validation'],
-        ['-m', 'unittest', 'discover', '-s', 'urban-renewal-data/tests', '-v'],
+        DEV1_TESTS,
         ['urban-renewal-data/scripts/validate_and_export.py'],
         ['urban-renewal-data/scripts/validate_contractor_disclosures.py'],
         ['urban-renewal-data/scripts/build_gocheok_scenarios.py'],
@@ -28,6 +31,8 @@ def main():
         if args == ['urban-renewal-data/scripts/run_integration.py']:
             env['DEV1_REPLAY_COMPARISON'] = str(DATA/'derived/scenarios/comparison.json')
         completed = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, env=env)
+        if args == DEV1_TESTS:
+            (DATA/'validation/dev1-tests.txt').write_bytes(completed.stdout + completed.stderr)
         command = 'python ' + ' '.join(args)
         checks.append({'command': command, 'returncode': completed.returncode})
         print(('PASS ' if completed.returncode == 0 else 'FAIL ') + command, flush=True)

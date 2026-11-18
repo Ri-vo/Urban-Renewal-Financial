@@ -1,9 +1,11 @@
 """P23 univariate runs using the X1 session and comparison contracts."""
-from copy import deepcopy
 from domain.quantity.c1_engine import number
 from services.data_adapter.service import digest
 
-from .comparison import _basis, compare
+from .comparison import (
+    _basis, _changed_paths, _pair_blocker, _periods_match, _summary_deltas,
+    _view_blocker, compare, summary_values,
+)
 from .pipeline import Pipeline
 
 
@@ -53,12 +55,22 @@ def first_shortfall(view):
     return next((row['month'] for row in rows if row['cash_deficit'] > 0), None)
 
 
-def run_point(baseline, screening_service, variable, value, run_id):
+def _replace_path(container, path, value):
+    """Copy just the containers on the modified path in the detached baseline view."""
+    key, *rest = path
+    updated = container.copy()
+    updated[key] = _replace_path(container[key], rest, value) if rest else value
+    return updated
+
+
+def run_point(baseline, screening_service, variable, value, run_id, *, baseline_context):
+    """Evaluate a point using a baseline validated by the session store."""
+    baseline_basis, baseline_values, baseline_shortfall = baseline_context
     path, unit = AXES[variable]
     point = dict(run_id=run_id, value=value, baseline_value=None, unit=unit,
                  state='not_calculable', reason=None, run=None, metrics=None, monthly_deficits=None)
+    request = baseline['request']
     try:
-        request = deepcopy(baseline['request'])
         container = request
         for key in path[:-1]:
             container = container[key]
@@ -69,20 +81,20 @@ def run_point(baseline, screening_service, variable, value, run_id):
         return dict(point, reason='invalid_or_missing_point_input')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
-        container[path[-1]] = value
+        request = _replace_path(request, path, value)
         if variable == 'sale_price':
             # The baseline notice remains the evidence for the *original* unit price.
             # The changed price and resulting receipts are a scenario assumption,
             # not a second observation from that notice.
             row = request['scenario']['price_rows'][0]
-            evidence = request['budget']['base_evidence']['general_sale']
-            evidence['status'] = 'assumed'
+            evidence = {**request['budget']['base_evidence']['general_sale'], 'status': 'assumed'}
             evidence['note'] = (
                 'scenario_only Risk assumption: first price row '
                 f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit; "
                 'the source_ref and as_of identify baseline evidence only, '
                 'not an observed price for this alternative; other rows are unchanged.'
             )
+            request = _replace_path(request, ('budget', 'base_evidence', 'general_sale'), evidence)
     try:
         fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service)
         fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
@@ -97,11 +109,12 @@ def run_point(baseline, screening_service, variable, value, run_id):
         result = alternative['result']
         if result['status'] != 'calculated':
             return dict(point, reason=result.get('reason') or result['status'])
-        pair = compare(baseline, alternative)
-        if pair['state'] != 'comparable':
-            return dict(point, reason=pair['reason'])
+        if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
+            return dict(point, reason=reason)
+        if not _periods_match(alternative):
+            return dict(point, reason='incompatible_periods')
         changed_path = '.'.join(str(k) for k in path).replace('.0.', '[0].')
-        changed = set(pair['changed_input_paths'])
+        changed = set(_changed_paths(baseline['request'], alternative['request']))
         expected = set() if original == adjusted else {changed_path}
         if original != adjusted and variable == 'sale_price':
             # Only the evidence classification/note may accompany this one
@@ -114,11 +127,12 @@ def run_point(baseline, screening_service, variable, value, run_id):
                 return dict(point, reason='unexpected_changed_inputs')
         elif changed != expected:
             return dict(point, reason='unexpected_changed_inputs')
-        metrics = {metric: pair['metrics'][metric] for metric in sorted(GOALS)}
+        metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative),
+                                  baseline['request']['budget']['coverage'] == 'partial')
         if (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
                 or metrics['maximum_cash_deficit']['reason'] is not None):
             return dict(point, reason='invalid_run_result')
-        metrics['first_shortfall_month'] = dict(baseline=first_shortfall(baseline),
+        metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall,
                                                alternative=first_shortfall(alternative))
         monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in result['periods']]
         return dict(point, state='calculated', metrics=metrics, monthly_deficits=monthly_deficits)
@@ -146,6 +160,11 @@ def boundary_candidate(variable, points, goal):
         if left != right:
             return dict(left_run_id=ordered[i]['run_id'], right_run_id=ordered[i + 1]['run_id'])
     return None
+
+
+def prepare_baseline(view):
+    """Derive reusable values from the store's already validated detached view."""
+    return _basis(view), summary_values(view), first_shortfall(view)
 
 
 def baseline_reference(envelope):

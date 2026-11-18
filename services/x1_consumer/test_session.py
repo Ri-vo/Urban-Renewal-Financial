@@ -2,6 +2,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 from services.data_adapter.service import DataService
 from services.x1_consumer.session import Session, source_view
 
@@ -28,6 +29,16 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(v['result']['economics']['project_profit'],562)
         self.assertEqual(v['legal_status'],'needs_expert')
         self.assertEqual(v['mode'],'mock')
+
+    def test_execute_reuses_the_model_binding(self):
+        from domain.finance import dev1_model
+
+        ticket = self.session.begin()
+        with patch.object(dev1_model.c1, 'calculate', wraps=dev1_model.c1.calculate) as quantity:
+            reply = Session.execute(ticket)
+        self.assertEqual(quantity.call_count, 2)
+        self.assertEqual(reply['result']['binding'], ticket['expected'])
+        self.assertTrue(self.session.accept(reply))
 
     def test_finance_safety_discloses_limits_and_clears_old_warnings(self):
         self.assertTrue(self.session.accept(Session.execute(self.session.begin())))

@@ -72,6 +72,26 @@ def test_one_field_per_independent_run(axis, value, control, profit, maximum, fi
     assert store.get_risk(baseline, 'points') == group
 
 
+def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
+    from services.x1_consumer import comparison, risk
+
+    store, sid = setup_store()
+    baseline = store.risk_baseline(sid)
+
+    def is_alternative(view):
+        return view['result']['binding'] != baseline['run']['binding']
+
+    with (patch.object(comparison, 'valid_view', wraps=comparison.valid_view) as validate,
+          patch.object(risk, 'prepare_baseline', wraps=risk.prepare_baseline) as prepare):
+        group = store.run_risk(baseline, 'reuse-baseline', 'sale_price', [8, 9, 11])
+
+    assert all(point['state'] == 'calculated' for point in group['points'])
+    assert prepare.call_count == 1
+    assert sum(is_alternative(call.args[0]) for call in validate.call_args_list) == 3
+    assert validate.call_count == 7  # Two self-comparisons plus three alternatives.
+    assert store.risk_baseline(sid) == baseline
+
+
 def test_missing_explicit_zero_duplicates_and_operation_replay():
     store, sid = setup_store()
     baseline = store.risk_baseline(sid)

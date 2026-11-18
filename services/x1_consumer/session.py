@@ -15,10 +15,11 @@ def binding(request):
 
 
 def calculate(request,expected):
-    token=binding(request)
     raw=model_request(request)
+    raw_token=model_binding(raw)
+    token={**raw_token, 'input_hash': digest(request)}
     # Always preserve the raw validation/missing/binding behavior first.
-    result=model_calculate(raw,model_binding(raw))
+    result=model_calculate(raw,raw_token)
     result['binding']=token
     result['input_snapshot']=deepcopy(request)
     if expected!=token:

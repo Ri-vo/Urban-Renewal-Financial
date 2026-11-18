@@ -111,27 +111,32 @@ class SessionStore:
                 or not isinstance(baseline.get('run_id'), str)):
             raise SessionError('invalid_risk_baseline')
         session_id = baseline['session_id']
-        if baseline['event_version'] != self.get(session_id)['event_version']:
+        envelope = self.get(session_id)
+        if baseline['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)
-        current = self.risk_baseline(session_id)
+        from .risk import baseline_reference
+        try:
+            current = baseline_reference(envelope)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+            raise SessionError('risk_baseline_not_calculable', 409) from None
         try:
             same_run = digest(baseline) == digest(current)
         except (TypeError, ValueError):
             raise SessionError('invalid_risk_baseline') from None
         if not same_run:
             raise SessionError('risk_baseline_changed', 409)
-        return session_id
+        return envelope
 
     def get_risk(self, baseline, operation_id):
         with self._lock:
-            session_id = self._check_risk_baseline(baseline)
+            session_id = self._check_risk_baseline(baseline)['session_id']
             if not isinstance(operation_id, str) or operation_id not in self._risk[session_id]:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk[session_id][operation_id][1])
 
     def run_risk(self, baseline, operation_id, variable, values, *, goal=None):
         """Run one axis off a current baseline; retries are scoped to that baseline."""
-        from .risk import AXES, GOALS, boundary_candidate, point_value, run_point
+        from .risk import AXES, GOALS, boundary_candidate, point_value, prepare_baseline, run_point
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
                 or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
@@ -147,7 +152,8 @@ class SessionStore:
         except (ValueError, TypeError):
             raise SessionError('invalid_risk_request') from None
         with self._lock:
-            session_id = self._check_risk_baseline(baseline)
+            envelope = self._check_risk_baseline(baseline)
+            session_id = envelope['session_id']
             groups = self._risk[session_id]
             if operation_id in groups:
                 previous, reply = groups[operation_id]
@@ -156,7 +162,8 @@ class SessionStore:
                 return deepcopy(reply)
             if len(groups) >= self.max_commands:
                 raise SessionError('command_capacity', 503)
-            view = self.get(session_id)['view']
+            view = envelope['view']
+            baseline_context = prepare_baseline(view)
             screening_service = self._get(session_id).screening_service
             reply = dict(baseline=baseline, operation_id=operation_id, variable=variable, goal=goal,
                          state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
@@ -174,7 +181,8 @@ class SessionStore:
                                    run=None, metrics=None, monthly_deficits=None))
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))
-            point = run_point(view, screening_service, variable, value, run_id)
+            point = run_point(view, screening_service, variable, value, run_id,
+                              baseline_context=baseline_context)
             if canonical is not None:
                 seen[canonical] = point['baseline_value']
             points.append(point)

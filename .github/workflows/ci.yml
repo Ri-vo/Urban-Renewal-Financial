@@ -42,10 +42,16 @@ jobs:
           if [ -f requirements-dev.txt ]; then
             python -m pip install -r requirements-dev.txt
           fi
-      - name: Mandatory offline Python baseline (compile/C1/DEV1/R2/R3/root including RV3)
+      - name: Mandatory offline Python baseline (including RV3)
         env:
           RV3_EVIDENCE: tmp/rv3-service
-        run: python -m tools.verify core
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] ||
+             { [ "${{ github.event_name }}" = "pull_request" ] && [ "$GITHUB_BASE_REF" != "main" ]; }; then
+            python -m tools.verify core
+          else
+            python -m tools.verify core-without-replay-tests
+          fi
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
@@ -54,7 +60,7 @@ jobs:
       - name: Report validation scope
         shell: bash
         run: |
-          echo 'The CI gate covers compile/C1/DEV1/R2/R3/root tests through tools.verify core.'
+          echo 'Core checks run here. On main pushes and PRs to main, C1 and DEV1 unit tests run in the DEV1 contract workflow.'
           echo 'No external API or legal/financial ground-truth verification is performed.'
 
   node-validation:

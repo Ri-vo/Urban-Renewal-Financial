@@ -60,6 +60,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     try { return withBoundDraft(deal, sessionStorage.getItem(draftKey(deal.local_deal_id))); }
     catch { return withBoundDraft(deal, null); }
   });
+  const overviews = new Map(cases.map(deal => [deal.local_deal_id,
+    proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id)] as const));
+  const heldCount = Array.from(overviews.values()).some(item => item.state === 'unavailable')
+    ? null : Array.from(overviews.values()).filter(item => item.decision === '보류').length;
   const active = cases.find(deal => deal.local_deal_id === pipeline.activeId);
   const referenceCases = cases.map(deal => {
     const issue = identityIssues.get(deal.local_deal_id);
@@ -167,12 +171,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       <PageHeading eyebrow="업무 홈" title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
       <div className="peak-section-head">
         <div className="peak-kpis" aria-label="제안 현황">
-          {[
-            [cases.filter(deal => deal.lifecycle === 'active').length, '검토 중인 제안', '이 탭에 보관한 제안'],
-            [cases.filter(deal => !!siteReference(deal.identity)).length, '사업지 연결', '제안 단위 · 같은 사업지 중복 포함'],
-            [cases.filter(deal => proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id).decision === '보류').length, '수동 보류', '사업 부적합 판정 아님'],
-            [cases.filter(deal => deal.lifecycle === 'archived').length, '보관함', '삭제하지 않은 제안'],
-          ].map(([value, label, detail]) => <div key={label}><strong>{value}<small>건</small></strong><span>{label}</span><small>{detail}</small></div>)}
+          {([
+            [loaded.warning ? null : cases.filter(deal => deal.lifecycle === 'active').length, '검토 중인 제안', '이 탭에 보관한 제안'],
+            [loaded.warning ? null : cases.filter(deal => !!siteReference(deal.identity)).length, '사업지 연결', '제안 단위 · 같은 사업지 중복 포함'],
+            [loaded.warning ? null : heldCount, '수동 보류', '사업 부적합 판정 아님'],
+            [loaded.warning ? null : cases.filter(deal => deal.lifecycle === 'archived').length, '보관함', '삭제하지 않은 제안'],
+          ] as const).map(([value, label, detail]) => <div key={label}><strong>{value ?? '확인 불가'}{value !== null && <small>건</small>}</strong><span>{label}</span><small>{detail}</small></div>)}
         </div>
         <Tabs labels={['업무 시작', '기존 제안 검토']} value={homeTab === 'start' ? '업무 시작' : '기존 제안 검토'} onChange={label => setHomeTab(label === '업무 시작' ? 'start' : 'existing')} />
       </div>

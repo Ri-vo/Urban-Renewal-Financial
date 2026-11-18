@@ -5,7 +5,7 @@ import { briefEvidenceState } from '../evidence/evidence-reader';
 import { ClaimBoundary } from '../screening/ClaimBoundary';
 import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { ComparisonView } from '../scenario-comparison/ScenarioComparison';
-import type { Session } from '../../contracts';
+import type { ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { compositionInputs } from '../finance/FinanceAssumptionForm';
 import { FinanceSafetyDisclosure, fundingSummary } from '../finance/FinanceResults';
@@ -53,7 +53,8 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
 }
 
 export function DecisionBrief({ session, baseline, comparison, timing, review, onChange, busy, editable,
-  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave }: {
+  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest }: {
+  restoredRequest?: ReviewRequest;
   session: Session | null;
   baseline: Session | null;
   comparison: ComparisonView | null;
@@ -78,13 +79,14 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
   const needsRecheck = historicalDecision || recheck !== null;
   const saveHistory = () => setHistory(previous => [...previous.slice(-29), review]);
 
-  const values = session && compositionInputs(session.view.request);
+  const request = session?.view.request ?? restoredRequest;
+  const values = request && compositionInputs(request);
   const funding = result && fundingSummary(result.periods);
   const amount = (value: number | null | undefined) => value == null ? '미산정' : `${value.toLocaleString('ko-KR')}원`;
   const facts = [
-    ['사업지', session?.view.mapping.site_id ?? '미연결'],
-    ['개발안', session ? `Plan v${session.view.request.plan.version}` : '미확인'],
-    ['금융 시나리오', session ? `${session.view.request.scenario.scenario_id} · v${session.view.request.scenario.version}` : '미확인'],
+    ['사업지', session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결'],
+    ['개발안', request ? `Plan v${request.plan.version}` : '미확인'],
+    ['금융 시나리오', request ? `${request.scenario.scenario_id} · v${request.scenario.version}` : '미확인'],
     ['출처·판본', session ? `${session.view.mode} · ${session.view.source.source_version}` : '미확인'],
   ];
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
@@ -93,7 +95,7 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
     <div className="peak-decision-grid">
       <div className="peak-decision-context">
         <section className="card peak-decision-block"><h3>대상</h3><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="muted" style={{ marginTop: 20 }}>Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p></section>
-        <section className="card peak-decision-block"><h3>가정</h3><dl>{[
+        <section className="card peak-decision-block"><h3>가정</h3>{!session && restoredRequest && <p className="muted">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}<dl>{[
           ['일반분양 단가 (원/세대)', values?.scenario.price_rows[0].price_krw],
           ['공사비 단가 (원/m²)', values?.scenario.construction_rate_krw_m2],
           ['연 금리 (bps)', values?.finance.loan.annual_rate_bps.value],

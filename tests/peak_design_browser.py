@@ -79,7 +79,7 @@ def workflow(page, origin, out):
     expect(memo).to_have_value('비용 범위와 원문 판본을 추가 확인')
     page.reload()
     expect(memo).to_have_value('비용 범위와 원문 판본을 추가 확인')
-    expect(page.get_by_text('현재 계산 결과가 없습니다.', exact=True)).to_be_visible()
+    expect(page.get_by_text('현재 입력의 결과 미산정', exact=False)).to_be_visible()
     expect(page.get_by_role('button', name='저장 입력으로 세션 재구성')).to_be_visible()
     nav.get_by_role('link', name='Atlas · 후보 목록', exact=True).click()
     connect = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결', exact=True)
@@ -103,6 +103,43 @@ def workflow(page, origin, out):
     assert not errors, errors
 
 
+def proposal_workflow(page, origin, out):
+    page.goto(origin + '/#/home')
+    page.get_by_role('button', name='기존 제안 검토', exact=True).click()
+    for name in ['독립 제안 A', '독립 제안 B']:
+        field = page.get_by_role('textbox', name='제안 이름', exact=True)
+        if not field.is_visible():
+            page.locator('summary:text-is("화면에 제안 추가")').click()
+        field.fill(name)
+        page.get_by_role('button', name='화면에 제안 추가', exact=True).click()
+    rows = page.locator('.peak-proposal-list > li')
+    expect(rows).to_have_count(2)
+    page.get_by_role('button', name='독립 제안 A · 제안', exact=True).click()
+    detail = page.get_by_role('complementary', name='현재 제안 상세', exact=True)
+    expect(detail).to_contain_text('독립 제안 A')
+    detail.get_by_role('button', name='이 제안으로 재개', exact=True).click()
+    page.get_by_role('button', name='가정 분석 열기', exact=True).click()
+    expect(page.locator('#message')).to_contain_text('가정 경제성')
+    nav = page.get_by_role('navigation', name='peak 작업 흐름')
+    nav.get_by_role('link', name='Decision Brief', exact=True).click()
+    page.get_by_role('radio', name='보류', exact=False).check()
+    page.get_by_role('textbox', name='판단 메모', exact=True).fill('독립 제안 A 메모')
+    page.get_by_role('button', name='판단 저장', exact=True).click()
+    nav.get_by_role('link', name='업무 홈', exact=True).click()
+    detail.get_by_role('button', name='보관', exact=True).click()
+    expect(rows).to_have_count(1)
+    page.get_by_role('button', name='보관함 보기', exact=True).click()
+    expect(rows).to_have_count(2)
+    detail.get_by_role('button', name='보관 해제', exact=True).click()
+    nav.get_by_role('link', name='Decision Brief', exact=True).click()
+    expect(page.get_by_role('textbox', name='판단 메모', exact=True)).to_have_value('독립 제안 A 메모')
+    nav.get_by_role('link', name='업무 홈', exact=True).click()
+    page.get_by_role('button', name='독립 제안 B · 제안', exact=True).click()
+    nav.get_by_role('link', name='Decision Brief', exact=True).click()
+    expect(page.get_by_role('textbox', name='판단 메모', exact=True)).to_have_value('')
+    page.screenshot(path=str(out / '02-independent-proposals.png'), full_page=True)
+
+
 def main():
     out = Path('tmp/peak-design-v03')
     out.mkdir(parents=True, exist_ok=True)
@@ -113,6 +150,8 @@ def main():
             page = browser.new_page(viewport={'width': 1440, 'height': 1100})
             try:
                 workflow(page, origin, out)
+                with browser.new_context(viewport={'width': 1440, 'height': 1100}) as context:
+                    proposal_workflow(context.new_page(), origin, out)
             finally:
                 page.screenshot(path=str(out / 'last-state.png'), full_page=True)
                 browser.close()

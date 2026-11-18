@@ -1658,3 +1658,6 @@ body {
     width:100%;
   }
 }
+
+/* D13 disclosure controls use text without directional decoration. */
+.d13-app .d13-chevron { display:none; }

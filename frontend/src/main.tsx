@@ -334,8 +334,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
   useEffect(() => {
-    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : '검토 대상 미선택'));
-  }, [caseLabel, selectedName, entryMode, !!session]);
+    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : saved?.restoreB.plan.site_id ?? '검토 대상 미선택'));
+  }, [caseLabel, selectedName, entryMode, !!session, saved]);
 
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
@@ -371,7 +371,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing'}>
     <div className="intro"><PageHeading eyebrow={heading[0]} title={heading[1]} meta={session
       ? `${caseLabel ? caseLabel + ' · ' : ''}${session.view.mapping.site_id} · Plan v${session.view.request.plan.version} · ${({ mock: '합성 예시', recorded: '기록 자료', live: '실시간 자료' })[session.view.mode]} · ${session.view.source.source_version}`
-      : '현재 검토 대상 미연결'}>{heading[2]}</PageHeading></div>
+      : saved ? `${saved.restoreB.plan.site_id} · 임시 보관 입력 · 재계산 필요` : '현재 검토 대상 미연결'}>{heading[2]}</PageHeading></div>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
@@ -446,7 +446,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief key={reviewKey} session={displayedSession} baseline={pair?.baseline ?? null}
+      <DecisionBrief key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}

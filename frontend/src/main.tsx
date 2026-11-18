@@ -21,6 +21,7 @@ import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
+import './features/site-selection/d4-product.css';
 import './review.css';
 import './features/site-selection/source-matrix.css';
 import './previews/evidence-and-claims/tokens.css';

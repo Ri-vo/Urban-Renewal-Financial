@@ -31,7 +31,8 @@ assert.ok(intent);
 assert.equal(rebindIntent(committed, 'recorded', response, 'other', false, randomUUID()), null);
 assert.equal(rebindIntent(committed, 'recorded', response, site.site_id, true, randomUUID()), null);
 const lostResponse = createApiClient({ fetch: async (path, options) => {
-  await send(path, options);
+  const response = await send(path, options);
+  await response.arrayBuffer();
   throw new Error('transport lost after server response');
 } });
 await assert.rejects(lostResponse.rebind(intent), { kind: 'network' });

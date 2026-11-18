@@ -10,7 +10,6 @@ import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
-import './d4-product.css';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];

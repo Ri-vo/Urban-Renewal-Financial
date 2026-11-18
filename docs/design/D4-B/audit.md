@@ -42,7 +42,7 @@ Merge eligibility was assessed for the functional code, not future D12 visual ad
 
 | Screen / contract | Current files | Functional lineage | New visual owner |
 | --- | --- | --- | --- |
-| Atlas / Inspector / Claim | frontend/src/candidate.tsx, atlas-map.tsx, atlas-candidate.ts | FM1 #71, BM4 #74, FM2 #75; source/snapshot guards | D4 → FM2-B; Screening summary/7-axis visual gap routed to FM2-B; acceptance pending |
+| Atlas / Inspector / Claim | frontend/src/features/site-selection/CandidateSelection.tsx, atlas-map.tsx, atlas-candidate.ts | FM1 #71, BM4 #74, FM2 #75; source/snapshot guards | D4 → FM2-B; Screening summary/7-axis visual gap routed to FM2-B; acceptance pending |
 | Workspace / proposals | main.tsx, deal-pipeline.tsx, pipeline.ts | DEV6 #80 and integration #81 | D7 → FS5 |
 | Finance / explicit binding | finance.tsx, api.ts; review_ui/selection.py | #81, BF1 #82 | D9 → FS5; explicit Site rebinding DEV8 |
 | Legal detailed source reader | candidate.tsx Evidence/Claim only | Partial baseline, no P16 complete-reader proof | D6 → DEV10 |

@@ -4,6 +4,21 @@
 
 현재 버전: 0.3.0. 추가 수집 결과와 API 준비사항은 [2차 수집 기록](notes/collection_round2.md), 재확인한 금융 모집조건은 `data/financing_notice.json`에서 확인합니다. S04는 이전 조회 실패 후 공식 조합홈 링크로 본문 재확인에 성공했습니다. 확정 약정은 여전히 미확보입니다.
 
+## 기능별 실행 위치
+
+| 찾는 기능 | 파일과 주요 함수 |
+|---|---|
+| 고척4 최초 분양공고 가격·세대수·면적 검산과 CSV 생성 | [validate_gocheok4_sale_notice.py](scripts/validate_gocheok4_sale_notice.py) · `validate_and_export_sale_notice()` |
+| 고척동 실거래 필터링과 면적대별 집계 | [analyze_gocheok_market_transactions.py](scripts/analyze_gocheok_market_transactions.py) · `analyze_gocheok_market_transactions()` |
+| 공식 원문 내려받기, PDF 가격표 대조, HWP 텍스트 추출 | [download_source_documents.py](scripts/download_source_documents.py), [verify_source_documents.py](scripts/verify_source_documents.py), [extract_hwp_text.py](scripts/extract_hwp_text.py) · `extract()` |
+| 실거래·누리장터 수집과 응답 해석 | [collect_rtms.py](scripts/collect_rtms.py) · `parse_xml()`, `normalize()`; [collect_nuri.py](scripts/collect_nuri.py) · `parse_response()`, `fetch_pages()` |
+| 고척4 가정 시나리오 생성과 C1 → DEV1 재현 | [build_gocheok_scenarios.py](scripts/build_gocheok_scenarios.py) · `build()`; [run_integration.py](scripts/run_integration.py) · `cases()` |
+| 서비스의 현금흐름 계산, 입력 결속, 교환 계약 | [domain/finance/dev1_model.py](../domain/finance/dev1_model.py) · `calculate()`, `binding()`; [현금·차입 원장](../domain/finance/cashflow_model.py) · `evaluate()`; [DEV1 스키마](contracts/dev1-v1.schema.json) |
+
+Review의 고시·분양 입력은 [services/review_ui/data/](../services/review_ui/data/)에 있고, X1 가정 세션의 시작 입력은 [synthetic_financed.json](../services/x1_consumer/fixtures/synthetic_financed.json)에 있습니다. 이 폴더의 원본 파일은 R5·R9·V1 재현과 회귀 검증에 사용합니다.
+
+`history/update_round2.py.txt`는 2차 수집 당시 마이그레이션의 보관본입니다. 현재 데이터셋에 실행하지 마세요. 원본은 Git 커밋 `d495398392d7189924ad128ebbc2ce16bc5c81e6`의 `urban-renewal-data/scripts/update_round2.py`에서도 복구할 수 있습니다.
+
 ## 위치와 내용
 
 - `data/gocheok4_dataset.json`: 출처·표본·납부규칙·미확보 입력을 포함한 데이터 원본
@@ -14,12 +29,12 @@
 - `derived/sale_summary.csv`: 가격표에서 계산한 주택형별 합계
 - `derived/conditional_receipts.json`: 전량 최초가격·정시납부 가정의 수금 분해
 - `validation/report.json`: 행수·세대수·금액·면적 일치 검증 결과
-- `scripts/validate_and_export.py`: CSV/집계 생성 및 검증. Python 표준 라이브러리만 필요
+- `scripts/validate_gocheok4_sale_notice.py`: CSV/집계 생성 및 검증. Python 표준 라이브러리만 필요
 - `raw/README.md`: 원문 파일 보관 상태
 
 ## 실행
 
-이 폴더에서 `python scripts/validate_and_export.py`를 실행합니다. CSV는 UTF-8 BOM으로 저장해 Excel에서 한글을 읽기 쉽게 했습니다. 금액은 원 단위 정수이며 CSV 결측은 빈칸, JSON 결측은 null입니다.
+이 폴더에서 `python scripts/validate_gocheok4_sale_notice.py`를 실행합니다. 기존 `python scripts/validate_and_export.py` 명령도 사용할 수 있습니다. CSV는 UTF-8 BOM으로 저장해 Excel에서 한글을 읽기 쉽게 했습니다. 금액은 원 단위 정수이며 CSV 결측은 빈칸, JSON 결측은 null입니다.
 
 ## 데이터 의미
 
@@ -35,7 +50,7 @@ S02 면적은 기준일이 불명확하고 S03 변경인가는 최초 공고 이
 
 월별 현금·차입 계산의 초기 구현은 `scripts/cashflow_model.py`입니다. [계산 계약](notes/cashflow_contract.md)과 [통합기획 인계 목록](notes/planning_handoff.md)을 확인하세요. 실제 입력 템플릿은 결측으로 계산이 차단되며, 합성 사례는 별도 파일로 저장됩니다. 입력 누락·현금부족·차입상환·월 순서 등 테스트6개가 통과했습니다. 전체 실사업 PF 모델 완료를 뜻하지 않습니다.
 
-주변시장 실거래 API 수집은 2025년 4월(구로구280건)과 2026년 10월(178건) 완료했습니다. 원문은 `raw/market`, 전체 거래는 `data/market`, 고척동 표본과 면적별 집계는 `derived/market`에 보관합니다. `notes/market_review_202504.md`와 `notes/market_review_202610.md`를 확인하세요. 분석은 `python scripts/analyze_market.py --month 202504`처럼 재실행할 수 있습니다. API 키는 이 폴더에 저장하지 않습니다.
+주변시장 실거래 API 수집은 2025년 4월(구로구280건)과 2026년 10월(178건) 완료했습니다. 원문은 `raw/market`, 전체 거래는 `data/market`, 고척동 표본과 면적별 집계는 `derived/market`에 보관합니다. `notes/market_review_202504.md`와 `notes/market_review_202610.md`를 확인하세요. 분석은 `python scripts/analyze_gocheok_market_transactions.py --month 202504`처럼 재실행할 수 있습니다. 기존 `python scripts/analyze_market.py --month 202504` 명령도 사용할 수 있습니다. API 키는 이 폴더에 저장하지 않습니다.
 
 1. 최신 인가 면적·물량과 필지 식별자를 대조합니다.
 2. 비용·전체수입·지급계획·확정 PF 약정·기초잔액을 확보합니다.

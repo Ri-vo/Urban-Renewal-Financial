@@ -29,7 +29,7 @@ def verify(output: Path) -> None:
         cwd=root / "frontend", stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
     )
     try:
-        url = "http://127.0.0.1:5193/d13.html"
+        url = "http://127.0.0.1:5193/evidence-and-claims.html"
         await_server(url)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome")

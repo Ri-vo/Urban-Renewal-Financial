@@ -35,7 +35,7 @@ def attach_legal_notices(source):
 
 
 def _reviewed_notices(row):
-    context = read_json(ROOT / 'experiments/r8-legal-api/fixtures/administrative_context.json')
+    context = read_json(ROOT / 'services/review_ui/data/administrative_context.json')
     reviewed = context['sites']['gocheok4']
     catalog = row['fields']['source_code']
     anchor = next(item for item in reviewed['identity_evidence'] if item.get('source_id') == '1081')
@@ -48,11 +48,11 @@ def _reviewed_notices(row):
             or catalog_evidence.get('usage_rights') in RESTRICTED):
         return None
 
-    approved = read_json(ROOT / 'urban-renewal-data/data/approved_plan_20250814.json')
+    approved = read_json(Path(__file__).resolve().parent / 'data/gocheok4_approved_plan_20250814.json')
     prior = next(item for item in reviewed['amendments'] if item['id'] == '2022-121')
     document = next(item for item in reviewed['notice_evidence']
                     if item.get('evidence_id') == 'guro_gazette_attachment_2')
-    change = read_json(ROOT / 'experiments/g1-official-boundary/reports/approval_2026_metadata.json')
+    change = read_json(ROOT / 'services/review_ui/data/approval_2026_metadata.json')
     change_ref = next(item for item in reviewed['amendments'] if item['id'] == '도시개발과-8442')
     if (not prior['anchors']['2022-121'] or not prior['anchors']['2025-134']
             or approved['source_sha256'] != document['sha256'] or document['sha256'] != NOTICE_2025_SHA256

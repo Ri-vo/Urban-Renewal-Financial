@@ -39,7 +39,7 @@ def synthetic_inspection(case):
 
 def choose_source(page, mode):
     page.get_by_label('원천 조회 모드').select_option(mode)
-    page.get_by_role('button', name='원천 조회 / 재조회').click()
+    page.get_by_role('button', name='자료 조회 / 다시 조회').click()
 
 
 def map_workflow(page, origin, evidence):
@@ -54,8 +54,8 @@ def map_workflow(page, origin, evidence):
     a = atlas.get_by_role('button', name='Synthetic FM1 A')
     b = atlas.get_by_role('button', name='Synthetic FM1 B')
     listing = page.get_by_label('사업지 선택')
-    confirm = page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False)
-    connect = page.get_by_role('button', name='이 사업지로 Plan·Finance 연결')
+    confirm = page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용하며', exact=False)
+    connect = page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작')
     expect(canvas).to_be_visible()
     expect(a).to_have_attribute('aria-pressed', 'true')
     expect(b).to_be_visible()
@@ -105,10 +105,10 @@ def map_workflow(page, origin, evidence):
     page.get_by_role('button', name='기록자료를 명시적으로 열기').click()
     expect(listing).to_have_value('seoul:OA-22856:1081')
     expect(page.get_by_text('원 조회 timeout 유지', exact=False)).to_be_visible()
-    expect(page.get_by_role('complementary', name='선택 후보 근거 Inspector').get_by_text('사업지 위치 미확인', exact=False)).to_be_visible()
+    expect(page.get_by_role('complementary', name='선택 후보 근거 Inspector').get_by_text('위치 미확인', exact=False)).to_be_visible()
     expect(atlas).to_have_count(0)
     expect(connect).to_be_disabled()
-    page.get_by_text('검증된 사업지 핀이 없습니다.', exact=False).screenshot(path=evidence / 'fm1-recorded-list.png')
+    page.get_by_text('지도에 표시할 위치가 없습니다.', exact=False).screenshot(path=evidence / 'fm1-recorded-list.png')
     assert not external and not errors, (external, errors)
     print('PASS WebGL rendering, list and keyboard marker sync, confirmed Site and Finance, context loss and Recorded fallback', flush=True)
 
@@ -121,9 +121,9 @@ def resource_failure(page, origin, evidence):
     listing = page.get_by_label('사업지 선택')
     listing.select_option('mock:fm1-test-B')
     expect(listing).to_have_value('mock:fm1-test-B')
-    page.get_by_role('checkbox', name='원천은 사업지 식별·근거로 사용하며', exact=False).check()
+    page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용하며', exact=False).check()
     with page.expect_response('**/api/review/sessions') as selected:
-        page.get_by_role('button', name='이 사업지로 Plan·Finance 연결').click()
+        page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작').click()
     assert selected.value.status == 201 and selected.value.json()['source_selection']['site_id'] == 'mock:fm1-test-B'
     page.screenshot(path=evidence / 'fm1-resource-failure.png', full_page=True)
     print('PASS blocked map asset leaves list and confirmed Site selection usable', flush=True)

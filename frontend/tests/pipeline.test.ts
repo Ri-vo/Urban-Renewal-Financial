@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/pipeline';
-import type { DealCase, SiteIdentity } from '../src/pipeline';
+import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/features/deal-pipeline/pipeline';
+import type { DealCase, SiteIdentity } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
 const identity: SiteIdentity = { officialId: 'official-test', jurisdiction: 'test-jurisdiction',

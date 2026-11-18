@@ -222,3 +222,33 @@ __marimo__/
 # Local B1 test temporary storage
 .test-tmp/
 .test-deps/
+
+# Frontend dependencies (dist/ is covered by the common rule)
+/frontend/**/node_modules/
+
+# Experiment outputs and local evidence
+/experiments/r2-screening-rules/evidence/raw/
+/experiments/r2-screening-rules/evidence/reprobe*/
+/experiments/r3-public-data-validation/data/raw/*
+!/experiments/r3-public-data-validation/data/raw/.gitkeep
+/experiments/r3-public-data-validation/**/.env?*
+!/experiments/r3-public-data-validation/**/.env.example
+/experiments/r3-public-data-validation/**/runs/
+/experiments/r3-public-data-validation/data/processed/sites-*.json
+/experiments/r7-data-purity/**/local/
+/experiments/r8-legal-api/**/private/
+/experiments/r9-financial-generalization/**/local/
+
+# R3 validation outputs
+/tools/r3_validation/data/raw/
+/tools/r3_validation/**/.env?*
+/tools/r3_validation/**/runs/
+
+# Urban renewal data ingestion and generated outputs
+/urban-renewal-data/**/.env.*
+/urban-renewal-data/**/*service_key*
+/urban-renewal-data/**/raw/
+/urban-renewal-data/**/derived/
+/urban-renewal-data/**/validation/
+/urban-renewal-data/data/market/
+/urban-renewal-data/data/procurement/

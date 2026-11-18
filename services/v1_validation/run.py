@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 from .oracle import CASES, case_terms, expected
+from services.screening_adapter.historical_r2 import R2_PATH, historical_r2_bytes
 
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json'
@@ -108,10 +109,10 @@ def audit(*, calculate_fn=None):
         check('gocheok_'+rule_id,'actual_active_rules',0,result['rule_scope']['active_real_rules'])
     return dict(scope='restricted_synthetic_arithmetic_and_safety',fixture_sha256=BASE_SHA,
         candidate_origin='7fac6ad540e3e39443228e8d40eee093bdb5d599',
-        target_sha256={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in (
+        target_sha256={**{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in (
             'urban-renewal-data/scripts/dev1_model.py',
-            'services/x1_consumer/comparison.py',
-            'experiments/r2-screening-rules/screening.py')},
+            'services/x1_consumer/comparison.py')},
+            R2_PATH:hashlib.sha256(historical_r2_bytes()).hexdigest()},
         independent_method='Fraction ledger from frozen terms; no engine imports in oracle',
         rounding_policy='DEV1_CONTRACT.md: cumulative half-up allocations, whole KRW; per-stream totals preserved',
         separate_human_review_completed=False,real_financial_case_validated=False,

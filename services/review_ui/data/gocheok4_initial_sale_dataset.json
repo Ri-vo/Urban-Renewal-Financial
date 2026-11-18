@@ -1,0 +1,766 @@
+{
+  "dataset_version": "0.5.0",
+  "collected_date": "2026-11-05",
+  "site": {
+    "site_id": "gocheok4_notice_20250508",
+    "site_id_type": "internal_fixture_id",
+    "name": "고척제4구역 주택재개발정비사업",
+    "address": "서울특별시 구로구 고척동 148-1번지 일대",
+    "business_type": "주택재개발",
+    "source_id": "S01",
+    "reference_date": "2025-05-08",
+    "total_units": 983,
+    "member_units_including_reserved": 259,
+    "reserved_units_in_member_units": 6,
+    "rental_units": 148,
+    "general_sale_units": 576,
+    "special_supply_within_general_sale": 314,
+    "ordinary_supply_within_general_sale": 262,
+    "expected_occupancy_month": "2028-08",
+    "actual_occupancy_date": null,
+    "official_project_id": null,
+    "parcel_ids": null,
+    "geometry": null,
+    "crs": null
+  },
+  "prices": [
+    {
+      "price_row_id": "G4-001",
+      "notice_type": "59A",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 957700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-002",
+      "notice_type": "59A",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 967800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-003",
+      "notice_type": "59A",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 977800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-004",
+      "notice_type": "59A",
+      "floor_group": "5-10",
+      "units": 18,
+      "unit_price_krw": 987900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-005",
+      "notice_type": "59A",
+      "floor_group": "11-20",
+      "units": 4,
+      "unit_price_krw": 998000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-006",
+      "notice_type": "59B",
+      "floor_group": "2",
+      "units": 13,
+      "unit_price_krw": 922500000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-007",
+      "notice_type": "59B",
+      "floor_group": "3",
+      "units": 15,
+      "unit_price_krw": 932200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-008",
+      "notice_type": "59B",
+      "floor_group": "4",
+      "units": 16,
+      "unit_price_krw": 942000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-009",
+      "notice_type": "59B",
+      "floor_group": "5-10",
+      "units": 96,
+      "unit_price_krw": 951700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-010",
+      "notice_type": "59B",
+      "floor_group": "11-20",
+      "units": 160,
+      "unit_price_krw": 961400000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-011",
+      "notice_type": "59B",
+      "floor_group": "21+",
+      "units": 33,
+      "unit_price_krw": 971100000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-012",
+      "notice_type": "59B",
+      "floor_group": "2(107동4호)",
+      "units": 1,
+      "unit_price_krw": 908700000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-013",
+      "notice_type": "59B",
+      "floor_group": "3(107동4호)",
+      "units": 1,
+      "unit_price_krw": 918300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-014",
+      "notice_type": "59C",
+      "floor_group": "2",
+      "units": 4,
+      "unit_price_krw": 920200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-015",
+      "notice_type": "59C",
+      "floor_group": "3",
+      "units": 4,
+      "unit_price_krw": 929900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-016",
+      "notice_type": "59C",
+      "floor_group": "4",
+      "units": 4,
+      "unit_price_krw": 939600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-017",
+      "notice_type": "59C",
+      "floor_group": "5-10",
+      "units": 24,
+      "unit_price_krw": 949300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-018",
+      "notice_type": "59C",
+      "floor_group": "11-20",
+      "units": 40,
+      "unit_price_krw": 958900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-019",
+      "notice_type": "59C",
+      "floor_group": "21+",
+      "units": 12,
+      "unit_price_krw": 968600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-020",
+      "notice_type": "59D",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 971800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-021",
+      "notice_type": "59D",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 982000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-022",
+      "notice_type": "59D",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 992200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-023",
+      "notice_type": "59D",
+      "floor_group": "5-10",
+      "units": 1,
+      "unit_price_krw": 1002400000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-024",
+      "notice_type": "84A",
+      "floor_group": "2",
+      "units": 12,
+      "unit_price_krw": 1202600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-025",
+      "notice_type": "84A",
+      "floor_group": "3",
+      "units": 13,
+      "unit_price_krw": 1215200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-026",
+      "notice_type": "84A",
+      "floor_group": "4",
+      "units": 13,
+      "unit_price_krw": 1227900000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-027",
+      "notice_type": "84A",
+      "floor_group": "5-10",
+      "units": 72,
+      "unit_price_krw": 1240600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-028",
+      "notice_type": "84B",
+      "floor_group": "2",
+      "units": 1,
+      "unit_price_krw": 1165500000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-029",
+      "notice_type": "84B",
+      "floor_group": "3",
+      "units": 1,
+      "unit_price_krw": 1177800000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-030",
+      "notice_type": "84B",
+      "floor_group": "4",
+      "units": 1,
+      "unit_price_krw": 1190000000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-031",
+      "notice_type": "84B",
+      "floor_group": "5-10",
+      "units": 2,
+      "unit_price_krw": 1202300000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-032",
+      "notice_type": "84B",
+      "floor_group": "11-20",
+      "units": 5,
+      "unit_price_krw": 1214600000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    },
+    {
+      "price_row_id": "G4-033",
+      "notice_type": "84C",
+      "floor_group": "5-10",
+      "units": 4,
+      "unit_price_krw": 1203200000,
+      "source_id": "S01",
+      "source_page": 6,
+      "reference_date": "2025-05-08",
+      "status": "observed",
+      "extraction_method": "manual_transcription_from_pdf"
+    }
+  ],
+  "housing_types": [
+    {
+      "notice_type": "59A",
+      "permit_type": "59A",
+      "units": 25,
+      "exclusive_area_m2": "59.9816",
+      "residential_common_area_m2": "23.1549",
+      "supply_area_m2": "83.1365",
+      "other_common_area_m2": "51.9575",
+      "contract_area_m2": "135.0940",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59B",
+      "permit_type": "59B",
+      "units": 335,
+      "exclusive_area_m2": "59.9969",
+      "residential_common_area_m2": "22.6669",
+      "supply_area_m2": "82.6638",
+      "other_common_area_m2": "51.9706",
+      "contract_area_m2": "134.6344",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59C",
+      "permit_type": "59C",
+      "units": 88,
+      "exclusive_area_m2": "59.9509",
+      "residential_common_area_m2": "23.3411",
+      "supply_area_m2": "83.2920",
+      "other_common_area_m2": "51.9309",
+      "contract_area_m2": "135.2229",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "59D",
+      "permit_type": "59D",
+      "units": 4,
+      "exclusive_area_m2": "59.9689",
+      "residential_common_area_m2": "22.9776",
+      "supply_area_m2": "82.9465",
+      "other_common_area_m2": "51.9465",
+      "contract_area_m2": "134.8930",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84A",
+      "permit_type": "84A",
+      "units": 110,
+      "exclusive_area_m2": "84.9349",
+      "residential_common_area_m2": "25.7876",
+      "supply_area_m2": "110.7225",
+      "other_common_area_m2": "73.5726",
+      "contract_area_m2": "184.2951",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84B",
+      "permit_type": "84B-1",
+      "units": 10,
+      "exclusive_area_m2": "84.9471",
+      "residential_common_area_m2": "25.6472",
+      "supply_area_m2": "110.5943",
+      "other_common_area_m2": "73.5831",
+      "contract_area_m2": "184.1774",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    },
+    {
+      "notice_type": "84C",
+      "permit_type": "84B-2",
+      "units": 4,
+      "exclusive_area_m2": "84.8751",
+      "residential_common_area_m2": "25.7992",
+      "supply_area_m2": "110.6743",
+      "other_common_area_m2": "73.5208",
+      "contract_area_m2": "184.1951",
+      "source_id": "S01",
+      "source_page": 5,
+      "reference_date": "2025-05-08",
+      "status": "observed"
+    }
+  ],
+  "payment_rules": {
+    "source_id": "S01",
+    "source_page": 6,
+    "reference_date": "2025-05-08",
+    "currency": "KRW",
+    "deposit_first": {
+      "amount_per_unit_krw": 10000000,
+      "due_rule": "contract_date"
+    },
+    "deposit_second": {
+      "rate_of_unit_price": "0.10",
+      "minus_first_deposit": true,
+      "due_rule": "within_one_month_after_contract"
+    },
+    "installments": [
+      {
+        "sequence": 1,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2025-11-30",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 2,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2026-05-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 3,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2026-10-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 4,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2027-03-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 5,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2027-08-31",
+        "effective_banking_date": null
+      },
+      {
+        "sequence": 6,
+        "rate_of_unit_price": "0.10",
+        "scheduled_date": "2028-01-31",
+        "effective_banking_date": null
+      }
+    ],
+    "balance": {
+      "rate_of_unit_price": "0.30",
+      "due_rule": "designated_occupancy_date",
+      "scheduled_date": null
+    },
+    "actual_receipts": null,
+    "note": "원문 예정일 보존. 다음 은행영업일 보정 미적용. 실제 계약일·분양률·수납·변경 조건 미확인."
+  },
+  "sources": [
+    {
+      "source_id": "S01",
+      "title": "고척 푸르지오 힐스테이트 최초 입주자모집공고",
+      "url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
+      "reference_date": "2025-05-08",
+      "access_status": "local_pdf_stored_price_rows_machine_reconciled",
+      "local_original_available": true,
+      "license": "공개 열람 확인. 재배포·상업적 이용조건 미확인",
+      "notes": "원문 PDF 로컬 보관·SHA-256 검증. 6쪽 가격행33개와 모든 납부금액 열 자동추출 대조 통과. 주택형 면적표 자동검증 미실행.",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S02",
+      "title": "정보몽땅 사업개요",
+      "url": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=530900000056X73&div=sumry&stepSeCode=102",
+      "reference_date": null,
+      "access_status": "page_viewed",
+      "license": "미확인",
+      "notes": "기준일 미표기. 최신 인가와 대조 전 계획값으로 확정하지 않음",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S03",
+      "title": "구로구 고시 2025-134호 사업시행계획변경인가",
+      "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668&pageIndex=1&pageUnit=10&rowNum=4",
+      "reference_date": "2025-08-14",
+      "access_status": "posting_viewed_attachment_not_extracted",
+      "license": "미확인",
+      "notes": "S01 이후 변경인가. 첨부 HWP 세부표 미확보",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S04",
+      "title": "조합 금융기관 리파이낸싱 입찰공고",
+      "url": "https://cleanup.seoul.go.kr/assc/bidpblanc/vscr.do?cafeId=530900000056X73&cpage=1&othbcListSn=968091&searchCode=&searchValue=&signguCd=",
+      "reference_date": "2025-09-16",
+      "access_status": "official_notice_body_reverified",
+      "license": "미확인",
+      "notes": "공식 조합홈 링크에서 모집공고 본문 재확인. 최종 약정·현재 잔액은 미확보. data/financing_notice.json 참조",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S05",
+      "title": "서울시 정비사업 추진현황 OA-22856",
+      "url": "https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do",
+      "reference_date": "2026-06",
+      "access_status": "catalog_only_xlsx_not_parsed",
+      "license": "카탈로그 이용허락범위 제한 없음 표기",
+      "notes": "파일 수정 2026-09-10. 고척행 매칭 미실행",
+      "retrieved_date": "2026-11-05"
+    },
+    {
+      "source_id": "S10",
+      "title": "구로구 구보 제2330호 / 고시 제2025-134호",
+      "url": "https://www.guro.go.kr/www/downloadBbsFile.do?atchmnflNo=342083&bbsNo=667&nttNo=222799&&pageUnit=10&key=1795&pageIndex=4",
+      "reference_date": "2025-08-14",
+      "access_status": "local_pdf_text_and_visual_review",
+      "local_original_available": true,
+      "license": "정부 고시 원문. 별도 이용조건 확인 필요",
+      "notes": "3~4쪽 면적·물량 확인. 최신 후속 변경 대조 미완료",
+      "retrieved_date": "2026-11-05"
+    }
+  ],
+  "reference_values": [
+    {
+      "field": "zone_area_m2",
+      "value": 42207.9,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "site_area_m2",
+      "value": 33673,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "gross_floor_area_m2",
+      "value": 147240,
+      "unit": "m2",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    },
+    {
+      "field": "displayed_floor_area_ratio_pct",
+      "value": 270,
+      "unit": "percent",
+      "source_id": "S02",
+      "reference_date": null,
+      "status": "observed",
+      "use_status": "hold_pending_plan_reconciliation"
+    }
+  ],
+  "missing_inputs": [
+    {
+      "field": "latest_approved_plan",
+      "description": "최신 인가 면적·물량",
+      "next_source": "S03 첨부 및 후속 고시 대조",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "parcel_ids_geometry",
+      "description": "PNU·필지 경계",
+      "next_source": "공적 필지목록·GIS 대조",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "member_and_other_revenue",
+      "description": "2024전체 계획수입 총액 확보. 조합원·상가·임대·기타 구성 및 실제 수금 미확보",
+      "next_source": "관리처분계획·사업수지표",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "cost_breakdown",
+      "description": "2024전체 계획지출 총액 확보. 항목별 비용은 미확보",
+      "next_source": "견적·도급계약·예산 세부표",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "cost_payment_schedule",
+      "description": "월별 공정·지급일정",
+      "next_source": "공정표·집행계획",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "debt_terms",
+      "description": "금리·수수료·차입·상환일정",
+      "next_source": "확정 약정·Term Sheet",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "opening_balances",
+      "description": "분석기준일 현금·차입 잔액",
+      "next_source": "잔액자료·대출원장",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "actual_sales_receipts",
+      "description": "실제 분양률·계약일·수금",
+      "next_source": "권한 있는 사업자 자료",
+      "value": null,
+      "status": "unknown"
+    },
+    {
+      "field": "market_comparables",
+      "description": "구로구 2개월 원문 표본 확보. 비교군 보정·거리매칭 미완료",
+      "next_source": "derived/market 고척동 표본 및 notes/market_review 문서 참조",
+      "value": "data/market/rtms_11530_202504.json; data/market/rtms_11530_202610.json",
+      "status": "observed"
+    },
+    {
+      "field": "usage_rights",
+      "description": "외부 재배포·상업사용 조건",
+      "next_source": "원천별 이용조건 확인",
+      "value": null,
+      "status": "unknown"
+    }
+  ],
+  "financing_notice_file": "financing_notice.json",
+  "review_notes_file": "../notes/collection_round2.md",
+  "source_verification_file": "../validation/source_document_verification.json",
+  "approved_plan_snapshot_file": "approved_plan_20250814.json",
+  "cashflow_contract_file": "../notes/cashflow_contract.md",
+  "actual_cashflow_template_file": "../scenarios/gocheok4_actual_template.json",
+  "planning_handoff_file": "../notes/planning_handoff.md",
+  "management_plan_snapshot_file": "management_plan_20240826.json"
+}

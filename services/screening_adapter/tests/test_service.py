@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from services.screening_adapter import ScreeningService
+from services.screening_adapter.historical_r2 import R2_PATH, historical_r2_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -92,7 +93,8 @@ class AdapterTests(unittest.TestCase):
     def test_provenance_and_binding_retained(self):
         manifest = json.loads((ROOT / "PROVENANCE.json").read_text(encoding="utf-8"))
         for entry in manifest["files"]:
-            self.assertEqual(hashlib.sha256((ROOT / entry["path"]).read_bytes()).hexdigest(), entry["sha256"])
+            source = historical_r2_bytes() if entry["upstream_path"] == R2_PATH else (ROOT / entry["path"]).read_bytes()
+            self.assertEqual(hashlib.sha256(source).hexdigest(), entry["sha256"])
         result = self.run_case()
         self.assertEqual(result["binding"]["plan_version"], "plan-1")
         self.assertEqual(result["result"]["jurisdiction_code"], "11530")

@@ -12,7 +12,7 @@ Sources read 2026-11-05: [DEV1](https://app.notion.com/p/6d7fdcc06fc783f7862601c
 [Finance/PF](https://app.notion.com/p/6a3fdcc06fc78320b1f5814433602975),
 [shared-state specification](https://app.notion.com/p/09efdcc06fc7832c91da0178a1accdc8),
 [M3 research handoff](https://app.notion.com/p/381fdcc06fc7838c992d01cbf34ceca3),
-and `experiments/c1-quantity-validation/CONTRACT.md`.
+and the historical C1 contract at `0442c66851233c1e8ffe16c9a95d77825525616d:experiments/c1-quantity-validation/CONTRACT.md`.
 
 Alpha implements explicit, deterministic scenario budgets and monthly cash/debt
 arithmetic for a project account and one loan facility. The existing C1 bridge
@@ -137,7 +137,7 @@ an input snapshot; it is not an authentication signature or database lock.
 ## Verification and examples
 
 ```
-python run_project.py
+python -m tools.replay_dev1
 python -m unittest discover -s urban-renewal-data/tests -v
 python -m pip install -r urban-renewal-data/requirements-dev1.txt
 python urban-renewal-data/scripts/validate_dev1_exchange.py

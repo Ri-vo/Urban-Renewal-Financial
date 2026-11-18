@@ -78,8 +78,9 @@ def rest_items(body):
     return [items] if isinstance(items, dict) else items
 
 
-def feature_items(body):
-    payload = json.loads(body)
+def feature_items(body, payload=None):
+    if payload is None:
+        payload = json.loads(body)
     if payload.get('type') == 'FeatureCollection':
         return payload['features']
     response = payload['response']
@@ -88,7 +89,7 @@ def feature_items(body):
     return response['result']['featureCollection']['features']
 
 
-def normalize(source, body, entry, assumed=False):
+def normalize(source, body, entry, assumed=False, payload=None):
     """Normalize through R3; retain duplicate diagnostics and every reference feature."""
     status = 'assumed' if assumed else 'observed'
     if source == 'buildings':
@@ -116,7 +117,7 @@ def normalize(source, body, entry, assumed=False):
                            for k, v in values.items()})
         return output, duplicates, missing
     output, seen, duplicates, missing = [], set(), [], False
-    for i, feature in enumerate(feature_items(body)):
+    for i, feature in enumerate(feature_items(body, payload)):
         props = feature['properties']
         key = feature.get('id') or (props.get('pnu') if source == 'parcels' else None)
         if key is not None and key in seen:
@@ -176,6 +177,7 @@ class DataService:
                                   (state == 'empty' and total != 0)):
             return self._result(source, mode, 'malformed_response', issues=['inconsistent_record_count'])
         try:
+            payload = None
             if source != 'buildings':
                 payload = json.loads(body)
                 collection = (payload if payload.get('type') == 'FeatureCollection' else
@@ -184,7 +186,7 @@ class DataService:
                 if declared and declared not in ('EPSG:4326', 'urn:ogc:def:crs:EPSG::4326',
                                                  'urn:ogc:def:crs:OGC:1.3:CRS84'):
                     return self._result(source, mode, 'version_changed', issues=['unexpected_crs'])
-            records, duplicates, missing = normalize(source, body, entry, mode == 'mock')
+            records, duplicates, missing = normalize(source, body, entry, mode == 'mock', payload)
         except (KeyError, ValueError, TypeError, AttributeError, ET.ParseError):
             return self._result(source, mode, 'malformed_response')
         freshness = self._freshness(entry.get('retrieved_at'))
@@ -202,7 +204,7 @@ class DataService:
                             freshness=freshness, issues=issues,
                             retrieved_count=len(records), total_count=entry.get('total_count'))
 
-    def _sites(self, mode):
+    def _sites(self, mode, sample=None):
         if mode == 'mock':
             entry = {'source': 'b1-synthetic', 'endpoint': None,
                      'retrieved_at': '2026-11-05T00:00:00+00:00', 'scope': 'synthetic_project',
@@ -210,7 +212,8 @@ class DataService:
             row = {'source_code': 'demo-1', 'site_name': 'Synthetic Site',
                    'lot_address': None, 'housing_total': 0, 'reference_date': None}
         else:
-            sample = read_json(ROOT / 'data/processed/atlas_contract_sample.json')
+            if sample is None:
+                sample = read_json(ROOT / 'data/processed/atlas_contract_sample.json')
             if sample.get('contract_version') != 'r3-v1':
                 return self._result('sites', mode, 'version_changed')
             row = sample['site']
@@ -238,13 +241,21 @@ class DataService:
         # Treat fixtures as a release, not mutable cache content. Never accept edits
         # to the manifests or processed Site without a reviewed release update.
         integrity = read_json(Path(__file__).parent / 'r3_imports.json')
+        checked = {}
         for name, expected in integrity['runtime_sha256'].items():
-            if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
+            body = (ROOT / name).read_bytes()
+            if hashlib.sha256(body).hexdigest() != expected:
                 return self._result(source, 'recorded', 'version_changed')
+            checked[name] = body
+        def checked_json(name):
+            if name in checked:
+                return json.loads(checked[name].decode('utf8'))
+            return read_json(ROOT / name)
+
         if source == 'sites':
-            return self._sites('recorded')
+            return self._sites('recorded', checked_json('data/processed/atlas_contract_sample.json'))
         stage = 'quoted' if source in ('buildings', 'market') else 'localhost'
-        entries = read_json(ROOT / f'reports/{stage}-20261105/raw_manifest.json')
+        entries = checked_json(f'reports/{stage}-20261105/raw_manifest.json')
         names = {'buildings': 'building-gocheok-dong', 'market': 'market',
                  'parcels': 'parcel-', 'zones': 'zone', 'land_use': 'land-use'}
         selected = [e for e in entries if (e['source'].startswith('parcel-') if source == 'parcels'

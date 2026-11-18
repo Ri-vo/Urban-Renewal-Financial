@@ -13,8 +13,8 @@ def verify_bundle(root):
     root = Path(root).resolve()
     manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
     files = manifest.get('files', {})
-    if not isinstance(files, dict) or 'dist/d4.html' not in files:
-        raise ValueError('Manifest must include dist/d4.html')
+    if not isinstance(files, dict) or 'dist/atlas-screening.html' not in files:
+        raise ValueError('Manifest must include dist/atlas-screening.html')
     for name, expected in files.items():
         relative = PurePosixPath(name)
         if relative.is_absolute() or relative.parts[0] != 'dist' or '..' in relative.parts or '\\' in name:
@@ -61,7 +61,7 @@ def main(argv=None):
     if args.verify_only:
         return 0
     with create_server(root) as server:
-        url = 'http://127.0.0.1:' + str(server.server_port) + '/d4.html?layout=a'
+        url = 'http://127.0.0.1:' + str(server.server_port) + '/atlas-screening.html?layout=a'
         print('Open in Chrome: ' + url, flush=True)
         print('Keep this window open. Stop with Ctrl+C. No software is installed.', flush=True)
         if not args.no_browser:

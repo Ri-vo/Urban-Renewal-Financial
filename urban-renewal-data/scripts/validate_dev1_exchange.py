@@ -1,9 +1,11 @@
 """Check published input/output schema and frozen dispatch binding offline."""
 import json
 from pathlib import Path
+import sys
 
 from jsonschema import Draft202012Validator, FormatChecker
-from dev1_model import binding, calculate
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from domain.finance.dev1_model import binding, calculate
 
 
 def main():

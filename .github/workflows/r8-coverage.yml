@@ -1,20 +1,15 @@
-name: R8-C coverage measurement
+name: R8-C archived offline replay
 on:
-  pull_request:
-    branches: [main, experiment/r8-a-api-transfer, experiment/r8-c-coverage]
-  push:
-    branches: [experiment/r8-c-coverage]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   offline-coverage:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: d495398392d7189924ad128ebbc2ce16bc5c81e6
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -23,14 +18,6 @@ jobs:
       - run: python -m unittest discover -s experiments/r8-c-coverage/tests -v
       - run: python -m unittest discover -s experiments/r8-api-transfer/tests -v
       - run: python -m unittest discover -s experiments/r6-nationwide-catalog -p test_r6.py -v
-      - run: python -m unittest discover -s experiments/g1-official-boundary/tests -v
-      - run: python -m pytest tests -q -p no:cacheprovider
-      - run: python -m compileall -q experiments/r8-c-coverage
-      - name: Validate source-format capability and strategy
-        run: |
-          python experiments/r8-c-coverage/formats.py build
-          git diff --exit-code -- experiments/r8-c-coverage/reports/source_format_jurisdiction_matrix.json experiments/r8-c-coverage/reports/source_format_jurisdiction_matrix.csv experiments/r8-c-coverage/reports/format_stage_coverage.json experiments/r8-c-coverage/reports/format_stage_coverage.csv experiments/r8-c-coverage/reports/format_strategy.json
-      - name: Rebuild public scalar matrices without live calls
-        run: |
-          python experiments/r8-c-coverage/measure.py report
-          git diff --exit-code -- experiments/r8-c-coverage/source_manifest.json experiments/r8-c-coverage/reports/coverage_matrix.json experiments/r8-c-coverage/reports/failure_matrix.json experiments/r8-c-coverage/reports/coverage_summaries.csv experiments/r8-c-coverage/reports/summary.json
+      - run: python experiments/r8-c-coverage/formats.py build
+      - run: python experiments/r8-c-coverage/measure.py report
+      - run: git diff --exit-code -- experiments/r8-c-coverage

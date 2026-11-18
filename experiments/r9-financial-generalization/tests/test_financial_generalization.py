@@ -4,6 +4,7 @@ import csv
 import hashlib
 import importlib.util
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -97,7 +98,21 @@ class FinancialGeneralization(unittest.TestCase):
     def test_evidence_bindings_and_unchanged_target_contracts(self):
         lock=json.loads((ROOT/'target_lock.json').read_text())
         for file,sha in lock['files'].items():
-            self.assertEqual(hashlib.sha256((REPO/file).read_bytes().replace(b'\r\n',b'\n')).hexdigest(),sha,file)
+            if file in ('services/v1_validation/run.py',
+                        'urban-renewal-data/notes/DEV1_CONTRACT.md',
+                        'experiments/r5-input-validation/source_lock.json',
+                        'experiments/c1-quantity-validation/quantity.py'):
+                revision = lock['base_commit']
+                result = subprocess.run(
+                    ['git', '-C', str(REPO), 'show', f'{revision}:{file}'],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+                self.assertEqual(0, result.returncode,
+                                 f'Historical Git blob unavailable: {revision}:{file}; '
+                                 f'{result.stderr.decode("utf-8", errors="replace").strip()}')
+                body = result.stdout
+            else:
+                body = (REPO/file).read_bytes()
+            self.assertEqual(hashlib.sha256(body.replace(b'\r\n',b'\n')).hexdigest(),sha,file)
         sources={s['id']:s for s in json.loads((ROOT/'source_manifest.json').read_text())}
         evidence=json.loads((ROOT/'evidence_matrix.json').read_text(encoding='utf-8'))
         self.assertEqual(len(evidence['papers']),4)

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SiteSource } from '../src/contracts';
-import type { DealCase } from '../src/pipeline';
+import type { DealCase } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
-import { resolveDealSource } from '../src/pipeline-matrix';
+import { resolveDealSource } from '../src/features/deal-pipeline/pipeline-matrix';
 
 const deal: DealCase = { local_deal_id: '00000000-0000-4000-8000-000000000001', display_name: '제안',
   entry_origin: 'atlas', provenance: 'not a join', official_id_hint: 'never-bind-by-hint',

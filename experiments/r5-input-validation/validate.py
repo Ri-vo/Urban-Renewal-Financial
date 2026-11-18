@@ -11,6 +11,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -21,7 +22,12 @@ from quantity_finance_adapter import allocate
 from build_gocheok_scenarios import months
 from jsonschema import Draft202012Validator, FormatChecker
 
-C1_FILE = 'experiments/c1-quantity-validation/fixtures/gocheok_notice.json'
+C1_FILE = 'tools/c1_validation/fixtures/gocheok_notice.json'
+C1_COMMIT = '0442c66851233c1e8ffe16c9a95d77825525616d'
+C1_HISTORICAL_INPUTS = {
+    'experiments/c1-quantity-validation/fixtures/gocheok_notice.json': C1_FILE,
+    'experiments/c1-quantity-validation/quantity.py': 'domain/quantity/c1_engine.py',
+}
 DATA_FILE = 'urban-renewal-data/data/gocheok4_dataset.json'
 R3_FILE = 'experiments/r3-public-data-validation/data/processed/r3_alpha_handoff.json'
 PDF_SHA = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
@@ -44,7 +50,20 @@ def file_hash(path):
 def check_sources():
     lock = read('experiments/r5-input-validation/source_lock.json')
     for path, expected in lock['normalized_text_sha256'].items():
-        if file_hash(ROOT / path) != expected:
+        if path in C1_HISTORICAL_INPUTS:
+            ref = f'{C1_COMMIT}:{path}'
+            result = subprocess.run(['git', '-C', str(ROOT), 'show', ref],
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if result.returncode:
+                raise RuntimeError(f'Historical Git blob unavailable: {ref}; '
+                                   f'{result.stderr.decode("utf-8", errors="replace").strip()}')
+            historical_hash = hashlib.sha256(result.stdout.replace(b'\r\n', b'\n')).hexdigest()
+            if historical_hash != expected:
+                raise ValueError('source_snapshot_changed:' + path)
+            active_path = C1_HISTORICAL_INPUTS[path]
+            if file_hash(ROOT / active_path) != expected:
+                raise ValueError('source_snapshot_changed:' + active_path)
+        elif file_hash(ROOT / path) != expected:
             raise ValueError('source_snapshot_changed:' + path)
     notice, data = read(C1_FILE), read(DATA_FILE)
     left = Counter((r['type_id'], r['units'], r['price_krw']) for r in notice['price_rows'])

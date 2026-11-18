@@ -3,8 +3,8 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sessionSchema } from '../src/contracts';
-import { Finance } from '../src/finance';
-import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/finance-disclosure';
+import { Finance } from '../src/features/finance/FinanceResults';
+import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/features/finance/finance-disclosure';
 import { hideResult, reviewState } from '../src/state';
 
 const hash = 'a'.repeat(64);

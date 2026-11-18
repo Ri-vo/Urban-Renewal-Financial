@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { riskRunRequest, salePriceScope } from '../src/risk-contract';
+import { riskRunRequest, salePriceScope } from '../src/features/risk/risk-contract';
 import type { Session } from '../src/contracts';
-import { riskChange, riskValues } from '../src/risk-input';
+import { riskChange, riskValues } from '../src/features/risk/risk-input';
 
 test('percent and bp inputs produce exact ordered absolute values, including zero', () => {
   assert.deepEqual(riskValues('10, -100, 0', 'sale_price', 'percent', 10), [11, 0, 10]);

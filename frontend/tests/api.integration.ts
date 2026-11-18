@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createApiClient } from '../src/api';
-import type { RiskRequest } from '../src/risk-contract';
+import type { RiskRequest } from '../src/features/risk/risk-contract';
 import { hideResult, reviewState as state } from '../src/state';
 
 const origin = process.argv[2];

@@ -22,7 +22,8 @@ from tests.rv3_oracle import ledger, totals
 from tests.test_bf1_rebinding import call, command as http_command, server, session_path
 
 ROOT = Path(__file__).resolve().parents[1]
-R5 = ROOT / 'experiments/r5-input-validation'
+R5 = ROOT / 'tests/fixtures/rv3_r5'
+R5_SERVICE = ROOT / 'services/review_ui/data/r5'
 PDF = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
 SALE = 584_993_500_000
 COST = 300_000_000_000
@@ -33,7 +34,7 @@ def read(path):
 
 
 def report(name):
-    return read(R5 / 'reports' / f'{name}.json')
+    return read((R5_SERVICE if name in ('baseline_input', 'baseline_binding') else R5 / 'reports') / f'{name}.json')
 
 
 def save(name, value):

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
-import { Composition } from '../src/composition';
+import { Composition } from '../src/features/finance/FinanceAssumptionForm';
 import type { Session } from '../src/contracts';
-import { SpatialStudio } from '../src/d10/studio';
+import { SpatialStudio } from '../src/features/spatial-studio/SpatialStudio';
 import { appliedPlanQuantities, capturePlan, draftFootprintDifference, planFootprint,
-  quantityForPlan, validFootprint } from '../src/d10/studio-model';
+  quantityForPlan, validFootprint } from '../src/features/spatial-studio/studio-model';
 import { hideResult, reviewState } from '../src/state';
 
 const origin = process.argv[2];

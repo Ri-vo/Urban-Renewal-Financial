@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from domain.finance.dev1_model import binding, calculate, month
-from services.x1_consumer.comparison import _delta, _values
+from services.x1_consumer.comparison import metric_delta, summary_values
 from services.x1_consumer.risk import first_shortfall
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,8 +32,8 @@ def load(path):
 
 
 def notice():
-    data = load('urban-renewal-data/data/gocheok4_dataset.json')
-    source = load('experiments/r5-input-validation/reports/official_pdf_check.json')
+    data = load('services/review_ui/data/gocheok4_initial_sale_dataset.json')
+    source = load('services/review_ui/data/r5/official_pdf_check.json')
     if (source['sha256'] != NOTICE_HASH
             or sum(row['units'] for row in data['prices']) != UNITS
             or sum(row['units'] * row['unit_price_krw'] for row in data['prices']) != NOMINAL):
@@ -191,7 +191,7 @@ def funding_request(site, funding):
 
     # Reuse the existing source-linked C1 plan and partial budget shape. Every
     # nonzero financing/cost input is replaced by the reviewer's explicit values.
-    request = load('experiments/r5-input-validation/reports/baseline_input.json')
+    request = load('services/review_ui/data/r5/baseline_input.json')
     plan, scenario, finance = (request[key] for key in ('plan', 'scenario', 'finance'))
     plan['site_id'] = scenario['site_id'] = site
     plan['evidence_ids'] = ['S01-p6:' + NOTICE_HASH, 'explicit-sales-timing-funding']
@@ -231,7 +231,7 @@ def run_pair(view, inputs):
         if result['status'] != 'calculated':
             raise RuntimeError('sales_timing_finance_unavailable')
         wrapped = dict(result=result, request=request)
-        summary = _values(wrapped)
+        summary = summary_values(wrapped)
         summary['interest_paid'] = sum(row['interest_paid'] for row in result['periods'])
         summary['debt_draw'] = sum(row['debt_draw'] for row in result['periods'])
         values[key] = summary
@@ -239,7 +239,7 @@ def run_pair(view, inputs):
                             periods=[{field: row[field] for field in (
                                 'month', 'receipts', 'payments', 'debt_draw', 'interest_paid',
                                 'closing_debt', 'closing_cash', 'cash_deficit')} for row in result['periods']])
-    metrics = {key: _delta(values['baseline'][key], values['alternative'][key])
+    metrics = {key: metric_delta(values['baseline'][key], values['alternative'][key])
                for key in ('maximum_cash_deficit', 'peak_debt_before_repayment', 'debt_draw', 'interest_paid')}
     return dict(scope='scenario_only', source=source, inputs=deepcopy(inputs),
                 metrics=metrics, scenarios=details, diligence=list(DILIGENCE))

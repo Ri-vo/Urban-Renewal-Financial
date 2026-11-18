@@ -38,3 +38,20 @@ input[aria-invalid="true"] { border-color: #b13f33; }
 .comparison-basis summary { width: fit-content; cursor: pointer; color: #2459a8; font-weight: bold; }
 
 .finance-schedule-table{overflow-x:auto}.finance-schedule-table input{min-width:12ch;margin:0}
+
+.workspace-entries, .run-summary, .run-validity dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+.workspace-entries > div, .run-summary > div, .run-validity {
+  padding: 14px 16px;
+  border: 1px solid #dce2e8;
+  border-radius: 8px;
+  background: #f6f8fb;
+}
+.workspace-entries p { margin: 6px 0 0; }
+.run-validity h3, .run-validity dl { margin: 0 0 8px; }
+.run-validity dt, .run-summary dt { font-weight: 600; }
+.run-validity dd, .run-summary dd { margin: 4px 0 0; }
+.run-summary dd { font-size: 18px; font-variant-numeric: tabular-nums; }

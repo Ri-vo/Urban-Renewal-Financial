@@ -26,7 +26,7 @@
 | Rights | claim.usage_rights, source/evidence limitations | envelope 사용권 문구 지원, 문서별 허가 미검증 | documentPermission=unknown. 원문 복제·첨부 허가 추정 금지 |
 
 근거: `frontend/src/contracts.ts`, `services/data_adapter/schema.json`,
-`services/x1_consumer/claims.py`, `frontend/src/state.ts`, `frontend/src/candidate.tsx`.
+`services/x1_consumer/claims.py`, `frontend/src/state.ts`, `frontend/src/features/site-selection/CandidateSelection.tsx`.
 Claim catalog의 source 배열은 여러 행의 근거를 집계하므로 특정 Site 문서 근거로 그대로 사용하지 않는다.
 상충 판본의 병합·날짜순 자동 적용·법적 PASS는 지원하지 않는다.
 

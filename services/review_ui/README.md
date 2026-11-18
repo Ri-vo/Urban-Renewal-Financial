@@ -35,7 +35,7 @@ acceptance and release decisions.
 ```sh
 npm --prefix frontend run typecheck
 npm --prefix frontend test
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m tests.rt1_http_runner
 ```
 
@@ -46,6 +46,51 @@ It starts the Python server, tests the built React app and writes screenshots.
 python -m tests.rt6_browser tmp/rt6-evidence
 ```
 
+
+## 팀 공용 VWorld 키로 실행하기
+
+저장소를 받은 뒤 저장소 루트에서 `python -m pip install -r requirements.txt`로
+의존성을 설치하고 프런트엔드를 빌드합니다. 루트 `.env`에 팀 개발 설정이
+준비되어 있으면 `python -m tools.team_review`로 실행합니다. 브라우저에서
+`http://127.0.0.1:8767/`을 열고 **참고 지도 열기**를 누릅니다.
+LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고 접속 주소를 알려줘”라고
+요청하면 됩니다. 설정 파일 내용은 출력할 필요가 없습니다.
+
+`python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
+한 건 조회해 확인 결과만 출력합니다.
+
+루트 `.env`가 없으면 실행 도구는 암호화 설정 `.env.enc`를 사용합니다.
+현재 파일은 AES-256-GCM과 scrypt로 암호화되어 있습니다. 최초 실행 시 관리자에게
+제공받은 Notion 페이지에서 암호를 직접 복사해 숨김 입력하세요. 성공하면 OS 자격
+증명 저장소에 저장되어 같은 사용자 계정에서 다시 입력하지 않아도 됩니다. 암호는
+Git이나 LLM 대화에 넣지 마세요. 보안 자격 증명 저장소가 없거나 잠긴 환경에서는
+실행할 수 없습니다. 암호를 복사해 전달하는 방식은 사용자별 권한 철회를 지원하지
+않습니다. 접근을 철회하려면 API 키와 암호화 암호를 교체해야 합니다.
+
+관리자 복구 정보는 생성한 Windows 계정의
+`E:\\workspace\\urf-env-admin\\recovery.dpapi`에 보호되어 있습니다.
+이 파일은 해당 계정에서만 복구할 수 있으므로 관리자 본인이 백업 및 안전한 전달을
+관리해야 합니다. 비밀을 채팅이나 GitHub에 게시하지 마세요.
+
+아래 안내는 새 age 형식 파일을 생성할 때 적용합니다. 이 경우에만 [age](https://github.com/FiloSottile/age)를 설치합니다
+(Windows PowerShell에서 `winget install --id FiloSottile.age`).
+개인키는 PC에서 생성하고 **공개키 한 줄만** 관리자에게 전달합니다.
+
+```powershell
+$ageDir = Join-Path $env:USERPROFILE '.config\finformfarm'
+New-Item -ItemType Directory -Force $ageDir | Out-Null
+$identity = Join-Path $ageDir 'age-identity.txt'
+age-keygen -o $identity
+age-keygen -y $identity
+```
+
+관리자는 팀원과 관리자 자신의 공개키를 로컬 `recipients.txt`에 한 줄씩 넣습니다.
+팀에 공유할 VWorld 개발 설정만 별도 폴더의 `.env`에 준비합니다
+(`.env.example`의 두 변수와 동일한 형식). 저장소 루트에서
+`age --armor --recipients-file <수신자파일> --output .env.enc <공유설정파일>`을
+실행하고 생성된 `.env.enc`를 커밋합니다. 실제 키와 개인키 파일은 팀원 PC 또는
+기존 비밀 저장소에 보관합니다. 팀원이 빠지면 이미 받은 값도 폐기할 수 있도록
+VWorld 키를 교체하고 현재 팀원 공개키로 다시 암호화합니다.
 
 ## Optional Guro-gu boundary preview (internal loopback only)
 

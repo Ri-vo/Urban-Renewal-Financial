@@ -1,0 +1,21 @@
+{
+  "source_file": "2026.html",
+  "source_url": "https://www.open.go.kr/othicInfo/infoList/infoListDetl.do?nstSeCd=B&prdnDt=20260828174107&prdnNstRgstNo=DCT9EC644C4B98B238922055DEFB2741E4C",
+  "source_sha256": "1efa373e99bcd782cff85540207e06de38cc7bfc971252c76a5dee3d5c9cb57f",
+  "extraction": "HTML embedded var result JSON -> openCateSearchVO; whitelist only",
+  "title": "사업시행계획(경미한 변경)인가 처리 통보 (고척제4주택재개발정비사업)",
+  "produced_at": "20260828174107",
+  "produced_date": "2026.08.28",
+  "document_no": "도시개발과-8442",
+  "department": "도시개발과",
+  "institution": "서울특별시 구로구",
+  "disclosure_status": "비공개",
+  "original_text_available": "N",
+  "attachment_indicator": "Y",
+  "public_file_list": [],
+  "legal_effective_at": null,
+  "changes": null,
+  "boundary_changed": null,
+  "null_reason": "official_nonpublic_body_not_acquired_no_disclosure_reason_provided",
+  "request_submitted": false
+}

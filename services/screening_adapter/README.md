@@ -72,8 +72,7 @@ All output retains HOLD: actual active rules 0, Gocheok BCR/FAR `needs_expert`,
 null values and thresholds. R2 legal evidence and V1 independent validation remain
 pending. No production activation, main merge, legal accuracy, or V1 completion is
 claimed. B2 remains in progress: DEV2/UI and full X1 integration evidence remain.
-Shared CI and other people's code are unchanged. A new root discovery shim
-`tests/test_b2_screening_adapter.py` imports these 17 tests into existing CI.
+The root suite collects the original tests in `services/screening_adapter/tests/` directly.
 
 ## Strict transport and serialized schema
 
@@ -90,9 +89,7 @@ and stale null masking. Convert tuples through a JSON roundtrip before validatin
 in-process dataclasses. Schema does not prove binding equality or legal correctness;
 the existing accept guard and X1 consumer handle lifecycle consistency.
 
-10 transport/schema regression tests plus 17 adapter tests pass. New root shims
-tests/test_b2_transport.py and tests/test_b2_screening_adapter.py make all 27 visible
-to existing CI without modifying its configuration. X1 PR #11 consumes this exact
+10 transport/schema regression tests plus 17 adapter tests pass. The root suite collects them directly with `python -m tools.verify root`. X1 PR #11 consumes this exact
 transport/schema increment in a loopback HTTP API and tests real HTTP response
 serialization, stale/null and activation injection rejection. The B2 branch remains
 independent of X1 implementation files; it contains no server deployment or UI.

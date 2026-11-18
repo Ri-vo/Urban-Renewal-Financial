@@ -48,7 +48,7 @@ jobs:
           import hashlib, json, os, zipfile
           from pathlib import Path
           root=Path('.')
-          files=[Path('frontend/dist/d4.html'),*sorted(Path('frontend/dist/assets').rglob('*'))]
+          files=[Path('frontend/dist/atlas-screening.html'),*sorted(Path('frontend/dist/assets').rglob('*'))]
           files=[p for p in files if p.is_file()]
           manifest={'source_head':os.environ['D4_SOURCE_HEAD'],'nvda':'NOT RUN','fixture':'synthetic-d4-tsx-1','files':{str(p.relative_to('frontend')):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}}
           output=Path('tmp/d4-tsx');output.mkdir(parents=True,exist_ok=True)

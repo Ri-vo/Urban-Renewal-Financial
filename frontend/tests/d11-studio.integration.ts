@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
-import { studioD11 } from '../src/d11/studio-model';
-import { Redevelopment } from '../src/d11/studio';
+import { studioD11 } from '../src/features/redevelopment/studio-model';
+import { Redevelopment } from '../src/features/redevelopment/RedevelopmentReview';
 import type { Session } from '../src/contracts';
 
 const origin = process.argv[2];

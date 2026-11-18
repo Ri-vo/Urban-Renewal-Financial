@@ -4,10 +4,10 @@ P29의 승인 의미 및 D8 최신 댓글을 소비한다. 기존 README/researc
 
 ## 실행·소유 범위
 
-`npm --prefix frontend ci`, `npm --prefix frontend run dev` 후 `/d8.html?layout=a` 또는 `?layout=b`. 기존 frontend/Vite에 새 진입점만 추가한다. 신규 프레임워크·제품 API·계산·Registry/영속 DB를 만들지 않는다.
+`npm --prefix frontend ci`, `npm --prefix frontend run dev` 후 `/site-comparison.html?layout=a` 또는 `?layout=b`. 기존 frontend/Vite에 새 진입점만 추가한다. 신규 프레임워크·제품 API·계산·Registry/영속 DB를 만들지 않는다.
 
-- 소스: `frontend/src/d8/main.tsx`, `model.ts`, `d8.html`.
-- 공통: `frontend/src/design/shared.tsx`/`shared.css`는 이름 있는 native dialog·공통 프레임만 공유. D4 scoped CSS와 D13 StatusBadge를 직접 재사용한다.
+- 소스: `frontend/src/previews/site-comparison/SiteComparisonPreview.tsx`, `model.ts`, `site-comparison.html`.
+- 공통: `frontend/src/previews/shared/shared.tsx`/`shared.css`는 이름 있는 native dialog·공통 프레임만 공유. D4 scoped CSS와 D13 StatusBadge를 직접 재사용한다.
 - 승인 D13 #104의 네이비 틴트·흰 주요버튼·조작 경계·링크/선택/포커스·경고 tone을 소비한다. 별도 팔레트나 D13의 독립 전체 앱 레이아웃을 만들지 않는다.
 - Pretendard 우선 및 한글 시스템 fallback. 바이너리 공급/실제 Pretendard 로드 성공은 미확인이다.
 

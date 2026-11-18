@@ -97,7 +97,7 @@ Reproduce offline:
 python -m unittest discover -s experiments/r8-legal-api/tests -v
 python -m unittest discover -s experiments/r2-screening-rules/tests -v
 $env:PYTHONPATH=(Get-Location).Path
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m compileall -q experiments/r8-legal-api
 ```
 

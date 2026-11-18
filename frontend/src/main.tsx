@@ -1,34 +1,36 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
-import { CandidateSelection, CandidateSummary } from './candidate';
-import type { Source } from './candidate';
-import { Composition, reviewInterestRate } from './composition';
-import type { CompositionDraft } from './composition';
-import { FinanceScheduleEditor } from './finance-schedule';
-import { Finance } from './finance';
-import { Redevelopment } from './d11/studio';
-import { RecordedRebind } from './recorded-rebind';
-import { SpatialStudio } from './d10/studio';
-import { capturePlan, planFootprint, validFootprint } from './d10/studio-model';
-import { FinanceAssumptionNotice } from './finance-disclosure';
-import { RiskWorkspace } from './risk';
-import { ScenarioComparison } from './comparison';
-import { DecisionBrief, readReview, saveReview } from './decision-brief';
-import type { ReviewNote } from './decision-brief';
-import { judgmentEvidence } from './evidence-reader';
+import { CandidateSelection } from './features/site-selection/CandidateSelection';
+import { CandidateSummary } from './features/screening/ScreeningSummary';
+import type { Source } from './features/site-selection/CandidateSelection';
+import { Composition, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
+import type { CompositionDraft } from './features/finance/FinanceAssumptionForm';
+import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
+import { Finance } from './features/finance/FinanceResults';
+import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
+import { RecordedRebind } from './features/recorded-rebind/RecordedRebind';
+import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
+import { capturePlan, planFootprint, validFootprint } from './features/spatial-studio/studio-model';
+import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
+import { RiskWorkspace } from './features/risk/RiskWorkspace';
+import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
+import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
+import type { ReviewNote } from './features/decision-brief/DecisionBrief';
+import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
+import './features/site-selection/d4-product.css';
 import './review.css';
-import './source-matrix.css';
-import './d13/tokens.css';
-import './d13/product.css';
-import './d11/product.css';
-import { PipelineWorkspace } from './deal-pipeline';
-import type { ReviewWorkspaceProps } from './deal-pipeline';
-import { SalesTiming } from './sales-timing';
-import type { TimingReply } from './sales-timing-contract';
+import './features/site-selection/source-matrix.css';
+import './previews/evidence-and-claims/tokens.css';
+import './previews/evidence-and-claims/product.css';
+import './features/redevelopment/product.css';
+import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
+import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
+import { SalesTiming } from './features/scenario-comparison/SalesTiming';
+import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -59,6 +61,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
   const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const [calculating, setCalculating] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
@@ -88,7 +91,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }, []);
 
-  useEffect(() => {
+  function persistReview() {
     if (!session && !saved) return;
     const restoreA = baseline.current ?? saved?.restoreA;
     const restoreB = session?.view.request ?? saved?.restoreB;
@@ -104,7 +107,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     } catch {
       setStorageUnavailable(true);
     }
-  }, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
+  }
+  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
@@ -291,9 +295,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setSession(hideResult(base));
     setNeedsRefresh(true);
     setMessage('계산 중 · 이전 결과 숨김');
-    const reply = await calculateRun(base, screeningTemplate.current, attached => {
-      setSession({ ...hideResult(attached), source_selection: base.source_selection });
-    });
+    setCalculating(true);
+    let reply: Session;
+    try {
+      reply = await calculateRun(base, screeningTemplate.current, attached => {
+        setSession({ ...hideResult(attached), source_selection: base.source_selection });
+      });
+    } finally {
+      setCalculating(false);
+    }
     publish(reply, base);
     setMessage('현재 계산 상태를 확인하세요.');
     if (pair && reviewState.currentResult(reply)) await compare({ ...reply, source_selection: base.source_selection });
@@ -396,7 +406,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <CandidateSummary session={session} />
       </section>
       <section className="card">
-        <p className="eyebrow">02 / PLAN → FINANCE</p><h2>대안의 조건</h2>
+        <h2 id="finance-inputs" tabIndex={-1}>대안의 조건</h2>
         {session ? <>
           <FinanceAssumptionNotice session={session} />
           <p>기본 가정 4개를 입력하고, 필요하면 기간·월별 차입·상환 가정을 펼쳐 수정하세요. 각 입력 영역의 적용 버튼을 누른 뒤 재계산하세요.</p>
@@ -442,7 +452,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </section>}
       </section>
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
-        lastRun={lastRun} baselineComparison={pair?.reply.comparison} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
+        lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
         recalculate={rateChanged && canCalculate && !scheduleDirty && session && (!draft || draft.valid) ? (
           draftBlocked
             ? <button type="submit" form={compositionFormId} data-recalculate>다시 계산</button>
@@ -461,7 +471,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
               }
             })} />} />
-      <DecisionBrief key={reviewKey} session={displayedSession} comparison={comparison} timing={displayedTiming} review={review}
+      <DecisionBrief key={reviewKey} session={displayedSession} baseline={pair?.baseline ?? null}
+        comparison={comparison} timing={displayedTiming} review={review}
+        storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}
         onReconfirm={!busy && !needsRefresh && currentResult && session ? () => {
           setDecisionBasis(session.view.request);

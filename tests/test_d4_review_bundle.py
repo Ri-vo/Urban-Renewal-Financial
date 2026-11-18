@@ -20,9 +20,9 @@ class BundleTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / 'dist').mkdir()
-        (self.root / 'dist/d4.html').write_bytes(b'<h1>D4 synthetic fixture</h1>')
+        (self.root / 'dist/atlas-screening.html').write_bytes(b'<h1>D4 synthetic fixture</h1>')
         self.manifest = {'source_head': 'synthetic-test', 'nvda': 'NOT RUN', 'files': {
-            'dist/d4.html': hashlib.sha256(b'<h1>D4 synthetic fixture</h1>').hexdigest()}}
+            'dist/atlas-screening.html': hashlib.sha256(b'<h1>D4 synthetic fixture</h1>').hexdigest()}}
         self.save_manifest()
 
     def save_manifest(self):
@@ -35,7 +35,7 @@ class BundleTests(unittest.TestCase):
         thread.start()
         try:
             self.assertEqual(server.server_address[0], '127.0.0.1')
-            with urlopen('http://127.0.0.1:%s/d4.html' % server.server_port, timeout=3) as response:
+            with urlopen('http://127.0.0.1:%s/atlas-screening.html' % server.server_port, timeout=3) as response:
                 self.assertEqual(response.read(), b'<h1>D4 synthetic fixture</h1>')
                 self.assertEqual(response.headers['Cache-Control'], 'no-store')
         finally:
@@ -44,10 +44,10 @@ class BundleTests(unittest.TestCase):
             thread.join(timeout=3)
 
     def test_corrupt_or_missing_file_is_rejected(self):
-        (self.root / 'dist/d4.html').write_bytes(b'changed')
+        (self.root / 'dist/atlas-screening.html').write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
             preview.verify_bundle(self.root)
-        (self.root / 'dist/d4.html').unlink()
+        (self.root / 'dist/atlas-screening.html').unlink()
         with self.assertRaisesRegex(ValueError, 'Missing bundle file'):
             preview.verify_bundle(self.root)
 

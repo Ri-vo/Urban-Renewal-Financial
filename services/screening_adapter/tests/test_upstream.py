@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from services.screening_adapter import service
+from services.screening_adapter.historical_r2 import historical_r2_bytes
 from services.screening_adapter._upstream import ENGINE_PATH, EXPECTED_SHA256, _load_verified, load_engine
 
 
@@ -25,8 +26,7 @@ class UpstreamTests(unittest.TestCase):
         fixture = Path(__file__).resolve().parents[1] / "fixtures/gocheok4.json"
         self.assertEqual(hashlib.sha256(fixture.read_bytes()).hexdigest(), "4778c4a61567c2381f43c5b7a3911c21a0030b17539a8c3d8cd5311dbb0452bd")
         self.assertEqual(ENGINE_PATH.parts[-3:], ("domain", "screening", "r2_engine.py"))
-        archived = Path(__file__).resolve().parents[3] / "experiments/r2-screening-rules/screening.py"
-        self.assertEqual(ENGINE_PATH.read_bytes(), archived.read_bytes())
+        self.assertEqual(ENGINE_PATH.read_bytes(), historical_r2_bytes())
 
     def test_missing_source_has_no_fallback(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as directory:

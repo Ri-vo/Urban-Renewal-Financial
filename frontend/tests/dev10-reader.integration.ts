@@ -6,7 +6,7 @@ import { sourceSchema } from '../src/contracts';
 import {
   briefEvidenceState, candidateEvidenceContext, evidenceContext, judgmentEvidence,
   projectCandidateEvidence, projectEvidence,
-} from '../src/evidence-reader';
+} from '../src/features/evidence/evidence-reader';
 import { hideResult, reviewState } from '../src/state';
 
 const siteId = 'seoul:OA-22856:1081';

@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import validate as v
@@ -16,6 +17,16 @@ class R5Tests(unittest.TestCase):
         self.assertEqual(mapping['actual_project'], 'not_calculable')
         self.assertEqual(sum(r.get('decision') == 'verified_observed' for r in mapping['rows']), 33)
         self.assertTrue(all(r['model_path'] is None for r in mapping['rows'] if r.get('source_file') == v.R3_FILE))
+
+    def test_migrated_c1_inputs_still_enforce_source_locks(self):
+        original = v.file_hash
+        for active in v.C1_HISTORICAL_INPUTS.values():
+            with self.subTest(active=active):
+                def digest(path):
+                    return 'changed' if path == v.ROOT / active else original(path)
+                with patch.object(v, 'file_hash', side_effect=digest):
+                    with self.assertRaisesRegex(ValueError, 'source_snapshot_changed:'):
+                        v.check_sources()
 
     def test_new_hybrid_against_independent_monthly_expected_values(self):
         for rate, total_interest, closing_cash in [(500, 4875000000, 280118500000),

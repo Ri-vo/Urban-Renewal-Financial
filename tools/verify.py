@@ -14,19 +14,23 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     "compile": (("-m", "compileall", "-q", "."), None),
-    "c1": (("-m", "unittest", "discover", "-s", "experiments/c1-quantity-validation/tests", "-v"), "experiments/c1-quantity-validation"),
+    "c1": (("-m", "unittest", "discover", "-s", "tools/c1_validation/tests", "-v"), None),
     "dev1": (("-m", "unittest", "discover", "-s", "urban-renewal-data/tests", "-v"), None),
-    "r2": (("-m", "unittest", "discover", "-s", "experiments/r2-screening-rules/tests", "-v"), None),
-    "r3": (("-m", "pytest", "experiments/r3-public-data-validation/tests", "-q", "-p", "no:cacheprovider"), None),
-    "root": (("-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"), None),
+    "r2": (("-m", "unittest", "discover", "-s", "tools/r2_validation/tests", "-v"), None),
+    "r3": (("-m", "pytest", "tools/r3_validation/tests", "-q", "-p", "no:cacheprovider"), None),
+    "root": (("-m", "pytest", "tests", "services/screening_adapter/tests", "services/v1_validation", "services/x1_consumer", "-q", "-p", "no:cacheprovider"), None),
 }
 CORE = tuple(SUITES)
+# The DEV1 contract workflow runs both suites as part of its offline replay.
+CORE_WITHOUT_REPLAY_TESTS = tuple(suite for suite in CORE if suite not in ("c1", "dev1"))
 
 
 def suite_commands(name: str):
     """Return immutable commands; never silently omit a mandatory suite."""
     if name == "core":
         return CORE
+    if name == "core-without-replay-tests":
+        return CORE_WITHOUT_REPLAY_TESTS
     if name in SUITES:
         return (name,)
     raise ValueError(f"unknown_suite:{name}")
@@ -51,7 +55,7 @@ def run(name: str) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=("list", "core", *SUITES))
+    parser.add_argument("suite", choices=("list", "core", "core-without-replay-tests", *SUITES))
     args = parser.parse_args()
     if args.suite == "list":
         for name in CORE:

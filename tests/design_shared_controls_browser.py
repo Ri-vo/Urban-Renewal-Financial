@@ -20,7 +20,7 @@ def main():
     try:
         for _ in range(100):
             try:
-                urlopen('http://127.0.0.1:8782/d6.html', timeout=1).close()
+                urlopen('http://127.0.0.1:8782/evidence-reader.html', timeout=1).close()
                 break
             except OSError:
                 time.sleep(.1)
@@ -32,7 +32,7 @@ def main():
                     page = browser.new_page(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce')
                     errors = []
                     page.on('pageerror', lambda e: errors.append(str(e)))
-                    page.goto(f'http://127.0.0.1:8782/{task}.html?layout={layout}')
+                    page.goto(f"http://127.0.0.1:8782/{ {'d6':'evidence-reader','d7':'workspace-pipeline','d8':'site-comparison'}[task] }.html?layout={layout}")
                     page.locator('.lab>summary').click()
                     select = page.get_by_label('전체 화면 구조', exact=True)
                     select.focus()

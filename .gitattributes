@@ -1,0 +1,4 @@
+/domain/screening/r2_engine.py text eol=lf
+/experiments/r2-screening-rules/screening.py text eol=lf
+/services/screening_adapter/fixtures/gocheok4.json text eol=lf
+/urban-renewal-data/fixtures/dev1/synthetic_financed.json text eol=lf

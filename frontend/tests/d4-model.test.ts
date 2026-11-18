@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaLabel, axes, candidates, sourceProjection, unavailable } from '../src/d4/model';
+import { areaLabel, axes, candidates, sourceProjection, unavailable } from '../src/previews/atlas-screening/model';
 test('D4 keeps unknown, explicit zero and stale distinct',()=>{
   assert.equal(areaLabel(null,'normal'),'미확인 — 0 아님');
   assert.equal(areaLabel(0,'normal'),'0 ㎡');

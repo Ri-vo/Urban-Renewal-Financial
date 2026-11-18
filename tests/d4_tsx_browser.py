@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'tmp/d4-tsx'
-URL='http://127.0.0.1:8778/d4.html'
+URL='http://127.0.0.1:8778/atlas-screening.html'
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)

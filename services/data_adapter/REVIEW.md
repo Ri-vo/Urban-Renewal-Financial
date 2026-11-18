@@ -34,7 +34,7 @@ and `tests/fixtures/b1`, and on R3 evidence for any observed-data claims. B1's
 
 ## Verification
 
-Current run logs and command/exit-code records are in `evidence/review-*`.
+Historical run logs and command/exit-code records are in the [archived evidence directory](https://github.com/Ri-vo/Urban-Renewal-Financial/tree/d495398392d7189924ad128ebbc2ce16bc5c81e6/services/data_adapter/evidence).
 Required local gates: B1 26 tests, C1 46 tests, DEV1 33 tests, source/import hash
 verification, source compilation and diff whitespace checks. GitHub PR and merge
 CI links and final merge SHA are recorded in the B1 Notion task and PR #9.

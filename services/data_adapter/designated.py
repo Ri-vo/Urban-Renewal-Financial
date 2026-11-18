@@ -81,10 +81,10 @@ def collect(kind, spec):
         opts = {'MST': spec['version_id']}
         if spec['target'] == 'eflaw':
             opts['efYd'] = spec['effective_date'].replace('-', '')
-        url, params = api.request_spec('A', spec['target'], 'body', os.environ['LAW_OC'], **opts)
+        url, params = api.request_spec('A', spec['target'], 'body', (os.getenv('LAW_OC') or os.environ['law_open_api']), **opts)
     else:
         url = PF
-        params = {'serviceKey': os.environ['DATA_GO_SERVICE_KEY'], 'page': 1, 'perPage': 2,
+        params = {'serviceKey': (os.getenv('DATA_GO_SERVICE_KEY') or os.environ['data_go_api']), 'page': 1, 'perPage': 2,
                   'cond[HOUSE_MANAGE_NO::EQ]': spec['house_manage_no'],
                   'cond[PBLANC_NO::EQ]': spec['pblanc_no']}
     try:

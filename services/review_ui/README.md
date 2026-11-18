@@ -49,15 +49,20 @@ python -m tests.rt6_browser tmp/rt6-evidence
 
 ## 팀 공용 VWorld 키로 실행하기
 
-암호화된 `.env.enc`가 배포되면, 관리자가 수신자로 등록한 팀원은 저장소 루트에서
-`python -m tools.team_review`를 실행합니다. 기존 프런트엔드 빌드가 필요합니다.
+저장소를 받은 뒤 저장소 루트에서 `python -m pip install -r requirements.txt`로
+의존성을 설치하고 프런트엔드를 빌드합니다. 루트 `.env`에 팀 개발 설정이
+준비되어 있으면 `python -m tools.team_review`로 실행합니다. 브라우저에서
+`http://127.0.0.1:8767/`을 열고 **참고 지도 열기**를 누릅니다.
+LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고 접속 주소를 알려줘”라고
+요청하면 됩니다. 설정 파일 내용은 출력할 필요가 없습니다.
+
 `python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
 한 건 조회해 확인 결과만 출력합니다.
 
-최초 1회 Windows PowerShell에서 [age](https://github.com/FiloSottile/age)를
-설치합니다(`winget install --id FiloSottile.age`). 프로젝트의 Python 환경에
-`python -m pip install python-dotenv`를 실행합니다. 개인키는 PC에서 생성하고
-**공개키 한 줄만** 관리자에게 전달합니다.
+루트 `.env`가 없으면 실행 도구는 기존 암호화 설정인 `.env.enc`를 사용합니다.
+이 경우에만 [age](https://github.com/FiloSottile/age)를 설치합니다
+(Windows PowerShell에서 `winget install --id FiloSottile.age`).
+개인키는 PC에서 생성하고 **공개키 한 줄만** 관리자에게 전달합니다.
 
 ```powershell
 $ageDir = Join-Path $env:USERPROFILE '.config\finformfarm'

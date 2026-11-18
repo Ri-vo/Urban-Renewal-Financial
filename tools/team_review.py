@@ -1,4 +1,4 @@
-"""Run the local Review server with the project team's age-encrypted VWorld settings."""
+"""Run the local Review server with the team's VWorld settings."""
 import argparse
 from io import StringIO
 import os
@@ -10,17 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = Path.home() / ".config" / "finformfarm" / "age-identity.txt"
 
 
-def load_vworld(identity):
-    encrypted = ROOT / ".env.enc"
-    if not encrypted.is_file():
-        raise ValueError("관리자가 암호화한 .env.enc가 필요합니다.")
-    identity = identity.expanduser()
+def decrypt_settings(encrypted, identity):
+    identity = identity.expanduser().resolve()
     if not identity.is_file():
         raise ValueError("age 개인키 파일을 찾을 수 없습니다. 초기 설정 안내를 확인하세요.")
-    try:
-        from dotenv import dotenv_values
-    except ImportError:
-        raise ValueError("python-dotenv가 필요합니다. 실행 안내의 초기 설정을 확인하세요.") from None
     try:
         completed = subprocess.run(
             ["age", "--decrypt", "--identity", str(identity), str(encrypted)],
@@ -30,18 +23,33 @@ def load_vworld(identity):
         raise ValueError("age를 설치하고 실행 경로를 확인하세요.") from None
     if completed.returncode:
         raise ValueError(".env.enc 복호화에 실패했습니다. 관리자에게 수신자 등록을 확인하세요.")
+    return completed.stdout
+
+
+def load_vworld(identity):
+    from dotenv import dotenv_values
+
+    local = ROOT / ".env"
+    encrypted = ROOT / ".env.enc"
     try:
-        values = dotenv_values(
-            stream=StringIO(completed.stdout.decode("utf-8-sig")), interpolate=False,
-        )
+        if local.is_file():
+            settings = local.read_bytes()
+        elif encrypted.is_file():
+            settings = decrypt_settings(encrypted, identity)
+        else:
+            raise ValueError("저장소 루트에 .env 또는 .env.enc가 필요합니다.")
+        values = dotenv_values(stream=StringIO(settings.decode("utf-8-sig")), interpolate=False)
     except UnicodeDecodeError:
-        raise ValueError("암호화할 환경변수 파일을 UTF-8로 저장하세요.") from None
-    key = values.get("VWORLD_API_KEY")
+        raise ValueError("환경변수 파일을 UTF-8로 저장하세요.") from None
+    except OSError:
+        raise ValueError("환경변수 파일을 읽을 수 없습니다.") from None
+
+    key = values.get("VWORLD_API_KEY") or values.get("v_world_api")
     if not key or any(char.isspace() or char == "\x00" for char in key):
-        raise ValueError(".env.enc에 유효한 VWORLD_API_KEY가 필요합니다.")
+        raise ValueError("유효한 VWORLD_API_KEY가 필요합니다.")
     domain = values.get("VWORLD_DOMAIN") or "http://localhost"
     if any(char.isspace() or char == "\x00" for char in domain):
-        raise ValueError(".env.enc의 VWORLD_DOMAIN을 확인하세요.")
+        raise ValueError("설정 파일의 VWORLD_DOMAIN을 확인하세요.")
     return {
         "VWORLD_API_KEY": key,
         "VWORLD_DOMAIN": domain,
@@ -57,6 +65,9 @@ def main():
     args = parser.parse_args()
     try:
         settings = load_vworld(args.identity)
+    except ImportError:
+        print("python -m pip install -r requirements.txt를 먼저 실행하세요.", file=sys.stderr)
+        return 1
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1

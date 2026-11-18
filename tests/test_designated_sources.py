@@ -62,6 +62,12 @@ class DesignatedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DataService().designated_record(conn, 'law', ['missing'])
 
-    def test_empty_default_has_no_designations(self):
-        self.assertEqual(json.loads((HERE / 'designated_targets.json').read_text()),
-                         {'law': [], 'pf': []})
+    def test_designated_sample_keys(self):
+        targets = json.loads((HERE / 'designated_targets.json').read_text())
+        self.assertEqual(len(targets['law']), 1)
+        spec = targets['law'][0]
+        raw = (FIXTURES / 'seoul_a_body.xml').read_bytes()
+        rows = law_rows(raw, spec, '2026-11-06T15:43:45+00:00')
+        self.assertEqual([r[:3] for r in rows], [('2000719', '2149501', '004400')])
+        self.assertEqual(targets['pf'], [
+            {'house_manage_no': '2022000846', 'pblanc_no': '2022000846'}])

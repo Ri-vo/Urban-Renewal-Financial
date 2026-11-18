@@ -1,23 +1,23 @@
-# Urban-Renewal-Financial
+# Urban Renewal Financial
 
-Domestic urban-renewal project review **Alpha**, with an offline React + TypeScript review UI and Python data, screening, scenario-finance and comparison services. **This is decision support under explicitly declared assumptions—not an approved legal determination, real-project PF underwriting, or distribution-eligibility assessment.**
+**재개발·재건축 사업의 초기 사업수지와 자금계획을 검토하는 도구입니다.**
 
-## Start here
+> 분양대금이 한 달 늦게 들어오면, 언제부터 자금이 얼마나 부족해질까요?
 
-| Need | Current source |
-| --- | --- |
-| Product scope, approved requirements and claim limits | [Notion Product Specification](https://app.notion.com/p/37b605450adc8264889b818faf50a032) |
-| Tasks, owners, deadlines, DoD and statuses | [Notion Session Tracker](https://app.notion.com/p/a98605450adc82ac9fce0164aee5e3ff) |
-| Cross-team operations | [Notion Execution & Collaboration](https://app.notion.com/p/50f605450adc83ae9c4081d7c76d06fc) |
-| Coding-agent, branch, PR and CI execution rules | [AGENTS.md](AGENTS.md) |
-| Current code/contract navigation | [Documentation index](docs/README.md) |
-| Product startup and offline limitations | [Review UI server guide](services/review_ui/README.md) |
-| React frontend integration | [Frontend guide](frontend/README.md) |
-| Actual code imports, legacy/runtime dependencies and test ownership | [Architecture inventory](docs/ARCHITECTURE_INVENTORY.md) (C0 review; if not yet merged, see the corresponding PR) |
+디벨로퍼와 건설사의 사업개발·투자심사 담당자가 사업지의 공개 자료를 확인하고, 분양가·공사비·금리·수납 일정에 따라 월별 현금흐름이 어떻게 달라지는지 비교할 수 있습니다.
 
-## Offline local review
+## 고척제4구역으로 해보기
 
-From the repository root with Python and Node installed:
+1. **후보를 열고 근거를 확인합니다.** 공개 자료의 출처와 기준일을 보고, 공식 구역 경계나 적용 인가 판본 등 추가 확인이 필요한 항목을 찾습니다.
+2. **기준안을 계산합니다.** 분양가·공사비·금리·수납 일정을 입력해 월별 수입·지출과 차입·상환을 확인합니다.
+3. **조건을 바꿔 비교합니다.** 같은 사업지에서 분양대금 수납을 한 달 늦춘 대안을 만들어, 자금이 처음 부족해지는 달과 최대 월말 부족액을 기준안과 비교합니다.
+4. **다음 조치를 남깁니다.** `검토 계속` · `조건 수정` · `보류` 중 하나를 선택하고, 추가로 요청할 자료를 메모합니다.
+
+> **Alpha 범위** · 고척제4구역은 공개 기록을 바탕으로 한 예시입니다. 재무 결과는 입력한 가정으로 계산하며, 실제 법규 적합성·PF 승인 가능성·투자수익률은 미판정으로 표시합니다.
+
+## 로컬에서 실행하기
+
+Python과 Node.js가 설치된 환경에서 저장소 루트에서 실행합니다. 기본 예시에는 API 키가 필요 없습니다.
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -26,45 +26,6 @@ npm --prefix frontend run build
 python -m services.review_ui.server --port 8767
 ```
 
-Open `http://127.0.0.1:8767/`. This serves the React build and loopback Python Review/X1 API. See [server instructions](services/review_ui/README.md) for development mode, fixtures and browser replay. No real-site or legal approval is implied by synthetic or recorded demonstrations.
+브라우저에서 [http://127.0.0.1:8767/](http://127.0.0.1:8767/)을 엽니다.
 
-### Core checks
-
-```sh
-python -m tools.verify root
-python -m tests.rt1_http_runner
-npm --prefix frontend run typecheck
-npm --prefix frontend test
-npm --prefix frontend run build
-```
-
-Independent experiment workflows and live evidence validation are **not** equivalent to these checks. See [documentation index](docs/README.md) and GitHub Actions.
-
-## Code map
-
-| Path | Responsibility |
-| --- | --- |
-| `frontend/` | React screens, input state, session/claim rendering |
-| `services/` | API, data, screening and review orchestration services |
-| `services/review_ui/` | Loopback HTTP server, source selection, built UI |
-| `services/data_adapter/` | B1 source evidence and retrieval boundary |
-| `services/screening_adapter/` | B2 screening boundary; real legal rules remain inactive |
-| `services/x1_consumer/` | Session/finance/claim/comparison safety and orchestration |
-| `domain/screening/` | Promoted R2 runtime engine (exact frozen source; Rule OFF) |
-| `domain/quantity/` | Promoted C1 runtime quantity engine (byte-identical frozen source) |
-| `domain/finance/` | DEV1 runtime model, C1 bridge and cash ledger |
-| `urban-renewal-data/` | Legacy DEV1 and C1-linked scripts, frozen source and finance fixtures |
-| `experiments/` | Independent research, source evidence, reproducible tests and some **currently imported** engines |
-| `tests/` | Root Python integration and API tests |
-| `tools/` | Repository checks and offline replay commands |
-| `docs/` | Cross-module navigation and dated historical material |
-
-**Do not remove modules based on directory names.** The B2 runtime loads the frozen R2 engine from `domain/screening/r2_engine.py` (historical original retained under `experiments/`); DEV1 imports the promoted C1 quantity engine through its bridge; B1 uses copied R3 normalizers. A separate refactor is required before relocating these engines.
-
-## Rules for reading documentation
-
-- Treat code/schema/contract files at the **checked-out commit** as version-bound implementation references.
-- Treat dated PR reports, experiment README history and old statuses as evidence **from their recorded date**, not current task decisions.
-- For active product policy or task completion, read the relevant **current** Notion owner page; do not substitute a historical GitHub report.
-- `requirements*.txt` are Python dependency manifests; they are **not** product requirements.
-- Never infer real legal validation, official full boundary/PNU coverage or real PF feasibility from offline green CI.
+[구조·검증 명령](docs/README.md) · [서버 실행 가이드](services/review_ui/README.md) · [프런트엔드 개발](frontend/README.md) · [기여 규칙](AGENTS.md)

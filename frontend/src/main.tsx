@@ -21,14 +21,12 @@ import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
-import './features/site-selection/d4-product.css';
-import './review.css';
-import './features/site-selection/source-matrix.css';
+import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
-import './features/redevelopment/product.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
+import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
 import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
 
@@ -45,7 +43,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
-  const entryHeading = useRef<HTMLHeadingElement>(null);
+  const { page, navigate, setProject } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -331,10 +329,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (!entryRequest) return;
     if (entryRequest.mode === 'candidate') setEntryMode('candidate');
     else void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'));
-    entryHeading.current?.focus();
-    entryHeading.current?.scrollIntoView({ block: 'start' });
     onEntryHandled?.();
   }, [entryRequest]);
+
+  const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
+  useEffect(() => {
+    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : '검토 대상 미선택'));
+  }, [caseLabel, selectedName, entryMode, !!session]);
 
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
@@ -358,99 +359,70 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
-  return <>
-    <header><span className="brand">UR / WORKSPACE</span><span className="pill">ASSUMED ALPHA · 오프라인 · React</span></header>
-    <main>
-      <div className="intro"><p className="eyebrow">개발 시나리오 검토</p><h1 ref={entryHeading} tabIndex={-1}>정비사업 검토</h1>
-        <p>가정 기반 시나리오 · 실사업 수지·법적 적합성·PF 승인 미판정</p></div>
-      <p id="message" role="status" aria-atomic="true">{message}</p>
-      {storageUnavailable && <p className="bad">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
-      {!caseLabel && <section className="card" aria-label="검토 시작점">
-        <h2>가정 경제성 바로 시작</h2>
-        <p>지도·법령 검색 없이 synthetic 고정 가정 모델로 시작합니다. 공식 Site 미연결 · Mock / Assumed · Rule OFF / needs_expert · 실제 PF 적격 미판정.</p>
-        <button disabled={busy} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'))}>가정 경제성 바로 시작</button>
-        {entryMode === 'assumed' && <button className="secondary" disabled={busy} onClick={() => setEntryMode('candidate')}>후보 탐색으로 돌아가기</button>}
-      </section>}
-      {entryMode === 'assumed' && <p role="status">C · 제한 Assumed Finance · 공식 Site 미연결 · 같은 탭 입력·메모만 복원 · 다른 탭·기기·탭 종료 후 복구 미보장</p>}
-      {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound &&
-        <RecordedRebind key={session.session_id} api={api} origin={session}
-          blocked={busy || needsRefresh || storageUnavailable || draftBlocked}
-          onOpen={openRebound} onRecover={recoverOrigin} />}
-      {caseLabel && <section className="card" aria-label="제안 검토 컨텍스트">
-        <h2>{caseLabel} · 독립 제안 검토</h2>
-        <p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>
-        {manualCase && <button disabled={busy || !!session || !!saved} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'))}>이 제안의 가정 Finance 시작</button>}
-      </section>}
-      <div hidden={!!caseLabel || entryMode === 'assumed'}><CandidateSelection api={api} busy={busy} activeExample={caseName}
-        onExample={example => void task(() => replace(example, () => api.create(example)))}
+  const headings = {
+    atlas: ['1단계 Opportunity · 후보 탐색', '확인할 사업지 고르기', '목록에서 후보를 고르면 오른쪽에 확인된 사실과 아직 확인하지 못한 항목이 나옵니다.'],
+    screening: ['1단계 Opportunity · 자료 확인', '확인 항목 점검하기', '확인된 자료와 남은 확인 항목을 항목별로 봅니다.'],
+    spatial: ['2단계 Deal Studio · Spatial Studio', 'Spatial Studio', '같은 Site에서 Plan B의 물량을 고치고, Plan A와 무엇이 달라졌는지 봅니다.'],
+    finance: ['2단계 Deal Studio · Finance', '사업수지와 월별 자금 흐름 보기', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다.'],
+    decision: ['3단계 Decision · 판단 기록', '판단과 근거 함께 남기기', '비교 결과를 바탕으로 검토 계속·조건 수정·보류 중 하나를 고르고, 판단 당시의 대상·가정·결과를 함께 저장합니다.'],
+  } as const;
+  const heading = page === 'landing' || page === 'home' ? headings.atlas : headings[page];
+  function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
+  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing'}>
+    <div className="intro"><PageHeading eyebrow={heading[0]} title={heading[1]} meta={session
+      ? `${caseLabel ? caseLabel + ' · ' : ''}${session.view.mapping.site_id} · Plan v${session.view.request.plan.version} · ${({ mock: '합성 예시', recorded: '기록 자료', live: '실시간 자료' })[session.view.mode]} · ${session.view.source.source_version}`
+      : '현재 검토 대상 미연결'}>{heading[2]}</PageHeading></div>
+    <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
+    {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+    {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
+    {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
+    <div className="peak-stack" hidden={page !== 'atlas'}>
+      {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
+      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+        onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
           await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
           setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
-          requestAnimationFrame(() => {
-            screeningHeading.current?.focus();
-            screeningHeading.current?.scrollIntoView({ block: 'start' });
-          });
+          navigate('screening');
+          requestAnimationFrame(() => { screeningHeading.current?.focus(); });
         })} /></div>
-      {session && onCapture && <button disabled={busy || needsRefresh} onClick={() => {
-        const restoreA = baseline.current;
-        const live = currentLiveReview();
-        if (restoreA && live) transferred.current = onCapture(live,
-          reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
-            restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
-      }}>이 검토를 Pipeline에 보관</button>}
-      <section className="card"><h2 ref={screeningHeading} tabIndex={-1}
-        aria-label={session?.source_selection ? 'Plan·Finance 연결 완료 · 선택 사업지 · Screening · 금융 입력은 미검증 가정 · 법적 적용 미판정' : undefined}>선택 사업지 · Screening</h2>
-        {saved && !session && <button className="secondary" disabled={busy}
-          onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button>}
-        <CandidateSummary session={session} />
-      </section>
-      <section className="card">
-        <h2 id="finance-inputs" tabIndex={-1}>대안의 조건</h2>
-        {session ? <>
-          <FinanceAssumptionNotice session={session} />
-          <p>기본 가정 4개를 입력하고, 필요하면 기간·월별 차입·상환 가정을 펼쳐 수정하세요. 각 입력 영역의 적용 버튼을 누른 뒤 재계산하세요.</p>
-          <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
-          <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh}
+    </div>
+    <div className="peak-stack" hidden={page !== 'screening'}>
+      <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>
+      <CandidateSummary session={session} />
+      {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
+    </div>
+    {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
+    <div hidden={page !== 'spatial'}>
+      {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
+        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh}
+        formId={compositionFormId} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+        onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
+    </div>
+    <div className="peak-stack" hidden={page !== 'finance'}>
+      {entryMode === 'assumed' && session && <div className="peak-notice"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다. 사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다.</p></div>}
+      {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}
+      {session && <div className="peak-finance-grid">
+        <section className="card peak-finance-inputs"><h2 id="finance-inputs" tabIndex={-1}>금융 가정</h2><FinanceAssumptionNotice session={session} />
+          <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
             formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
-            onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))}
-            onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
-          <FinanceScheduleEditor session={session} busy={busy || needsRefresh}
-            onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-          {needsRefresh && <p className="bad">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
-          <div className="actions">
-            {!rateChanged && <button disabled={!canCalculate || draftBlocked}
-              onClick={() => void task(() => calculate(session))}>명시적 가정 연결 · 재계산</button>}
-            <button className="secondary" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button>
-          </div>
-        </> : <p>후보를 먼저 선택하세요.</p>}
-        {session && <div className="actions" role="group" aria-label="Finance 분석 모드">
-          <button type="button" className="secondary" aria-pressed={financeMode === 'finance'}
-            onClick={() => setFinanceMode('finance')}>Finance</button>
-          <button type="button" className="secondary" aria-pressed={financeMode === 'risk'}
-            onClick={() => setFinanceMode('risk')}>Risk / 민감도</button>
-          <button type="button" className="secondary" aria-pressed={financeMode === 'spatial'}
-            onClick={() => setFinanceMode('spatial')}>Spatial Studio</button>
-          <button type="button" className="secondary" aria-pressed={financeMode === 'redevelopment'}
-            onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button>
-        </div>}
-        {financeMode === 'spatial' && session && <SpatialStudio session={session} baseline={baselinePlan.current}
-          baselineRun={pair?.baseline ?? null} footprint={footprint} pending={pendingFootprint || busy || needsRefresh}
-          locked={busy || needsRefresh} formId={compositionFormId} compareReady={canCompare}
-          onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
-          onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}
-          onCompare={() => void task(() => compare(session))} />}
-        {financeMode === 'finance' && <Finance session={displayedSession} />}
-        {financeMode === 'redevelopment' && <Redevelopment session={displayedSession}
-          pendingInput={d11InputPending} />}
-        {financeMode === 'risk' &&
-          <section aria-labelledby="risk-heading" className="risk-workspace">
-            <h3 id="risk-heading">Risk / 단변량 민감도</h3>
-            <p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p>
-            <RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`}
-              api={api} session={busy || needsRefresh ? null : displayedSession} />
-          </section>}
-      </section>
+            onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
+          <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+          {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
+          <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
+          <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+        </section>
+        <div className="peak-stack">
+          {draftBlocked && <p className="peak-notice" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
+          {scheduleDirty && <p className="muted">기간·월별 가정을 먼저 적용한 뒤 재계산하세요.</p>}
+          <Finance session={displayedSession} />
+        </div>
+      </div>}
+      {session && <details className="peak-inset peak-advanced"><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
+        {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
+        {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /></section>}
+      </details>}
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
         recalculate={rateChanged && canCalculate && !scheduleDirty && session && (!draft || draft.valid) ? (
@@ -471,6 +443,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
               }
             })} />} />
+
+    </div>
+    <div hidden={page !== 'decision'}>
       <DecisionBrief key={reviewKey} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
@@ -489,8 +464,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setReview(next);
         }}
         busy={busy} editable={!!(session || saved)} />
-    </main>
-  </>;
+    </div>
+    {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
+      const restoreA = baseline.current; const live = currentLiveReview();
+      if (restoreA && live) transferred.current = onCapture(live,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
+          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
+    }}>이 검토를 Pipeline에 보관</button></details>}
+  </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<PipelineWorkspace Review={App} />);
+createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /></WorkspaceShell>);

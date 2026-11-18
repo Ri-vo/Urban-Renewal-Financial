@@ -1,5 +1,26 @@
 # Review React frontend
 
+
+## peak 디자인 v0.3
+
+확정안 `peak-design-v0.3.zip`의 7개 보드를 기존 Review API에 연결합니다. 캔버스 런타임과 Finance 시연 계산은 포함하지 않습니다.
+
+| 경로 | 화면 |
+| --- | --- |
+| `/` | 랜딩 |
+| `/#/home` | 업무 홈 · 업무 시작 / 기존 제안 검토 |
+| `/#/atlas` | 후보 탐색 |
+| `/#/screening` | 자료 확인 · 근거 열람 |
+| `/#/spatial` | 물량 편집 / Plan A/B 비교 |
+| `/#/finance` | 사업수지 · 월별 원장 · 시나리오 비교 |
+| `/#/decision` | 판단·근거·메모 |
+
+`src/shared/design/theme.css`가 D13 테마를 소유합니다. 예전 feature 스타일은 CSS `legacy` 레이어로 유지합니다. 화면 이동 시 검토 컴포넌트를 유지하며 입력 변경으로 무효화된 결과는 표시하지 않습니다.
+
+- 물량 편집은 기존 계약의 건축면적만 수정합니다. 세대수·단위면적은 읽기 전용입니다.
+- 금융 입력 단위는 기존 계약의 원·m²·bps를 보존합니다. 그래프는 현재 API의 월말 현금·미충당 부족액을 사용하며 고정 PF 한도를 만들지 않습니다.
+- `python -m tests.peak_design_browser`는 빌드 후 7개 화면과 이동·재계산·판단 복원을 점검하고 `tmp/peak-design-v03/`에 화면을 저장합니다.
+
 The Python Review server serves the built React app at `http://127.0.0.1:8767/`.
 See the [startup and browser replay instructions](../services/review_ui/README.md).
 

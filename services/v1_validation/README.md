@@ -66,11 +66,11 @@ immutability and stale/error/cross-Site/partial-profit suppression:1083/1083.
 Injecting +1 in reported profit delta is detected in all ten financial comparisons.
 Whole-KRW comparisons require actual integers, not numeric aliases. These remain
 restricted controls, not a general risk model or a financial forecast.
-results.json includes hashes of actual DEV1/comparison/R2 sources under test;
+The [archived results.json](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/services/v1_validation/results.json) includes hashes of the DEV1/comparison/R2 sources tested at that time;
 candidate_origin is lineage only, not an assertion that the old head was tested.
 
 ```
-python -m services.v1_validation.run --output services/v1_validation/results.json
+python -m services.v1_validation.run --output tmp/v1-validation-results.json
 python -m services.v1_validation.comparison_audit --output services/v1_validation/comparison_results.json
 python -m unittest services.v1_validation.test_validation -v
 python -m unittest services.v1_validation.test_comparison_audit -v

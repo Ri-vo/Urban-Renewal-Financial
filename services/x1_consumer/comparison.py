@@ -1,6 +1,6 @@
 """P6 candidate: same-Site scenario deltas, with conservative numeric suppression."""
 from copy import deepcopy
-from .client import ViewConsumer
+from .client import valid_view
 from services.data_adapter.service import digest
 
 MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
@@ -30,13 +30,17 @@ def _basis(view):
         interest_mode=request['finance']['loan']['interest_mode'])
 
 
-def _values(view):
+def summary_values(view):
+    """Extract comparison metrics from a calculated view without validating it."""
     result=view['result'];values={k:result['economics'][k] for k in SUMMARY[:4]}
     values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
     rows=result['periods']
     values['peak_debt_before_repayment']=(max(r['opening_debt']+r['debt_draw'] for r in rows)
         if all(type(r[k]) is int for r in rows for k in ('opening_debt','debt_draw')) else None)
     return values
+
+
+_values = summary_values  # Preserve the existing import path.
 
 
 def _changed_paths(a,b,path=''):
@@ -47,21 +51,25 @@ def _changed_paths(a,b,path=''):
     return [] if type(a) is type(b) and a==b else [path]
 
 
-def _delta(a,b,reason=None):
+def metric_delta(a,b,reason=None):
+    """Return alternative minus baseline, suppressing non-integers or a stated reason."""
     if reason or type(a) is not int or type(b) is not int:
         return dict(baseline=None,alternative=None,delta=None,reason=reason or 'missing_or_invalid_numeric_value')
     return dict(baseline=a,alternative=b,delta=b-a,reason=None)
 
 
+_delta = metric_delta  # Preserve the existing import path.
+
+
 def compare(baseline,alternative):
     """Pure calculation; no ranking, legal activation, UI/storage or source promotion."""
     try:
-        a,b=deepcopy((baseline,alternative))
+        a,b=baseline,alternative
         for view in (a,b):
             if view['calculation_state']!='current':return _blocked('run_not_current')
             if view['source_state'] not in ('ready','partial','missing_fields'):
                 return _blocked('source_not_available')
-            if not ViewConsumer('comparison').accept(dict(session_id='comparison',event_version=0,view=view)):
+            if not valid_view(view):
                 return _blocked('invalid_run_binding')
             if view['result']['status']!='calculated':return _blocked('missing_financial_inputs')
         if (a['mapping']['site_id'],a['request']['plan']['site_id']) != (b['mapping']['site_id'],b['request']['plan']['site_id']):
@@ -73,12 +81,12 @@ def compare(baseline,alternative):
         for view in (a,b):
             if [p['month'] for p in view['result']['periods']]!=view['request']['scenario']['periods']:
                 return _blocked('incompatible_periods')
-        av,bv=_values(a),_values(b)
+        av,bv=summary_values(a),summary_values(b)
         partial=a['request']['budget']['coverage']=='partial'
-        metrics={k:_delta(av[k],bv[k],'partial_coverage' if partial and k=='project_profit' else None) for k in SUMMARY}
-        periods=[dict(month=pa['month'],metrics={k:_delta(pa[k],pb[k]) for k in MONTHLY})
+        metrics={k:metric_delta(av[k],bv[k],'partial_coverage' if partial and k=='project_profit' else None) for k in SUMMARY}
+        periods=[dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
                  for pa,pb in zip(a['result']['periods'],b['result']['periods'])]
-        identities=[dict(binding=v['result']['binding'],revision=v['revision'],request_sequence=v['request_sequence'],
+        identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],
             source_snapshot=v['snapshot_id']) for v in (a,b)]
         return dict(contract_version='x1-comparison-candidate-1',state='comparable',reason=None,
             pair_id=digest(dict(identities=identities,metrics=metrics,periods=periods)),

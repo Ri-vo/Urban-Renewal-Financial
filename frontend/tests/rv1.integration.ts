@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { test } from 'node:test';
-import { CandidateSummary } from '../src/candidate';
-import { comparisonAmount } from '../src/comparison';
-import { DecisionBrief } from '../src/decision-brief';
-import { Finance } from '../src/finance';
+import { CandidateSummary } from '../src/features/screening/ScreeningSummary';
+import { comparisonAmount } from '../src/features/scenario-comparison/ScenarioComparison';
+import { DecisionBrief } from '../src/features/decision-brief/DecisionBrief';
+import { Finance } from '../src/features/finance/FinanceResults';
 import { createApiClient, LatestRequest } from '../src/api';
 import { comparisonBindingFields, comparisonSchema, sessionSchema } from '../src/contracts';
 import type { Session, SourceCase } from '../src/contracts';
@@ -49,7 +49,8 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
     assert.match(source, /housing_total: 983 · observed/);
     assert.match(source, /geometry: Unknown/);
     const brief = renderToStaticMarkup(createElement(DecisionBrief, {
-      session: selected, comparison: null, review: { decision: '', note: '' },
+      session: selected, baseline: null, comparison: null, review: { decision: '', note: '' },
+      storageUnavailable: false, onRetrySave() {},
       busy: false, editable: true, onChange() {},
     }));
     for (const category of ['Observed', 'Derived', 'Assumed', 'Unknown']) assert.match(brief, new RegExp(category));
@@ -73,6 +74,23 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
     }
   } finally {
     await api.delete(selected);
+  }
+});
+
+test('Brief uses the selected B Run and keeps A when B is stale or different', () => {
+  const pair = comparisonSchema.parse(fixtures.comparisons[0]);
+  const render = (session: Session) => renderToStaticMarkup(createElement(DecisionBrief, {
+    session, baseline: current, comparison: state.currentComparison(pair, current, session),
+    review: { decision: 'hold', note: '보존할 메모' }, busy: false, editable: true, onChange() {},
+    storageUnavailable: true, onRetrySave() {},
+  }));
+  const valid = render(alternative);
+  assert.match(valid, /<th scope="row">최종 현금<\/th><td>[\d,]+<\/td><td>[\d,]+<\/td><td>0<\/td>/);
+  for (const session of [hideResult(alternative), current]) {
+    const brief = render(session);
+    assert.match(brief, /<th scope="row">최종 현금<\/th><td>[\d,]+<\/td><td>미산정<\/td><td>미산정<\/td>/);
+    assert.match(brief, /보존할 메모/);
+    assert.match(brief, /판단·메모 다시 저장/);
   }
 });
 

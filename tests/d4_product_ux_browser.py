@@ -32,9 +32,9 @@ with sync_playwright() as p:
   page.goto('http://127.0.0.1:8767/')
   page.get_by_role('button',name='후보를 새로 찾기',exact=True).click()
   page.get_by_label('원천 조회 모드').select_option('mock')
-  page.get_by_role('button',name='원천 조회 / 재조회',exact=True).press('Enter')
-  confirm=page.get_by_role('checkbox',name='원천은 사업지 식별·근거로 사용하며, 면적·세대수·가격·금융 입력은 미검증 가정임을 확인합니다.')
-  connect=page.get_by_role('button',name='이 사업지로 Plan·Finance 연결',exact=True)
+  page.get_by_role('button',name='자료 조회 / 다시 조회',exact=True).press('Enter')
+  confirm=page.get_by_role('checkbox',name='이 자료는 사업지와 근거 확인에 사용하며, 수지 검토의 면적·세대수·가격 등은 별도 가정임을 확인합니다.')
+  connect=page.get_by_role('button',name='이 사업지로 계획·수지 검토 시작',exact=True)
   expect(confirm).to_be_visible();expect(connect).to_be_disabled()
   confirm.focus();confirm.press('Space');expect(confirm).to_be_checked();expect(connect).to_be_enabled()
   confirm.press('Space');expect(connect).to_be_disabled();confirm.press('Space')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
   note.fill('세 진입점 왕복 후 유지할 메모')
   before_storage=page.evaluate('JSON.stringify(sessionStorage)')
   for entry in ('Inspector','Screening','Brief'):
-   opener=page.get_by_role('button',name=entry+' 근거·판본 열람',exact=True)
+   opener=page.get_by_role('button',name=('검토 근거 보기' if entry == 'Screening' else entry+' 근거·판본 열람'),exact=True)
    opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
    for key in ('Tab','Shift+Tab')*3:
     page.keyboard.press(key);assert page.get_by_role('dialog').evaluate('(el)=>el.contains(document.activeElement)')
@@ -80,7 +80,7 @@ with sync_playwright() as p:
   names=[]
   for _ in range(100):
    page.keyboard.press('Tab');names.append(page.evaluate("document.activeElement.tagName+':'+(document.activeElement.getAttribute('name')||document.activeElement.textContent||'').trim().slice(0,60)"))
-  assert any('원천 조회' in n for n in names) and any('입력 Undo' in n for n in names)
+  assert any('자료 조회' in n for n in names) and any('입력 Undo' in n for n in names)
   for _ in range(100):page.keyboard.press('Shift+Tab')
   check('A4 forward/reverse keyboard traversal reaches source and input controls')
   report['tab_order']=names

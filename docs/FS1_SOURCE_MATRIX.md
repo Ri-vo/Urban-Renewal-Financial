@@ -1,7 +1,7 @@
 # FS1 current B1 product projection
 
 Upstream: B1 `b1-data-v1`, Review `review-source-1`, current `SiteSource`.
-Consumer: `frontend/src/source-matrix*`, mounted by `CandidateSelection`.
+Consumer: `frontend/src/features/site-selection/SiteSourceMatrix.tsx`, mounted by `CandidateSelection`.
 
 | Current path | Consumer behavior / missing contract |
 | --- | --- |

@@ -13,6 +13,7 @@ import unittest
 from domain.finance import dev1_model
 from domain.quantity import c1_engine
 from services.screening_adapter import _upstream
+from services.screening_adapter.historical_r2 import historical_r2_bytes
 from services.x1_consumer import session as x1_session
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +25,7 @@ class RuntimeSeamTests(unittest.TestCase):
         self.assertEqual(_upstream.ENGINE_PATH.resolve(), path.resolve())
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), _upstream.EXPECTED_SHA256)
         self.assertEqual(Path(_upstream.load_engine().__file__).resolve(), path.resolve())
-        self.assertEqual(path.read_bytes(), (ROOT / "experiments/r2-screening-rules/screening.py").read_bytes())
+        self.assertEqual(path.read_bytes(), historical_r2_bytes())
 
     def test_c1_loaded_by_finance_bridge_is_the_repository_engine(self):
         path = ROOT / "domain/quantity/c1_engine.py"
@@ -32,7 +33,14 @@ class RuntimeSeamTests(unittest.TestCase):
         self.assertIs(x1_session.model_calculate, dev1_model.calculate)
         self.assertIs(x1_session.model_binding, dev1_model.binding)
         self.assertIs(dev1_model.c1, c1_engine)
-        self.assertEqual(path.read_bytes(), (ROOT / "experiments/c1-quantity-validation/quantity.py").read_bytes())
+        commit = "0442c66851233c1e8ffe16c9a95d77825525616d"
+        historical_path = "experiments/c1-quantity-validation/quantity.py"
+        result = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{historical_path}"],
+                                capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, f"Historical Git blob unavailable: {commit}:{historical_path}; "
+                         f"{result.stderr.decode(errors='replace').strip()}")
+        self.assertEqual(path.read_bytes().replace(b"\r\n", b"\n"),
+                         result.stdout.replace(b"\r\n", b"\n"))
 
     def test_runtime_import_preserves_sys_path(self):
         subprocess.run(

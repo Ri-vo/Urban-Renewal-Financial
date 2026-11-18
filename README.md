@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8767/`. This serves the React build and loopback Python R
 ### Core checks
 
 ```sh
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m tests.rt1_http_runner
 npm --prefix frontend run typecheck
 npm --prefix frontend test
@@ -45,6 +45,7 @@ Independent experiment workflows and live evidence validation are **not** equiva
 | Path | Responsibility |
 | --- | --- |
 | `frontend/` | React screens, input state, session/claim rendering |
+| `services/` | API, data, screening and review orchestration services |
 | `services/review_ui/` | Loopback HTTP server, source selection, built UI |
 | `services/data_adapter/` | B1 source evidence and retrieval boundary |
 | `services/screening_adapter/` | B2 screening boundary; real legal rules remain inactive |
@@ -55,6 +56,7 @@ Independent experiment workflows and live evidence validation are **not** equiva
 | `urban-renewal-data/` | Legacy DEV1 and C1-linked scripts, frozen source and finance fixtures |
 | `experiments/` | Independent research, source evidence, reproducible tests and some **currently imported** engines |
 | `tests/` | Root Python integration and API tests |
+| `tools/` | Repository checks and offline replay commands |
 | `docs/` | Cross-module navigation and dated historical material |
 
 **Do not remove modules based on directory names.** The B2 runtime loads the frozen R2 engine from `domain/screening/r2_engine.py` (historical original retained under `experiments/`); DEV1 imports the promoted C1 quantity engine through its bridge; B1 uses copied R3 normalizers. A separate refactor is required before relocating these engines.

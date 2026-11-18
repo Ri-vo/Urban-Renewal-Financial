@@ -13,7 +13,7 @@ def main():
  try:
   for _ in range(100):
    try:
-    with urlopen(URL+'d6.html',timeout=1):break
+    with urlopen(URL+'evidence-reader.html',timeout=1):break
    except OSError:time.sleep(.1)
   with sync_playwright() as p:
    browser=p.chromium.launch()
@@ -51,7 +51,7 @@ def main():
      # Existing HTML is captured only as the design baseline, never as new TSX evidence.
      page.goto(f'http://127.0.0.1:8781/docs/design/{task.upper()}/{layout}.html',wait_until='networkidle')
      capture('before-html')
-     page.goto(URL+task+'.html?layout='+layout,wait_until='networkidle')
+     page.goto(URL+{'d6':'evidence-reader','d7':'workspace-pipeline','d8':'site-comparison'}[task]+'.html?layout='+layout,wait_until='networkidle')
      capture('entry');audit('entry')
      if task=='d6':
       page.get_by_label('검토 메모',exact=True).fill('유지해야 할 메모')

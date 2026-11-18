@@ -1,12 +1,14 @@
 """Offline provenance and claim-boundary checks for the bounded official follow-up."""
 import hashlib
 import json
+import subprocess
 from decimal import Decimal
 from pathlib import Path
 import unittest
 
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
+ARCHIVE_COMMIT = "d495398392d7189924ad128ebbc2ce16bc5c81e6"
 
 
 def load(name):
@@ -22,7 +24,14 @@ class OfficialResolutionTests(unittest.TestCase):
         self.assertEqual({1481, 447, 1443, 691, 1317},
                          {c['source_row'] for c in self.report['cases']})
         for path, expected in self.report['closed_measurement_sha256'].items():
-            self.assertEqual(expected, hashlib.sha256((ROOT / path).read_bytes()).hexdigest())
+            result = subprocess.run(
+                ['git', '-C', str(ROOT), 'show', f'{ARCHIVE_COMMIT}:{path}'],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+            )
+            self.assertEqual(0, result.returncode,
+                             f'Archived Git blob unavailable: {ARCHIVE_COMMIT}:{path}; '
+                             f'{result.stderr.decode("utf-8", errors="replace").strip()}')
+            self.assertEqual(expected, hashlib.sha256(result.stdout).hexdigest(), path)
 
     def test_resolved_access_preserves_failed_handler_evidence(self):
         events = {e['event_id']: e for e in self.sources['events']}

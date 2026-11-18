@@ -12,7 +12,7 @@ AGENTS.md를 확인하고 최신 `origin/main`의 `77e08eabba9e11acb65cf4513daa2
 | 구월3동 부분 대조 | 주택용지 **37/37필지**의 주소·유효 형상·참조 객체와의 양의 교차를 확인했다. 7,155.9㎡는 고시 전체 13,998.5㎡ 중 일부다. 전체 편입 목록 검증은 `blocked`, 완전성은 `null`이다. |
 | 후속 공식 공간 검증 | 독립 검증 통과는 현행 공식 경계 **0/5**, 동일 판본의 전체 PNU 집합 **0/5**다. 다섯 곳 모두 증거 부족으로 차단됐다. 카탈로그의 나머지 1,561곳은 이 공식 검증에서 미시험이다. |
 
-근거는 [R8-C 요약](../r8-c-coverage/reports/summary.json), [커버리지](../r8-c-coverage/reports/coverage_matrix.json), [실패 매트릭스](../r8-c-coverage/reports/failure_matrix.json), [후속 보고서](OFFICIAL_CASE_RESOLUTION.md), [케이스별 원장](reports/official_case_resolution.json)과 [부분 필지 대조](reports/official_partial_parcel_crosscheck.json)에 있다. 이 문서가 이전 후속 보고서의 우산 연구 진행 상태를 갱신한다.
+근거는 [R8-C 요약](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/experiments/r8-c-coverage/reports/summary.json), [커버리지](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/experiments/r8-c-coverage/reports/coverage_matrix.json), [실패 매트릭스](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/experiments/r8-c-coverage/reports/failure_matrix.json), [후속 보고서](OFFICIAL_CASE_RESOLUTION.md), [케이스별 원장](reports/official_case_resolution.json)과 [부분 필지 대조](reports/official_partial_parcel_crosscheck.json)에 있다. 이 문서가 이전 후속 보고서의 우산 연구 진행 상태를 갱신한다.
 
 ## 관할 전이와 한계
 

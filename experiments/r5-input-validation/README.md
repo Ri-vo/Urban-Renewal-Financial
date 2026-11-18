@@ -62,6 +62,15 @@ bytes. Original response hashes remain raw and are not replaced by text hashes.
 R3 closure evidence, not its historical authentication failures, is authoritative
 for the completed bounded R3 scope. No R3 collector is rerun.
 
+## Offline C1 input and source lock
+
+The active notice fixture is `tools/c1_validation/fixtures/gocheok_notice.json`
+and the active quantity engine is `domain/quantity/c1_engine.py`. The source
+lock retains its original C1 path identifiers and LF-normalized digests. R5
+verifies those historical files from local Git commit
+`0442c66851233c1e8ffe16c9a95d77825525616d` and checks the active copies against
+the same hashes. The pinned commit must be available for offline replay.
+
 ## One new representative scenario
 
 Horizon: May 2025–August 2028 (40 months). This R5 request is newly constructed

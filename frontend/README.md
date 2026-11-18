@@ -9,6 +9,12 @@ Open `http://127.0.0.1:5173/`. The Vite development server and built preview
 the same offline Review/X1 provider. Use Node 22+ locally (CI uses Node 22)
 and an LF checkout on Windows.
 
+## Source map
+
+- `src/main.tsx` composes the product. `src/features/` groups the workspace, site selection, screening, evidence, finance, spatial studio, redevelopment, risk, scenario comparison, decision brief, and recorded rebinding.
+- `src/shared/ui/` holds UI shared by product and previews. `src/previews/` contains the design preview entry points and their shared controls; each preview uses a descriptive HTML entry point.
+- `src/labs/spatial-reference/` contains the gated SP2 lab. Shared API, wire contracts, and state remain in `src/`.
+
 ## RT3 interfaces
 
 - `src/contracts.ts` provides inferred TypeScript types and wire validators. The validators cover
@@ -42,7 +48,7 @@ From `frontend/` run `npm run typecheck`, `npm test`, and `npm run build`.
 From the repository root run the Python baseline and the RT1 fixture and HTTP suites.
 
 ```sh
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m tests.rt1_http_runner
 ```
 

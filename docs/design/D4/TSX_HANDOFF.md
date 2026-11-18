@@ -4,12 +4,12 @@ Task/decisions: https://app.notion.com/p/c33974d21a6d839dac7481cf1960b7cd . Rese
 
 ## Run
 
-`npm --prefix frontend ci`, `npm --prefix frontend run dev`, then open `http://127.0.0.1:5173/d4.html`. Production build emits `frontend/dist/d4.html`. `?layout=a` starts the existing A structure; `?layout=b` starts the structural experiment. The original product entry and API/session/calculation flows are untouched.
+`npm --prefix frontend ci`, `npm --prefix frontend run dev`, then open `http://127.0.0.1:5173/atlas-screening.html`. Production build emits `frontend/dist/atlas-screening.html`. `?layout=a` starts the existing A structure; `?layout=b` starts the structural experiment. The original product entry and API/session/calculation flows are untouched.
 
 ## Owned source and upstream
 
-- `frontend/src/d4/`: typed synthetic view fixtures, presentation components, provisional v0.7 CSS and React entry.
-- `frontend/d4.html`, one additional Vite entry, dedicated browser workflow and tests.
+- `frontend/src/previews/atlas-screening/`: typed synthetic view fixtures, presentation components, provisional v0.7 CSS and React entry.
+- `frontend/atlas-screening.html`, one additional Vite entry, dedicated browser workflow and tests.
 - Baseline main: `dacb9c3765bdb188a3c389c21ec26c73219e642e` / approved HTML A v0.7.
 - Does not include or require the unmerged HTML/Pipeline changes in #93/#94. Those PRs remain independent and are not bypassed by this new preview.
 - Does not import product CSS or change product API/wire enums. `sourceProjection` is a typechecked shape example using the existing `Source` type, not a live adapter or mapping verification claim.
@@ -31,7 +31,7 @@ A keeps list/Inspector parallel on desktop and separate detail at 390px; Screeni
 
 Local typecheck/build, existing frontend tests and `node --import tsx --test tests/d4-model.test.ts` (inside frontend). Dedicated CI runs built React in Chromium at 390/768/1440 for both layouts, keyboard focus/dialog/Escape/table scroll, source errors/empty/stale/unknown/zero/search exclusion and axe WCAG tags. JSON/screenshots are uploaded even on failure. Do not infer real NVDA speech from DOM or axe.
 
-D13 최종 토큰 승인은 대기 중이다. main의 `frontend/src/d13/components.tsx`에서 `StatusBadge`를 직접 import하며 D4의 `Badge` 래퍼는 표시용 라벨만 전달한다. 공통 기호/라벨 코드를 복제하지 않는다. D13 `tokens.css`에는 전역 :root/body/h1 규칙이 있어 화면에 무조건 import하지 않고, 기존 임시 D4 팔레트를 명시해 유지한다. 최종 승인 후 scoped token/component/screen 회귀가 필요하다. P26의 Package B / Primary·Supporting·On-demand 및 UX-06/07 요구는 아래와 같이 제작 반영했다. 이는 P26 담당자의 최종 시각 수락을 대신하지 않는다. FM2-B must record actual receipt/Gap disposition and retain existing production data/session logic. Product integration/Release remains FM2-B/D4-B/I1; this design preview does not complete those tasks.
+D13 최종 토큰 승인은 대기 중이다. main의 `frontend/src/shared/ui/StatusBadge.tsx`에서 `StatusBadge`를 직접 import하며 D4의 `Badge` 래퍼는 표시용 라벨만 전달한다. 공통 기호/라벨 코드를 복제하지 않는다. D13 `tokens.css`에는 전역 :root/body/h1 규칙이 있어 화면에 무조건 import하지 않고, 기존 임시 D4 팔레트를 명시해 유지한다. 최종 승인 후 scoped token/component/screen 회귀가 필요하다. P26의 Package B / Primary·Supporting·On-demand 및 UX-06/07 요구는 아래와 같이 제작 반영했다. 이는 P26 담당자의 최종 시각 수락을 대신하지 않는다. FM2-B must record actual receipt/Gap disposition and retain existing production data/session logic. Product integration/Release remains FM2-B/D4-B/I1; this design preview does not complete those tasks.
 
 ## v1.2 댓글·P26·D13 적용 계약
 

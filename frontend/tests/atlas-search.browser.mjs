@@ -9,18 +9,18 @@ async function verifyAtlas(page) {
   await page.goto(origin);
   await page.getByRole('button', { name: '후보를 새로 찾기', exact: true }).click();
   const mode = page.getByLabel('원천 조회 모드');
-  const requery = page.getByRole('button', { name: '원천 조회 / 재조회', exact: true });
+  const requery = page.getByRole('button', { name: '자료 조회 / 다시 조회', exact: true });
   const allEvidence = page.locator('summary').filter({ hasText: '조회된 원천 행·근거 전체' });
   const zero = page.getByText(/^housing_total:\s*0\s*·/);
   const inspector = page.getByRole('complementary', { name: '선택한 사업지 상세' });
   const candidates = page.getByRole('list', { name: '검토할 사업지' });
-  const confirmation = page.getByRole('checkbox', { name: '원천은 사업지 식별·근거로 사용' });
-  const connect = page.getByRole('button', { name: '이 사업지로 Plan·Finance 연결', exact: true });
+  const confirmation = page.getByRole('checkbox', { name: '이 자료는 사업지와 근거 확인에 사용' });
+  const connect = page.getByRole('button', { name: '이 사업지로 계획·수지 검토 시작', exact: true });
   const search = page.getByRole('searchbox', { name: '후보명 · 지역 · 사업 유형 검색' });
   const submit = page.getByRole('button', { name: '검색', exact: true });
   const reset = page.getByRole('button', { name: '초기화', exact: true });
-  const noMatches = page.getByText('검색 조건에 맞는 후보가 없습니다.', { exact: true });
-  const empty = page.getByText('정상 조회 0건 · 금액/면적은 별도 확인', { exact: true });
+  const noMatches = page.getByText('검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.', { exact: true });
+  const empty = page.getByText('조회 결과가 없습니다. 금액과 면적은 별도로 확인해야 합니다.', { exact: true });
 
   async function load(sourceCase) {
     await mode.selectOption(sourceCase);
@@ -45,7 +45,7 @@ async function verifyAtlas(page) {
   stale.fixture_case = 'mock';
   await page.route('**/api/review/source?case=mock', route => route.fulfill({ json: stale }), { times: 1 });
   await requery.click();
-  await page.getByText('원천 자료가 오래되어 후보와 관측값을 숨겼습니다.').waitFor({ state: 'visible' });
+  await page.getByText('자료 기준일을 확인해야 합니다. 이전 후보와 수치는 숨겼습니다.').waitFor({ state: 'visible' });
   for (const locator of [allEvidence, zero, inspector, candidates, empty]) assert.equal(await locator.count(), 0);
   assert.equal(await requery.isEnabled(), true);
   console.log('PASS stale wire rows stay hidden after requery with evidence open');
@@ -54,8 +54,18 @@ async function verifyAtlas(page) {
   await empty.waitFor({ state: 'visible' });
   assert.equal(await noMatches.count(), 0);
 
+  for (const [state, message] of [
+    ['auth_error', '자료 조회 인증에 문제가 있습니다.'],
+    ['timeout', '자료 조회 시간이 초과되었습니다.'],
+    ['version_changed', '자료 버전이 변경되었습니다.'],
+  ]) {
+    await load(state);
+    await page.getByText(message).waitFor({ state: 'visible' });
+    for (const locator of [empty, candidates, noMatches]) assert.equal(await locator.count(), 0);
+  }
+
   const failed = await load('source_failure');
-  await page.getByText('원천 조회 실패/미확인 · 건수 미산정', { exact: true }).waitFor({ state: 'visible' });
+  await page.getByText('자료를 불러오지 못했습니다. 다시 조회하세요. 후보 건수는 확인할 수 없습니다.', { exact: true }).waitFor({ state: 'visible' });
   for (const locator of [empty, candidates, noMatches]) assert.equal(await locator.count(), 0);
   await page.getByRole('button', { name: '기록자료를 명시적으로 열기', exact: true }).click();
   const recorded = failed.fallback;
@@ -119,11 +129,19 @@ async function verifyAtlas(page) {
   assert.equal(view.source.snapshot_id, recorded.snapshot_id);
   await page.getByText('Plan·Finance 연결 완료 · 명시 선택').waitFor({ state: 'visible' });
   console.log('PASS local search, exclusion/reset and original Recorded Plan/Finance binding');
+  const screening = page.locator('.d4-screening-layout');
+  assert.equal(await screening.locator('.claim-overview dt').count(), 7);
+  assert.equal(await screening.locator('.claim-overview details[open]').count(), 0);
+  await screening.locator('.claim-warning').getByText(/^Rule OFF ·/).waitFor({ state: 'visible' });
+  await screening.getByText('적용할 인가판본이 확인되지 않았습니다.', { exact: false }).waitFor({ state: 'visible' });
+  await screening.getByRole('heading', { name: '다음에 확인할 자료' }).waitFor({ state: 'visible' });
+  console.log('PASS seven Screening axes, legal boundary and visible next actions');
 }
 
 const browser = await chromium.launch({ executablePath: process.env.D4_CHROMIUM_EXECUTABLE });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  assert.equal(await page.evaluate(() => innerWidth), 1440);
   page.setDefaultTimeout(8000);
   await verifyAtlas(page);
 } finally {

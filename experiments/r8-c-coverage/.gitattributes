@@ -1,3 +1,0 @@
-* text eol=lf
-# Freeze predates Git normalization. Preserve its exact observed bytes/hash.
-protocol.json -text

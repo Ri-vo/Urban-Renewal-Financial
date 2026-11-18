@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { ReviewRequest } from '../src/contracts';
-import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks } from '../src/finance-schedule';
+import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks } from '../src/features/finance/FinanceScheduleEditor';
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
   r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{member:'nonrefundable',rental:'nonrefundable',other:'nonrefundable'},

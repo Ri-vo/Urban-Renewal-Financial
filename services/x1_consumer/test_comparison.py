@@ -41,6 +41,21 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result['scope'],'scenario_only')
         self.assertEqual(result['legal_status'],'needs_expert')
 
+    def test_comparison_result_and_inputs_are_isolated(self):
+        b=deepcopy(self.a)
+        original=deepcopy((self.a,b))
+        result=compare(self.a,b)
+        self.assertEqual((self.a,b),original)
+        result['identities'][0]['binding']['plan_version']=-1
+        self.assertEqual((self.a,b),original)
+        b['result']['binding']['plan_version']=-2
+        self.assertNotEqual(result['identities'][1]['binding']['plan_version'],-2)
+
+    def test_invalid_view_metadata_is_rejected(self):
+        for key,value in (('contract_version','wrong'),('revision',True),('request_sequence',-1)):
+            bad=deepcopy(self.a);bad[key]=value
+            self.assertEqual(compare(self.a,bad)['reason'],'invalid_run_binding')
+
     def test_interest_delta_is_separate_from_operating_economics(self):
         b=self.alternative(lambda r:r['finance']['loan']['annual_rate_bps'].update(value=2400))
         result=compare(self.a,b)

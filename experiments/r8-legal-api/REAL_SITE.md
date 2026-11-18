@@ -190,7 +190,7 @@ Reproduce from committed fixtures without credentials:
 $env:PYTHONPATH=(Get-Location).Path
 python experiments/r8-legal-api/run_real_site.py
 python -m unittest discover -s experiments/r8-legal-api/tests -v
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 ```
 
 `prepare_real_site.py` regenerates source packet/excerpts from the specified retained

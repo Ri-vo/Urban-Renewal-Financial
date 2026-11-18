@@ -70,7 +70,7 @@ See [schema.json](schema.json) for the JSON Schema (Draft 2020-12),
 [r3_imports.json](r3_imports.json) for exact per-file import provenance, and
 [VALIDATION.md](VALIDATION.md) for results and boundaries.
 The follow-up scope/merge review and current-main regression results are in
-[REVIEW.md](REVIEW.md) and `evidence/review-results.json`.
+[REVIEW.md](REVIEW.md) and [archived review results](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/services/data_adapter/evidence/review-results.json).
 
 | Object | Fields and meaning |
 | --- | --- |

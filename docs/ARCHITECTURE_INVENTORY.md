@@ -12,10 +12,10 @@ Snapshot: `main` at `78d5f6ed971a548b45ce202109e9b7b9680ff552` (2026-11-08). **T
 | B2 screening | `services/screening_adapter/service.py` | `_upstream.py` loads **`domain/screening/r2_engine.py`** (byte-identical frozen R2 source) with a pinned SHA256 | Actual legal rules OFF / unknown or needs_expert |
 | X1 orchestration | `services/x1_consumer/api.py`, `pipeline.py`, `session.py` | B1, B2, DEV1 | Site/snapshot/revision binding; finance semantic preflight |
 | DEV1 finance | `domain/finance/dev1_model.py` | Package-local C1 bridge, quantity adapter and cash ledger | Single-facility assumed ledger, not actual PF verification |
-| C1 quantities | `domain/quantity/c1_engine.py` | Imported by `domain/finance/c1_finance_bridge.py` | Frozen source remains at `experiments/c1-quantity-validation/quantity.py` for replay |
+| C1 quantities | `domain/quantity/c1_engine.py` | Imported by `domain/finance/c1_finance_bridge.py` | Replay uses `tools/c1_validation/`; historical source is pinned at `0442c66851233c1e8ffe16c9a95d77825525616d:experiments/c1-quantity-validation/quantity.py` |
 | V1 validation | `services/v1_validation/` | synthetic oracle, X1/DEV1 comparisons | Independent offline control, not real legal ground truth |
 
-Start built application: `npm --prefix frontend ci && npm --prefix frontend run build && python -m services.review_ui.server --port 8767`. Prerequisites and local commands: [Review server README](../services/review_ui/README.md). `run_project.py` is an *offline research/integration replay*, **not** the product HTTP entrypoint.
+Start built application: `npm --prefix frontend ci && npm --prefix frontend run build && python -m services.review_ui.server --port 8767`. Prerequisites and local commands: [Review server README](../services/review_ui/README.md). `python -m tools.replay_dev1` is an *offline research/integration replay*, **not** the product HTTP entrypoint.
 
 ## Runtime/legacy classification
 
@@ -49,7 +49,7 @@ At this snapshot, the five checks reported on `main` SHA `78d5f6ed` succeeded: P
 
 - **Approved policy, schedule, DoD, owners:** Notion [Product Specification](https://app.notion.com/p/37b605450adc8264889b818faf50a032), [Session Tracker](https://app.notion.com/p/a98605450adc82ac9fce0164aee5e3ff), [Execution & Collaboration](https://app.notion.com/p/50f605450adc83ae9c4081d7c76d06fc).
 - **Executable rules:** root [AGENTS.md](../AGENTS.md). Keep one authoritative copy; do not duplicate policy in a second GitHub tracker.
-- **Version-bound API/model/schema:** service schemas and [Review API contract](../services/review_ui/API_CONTRACT.md), [DEV1 contract](../urban-renewal-data/notes/DEV1_CONTRACT.md), [C1 contract](../experiments/c1-quantity-validation/CONTRACT.md).
+- **Version-bound API/model/schema:** service schemas and [Review API contract](../services/review_ui/API_CONTRACT.md), [DEV1 contract](../urban-renewal-data/notes/DEV1_CONTRACT.md), [C1 contract](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/0442c66851233c1e8ffe16c9a95d77825525616d/experiments/c1-quantity-validation/CONTRACT.md).
 - **Experiment evidence:** keep frozen inputs, provenance, negative cases, reproduction instructions and reports next to experiment code. Notion retains the *decision and limitation* with a link.
 - **Historical prose:** `docs/history/` and dated experiment reports are evidence, not current executable instructions.
 

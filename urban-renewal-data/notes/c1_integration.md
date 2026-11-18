@@ -4,7 +4,7 @@
 
 ## 연결 범위
 
-`scripts/c1_finance_bridge.py`는 저장소의 원본 `experiments/c1-quantity-validation/quantity.py`를 직접 로드한다. C1 `calculate`로 QuantityOutputs를 계산하고 `mock_finance`의 가격행·호수 검증 및 수입/공사비 평가 결과를 소비한 뒤, DEV1의 `cashflow_model.evaluate`로 원화 정수 월별 원장을 평가한다. 원본 C1 계약·코드는 변경하지 않는다. 기존 `quantity_finance_adapter.py`는 과거 문서 기반 재구성 검증용으로 유지하며, 신규 연결 경로의 입력 계약으로 사용하지 않는다. 공통으로 사용하는 정수 배분 함수만 재사용한다.
+`scripts/c1_finance_bridge.py`는 활성 엔진 `domain/quantity/c1_engine.py`를 로드한다 (역사적 원본: Git `0442c66851233c1e8ffe16c9a95d77825525616d:experiments/c1-quantity-validation/quantity.py`). C1 `calculate`로 QuantityOutputs를 계산하고 `mock_finance`의 가격행·호수 검증 및 수입/공사비 평가 결과를 소비한 뒤, DEV1의 `cashflow_model.evaluate`로 원화 정수 월별 원장을 평가한다. 원본 C1 계약·코드는 변경하지 않는다. 기존 `quantity_finance_adapter.py`는 과거 문서 기반 재구성 검증용으로 유지하며, 신규 연결 경로의 입력 계약으로 사용하지 않는다. 공통으로 사용하는 정수 배분 함수만 재사용한다.
 
 이 구현은 후보 어댑터이며 X1 승인 공유 계약·서비스 API·UI/DB 연결은 아니다. API 수집기, 원천자료 대조, 시나리오 작성기와 테스트를 같은 저장소에서 재현할 수 있게 묶었다.
 
@@ -23,7 +23,7 @@
 
 ## 재현 및 검증
 
-저장소 루트에서 `python run_project.py`.
+저장소 루트에서 `python -m tools.replay_dev1`.
 
 - C1 원본 테스트 46개, C1의 독립 정수 산술 비교 24건.
 - DEV1·수집기 테스트 33개: 기존 24개와 실제 C1 연결 9개. 이는 V1 독립 담당자의 검증 완료를 의미하지 않는다.

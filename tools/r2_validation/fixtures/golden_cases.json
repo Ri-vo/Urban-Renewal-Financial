@@ -1,0 +1,14 @@
+[
+  {"id":"T01_BCR_normal","rule":"SC-03","numerator":"299.9","expected":"precheck_pass","observed":"29.99","basis":"299.9 of 1000 is 29.99 percent; synthetic limit 30"},
+  {"id":"T02_BCR_boundary","rule":"SC-03","numerator":"300","expected":"precheck_pass","observed":"30.0","basis":"Exactly 30 percent, inclusive comparator"},
+  {"id":"T03_BCR_excess","rule":"SC-03","numerator":"300.1","expected":"precheck_fail","observed":"30.0100","basis":"30.01 exceeds 30; display precision is irrelevant"},
+  {"id":"T01_FAR_normal","rule":"SC-04","numerator":"2699","expected":"precheck_pass","observed":"269.900","basis":"269.9 percent below synthetic 270 limit"},
+  {"id":"T02_FAR_boundary","rule":"SC-04","numerator":"2700","expected":"precheck_pass","observed":"270.0","basis":"Exactly 270 percent inclusive"},
+  {"id":"T03_FAR_excess","rule":"SC-04","numerator":"2701","expected":"precheck_fail","observed":"270.100","basis":"270.1 percent exceeds synthetic 270"},
+  {"id":"precision_excess","rule":"SC-03","numerator":"300.000000000000000000000000000001","expected":"precheck_fail","basis":"Positive excess must never round down to a pass"},
+  {"id":"zero_footprint","rule":"SC-03","numerator":"0","expected":"precheck_pass","observed":"0","basis":"Explicit evidenced zero is different from missing"},
+  {"id":"missing","rule":"SC-03","numerator":null,"expected":"unknown","basis":"No area evidence value"},
+  {"id":"negative","rule":"SC-03","numerator":"-1","expected":"unknown","basis":"Physical area cannot be negative"},
+  {"id":"nan","rule":"SC-03","numerator":"NaN","expected":"unknown","basis":"Not a finite legal area"},
+  {"id":"float","rule":"SC-03","numerator":300.0,"expected":"unknown","basis":"Contract requires decimal string to avoid binary float ambiguity"}
+]

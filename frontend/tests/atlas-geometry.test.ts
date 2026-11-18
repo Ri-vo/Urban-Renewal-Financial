@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { syntheticPoint } from '../src/atlas-geometry';
+import { syntheticPoint } from '../src/features/site-selection/atlas-geometry';
 import type { SiteSource } from '../src/contracts';
 
 function synthetic(value: unknown) {

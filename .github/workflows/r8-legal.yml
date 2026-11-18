@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -19,6 +21,6 @@ jobs:
         run: python -m unittest discover -s experiments/r8-legal-api/tests -v
       - name: Existing R2 and B2/X1 compatibility
         run: |
-          python -m unittest discover -s experiments/r2-screening-rules/tests -v
-          PYTHONPATH=. python -m pytest tests -q -p no:cacheprovider
+          python -m tools.verify r2
+          python -m tools.verify root
       - run: python -m compileall -q experiments/r8-legal-api

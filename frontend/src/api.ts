@@ -4,11 +4,11 @@ import {
 } from './contracts';
 import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
-import { matchesRebind, rebindReplySchema, type RebindIntent } from './rebind-contract';
-import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './risk-contract';
-import type { RiskBaseline, RiskRequest } from './risk-contract';
-import { timingReplySchema } from './sales-timing-contract';
-import type { TimingInputs } from './sales-timing-contract';
+import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
+import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
+import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
+import { timingReplySchema } from './features/scenario-comparison/sales-timing-contract';
+import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 

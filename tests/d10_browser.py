@@ -11,7 +11,7 @@ def run(out: Path):
     root=Path(__file__).resolve().parents[1]
     process=subprocess.Popen(['npm','run','preview','--','--host','127.0.0.1','--port','5195'],cwd=root/'frontend',stdout=subprocess.DEVNULL)
     try:
-        url='http://127.0.0.1:5195/d10.html'
+        url='http://127.0.0.1:5195/spatial-studio.html'
         for _ in range(120):
             try:
                 if urllib.request.urlopen(url,timeout=1).status==200:break

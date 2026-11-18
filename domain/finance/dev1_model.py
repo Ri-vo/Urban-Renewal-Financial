@@ -84,25 +84,31 @@ def evidence(item, unit, path, missing):
 
 def binding(request, *, general_sale_schedule=None, construction_schedule=None):
     """Token to store at request dispatch and compare against current state on accept."""
+    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule)
+    return token
+
+
+def _binding_and_quantity(request, general_sale_schedule, construction_schedule):
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
     q = c1.calculate(request['plan'])
     s = request['scenario']
-    c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    valuation = c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
-    return dict(contract_version=CONTRACT, model_version=MODEL, quantity_model_version=c1.MODEL,
+    token = dict(contract_version=CONTRACT, model_version=MODEL, quantity_model_version=c1.MODEL,
                 site_id=q['site_id'], plan_id=q['plan_id'], plan_version=q['plan_version'],
                 source_version=q['source_version'], scenario_id=s['scenario_id'],
                 scenario_version=s['version'], quantity_hash=q['input_snapshot_hash'],
                 scenario_hash=c1.digest(s), input_hash=c1.digest(identity))
+    return token, q, valuation
 
 
 def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None):
     """Pure calculation: unknowns block totals; negative cash remains unfunded."""
     request, expected = deepcopy((request, expected))
-    token = binding(request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
+    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
@@ -110,9 +116,7 @@ def calculate(request, expected, *, general_sale_schedule=None, construction_sch
         raise ContractError('complete_expected_binding_required')
     if any(type(expected[k]) is not type(v) or expected[k] != v for k, v in token.items()):
         return dict(**common, status='stale', economics=None, periods=None, reason='binding_mismatch')
-    q = c1.calculate(request['plan'])
     s, budget, finance = (request[k] for k in ('scenario', 'budget', 'finance'))
-    valuation = c1.mock_finance(q, s)
     shape(budget, ('scope_note', 'coverage', 'base_evidence', 'revenues', 'costs'), 'budget')
     text(budget['scope_note'], 'scope_note')
     if budget['coverage'] not in ('partial', 'declared_complete'):

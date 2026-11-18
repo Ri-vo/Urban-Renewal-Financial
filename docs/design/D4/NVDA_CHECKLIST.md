@@ -10,7 +10,7 @@
 4. NVDA를 실행하고 평소 음성 설정으로 확인한다. 필요하면 NVDA Speech Viewer를 켜 실제 읽힌 내용을 기록한다.
 5. 실행 창의 source head와 `manifest.json`을 결과에 함께 남긴다. 파일 검증 실패 시 같은 ZIP을 새 폴더에 다시 풀어 확인하고 실패를 PASS로 바꾸지 않는다. 해시는 묶음 내부 무결성 확인이며 제3자 서명·접근성 인증이 아니다.
 
-명령행 대안: 폴더에서 `py -3 start_preview.py`. 브라우저를 자동으로 열지 않으려면 `--no-browser`, 파일만 확인하려면 `--verify-only`. Python이 없으면 저장소의 기존 `npm --prefix frontend run dev`와 `http://127.0.0.1:5173/d4.html?layout=a`를 사용한다.
+명령행 대안: 폴더에서 `py -3 start_preview.py`. 브라우저를 자동으로 열지 않으려면 `--no-browser`, 파일만 확인하려면 `--verify-only`. Python이 없으면 저장소의 기존 `npm --prefix frontend run dev`와 `http://127.0.0.1:5173/atlas-screening.html?layout=a`를 사용한다.
 
 대표 대상은 **데스크톱 1440 CSS px, A 구조**다. B는 비교 실험이며 승인 A를 대체하지 않는다. 200%/400% 확대는 같은 데스크톱 창에서 실제 Chrome 메뉴로 변경해 기록한다. CSS viewport/forced-colors 에뮬레이션과 구별한다. 합성 Fixture이며 실제 API·지도·계산·세션이 연결되지 않는다.
 

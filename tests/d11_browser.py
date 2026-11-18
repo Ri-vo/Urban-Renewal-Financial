@@ -25,7 +25,7 @@ def verify(out: Path) -> None:
     process = subprocess.Popen(['npm','run','preview','--','--host','127.0.0.1','--port','5194'],
                                cwd=root/'frontend',stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
     try:
-        url='http://127.0.0.1:5194/d11.html'
+        url='http://127.0.0.1:5194/redevelopment-review.html'
         wait_server(url)
         with sync_playwright() as p:
             browser=p.chromium.launch(channel='chrome')

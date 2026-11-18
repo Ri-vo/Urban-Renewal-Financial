@@ -14,11 +14,11 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     "compile": (("-m", "compileall", "-q", "."), None),
-    "c1": (("-m", "unittest", "discover", "-s", "experiments/c1-quantity-validation/tests", "-v"), "experiments/c1-quantity-validation"),
+    "c1": (("-m", "unittest", "discover", "-s", "tools/c1_validation/tests", "-v"), None),
     "dev1": (("-m", "unittest", "discover", "-s", "urban-renewal-data/tests", "-v"), None),
-    "r2": (("-m", "unittest", "discover", "-s", "experiments/r2-screening-rules/tests", "-v"), None),
-    "r3": (("-m", "pytest", "experiments/r3-public-data-validation/tests", "-q", "-p", "no:cacheprovider"), None),
-    "root": (("-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"), None),
+    "r2": (("-m", "unittest", "discover", "-s", "tools/r2_validation/tests", "-v"), None),
+    "r3": (("-m", "pytest", "tools/r3_validation/tests", "-q", "-p", "no:cacheprovider"), None),
+    "root": (("-m", "pytest", "tests", "services/screening_adapter/tests", "services/v1_validation", "services/x1_consumer", "-q", "-p", "no:cacheprovider"), None),
 }
 CORE = tuple(SUITES)
 

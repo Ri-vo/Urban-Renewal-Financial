@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
-import {byView,fields,presentation} from '../src/d11/model';
+import {byView,fields,presentation} from '../src/features/redevelopment/model';
 
 test('P22 F01–F16 appear once and only in their declared accounting view',()=>{
   assert.deepEqual(fields.map(f=>f.id),Array.from({length:16},(_,i)=>`F${String(i+1).padStart(2,'0')}`));

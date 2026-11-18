@@ -17,8 +17,8 @@ from .pipeline import Pipeline
 
 
 ROOT = Path(__file__).resolve().parents[2]
-R5_INPUT = ROOT / 'experiments/r5-input-validation/reports/baseline_input.json'
-R5_BINDING = ROOT / 'experiments/r5-input-validation/reports/baseline_binding.json'
+R5_INPUT = ROOT / 'services/review_ui/data/r5/baseline_input.json'
+R5_BINDING = ROOT / 'services/review_ui/data/r5/baseline_binding.json'
 SCREENING_INPUT = ROOT / 'services/screening_adapter/fixtures/gocheok4.json'
 SOURCE_SHA256 = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
 # Pin the LF-normalized input independently of the archived binding.

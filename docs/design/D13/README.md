@@ -4,9 +4,9 @@
 
 이 디렉터리의 두 SVG는 NYC Transit Museum 노선 지도와 Smithsonian 표본 라벨의 **조형 원리만 자작 재현**한 시각 실험이다. 원본 저작물 이미지는 포함하지 않는다. 참조 원본 URL·확인일·이용권 상태·A/B 비평은 Notion 작업 페이지에 기록했다.
 
-Preview 한글 재현을 위해 OFL 1.1의 Noto Sans CJK KR에서 이 시안에 사용된 글리프만 추출해 이름을 바꾼 `preview-ko-regular.otf`/`preview-ko-bold.otf`를 포함한다. 라이선스·출처·수정 표기는 `frontend/src/d13/OFL.txt`에 있다. 동적 제품 문구 전체를 지원하는 글꼴이 아니므로 실제 제품 연결 시 시스템 한글 fallback과 별도 글꼴 검증이 필요하다.
+Preview 한글 재현을 위해 OFL 1.1의 Noto Sans CJK KR에서 이 시안에 사용된 글리프만 추출해 이름을 바꾼 `preview-ko-regular.otf`/`preview-ko-bold.otf`를 포함한다. 라이선스·출처·수정 표기는 `frontend/src/previews/evidence-and-claims/OFL.txt`에 있다. 동적 제품 문구 전체를 지원하는 글꼴이 아니므로 실제 제품 연결 시 시스템 한글 fallback과 별도 글꼴 검증이 필요하다.
 
-제품과 분리된 React+TypeScript 디자인 Preview: `frontend/d13.html`, `frontend/src/d13/`. `npm --prefix frontend ci`, `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build` 후 Vite preview의 `/d13.html`에서 1440px A/B와 Slate/Paper 후보 토큰을 열람한다. 기존 Review API·계산·법적 Rule은 변경하지 않으며, 데이터는 합성 Fixture다. 법적 판정/실사업 PF·권리 승인을 뜻하지 않는다.
+제품과 분리된 React+TypeScript 디자인 Preview: `frontend/evidence-and-claims.html`, `frontend/src/previews/evidence-and-claims/`. `npm --prefix frontend ci`, `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build` 후 Vite preview의 `/evidence-and-claims.html`에서 1440px A/B와 Slate/Paper 후보 토큰을 열람한다. 기존 Review API·계산·법적 Rule은 변경하지 않으며, 데이터는 합성 Fixture다. 법적 판정/실사업 PF·권리 승인을 뜻하지 않는다.
 
 | 소비 | 공통 상태 → 화면 적용 | 미해결 수신 |
 | --- | --- | --- |

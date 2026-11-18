@@ -2,6 +2,7 @@
 from copy import deepcopy
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -9,7 +10,8 @@ from c1_finance_bridge import MODEL, OTHER_FLOWS, run
 from build_gocheok_scenarios import build
 
 ROOT = Path(__file__).resolve().parents[1]
-C1 = ROOT.parent / 'experiments/c1-quantity-validation'
+C1 = ROOT.parent / 'tools/c1_validation'
+C1_ENGINE = ROOT.parent / 'domain/quantity/c1_engine.py'
 
 
 def load(path):
@@ -66,8 +68,20 @@ def cases():
         C1_and_local_price_multisets_match=True, actual_project_cashflow=False)
     assumptions = load(ROOT / 'scenarios/gocheok4_sensitivity_assumptions.json')
     guidelines = load(ROOT / 'data/refinancing_guidelines_202509.json')
-    result['gocheok_partial_sensitivities'] = [
-        build(assumptions, case, dataset, guidelines)[2] for case in assumptions['cases']]
+    comparison_path = os.environ.get('DEV1_REPLAY_COMPARISON')
+    if comparison_path:
+        comparison = load(Path(comparison_path))
+        sources = ('scenarios/gocheok4_sensitivity_assumptions.json',
+                   'data/gocheok4_dataset.json', 'data/refinancing_guidelines_202509.json')
+        hashes = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in sources}
+        summaries = comparison['cases']
+        if (comparison['input_sha256'] != hashes or
+                [s['case_id'] for s in summaries] != [c['id'] for c in assumptions['cases']]):
+            raise ValueError('scenario_replay_inputs_mismatch')
+        result['gocheok_partial_sensitivities'] = summaries
+    else:
+        result['gocheok_partial_sensitivities'] = [
+            build(assumptions, case, dataset, guidelines)[2] for case in assumptions['cases']]
     return result
 
 
@@ -76,7 +90,7 @@ def main():
     out = ROOT / 'derived/integration'
     out.mkdir(parents=True, exist_ok=True)
     payload = dict(model_version=MODEL, python=sys.version.split()[0], cases=result,
-        provenance={'C1_quantity_sha256': hashlib.sha256((C1/'quantity.py').read_bytes().replace(b'\r\n', b'\n')).hexdigest(),
+        provenance={'C1_quantity_sha256': hashlib.sha256(C1_ENGINE.read_bytes().replace(b'\r\n', b'\n')).hexdigest(),
                     'upstream_main_commit': '0442c66851233c1e8ffe16c9a95d77825525616d'},
         status='candidate_integration_not_full_PF_or_X1_adoption')
     (out/'results.json').write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str)+'\n', encoding='utf-8')

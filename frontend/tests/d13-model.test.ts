@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {claimExamples, describeClaim, formatQuantity, mayShowNumber, type Claim} from '../src/d13/model';
+import {claimExamples, describeClaim, formatQuantity, mayShowNumber, type Claim} from '../src/previews/evidence-and-claims/model';
 
 const finance = claimExamples.find(claim => claim.axis === 'finance_input')!;
 const legal = claimExamples.find(claim => claim.axis === 'legal')!;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sessionSchema } from '../src/contracts';
-import { evidenceContext, evidenceUrl, projectEvidence } from '../src/evidence-reader';
+import { evidenceContext, evidenceUrl, projectEvidence } from '../src/features/evidence/evidence-reader';
 
 function fixture() {
   const snapshot = 'a'.repeat(64);

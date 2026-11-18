@@ -43,7 +43,7 @@ class X1Tests(unittest.TestCase):
     def test_v2_corrective_guard_refundable_unknown_and_valid_rent(self):
         from .session import binding, calculate
         from .finance_input import fixture_scope
-        r=json.loads((ROOT/'experiments/r9-financial-generalization/fixtures/S1.json').read_text(encoding='utf-8'))
+        r=json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8'))
         r['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT, incorrectly classified as revenue; deliberately unsafe negative fixture.'
         out=calculate(r,binding(r))
         self.assertEqual(out['reason'],'semantic_classification_required')
@@ -65,7 +65,7 @@ class X1Tests(unittest.TestCase):
     def test_v2_fee_and_interest_inclusive_reject_equal_disjoint_cost_accept(self):
         from .session import binding, calculate
         from .finance_input import fixture_scope
-        r=json.loads((ROOT/'experiments/r9-financial-generalization/fixtures/S1.json').read_text(encoding='utf-8'))
+        r=json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8'))
         for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_000_000
         r['semantic_scope']=fixture_scope(r)
         item=r['semantic_scope']['cost_finance']['other']
@@ -102,7 +102,7 @@ class X1Tests(unittest.TestCase):
     def test_r9_current_raw_gaps_and_ledger_warnings_without_policy_invention(self):
         from domain.finance.dev1_model import binding, calculate
         from services.x1_consumer.finance_safety import finance_safety
-        requests={name:json.loads((ROOT/'experiments/r9-financial-generalization/fixtures'/f'{name}.json').read_text(encoding='utf-8')) for name in ('S1','S2')}
+        requests={name:json.loads((ROOT/'services/x1_consumer/fixtures/r9'/f'{name}.json').read_text(encoding='utf-8')) for name in ('S1','S2')}
         original=deepcopy(requests['S1'])
         original['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT'
         result=calculate(original,binding(original))

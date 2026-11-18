@@ -17,11 +17,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Existing C1 and DEV1 offline replay
-        run: python run_project.py
+        run: python -m tools.replay_dev1
       - name: Validate published exchange schema
         run: |
           python -m pip install -r urban-renewal-data/requirements-dev1.txt
@@ -38,5 +40,5 @@ jobs:
           name: dev1-contract-evidence
           path: |
             urban-renewal-data/validation/
-            experiments/c1-quantity-validation/reports/
+            urban-renewal-data/validation/c1/
           retention-days: 30

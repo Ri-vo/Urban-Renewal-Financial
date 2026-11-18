@@ -35,7 +35,7 @@ acceptance and release decisions.
 ```sh
 npm --prefix frontend run typecheck
 npm --prefix frontend test
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m tests.rt1_http_runner
 ```
 

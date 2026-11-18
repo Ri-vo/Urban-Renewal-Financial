@@ -40,8 +40,7 @@ Reuse existing `acquisition.py`, `pipeline.py`, R8-C `sources.py`/`discover_form
 
 ```powershell
 python -m unittest discover -s experiments/r8-api-transfer/tests -v
-python -m unittest discover -s experiments/r8-c-coverage/tests -v
-python experiments/r8-c-coverage/maintain_feedback.py
+ # R8-C archived; restore and replay as described in docs/R8_C_ARCHIVE.md
 ```
 
 The feedback command regenerates the maintained register from the immutable observation artifacts, retaining failed-handler evidence and resolved retrieval status. CI runs both suites plus R6, G1, root tests and deterministic R8-C matrix rebuild checks. Actual validation and PR/CI links are recorded below after execution.

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
-import { RecordedRebind } from '../src/recorded-rebind';
-import { carriedAssumptions, publishRebound, rebindIntent } from '../src/rebind-contract';
+import { RecordedRebind } from '../src/features/recorded-rebind/RecordedRebind';
+import { carriedAssumptions, publishRebound, rebindIntent } from '../src/features/recorded-rebind/rebind-contract';
 import { reviewState } from '../src/state';
 
 const origin = process.argv[2];

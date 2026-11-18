@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
-import { SourceMatrixTable } from '../src/source-matrix-view';
+import { SiteSourceMatrixTable } from '../src/features/site-selection/SiteSourceMatrix';
 import type { SiteSource } from '../src/contracts';
-import { matrixCandidates, matrixSelection, matrixQuantitativeCell } from '../src/source-matrix';
+import { matrixCandidates, matrixSelection, matrixQuantitativeCell } from '../src/features/site-selection/source-matrix';
 
 function source(): SiteSource {
   return { contract_version: 'b1-data-v1', source: 'sites', source_version: 'fixture',
@@ -73,7 +73,7 @@ test('synthetic B1 response renders current facts in the selected candidate colu
     return Response.json(payload);
   } });
   const { response: currentSource } = await api.source('mock');
-  const render = (ids: string[]) => renderToStaticMarkup(createElement(SourceMatrixTable, {
+  const render = (ids: string[]) => renderToStaticMarkup(createElement(SiteSourceMatrixTable, {
     source: currentSource, rows: matrixSelection(currentSource, ids), busy: false,
     inspectableIds: new Set(['a', 'c']), onInspect: () => {},
   }));

@@ -2,7 +2,7 @@
 
 ## 범위
 
-독립 React+TypeScript 디자인 시안: `frontend/d10.html`. A는 4변수/Plan B 편집 중심의 3열 작업대, B는 같은 Site의 두 Plan을 행 단위로 대조하는 표 중심 화면이다. 제품 API가 연결되지 않은 합성 Fixture다. 입력→로컬 draft→Undo/적용과 입력 결측·교차 Site·출처 불일치·C1 범위 밖을 실제 버튼/화면에서 재현한다. 3D를 사용하지 않고 2D 표를 유지한다.
+독립 React+TypeScript 디자인 시안: `frontend/spatial-studio.html`. A는 4변수/Plan B 편집 중심의 3열 작업대, B는 같은 Site의 두 Plan을 행 단위로 대조하는 표 중심 화면이다. 제품 API가 연결되지 않은 합성 Fixture다. 입력→로컬 draft→Undo/적용과 입력 결측·교차 Site·출처 불일치·C1 범위 밖을 실제 버튼/화면에서 재현한다. 3D를 사용하지 않고 2D 표를 유지한다.
 
 ## R1 · 새 레퍼런스 (2026-11-12 확인)
 

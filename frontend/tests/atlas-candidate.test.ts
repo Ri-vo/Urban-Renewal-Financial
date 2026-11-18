@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { atlasPosition } from '../src/atlas-candidate';
+import { atlasPosition } from '../src/features/site-selection/atlas-candidate';
 import type { SiteSource } from '../src/contracts';
 
 const feature = (value: unknown) => ({

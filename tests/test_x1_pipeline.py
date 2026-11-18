@@ -1,1 +1,0 @@
-from services.x1_consumer.test_pipeline import PipelineTests

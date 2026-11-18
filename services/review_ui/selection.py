@@ -2,7 +2,7 @@
 from copy import deepcopy
 from domain.finance.dev1_model import ContractError
 from services.data_adapter.service import digest
-from services.x1_consumer.api import build_pipeline
+from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.pipeline import Pipeline, ScreeningSnapshotChanged
 from services.x1_consumer.sessions import SessionError
 from .sources import inspect

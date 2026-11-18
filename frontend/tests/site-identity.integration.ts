@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createApiClient } from '../src/api';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, siteReferences, withBoundDraft } from '../src/pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, siteReferences, withBoundDraft } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
 import type { Session } from '../src/contracts';
 

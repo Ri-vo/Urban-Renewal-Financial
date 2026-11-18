@@ -69,7 +69,7 @@ From the repository root with Python and Node available:
 
 ```sh
 python -m pip install -r requirements-dev.txt
-python -m pytest tests/test_bf1_rebinding.py tests/test_review_ui.py tests/test_x1_api.py tests/test_x1_comparison.py -q
+python -m pytest tests/test_bf1_rebinding.py tests/test_review_ui.py services/x1_consumer/test_api.py services/x1_consumer/test_comparison.py -q
 python -m tests.rt1_http_runner
 ```
 

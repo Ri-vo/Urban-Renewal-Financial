@@ -1,5 +1,8 @@
 # B1 validation and implementation record — 2026-11-05 KST
 
+The C1 commands below record historical runs. For the current offline check, run `python -m tools.verify c1`; for the original command and pinned source, see [C1 archive](../../docs/C1_ARCHIVE.md).
+
+
 ## Source and scope
 
 - Branch: `feat/b1-r3-data-adapter`, based on current main `0442c66`.
@@ -31,7 +34,7 @@ bytes across Windows/Linux checkouts.
 ## Automated evidence
 
 Local environment: Windows, Python 3.13.5 (CI runs Python 3.12).
-Exact observed version and commands/exit codes are in `evidence/results.json`.
+Exact observed version and commands/exit codes are in [archived results](https://github.com/Ri-vo/Urban-Renewal-Financial/blob/d495398392d7189924ad128ebbc2ce16bc5c81e6/services/data_adapter/evidence/results.json).
 
 | Check | Result |
 | --- | --- |
@@ -45,7 +48,7 @@ Exact observed version and commands/exit codes are in `evidence/results.json`.
 | Fresh local clone of commit `4322f04` | 23 B1 tests passed; clean working tree |
 | GitHub CI on implementation commit `4322f04` | [passed](https://github.com/Ri-vo/Urban-Renewal-Financial/actions/runs/42003054490) |
 
-Logs are in `evidence/b1-tests.txt`, `evidence/c1-tests.txt`, and `evidence/compile.txt`.
+Logs are in the [archived evidence directory](https://github.com/Ri-vo/Urban-Renewal-Financial/tree/d495398392d7189924ad128ebbc2ce16bc5c81e6/services/data_adapter/evidence).
 The first local test attempt hit Windows temporary-directory access restrictions;
 the recorded successful runs use a writable `.test-tmp` via TMP/TEMP. No tests were
 skipped. Root CI installs `requirements-dev.txt` and runs the B1 tests through its

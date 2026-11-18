@@ -44,7 +44,7 @@ An optional explicit goal uses `project_profit >= target` or `maximum_cash_defic
 ## Reproduction
 
 ```sh
-python -m pytest tests/test_rs1_risk.py tests/test_x1_comparison.py tests/test_x1_sessions.py -q
+python -m pytest tests/test_rs1_risk.py services/x1_consumer/test_comparison.py services/x1_consumer/test_sessions.py -q
 python -m tools.verify core
 ```
 

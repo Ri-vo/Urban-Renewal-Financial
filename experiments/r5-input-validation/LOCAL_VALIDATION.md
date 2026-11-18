@@ -1,5 +1,8 @@
 # R5 local validation evidence — 2026-11-05
 
+The C1 commands below record historical runs. For the current offline check, run `python -m tools.verify c1`; for the original command and pinned source, see [C1 archive](../../docs/C1_ARCHIVE.md).
+
+
 Python 3.12 bundled runtime on Windows; JSON Schema validator 4.26.0 locally.
 CI installs DEV1's pinned 4.25.1. Test scope below is offline; only the separate
 official S01 PDF download/check used live network access. No authenticated API

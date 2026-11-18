@@ -216,7 +216,7 @@ $env:PYTHONPATH=(Get-Location).Path
 python -m unittest discover -s experiments/r8-api-transfer/tests -v
 python -m unittest discover -s experiments/g1-official-boundary/tests -v
 python -m unittest discover -s experiments/r6-nationwide-catalog -p test_r6.py -v
-python -m pytest tests -q -p no:cacheprovider
+python -m tools.verify root
 python -m compileall -q experiments/r8-api-transfer
 ```
 

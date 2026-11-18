@@ -3,8 +3,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'frontend/d13.html'
-      - 'frontend/src/d13/**'
+      - 'frontend/evidence-and-claims.html'
+      - 'frontend/src/previews/evidence-and-claims/**'
+      - 'frontend/src/shared/ui/**'
       - 'frontend/tests/d13-model.test.ts'
       - 'frontend/vite.config.js'
       - 'frontend/package.json'

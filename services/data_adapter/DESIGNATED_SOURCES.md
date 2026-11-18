@@ -1,6 +1,6 @@
 # 지정 원천 적재 및 B1 조회
 
-B1의 기존 Site 응답과 Recorded/Mock 경로는 유지한다. DataService.designated_record는 별도 근거 조회이며 사업에 대한 적용 여부, 금융모델 입력 또는 금리·한도·상환 조건을 반환하지 않는다. R8-B의 request_spec, parse_response, normalize를 재사용한다. R02에는 API 후보만 있고 실측 공고 및 지정 키가 확인되지 않아 기본 목록은 비어 있다.
+B1의 기존 Site 응답과 Recorded/Mock 경로는 유지한다. DataService.designated_record는 별도 근거 조회이며 사업에 대한 적용 여부, 금융모델 입력 또는 금리·한도·상환 조건을 반환하지 않는다. R8-B의 request_spec, parse_response, normalize를 재사용한다. 기본 목록은 서울특별시 도시계획 조례 제44조와 올림픽파크 포레온(2022-11-25) 각 한 건이다. 공고의 두 식별자는 모두 2022000846이며 공개된 과거 API 응답 사례에서 확인했다. 현재 API 조회와 eyefeet 적재는 미검증이다.
 
 |원천 키|DB 열 / 형식|규칙|
 |---|---|---|
@@ -15,7 +15,7 @@ B1의 기존 Site 응답과 Recorded/Mock 경로는 유지한다. DataService.de
 
 승인된 eyefeet PostgreSQL DB와 서비스 환경에 DATABASE_URL, LAW_OC, DATA_GO_SERVICE_KEY를 설정한다. DB 사용자는 지정 스키마의 CREATE와 두 테이블 SELECT/INSERT/UPDATE 권한이 필요하다. 저장소 루트에서 실행한다. psycopg는 이 기능에서만 사용하는 추가 의존성이다.
 
-1. 지정 목록 파일을 만든다. JSON 최상위 키 law, pf는 배열이다. law 항목은 target(law, eflaw 또는 ordin), document_id, version_id(MST), effective_date(YYYY-MM-DD), jurisdiction, articles(원문 조문번호 문자열 배열)를 받는다. pf 항목은 house_manage_no, pblanc_no 문자열 쌍이다. 테스트의 표본은 운영 지정 목록에 자동 추가되지 않는다.
+1. 기본 지정 목록 services/data_adapter/designated_targets.json을 사용한다. JSON 최상위 키 law, pf는 배열이다. law 항목은 target(law, eflaw 또는 ordin), document_id, version_id(MST), effective_date(YYYY-MM-DD), jurisdiction, articles(원문 조문번호 문자열 배열)를 받는다. pf 항목은 house_manage_no, pblanc_no 문자열 쌍이다. 테스트의 표본은 운영 지정 목록에 자동 추가되지 않는다.
 2. DESIGNATED_TARGETS를 그 파일의 경로로 설정한다. 승인된 환경에서 다음 명령을 실행한다.
 
 ```sh

@@ -1,4 +1,20 @@
 {
-  "law": [],
-  "pf": []
+  "law": [
+    {
+      "target": "ordin",
+      "document_id": "2000719",
+      "version_id": "2149501",
+      "effective_date": "2026-07-13",
+      "jurisdiction": "서울특별시",
+      "articles": [
+        "004400"
+      ]
+    }
+  ],
+  "pf": [
+    {
+      "house_manage_no": "2022000846",
+      "pblanc_no": "2022000846"
+    }
+  ]
 }

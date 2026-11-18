@@ -47,6 +47,34 @@ python -m tests.rt6_browser tmp/rt6-evidence
 ```
 
 
+## 팀 공용 VWorld 키로 실행하기
+
+암호화된 `.env.enc`가 배포되면, 관리자가 수신자로 등록한 팀원은 저장소 루트에서
+`python -m tools.team_review`를 실행합니다. 기존 프런트엔드 빌드가 필요합니다.
+`python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
+한 건 조회해 확인 결과만 출력합니다.
+
+최초 1회 Windows PowerShell에서 [age](https://github.com/FiloSottile/age)를
+설치합니다(`winget install --id FiloSottile.age`). 프로젝트의 Python 환경에
+`python -m pip install python-dotenv`를 실행합니다. 개인키는 PC에서 생성하고
+**공개키 한 줄만** 관리자에게 전달합니다.
+
+```powershell
+$ageDir = Join-Path $env:USERPROFILE '.config\finformfarm'
+New-Item -ItemType Directory -Force $ageDir | Out-Null
+$identity = Join-Path $ageDir 'age-identity.txt'
+age-keygen -o $identity
+age-keygen -y $identity
+```
+
+관리자는 팀원과 관리자 자신의 공개키를 로컬 `recipients.txt`에 한 줄씩 넣습니다.
+팀에 공유할 VWorld 개발 설정만 별도 폴더의 `.env`에 준비합니다
+(`.env.example`의 두 변수와 동일한 형식). 저장소 루트에서
+`age --armor --recipients-file <수신자파일> --output .env.enc <공유설정파일>`을
+실행하고 생성된 `.env.enc`를 커밋합니다. 실제 키와 개인키 파일은 팀원 PC 또는
+기존 비밀 저장소에 보관합니다. 팀원이 빠지면 이미 받은 값도 폐기할 수 있도록
+VWorld 키를 교체하고 현재 팀원 공개키로 다시 암호화합니다.
+
 ## Optional Guro-gu boundary preview (internal loopback only)
 
 The candidate screen offers an internal administrative reference independently of

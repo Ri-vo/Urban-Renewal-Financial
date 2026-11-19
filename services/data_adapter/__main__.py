@@ -1,10 +1,14 @@
 import argparse
 import json
+import sys
 
 from .service import DataService, SOURCES
 
 
 def main():
+    if sys.argv[1:2] == ['designated-server']:
+        from .designated_server import main as serve_designated
+        return serve_designated(sys.argv[2:])
     parser = argparse.ArgumentParser(description='B1 versioned JSON data service')
     parser.add_argument('--mode', choices=('mock', 'recorded', 'live'), default='mock')
     parser.add_argument('--source', choices=SOURCES, default='sites')

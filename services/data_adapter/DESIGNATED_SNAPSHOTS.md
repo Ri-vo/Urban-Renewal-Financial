@@ -44,3 +44,17 @@ python -m services.data_adapter.designated_csv verify ./snapshots ./exports
 UTF-8, CRLF, 표준 CSV 인용 규칙을 사용한다. 식별자와 날짜 열을 스프레드시트에 텍스트로 가져온다. 빈 셀은 빈 문자열이고 NULL은 역슬래시 하나와 N이다. 역슬래시로 시작하는 실제 문자열에는 역슬래시 하나를 덧붙인다. 읽을 때 NULL 토큰을 먼저 판별하고 이중 역슬래시 접두의 첫 문자만 제거한다. 모의 세대는 운영 CLI에서 거부한다.
 
 PR Checks의 CI에서 Python validation과 Node validation의 종료 결과를 확인한다. 로컬 기준 명령은 python -m tools.verify core이며, frontend에서 npm ci 후 npm run typecheck, npm test, npm run build를 실행한다. JSON 게시·복구와 CSV 세대 게시는 POSIX 로컬 파일시스템 기준이다. Windows 게시·복구, 실공고 데이터, 운영 DB는 별도 검증 대상이다. 운영 전환은 팀 승인 후 진행한다.
+
+## B1 지정 근거 조회 서버
+
+저장소 루트에서 검증된 JSON 세대를 게시한 후 B1 CLI의 선택형 서버를 시작한다.
+
+```sh
+python -m services.data_adapter designated-server --backend json --snapshot-root ./snapshots --port 8767
+curl 'http://127.0.0.1:8767/api/b1/designated?kind=law&key=2000719&key=2149501&key=004400'
+curl 'http://127.0.0.1:8767/api/b1/designated?kind=pf&key=2022000846&key=2022000846'
+```
+
+B1 소유 핸들러가 지정 GET 요청을 처리하고 기존 Review 핸들러에 나머지 요청을 위임한다. 기존 Review 서버 시작 명령과 사이트 조회 CLI는 계속 사용할 수 있다. 서버는 루프백에만 바인딩한다. JSON은 매 요청 CURRENT를 확인하며 스냅샷 루트는 시작 시 절대 경로로 고정한다. 서버를 다시 시작할 때 같은 루트를 지정한다. CSV는 검수용이다. PostgreSQL을 선택하려면 --backend postgres와 승인된 DATABASE_URL을 사용한다. 백엔드 오류 시 자동 전환은 없다.
+
+정상 200은 기존 B1 열을 반환한다. Python date와 aware datetime을 HTTP에서 ISO 문자열로 직렬화하고 None은 JSON null로 전달한다. 404 record_not_found는 정상 소스의 키 불일치·정상 0건, 503 source_unavailable은 지정 자료 미확보, 503 invalid_snapshot은 파일 누락·손상·버전 오류다. 잘못된 kind 및 키 개수는 400이다. 조회 결과는 원문 근거이며 개별 사업 적용은 미판정, Rule OFF다. PF 실응답에 대한 검증은 별도다.

@@ -13,13 +13,21 @@ B1의 기존 Site 응답과 Recorded/Mock 경로는 유지한다. DataService.de
 
 ## 배포 환경에서 재현
 
-승인된 eyefeet PostgreSQL DB와 서비스 환경에 DATABASE_URL, LAW_OC, DATA_GO_SERVICE_KEY를 설정한다. DB 사용자는 지정 스키마의 CREATE와 두 테이블 SELECT/INSERT/UPDATE 권한이 필요하다. 저장소 루트에서 실행한다. psycopg는 이 기능에서만 사용하는 추가 의존성이다.
+승인된 eyefeet PostgreSQL DB와 서비스 환경에 DATABASE_URL, LAW_OC, DATA_GO_SERVICE_KEY를 설정한다. DB 사용자는 지정 스키마의 CREATE와 두 테이블 SELECT/INSERT/UPDATE 권한이 필요하다. 저장소 루트에서 실행한다. PostgreSQL 드라이버는 requirements.txt에 포함된다.
+
+### 첫 배포에서 접속만 확인
+
+Python 서비스 소스 경로는 저장소 루트다. 빌드 명령은 `python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`, 시작 명령은 `.venv/bin/python -m services.data_adapter.db_probe --serve`, 내부 포트는 3000으로 지정한다. 기존 웹 서비스를 대체하는 명령이므로 이 과업의 아직 배포되지 않은 검증 테넌트에서만 사용한다. 일회성 실행 환경에서는 `--serve`를 생략한다.
+
+검사는 연결마다 읽기 전용 트랜잭션에서 DB 이름·스키마를 한 번 조회한 후 연결을 닫는다. 성공 로그에서 대상 DB와 스키마를 확인하고 운영 쓰기 승인을 받는다. HTTP 루트는 상태 확인용으로 고정 응답만 반환한다. 접속 실패 시 시작 명령은 종료 코드 1로 끝난다. 이 검사는 마이그레이션·API 수집·적재를 실행하지 않는다.
+
+### 승인 후 적재와 재조회
 
 1. 기본 지정 목록 services/data_adapter/designated_targets.json을 사용한다. JSON 최상위 키 law, pf는 배열이다. law 항목은 target(law, eflaw 또는 ordin), document_id, version_id(MST), effective_date(YYYY-MM-DD), jurisdiction, articles(원문 조문번호 문자열 배열)를 받는다. pf 항목은 house_manage_no, pblanc_no 문자열 쌍이다. 테스트의 표본은 운영 지정 목록에 자동 추가되지 않는다.
 2. DESIGNATED_TARGETS를 그 파일의 경로로 설정한다. 승인된 환경에서 다음 명령을 실행한다.
 
 ```sh
-python -m pip install -r requirements-dev.txt 'psycopg[binary]>=3.1,<4'
+python -m pip install -r requirements-dev.txt
 python -m unittest tests.test_designated_sources tests.test_data_adapter -v
 python -m services.data_adapter.designated migrate
 python -m services.data_adapter.designated ingest --targets "$DESIGNATED_TARGETS"

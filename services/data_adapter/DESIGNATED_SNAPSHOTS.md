@@ -29,3 +29,18 @@ python -m services.data_adapter.designated_snapshot recover ./snapshots
 ```
 
 회귀 검증은 unittest discover로 test_designated_snapshot.py, test_data_adapter.py, test_designated_sources.py, test_designated_cloud.py를 개별 실행한다. 단계 3에서 신규 10개 및 기존 32개 통과, 승인된 DB가 필요한 1개 skip. 법률은 보관본을 재생했고 PF 성공·0건·실패는 모의 입력이다. 온라인 API, 운영 배포 및 전체 저장소 회귀는 미실행이다.
+
+## 검수용 CSV
+
+JSON 게시·검증 후 저장소 루트에서 실행한다. 출력은 별도 디렉터리의 세대 ID 아래에 생성한다.
+
+```sh
+python -m services.data_adapter.designated_csv export ./snapshots ./exports
+python -m services.data_adapter.designated_csv verify ./snapshots ./exports
+```
+
+특정 세대에는 두 명령 모두 --generation ID를 사용한다. verify는 같은 세대의 검증된 JSON에서 재생성한 바이트와 두 CSV 및 csv_manifest.json을 비교한다. 원천 API 호출은 없다. JSON manifest v1.0을 보존하며 CSV manifest에서 원천 JSON과 CSV의 해시·건수 및 출처 상태를 연결한다. 헤더만 있는 공고 파일의 empty(관측 0건)와 unavailable(미확보)은 CSV manifest의 outcome으로 구분한다.
+
+UTF-8, CRLF, 표준 CSV 인용 규칙을 사용한다. 식별자와 날짜 열을 스프레드시트에 텍스트로 가져온다. 빈 셀은 빈 문자열이고 NULL은 역슬래시 하나와 N이다. 역슬래시로 시작하는 실제 문자열에는 역슬래시 하나를 덧붙인다. 읽을 때 NULL 토큰을 먼저 판별하고 이중 역슬래시 접두의 첫 문자만 제거한다. 모의 세대는 운영 CLI에서 거부한다.
+
+PR Checks의 CI에서 Python validation과 Node validation의 종료 결과를 확인한다. 로컬 기준 명령은 python -m tools.verify core이며, frontend에서 npm ci 후 npm run typecheck, npm test, npm run build를 실행한다. JSON 게시·복구와 CSV 세대 게시는 POSIX 로컬 파일시스템 기준이다. Windows 게시·복구, 실공고 데이터, 운영 DB는 별도 검증 대상이다. 운영 전환은 팀 승인 후 진행한다.

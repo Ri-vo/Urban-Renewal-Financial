@@ -151,6 +151,10 @@ class DataService:
         self.reference_max_age = timedelta(days=reference_max_age_days)
         self.enable_live, self.fallback, self.capture_fn = enable_live, fallback, capture_fn
 
+    def designated_record_from_snapshot(self, snapshot_root, kind, keys):
+        from .designated_snapshot import lookup
+        return lookup(snapshot_root, kind, keys)
+
     def designated_record(self, connection, kind, keys):
         """Read a designated source record without attaching it to a Site."""
         from .designated import lookup

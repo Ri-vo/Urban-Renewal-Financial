@@ -74,7 +74,7 @@ def pf_row(payload, spec, observed):
     return (*ids, name, address, date.fromisoformat(day) if day else None, PF, observed, 'observed')
 
 
-def collect(kind, spec):
+def fetch_response(kind, spec):
     observed = datetime.now(timezone.utc)
     if kind == 'law':
         api = import_module('experiments.r8-legal-api.legal_api')
@@ -93,6 +93,11 @@ def collect(kind, spec):
         raise RuntimeError('source transport failed') from None
     if response.status_code != 200:
         raise RuntimeError(f'source returned HTTP {response.status_code}')
+    return response, observed
+
+
+def collect(kind, spec):
+    response, observed = fetch_response(kind, spec)
     if kind == 'law':
         return law_rows(response.content, spec, observed)
     return [pf_row(response.json(), spec, observed)]

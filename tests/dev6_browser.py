@@ -67,7 +67,10 @@ def pipeline_workflow(page, origin, evidence):
     page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
     expect(page.locator('#message')).to_contain_text('후보 선택 완료')
     page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True).click()
-    expect(page.get_by_role('complementary', name='현재 제안 상세')).to_contain_text('자동 통합 차단')
+    details = page.get_by_role('complementary', name='현재 제안 상세')
+    details.get_by_text('현재 제안의 출처·식별 상세', exact=True).click()
+    expect(details.get_by_text('모의 후보의 공식 사업 식별 미확인 · 별도 관리', exact=True)).to_be_visible()
+    expect(details.get_by_text('공식 Site ID: 미확인', exact=True)).to_be_visible()
     saved = page.evaluate("JSON.parse(sessionStorage.getItem('urban-deal-pipeline-v1'))")
     assert len(saved['cases']) == 3
     for case in saved['cases']:

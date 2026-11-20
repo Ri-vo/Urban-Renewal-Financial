@@ -433,8 +433,21 @@ def review_state_workflow(page, origin, evidence):
     expect(status).to_contain_text('조건 적용 완료')
     with page.expect_response(COMPARE) as blocked:
         calculate.click()
-    actual = blocked.value.json()['comparison']
-    assert actual['reason'] == 'incompatible_definition_unit_or_horizon'
+    blocked_reply = blocked.value.json()
+    actual = blocked_reply['comparison']
+    if actual['reason'] != 'incompatible_definition_unit_or_horizon':
+        observed = {'state': actual['state'], 'reason': actual['reason'], 'runs': {}}
+        for side in ('baseline', 'alternative'):
+            session_id = blocked_reply[side]['session_id']
+            view = page.request.get(f'{origin}/api/x1/sessions/{session_id}').json()['view']
+            plan = view['request']['plan']
+            observed['runs'][side] = {
+                'calculation_state': view['calculation_state'],
+                'result_status': (view.get('result') or {}).get('status'),
+                'construction_basis': plan.get('construction_basis'),
+                'construction_basis_area_m2': plan.get('construction_basis_area_m2'),
+            }
+        assert actual['reason'] == 'incompatible_definition_unit_or_horizon', observed
     assert actual['metrics'] is None
     cost = pair.get_by_role('row').filter(has=page.get_by_role('rowheader', name='금융 전 비용', exact=True))
     expect(cost.locator('td').last).to_have_text('공사비 기준면적이 다릅니다.')

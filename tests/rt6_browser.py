@@ -274,7 +274,7 @@ def react_workflow(page, origin, evidence):
         JSON.stringify({ ...draft, sourceSnapshot: 'f'.repeat(64) }))""", draft)
     page.reload()
     restore.click()
-    expect(status).to_contain_text('작업 실패')
+    expect(status).to_have_text('원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.')
     expect(finance).to_have_count(0)
     expect(note).to_have_value('persisted fallback note')
     page.evaluate("""draft => {

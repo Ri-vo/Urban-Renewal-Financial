@@ -132,10 +132,23 @@ def react_workflow(page, origin, evidence):
     price = page.locator('input[name=price]')
     rate = page.locator('input[name=rate]')
     old_price, old_rate = price.input_value(), rate.input_value()
+    invalid_edit_requests = []
+
+    def record_invalid_edit(request):
+        if request.method == 'POST' and request.url.endswith('/commands'):
+            invalid_edit_requests.append(request.url)
+
+    page.on('request', record_invalid_edit)
     price.fill('-1')
     assert price.evaluate('(input) => input.validity.rangeUnderflow')
+    expect(finance).to_have_count(0)
     edit.click()
+    expect(price).to_have_value('-1')
+    expect(finance).to_have_count(0)
+    price.fill(old_price)
     expect(finance).to_be_visible()
+    page.remove_listener('request', record_invalid_edit)
+    assert not invalid_edit_requests, invalid_edit_requests
     price.fill('9')
     rate.fill('0')
 

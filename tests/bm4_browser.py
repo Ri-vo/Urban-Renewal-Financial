@@ -88,15 +88,19 @@ def vector_pixels(page, png, coordinates):
 def recorded(page):
     choose_source(page, "timeout")
     page.get_by_role("button", name="기록자료를 명시적으로 열기").click()
-    expect(page.get_by_role("complementary", name="선택 후보 근거 Inspector").get_by_text("위치 미확인", exact=False)).to_be_visible()
+    inspector = page.get_by_role("complementary", name="선택한 사업지 상세")
+    expect(inspector.get_by_text("위치 미확인", exact=False)).to_be_visible()
+    expect(inspector.get_by_text(f"사업지 ID {RECORDED}", exact=False)).to_have_count(1)
     expect(page.locator(".maplibregl-marker")).to_have_count(0)
-    listing = page.get_by_label("사업지 선택")
-    expect(listing).to_have_value(RECORDED)
-    return listing
+    listing = page.get_by_role("list", name="검토할 사업지")
+    selected = listing.locator('button[aria-pressed="true"]')
+    expect(selected).to_have_count(1)
+    name = selected.locator("strong").inner_text()
+    return listing.get_by_role("button", name=name, exact=False)
 
 
-def connect_recorded(page):
-    page.get_by_label("사업지 선택").select_option(RECORDED)
+def connect_recorded(page, recorded_candidate):
+    recorded_candidate.click()
     page.get_by_role("checkbox").check()
     with page.expect_response("**/api/review/sessions") as selected:
         page.get_by_role("button", name="이 사업지로 계획·수지 검토 시작").click()
@@ -121,7 +125,7 @@ def workflow(page, origin, evidence, live):
 
     page.on("request", request_seen)
     assert page.goto(origin).ok
-    listing = recorded(page)
+    recorded_candidate = recorded(page)
     assert reference_requests == []
     with page.expect_response("**" + PATH) as received:
         page.get_by_role("button", name=OPEN).click()
@@ -150,7 +154,7 @@ def workflow(page, origin, evidence, live):
     assert reference_requests == [PATH]
     page.get_by_role("button", name=CLOSE).click()
     expect(canvas).to_have_count(0)
-    expect(listing).to_have_value(RECORDED)
+    expect(recorded_candidate).to_have_attribute("aria-pressed", "true")
     assert reference_requests == [PATH]
 
     if live:
@@ -178,10 +182,10 @@ def workflow(page, origin, evidence, live):
     with page.expect_response(lambda res: urlsplit(res.url).path == WMS and res.status == 502):
         page.get_by_role("button", name=OPEN).click()
     expect(page.get_by_text("행정구 참고 지도를 표시하지 못했습니다.", exact=False)).to_be_visible()
-    expect(listing).to_be_enabled()
-    expect(listing).to_have_value(RECORDED)
+    expect(recorded_candidate).to_be_enabled()
+    expect(recorded_candidate).to_have_attribute("aria-pressed", "true")
     page.get_by_role("button", name=CLOSE).click()
-    connect_recorded(page)
+    connect_recorded(page, recorded_candidate)
     assert not external, external
     print("PASS invalid vector response → WMS failure → Recorded list, Finance scenario_only and Rule OFF", flush=True)
 

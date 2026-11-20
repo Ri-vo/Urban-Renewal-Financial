@@ -85,8 +85,7 @@ def pipeline_workflow(page, origin, evidence):
         payload = response.json()
         view = payload['view']
         source, claim = view['source'], view['claim_boundary']
-        view['mode'] = source['mode'] = claim['mode'] = 'recorded'
-        source['freshness'].update(retrieval='current', reference='current')
+        assert view['mode'] == source['mode'] == claim['mode'] == 'recorded'
         claim['axes']['official_identity']['state'] = 'eligible'
         claim['axes']['administrative_edition']['state'] = 'eligible'
         record, = source['records']
@@ -104,18 +103,26 @@ def pipeline_workflow(page, origin, evidence):
         }
         record['verified_site_identity'] = claim['verified_site_identity'] = evidence
         route.fulfill(response=response, json=payload)
-    page.route('**/api/x1/sessions', verified_identity_fixture)
+    source_session = '**/api/review/sessions'
+    page.route(source_session, verified_identity_fixture)
     for _ in range(2):
         registry.get_by_role('button', name='Atlas · 기존 검토로 돌아가기', exact=True).click()
-        page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
-        expect(page.locator('#message')).to_contain_text('후보 선택 완료')
+        page.get_by_label('원천 조회 모드').select_option('recorded')
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
+        page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용', exact=False).check()
+        with page.expect_response(source_session) as selected:
+            page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작', exact=True).click()
+        assert selected.value.ok
+        assert selected.value.json()['source_selection'] is not None
+        expect(page.locator('#message')).to_contain_text('Plan·Finance 연결 완료')
         page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True).click()
-    expect(registry.get_by_text('동일 Site 참조 통합 · 제안별 기록 보존', exact=False)).to_have_count(2)
+    rows = registry.get_by_role('listitem')
+    expect(rows.get_by_text('동일 Site 참조 통합 · 제안별 기록 보존', exact=False)).to_have_count(2)
     normalized = page.evaluate("JSON.parse(sessionStorage.getItem('urban-deal-pipeline-v1'))")
     assert len(normalized['cases']) == 5
     assert len({case['local_deal_id'] for case in normalized['cases']}) == 5
     assert len([case for case in normalized['cases'] if case['identity'] is not None]) == 2
-    page.unroute('**/api/x1/sessions', verified_identity_fixture)
+    page.unroute(source_session, verified_identity_fixture)
     print('PASS DEV6 mocked-wire identity fixture: one normalized Site reference, two preserved Cases (not real official verification)', flush=True)
     page.evaluate("raw => sessionStorage.setItem('urban-deal-pipeline-v1', raw)", '{"version":999}')
     page.reload()

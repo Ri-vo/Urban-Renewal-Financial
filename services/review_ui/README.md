@@ -103,7 +103,7 @@ key registered for `http://localhost` and launch from the repository root:
 
 ```sh
 export ATLAS_ENABLE_REFERENCE_WMS=1
-export VWORLD_API_KEY="<existing-key>"
+export v_world_api="<existing-key>"
 python -m services.review_ui.server --port 8767
 ```
 
@@ -135,3 +135,9 @@ python -m pytest tests/test_reference_wfs.py tests/test_reference_wms.py -q -p n
 python -m tests.bm4_browser tmp/bm4-offline
 python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 ```
+
+### Atlas 지적 필지 지도
+
+`pip install -r requirements-atlas.txt`로 적재 의존성을 설치합니다. `tools/import_atlas_parcels.py`는 확인된 원본 ZIP과 SHA-256을 받아 서울·경기 판본을 PostGIS에 적재합니다. 실행 전 `--help`와 데이터 이용 권한을 확인하세요. 서버는 `ATLAS_POSTGIS_DSN`의 읽기 권한이 필요하며, 미설정 또는 조회 오류는 미확인으로 표시합니다. 도로명 검색에는 서버 환경의 `ATLAS_JUSO_SEARCH_KEY`가 필요합니다. VWorld는 `v_world_api`와 등록된 `VWORLD_DOMAIN`을 사용하며 기본 도메인은 `http://localhost`입니다. 키를 브라우저에 전달하지 않습니다.
+
+필지 윤곽과 면적은 지적도 판본에서 산출한 참고값이며 법적 사업부지나 공부상 면적이 아닙니다. 지정현황은 원천 응답 실패와 빈 결과를 구분하며 법규 적용 판정이 아닙니다. `python -m tests.atlas_parcel_fixture check 18767 --in-process`는 합성 지오메트리와 모의 주소 응답으로 실행합니다. 실제 PostGIS·주소·VWorld 연동 검증을 대체하지 않습니다.

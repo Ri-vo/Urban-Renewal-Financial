@@ -1,0 +1,206 @@
+"""Read-only Atlas parcel inventory. The site registry has its own provenance."""
+from math import isfinite
+import os
+import re
+from urllib.parse import parse_qs
+
+# G1 parcel crosswalk, Guro notice 2021-793 (2021-04-14), lot 148-1.
+# A reference link to the recorded site's identity, not the project boundary.
+CANDIDATE_PARCELS = {"1153010600101480001": "seoul:OA-22856:1081"}
+PILOT_BBOX = (126.850, 37.496, 126.867, 37.511)
+
+VIEWPORT_SQL = """
+WITH viewport AS (SELECT ST_MakeEnvelope(%s, %s, %s, %s, 4326) AS geom),
+active AS (
+    SELECT e.* FROM atlas.active_edition a JOIN atlas.edition e USING (region, edition)
+),
+eligible AS (
+    SELECT e.* FROM active e, viewport v WHERE ST_Intersects(e.coverage, v.geom)
+),
+matched AS MATERIALIZED (
+    SELECT p.pnu, p.address, p.geom, e.region, e.edition, e.reference_date
+    FROM eligible e CROSS JOIN viewport v JOIN atlas.parcel p
+      ON p.edition = e.edition AND ST_Intersects(p.geom, v.geom)
+    LIMIT %s
+)
+SELECT CASE
+           WHEN ST_Covers((SELECT ST_Union(coverage) FROM eligible WHERE NOT coverage_is_extent),
+                          v.geom) THEN 'full'
+           WHEN EXISTS (SELECT 1 FROM eligible WHERE coverage_is_extent) THEN 'unknown'
+           WHEN EXISTS (SELECT 1 FROM eligible) THEN 'partial'
+           ELSE 'outside'
+       END,
+       (SELECT COALESCE(json_agg(json_build_object(
+           'type', 'Feature', 'geometry', ST_AsGeoJSON(geom, 15)::json,
+           'properties', json_build_object('pnu', pnu, 'address', address, 'region', region,
+                                           'source_edition', edition, 'reference_date', reference_date,
+                                           'map_area_m2', ST_Area(ST_Transform(geom, 5186)))
+       )), '[]'::json) FROM matched),
+       (SELECT COALESCE(json_agg(json_build_object(
+           'region', region, 'source_edition', edition, 'reference_date', reference_date
+       ) ORDER BY region), '[]'::json) FROM eligible
+        WHERE edition IN (SELECT edition FROM matched) OR NOT EXISTS (SELECT 1 FROM matched))
+FROM viewport v
+WHERE EXISTS (SELECT 1 FROM active)
+"""
+
+CANDIDATE_SQL = """
+SELECT e.edition, e.reference_date, p.pnu, ST_AsGeoJSON(p.geom, 15)::json
+FROM atlas.active_edition a JOIN atlas.edition e USING (region, edition)
+JOIN atlas.parcel p USING (edition)
+WHERE p.pnu = ANY(%s::text[])
+ORDER BY p.pnu
+"""
+
+LOOKUP_SQL = """
+SELECT p.pnu, p.address, e.region, e.edition, e.reference_date,
+       ST_AsGeoJSON(p.geom, 15)::json, ST_Area(p.geom::geography)::numeric(18, 2),
+       ST_Area(ST_Transform(p.geom, 5186))
+FROM atlas.active_edition a JOIN atlas.edition e USING (region, edition)
+JOIN atlas.parcel p USING (edition)
+WHERE {}
+ORDER BY p.pnu LIMIT %s
+"""
+
+
+def parse_bounds(value):
+    try:
+        west, south, east, north = map(float, value.split(','))
+    except ValueError:
+        raise ValueError('invalid_bbox') from None
+    bounds = west, south, east, north
+    if (not all(map(isfinite, bounds))
+            or not (-180 <= west < east <= 180 and -90 <= south < north <= 90)):
+        raise ValueError('invalid_bbox')
+    return bounds
+
+
+def parse_viewport(query):
+    params = parse_qs(query, keep_blank_values=True)
+    if set(params) != {'bbox', 'zoom'} or any(len(v) != 1 for v in params.values()):
+        raise ValueError('invalid_query')
+    bounds = parse_bounds(params['bbox'][0])
+    try:
+        zoom = float(params['zoom'][0])
+    except ValueError:
+        raise ValueError('invalid_zoom') from None
+    if not isfinite(zoom) or not 0 <= zoom <= 24:
+        raise ValueError('invalid_zoom')
+    return bounds, zoom
+
+
+def collection(features=(), **metadata):
+    return {'type': 'FeatureCollection', 'features': list(features), **metadata}
+
+
+def address_key(address):
+    """AL_D002 A4 omits 산. The 11th character of A1 distinguishes the lot type."""
+    locality, _, lot = address.rpartition(' ')
+    if lot.startswith('산'):
+        return locality + ' ' + lot[1:], '2'
+    return address, '1'
+
+
+def display_address(pnu, address):
+    if address and pnu[10] == '2':
+        locality, _, lot = address.rpartition(' ')
+        if re.fullmatch(r'[0-9]+(?:-[0-9]+)?', lot):
+            return locality + ' 산' + lot
+    return address
+
+
+class InventoryUnavailable(RuntimeError):
+    pass
+
+
+def connect(*, read_only=False):
+    dsn = os.environ.get('ATLAS_POSTGIS_DSN')
+    if not dsn:
+        raise InventoryUnavailable('atlas_database_unconfigured')
+    import psycopg
+    options = '-c statement_timeout=3500 -c default_transaction_read_only=on' if read_only else ''
+    return psycopg.connect(dsn, connect_timeout=3, options=options)
+
+
+class PostgisInventory:
+    def viewport(self, bounds, limit):
+        with connect(read_only=True) as db:
+            row = db.execute(VIEWPORT_SQL, (*bounds, limit)).fetchone()
+        if row is None:
+            return None
+        coverage, features, sources = row
+        for feature in features:
+            props = feature['properties']
+            props['address'] = display_address(props['pnu'], props['address'])
+        return features, coverage, sources
+
+    def candidates(self):
+        with connect(read_only=True) as db:
+            return db.execute(CANDIDATE_SQL, (list(CANDIDATE_PARCELS),)).fetchall()
+
+    def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
+        # The SQL fragments below are fixed. All user and upstream values are bound.
+        rows = {}
+        with connect(read_only=True) as db:
+            if pnus:
+                for row in db.execute(LOOKUP_SQL.format('p.pnu = ANY(%s::text[])'), (list(pnus), limit)):
+                    rows[row[0]] = row
+            for address in ([lot] if lot else related):
+                address, kind = address_key(address)
+                if address.startswith(('서울특별시 ', '경기도 ')):
+                    clause, params = 'p.address = %s', (address,)
+                else:
+                    escaped = address[::-1].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+                    clause, params = '(p.address = %s OR reverse(p.address) LIKE %s)', (address, escaped + ' %')
+                clause += ' AND substring(p.pnu FROM 11 FOR 1) = %s'
+                for row in db.execute(LOOKUP_SQL.format(clause), (*params, kind, limit)):
+                    rows[row[0]] = row
+                if len(rows) >= limit:
+                    break
+        return [
+            {'type': 'Feature', 'geometry': geom, 'properties': {
+                'pnu': pnu, 'address': display_address(pnu, address), 'region': region, 'source_edition': edition,
+                'reference_date': reference_date.isoformat(), 'geometry_area_m2': str(area),
+                'map_area_m2': map_area,
+                'site_id': CANDIDATE_PARCELS.get(pnu),
+            }}
+            for pnu, address, region, edition, reference_date, geom, area, map_area in list(rows.values())[:limit]
+        ]
+
+
+def viewport_response(inventory, bounds, zoom):
+    try:
+        minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '17'))
+        cap = int(os.environ.get('ATLAS_PARCEL_CAP', '1000'))
+        if not 0 <= minimum <= 24 or cap < 1:
+            raise ValueError('invalid_configuration')
+        metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None, coverage='unknown', sources=[])
+        if zoom < minimum:
+            return 200, collection(state='zoom_in_required', **metadata)
+        row = inventory.viewport(bounds, cap + 1)
+        if row is None:
+            return 503, collection(state='unavailable', **metadata)
+        features, coverage, sources = row
+        metadata.update(coverage=coverage, sources=sources)
+        if len(sources) == 1:
+            metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
+        if len(features) > cap:
+            return 200, collection(state='zoom_in_required', **metadata)
+        return 200, collection(features, state='ok', **metadata)
+    except Exception:
+        return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
+                               sources=[])
+
+
+def candidate_response(inventory):
+    try:
+        rows = inventory.candidates()
+    except Exception:
+        return 503, collection(state='query_failed')
+    return 200, collection((
+        {'type': 'Feature', 'geometry': geom, 'properties': {
+            'site_id': CANDIDATE_PARCELS[pnu], 'pnu': pnu, 'reference_date': date.isoformat(),
+            'source_edition': edition, 'region': pnu[:2],
+        }}
+        for edition, date, pnu, geom in rows
+    ), state='ok', source_edition=rows[0][0] if len({row[0] for row in rows}) == 1 else None)

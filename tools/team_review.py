@@ -76,14 +76,14 @@ def load_vworld(identity):
     except OSError:
         raise ValueError("환경변수 파일을 읽을 수 없습니다.") from None
 
-    key = values.get("VWORLD_API_KEY") or values.get("v_world_api")
+    key = values.get("v_world_api")
     if not key or any(char.isspace() or char == "\x00" for char in key):
-        raise ValueError("유효한 VWORLD_API_KEY가 필요합니다.")
+        raise ValueError("유효한 v_world_api가 필요합니다.")
     domain = values.get("VWORLD_DOMAIN") or "http://localhost"
     if any(char.isspace() or char == "\x00" for char in domain):
         raise ValueError("설정 파일의 VWORLD_DOMAIN을 확인하세요.")
     return {
-        "VWORLD_API_KEY": key,
+        "v_world_api": key,
         "VWORLD_DOMAIN": domain,
         "ATLAS_ENABLE_REFERENCE_WMS": "1",
     }

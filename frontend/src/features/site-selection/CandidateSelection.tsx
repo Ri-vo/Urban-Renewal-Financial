@@ -18,6 +18,10 @@ const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
   default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
 })));
 
+const AtlasParcelMap = lazy(() => import('./atlas-parcel-map').catch(() => ({
+  default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
+})));
+
 const GuroReferenceMap = lazy(() => import('./atlas-map').then(module => ({
   default: module.GuroDistrictReferenceMap,
 })).catch(() => ({
@@ -112,14 +116,15 @@ export function Evidence({ site }: { site: NonNullable<Source['records']>[number
 interface Props {
   api: ReturnType<typeof createApiClient>;
   busy: boolean;
+  visible?: boolean;
   activeExample?: keyof typeof exampleLabels;
   onExample: (example: keyof typeof exampleLabels) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', onExample, onSource }: Props) {
+export function CandidateSelection({ api, busy, visible = true, activeExample = 'synthetic', onExample, onSource }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
-  const [fixture, setFixture] = useState<SourceCase>('mock');
+  const [fixture, setFixture] = useState<SourceCase>('recorded');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
@@ -137,6 +142,23 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   useEffect(() => () => request.invalidate(), [request]);
   useEffect(() => setCaseName(activeExample), [activeExample]);
 
+  const initialLoad = useRef(false);
+  useEffect(() => {
+    if (!visible || initialLoad.current) return;
+    void request.run(signal => api.source('recorded', signal), outcome => {
+      initialLoad.current = true;
+      if ('error' in outcome) {
+        setStatus('기록 후보를 불러오지 못했습니다. 자료를 다시 조회하세요.');
+        return;
+      }
+      setInspection(outcome.value);
+      setStatus('기록 후보를 불러왔습니다.');
+    });
+    return () => {
+      if (!initialLoad.current) request.invalidate();
+    };
+  }, [api, request, visible]);
+
   const original = inspection?.response;
   const source = fallback ? original?.fallback : original;
   useEffect(() => { matrixOpener.current = null; setMatrixReturn(false); }, [source?.snapshot_id, fallback]);
@@ -144,6 +166,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   const matches = choices.filter(site => matchesSearch(site, query));
   const matchingIds = new Set(matches.map(site => site.site_id));
   const selectedSite = matches.find(site => site.site_id === siteId);
+  const showParcelMap = visible && source?.mode === 'recorded';
   const markers = source && !fallback && inspection?.fixture_case === 'mock'
     ? matches.flatMap(site => {
       const point = syntheticPoint(source, site);
@@ -176,6 +199,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
   }
 
   function clear() {
+    initialLoad.current = true;
     clearSelection();
     resetSearch();
     request.invalidate();
@@ -279,7 +303,18 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', onE
           <Evidence site={selectedSite} />
         </details>
       </aside>}
-      {markers.length > 0
+      {showParcelMap
+        ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다.</p>}>
+          <AtlasParcelMap key={source.snapshot_id} siteIds={matchingIds} selectedSiteId={siteId}
+            disabled={busy} onSelect={id => {
+              if (busy || !choices.some(choice => choice.site_id === id)) return;
+              if (!matchingIds.has(id)) resetSearch();
+              setSiteId(id);
+              setConfirmed(false);
+              requestAnimationFrame(() => inspectorHeading.current?.focus());
+            }} />
+        </Suspense>
+        : markers.length > 0
         ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
           <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
         </Suspense>

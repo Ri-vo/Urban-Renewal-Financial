@@ -137,7 +137,7 @@ def workflow(page, origin, evidence, live):
     assert feature["geometry"]["type"] == "MultiPolygon"
     coords = feature["geometry"]["coordinates"]
     if live:
-        assert os.environ["VWORLD_API_KEY"] not in response.text()
+        assert os.environ["v_world_api"] not in response.text()
     canvas = map_ready(page, "WFS 벡터")
     bounds, pixels = vector_pixels(page, canvas.screenshot(animations="disabled"), coords)
     if live:
@@ -223,10 +223,10 @@ def main():
     if live:
         sys.path.insert(0, str(Path("experiments/r3-public-data-validation").resolve()))
         from config.env import load_credentials
-        assert load_credentials(args.live_env)["VWORLD_API_KEY"]
+        assert load_credentials(args.live_env)["v_world_api"]
         providers = nullcontext()
     else:
-        settings["VWORLD_API_KEY"] = "fixture-key"
+        settings["v_world_api"] = "fixture-key"
         body = json.dumps(upstream_fixture()).encode()
         # Stub the WFS transport and WMS response independently.
         providers = patch.multiple("services.review_ui.reference_wms", get_map_png=lambda bbox: fixture_png())

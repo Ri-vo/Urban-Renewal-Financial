@@ -17,6 +17,55 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
 class Handler(ApiHandler):
+    def atlas_inventory(self):
+        from .atlas_parcels import PostgisInventory
+        return PostgisInventory()
+
+    def atlas_address_search(self, keyword):
+        from .atlas_address import official_address_search
+        return official_address_search(keyword)
+
+    def atlas_parcel_request(self, parsed):
+        from .atlas_address import PNU, parse_search, resolve_parcel, search_response
+
+        try:
+            self.check_origin()
+            if parsed.path.endswith('/address-search'):
+                selection = parse_qs(parsed.query, keep_blank_values=True)
+                if 'pnu' in selection:
+                    values = selection['pnu']
+                    if set(selection) != {'pnu'} or len(values) != 1 or not PNU.fullmatch(values[0]):
+                        raise ValueError('invalid_parcel_selection')
+                    return self.respond(*resolve_parcel(self.atlas_inventory(), values[0]))
+                keyword = parse_search(parsed.query)
+                return self.respond(*search_response(self.atlas_inventory(), keyword, self.atlas_address_search))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            if (set(query) != {'pnu', 'edition'} or any(len(values) != 1 for values in query.values())
+                    or not PNU.fullmatch(query['pnu'][0]) or not 1 <= len(query['edition'][0]) <= 120):
+                raise ValueError('invalid_parcel_selection')
+            pnu, edition = query['pnu'][0], query['edition'][0]
+            try:
+                matches = self.atlas_inventory().find_parcels(pnus=[pnu], limit=1)
+            except Exception:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            if not matches or matches[0]['properties']['source_edition'] != edition:
+                return self.respond(409, {'error': 'parcel_selection_stale'})
+            parcel = matches[0]['properties']
+            if parsed.path.endswith('/parcel-details'):
+                from .atlas_designations import lookup_designations
+
+                return self.respond(200, {
+                    'pnu': pnu, 'source_edition': edition,
+                    'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
+                    'designations': lookup_designations(pnu),
+                })
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except ValueError as error:
+            return self.respond(400, {'error': str(error)})
+        except ConnectionError:
+            return
+
     def store(self):
         with STORE_INIT:
             return super().store()
@@ -137,6 +186,24 @@ class Handler(ApiHandler):
                 status = 400 if code == 'unknown_synthetic_scenario' else 422
                 return self.respond(status, {'error': code})
             return self.respond(200, result)
+        if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
+            return self.atlas_parcel_request(parsed)
+        if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
+            from .atlas_parcels import candidate_response, parse_viewport, viewport_response
+            try:
+                self.check_origin()
+                if parsed.path == '/api/atlas/parcels':
+                    bounds, zoom = parse_viewport(parsed.query)
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom))
+                if parsed.query:
+                    raise ValueError('invalid_query')
+                return self.respond(*candidate_response(self.atlas_inventory()))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/reference-wfs':
             from .reference_wms import preview_enabled
             if not preview_enabled():

@@ -381,7 +381,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>
         {manualCase && <button disabled={busy || !!session || !!saved} onClick={() => void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'))}>이 제안의 가정 Finance 시작</button>}
       </section>}
-      <div hidden={!!caseLabel || entryMode === 'assumed'}><CandidateSelection api={api} busy={busy} activeExample={caseName}
+      <div hidden={!!caseLabel || entryMode === 'assumed'}><CandidateSelection api={api} busy={busy} visible={!caseLabel && entryMode !== 'assumed'} activeExample={caseName}
         onExample={example => void task(() => replace(example, () => api.create(example)))}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');

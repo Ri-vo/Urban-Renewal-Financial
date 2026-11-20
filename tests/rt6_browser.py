@@ -426,10 +426,16 @@ def review_state_workflow(page, origin, evidence):
         assert data['operation'] == 'edit'
         plan = data['request']['plan']
         plan.update(construction_basis='explicit', construction_basis_area_m2='28000')
-        route.fallback(post_data=data)
+        route.fulfill(response=route.fetch(post_data=data))
 
     page.route(COMMANDS, other_basis, times=1)
-    edit.click()
+    with page.expect_response(lambda response: response.url.endswith('/commands')
+                              and response.request.method == 'POST') as edit_reply:
+        edit.click()
+    assert edit_reply.value.ok, edit_reply.value.status
+    saved_plan = edit_reply.value.json()['view']['request']['plan']
+    assert saved_plan['construction_basis'] == 'explicit', saved_plan['construction_basis']
+    assert saved_plan['construction_basis_area_m2'] == '28000', saved_plan['construction_basis_area_m2']
     expect(status).to_contain_text('조건 적용 완료')
     with page.expect_response(COMPARE) as blocked:
         calculate.click()

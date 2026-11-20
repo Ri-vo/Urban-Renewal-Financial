@@ -108,7 +108,8 @@ def connect_recorded(page, recorded_candidate):
     reply = selected.value.json()
     assert reply["source_selection"]["site_id"] == RECORDED
     assert reply["view"]["legal_status"] == "needs_expert" and reply["view"]["result"] is None
-    expect(page.get_by_text("Rule OFF / 법적 상한 미확인", exact=False)).to_have_count(2)
+    expect(page.get_by_text("Rule OFF · 자동 법적 판정 꺼짐", exact=False)).to_be_visible()
+    expect(page.get_by_text("자동 법적 판정 꺼짐 · 법적 상한 미확인", exact=True)).to_have_count(1)
     page.get_by_role("button", name="명시적 가정 연결 · 재계산").click()
     expect(page.get_by_text("scenario_only · 명시 가정 계산", exact=False)).to_be_visible()
 

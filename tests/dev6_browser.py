@@ -84,13 +84,25 @@ def pipeline_workflow(page, origin, evidence):
         response = route.fetch()
         payload = response.json()
         view = payload['view']
-        view['mode'] = view['source']['mode'] = view['claim_boundary']['mode'] = 'recorded'
-        view['claim_boundary']['axes']['official_identity']['state'] = 'eligible'
-        view['claim_boundary']['axes']['administrative_edition']['state'] = 'eligible'
-        record = next(row for row in view['source']['records'] if row['site_id'] == view['mapping']['site_id'])
-        for key in ['official_site_id', 'jurisdiction', 'business_scope', 'administrative_edition']:
-            record['fields'][key] = {'value': 'fixture-' + key,
-                'evidence': {'status': 'verified', 'source_url': 'https://example.invalid/identity-contract-fixture'}}
+        source, claim = view['source'], view['claim_boundary']
+        view['mode'] = source['mode'] = claim['mode'] = 'recorded'
+        source['freshness'].update(retrieval='current', reference='current')
+        claim['axes']['official_identity']['state'] = 'eligible'
+        claim['axes']['administrative_edition']['state'] = 'eligible'
+        record, = source['records']
+        assert record['site_id'] == view['mapping']['site_id']
+        evidence = {
+            'site_id': record['site_id'],
+            'site_version': record['version'],
+            'source_version': source['source_version'],
+            'source_snapshot': source['snapshot_id'],
+            'official_site_id': 'fixture-official-site',
+            'jurisdiction': 'fixture-jurisdiction',
+            'business_scope': 'fixture-business-scope',
+            'administrative_edition': 'fixture-edition',
+            'source_refs': ['https://example.invalid/identity-contract-fixture'],
+        }
+        record['verified_site_identity'] = claim['verified_site_identity'] = evidence
         route.fulfill(response=response, json=payload)
     page.route('**/api/x1/sessions', verified_identity_fixture)
     for _ in range(2):

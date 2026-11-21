@@ -135,7 +135,7 @@ try {
   // Give the delayed network completion a turn after releasing it.
   await page.waitForFunction(() => new Promise(resolve => requestAnimationFrame(() =>
     requestAnimationFrame(() => resolve(true)))));
-  assert.match(await region.getByRole('status').first().innerText(), /atlas-pilot-fixture-v1/);
+  assert.match(await region.locator(':scope > p[role=status]').innerText(), /atlas-pilot-fixture-v1/);
 
   for (const [label, response, index] of [['initial', initial, 0], ['moved', latest, 1]]) {
     const reply = await response.json();

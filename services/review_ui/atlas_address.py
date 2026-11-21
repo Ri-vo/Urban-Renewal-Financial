@@ -55,7 +55,7 @@ def primary_pnu(row):
 
 
 def official_address_search(keyword):
-    key = os.environ.get('ATLAS_JUSO_SEARCH_KEY')
+    key = os.environ.get('road_add_search_api') or os.environ.get('ATLAS_JUSO_SEARCH_KEY')
     if not key:
         raise RuntimeError('address_service_unconfigured')
     payload = urlencode(dict(confmKey=key, keyword=keyword, currentPage=1, countPerPage=LIMIT,

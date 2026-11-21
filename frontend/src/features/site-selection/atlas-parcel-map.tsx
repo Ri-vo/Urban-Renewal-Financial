@@ -22,14 +22,14 @@ const geometry = z.discriminatedUnion('type', [
   z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(polygon).min(1) }),
 ]);
 const sourceEdition = z.object({
-  region: z.enum(['11', '41']), source_edition: z.string(), reference_date: z.string(),
+  region: z.enum(['11', '41']), source_edition: z.string(), reference_date: z.string().nullable(),
 });
 const areaValue = z.number().finite().positive();
 const parcelProperties = z.object({
   pnu, address: z.string().nullable(), site_id: z.string().nullish(), map_area_m2: areaValue.nullish(),
 })
   .merge(sourceEdition.partial());
-const candidateProperties = z.object({ pnu, site_id: z.string(), reference_date: z.string(),
+const candidateProperties = z.object({ pnu, site_id: z.string(), reference_date: z.string().nullable(),
   source_edition: z.string().optional() });
 
 function features<Properties extends z.ZodType>(properties: Properties) {
@@ -75,23 +75,61 @@ const designationLabels = {
   district: '용도지구',
   district_unit_plan: '지구단위계획',
 } as const;
-const designationGroup = z.object({
-  state: z.enum(['available', 'empty', 'unavailable', 'failed']),
-  items: z.array(z.object({
-    code: z.string().nullable(), name: z.string().nullable(), relation: z.string().nullable(),
-    reference_date: z.string().nullable(),
-  })),
+const designationRecord = z.object({
+  code: z.string().nullable(), name: z.string().nullable(), relation: z.string().nullable(),
+  reference_date: z.string().nullable(),
 });
+const designationGroup = z.object({
+  state: z.enum(['available', 'empty', 'unavailable', 'incomplete', 'failed']),
+  items: z.array(designationRecord),
+});
+const planningLayers = {
+  LT_C_UQ111: { label: '도시지역', color: '#2c865e' },
+  LT_C_UQ121: { label: '경관지구', color: '#995117' },
+  LT_C_UQ123: { label: '고도지구', color: '#853487' },
+  LT_C_UPISUQ161: { label: '지구단위계획', color: '#a93666' },
+} as const;
+type PlanningLayer = keyof typeof planningLayers;
+const notice = z.object({ label: z.string(), url: z.string().url() });
+const planningProperties = z.object({
+  label: z.string(), code: z.string().nullish(), notice_id: z.string().nullish(),
+  notice_year: z.string().nullish(), notice_number: z.string().nullish(), notice: notice.nullable(),
+  plan_notices: z.object({
+    snapshot_date: z.string(),
+    boundary_status: z.enum(['confirmed', 'related', 'unverified']),
+    related: z.array(notice.extend({ note: z.string().optional(), missing_from_snapshot: z.boolean().optional() })),
+  }).optional(),
+});
+const planningMetadata = z.object({
+  layer: z.enum(['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161']),
+  label: z.string(), source: z.string(), source_url: z.string().url(),
+  state: z.enum(['ok', 'partial', 'no_result', 'unavailable', 'outside', 'zoom_in']),
+  extent: z.array(z.number()).length(4), coverage: z.literal('unknown'),
+  observed_at: z.string().nullable(), reference_date: z.string().nullable(),
+});
+const planningViewport = planningMetadata.extend({ features: features(planningProperties) });
+const parcelPlanning = planningMetadata.extend({ matches: z.array(planningProperties.extend({
+  relation: z.enum(['contained', 'overlap', 'touching']),
+})) });
+const planningStatus = {
+  partial: '일부 경계 자료를 확인할 수 없음',
+  ok: '도형 조회 완료', no_result: '조회 범위에 반환된 도형 없음 · 제공 범위 미확인',
+  unavailable: '자료 미확인 · 조회 실패', outside: '조회 지원 범위 밖', zoom_in: '경계를 보려면 지도를 확대하세요',
+} as const;
+const planningRelations = { contained: '전체 포함', overlap: '일부 교차', touching: '경계 접촉' } as const;
 const parcelDetails = z.object({
   pnu, source_edition: z.string(), map_area_m2: areaValue.nullable(),
   official_area: z.object({
     value_m2: areaValue, source: z.string(), reference_date: z.string().nullable(),
   }).nullable(),
   designations: z.object({
-    source: z.string(), groups: z.object({
+    source: z.string(), state: z.enum(['complete', 'unavailable', 'incomplete', 'failed']).optional(),
+    record_count: z.number().nullable().optional(), records: z.array(designationRecord).optional(), groups: z.object({
       zone: designationGroup, district: designationGroup, district_unit_plan: designationGroup,
     }),
   }),
+  planning: z.array(parcelPlanning).default([]),
+  notices: z.array(notice).default([]),
 });
 type ParcelDetails = z.infer<typeof parcelDetails>;
 type Selection = { feature: ParcelFeature; details?: ParcelDetails | 'failed' };
@@ -136,9 +174,11 @@ function ParcelDesignations({ selection, onDetails }: {
     return () => controller.abort();
   }, [feature, pnu, source_edition, onDetails]);
 
-  const designations = details && details !== 'failed' ? details.designations : undefined;
+  const detail = details === 'failed' ? undefined : details;
+  const designations = detail?.designations;
   return <>
-    {designations && <p className="muted">지정현황 출처 · {designations.source}</p>}
+    {designations && <p className="muted">지정현황 출처 · {designations.source}
+      {designations.record_count != null && ' · ' + designations.record_count + '건'}</p>}
     <dl>{(Object.keys(designationLabels) as (keyof typeof designationLabels)[]).map(kind => {
       const group = designations?.groups[kind];
       return <div key={kind}>
@@ -147,11 +187,41 @@ function ParcelDesignations({ selection, onDetails }: {
           <li key={index}>{[item.name, item.code, item.relation,
             item.reference_date && '자료 갱신일 ' + item.reference_date].filter(Boolean).join(' · ')}</li>
         )}</ul> : group?.state === 'empty' ? '조회 결과 없음'
+          : group?.state === 'incomplete' ? '응답 불완전'
           : group?.state === 'failed' || details === 'failed' ? '조회 실패'
           : group?.state === 'unavailable' || !source_edition ? '자료 미확인'
           : '조회 중'}</dd>
       </div>;
     })}</dl>
+    {!!designations?.records?.length && <details>
+      <summary>전체 지정현황 응답 {designations.record_count}건</summary>
+      <ul>{designations.records.map((item, index) => <li key={index}>
+        {[item.name, item.code, item.relation, item.reference_date].filter(Boolean).join(' · ')}
+      </li>)}</ul>
+    </details>}
+    {!!detail?.planning.length && <details open>
+      <summary>도시계획 경계 교차 · {detail.planning[0].source}</summary>
+      <ul>{detail.planning.map(layer => <li key={layer.layer}>
+        <strong>{layer.label}</strong>{layer.matches.length ? <ul>{layer.matches.map((match, index) => <li key={index}>
+          {match.label} · {planningRelations[match.relation]}
+          {match.plan_notices?.boundary_status === 'confirmed' && ' · 표시 경계 고시 확인'}
+          {match.notice && <> · <a href={match.notice.url} target="_blank" rel="noreferrer">{match.notice.label}</a></>}
+          {match.plan_notices?.boundary_status === 'unverified' && ' · 고시 미확인'}
+          {!!match.plan_notices?.related.length && <ul aria-label="관련 고시">
+            {match.plan_notices.related.map(item => <li key={item.url}>
+              관련 고시 · 경계 판본 미확인 · <a href={item.url} target="_blank" rel="noreferrer">{item.label}</a>
+              {item.note && ' · ' + item.note}
+              {item.missing_from_snapshot && <> · {match.plan_notices?.snapshot_date} 스냅샷에서 찾을 수 없음</>}
+            </li>)}
+          </ul>}
+        </li>)}</ul> : ' · ' + (layer.state === 'ok' ? '반환 도형과 교차 없음' : planningStatus[layer.state])}
+        {layer.state === 'partial' && layer.matches.length > 0 && <> · {planningStatus.partial}</>}
+        <small className="muted"> · {layer.layer}{layer.observed_at && ' · 조회 ' + layer.observed_at.slice(0, 10)} · 기준일 미제공</small>
+      </li>)}</ul>
+    </details>}
+    {!!detail?.notices.length && <ul aria-label="필지 관련 공식 고시">
+      {detail.notices.map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.label}</a></li>)}
+    </ul>}
   </>;
 }
 
@@ -208,6 +278,25 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
   const [candidateData, setCandidateData] = useState<z.infer<typeof outlines>>();
   const [reply, setReply] = useState<Viewport | 'failed' | null>(null);
   const [pending, setPending] = useState(true);
+  const [planningBounds, setPlanningBounds] = useState('');
+  const [enabledLayers, setEnabledLayers] = useState<PlanningLayer[]>(['LT_C_UQ111']);
+  const [planning, setPlanning] = useState<Partial<Record<PlanningLayer, z.infer<typeof planningViewport> | 'failed'>>>({});
+  useEffect(() => {
+    setPlanning({});
+    if (!planningBounds || !enabledLayers.length) return;
+    const controller = new AbortController();
+    for (const layer of enabledLayers) {
+      const params = new URLSearchParams({ bbox: planningBounds, layer });
+      void get('/api/atlas/planning?' + params, planningViewport, controller.signal)
+        .then(data => {
+          if (data.layer !== layer) throw new Error('atlas_layer_mismatch');
+          if (!controller.signal.aborted) setPlanning(previous => ({ ...previous, [layer]: data }));
+        }).catch(() => {
+          if (!controller.signal.aborted) setPlanning(previous => ({ ...previous, [layer]: 'failed' }));
+        });
+    }
+    return () => controller.abort();
+  }, [enabledLayers, planningBounds]);
   const [selected, setSelected] = useState(() => new globalThis.Map<string, Selection>());
   const rememberDetails = useCallback((feature: ParcelFeature, details: ParcelDetails | 'failed') => {
     setSelected(previous => {
@@ -310,8 +399,10 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
     measurement.current = undefined;
     setPending(true);
     const bounds = map.getBounds();
+    const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(',');
+    setPlanningBounds(bbox);
     const query = new URLSearchParams({
-      bbox: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(','),
+      bbox,
       zoom: String(map.getZoom()),
     });
     void request.run(signal => get('/api/atlas/parcels?' + query, viewport, signal), outcome => {
@@ -399,6 +490,25 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
         </ul>}
       </>}
     </div>
+    <fieldset aria-label="도시계획 레이어">
+      <legend>도시계획 경계 · 국토교통부 / VWorld</legend>
+      {(Object.keys(planningLayers) as PlanningLayer[]).map(layer => {
+        const result = planning[layer];
+        return <div key={layer}>
+          <label><input type="checkbox" checked={enabledLayers.includes(layer)} onChange={event => {
+            const checked = event.target.checked;
+            setEnabledLayers(current => checked ? [...current, layer] : current.filter(item => item !== layer));
+          }} /> <span aria-hidden="true" style={{
+            display: 'inline-block', width: 12, borderTop: '3px solid ' + planningLayers[layer].color,
+            verticalAlign: 'middle',
+          }} /> {planningLayers[layer].label} <span className="muted">{layer}</span></label>
+          {enabledLayers.includes(layer) && <span role="status" className="muted">
+            {' · '}{result === 'failed' ? planningStatus.unavailable : result ? planningStatus[result.state] : '조회 중'}
+            {result && result !== 'failed' && <> · <a href={result.source_url} target="_blank" rel="noreferrer">원천·이용조건</a></>}
+          </span>}
+        </div>;
+      })}
+    </fieldset>
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 340 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
       interactiveLayerIds={[selectedFill, candidateFill, parcelFill]}
@@ -428,6 +538,14 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       onError={() => { if (!loaded.current) setMapFailed(true); }}
       onClick={select}>
       <NavigationControl showCompass={false} />
+      {enabledLayers.map(layer => {
+        const result = planning[layer];
+        if (!result || result === 'failed' || !result.features.length) return null;
+        return <Source key={layer} id={layer} type="geojson" data={{ ...empty, features: result.features }}>
+          <Layer id={layer + '-fill'} type="fill" paint={{ 'fill-color': planningLayers[layer].color, 'fill-opacity': 0.12 }} />
+          <Layer id={layer + '-line'} type="line" paint={{ 'line-color': planningLayers[layer].color, 'line-width': 1.4 }} />
+        </Source>;
+      })}
       <Source id="atlas-parcels" type="geojson" data={parcels.length ? { ...empty, features: parcels } : empty}>
         <Layer id={parcelFill} type="fill" paint={{ 'fill-color': '#6c93b8', 'fill-opacity': 0.17 }} />
         <Layer id="atlas-parcel-line" type="line" paint={{ 'line-color': '#587692', 'line-width': 1 }} />

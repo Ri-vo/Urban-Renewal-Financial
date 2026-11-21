@@ -1,4 +1,5 @@
 """Parcel-bound VWorld land-use attributes for Atlas reference display."""
+import os
 import re
 
 import requests
@@ -49,7 +50,11 @@ def designation_result(state, rows=()):
             for group in groups.values():
                 if group['state'] == 'empty':
                     group['state'] = 'unavailable'
-    return {'source': SOURCE, 'groups': groups}
+    return {
+        'source': SOURCE, 'groups': groups, 'state': state,
+        'record_count': len(rows) if state == 'complete' else None,
+        'records': [{key: value for key, value in row.items() if key != 'pnu'} for row in rows],
+    }
 
 
 def parse_land_use(payload, expected_pnu):
@@ -88,10 +93,12 @@ def parse_land_use(payload, expected_pnu):
         raise ValueError('invalid_land_use_response') from None
 
 
-def lookup_designations(pnu):
-    from .reference_wms import vworld_credentials
+def atlas_credentials():
+    return os.environ.get('v_world_api'), os.environ.get('VWORLD_DOMAIN', 'http://localhost')
 
-    key, domain = vworld_credentials()
+
+def lookup_designations(pnu):
+    key, domain = atlas_credentials()
     if not key:
         return designation_result('unavailable')
     try:
@@ -102,5 +109,8 @@ def lookup_designations(pnu):
         if response.status_code != 200:
             return designation_result('failed')
         return designation_result('complete', parse_land_use(response.json(), pnu))
-    except (requests.RequestException, ValueError):
+    except ValueError as error:
+        state = 'incomplete' if str(error) == 'incomplete_land_use_records' else 'failed'
+        return designation_result(state)
+    except requests.RequestException:
         return designation_result('failed')

@@ -199,7 +199,8 @@ def candidate_response(inventory):
         return 503, collection(state='query_failed')
     return 200, collection((
         {'type': 'Feature', 'geometry': geom, 'properties': {
-            'site_id': CANDIDATE_PARCELS[pnu], 'pnu': pnu, 'reference_date': date.isoformat(),
+            'site_id': CANDIDATE_PARCELS[pnu], 'pnu': pnu,
+            'reference_date': date.isoformat() if date else None,
             'source_edition': edition, 'region': pnu[:2],
         }}
         for edition, date, pnu, geom in rows

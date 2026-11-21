@@ -82,11 +82,15 @@ def load_vworld(identity):
     domain = values.get("VWORLD_DOMAIN") or "http://localhost"
     if any(char.isspace() or char == "\x00" for char in domain):
         raise ValueError("설정 파일의 VWORLD_DOMAIN을 확인하세요.")
-    return {
+    settings = {
         "v_world_api": key,
         "VWORLD_DOMAIN": domain,
         "ATLAS_ENABLE_REFERENCE_WMS": "1",
     }
+    address_key = values.get("road_add_search_api")
+    if address_key:
+        settings["road_add_search_api"] = address_key
+    return settings
 
 
 def main():

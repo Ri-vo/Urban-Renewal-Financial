@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>peak 사업관리</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7F4}
+a{color:#543E35}a:hover{color:#3A2A23}
+input,textarea{font-family:inherit}
+*{word-break:keep-all;overflow-wrap:break-word}
+p{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance}
+.pk-btn{height:40px;padding:0 16px;border-radius:8px;font:500 16px/1 'Noto Sans KR',sans-serif;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;text-decoration:none;white-space:nowrap}
+.pk-primary{background:#543E35;color:#FFFFFF;border:1px solid #543E35}
+.pk-secondary{background:#FFFFFF;color:#26251E;border:1px solid #D6D5CE}
+.pk-secondary:hover:not(:disabled){background:#EBEAE5;border-color:#B9B5AA;color:#26251E}
+.pk-primary:hover:not(:disabled){background:#3A2A23;border-color:#3A2A23;color:#FFFFFF}
+.pk-btn:disabled{cursor:not-allowed;opacity:.45}
+.pk-input{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;box-sizing:border-box}
+.pk-input:focus-within,.pk-area:focus{border-color:#543E35;box-shadow:0 0 0 3px #F6D3BF;outline:none}
+.pk-input input{flex:1;min-width:0;border:0;background:transparent;color:#26251E;font-size:16px;line-height:24px;outline:none}
+.pk-area{width:100%;box-sizing:border-box;min-height:96px;padding:10px 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;color:#26251E;font-size:16px;line-height:24px;resize:vertical}
+.pk-surface{background:#FFFFFF;border-radius:20px}
+.pk-panel{background:#F2F1ED;border-radius:16px}
+.pk-badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:20px;padding:2px 10px;border-radius:9999px;white-space:nowrap}
+.pk-b-neutral{background:#EBEAE5;color:#3D3C35}
+.pk-b-sand{background:#EFE6D6;color:#6E5520}
+.pk-b-brown{background:#FBE3D5;color:#543E35}
+.pk-b-muted{background:#F2F1ED;color:#5F5E56}
+.pk-row{border-radius:12px}
+.pk-row:hover{background:#F2F1ED}
+.pk-grp summary{list-style:none;cursor:pointer}
+.pk-grp summary::-webkit-details-marker{display:none}
+.pk-grp summary:hover{background:#EBEAE5}
+.pk-grp summary:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+.pk-grp .pk-chev{transition:transform .2s ease}
+.pk-grp:not([open]) .pk-chev{transform:rotate(-90deg)}
+.pk-nav a:hover{background:#EBEAE5}
+.pk-nav a[aria-current]:hover{background:#FBE3D5}
+@keyframes pkspin{to{transform:rotate(360deg)}}
+.pk-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:pkspin .8s linear infinite}
+.pk-sel{height:40px;padding:0 12px;border:1px solid #D6D5CE;border-radius:8px;background:#FFFFFF;font:400 16px/24px 'Noto Sans KR',sans-serif;color:#26251E}
+details>summary{cursor:pointer;color:#543E35;font-weight:500}
+:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1400px; background: #F7F7F4; color: #26251E; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 16px; line-height: 24px; letter-spacing: 0; display: flex; flex-wrap: wrap">
+<nav class="pk-nav" aria-label="peak 작업 흐름" style="flex: 1 1 240px; max-width: 264px; box-sizing: border-box; padding: 28px 16px; display: flex; flex-direction: column; gap: 32px">
+<a href="Landing.dc.html" aria-label="peak 홈" style="display: block; padding: 2px 12px"><img src="assets/peak-logo.png" alt="peak" width="99" height="28" style="display: block; height: 28px; width: auto"></a>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M4 11l8-6 8 6v8H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span>업무 홈</span></a>
+<div style="font-size: 13px; line-height: 20px; color: #5F5E56; padding: 16px 12px 4px">작업 단계</div>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg><span>후보 탐색</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>후보 목록·지도</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>자료 확인</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>개발안 검토</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>물량 편집·A/B 비교</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>사업수지·자금</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>판단 기록</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>판단 보고서</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><path d="M9 4h6v3H9zM8.5 13l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>사업관리</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" aria-current="page" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; background: #FBE3D5; color: #543E35; font-weight: 500"><span>1구역 재개발</span></a>
+</div>
+</details>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 48px 56px 48px 24px; display: flex; flex-direction: column; gap: 40px; max-width: 1176px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700; letter-spacing: -0.6px">정비 사업 관리</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; line-height: 20px">
+<span class="pk-badge pk-b-brown" style="font-size: 14px">기준계획 v1 · 2026-11-24</span>
+<span class="pk-badge pk-b-neutral" style="font-size: 14px">관리 시작 2026-11-24</span>
+<span class="pk-badge pk-b-neutral" style="font-size: 14px">책임 · 사업개발팀 PM</span>
+<span class="pk-badge pk-b-muted" style="font-size: 14px">원래 제안 · 1구역 재개발 제안 1</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<a href="#" class="pk-btn pk-secondary">사업지 지도 열기</a>
+<button class="pk-btn pk-secondary" onClick="{{openHist}}">당시 판단 다시 열기</button>
+</div>
+</header>
+<div role="tablist" aria-label="관리 영역" onKeyDown="{{tabKey}}" style="align-self: flex-start; display: flex; gap: 4px; padding: 4px; border-radius: 9999px; background: #EBEAE5">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 9999px; background: {{t.bg}}; color: {{t.color}}; font: {{t.weight}} 16px/24px 'Noto Sans KR', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 8px">{{t.label}}<sc-if value="{{t.hasN}}" hint-placeholder-val="{{false}}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #F4A983; color: #26251E; font-size: 13px; line-height: 20px; text-align: center; white-space: pre-line">{{t.n}}</span></sc-if></button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<sc-if value="{{t0}}" hint-placeholder-val="{{true}}">
+<section aria-labelledby="sc-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 id="sc-h" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">일정·선행조건</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">일정을 누르면 연결된 일정이 함께 표시됩니다</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; line-height: 20px; color: #3D3C35" aria-label="범례">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 14px; border-radius: 4px; border: 1.5px solid #B9B5AA; box-sizing: border-box"></span>기준일</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 10px; border-radius: 3px; background: #543E35"></span>현재 예상</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 10px; border-radius: 3px; background: #E8875A"></span>변경됨</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 14px; border-radius: 4px; border: 2px dashed #E8875A; box-sizing: border-box"></span>미확정</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; transform: rotate(45deg); background: #9A4523"></span>만기</span>
+</div>
+</div>
+<div class="pk-surface" style="padding: 12px 16px 16px; overflow-x: auto">
+<div style="min-width: 820px; display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: 220px 1fr; align-items: end">
+<span></span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: grid; grid-template-columns: 2fr 12fr; font-size: 13px; line-height: 20px; font-weight: 700"><span style="padding-left: 6px">2026</span><span style="padding-left: 6px">2027</span></div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); font-size: 13px; line-height: 20px; color: #5F5E56; padding-bottom: 6px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="14"><span style="text-align: center; white-space: pre-line">{{m.n}}</span></sc-for>
+</div>
+</div>
+</div>
+<sc-for list="{{sched}}" as="r" hint-placeholder-count="8">
+<button onClick="{{r.pick}}" aria-pressed="{{r.sel}}" style="display: grid; grid-template-columns: 220px 1fr; align-items: center; border: 0; background: {{r.rowBg}}; border-radius: 10px; padding: 0; margin-top: 2px; cursor: pointer; font-family: inherit; color: #26251E; text-align: left">
+<span style="padding: 0 12px; display: flex; align-items: center; gap: 10px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 700; white-space: nowrap">{{r.k}}</span>
+<sc-if value="{{r.isLinked}}" hint-placeholder-val="{{false}}"><span class="pk-badge pk-b-sand" style="margin-left: auto; font-size: 13px; padding: 0 8px">영향</span></sc-if>
+</span>
+<span style="position: relative; height: 40px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr))">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="14"><span style="background: {{m.bg}}"></span></sc-for>
+<span style="position: absolute; top: 7px; left: {{r.bL}}; width: {{r.bW}}; height: 26px; border-radius: 6px; border: 1.5px solid #B9B5AA; box-sizing: border-box"></span>
+<sc-if value="{{r.hasGap}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 19px; left: {{r.gapL}}; width: {{r.gapW}}; border-top: 2px dashed #E8875A"></span></sc-if>
+<sc-if value="{{r.hasF}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: 11px; left: {{r.fL}}; width: {{r.fW}}; height: 18px; border-radius: 4px; background: {{r.fC}}; box-shadow: 0 0 0 3px {{r.fRing}}"></span></sc-if>
+<sc-if value="{{r.ms}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 12px; left: {{r.msL}}; width: 16px; height: 16px; transform: rotate(45deg); background: #9A4523; border-radius: 2px"></span></sc-if>
+<sc-if value="{{r.noF}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 7px; left: {{r.bL}}; width: {{r.uW}}; height: 26px; border-radius: 6px; border: 2px dashed #E8875A; box-sizing: border-box; background: #FDF3EC"></span></sc-if>
+<sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 8px; left: {{r.tagL}}; margin-left: 8px; padding: 0 8px; border-radius: 6px; background: {{r.tagBg}}; color: {{r.tagC}}; font-size: 13px; line-height: 24px; font-weight: 700; white-space: nowrap; white-space: pre-line">{{r.tag}}</span></sc-if>
+<span style="position: absolute; top: 0; bottom: 0; left: {{todayL}}; border-left: 2px solid #26251E; opacity: .5"></span>
+</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div class="pk-surface" style="padding: 6px; overflow-x: auto">
+<div style="min-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: 1.4fr 1.1fr 1fr 1fr 0.7fr 0.9fr 1fr; padding: 10px 14px; font-size: 14px; line-height: 20px; color: #5F5E56"><span>일정</span><span>연결 근거</span><span>기준일</span><span>현재 예상일</span><span>실제일</span><span>담당</span><span>상태</span></div>
+<sc-for list="{{sched}}" as="r" hint-placeholder-count="8">
+<button class="pk-row" onClick="{{r.pick}}" style="display: grid; grid-template-columns: 1.4fr 1.1fr 1fr 1fr 0.7fr 0.9fr 1fr; align-items: center; width: 100%; padding: 8px 14px; border: 0; background: {{r.rowBg}}; cursor: pointer; font: 400 15px/22px 'Noto Sans KR', sans-serif; color: #26251E; text-align: left"><span style="font-weight: 700; white-space: pre-line">{{r.k}}</span><span style="color: #5F5E56; white-space: pre-line">{{r.basis}}</span><span>{{r.base}}</span><span>{{r.fc}}</span><span>{{r.act}}</span><span>{{r.owner}}</span><span><span class="pk-badge {{r.cls}}">{{r.st}}</span></span></button>
+</sc-for>
+</div>
+</div>
+<div class="pk-panel" style="padding: 20px 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">선택한 일정</span><span style="font-size: 18px; line-height: 27px; font-weight: 700; white-space: pre-line">{{schedSel.k}}</span><span><span class="pk-badge {{schedSel.cls}}">{{schedSel.st}}</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">선행조건</span><span>{{schedSel.pre}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">연결된 일정·자금</span><span>{{schedSel.links}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">담당 · {{schedSel.owner}}</span><sc-if value="{{schedSel.hasEv}}" hint-placeholder-val="{{true}}"><button class="pk-btn pk-secondary" onClick="{{schedSel.openEv}}">근거 보기</button></sc-if></div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{t1}}" hint-placeholder-val="{{false}}">
+<section aria-labelledby="rk-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px"><div style="display: flex; flex-direction: column; gap: 2px"><h2 id="rk-h" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">위험·조치</h2></div><button class="pk-btn pk-secondary">위험 직접 등록</button></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start">
+<div class="pk-surface" style="padding: 6px; display: flex; flex-direction: column">
+<sc-for list="{{risks}}" as="r" hint-placeholder-count="4">
+<button class="pk-row" onClick="{{r.pick}}" aria-pressed="{{r.sel}}" style="text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 0; background: {{r.bg}}; cursor: pointer; font-family: inherit; color: #26251E">
+<span style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font-size: 16px; line-height: 24px; font-weight: 700; white-space: pre-line">{{r.t}}</span><span class="pk-badge {{r.cls}}" style="flex: none">{{r.st}}</span></span>
+<span style="font-size: 14px; line-height: 20px; color: #5F5E56">{{r.src}} · 담당 {{r.owner}} · 기한 {{r.due}}</span>
+</button>
+</sc-for>
+</div>
+<div class="pk-surface" style="padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{riskSel.src}}</span><h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; white-space: pre-line">{{riskSel.t}}</h3><span><span class="pk-badge {{riskSel.cls}}">{{riskSel.st}}</span></span></div>
+<div style="display: grid; grid-template-columns: 96px 1fr; gap: 10px 12px; font-size: 15px">
+<span style="color: #5F5E56">원인 일정</span><span>{{riskSel.cause}}</span>
+<span style="color: #5F5E56">연결 자금</span><span>{{riskSel.fund}}</span>
+<span style="color: #5F5E56">영향</span><span>{{riskSel.impact}}</span>
+<span style="color: #5F5E56">담당 · 기한</span><span>{{riskSel.owner}} · {{riskSel.due}}</span>
+</div>
+<sc-if value="{{riskSel.needAssign}}" hint-placeholder-val="{{true}}">
+<div class="pk-panel" style="padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: #5F5E56">담당자<select class="pk-sel" onChange="{{onOwner}}" value="{{form.owner}}"><option>금융팀</option><option>사업개발팀</option><option>공사팀</option><option>인허가팀</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: #5F5E56">대응 기한<span class="pk-input" style="width: 160px"><input type="date" value="{{form.due}}" onChange="{{onDue}}"></span></label>
+<button class="pk-btn pk-primary" onClick="{{assign}}" disabled="{{saving}}"><sc-if value="{{saving}}" hint-placeholder-val="{{false}}"><span class="pk-spin" aria-hidden="true"></span>지정 중…</sc-if><sc-if value="{{notSaving}}" hint-placeholder-val="{{true}}">담당·기한 지정</sc-if></button>
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="pk-btn pk-secondary" onClick="{{riskSel.openSched}}">원인 일정 열기</button>
+<button class="pk-btn pk-secondary" onClick="{{goTab2}}">최신 경제성 보기</button>
+<sc-if value="{{riskSel.hasEv}}" hint-placeholder-val="{{true}}"><button class="pk-btn pk-secondary" onClick="{{riskSel.openEv}}">근거 보기</button></sc-if>
+</div>
+</div>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{t2}}" hint-placeholder-val="{{false}}">
+<section aria-labelledby="fd-h" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px"><div style="display: flex; flex-direction: column; gap: 2px"><h2 id="fd-h" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">경제성·자금</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 합성 예시</span></div>
+<button class="pk-btn pk-primary" onClick="{{recalc}}" disabled="{{done}}"><sc-if value="{{calcOn}}" hint-placeholder-val="{{false}}"><span class="pk-spin" aria-hidden="true"></span>재계산 중…</sc-if><sc-if value="{{notCalc}}" hint-placeholder-val="{{true}}">최신 전망 재계산</sc-if></button></div>
+<sc-if value="{{stale}}" hint-placeholder-val="{{true}}"><p style="margin: 0; align-self: flex-start; padding: 10px 16px; border-radius: 12px; background: #EFE6D6; color: #6E5520; white-space: nowrap"><strong>재계산 필요</strong> CH-01이 아직 반영되지 않아 아래 최신 전망과 월별 표는 변경 전 값입니다</p></sc-if>
+<div class="pk-surface" style="padding: 6px; font-size: 15px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.3fr; padding: 10px 14px; font-size: 14px; line-height: 20px; color: #5F5E56"><span>항목</span><span>기준계획 v1</span><span>확인 실적</span><span>최신 전망</span><span>차이</span></div>
+<sc-for list="{{cmp}}" as="r" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1.3fr; align-items: center; padding: 10px 14px; border-radius: 8px; background: {{r.bg}}"><span style="font-weight: 700; white-space: pre-line">{{r.k}}</span><span>{{r.b}}</span><span style="color: #6B685F; white-space: pre-line">{{r.a}}</span><span style="font-weight: 700; color: {{r.fC}}; white-space: pre-line">{{r.f}}</span><span><sc-if value="{{r.hasD}}" hint-placeholder-val="{{false}}"><span class="pk-badge {{r.dCls}}">{{r.d}}</span></sc-if></span></div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{costs}}" as="c" hint-placeholder-count="5"><div class="pk-panel" style="padding: 14px 16px; display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{c.k}}</span><span style="font-size: 20px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre-line">{{c.v}}</span><span style="font-size: 13px; line-height: 18px; color: #5F5E56; white-space: pre-line">{{c.s}}</span></div></sc-for>
+</div>
+<div class="pk-surface" style="padding: 6px; overflow-x: auto">
+<div style="min-width: 760px; font-size: 15px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: 0.9fr 1fr 1fr 1fr 1.2fr 0.9fr 1fr; padding: 10px 14px; font-size: 14px; line-height: 20px; color: #5F5E56"><span>월</span><span>사업비 지급</span><span>분양 수납</span><span>PF 인출</span><span>브릿지</span><span>월말 잔액</span><span></span></div>
+<sc-for list="{{monthsRows}}" as="r" hint-placeholder-count="8">
+<button onClick="{{r.pick}}" style="display: grid; grid-template-columns: 0.9fr 1fr 1fr 1fr 1.2fr 0.9fr 1fr; align-items: center; width: 100%; padding: 8px 14px; border: 0; border-radius: 8px; background: {{r.bg}}; cursor: pointer; font: {{r.w}} 15px/22px 'Noto Sans KR', sans-serif; color: #26251E; text-align: left"><span>{{r.m}}</span><span>{{r.pay}}</span><span>{{r.inc}}</span><span>{{r.pf}}</span><span>{{r.br}}</span><span style="color: {{r.balC}}; white-space: pre-line">{{r.bal}}</span><span><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span class="pk-badge {{r.tagCls}}">{{r.tag}}</span></sc-if></span></button>
+</sc-for>
+</div>
+</div>
+<div class="pk-panel" style="padding: 20px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 700">{{monthSel.m}} · 왜 달라졌나</span><span>{{monthSel.why}}</span><span style="font-size: 14px; line-height: 20px; color: #5F5E56">입력 · {{monthSel.inputs}}</span></div>
+<button class="pk-btn pk-secondary" onClick="{{monthSel.openEv}}">입력·근거 열기</button>
+</div>
+</section>
+</sc-if>
+</div>
+<aside aria-label="변경 기록과 근거" style="display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px">
+<sc-if value="{{evOpen}}" hint-placeholder-val="{{false}}">
+<div class="pk-surface" role="region" aria-label="근거" style="padding: 24px; display: flex; flex-direction: column; gap: 14px; outline: 2px solid #F4A983">
+<span style="font-size: 13px; line-height: 20px; color: #543E35; font-weight: 700">근거</span>
+<h3 style="margin: 0; font-size: 19px; line-height: 27px; font-weight: 700; white-space: pre-line">{{ev.t}}</h3>
+<div style="display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; font-size: 14px; line-height: 21px">
+<span style="color: #5F5E56">출처</span><span>{{ev.src}}</span>
+<span style="color: #5F5E56">기준일</span><span>{{ev.date}}</span>
+<span style="color: #5F5E56">판본</span><span>{{ev.ver}}</span>
+<span style="color: #5F5E56">사유</span><span>{{ev.why}}</span>
+<span style="color: #5F5E56">기록</span><span>{{ev.rec}}</span>
+<span style="color: #5F5E56">연결</span><span>{{ev.links}}</span>
+</div>
+<button class="pk-btn pk-secondary" onClick="{{closeEv}}">닫고 돌아가기</button>
+</div>
+</sc-if>
+<sc-if value="{{hist}}" hint-placeholder-val="{{false}}">
+<div class="pk-surface" role="region" aria-label="당시 판단" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; outline: 2px solid #F4A983">
+<span style="font-size: 13px; line-height: 20px; color: #543E35; font-weight: 700">당시 판단 · 2026-11-19</span>
+<h3 style="margin: 0; font-size: 19px; line-height: 27px; font-weight: 700">검토 계속 → 관리 사업 등록</h3>
+<div style="display: grid; grid-template-columns: 88px 1fr; gap: 8px 10px; font-size: 14px; line-height: 21px">
+<span style="color: #5F5E56">기준판본</span><span>기준계획 v1</span>
+<span style="color: #5F5E56">계산</span><span>#A-03 · 최대 차입 406억</span>
+<span style="color: #5F5E56">개발안</span><span>B안 v1 · 138세대</span>
+<span style="color: #5F5E56">금융</span><span>기본 조건 · PF 5.8%</span>
+<span style="color: #5F5E56">메모</span><span>공사비 상승 시 PF 한도 초과<br>시공사 공사비 확정 조건으로 재검토</span>
+</div>
+<button class="pk-btn pk-secondary" onClick="{{closeHist}}">닫고 돌아가기</button>
+</div>
+</sc-if>
+<sc-if value="{{evClosed}}" hint-placeholder-val="{{true}}">
+<div class="pk-surface" style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 14px; line-height: 20px; color: #543E35; font-weight: 700">다음 조치</span>
+<sc-for list="{{nexts}}" as="n" hint-placeholder-count="3"><div style="display: flex; flex-direction: column"><span style="font-weight: 700; white-space: pre-line">{{n.t}}</span><span style="font-size: 14px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{n.d}}</span></div></sc-for>
+</div>
+<div class="pk-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 14px; line-height: 20px; color: #543E35; font-weight: 700">변경 기록</span>
+<button onClick="{{openCh01}}" style="text-align: left; border: 0; background: #FFFFFF; border-radius: 12px; padding: 14px; cursor: pointer; font-family: inherit; color: #26251E; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">CH-01 · 2026-12-08 · 금융팀</span><span style="font-weight: 700">본PF 최초 인출 예상일 변경</span><span style="font-size: 14px; line-height: 20px; color: #5F5E56">일정 2 · 위험 1 · 자금 1 영향</span></button>
+<div style="padding: 0 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">2026-11-24 · 사업개발팀 PM</span><span style="font-weight: 700">기준계획 v1 등록</span><span style="font-size: 14px; line-height: 20px; color: #5F5E56">판단 보고서에서 등록</span></div>
+</div>
+</sc-if>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 1, ev: null, hist: false, sched: 3, risk: 0, month: 4, recalced: false, calc: false, assigned: {}, form: { owner: '금융팀', due: '2026-12-15' }, saving: false };
+}
+renderVals() {
+var self = this, s = this.state;
+var M = 14, W = 100 / M;
+var months = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (m, i) { return { n: m + '월', bg: 'transparent', bl: i === 2 }; });
+var ym = function (i) { var y = i < 2 ? 2026 : 2027; var mm = i < 2 ? 11 + i : i - 1; return y + '-' + String(mm).padStart(2, '0'); };
+var schedRaw = [
+{ k: '사업시행인가', g: '심의·인가', basis: '법정 절차', b: [1, 1], f: [2, 2], act: '', owner: '인허가팀', st: '지연 확정', ev: 'permit' },
+{ k: '시공사 계약·설계', g: '설계·발주', basis: '사업 내부 계획', b: [2, 4], f: [2, 4], act: '', owner: '공사팀', st: '정상', ev: null },
+{ k: '관리처분인가', g: '심의·인가', basis: '법정 절차', b: [4, 4], f: [5, 5], act: '', owner: '인허가팀', st: '예상 변경', ev: 'permit' },
+{ k: '본PF 최초 인출', g: '금융 조건', basis: '금융·계약 조건', b: [4, 4], f: [7, 7], act: '', owner: '금융팀', st: '변경 · CH-01', ev: 'ch01', changed: true },
+{ k: '이주·철거', g: '이주·철거', basis: '사업 내부 계획', b: [5, 10], f: [6, 11], act: '', owner: '사업개발팀', st: '정상', ev: null },
+{ k: '착공', g: '시공·검사', basis: '금융·계약 조건', b: [6, 6], f: null, act: '', owner: '공사팀', st: '검토 필요', ev: 'pf', review: true, pre: '본PF 최초 인출 · 관리처분인가' },
+{ k: '브릿지 대출 만기', g: '금융 조건', basis: '금융·계약 조건', b: [6, 6], f: [6, 6], act: '', owner: '금융팀', st: '검토 필요', ev: 'bridge', review: true, milestone: true },
+{ k: '일반분양', g: '분양·입주', basis: '사업 내부 계획', b: [11, 11], f: [12, 12], act: '', owner: '사업개발팀', st: '영향 미확인', ev: null, unknown: true }
+];
+var stCls = function (t) { return /검토|변경|미확인|지연/.test(t) ? (t.indexOf('변경') >= 0 ? 'pk-b-brown' : 'pk-b-sand') : 'pk-b-muted'; };
+var LINK = { 0: [2], 2: [0, 5], 3: [5, 6], 5: [3, 2], 6: [3] };
+var linkedSet = LINK[s.sched] || [];
+var GC = { '심의·인가': '#8A6E60', '설계·발주': '#6B685F', '금융 조건': '#E8875A', '이주·철거': '#C8A27A', '시공·검사': '#543E35', '분양·입주': '#3D3C35' };
+var sched = schedRaw.map(function (r, i) {
+var on = s.sched === i; var lk = linkedSet.indexOf(i) >= 0;
+var dl = r.f ? r.f[0] - r.b[0] : 0;
+var tag = r.milestone ? '만기 5/31' : (!r.f ? '미확정' : (dl > 0 ? '+' + dl + '개월' : ''));
+var tagEnd = r.f ? r.f[1] : r.b[1] + 1;
+return {
+k: r.k, g: r.g, basis: r.basis, owner: r.owner, st: r.st, cls: stCls(r.st),
+base: ym(r.b[0]) + (r.b[1] !== r.b[0] ? ' ~ ' + ym(r.b[1]) : ''),
+fc: r.f ? ym(r.f[0]) + (r.f[1] !== r.f[0] ? ' ~ ' + ym(r.f[1]) : '') : '검토 필요',
+act: r.act || '—',
+bL: (r.b[0] * W) + '%', bW: ((r.b[1] - r.b[0] + 1) * W) + '%',
+hasF: !!r.f && !r.milestone, fL: r.f ? (r.f[0] * W) + '%' : '0%', fW: r.f ? ((r.f[1] - r.f[0] + 1) * W) + '%' : '0%',
+fC: r.changed ? '#E8875A' : '#543E35', fRing: on ? '#FBE3D5' : 'transparent', noF: !r.f, uW: (2 * W) + '%', ms: !!r.milestone, msL: 'calc(' + ((r.b[0] + 0.5) * W) + '% - 8px)',
+hasGap: !!r.f && r.f[0] > r.b[1] + 1, gapL: ((r.b[1] + 1) * W) + '%', gapW: ((r.f ? r.f[0] - r.b[1] - 1 : 0) * W) + '%',
+hasTag: !!tag, tag: tag, tagL: ((tagEnd + 1) * W) + '%', tagBg: r.milestone ? '#F3DEDA' : (!r.f || r.changed ? '#FBE3D5' : '#EBEAE5'), tagC: r.milestone ? '#7A3B30' : (!r.f || r.changed ? '#9A4523' : '#3D3C35'),
+gC: GC[r.g] || '#6B685F', isLinked: lk,
+rowBg: on ? '#FBE3D5' : (lk ? '#FDF3EC' : 'transparent'), sel: on ? 'true' : 'false',
+pick: function () { self.setState({ sched: i }); }
+};
+});
+var cs = schedRaw[s.sched];
+var schedSel = { k: cs.k, g: cs.g, basis: cs.basis, owner: cs.owner, st: cs.st, cls: stCls(cs.st), base: sched[s.sched].base, fc: sched[s.sched].fc, pre: cs.pre || '없음', hasEv: !!cs.ev, openEv: function () { self.setState({ ev: cs.ev, hist: false }); },
+links: s.sched === 3 ? '착공 · 브릿지 대출 만기 · 자금 전망(2027-03~06)' : (s.sched === 5 ? '본PF 최초 인출 · 관리처분인가 · 공사비 1회차 지급' : (s.sched === 6 ? '본PF 최초 인출 · 브릿지 잔액' : '연결 일정 없음')) };
+var ownerOf = function (i, r) { var a = s.assigned[i]; return a ? a.owner : r.owner; };
+var risksRaw = [
+{ t: '브릿지 만기 전 본PF 인출 미확정', src: '시스템 제시', cause: '본PF 최초 인출 2027-03 → 2027-06', fund: '브릿지 대출 300억 · 만기 2027-05-31', impact: '만기 연장 또는 추가 자금 필요', owner: null, due: null, st: '담당 미지정', ev: 'bridge', sched: 3 },
+{ t: '착공 선행조건 미충족 가능', src: '시스템 제시', cause: '본PF 인출 · 관리처분인가 지연', fund: '공사비 1회차 지급 2027-04', impact: '착공일 검토 필요', owner: '공사팀', due: '2026-12-20', st: '조치 중', ev: 'pf', sched: 5 },
+{ t: '조합원 분양가 협의 지연', src: '직접 등록', cause: '관리처분 계획 준비', fund: '분양수입 가정', impact: '관리처분인가 일정', owner: '사업개발팀', due: '2027-01-15', st: '모니터링', ev: 'permit', sched: 2 },
+{ t: '철근 자재 납품 지연', src: '직접 등록', cause: '시공사 통보', fund: '연결 자금 없음', impact: '설치·검사 영향 · 준공 영향은 여유기간 확인 후 판정', owner: '공사팀', due: '2027-02-28', st: '영향 확인 중', ev: null, sched: 1 }
+];
+var risks = risksRaw.map(function (r, i) {
+var a = s.assigned[i]; var on = s.risk === i;
+var st = a ? '조치 중' : r.st;
+return { t: r.t, src: r.src, st: st, cls: st === '담당 미지정' ? 'pk-b-sand' : (st === '조치 중' ? 'pk-b-brown' : 'pk-b-muted'), owner: (a ? a.owner : r.owner) || '미지정', due: (a ? a.due : r.due) || '미지정', bg: on ? '#FBE3D5' : 'transparent', sel: on ? 'true' : 'false', pick: function () { self.setState({ risk: i }); } };
+});
+var cr = risksRaw[s.risk], ca = s.assigned[s.risk];
+var riskSel = { t: cr.t, src: cr.src, cause: cr.cause, fund: cr.fund, impact: cr.impact, owner: (ca ? ca.owner : cr.owner) || '미지정', due: (ca ? ca.due : cr.due) || '미지정', st: risks[s.risk].st, cls: risks[s.risk].cls,
+needAssign: !ca && !cr.owner, hasEv: !!cr.ev, openEv: function () { self.setState({ ev: cr.ev, hist: false }); },
+openSched: function () { self.setState({ sched: cr.sched, tab: 0 }); } };
+var fundSt = s.calc ? 'calc' : (s.recalced ? 'done' : 'stale');
+var cmp = [
+{ k: '사업손익', b: '403억', a: '해당 없음', f: s.recalced ? '376억' : '403억', d: s.recalced ? '−27억' : '' },
+{ k: '최초 부족월', b: '2027-02', a: '해당 없음', f: '2027-02', d: s.recalced ? '변화 없음' : '' },
+{ k: '최초 부족액', b: '11억', a: '해당 없음', f: '11억', d: s.recalced ? '변화 없음' : '' },
+{ k: '최대 차입잔액', b: '406억 · 2027-09', a: '해당 없음', f: s.recalced ? '448억 · 2027-05' : '406억 · 2027-09', d: s.recalced ? '+42억 · 4개월 앞당김' : '' },
+{ k: 'PF 한도 초과 부족액', b: '0억', a: '해당 없음', f: s.recalced ? '미산정' : '0억', d: s.recalced ? '본PF 약정 조건 미확정' : '' }
+].map(function (r, i) { return Object.assign(r, { bg: i % 2 ? '#FAF9F6' : 'transparent', fC: s.recalced ? '#26251E' : '#6B685F', dCls: r.d === '변화 없음' ? 'pk-b-muted' : (r.d.indexOf('미확정') >= 0 ? 'pk-b-sand' : 'pk-b-brown'), hasD: !!r.d }); });
+var costs = [
+{ k: '승인 사업비', v: '1,841억', s: '기준계획 v1' }, { k: '계약 확정액', v: '1,120억', s: '시공·설계 계약' }, { k: '실지급액', v: '212억', s: '2026-11 말 확인' },
+{ k: '남은 예상비용', v: '1,656억', s: '최신 전망' }, { k: '완료 예상 총사업비', v: '1,868억', s: '+27억 · 금융비 증가' }
+];
+var mPost = [
+{ m: '2026-11', pay: '38', inc: '확인된 0원', pf: '0', br: '300', bal: '+128', st: '' },
+{ m: '2026-12', pay: '미입력', inc: '확인된 0원', pf: '0', br: '300', bal: '미산정', st: 'miss' },
+{ m: '2027-01', pay: '45', inc: '0', pf: '0', br: '300', bal: '+41', st: '' },
+{ m: '2027-02', pay: '52', inc: '0', pf: '0', br: '300', bal: '−11', st: '' },
+{ m: '2027-03', pay: '60', inc: '0', pf: '400 → 0', br: '300', bal: '−71', st: 'diff' },
+{ m: '2027-04', pay: '64', inc: '0', pf: '0', br: '300', bal: '−135', st: 'diff' },
+{ m: '2027-05', pay: '66', inc: '0', pf: '0', br: '만기 · 상환 300', bal: '−448', st: 'peak' },
+{ m: '2027-06', pay: '70', inc: '0', pf: '0 → 520', br: '0', bal: '+2', st: 'diff' }
+];
+var mPre = [
+{ m: '2026-11', pay: '38', inc: '확인된 0원', pf: '0', br: '300', bal: '+128', st: '' },
+{ m: '2026-12', pay: '미입력', inc: '확인된 0원', pf: '0', br: '300', bal: '미산정', st: 'miss' },
+{ m: '2027-01', pay: '45', inc: '0', pf: '0', br: '300', bal: '+41', st: '' },
+{ m: '2027-02', pay: '52', inc: '0', pf: '0', br: '300', bal: '−11', st: '' },
+{ m: '2027-03', pay: '60', inc: '0', pf: '400', br: '300', bal: '+329', st: '' },
+{ m: '2027-04', pay: '64', inc: '0', pf: '0', br: '300', bal: '+265', st: '' },
+{ m: '2027-05', pay: '66', inc: '0', pf: '0', br: '만기 · 상환 300', bal: '−101', st: '' },
+{ m: '2027-06', pay: '70', inc: '0', pf: '0', br: '0', bal: '−171', st: '' }
+];
+var mRaw = s.recalced ? mPost : mPre;
+var monthsRows = mRaw.map(function (r, i) {
+var on = s.month === i;
+return Object.assign({}, r, { bg: on ? '#FBE3D5' : (r.st === 'diff' || r.st === 'peak' ? '#FDF3EC' : (i % 2 ? '#FAF9F6' : 'transparent')), w: r.st === 'peak' ? '700' : '400', balC: r.bal.indexOf('−') === 0 ? '#9A4523' : (r.bal === '미산정' ? '#6E5520' : '#26251E'), tag: r.st === 'diff' ? '차이' : (r.st === 'peak' ? '최대 차입' : (r.st === 'miss' ? '실적 미입력' : '')), tagCls: r.st === 'miss' ? 'pk-b-sand' : 'pk-b-brown', hasTag: !!r.st, pick: function () { self.setState({ month: i }); } });
+});
+var cm = mRaw[s.month];
+var monthSel = { m: cm.m, why: !s.recalced && (s.month >= 4) ? 'CH-01 반영 전 계산입니다\n재계산하면 PF 인출이 2027-06으로 옮겨진 흐름으로 바뀝니다' : cm.st === 'diff' ? '본PF 최초 인출 예상일 변경(CH-01)으로 PF 인출 시점이 바뀌었습니다' : (cm.st === 'peak' ? '브릿지 만기 상환과 공사비 지급이 겹쳐 잔액이 가장 낮습니다' : (cm.st === 'miss' ? '12월 사업비 실지급이 아직 입력되지 않아 잔액을 산정하지 않았습니다' : '기준계획과 같은 흐름입니다')),
+inputs: '사업비 지급 ' + cm.pay + ' · 분양 수납 ' + cm.inc + ' · PF 인출 ' + cm.pf + ' · 브릿지 ' + cm.br,
+openEv: function () { self.setState({ ev: cm.st === 'miss' ? 'actual' : 'ch01', hist: false }); } };
+var EV = {
+ch01: { t: 'CH-01 · 본PF 최초 인출 예상일 변경', src: '대주 회신 공문 (합성)', date: '2026-12-08', ver: '기준계획 v1 이후 최신 전망', why: '대주 심사 일정 지연으로 최초 인출 예상월 2027-03 → 2027-06', rec: '2026-12-08 15:20 · 금융팀 기록', links: '착공 · 브릿지 대출 만기 · 자금 전망 2027-03~06 · 위험 R-01' },
+pf: { t: '본PF 약정 조건 · 착공 선행조건', src: '본PF 약정서 초안 (합성)', date: '2026-10-30', ver: '초안 v2 · 미확정', why: '최초 인출은 관리처분인가와 착공 신고 이후 가능', rec: '2026-11-24 · 기준계획 등록 시 연결', links: '착공 · 본PF 최초 인출 · 위험 R-02' },
+bridge: { t: '브릿지 대출 약정 · 만기 조건', src: '브릿지 대출 약정서 (합성)', date: '2026-05-31', ver: '확정', why: '만기 2027-05-31, 본PF 인출금으로 상환 예정', rec: '2026-11-24 · 기준계획 등록 시 연결', links: '브릿지 대출 만기 · 위험 R-01 · 자금 2027-05' },
+permit: { t: '사업시행인가 · 관리처분인가 일정', src: '구청 협의 기록 (합성)', date: '2026-11-10', ver: '협의 회차 3', why: '보완 요청으로 인가 예상월 1개월 지연', rec: '2026-11-12 · 인허가팀 기록', links: '사업시행인가 · 관리처분인가 · 위험 R-03' },
+actual: { t: '2026-12 사업비 실지급', src: '미입력', date: '—', ver: '—', why: '실적이 입력되지 않아 확인된 0원과 구분해 미산정으로 둡니다', rec: '—', links: '경제성·자금 2026-12' }
+};
+var evo = s.ev ? EV[s.ev] : null;
+var tabsData = [{ l: '일정·선행조건', n: '2' }, { l: '위험·조치', n: String(risks.filter(function (r) { return r.st === '담당 미지정'; }).length || '') }, { l: '경제성·자금', n: s.recalced ? '' : '1' }];
+var tabs = tabsData.map(function (t, i) { var on = s.tab === i; return { label: t.l, n: t.n, hasN: !!t.n, sel: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', color: on ? '#26251E' : '#5F5E56', weight: on ? '700' : '400', pick: function () { self.setState({ tab: i }); } }; });
+var openCount = risks.filter(function (r) { return r.st === '담당 미지정'; }).length;
+return {
+tabKey: function (e) { if (e.key === 'ArrowRight') self.setState({ tab: (self.state.tab + 1) % 3 }); if (e.key === 'ArrowLeft') self.setState({ tab: (self.state.tab + 2) % 3 }); if (e.key === 'Home') self.setState({ tab: 0 }); if (e.key === 'End') self.setState({ tab: 2 }); },
+tabs: tabs, t0: s.tab === 0, t1: s.tab === 1, t2: s.tab === 2,
+months: months, sched: sched, schedSel: schedSel, todayL: (1.25 * W) + '%',
+risks: risks, riskSel: riskSel, form: s.form,
+onOwner: function (e) { self.setState({ form: Object.assign({}, self.state.form, { owner: e.target.value }) }); },
+onDue: function (e) { self.setState({ form: Object.assign({}, self.state.form, { due: e.target.value }) }); },
+assign: function () { self.setState({ saving: true }); setTimeout(function () { var a = Object.assign({}, self.state.assigned); a[self.state.risk] = Object.assign({}, self.state.form); self.setState({ assigned: a, saving: false }); }, 900); },
+saving: s.saving, notSaving: !s.saving,
+cmp: cmp, costs: costs, monthsRows: monthsRows, monthSel: monthSel,
+stale: fundSt === 'stale', calcOn: fundSt === 'calc', done: fundSt === 'done', notCalc: fundSt !== 'calc',
+recalc: function () { self.setState({ calc: true }); setTimeout(function () { self.setState({ calc: false, recalced: true }); }, 1200); },
+ev: evo || {}, evOpen: !!evo, evClosed: !evo && !s.hist, closeEv: function () { self.setState({ ev: null }); },
+hist: s.hist && !evo, openHist: function () { self.setState({ hist: true, ev: null }); }, closeHist: function () { self.setState({ hist: false }); },
+openCh01: function () { self.setState({ ev: 'ch01', hist: false }); },
+impactSched: '일정 2건 검토 필요', impactRisk: openCount ? '위험 ' + openCount + '건 담당 미지정' : '위험 담당 지정됨', impactFund: s.recalced ? '자금 재계산 완료' : '자금 재계산 필요',
+impactRiskCls: openCount ? 'pk-b-sand' : 'pk-b-muted', impactFundCls: s.recalced ? 'pk-b-muted' : 'pk-b-sand',
+goTab0: function () { self.setState({ tab: 0, sched: 3 }); }, goTab1: function () { self.setState({ tab: 1, risk: 0 }); }, goTab2: function () { self.setState({ tab: 2, month: 4 }); },
+nexts: [
+{ t: openCount ? 'R-01 담당자·기한 지정' : 'R-01 조치 진행 확인', d: '브릿지 만기 전 본PF 인출 미확정' },
+{ t: s.recalced ? '최신 전망 검토 메모 남기기' : '자금 전망 재계산', d: 'CH-01 반영 · 2027-03~06' },
+{ t: '착공 예상일 확정', d: '선행조건: 본PF 인출 · 관리처분인가' }
+]
+};
+}
+}
+
+</script>
+</body>
+</html>

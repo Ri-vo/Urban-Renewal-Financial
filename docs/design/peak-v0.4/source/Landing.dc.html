@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>peak 홈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7F4}
+*{word-break:keep-all;overflow-wrap:break-word}
+p,h1,h2,h3{text-wrap:pretty}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+a{color:#543E35}a:hover{color:#3A2A23}
+section[id]{scroll-margin-top:80px}
+:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+.pk-btn{height:40px;padding:0 16px;border-radius:8px;font:500 16px/1 'Noto Sans KR',sans-serif;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;white-space:nowrap}
+.pk-primary{background:#543E35;color:#FFFFFF;border:1px solid #543E35}
+.pk-secondary{background:#FFFFFF;color:#26251E;border:1px solid #D6D5CE}
+.pk-onbrown{background:#FFFFFF;color:#26251E;border:1px solid #FFFFFF}
+.pk-secondary:hover{background:#EBEAE5;border-color:#B9B5AA;color:#26251E}
+.pk-primary:hover{background:#3A2A23;border-color:#3A2A23;color:#FFFFFF}
+.pk-onbrown:hover{background:#F2F1ED;border-color:#F2F1ED;color:#26251E}
+.pk-menu{color:#5F5E56;text-decoration:none;font-size:15px;line-height:24px;padding:24px 0 22px;border-bottom:2px solid transparent}
+.pk-menu:hover{color:#26251E}
+.pk-skip{position:absolute;left:-9999px}
+.pk-skip:focus{left:16px;top:16px;z-index:10;background:#FFFFFF;padding:8px 12px;border-radius:8px}
+.pk-chip{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;padding:4px 10px;border-radius:9999px;background:#FFFFFF;border:1px solid #D6D5CE;color:#26251E}
+.pk-hook{animation:pkhook 6s ease-in-out infinite}
+.pk-cable{transform-box:fill-box;transform-origin:top;animation:pkcable 6s ease-in-out infinite}
+.pk-slab{animation:pkslab 6s ease-in-out infinite}
+.pk-ants polygon{animation:pkants 1.2s linear infinite}
+.pk-win{animation:pkwin 3s ease-in-out infinite alternate}
+@keyframes pkhook{0%,15%{transform:translateY(0)}50%,65%{transform:translateY(-20px)}100%{transform:translateY(0)}}
+@keyframes pkcable{0%,15%{transform:scaleY(1)}50%,65%{transform:scaleY(.5)}100%{transform:scaleY(1)}}
+@keyframes pkslab{0%{transform:translateY(0);opacity:0}10%{opacity:1}55%{transform:translateY(-92px);opacity:1}70%,100%{transform:translateY(-92px);opacity:0}}
+@keyframes pkants{to{stroke-dashoffset:-16}}
+@keyframes pkwin{from{opacity:1}to{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.pk-hook,.pk-cable,.pk-slab,.pk-ants polygon,.pk-win{animation:none}.pk-slab{opacity:0}}
+.pk-feat::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#E6E5E0 1px,transparent 1px),linear-gradient(90deg,#E6E5E0 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 65%);mask-image:linear-gradient(180deg,#000 0%,transparent 65%);pointer-events:none}
+.pk-chart text{font-family:'Noto Sans KR',sans-serif}
+</style>
+</helmet>
+<div style="background: #F7F7F4; color: #26251E; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 16px; line-height: 24px; letter-spacing: 0; font-variant-numeric: tabular-nums">
+<a href="#main" class="pk-skip">본문으로 바로가기</a>
+
+<header style="position: sticky; top: 0; z-index: 5; background: #F7F7F4; border-bottom: 1px solid #E6E5E0">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 40px; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+<a href="#main" aria-label="peak 홈" style="display: block"><img src="assets/peak-logo.png" alt="peak" width="99" height="28" style="display: block; height: 28px; width: auto"></a>
+<nav aria-label="페이지 구역" style="display: flex; gap: 28px; flex-wrap: wrap">
+<a href="#flow" class="pk-menu">이용 흐름</a>
+<a href="#principles" class="pk-menu">근거 원칙</a>
+<a href="#faq" class="pk-menu">자주 묻는 질문</a>
+</nav>
+</div>
+</header>
+
+<main id="main">
+<section aria-labelledby="hero-title" style="background: #F2F1ED; padding: 96px 40px 80px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 40px">
+<div style="flex: 1 1 440px; display: flex; flex-direction: column; gap: 20px">
+<span style="align-self: flex-start; font-size: 15px; color: #543E35; font-weight: 500; padding: 4px 12px; border-radius: 9999px; background: #FBE3D5">정비사업 개발 검토 도구</span>
+<h1 id="hero-title" style="margin: 0; font-size: 56px; line-height: 66px; font-weight: 700; letter-spacing: -1.2px">정비사업 후보 탐색부터<br>사업성 판단까지</h1>
+<p style="margin: 0; max-width: 520px; font-size: 19px; line-height: 30px; color: #5F5E56">건설사·디벨로퍼의 사업개발·투자심사 담당자가 후보를 찾고, 개발안과 월별 자금 흐름을 검토하고, 판단을 기록합니다<br>모든 숫자에 출처·기준일·가정 여부를 함께 보여줍니다</p>
+</div>
+<figure style="flex: 1 1 560px; margin: 0; position: relative">
+<svg viewBox="50 120 680 460" width="100%" role="img" aria-label="낡은 저층 주택에서 개발안 가정, 공사, 새 아파트 분양으로 이어지는 정비사업 과정을 그린 선화" style="display: block">
+<polygon points="300.0,206.0 681.1,426.0 452.4,558.0 71.4,338.0" fill="#F7F7F4" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3 4" stroke="#CFCEC7"></polygon>
+<polygon points="231.4,245.6 258.1,261.0 231.4,276.4 204.7,261.0" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="204.7,283.0 231.4,298.4 231.4,276.4 204.7,261.0" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="258.1,283.0 231.4,298.4 231.4,276.4 258.1,261.0" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="211.4,273.7 217.1,276.9 217.1,267.0 211.4,263.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="251.4,273.7 245.7,276.9 245.7,267.0 251.4,263.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="231.4,245.6 258.1,261.0 244.7,255.5 218.1,240.1" fill="#E6E5E0" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="218.1,240.1 244.7,255.5 231.4,276.4 204.7,261.0" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="258.1,261.0 231.4,276.4 244.7,255.5" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="227.6,287.4 254.3,302.8 227.6,318.2 200.9,302.8" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="200.9,324.8 227.6,340.2 227.6,318.2 200.9,302.8" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="254.3,324.8 227.6,340.2 227.6,318.2 254.3,302.8" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="207.6,315.4 213.3,318.8 213.3,308.8 207.6,305.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="247.6,315.4 241.9,318.8 241.9,308.8 247.6,305.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="227.6,287.4 254.3,302.8 240.9,297.3 214.3,281.9" fill="#E6E5E0" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="214.3,281.9 240.9,297.3 227.6,318.2 200.9,302.8" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="254.3,302.8 227.6,318.2 240.9,297.3" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="157.1,288.5 183.8,303.9 157.1,319.3 130.4,303.9" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="130.4,325.9 157.1,341.3 157.1,319.3 130.4,303.9" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="183.8,325.9 157.1,341.3 157.1,319.3 183.8,303.9" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="137.1,316.6 142.8,319.9 142.8,309.9 137.1,306.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="177.1,316.6 171.4,319.8 171.4,309.9 177.1,306.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="157.1,288.5 183.8,303.9 170.4,298.4 143.8,283.0" fill="#E6E5E0" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="143.8,283.0 170.4,298.4 157.1,319.3 130.4,303.9" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="183.8,303.9 157.1,319.3 170.4,298.4" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="181.9,327.0 208.5,342.4 181.9,357.8 155.2,342.4" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="155.2,364.4 181.9,379.8 181.9,357.8 155.2,342.4" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="208.5,364.4 181.9,379.8 181.9,357.8 208.5,342.4" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="161.9,355.1 167.6,358.4 167.6,348.4 161.9,345.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="201.9,355.1 196.2,358.4 196.2,348.4 201.9,345.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="181.9,327.0 208.5,342.4 195.2,336.9 168.5,321.5" fill="#E6E5E0" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="168.5,321.5 195.2,336.9 181.9,357.8 155.2,342.4" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="208.5,342.4 181.9,357.8 195.2,336.9" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<line x1="311.4" y1="355.6" x2="311.4" y2="157.6" stroke="#E8875A" stroke-width="3"></line>
+<line x1="284.8" y1="142.2" x2="380.0" y2="197.2" stroke="#E8875A" stroke-width="3"></line>
+<line class="pk-cable" x1="357.2" y1="184.0" x2="357.2" y2="223.6" stroke="#26251E" stroke-width="1"></line>
+<g class="pk-hook">
+<polygon points="355.3,215.9 370.5,224.7 359.1,231.3 343.8,222.5" fill="#F4A983" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="343.8,233.5 359.1,242.3 359.1,231.3 343.8,222.5" fill="#F4A983" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="370.5,235.7 359.1,242.3 359.1,231.3 370.5,224.7" fill="#E8875A" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+</g>
+<polygon points="357.2,296.2 414.3,329.2 357.2,362.2 300.0,329.2" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="300.0,382.0 357.2,415.0 357.2,362.2 300.0,329.2" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="414.3,382.0 357.2,415.0 357.2,362.2 414.3,329.2" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="306.7,372.7 312.4,375.9 312.4,366.0 306.7,362.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="323.2,382.2 328.9,385.5 328.9,375.6 323.2,372.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="339.7,391.7 345.4,395.0 345.4,385.1 339.7,381.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="407.6,372.7 401.9,375.9 401.9,366.0 407.6,362.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="391.1,382.2 385.4,385.5 385.4,375.6 391.1,372.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="374.6,391.7 368.9,395.0 368.9,385.1 374.6,381.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="306.7,355.1 312.4,358.3 312.4,348.4 306.7,345.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="323.2,364.6 328.9,367.9 328.9,358.0 323.2,354.7" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="339.7,374.1 345.4,377.4 345.4,367.5 339.7,364.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="407.6,355.1 401.9,358.3 401.9,348.4 407.6,345.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="391.1,364.6 385.4,367.9 385.4,358.0 391.1,354.7" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="374.6,374.1 368.9,377.4 368.9,367.5 374.6,364.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<g class="pk-slab">
+<polygon points="357.2,289.6 414.3,322.6 357.2,355.6 300.0,322.6" fill="#FBE3D5" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="300.0,329.2 357.2,362.2 357.2,355.6 300.0,322.6" fill="#F4A983" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="414.3,329.2 357.2,362.2 357.2,355.6 414.3,322.6" fill="#E8875A" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+</g>
+<g class="pk-ants">
+<polygon points="357.2,203.8 414.3,236.8 357.2,269.8 300.0,236.8" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="4 4" stroke="#543E35"></polygon>
+<polygon points="300.0,329.2 357.2,362.2 357.2,269.8 300.0,236.8" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="4 4" stroke="#543E35"></polygon>
+<polygon points="414.3,329.2 357.2,362.2 357.2,269.8 414.3,236.8" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="4 4" stroke="#543E35"></polygon>
+</g>
+<polygon points="521.0,232.4 570.5,261.0 521.0,289.6 471.5,261.0" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="471.5,415.0 521.0,443.6 521.0,289.6 471.5,261.0" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="570.5,415.0 521.0,443.6 521.0,289.6 570.5,261.0" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="478.1,405.7 483.9,408.9 483.9,399.0 478.1,395.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="492.1,413.7 497.8,417.0 497.8,407.1 492.1,403.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="506.1,421.8 511.8,425.1 511.8,415.2 506.1,411.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,405.7 558.2,408.9 558.2,399.0 563.9,395.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="542.9,417.8 537.2,421.1 537.2,411.1 542.9,407.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="478.1,378.4 483.9,381.7 483.9,371.8 478.1,368.5" fill="#F4A983" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8" class="pk-win"></polygon>
+<polygon points="492.1,386.4 497.8,389.7 497.8,379.8 492.1,376.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="506.1,394.5 511.8,397.8 511.8,387.9 506.1,384.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,378.4 558.2,381.7 558.2,371.8 563.9,368.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="542.9,390.5 537.2,393.8 537.2,383.9 542.9,380.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="478.1,351.1 483.9,354.4 483.9,344.5 478.1,341.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="492.1,359.2 497.8,362.5 497.8,352.6 492.1,349.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="506.1,367.2 511.8,370.5 511.8,360.6 506.1,357.3" fill="#F4A983" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8" class="pk-win"></polygon>
+<polygon points="563.9,351.1 558.2,354.4 558.2,344.5 563.9,341.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="542.9,363.2 537.2,366.5 537.2,356.6 542.9,353.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="478.1,323.8 483.9,327.1 483.9,317.2 478.1,313.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="492.1,331.9 497.8,335.2 497.8,325.3 492.1,322.0" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="506.1,339.9 511.8,343.2 511.8,333.3 506.1,330.0" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,323.8 558.2,327.1 558.2,317.2 563.9,313.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="542.9,335.9 537.2,339.2 537.2,329.3 542.9,326.0" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="478.1,296.5 483.9,299.8 483.9,289.9 478.1,286.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="492.1,304.6 497.8,307.9 497.8,298.0 492.1,294.7" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="506.1,312.7 511.8,316.0 511.8,306.1 506.1,302.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,296.5 558.2,299.8 558.2,289.9 563.9,286.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="542.9,308.6 537.2,311.9 537.2,302.0 542.9,298.7" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="543.9,338.0 589.6,364.4 543.9,390.8 498.1,364.4" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="498.1,474.4 543.9,500.8 543.9,390.8 498.1,364.4" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="589.6,474.4 543.9,500.8 543.9,390.8 589.6,364.4" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="504.8,465.1 510.5,468.4 510.5,458.4 504.8,455.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="517.5,472.4 523.2,475.7 523.2,465.8 517.5,462.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="530.2,479.7 535.9,483.0 535.9,473.1 530.2,469.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="582.9,465.1 577.2,468.4 577.2,458.4 582.9,455.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,476.1 558.2,479.4 558.2,469.4 563.9,466.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="504.8,441.9 510.5,445.2 510.5,435.4 504.8,432.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="517.5,449.3 523.2,452.6 523.2,442.7 517.5,439.4" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="530.2,456.6 535.9,459.9 535.9,450.0 530.2,446.7" fill="#F4A983" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8" class="pk-win"></polygon>
+<polygon points="582.9,441.9 577.2,445.2 577.2,435.4 582.9,432.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,452.9 558.2,456.2 558.2,446.4 563.9,443.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="504.8,418.9 510.5,422.1 510.5,412.2 504.8,408.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="517.5,426.2 523.2,429.5 523.2,419.6 517.5,416.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="530.2,433.5 535.9,436.8 535.9,426.9 530.2,423.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="582.9,418.9 577.2,422.1 577.2,412.2 582.9,408.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,429.9 558.2,433.1 558.2,423.2 563.9,419.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="504.8,395.8 510.5,399.1 510.5,389.1 504.8,385.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="517.5,403.1 523.2,406.4 523.2,396.5 517.5,393.2" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="530.2,410.4 535.9,413.7 535.9,403.8 530.2,400.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="582.9,395.8 577.2,399.1 577.2,389.1 582.9,385.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="563.9,406.8 558.2,410.1 558.2,400.1 563.9,396.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="429.6,390.8 471.5,415.0 429.6,439.2 387.6,415.0" fill="#FFFFFF" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="387.6,494.2 429.6,518.4 429.6,439.2 387.6,415.0" fill="#F2F1ED" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="471.5,494.2 429.6,518.4 429.6,439.2 471.5,415.0" fill="#E1E0DB" stroke="#26251E" stroke-width="1.1" stroke-linejoin="round"></polygon>
+<polygon points="394.3,484.9 400.0,488.2 400.0,478.2 394.3,474.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="405.7,491.4 411.5,494.8 411.5,484.9 405.7,481.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="417.2,498.1 422.9,501.3 422.9,491.4 417.2,488.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="464.8,484.9 459.1,488.2 459.1,478.2 464.8,474.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="447.7,494.8 441.9,498.1 441.9,488.1 447.7,484.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="394.3,464.3 400.0,467.6 400.0,457.7 394.3,454.4" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="405.7,470.9 411.5,474.2 411.5,464.3 405.7,461.0" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="417.2,477.5 422.9,480.8 422.9,470.9 417.2,467.6" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="464.8,464.3 459.1,467.6 459.1,457.7 464.8,454.4" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="447.7,474.2 441.9,477.5 441.9,467.6 447.7,464.3" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="394.3,443.8 400.0,447.1 400.0,437.2 394.3,433.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="405.7,450.4 411.5,453.7 411.5,443.8 405.7,440.5" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="417.2,457.0 422.9,460.3 422.9,450.4 417.2,447.1" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="464.8,443.8 459.1,447.1 459.1,437.2 464.8,433.9" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+<polygon points="447.7,453.7 441.9,457.0 441.9,447.1 447.7,443.8" fill="#FFFFFF" stroke="#26251E" stroke-linejoin="round" stroke-width="0.8"></polygon>
+</svg>
+</figure>
+</div>
+</section>
+
+<section id="who" aria-labelledby="who-title" style="padding: 120px 40px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+<h2 id="who-title" style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700">건설사·디벨로퍼의<br>사업개발·투자심사 담당자</h2>
+<p style="margin: 0; color: #5F5E56">후보 하나를 검토할 때마다 세 가지 질문에 차례로 답해야 합니다<br>peak는 이 순서대로 화면을 나눴습니다</p>
+</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div aria-hidden="true" style="position: absolute; left: 16%; right: 16%; top: 48px; border-top: 2px dashed #D6D5CE"></div>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3">
+<div style="position: relative; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 56px; height: 56px; margin-top: 20px; border-radius: 28px; background: #543E35; color: #FFFFFF; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 8px #F7F7F4; white-space: pre-line">{{q.n}}</span>
+<span style="margin-top: 20px; font-size: 13px; line-height: 20px; padding: 2px 10px; border-radius: 9999px; background: #EBEAE5; color: #3D3C35; white-space: pre-line">{{q.screen}}</span>
+</div>
+<h3 style="margin: 0; font-size: 22px; line-height: 31px; font-weight: 700; white-space: pre-line">{{q.t}}</h3>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{q.subs}}" as="s" hint-placeholder-count="2">
+<div style="position: relative; background: #FFFFFF; border-radius: 14px; padding: 16px 18px; margin-bottom: 8px">
+<p style="margin: 0; color: #3D3C35; white-space: pre-line">{{s}}</p>
+<span aria-hidden="true" style="position: absolute; left: 24px; bottom: -8px; width: 16px; height: 16px; background: #FFFFFF; transform: rotate(45deg); border-radius: 2px"></span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="why" aria-labelledby="why-title" style="background: #F2F1ED; padding: 120px 40px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 880px">
+<h2 id="why-title" style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700">같은 건물을 지어도<br>필요한 돈과 회수 시점은 다릅니다</h2>
+<p style="margin: 0; font-size: 17px; line-height: 30px; color: #3D3C35; white-space: nowrap">부동산 개발은 토지나 사업권을 확보하고, 가능한 개발안을 세우고,<br>필요한 자금을 조달해 <strong>건물을 공급한 뒤, 수입으로 비용과 채무를 정산</strong>합니다<br>공사는 이 과정의 한 부분이며, 초기 타당성 검토에서는 건축 가능 규모와<br>토지·권리 확보비, 공사비, 금융비, <strong>판매·수납 일정, 사업 지연 가능성</strong>을 봅니다<br>같은 규모의 건물을 지어도 이 <strong>조건에 따라 필요한 자금과 회수 시점이 달라집니다</strong></p>
+</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<div aria-hidden="true" style="position: absolute; left: 16%; right: 16%; top: 60px; border-top: 2px dashed #CFCEC7"></div>
+<sc-for list="{{chain}}" as="c" hint-placeholder-count="3">
+<div style="position: relative; display: flex; flex-direction: column; gap: 28px">
+<div style="position: relative; background: #FFFFFF; border-radius: 18px; padding: 24px 26px; min-height: 120px; box-sizing: border-box; display: flex; align-items: center">
+<h3 style="margin: 0; font-size: 20px; line-height: 30px; font-weight: 700; white-space: pre-line">{{c.q}}</h3>
+<span aria-hidden="true" style="position: absolute; left: 32px; bottom: -10px; width: 20px; height: 20px; background: #FFFFFF; transform: rotate(45deg); border-radius: 3px"></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 0 6px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 700; color: #543E35; white-space: pre-line">{{c.k}}</span>
+<p style="margin: 0; color: #3D3C35; white-space: pre-line">{{c.a}}</p>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="role" aria-labelledby="role-title" style="padding: 96px 40px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="background: #FFFFFF; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 24px; line-height: 32px; font-weight: 800; color: #543E35; letter-spacing: -0.3px">peak의 Pick</span>
+<h2 id="role-title" style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 700">“이 사업에 돈 넣고 들어가도 될까?”</h2>
+<p style="margin: 0; color: #5F5E56">디벨로퍼·시공사·금융사가 참여 여부를 고민하는 바로 그 의사결정 타이밍에 씁니다</p>
+</div>
+<div style="background: #543E35; color: #FFFFFF; border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 24px; line-height: 32px; font-weight: 800; color: #F4A983; letter-spacing: -0.3px">peak 타이밍</span>
+<p style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 700">돈이 마르는 달을 미리 보여줍니다</p>
+<p style="margin: 0; color: #EADFD8">월별로 자금이 가장 부족해지는 시점(Deficit Peak)이 언제인지, 공사비가 오르면 그 시점과 깊이가 어떻게 바뀌는지 시뮬레이션합니다</p>
+</div>
+</div>
+
+<figure style="margin: 0; background: #FFFFFF; border-radius: 16px; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+<figcaption style="font-size: 20px; line-height: 28px; font-weight: 700">사업 기간 누적 자금 잔액</figcaption>
+<div style="display: flex; gap: 16px; align-items: center; font-size: 14px; line-height: 20px; color: #5F5E56">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 0; border-top: 3px solid #543E35"></span>기본 가정</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 0; border-top: 3px dashed #E8875A"></span>공사비 상승 시</span>
+<span style="padding: 2px 10px; border-radius: 9999px; border: 1px solid #CFCEC7">개념 예시 · 실제 수치 아님</span>
+</div>
+</div>
+<svg class="pk-chart" viewBox="60 58 920 294" width="100%" role="img" aria-label="토지 확보와 공사비 지급으로 누적 잔액이 내려가다가 분양 수납이 시작되면 올라가는 개념 그래프. 가장 낮은 지점이 Deficit Peak이고, 공사비가 오르면 더 깊고 늦게 나타난다." style="display: block">
+<rect x="60" y="30" width="200" height="320" fill="#F7F7F4"></rect>
+<rect x="260" y="30" width="420" height="320" fill="#FDFBF8"></rect>
+<rect x="680" y="30" width="300" height="320" fill="#F7F7F4"></rect>
+<line x1="60" y1="130" x2="980" y2="130" stroke="#26251E" stroke-width="1"></line>
+<path d="M60 130 L110 130 L150 180 C 300 210, 470 290, 600 300 C 700 308, 760 250, 820 170 C 870 115, 930 85, 980 72" fill="none" stroke="#543E35" stroke-width="3"></path>
+<path d="M150 180 C 310 225, 500 320, 650 334 C 750 342, 810 280, 870 205 C 910 160, 950 135, 980 125" fill="none" stroke="#E8875A" stroke-width="3" stroke-dasharray="8 6"></path>
+<line x1="600" y1="300" x2="600" y2="130" stroke="#543E35" stroke-width="1" stroke-dasharray="3 4"></line>
+<circle cx="600" cy="300" r="7" fill="#FFFFFF" stroke="#543E35" stroke-width="3"></circle>
+<circle cx="650" cy="334" r="6" fill="#FFFFFF" stroke="#E8875A" stroke-width="3"></circle>
+</svg>
+</figure>
+</div>
+</section>
+
+<section id="lens" aria-labelledby="lens-title" style="background: #F2F1ED; padding: 120px 40px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center">
+<h2 id="lens-title" style="margin: 0; font-size: 32px; line-height: 42px; font-weight: 700">세 가지 관점</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
+<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="40" width="12" height="20" fill="#F2F1ED" stroke="#26251E" stroke-width="1.5"></rect><rect x="30" y="28" width="12" height="32" fill="#F2F1ED" stroke="#26251E" stroke-width="1.5"></rect><rect x="50" y="14" width="12" height="46" fill="#F4A983" stroke="#26251E" stroke-width="1.5"></rect><line x1="6" y1="60" x2="66" y2="60" stroke="#26251E" stroke-width="1.5"></line></svg>
+<h3 style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 700">사업수지</h3>
+<p style="margin: 0; color: #5F5E56">아파트를 비싸게 팔면 무조건 이익이 남을까?</p>
+<span style="font-size: 14px; line-height: 20px; color: #3D3C35; padding-top: 10px; border-top: 1px solid #ECEBE6; align-self: stretch">분양수입·공사비·금융비를 항목별로 나눠 봅니다</span>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
+<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="24" fill="#F2F1ED" stroke="#26251E" stroke-width="1.5"></circle><path d="M36 36 L36 12 A24 24 0 0 1 58.8 43.4 Z" fill="#F4A983" stroke="#26251E" stroke-width="1.5" stroke-linejoin="round"></path><path d="M36 36 L58.8 43.4 A24 24 0 0 1 22 55.4 Z" fill="#FFFFFF" stroke="#26251E" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<h3 style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 700">권리구조</h3>
+<p style="margin: 0; color: #5F5E56">이익은 누가 얼마나 가져가는가?</p>
+<span style="font-size: 14px; line-height: 20px; color: #3D3C35; padding-top: 10px; border-top: 1px solid #ECEBE6; align-self: stretch">비례율·분담금은 원문 확인값만 읽기 전용으로 보여줍니다</span>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center">
+<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><rect x="16" y="10" width="40" height="52" rx="6" fill="#FFFFFF" stroke="#26251E" stroke-width="1.5"></rect><rect x="16" y="44" width="40" height="18" rx="0" fill="#F4A983" stroke="#26251E" stroke-width="1.5"></rect><line x1="10" y1="30" x2="62" y2="30" stroke="#543E35" stroke-width="1.5" stroke-dasharray="4 3"></line></svg>
+<h3 style="margin: 0; font-size: 26px; line-height: 36px; font-weight: 700">유동성</h3>
+<p style="margin: 0; color: #5F5E56">이익이 나더라도 당장 쓸 돈이 부족하면 어떻게 될까?</p>
+<span style="font-size: 14px; line-height: 20px; color: #3D3C35; padding-top: 10px; border-top: 1px solid #ECEBE6; align-self: stretch">월별 잔액·최대 차입·Deficit Peak를 확인합니다</span>
+</div>
+</div>
+</div>
+</section>
+
+
+<section id="flow" aria-labelledby="flow-title" style="padding: 120px 40px; border-top: 1px solid #E6E5E0">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="flow-title" style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700">여섯 단계로 이어지는 검토</h2>
+<p style="margin: 0; color: #5F5E56">각 단계는 다음 단계에 필요한 값을 넘기고, 언제든 출발점으로 돌아올 수 있습니다</p>
+</div>
+<div style="display: grid; grid-template-columns: 2fr 3fr 1fr; gap: 16px; font-size: 14px; line-height: 20px; font-weight: 500; color: #543E35">
+<span style="border-top: 2px solid #F4A983; padding-top: 8px">Opportunity</span>
+<span style="border-top: 2px solid #543E35; padding-top: 8px">Deal Studio</span>
+<span style="border-top: 2px solid #26251E; padding-top: 8px; color: #26251E">Decision</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<div style="background: #FFFFFF; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px; min-height: 168px; box-sizing: border-box">
+<span style="font-size: 13px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{s.n}}</span>
+<h3 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; white-space: pre-line">{{s.t}}</h3>
+<span style="font-size: 14px; line-height: 20px; color: #5F5E56">넘기는 값 · {{s.v}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="principles" aria-labelledby="principles-title" style="background: #FFFFFF; padding: 120px 40px">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<h2 id="principles-title" style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700">근거가 허용하는 만큼만 보여줍니다</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{principles}}" as="p" hint-placeholder-count="6">
+<div class="pk-feat" style="position: relative; overflow: hidden; border-radius: 24px; padding: 40px 32px 48px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #F2F1ED 0%, #FFFFFF 100%)">
+<span aria-hidden="true" style="position: absolute; left: {{p.q1x}}px; top: {{p.q1y}}px; width: 40px; height: 40px; background: #E6E5E0"></span>
+<span aria-hidden="true" style="position: absolute; left: {{p.q2x}}px; top: {{p.q2y}}px; width: 40px; height: 40px; background: #EBEAE5"></span>
+<span style="position: relative; align-self: flex-start; font-size: 13px; line-height: 20px; font-weight: 500; color: #543E35; padding: 2px 10px; border-radius: 9999px; background: #FBE3D5; white-space: pre-line">{{p.tag}}</span>
+<h3 style="position: relative; margin: 0; font-size: 22px; line-height: 31px; font-weight: 700; white-space: pre-line">{{p.t}}</h3>
+<p style="position: relative; margin: 0; color: #5F5E56; white-space: pre-line">{{p.b}}</p>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="font-size: 14px; line-height: 20px; color: #5F5E56; margin-right: 6px">제품 화면에서 실제로 쓰는 상태 표시입니다</span>
+<span style="font-size: 14px; line-height: 20px; padding: 4px 12px; border-radius: 9999px; border: 1px solid #D6D5CE; background: #FFFFFF">정상 조회 · 결과 0건</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; padding: 4px 12px; border-radius: 9999px; background: #F3DEDA; color: #7A3B30">원천 조회 실패</span>
+<span style="font-size: 14px; line-height: 20px; padding: 4px 12px; border-radius: 9999px; border: 1px solid #D6D5CE; background: #FFFFFF; color: #5F5E56">표시 보류</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; padding: 4px 12px; border-radius: 9999px; background: #EFE6D6; color: #6E5520">법적 판단 비활성</span>
+</div>
+</div>
+</section>
+
+<section id="faq" aria-labelledby="faq-title" style="padding: 120px 40px">
+<div style="max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<h2 id="faq-title" style="margin: 0; font-size: 40px; line-height: 50px; font-weight: 700">자주 묻는 질문</h2>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #E6E5E0">
+<sc-for list="{{faq}}" as="q" hint-placeholder-count="6">
+<div style="border-bottom: 1px solid #E6E5E0">
+<button aria-expanded="{{q.open}}" onClick="{{q.toggle}}" style="width: 100%; min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; background: transparent; padding: 0; cursor: pointer; font: 500 17px/26px 'Noto Sans KR', sans-serif; color: #26251E; text-align: left">{{q.q}}<span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 8px; background: #F2F1ED; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #543E35; white-space: pre-line">{{q.sign}}</span></button>
+<sc-if value="{{q.open}}" hint-placeholder-val="{{false}}"><p style="margin: 0; padding: 0 44px 20px 0; color: #5F5E56; white-space: pre-line">{{q.a}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6120}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 0, open: -1 }; }
+renderVals() {
+var self = this, s = this.state;
+var data = [
+{ name: 'Opportunity', img: 'assets/mock-opportunity.jpg', alt: '후보 탐색 화면 · 지도와 후보 목록', ko: '후보 탐색', title: '검토할 정비사업 후보를 찾습니다', desc: '지도와 목록에서 후보 사업지를 찾고 위치·사업 유형·추진 단계와 자료 기준일을 확인합니다\n자료가 부족한 후보는 무엇이 부족한지 함께 보여줍니다', asks: ['어떤 지역에 어떤 정비사업 후보가 있고, 사업유형·추진단계는 무엇인가?', '토지·공간·정비계획·인허가·권리·사업단계 자료가 충분한가?'], screen: '자료 확인', rows: [{ k: '자료 준비도', v: '일부 확인' }, { k: '기초 수지 가능 여부', v: '가정 입력 필요' }, { k: '법규 상태', v: '법적 판단 비활성' }] },
+{ name: 'Deal Studio', img: 'assets/mock-deal.jpg', alt: '개발안 검토 화면 · 물량 편집과 A안·B안 비교', ko: '개발안·자금 검토', title: '개발안을 가정하고 자금 흐름을 검토합니다', desc: '세대수·면적 같은 개발안과 분양가·공사비·금리 같은 금융 가정을 따로 입력하고, 최대 차입과 자금이 가장 부족한 달을 확인합니다\n같은 사업지의 두 안을 나란히 비교합니다', asks: ['면적·세대수·공급물량을 바꾸면 분양수입·공사비가 얼마나 달라지는가?', '월별 수납·지급, 자기자본·차입·이자·상환·잔액은 어떠한가?', '분양가·공사비·금리·기간이 바뀌면 어떻게 되는가?'], screen: 'Spatial Studio · A/B 물량', rows: [{ k: '일반분양 세대수', v: '120 → 138 세대' }, { k: '건축면적', v: '8,400 → 9,000 m²' }, { k: 'PF 금리 (가정)', v: '5.8 %' }] },
+{ name: 'Decision', img: 'assets/mock-decision.jpg', alt: '판단 기록 화면 · 결과 비교와 결정 지원', ko: '판단 기록', title: '판단과 근거를 함께 남깁니다', desc: '비교 결과를 바탕으로 판단과 메모를 저장합니다\n입력이 바뀌어 이전 계산이 맞지 않으면 저장 전에 다시 계산하도록 알려줍니다', asks: ['이 사업에 들어가도 되는가, 그 근거는 무엇인가?', '판단 당시의 조건과 이후 재계산 결과를 구분할 수 있는가?'], screen: '판단 보고서', rows: [{ k: '비교 대상', v: 'Plan A v3 · Plan B v1' }, { k: '계산 상태', v: '입력 변경 · 재계산 필요' }, { k: '판단 메모', v: '미작성' }] }
+];
+var services = data.map(function (d, i) {
+var sel = s.tab === i;
+return { name: d.name, ko: d.ko, sel: sel ? 'true' : 'false', bg: sel ? '#FBE3D5' : 'transparent', bar: sel ? '#543E35' : 'transparent', pick: function () { self.setState({ tab: i }); } };
+});
+var qa = [
+['peak는 어떤 서비스인가요?', '정비사업 후보를 찾고, 개발안과 월별 자금 흐름을 검토하고, 대안을 비교해 판단을 기록하는 데스크톱 웹 서비스입니다'],
+['누구를 위한 서비스인가요?', '건설사·디벨로퍼에서 정비사업 기회를 탐색하고 개발수지와 PF 조건을 검토하는 사업개발·투자심사 담당자를 대상으로 합니다'],
+['Deficit Peak는 무엇인가요?', '사업 기간 중 누적 자금 잔액이 가장 낮아지는 달, 즉 가장 많이 빌려야 하는 시점입니다\n이익이 나는 사업도 이 시점의 자금을 마련하지 못하면 멈출 수 있습니다'],
+['화면의 숫자는 실제 사업지 값인가요?', '아니요\n현재 화면에 나오는 사업지와 숫자는 시연용 합성 예시입니다'],
+['법규에 맞는지 판정해 주나요?', '아니요\n법규 적용 여부는 판정하지 않고 ‘법적 판단 비활성’으로 표시합니다\n확인에 필요한 자료를 안내합니다'],
+['수익률이나 조합원 분담금을 계산해 주나요?', 'IRR·DSCR은 지원하지 않습니다\n비례율과 분담금은 원문에서 확인된 값만 읽기 전용으로 보여주고 새로 계산하지 않습니다'],
+['어떤 환경에서 쓰나요?', '데스크톱 브라우저용이며 화면 폭 1440px을 기준으로 만들었습니다']
+];
+var faq = qa.map(function (p, i) {
+var open = s.open === i;
+return { q: p[0], a: p[1], open: open, sign: open ? '−' : '+', toggle: function () { self.setState({ open: open ? -1 : i }); } };
+});
+return {
+
+services: services,
+cur: data[s.tab],
+faq: faq,
+questions: [
+{ n: '1', screen: 'Opportunity', t: '후보 찾기', subs: ['어떤 지역에 어떤 정비사업 후보가 있고, 사업유형·추진단계는 무엇인가?', '토지·공간·정비계획·인허가·권리·사업단계 자료가 충분한가?'] },
+{ n: '2', screen: 'Deal Studio', t: '개발 규모와 수입·비용 검토하기', subs: ['면적·세대수·공급물량을 바꾸면 분양수입·공사비에 미치는 영향은 어느 정도인가?'] },
+{ n: '3', screen: 'Deal Studio · 자금', t: '필요한 자금과 상환 부담 판단하기', subs: ['수입·비용의 총액과 월별 수납·지급을 나눠 보면, 자기자본 투입·차입·이자·상환·잔액은 어떠한가?', '분양가·공사비·금리·기간이 바뀌면 어떻게 되는가?'] }
+],
+chain: [
+{ n: '1', q: '아직 존재하지 않는 건물에 어떻게 돈을 빌려줄 수 있을까?', k: '앞으로의 수입을 근거로', a: '완공 후 들어올 분양수입과 사업 구조를 근거로 빌려줍니다\n그래서 대주는 사업성 자료를 꼼꼼히 봅니다' },
+{ n: '2', q: '예상 수입이 비용보다 많다면, 무조건 빌려줘도 되지 않을까?', k: '돈이 나가는 때와 들어오는 때가 다르다', a: '토지비와 공사비는 먼저 나가고 분양대금은 나중에 들어옵니다\n그 사이 자금이 바닥나면 이익이 남는 사업도 멈춥니다' },
+{ n: '3', q: '그럼 총수입과 총비용만 보면 되지, 시점까지 따져야 할까?', k: '그래서 월별로 봅니다', a: '같은 규모라도 수납 일정과 지연에 따라 필요한 자금과 회수 시점이 달라집니다\n가장 많이 빌리는 달을 알아야 판단할 수 있습니다' }
+],
+steps: [
+{ n: '01', t: '후보 찾기', v: '사업지, 위치, 유형, 추진 단계' },
+{ n: '02', t: '자료 확인', v: '자료 준비도, 기초 수지 가능 여부, 법규 상태' },
+{ n: '03', t: '개발안 가정', v: '분양수입, 직접공사비, 공사비 지급, 수입 수납' },
+{ n: '04', t: '사업수지·자금', v: '최대 차입, 누적 이자, 가장 많이 빌리는 달' },
+{ n: '05', t: '대안 비교', v: '최대 차입 차이, 누적 이자 차이' },
+{ n: '06', t: '판단 기록', v: '판단과 메모 저장 후 출발점으로 복귀' }
+],
+principles: [
+{ tag: '관측과 가정', t: '확인한 값과 가정한 값을 나눕니다', b: '공공자료에서 확인한 값과 사용자가 입력한 가정을 다른 표시로 구분하고\n출처와 기준일을 함께 적습니다', q1x: 320, q1y: 0, q2x: 280, q2y: 80 },
+{ tag: '0과 값 없음', t: '0과 확인되지 않은 값을 섞지 않습니다', b: '정상 계산된 0은 숫자로, 확인되지 않은 값은 표시 보류로 보여줍니다\n조회 실패를 결과 0건으로 표시하지 않습니다', q1x: 360, q1y: 40, q2x: 240, q2y: 120 },
+{ tag: '법적 판단', t: '법적 판단을 대신하지 않습니다', b: '법규 적용 여부를 판정하지 않고 법적 판단 비활성으로 표시합니다\n확인에 필요한 추가 자료를 함께 안내합니다', q1x: 280, q1y: 40, q2x: 360, q2y: 0 },
+{ tag: '출처와 판본', t: '모든 숫자에 출처를 붙입니다', b: '출처·기준일·판본을 숫자 옆에서 바로 열어볼 수 있습니다\n판본이 바뀌면 변경 계보를 함께 보여줍니다', q1x: 320, q1y: 80, q2x: 360, q2y: 40 },
+{ tag: '재계산', t: '이전 결과를 현재 결과로 쓰지 않습니다', b: '입력이 바뀌면 결과를 흐리게 두고 재계산을 요청합니다\n재계산 전에는 판단을 저장할 수 없습니다', q1x: 240, q1y: 0, q2x: 320, q2y: 120 },
+{ tag: '판단 이력', t: '당시 조건과 판단을 그대로 남깁니다', b: '판단 당시의 기준판본·계산·메모를 보존합니다\n나중에 다시 열어 지금 결과와 비교할 수 있습니다', q1x: 360, q1y: 80, q2x: 280, q2y: 0 }
+]
+};
+}
+}
+</script>
+</body>
+</html>

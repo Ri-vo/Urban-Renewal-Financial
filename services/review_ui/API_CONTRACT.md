@@ -101,6 +101,29 @@ observations. Decimal strings retain the displayed source precision. The 2026
 change record carries metadata only, with change details, effective date and current
 disclosure status set to null. This evidence is separate from B1 catalog fields,
 the verified identity attestation, legal rule inputs, and Finance assumptions.
+Optional `history` extends the original two-element `notices` array and the
+metadata-only `change_record`. The extension contains dated gazette editions,
+chronological administrative events, explicit change descriptions with locators,
+and calculated edition deltas. `attributed_approval` remains null for a delta
+that spans approvals without a verified link. Event dates distinguish publication,
+administrative listing and document production. The dated 2026 metadata records
+official nonpublic access. Its change contents and effective date remain unknown.
+
+`history.ratios` separates approved values, independent arithmetic, the published
+site area, footprint, total gross floor area, and FAR-counted floor area. An optional
+plan limit has its own source, edition, date, and binding to the compared edition.
+Missing inputs leave the arithmetic or limit comparison unresolved. The B2
+evaluation request and result contracts are unchanged.
+
+`history.buildinghub` compares offline normalized captures with matching query scopes
+and complete page coverage. Counts and record changes describe query results.
+Incomplete collections suppress the whole-query difference. The November 7 capture
+preserves normalized dates but lacks raw date fields. The November 22 projection
+keeps page query, capture time, response digest, and the normalized IDs, area and
+date fields used by the comparison. The comparison preserves null official
+amendment links. The cross-source gross floor area difference stays provisional
+until scope and approval edition are linked.
+
 The Reader exposes independent historical comparison and current applicability states.
 Unresolved applicability holds the legal determination with Rule OFF and a null
 threshold. Assumed Finance keeps its existing eligibility rules. A stale or

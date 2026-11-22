@@ -73,6 +73,32 @@ test('published comparison retains independent golden citations in Atlas, Screen
   }
 });
 
+test('extended history remains bound and keeps approval attribution separate from arithmetic', async () => {
+  const data = await fixture();
+  for (const projection of projectAll(data)) {
+    assert.equal(projection.state, 'available');
+    if (projection.state !== 'available') throw Error('missing Reader state');
+    const history = projection.notices?.history;
+    assert.ok(history);
+    assert.deepEqual(history.notices.map(notice => notice.edition), ['2018-257', '2022-121', '2025-134']);
+    assert.equal(history.events.at(-1)?.document_status, 'official_nonpublic');
+    assert.equal(history.events.at(-1)?.effective_date, null);
+    assert.equal(history.edition_comparisons[0].attributed_approval, '2022-121');
+    assert.equal(history.edition_comparisons[1].attributed_approval, null);
+    assert.deepEqual(history.buildinghub.comparisons[2].counts, [7, 8]);
+    assert.equal(history.buildinghub.reconciliation.candidate_gross_delta_m2, '16.3370');
+    assert.ok(history.ratios.filter(row => row.metric === 'FAR').every(row =>
+      row.calculated_percent === null && row.plan_limit === null));
+  }
+  const incorrect = structuredClone(data.session);
+  incorrect.view.source.legal_notice_evidence!.history!.ratios[0].site_id = 'another-site';
+  const projection = projectEvidence(incorrect, evidenceContext(incorrect, 'screening'), 'site_name');
+  assert.equal(projection.state, 'available');
+  if (projection.state !== 'available') throw Error('missing Reader state');
+  assert.equal(projection.notices?.history, undefined);
+  assert.equal(projection.notices?.notices.length, 2);
+});
+
 test('2026 change metadata leaves body, disclosure, scope and effective date independent', async () => {
   for (const projection of projectAll(await fixture())) {
     assert.equal(projection.state, 'available');

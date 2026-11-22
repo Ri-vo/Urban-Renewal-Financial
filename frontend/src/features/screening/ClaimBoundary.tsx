@@ -1,4 +1,5 @@
 import type { Session } from '../../contracts';
+import { WondaeNoticeReference } from '../../legal-history-view';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
@@ -44,7 +45,8 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
         <li><strong>인가·변경 고시와 효력일</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>
         <li><strong>적용 조례·예외 조건</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
       </ol>
-      <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p></>}
+      <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p>
+      <WondaeNoticeReference /></>}
     </div>
     <h4>항목별 확인 상태</h4>
     <dl className="claim-overview">

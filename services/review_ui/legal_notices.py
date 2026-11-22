@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from services.data_adapter.service import digest, read_json
+from .legal_history import gocheok_history
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +14,7 @@ RESTRICTED = ('denied', 'revoked', 'expired', 'restricted')
 
 def attach_legal_notices(source):
     """Add Review-only evidence with a backlink to the original B1 snapshot."""
+    source.pop('legal_notice_evidence', None)
     if (source['mode'] != 'recorded'
             or source['state'] not in ('ready', 'partial', 'missing_fields')
             or 'stale' in source['freshness'].values()
@@ -65,7 +67,7 @@ def _reviewed_notices(row):
             or change['source_url'] != change_ref['source_uri']):
         return None
 
-    return {
+    evidence = {
         'official_project_id': reviewed['official_project_id'],
         'notices': [
             {
@@ -102,3 +104,20 @@ def _reviewed_notices(row):
             'change_details': None, 'effective_date': None, 'current_disclosure_status': None,
         },
     }
+    first = {
+        'authority': AUTHORITY, 'number': '구로구 고시 제2018-257호',
+        'publication_date': '2018-12-20', 'gazette_number': 1962, 'official_url': GAZETTE + '42440',
+        'pdf_page': 20, 'section': '7',
+        'sha256': 'cb0bd49a8a180645c20057c433116e937f7d72110da27cc67ede5a0fed2ff7a8',
+        'observations': {
+            'site_area_m2': '33672.8', 'building_footprint_m2': '6596.28',
+            'gross_floor_area_m2': '145196.73', 'building_coverage_ratio_pct': '19.59',
+            'floor_area_ratio_pct': '269.80',
+        },
+    }
+    try:
+        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change)
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError):
+        # Extended observations can fail independently of the legacy two notices.
+        pass
+    return evidence

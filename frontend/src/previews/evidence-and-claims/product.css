@@ -1,3 +1,4 @@
+@layer legacy {
 /* D13 product preview v0.3. Scoped tokens; no global element rules. */
 .d13-app.d13-product{--canvas:#0B0D11;--surface:#151922;--surface-alt:#1B202B;--ink:#F4F5F7;--muted:#A6ADBA;--weak:#8A919E;--line:#2A313F;--control-line:#6B7280;--accent:#B7C5E0;--selection:#9FB0CF;--accent-text:#0B0D11;--info:#A6ADBA;--warning:#D9C7A3;--warning-bg:transparent;--error:#DDA59D;--error-bg:transparent;--unknown:#A6ADBA;--unknown-bg:transparent;--focus:#9FB0CF;color:var(--ink);background:var(--canvas);font-family:Pretendard,'D13 Preview Korean',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums;min-height:100vh}
 .d13-app.d13-product button,.d13-app.d13-product input,.d13-app.d13-product textarea,.d13-app.d13-product select{font:inherit;color:inherit}
@@ -103,3 +104,6 @@
 .d13-app.d13-product .d13-ui-card .d13-claim{margin:12px 0}
 @media(max-width:1160px){.d13-app.d13-product .d13-workspace{grid-template-columns:minmax(0,1fr) 260px}.d13-app.d13-product .d13-claims-table{min-width:650px}}
 @media(prefers-reduced-motion:reduce){.d13-chevron{transition:none}}
+
+
+}

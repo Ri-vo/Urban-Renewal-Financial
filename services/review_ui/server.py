@@ -10,7 +10,8 @@ from services.x1_consumer.api import Handler as ApiHandler
 from services.x1_consumer.sessions import SessionError
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
-REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css))')
+REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf))')
+DESIGN_ASSET = re.compile(r'/design/peak-v03/([a-z][a-z0-9-]*\.svg)')
 STORE_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
@@ -175,6 +176,17 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/atlas/buildings':
+            from .atlas_buildings import query
+            try:
+                self.check_origin()
+                return self.respond(200, query(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if match := RISK_ROUTE.fullmatch(parsed.path):
             return self.risk_request(match, read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.
@@ -275,8 +287,10 @@ class Handler(ApiHandler):
             except ValueError:return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
+        if match := DESIGN_ASSET.fullmatch(parsed.path):
+            return self.send_ui_file(REACT_BUILD / 'design' / 'peak-v03' / match[1], 'image/svg+xml')
         if match := REACT_ASSET.fullmatch(parsed.path):
-            content_type = {'js': 'text/javascript', 'css': 'text/css'}[match[2]]
+            content_type = {'js': 'text/javascript', 'css': 'text/css', 'otf': 'font/otf'}[match[2]]
             return self.send_ui_file(REACT_BUILD / 'assets' / match[1], content_type)
         return super().do_GET()
 

@@ -30,13 +30,13 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
   if (!claim) return <p className="bad">{readerEntry === 'screening' ? '연결된 사업지 근거가 없습니다. 후보 자료를 선택해 주세요. 법적 적용 여부 미확인.' : '사업지 근거 미연결 · 공식 관계와 법적 적격 미판정'}</p>;
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">
-      <strong><span aria-hidden="true">∅ </span>{readerEntry === 'screening' ? '법적 적용 여부 미확인 · 전문가 검토 필요' : '법적 적용 미판정 · 전문가 검토 필요'}</strong>
+      <strong><span aria-hidden="true">∅ </span>{readerEntry === 'screening' ? '법적 적용 미판정 · 전문가 검토 필요' : '법적 적용 미판정 · 전문가 검토 필요'}</strong>
       <p>{readerEntry === 'screening' ? 'Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
       {readerEntry !== 'screening' && <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>}
     </div>
     <div className="d4-next-action">
       {readerEntry === 'screening' ? <>
-        <h4>다음에 확인할 자료</h4>
+        <p className="eyebrow">다음 검토</p><h4>먼저 확인할 자료</h4>
       </> : <p><strong>먼저 근거·판본을 확인하세요.</strong> 자료가 부족하면 추가 실사 또는 보류를 검토하세요. 금융 분석은 별도 가정입니다.</p>}
       {session && <EvidenceReader session={session} entry={readerEntry} />}
       {readerEntry === 'screening' && <><ol className="d4-due-diligence" aria-label="추가 실사 자료">

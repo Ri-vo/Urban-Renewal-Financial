@@ -47,6 +47,15 @@ const viewport = z.object({
   sources: z.array(sourceEdition).default([]),
   features: features(parcelProperties),
 });
+const buildingProperties = z.object({
+  building_id: z.string(), source_id: z.string().nullable(), pnu: z.string().nullable(),
+  a8: z.string().nullable(), a9: z.string().nullable(), category: z.string(), source_edition: z.string(),
+});
+const buildingViewport = z.object({
+  type: z.literal('FeatureCollection'), state: z.enum(['ok', 'partial', 'unavailable', 'query_failed', 'zoom_in_required']),
+  coverage: z.string(), source_editions: z.array(z.string()), partial_reasons: z.array(z.string()),
+  features: features(buildingProperties),
+});
 const outlines = z.object({
   type: z.literal('FeatureCollection'),
   state: z.literal('ok'),
@@ -272,6 +281,10 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
   const [request] = useState(() => new LatestRequest());
   const [searchRequest] = useState(() => new LatestRequest());
   const [selectionRequest] = useState(() => new LatestRequest());
+  const [buildingRequest] = useState(() => new LatestRequest());
+  const [buildings, setBuildings] = useState<z.infer<typeof buildingViewport> | 'failed' | null>(null);
+  const [inspectBuilding, setInspectBuilding] = useState(false);
+  const [buildingDetail, setBuildingDetail] = useState<z.infer<typeof buildingProperties> | null>(null);
   const [resolution, setResolution] = useState<'pending' | 'unmatched' | 'failed'>();
   const [address, setAddress] = useState('');
   const [search, setSearch] = useState<SearchResponse | 'pending' | 'failed'>();
@@ -331,8 +344,9 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       request.invalidate();
       searchRequest.invalidate();
       selectionRequest.invalidate();
+      buildingRequest.invalidate();
     };
-  }, [request, searchRequest, selectionRequest]);
+  }, [request, searchRequest, selectionRequest, buildingRequest]);
 
   function searchAddress() {
     selectionRequest.invalidate();
@@ -405,6 +419,8 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       bbox,
       zoom: String(map.getZoom()),
     });
+    void buildingRequest.run(signal => get('/api/atlas/buildings?' + query, buildingViewport, signal),
+      outcome => setBuildings('value' in outcome ? outcome.value : 'failed'));
     void request.run(signal => get('/api/atlas/parcels?' + query, viewport, signal), outcome => {
       if ('value' in outcome && outcome.value.state === 'ok' && outcome.value.features.length) {
         measurement.current = { reply: outcome.value, start };
@@ -415,6 +431,14 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
   }
 
   function select(event: MapLayerMouseEvent) {
+    if (inspectBuilding) {
+      const clicked = event.features?.find(feature => feature.layer.id === 'atlas-building-fill');
+      const id = clicked?.properties?.building_id;
+      if (typeof id === 'string' && buildings && buildings !== 'failed') {
+        setBuildingDetail(buildings.features.find(feature => feature.properties.building_id === id)?.properties ?? null);
+      }
+      return;
+    }
     const selection = event.features?.find(feature => feature.layer.id === selectedFill &&
       selected.has(feature.properties.pnu));
     if (selection) {
@@ -509,9 +533,20 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
         </div>;
       })}
     </fieldset>
+    <div>
+      <label><input type="checkbox" checked={inspectBuilding} onChange={event => setInspectBuilding(event.target.checked)} /> 건물 상세 선택</label>
+      <p role="status">건물 용도 · {buildings === 'failed' ? '조회 실패' : !buildings ? '조회 중' :
+        buildings.state === 'partial' ? '일부 자료만 표시' : buildings.state === 'zoom_in_required' ? '지도를 확대하세요' :
+        buildings.state === 'unavailable' ? '건물 자료 없음' : buildings.state === 'query_failed' ? '조회 실패' : '조회 완료'}
+        {buildings && buildings !== 'failed' && buildings.partial_reasons.includes('index_incomplete') && ' · 표본 또는 미완성 자료'}
+        {buildings && buildings !== 'failed' && buildings.partial_reasons.includes('feature_limit') && ' · 표시 개수 제한'}
+        {buildings && buildings !== 'failed' && buildings.partial_reasons.includes('invalid_geometries_skipped') && ' · 유효하지 않은 도형 제외'}</p>
+      <p className="muted">단독주택 주황 · 공동주택 빨강 · 근린생활 노랑 · 미분류 회색. 원천 용도는 참고 자료입니다.</p>
+      {buildingDetail && <p>건물 {buildingDetail.building_id} · 필지 {buildingDetail.pnu ?? '미제공'} · 용도 {buildingDetail.a8 ?? '미제공'} / {buildingDetail.a9 ?? '미제공'} · 판본 {buildingDetail.source_edition}</p>}
+    </div>
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 340 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
-      interactiveLayerIds={[selectedFill, candidateFill, parcelFill]}
+      interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill]}
       onLoad={event => {
         mapRef.current = event.target;
         event.target.once('webglcontextlost', () => setMapFailed(true));
@@ -522,6 +557,9 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       }}
       onMoveStart={() => {
         request.invalidate();
+        buildingRequest.invalidate();
+        setBuildings(null);
+        setBuildingDetail(null);
         measurement.current = undefined;
         setPending(true);
       }}
@@ -564,6 +602,12 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       }}>
         <Layer id={selectedFill} type="fill" paint={{ 'fill-color': '#14498a', 'fill-opacity': 0.14 }} />
         <Layer id="atlas-selected-parcel-line" type="line" paint={{ 'line-color': '#14498a', 'line-width': 4 }} />
+      </Source>
+      <Source id="atlas-buildings" type="geojson" data={buildings && buildings !== 'failed' ? { ...empty, features: buildings.features } : empty}>
+        <Layer id="atlas-building-fill" type="fill" paint={{ 'fill-color': ['match', ['get', 'category'],
+          'detached', '#e9a66b', 'multifamily', '#dd6b6b', 'neighborhood', '#f1c75b',
+          'education', '#78aad1', 'office', '#5b83c0', 'industrial', '#8b9c93', '#999999'], 'fill-opacity': 0.8 }} />
+        <Layer id="atlas-building-line" type="line" paint={{ 'line-color': '#544e48', 'line-width': 1 }} />
       </Source>
     </Map>
     <p role="status">{viewportMessage(pending ? null : reply)}</p>

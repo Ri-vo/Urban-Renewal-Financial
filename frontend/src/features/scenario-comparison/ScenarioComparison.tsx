@@ -51,7 +51,7 @@ function basisDefinition(session: Session | null) {
 
 function ConstructionBasis({ baseline, alternative }: { baseline: Session | null; alternative: Session | null }) {
   return <details className="comparison-basis"><summary>비교 기준 보기</summary>
-    <table>
+    <div className="evidence-table"><table>
       <thead><tr><th scope="col">공사비 기준면적</th><th scope="col">기준 A</th><th scope="col">대안 B</th></tr></thead>
       <tbody>
         <tr><th scope="row">면적 정의</th>{[baseline, alternative].map((session, index) => {
@@ -68,7 +68,7 @@ function ConstructionBasis({ baseline, alternative }: { baseline: Session | null
           return <td key={index}>{status ? evidenceLabels[status] : '근거 미확인'}</td>;
         })}</tr>
       </tbody>
-    </table>
+    </table></div>
   </details>;
 }
 
@@ -92,7 +92,7 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 }) {
   if (!a && !b) return null;
   const keys = brief ? briefMetrics : Object.keys(labels) as (keyof typeof labels)[];
-  return <table><caption>{brief ? '판단에 사용한 A/B 수지 (원)' : 'A/B 비교 (원)'}</caption>
+  return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 A/B 수지 (원)' : 'A/B 비교 (원)'}</caption>
     <thead><tr>{['지표', '기준 A', '대안 B', '차이 B−A'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{keys.map(key => {
       const metric = key === 'interest_paid' ? null : comparison?.metrics[key];
@@ -106,7 +106,7 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
           : metric?.reason === 'partial_coverage' ? '미산정 · 일부 비용 범위'
           : metric?.reason ? '미산정 · 필수 값 미확인' : comparisonAmount(delta)}</td></tr>;
     })}</tbody>
-  </table>;
+  </table></div>;
 }
 
 function runStatus(session: Session | null, previousRun?: Session | null) {
@@ -151,11 +151,12 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const basisB = basisDefinition(alternative);
   const basisBlocked = blocked === 'incompatible_definition_unit_or_horizon';
   const basisMismatch = basisBlocked && basisA !== null && basisB !== null && basisA !== basisB;
+  const includesPlanChange = comparable?.changed_input_paths.some(path => path !== 'plan.version' && (path === 'plan' || path.startsWith('plan.') || path.startsWith('/plan'))) ?? false;
   const retainedGfa = rateChanged ? unchangedQuantity(alternative, lastRun, draftFootprint) : null;
 
   return <section className="card" aria-labelledby="scenario-comparison-heading">
-    <h2 id="scenario-comparison-heading" tabIndex={-1}>기준 A와 대안 B</h2>
-    <p>차이 = 대안 − 기준 · 동일 사업지 / 기준일 / 단위 / 회계 범위만 비교</p>
+    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 시나리오 A/B' : '금융 시나리오 A/B'}</h2>
+    <p>{includesPlanChange ? 'Plan 물량 변경을 포함한 개발안 비교입니다.' : '같은 사업지의 금융 조건을 비교합니다. Plan 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 대안 − 기준 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
     <section className="run-validity" aria-labelledby="run-validity-heading">
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
       <dl><div><dt>기준 A</dt><dd>{runStatus(baseline)}</dd></div>
@@ -178,13 +179,13 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
     {comparable && <>
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
-      <table><caption>월별 차이 (원)</caption>
+      <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
         <thead><tr><th scope="col">월</th><th scope="col">월말 차입잔액 A</th><th scope="col">월말 차입잔액 B</th>
           {monthly.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
           <td>{comparisonAmount(period.metrics.closing_debt.baseline)}</td><td>{comparisonAmount(period.metrics.closing_debt.alternative)}</td>
           {monthly.map(([key]) => <td key={key}>{comparisonAmount(period.metrics[key].delta)}</td>)}</tr>)}</tbody>
-      </table>
+      </table></div>
       <p className="muted">변경 입력 · {comparable.changed_input_paths.join(', ')}</p>
       <p><a href="#decision-brief-heading">이 비교로 검토 판단 기록</a></p>
     </>}

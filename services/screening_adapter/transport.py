@@ -13,6 +13,11 @@ def evaluate_request(body, service):
     expected version means no caller version guard; explicit null never does.
     Callers cannot configure rules, activate them, or submit a previous response.
     """
+    if isinstance(body, dict) and set(body) == {'ratio_diagnostic'}:
+        request = body['ratio_diagnostic']
+        if not isinstance(request, dict) or set(request) != {'binding', 'evidence'}:
+            raise ValueError('invalid_ratio_diagnostic')
+        return service.evaluate_ratio_diagnostic(request['binding'], request['evidence'])
     if isinstance(body, dict) and set(body) == {"source_claim"}:
         request = body["source_claim"]
         if (not isinstance(request, dict) or set(request) != {"site_id", "snapshot", "claim"}

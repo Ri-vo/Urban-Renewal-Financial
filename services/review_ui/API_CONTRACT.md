@@ -15,6 +15,31 @@
 - **Rule OFF.** Keep unapproved real rules inactive, legal status at `needs_expert`, and unknown thresholds null. A supported assumption-based scenario can still calculate.
 - **Finance safety.** Surface unsupported inputs and warnings, and suppress results when the current model cannot calculate. Scenario output carries no actual PF or distribution eligibility. See the [finance safety handoff](../x1_consumer/FINANCE_SAFETY_HANDOFF.md).
 
+## B2 historical ratio diagnostics
+
+`POST /api/b2/evaluate` accepts the existing `b2-screening-1` request unchanged.
+An alternative request is `{ "ratio_diagnostic": { "binding": { "site_id": "…",
+"site_version": "…", "source_snapshot": "…" }, "evidence": { … } } }`.
+`evidence` uses the `RatioEvidence` fields in `services/screening_adapter/ratio_evidence.py`:
+the site, metric, scope, definition, dated edition and source are explicit; plan limit,
+approved value, gross area and FAR-counted area remain independent decimal strings or null.
+Unknown fields, invalid decimal strings and non-boolean attestations are rejected with HTTP 400.
+
+The alternative response is `b2-ratio-diagnostic-1`, with the supplied binding and evidence,
+`evidence_status: caller_supplied_unverified`, independent `arithmetic` and `comparison`,
+`legal_status: needs_expert`, `legal_threshold: null`, `active_real_rules: 0`, and
+`legal_approval: false`. A `non_comparable` comparison has a reason and null delta;
+it is not a legal violation. A numeric comparison is historical arithmetic conditional
+on caller-supplied attestations; the service does not independently authenticate them,
+verify the Site/snapshot, or establish a currently applicable limit. A missing FAR-counted
+numerator is never replaced by total GFA. The client must bind the request and response to
+its current selected Site, version and source snapshot, and discard stale, mismatched or
+restricted contexts. This operation does not attach evidence to a Review session or turn
+on a legal rule. The Review client only submits a uniquely matching, Site-bound ratio
+from the existing historical notice packet and refuses caller claims of verified source
+or resolved FAR category. It cannot request a Wondae diagnostic until an appropriately
+bound Wondae evidence packet exists. Callers must preserve source-specific rights and limitations.
+
 ## BF1 handoff for DEV8
 
 1. Create the unbound Finance session with `POST /api/x1/sessions` and `{"case":"synthetic"}`. Commit pending form edits through `POST /api/x1/sessions/{id}/commands` before preview. Capture the origin's `session_id` and current `event_version`. Preview uses the committed `view.request`; a completed origin calculation is optional.

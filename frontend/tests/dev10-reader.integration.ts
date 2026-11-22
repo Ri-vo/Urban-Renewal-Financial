@@ -55,6 +55,43 @@ function projectAll({ source, candidate, session }: Awaited<ReturnType<typeof fi
 
 const gazette = 'https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=';
 
+test('Screening client consumes a Site-bound diagnostic over Review HTTP', { skip: !origin }, async () => {
+  const { session } = await fixture();
+  const observed = session.view.source.legal_notice_evidence!.history!.ratios[0];
+  const evidence = { site_id: observed.site_id, scope: observed.scope, definition: observed.definition,
+    edition: observed.edition, reference_date: observed.reference_date, source: observed.source,
+    metric: observed.metric, approved_value: observed.approved_value,
+    legal_site_area: observed.legal_site_area, building_footprint: observed.building_footprint,
+    gross_floor_area: observed.gross_floor_area, far_floor_area: observed.far_floor_area };
+  const result = await api.diagnoseRatio(session, evidence);
+  assert.equal(result.comparison.state, 'non_comparable');
+  assert.equal(result.comparison.reason, 'applicable_limit_unverified');
+  assert.equal(result.comparison.delta, null);
+  assert.equal(result.legal_status, 'needs_expert');
+  assert.equal(result.legal_threshold, null);
+  assert.equal(result.active_real_rules, 0);
+  await assert.rejects(api.diagnoseRatio(session, { ...evidence, site_id: 'different-site' }),
+    { kind: 'binding_mismatch' });
+  await assert.rejects(api.diagnoseRatio(session, { ...evidence, approved_value: '404' }),
+    { kind: 'binding_mismatch' });
+  await assert.rejects(api.diagnoseRatio(session, { ...evidence, source_verified: true }),
+    { kind: 'binding_mismatch' });
+  const stale = structuredClone(session);
+  stale.view.source.freshness.reference = 'stale';
+  await assert.rejects(api.diagnoseRatio(stale, evidence), { kind: 'binding_mismatch' });
+  const restricted = structuredClone(session);
+  restricted.view.claim_boundary.usage_rights = 'restricted';
+  await assert.rejects(api.diagnoseRatio(restricted, evidence), { kind: 'binding_mismatch' });
+  const restrictedNotice = structuredClone(session);
+  restrictedNotice.view.source.legal_notice_evidence!.history!.notices[0].usage_rights = 'restricted';
+  await assert.rejects(api.diagnoseRatio(restrictedNotice, evidence), { kind: 'binding_mismatch' });
+  const forged = createApiClient({ fetch: async () => Response.json({ ...result,
+    binding: { ...result.binding, source_snapshot: 'different-snapshot' } }) });
+  await assert.rejects(forged.diagnoseRatio(session, evidence), { kind: 'binding_mismatch' });
+  const promoted = createApiClient({ fetch: async () => Response.json({ ...result, legal_status: 'approved' }) });
+  await assert.rejects(promoted.diagnoseRatio(session, evidence), { kind: 'invalid_response' });
+});
+
 test('published comparison retains independent golden citations in Atlas, Screening and Brief', async () => {
   const data = await fixture();
   assert.equal(data.source.snapshot_id, data.session.view.snapshot_id);

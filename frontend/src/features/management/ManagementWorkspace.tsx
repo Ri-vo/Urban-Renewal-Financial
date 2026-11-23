@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 
@@ -154,7 +154,7 @@ export function ManagementWorkspace({ active }: { active: boolean }) {
     finally { setSaving(false); }
   }
   function switchTab(next: Tab) { setTab(next); setMessage(''); }
-  function tabKey(event: React.KeyboardEvent<HTMLDivElement>) {
+  function tabKey(event: KeyboardEvent<HTMLDivElement>) {
     const current = tabs.findIndex(item => item.id === tab);
     const next = event.key === 'ArrowRight' ? (current + 1) % tabs.length : event.key === 'ArrowLeft' ?
       (current + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;

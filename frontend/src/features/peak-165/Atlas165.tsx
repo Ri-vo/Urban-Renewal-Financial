@@ -51,7 +51,7 @@ export function Atlas165CandidateList({
 
 export function Atlas165CandidateDetail({
   title, facts, progress, disclaimer, confirmed, onConfirmed, connectDisabled, onConnect,
-  details, headingRef,
+  details, headingRef, disabled,
 }: {
   title: string;
   facts: readonly CandidateFact165[];
@@ -60,6 +60,7 @@ export function Atlas165CandidateDetail({
   confirmed: boolean;
   onConfirmed: (v: boolean) => void;
   connectDisabled: boolean;
+  disabled: boolean;
   onConnect: () => void;
   details?: ReactNode;
   headingRef?: RefObject<HTMLHeadingElement | null>;
@@ -79,7 +80,7 @@ export function Atlas165CandidateDetail({
       <small>기초 자료 제공 현황이며 사업 적격성 점수가 아닙니다</small>
     </div>
     <label className="v165-atlas-verify"><input type="checkbox" checked={confirmed}
-      onChange={event => onConfirmed(event.currentTarget.checked)} disabled={connectDisabled && !confirmed} />
+      onChange={event => onConfirmed(event.currentTarget.checked)} disabled={disabled} />
       <span>원천은 식별·근거로만 쓰고, 면적·세대수·가격·금융 입력은 가정임을 확인합니다</span>
     </label>
     <button type="button" className="v165-button primary" disabled={connectDisabled} onClick={onConnect}>이 사업지로 Plan·Finance 연결</button>

@@ -189,7 +189,6 @@ class Handler(ApiHandler):
                 with DART_INIT:
                     if DART_PROVIDER is None:
                         DART_PROVIDER = OpenDartDisclosureProvider()
-                # No access grant is inferred from the caller or from disclosure availability.
                 result = review_response(DART_PROVIDER, query['corp_code'][0], query['start'][0], query['end'][0])
                 return self.respond(200, result)
             except SessionError as error:

@@ -179,28 +179,34 @@ The source PRJ WKT is used directly with `always_xy` to transform to WGS84; auto
 
 ## D11 disclosure evidence (read only)
 
-`GET /api/review/contract-disclosures?corp_code=00164478&start=20250101&end=20251231`
-searches one eight-digit OpenDART corporation code for at most 366 days. Search is
-bounded to three pages and ten original disclosures; `truncated` indicates a
-partial result. The server reads `DART_API_KEY` from its environment; the existing
-`tools/team_review.py` loader forwards that optional variable. Credentials are never
-returned. Upstream failures are sanitized; individual unsupported or missing
-original disclosures remain distinct evidence entries. Results are live and are
-not attached to a B1 Site or X1 snapshot.
+Expected request: `GET /api/review/contract-disclosures?corp_code=00164478&start=20250101&end=20251231`.
+The query identifies one company and date range, not a Site or contract match. The
+response binds the same query and contains independent disclosure records. For a
+successfully parsed public disclosure, `disclosed_amount_krw` is the disclosed
+numeric table value as a decimal string, `amount_access` is `public`, and
+`public_disclosure_url` is the official DART receipt viewer for the validated
+14-digit receipt number. `document_access` is `public_disclosure`; neither raw
+ZIP/XML nor a signed contract or signed-contract URL is served. The original
+signed contract remains `missing_evidence`; publication of the disclosure is not
+proof that a signed contract is attached or available. Unsupported documents keep
+an explicit state without a manufactured value or URL.
 
-Successful parsed records retain receipt, disclosure date/title, company, project,
-contract counterpart/date, disclosure type, VAT if explicitly supported, original
-disclosure SHA-256, retrieval time and parser version. The disclosed table amount
-is distinct from total and attributable amount, both of which remain null. The
-response currently denies amount and document access independently: no policy or
-permission grant is inferred from caller input. No raw documents or direct document
-URLs are returned. An OpenDART disclosure original is not an executed contract.
-Corrected and initial receipts are independent; the correction's cited date is not
-an established receipt linkage. Unsupported table formats and ambiguous fields
-remain unavailable. Company search does not establish a project identity, full
-construction scope, participation or freshness of a contract.
+The public disclosure value is not classified as the total project cost or the
+reporting contractor's attributable amount. Both remain null unless independently
+supported; no participation percentage or scope is inferred. Explicit VAT
+`제외`/`별도` means excluded and `포함` means included; absent or conflicting
+text is null. Corrections and initials are separate records; a cited original date
+does not prove a receipt linkage. Evidence includes source, receipt, retrieval
+time, parser version, and original disclosure SHA-256.
 
-`comparison` is always null with an explicit reason: no verified Site, snapshot,
-contract relationship, scope and accounting-basis binding exists. F05 stays the
-DEV1 assumption-based cost. F12 disclosure data is not developer expenditure or
-proof of a signed contract. No screen, model calculation, or legal rule is changed.
+`comparison` remains null and gives an explicit reason until Site, source version,
+contract relationship, VAT and scope are verified. F05 is the existing DEV1
+estimate; F12 is externally disclosed information, not verified developer cost.
+The server reads `DART_API_KEY` from its environment; `tools/team_review.py`
+forwards the optional key. Searches are bounded to three pages and ten documents.
+The API returns sanitized failures, no credentials, and `truncated` on partial
+results. The official [OpenDART terms](https://opendart.fss.or.kr/intro/terms.do)
+prohibit sharing authentication keys and set request limits; they do not establish
+that every signed contract is public or grant blanket rights to all third-party
+material. The [OpenDART introduction](https://opendart.fss.or.kr/intro/main.do)
+describes use of public disclosure originals through the API.

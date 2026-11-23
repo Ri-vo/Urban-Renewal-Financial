@@ -14,7 +14,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
-VERSION = 'd11-disclosure-1'
+VERSION = 'd11-disclosure-2'
 BASE = 'https://opendart.fss.or.kr/api/'
 MAX_BYTES = 8_000_000
 
@@ -78,6 +78,9 @@ def _unzip(data, max_size=MAX_BYTES):
 
 def parse_disclosure(metadata, raw, retrieved_at=None):
     """Parse only the recognized table; keep ambiguous amount classifications null."""
+    receipt = metadata.get('rcept_no')
+    if not isinstance(receipt, str) or not re.fullmatch(r'[0-9]{14}', receipt):
+        raise DartError('malformed_response')
     kind = classify(metadata.get('report_nm', ''))
     if not kind:
         raise DartError('unsupported_document')
@@ -91,15 +94,16 @@ def parse_disclosure(metadata, raw, retrieved_at=None):
     def find(label):
         candidates = [r[-1] for r in rows if len(r) >= 2 and any(label in c for c in r[:-1])]
         return candidates[-1] if len(candidates) == 1 else None
-    name = find('체결계약명')
-    amount = find('계약금액(원)')
+    name = find('체결계약명') or find('세부내용')
+    amounts = [r[-1] for r in rows if len(r) >= 2 and any(c.strip() == '계약금액(원)' for c in r[:-1])]
+    amount = amounts[0] if len(set(amounts)) == 1 else None
     if not name or not amount or not re.fullmatch(r'(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)', amount):
         raise DartError('unsupported_document')
     text = ' '.join(' '.join(r) for r in rows)
-    vat_matches = re.findall(r'(?:VAT|부가가치세)\s*(?:가|는|이|을|를)?\s*(?:제외|포함)', text, re.I)
+    vat_matches = re.findall(r'(?:VAT|부가가치세)\s*(?:가|는|이|을|를)?\s*(?:제외|별도|포함)(?!\s*(?:되지|하지|아니|않|안))', text, re.I)
     vat = None
     if vat_matches:
-        bases = {('excluded' if '제외' in v else 'included') for v in vat_matches}
+        bases = {('excluded' if '제외' in v or '별도' in v else 'included') for v in vat_matches}
         if len(bases) == 1:
             vat = bases.pop()
     corrected_date = find('정정관련 공시서류제출일') if kind == 'corrected' else None
@@ -113,7 +117,9 @@ def parse_disclosure(metadata, raw, retrieved_at=None):
         'total_amount_krw': None, 'attributable_amount_krw': None,
         'participation_ratio': None, 'vat_basis': vat, 'contract_scope': None,
         'amendment_original_date': corrected_date, 'amendment_receipt_no': None,
-        'document_status': 'disclosure_available', 'signed_contract_status': 'missing_evidence',
+        'document_status': 'disclosure_available',
+        'public_disclosure_url': 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=' + receipt,
+        'signed_contract_status': 'missing_evidence',
         'retrieved_at': retrieved_at or datetime.now(timezone.utc).isoformat(),
         'parser_version': VERSION, 'source_sha256': hashlib.sha256(document).hexdigest(),
         'unavailable_reasons': ['amount_classification_unknown', 'participation_unknown',
@@ -196,7 +202,7 @@ class OpenDartDisclosureProvider:
         return results, True
 
     def document(self, metadata):
-        if not re.fullmatch(r'\d{14}', metadata.get('rcept_no', '')):
+        if not re.fullmatch(r'[0-9]{14}', metadata.get('rcept_no', '')):
             raise DartError('malformed_response')
         raw = self._get('document.xml', {'rcept_no': metadata['rcept_no']})
         if not raw.startswith(b'PK'):
@@ -210,8 +216,8 @@ class OpenDartDisclosureProvider:
         return parse_disclosure(metadata, raw)
 
 
-def review_response(provider, corp_code, start, end, *, amount_allowed=False, document_allowed=False):
-    """Access decisions are server owned. No raw document or direct URL is returned."""
+def review_response(provider, corp_code, start, end):
+    """Expose public disclosure facts, never a signed contract or raw document."""
     if corp_code not in provider.corporations():
         raise ValueError('unknown_corporation')
     disclosures, truncated = provider.search(corp_code, start, end)
@@ -219,11 +225,8 @@ def review_response(provider, corp_code, start, end, *, amount_allowed=False, do
     for item in disclosures[:10]:
         try:
             record = provider.document(item)
-            if not amount_allowed:
-                record['disclosed_amount_krw'] = None
-                record['unavailable_reasons'].append('amount_access_restricted')
-            record['amount_access'] = 'allowed' if amount_allowed else 'restricted'
-            record['document_access'] = 'allowed' if document_allowed else 'restricted'
+            record['amount_access'] = 'public'
+            record['document_access'] = 'public_disclosure'
             evidence.append(record)
         except (DartError, KeyError) as error:
             evidence.append({'receipt_no': item.get('rcept_no'), 'title': item.get('report_nm'),

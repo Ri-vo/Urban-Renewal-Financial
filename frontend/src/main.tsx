@@ -408,7 +408,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         formId={compositionFormId} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
-    <div className="peak-stack" hidden={page !== 'finance'}>
+    <div className="peak-stack v165-finance" hidden={page !== 'finance'}>
       {entryMode === 'assumed' && session && <div className="peak-notice"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다. 사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다.</p></div>}
       {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}
       {session && <div className="peak-finance-grid">
@@ -416,7 +416,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
             formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
-          <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+          <details className="v165-finance-period-editor"><summary>기간·월별 가정 세부 입력</summary><FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} /></details>
           {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
           <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>

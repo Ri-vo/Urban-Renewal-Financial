@@ -28,6 +28,7 @@ import './shared/design/peak-v04.css';
 import './features/peak-165/peak165.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
+import { ManagementRegistration165 } from './features/management/ManagementRegistration165';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
@@ -472,6 +473,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setReview(next);
         }}
         busy={busy} editable={!!(session || saved)} />
+      <ManagementRegistration165 session={displayedSession} proposalId={proposalId} review={review}
+        disabled={busy || needsRefresh || storageUnavailable || !!draftBlocked} />
     </div>
     {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
       const restoreA = baseline.current; const live = currentLiveReview();

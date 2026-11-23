@@ -1,0 +1,4301 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Peak management API",
+    "version": "management-p0-1",
+    "description": "Offline prototype, no production repository configured. Runtime applies additional semantic and version checks. DEV1 structural definitions are derived from urban-renewal-data/contracts/dev1-v1.schema.json; runtime cross-field and semantic checks remain authoritative."
+  },
+  "paths": {
+    "/api/management/projects": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Project"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/management/projects/{id}/history": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Change"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/management/projects/{id}/baselines/{version}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Baseline"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/management/projects/{id}/baselines": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineRevisionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaselineRevision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/forecast": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForecastRevision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/milestones": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestoneRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/milestones/{milestone_id}": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestoneRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Milestone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/management/projects/{id}/risks": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Risk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/risks/{risk_id}": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Risk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "risk_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Risk"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "risk_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/management/projects/{id}/actuals": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Actual"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/calculations": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calculation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/calculations/{calculation_id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calculation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "historical",
+            "in": "query",
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calculation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Registration": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site": {
+            "type": "object"
+          },
+          "plan_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_snapshot": {
+            "type": "object"
+          },
+          "provenance": {
+            "type": "object"
+          },
+          "management_start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseline": {
+            "type": "object"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "proposal_id",
+          "site",
+          "plan_ref",
+          "scenario_ref",
+          "source_snapshot",
+          "provenance",
+          "management_start_date",
+          "baseline"
+        ],
+        "additionalProperties": false
+      },
+      "BaselineRevision": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "milestone_dates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        },
+        "required": [
+          "expected_version",
+          "snapshot",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ForecastRevision": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "expected_version",
+          "snapshot",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "MilestoneRequest": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baseline_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "forecast_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "actual_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "predecessors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_version",
+          "name",
+          "category",
+          "baseline_date",
+          "forecast_date",
+          "actual_date",
+          "owner",
+          "status",
+          "evidence",
+          "predecessors",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Milestone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baseline_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "forecast_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "actual_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "predecessors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "baseline_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "baseline_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "date": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date"
+                }
+              },
+              "required": [
+                "version",
+                "date"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "baseline_date",
+          "forecast_date",
+          "actual_date",
+          "owner",
+          "status",
+          "evidence",
+          "predecessors",
+          "baseline_version",
+          "baseline_history"
+        ],
+        "additionalProperties": false
+      },
+      "RiskRequest": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "milestone_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finance_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "mitigation_action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resolution_evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_version",
+          "cause",
+          "impact",
+          "status",
+          "milestone_id",
+          "change_id",
+          "finance_ref",
+          "owner",
+          "due_date",
+          "mitigation_action",
+          "action_status",
+          "resolution_evidence",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Risk": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "milestone_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "finance_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "mitigation_action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resolution_evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "updated_at": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "cause",
+          "impact",
+          "status",
+          "milestone_id",
+          "change_id",
+          "finance_ref",
+          "owner",
+          "due_date",
+          "mitigation_action",
+          "action_status",
+          "resolution_evidence",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "ActualValue": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "confirmed"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "missing",
+                  "unsupported"
+                ]
+              },
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "status",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ActualRequest": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActualValue"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "expected_version",
+          "month",
+          "values",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Actual": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "minLength": 1
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActualValue"
+            }
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "values",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "FinanceInput": {
+        "type": "object",
+        "required": [
+          "contract_version",
+          "model_version",
+          "plan",
+          "scenario",
+          "budget",
+          "finance",
+          "semantic_scope"
+        ],
+        "properties": {
+          "contract_version": {
+            "const": "dev1-financial-1.0"
+          },
+          "model_version": {
+            "const": "dev1-monthly-1.0"
+          },
+          "plan": {
+            "type": "object",
+            "description": "C1 DevelopmentPlan validated by actual C1 calculate; see CONTRACT.md."
+          },
+          "scenario": {
+            "type": "object",
+            "description": "C1 FinancialScenario validated by actual C1 mock_finance; see CONTRACT.md."
+          },
+          "budget": {
+            "type": "object",
+            "required": [
+              "scope_note",
+              "coverage",
+              "base_evidence",
+              "revenues",
+              "costs"
+            ],
+            "properties": {
+              "scope_note": {
+                "type": "string",
+                "minLength": 1
+              },
+              "coverage": {
+                "enum": [
+                  "partial",
+                  "declared_complete"
+                ]
+              },
+              "base_evidence": {
+                "type": "object",
+                "required": [
+                  "general_sale",
+                  "commercial",
+                  "construction"
+                ],
+                "properties": {
+                  "general_sale": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  },
+                  "commercial": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  },
+                  "construction": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "revenues": {
+                "type": "object",
+                "required": [
+                  "member",
+                  "rental",
+                  "other"
+                ],
+                "properties": {
+                  "member": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "rental": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "other": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "costs": {
+                "type": "object",
+                "required": [
+                  "land_rights",
+                  "relocation",
+                  "indirect",
+                  "tax",
+                  "contingency",
+                  "other"
+                ],
+                "properties": {
+                  "land_rights": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "relocation": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "indirect": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "tax": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "contingency": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "other": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "finance": {
+            "type": "object",
+            "required": [
+              "opening_cash",
+              "opening_debt",
+              "opening_balance_date",
+              "loan",
+              "schedule"
+            ],
+            "properties": {
+              "opening_cash": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opening_debt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opening_balance_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "loan": {
+                "type": "object",
+                "required": [
+                  "facility_id",
+                  "borrower_id",
+                  "purpose",
+                  "limit",
+                  "annual_rate_bps",
+                  "available_from",
+                  "maturity",
+                  "revolving",
+                  "interest_mode",
+                  "terms_note"
+                ],
+                "properties": {
+                  "facility_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "borrower_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Dev1_evidence"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "annual_rate_bps": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Dev1_evidence"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "available_from": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "maturity": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "revolving": {
+                    "type": "boolean"
+                  },
+                  "interest_mode": {
+                    "enum": [
+                      "opening_balance_rate",
+                      "explicit_schedule"
+                    ]
+                  },
+                  "terms_note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "month",
+                        "equity_injection",
+                        "debt_draw",
+                        "principal_repayment",
+                        "fees_paid",
+                        "equity_distribution",
+                        "interest_paid"
+                      ],
+                      "properties": {
+                        "month": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                        },
+                        "equity_injection": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "debt_draw": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "principal_repayment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fees_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "equity_distribution": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "interest_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "semantic_scope": {
+            "type": "object",
+            "required": [
+              "version",
+              "revenue_kinds",
+              "cost_finance",
+              "source_ref"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "version": {
+                "const": "x1-finance-input-1"
+              },
+              "source_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revenue_kinds": {
+                "type": "object",
+                "additionalProperties": {
+                  "enum": [
+                    "nonrefundable",
+                    "refundable",
+                    "unknown"
+                  ]
+                }
+              },
+              "cost_finance": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "includes_finance",
+                    "evidence_ref",
+                    "periods",
+                    "vat_basis"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "includes_finance": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "evidence_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "periods": {},
+                    "vat_basis": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CalculationRequest": {
+        "type": "object",
+        "properties": {
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model": {
+            "const": "dev1-monthly-1.0"
+          },
+          "input": {
+            "$ref": "#/components/schemas/FinanceInput"
+          }
+        },
+        "required": [
+          "baseline_version",
+          "forecast_version",
+          "model",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "Binding": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model_version": {
+            "const": "dev1-monthly-1.0"
+          },
+          "input_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "x1_binding": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "project_id",
+          "baseline_version",
+          "forecast_version",
+          "model_version",
+          "input_hash",
+          "x1_binding"
+        ],
+        "additionalProperties": false
+      },
+      "Calculation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "binding": {
+            "$ref": "#/components/schemas/Binding"
+          },
+          "input": {
+            "$ref": "#/components/schemas/FinanceInput"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Dev1_result"
+          },
+          "scope": {
+            "const": "scenario_only"
+          },
+          "actual_pf_eligibility": {
+            "const": "not_assessed"
+          },
+          "distribution_eligibility": {
+            "const": "not_assessed"
+          },
+          "timestamp": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "binding",
+          "input",
+          "result",
+          "scope",
+          "actual_pf_eligibility",
+          "distribution_eligibility",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      },
+      "CalculationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "binding": {
+            "$ref": "#/components/schemas/Binding"
+          },
+          "status": {
+            "enum": [
+              "current",
+              "stale"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "binding",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Baseline": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "minLength": 1
+          },
+          "milestone_dates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "snapshot",
+          "reason",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "registration": {
+            "$ref": "#/components/schemas/Registration"
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baselines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Baseline"
+            }
+          },
+          "forecast": {
+            "type": "object"
+          },
+          "milestones": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          },
+          "risks": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Risk"
+            }
+          },
+          "actuals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Actual"
+            }
+          },
+          "calculations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalculationSummary"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "registration",
+          "baseline_version",
+          "forecast_version",
+          "baselines",
+          "forecast",
+          "milestones",
+          "risks",
+          "actuals",
+          "calculations"
+        ],
+        "additionalProperties": false
+      },
+      "Impact": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "milestone",
+              "risk",
+              "finance"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "previous": {},
+          "new": {},
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "impacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "entity",
+          "field",
+          "previous",
+          "new",
+          "baseline_version",
+          "forecast_version",
+          "reason",
+          "evidence",
+          "impacts",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "MilestoneResult": {
+        "type": "object",
+        "properties": {
+          "milestone": {
+            "$ref": "#/components/schemas/Milestone"
+          },
+          "impacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "review_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "milestone",
+          "impacts",
+          "forecast_version",
+          "review_required"
+        ],
+        "additionalProperties": false
+      },
+      "Dev1_evidence": {
+        "type": "object",
+        "required": [
+          "value",
+          "status",
+          "unit",
+          "as_of"
+        ],
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "observed",
+              "derived",
+              "assumed",
+              "unknown"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "KRW",
+              "bps_per_year"
+            ]
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dev1_binding": {
+        "type": "object",
+        "required": [
+          "contract_version",
+          "model_version",
+          "quantity_model_version",
+          "site_id",
+          "plan_id",
+          "plan_version",
+          "source_version",
+          "scenario_id",
+          "scenario_version",
+          "quantity_hash",
+          "scenario_hash",
+          "input_hash"
+        ],
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity_model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "site_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plan_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plan_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity_hash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_hash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_hash": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dev1_request": {
+        "type": "object",
+        "required": [
+          "contract_version",
+          "model_version",
+          "plan",
+          "scenario",
+          "budget",
+          "finance"
+        ],
+        "properties": {
+          "contract_version": {
+            "const": "dev1-financial-1.0"
+          },
+          "model_version": {
+            "const": "dev1-monthly-1.0"
+          },
+          "plan": {
+            "type": "object",
+            "description": "C1 DevelopmentPlan validated by actual C1 calculate; see CONTRACT.md."
+          },
+          "scenario": {
+            "type": "object",
+            "description": "C1 FinancialScenario validated by actual C1 mock_finance; see CONTRACT.md."
+          },
+          "budget": {
+            "type": "object",
+            "required": [
+              "scope_note",
+              "coverage",
+              "base_evidence",
+              "revenues",
+              "costs"
+            ],
+            "properties": {
+              "scope_note": {
+                "type": "string",
+                "minLength": 1
+              },
+              "coverage": {
+                "enum": [
+                  "partial",
+                  "declared_complete"
+                ]
+              },
+              "base_evidence": {
+                "type": "object",
+                "required": [
+                  "general_sale",
+                  "commercial",
+                  "construction"
+                ],
+                "properties": {
+                  "general_sale": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  },
+                  "commercial": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  },
+                  "construction": {
+                    "$ref": "#/components/schemas/Dev1_base_metadata"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "revenues": {
+                "type": "object",
+                "required": [
+                  "member",
+                  "rental",
+                  "other"
+                ],
+                "properties": {
+                  "member": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "rental": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "other": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "costs": {
+                "type": "object",
+                "required": [
+                  "land_rights",
+                  "relocation",
+                  "indirect",
+                  "tax",
+                  "contingency",
+                  "other"
+                ],
+                "properties": {
+                  "land_rights": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "relocation": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "indirect": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "tax": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "contingency": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  },
+                  "other": {
+                    "$ref": "#/components/schemas/Dev1_stream"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "finance": {
+            "type": "object",
+            "required": [
+              "opening_cash",
+              "opening_debt",
+              "opening_balance_date",
+              "loan",
+              "schedule"
+            ],
+            "properties": {
+              "opening_cash": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opening_debt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opening_balance_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "loan": {
+                "type": "object",
+                "required": [
+                  "facility_id",
+                  "borrower_id",
+                  "purpose",
+                  "limit",
+                  "annual_rate_bps",
+                  "available_from",
+                  "maturity",
+                  "revolving",
+                  "interest_mode",
+                  "terms_note"
+                ],
+                "properties": {
+                  "facility_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "borrower_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Dev1_evidence"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "annual_rate_bps": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Dev1_evidence"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "available_from": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "maturity": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "revolving": {
+                    "type": "boolean"
+                  },
+                  "interest_mode": {
+                    "enum": [
+                      "opening_balance_rate",
+                      "explicit_schedule"
+                    ]
+                  },
+                  "terms_note": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "month",
+                        "equity_injection",
+                        "debt_draw",
+                        "principal_repayment",
+                        "fees_paid",
+                        "equity_distribution",
+                        "interest_paid"
+                      ],
+                      "properties": {
+                        "month": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                        },
+                        "equity_injection": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "debt_draw": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "principal_repayment": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fees_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "equity_distribution": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "interest_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dev1_result": {
+        "type": "object",
+        "required": [
+          "status",
+          "binding",
+          "currency",
+          "period_unit",
+          "actual_project_verified",
+          "product_contract_approved",
+          "limitations",
+          "economics",
+          "periods"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "calculated",
+              "blocked_missing_inputs",
+              "stale"
+            ]
+          },
+          "binding": {
+            "$ref": "#/components/schemas/Dev1_binding"
+          },
+          "currency": {
+            "const": "KRW"
+          },
+          "period_unit": {
+            "const": "month"
+          },
+          "actual_project_verified": {
+            "const": false
+          },
+          "product_contract_approved": {
+            "const": false
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "economics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Dev1_economics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "periods": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/components/schemas/Dev1_period"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "calculated"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "closing_cash",
+                "closing_debt",
+                "maximum_cash_deficit",
+                "financing_sufficient",
+                "terminal_debt_unpaid",
+                "input_snapshot",
+                "lines",
+                "quantity"
+              ],
+              "properties": {
+                "economics": {
+                  "$ref": "#/components/schemas/Dev1_economics"
+                },
+                "periods": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "$ref": "#/components/schemas/Dev1_period"
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "economics": {
+                  "type": "null"
+                },
+                "periods": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Dev1_stream": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "economic_total",
+              "cash_total",
+              "weights",
+              "basis_note",
+              "vat_basis"
+            ],
+            "properties": {
+              "economic_total": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cash_total": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Dev1_evidence"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "weights": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "basis_note": {
+                "type": "string",
+                "minLength": 1
+              },
+              "vat_basis": {
+                "enum": [
+                  "included",
+                  "excluded",
+                  "not_applicable"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "Dev1_base_metadata": {
+        "type": "object",
+        "required": [
+          "status",
+          "source_ref",
+          "note",
+          "as_of",
+          "vat_basis"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "observed",
+              "derived",
+              "assumed",
+              "unknown"
+            ]
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "vat_basis": {
+            "enum": [
+              "included",
+              "excluded",
+              "not_applicable"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dev1_economics": {
+        "type": "object",
+        "required": [
+          "scope",
+          "revenue",
+          "cost_before_finance",
+          "finance_cost",
+          "scoped_margin_before_finance",
+          "scoped_margin_after_finance",
+          "project_profit",
+          "profit_basis"
+        ],
+        "properties": {
+          "scope": {
+            "enum": [
+              "partial",
+              "declared_complete"
+            ]
+          },
+          "revenue": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost_before_finance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "finance_cost": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scoped_margin_before_finance": {
+            "type": "integer"
+          },
+          "scoped_margin_after_finance": {
+            "type": "integer"
+          },
+          "project_profit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profit_basis": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dev1_period": {
+        "type": "object",
+        "required": [
+          "opening_cash",
+          "receipts",
+          "payments",
+          "equity_injection",
+          "debt_draw",
+          "principal_repayment",
+          "interest_paid",
+          "fees_paid",
+          "equity_distribution",
+          "project_cf",
+          "financing_cf",
+          "equity_cf",
+          "investor_cf",
+          "closing_cash",
+          "opening_debt",
+          "closing_debt",
+          "cash_deficit",
+          "month",
+          "maturity_unpaid",
+          "interest_provenance"
+        ],
+        "properties": {
+          "opening_cash": {
+            "type": "integer"
+          },
+          "receipts": {
+            "type": "integer"
+          },
+          "payments": {
+            "type": "integer"
+          },
+          "equity_injection": {
+            "type": "integer"
+          },
+          "debt_draw": {
+            "type": "integer"
+          },
+          "principal_repayment": {
+            "type": "integer"
+          },
+          "interest_paid": {
+            "type": "integer"
+          },
+          "fees_paid": {
+            "type": "integer"
+          },
+          "equity_distribution": {
+            "type": "integer"
+          },
+          "project_cf": {
+            "type": "integer"
+          },
+          "financing_cf": {
+            "type": "integer"
+          },
+          "equity_cf": {
+            "type": "integer"
+          },
+          "investor_cf": {
+            "type": "integer"
+          },
+          "closing_cash": {
+            "type": "integer"
+          },
+          "opening_debt": {
+            "type": "integer"
+          },
+          "closing_debt": {
+            "type": "integer"
+          },
+          "cash_deficit": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "string"
+          },
+          "maturity_unpaid": {
+            "type": "boolean"
+          },
+          "interest_provenance": {
+            "type": "object",
+            "required": [
+              "mode",
+              "source_ref"
+            ],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "opening_balance_rate",
+                  "explicit_schedule"
+                ]
+              },
+              "source_ref": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "BaselineRevisionResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "registration": {
+            "$ref": "#/components/schemas/Registration"
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baselines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Baseline"
+            }
+          },
+          "forecast": {
+            "type": "object"
+          },
+          "milestones": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          },
+          "risks": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Risk"
+            }
+          },
+          "actuals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Actual"
+            }
+          },
+          "calculations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalculationSummary"
+            }
+          },
+          "impacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "review_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "registration",
+          "baseline_version",
+          "forecast_version",
+          "baselines",
+          "forecast",
+          "milestones",
+          "risks",
+          "actuals",
+          "calculations",
+          "impacts",
+          "review_required"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "MethodNotAllowed": {
+        "description": "Method not allowed",
+        "headers": {
+          "Allow": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

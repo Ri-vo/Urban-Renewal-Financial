@@ -20,6 +20,19 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
 class Handler(ApiHandler):
+    def __getattr__(self, name):
+        # BaseHTTPRequestHandler uses attribute lookup for all HTTP methods.
+        if name.startswith('do_') and urlsplit(self.path).path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return lambda: dispatch(self, name[3:])
+        raise AttributeError(name)
+
+    def do_DELETE(self):
+        if urlsplit(self.path).path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return dispatch(self, 'DELETE')
+        return super().do_DELETE()
+
     def redevelopment_boundaries(self, query):
         from .atlas_redevelopment import query as redevelopment_query
         return redevelopment_query(query)
@@ -153,6 +166,9 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'sales_timing_calculation_failed'})
 
     def do_POST(self):
+        if urlsplit(self.path).path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return dispatch(self, 'POST')
         if match := SALES_TIMING_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.sales_timing_request(match[1])
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
@@ -182,6 +198,9 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return dispatch(self, 'GET')
         if parsed.path == '/api/atlas/redevelopment-boundaries':
             try:
                 self.check_origin()

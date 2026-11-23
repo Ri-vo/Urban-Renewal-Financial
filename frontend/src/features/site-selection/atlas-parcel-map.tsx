@@ -8,6 +8,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { z } from 'zod';
 import { LatestRequest } from '../../api';
+import { membership, membershipStatus, ParcelMembership, UnmappedMembership } from './atlas-membership';
 
 const pilotView = { longitude: 126.85816, latitude: 37.503604, zoom: 17 };
 const style = { version: 8, sources: {}, layers: [
@@ -26,7 +27,7 @@ const sourceEdition = z.object({
 });
 const areaValue = z.number().finite().positive();
 const parcelProperties = z.object({
-  pnu, address: z.string().nullable(), site_id: z.string().nullish(), map_area_m2: areaValue.nullish(),
+  pnu, address: z.string().nullable(), membership: membership.optional(), site_id: z.string().nullish(), map_area_m2: areaValue.nullish(),
 })
   .merge(sourceEdition.partial());
 const candidateProperties = z.object({ pnu, site_id: z.string(), reference_date: z.string().nullable(),
@@ -68,6 +69,17 @@ const outlines = z.object({
   source_edition: z.string().nullable(),
   features: features(candidateProperties),
 });
+const membershipOutlines = outlines.extend({
+  queried_site_id: z.string(),
+  membership,
+  features: features(parcelProperties.omit({ address: true })),
+});
+type SiteMembership = {
+  siteId: string;
+  evidence?: z.infer<typeof membership>;
+  features: ParcelFeature[];
+  geometryUnavailable: boolean;
+};
 const addressCandidate = z.object({
   road_address: z.string(), lot_address: z.string(), pnu: pnu.nullable(), different_road: z.boolean(),
 });
@@ -84,6 +96,7 @@ type Viewport = z.infer<typeof viewport>;
 const empty: FeatureCollection<Polygon | MultiPolygon> = { type: 'FeatureCollection', features: [] };
 const parcelFill = 'atlas-parcel-fill';
 const candidateFill = 'atlas-candidate-fill';
+const membershipFill = 'atlas-membership-fill';
 const selectedFill = 'atlas-selected-parcel-fill';
 const designationLabels = {
   zone: '용도지역',
@@ -133,7 +146,7 @@ const planningStatus = {
 } as const;
 const planningRelations = { contained: '전체 포함', overlap: '일부 교차', touching: '경계 접촉' } as const;
 const parcelDetails = z.object({
-  pnu, source_edition: z.string(), map_area_m2: areaValue.nullable(),
+  pnu, source_edition: z.string(), membership: membership.optional(), map_area_m2: areaValue.nullable(),
   official_area: z.object({
     value_m2: areaValue, source: z.string(), reference_date: z.string().nullable(),
   }).nullable(),
@@ -240,9 +253,9 @@ function ParcelDesignations({ selection, onDetails }: {
   </>;
 }
 
-function fitParcel(map: LibreMap, feature: ParcelFeature) {
-  const { coordinates, type } = feature.geometry;
-  const polygons = type === 'Polygon' ? [coordinates] : coordinates;
+function fitParcels(map: LibreMap, features: ParcelFeature[]) {
+  const polygons = features.flatMap(({ geometry }) => geometry.type === 'Polygon'
+    ? [geometry.coordinates] : geometry.coordinates);
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
   for (const polygon of polygons) {
     for (const [lon, lat] of polygon[0]) {
@@ -303,6 +316,37 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
   const [address, setAddress] = useState('');
   const [search, setSearch] = useState<SearchResponse | 'pending' | 'failed'>();
   const [candidateData, setCandidateData] = useState<z.infer<typeof outlines>>();
+  const [membershipFocus, setMembershipFocus] = useState<{ parent: string; siteId: string }>();
+  const [siteMembership, setSiteMembership] = useState<SiteMembership>();
+  const membershipSite = membershipFocus?.parent === referenceSiteId ? membershipFocus.siteId : referenceSiteId;
+  const currentMembership = membershipSite === siteMembership?.siteId ? siteMembership : undefined;
+  useEffect(() => setMembershipFocus(undefined), [referenceSiteId]);
+  useEffect(() => {
+    if (!membershipSite) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ site_id: membershipSite });
+    const store = (data: Omit<SiteMembership, 'siteId'>) => {
+      if (!controller.signal.aborted) setSiteMembership({ siteId: membershipSite, ...data });
+    };
+    void get('/api/atlas/candidate-outlines?' + query, membershipOutlines, controller.signal)
+      .then(result => {
+        if (result.queried_site_id !== membershipSite
+            || result.membership.relationships.some(row => row.site_id !== membershipSite)) {
+          throw new Error('atlas_membership_site_mismatch');
+        }
+        const pnus = new Set(result.membership.relationships.map(row => row.pnu));
+        store({ evidence: result.membership, geometryUnavailable: false, features: result.features
+          .filter(({ properties }) => pnus.has(properties.pnu))
+          .map(feature => ({ ...feature, properties: { ...feature.properties, address: null } })) });
+      }).catch(async () => {
+        if (controller.signal.aborted) return;
+        const evidence = await get('/api/atlas/membership?' + query, membership, controller.signal)
+          .then(result => result.relationships.every(row => row.site_id === membershipSite) ? result : undefined)
+          .catch(() => undefined);
+        store({ evidence, geometryUnavailable: true, features: [] });
+      });
+    return () => controller.abort();
+  }, [membershipSite]);
   const [reply, setReply] = useState<Viewport | 'failed' | null>(null);
   const [pending, setPending] = useState(true);
   const [planningBounds, setPlanningBounds] = useState('');
@@ -414,7 +458,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
       return next;
     });
     if (move) {
-      if (mapRef.current) fitParcel(mapRef.current, feature);
+      if (mapRef.current) fitParcels(mapRef.current, [feature]);
       else pendingFocus.current = feature;
     }
     const site = candidateData?.features.find(item => item.properties.pnu === feature.properties.pnu);
@@ -478,18 +522,35 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
     const clickedPnu = pnu.safeParse(parcel?.properties?.pnu);
     if (clickedPnu.success && reply && reply !== 'failed' && reply.state === 'ok') {
       const current = reply.features.find(feature => feature.properties.pnu === clickedPnu.data);
-      if (current) confirm(current, false);
+      if (current) {
+        confirm(current, false);
+        return;
+      }
+    }
+    const linked = event.features?.find(feature => feature.layer.id === membershipFill);
+    const linkedPnu = pnu.safeParse(linked?.properties.pnu);
+    if (linkedPnu.success) {
+      const feature = currentMembership?.features.find(item => item.properties.pnu === linkedPnu.data);
+      if (feature) confirm(feature, false);
     }
   }
 
   if (mapFailed) return <div className="peak-atlas-map-failed" role="status"><strong>지도를 불러오지 못했습니다</strong><p>왼쪽 등록 후보 목록과 선택은 그대로 유지됩니다</p><button type="button" className="secondary" onClick={() => setMapFailed(false)}>다시 불러오기</button></div>;
   const parcels = reply && reply !== 'failed' && reply.state === 'ok' ? reply.features : [];
   const candidates = candidateData?.features.filter(feature => siteIds.has(feature.properties.site_id)) ?? [];
+  const linkedParcels = currentMembership?.features ?? [];
+  const linkedPnus = new Set(currentMembership?.evidence?.relationships.map(row => row.pnu));
+  const drawablePnus = new Set(linkedParcels.map(row => row.properties.pnu));
+  const unmappedLinks = [...linkedPnus].filter(pnu => !drawablePnus.has(pnu));
+  const linkSiteName = currentMembership?.evidence?.relationships[0]?.site_name;
   const selections = Array.from(selected.values());
   const areas = selections.map(selectedArea);
   const included = areas.filter(area => area !== null);
   const total = included.reduce((sum, area) => sum + area.value, 0);
-  const unmappedCount = selections.filter(({ feature }) => !feature.properties.site_id || !siteIds.has(feature.properties.site_id)).length;
+  const unmappedCount = selections.filter(({ feature }) => {
+    const { site_id, membership } = feature.properties;
+    return !(site_id && siteIds.has(site_id)) && !membership?.relationships.some(row => siteIds.has(row.site_id));
+  }).length;
   return <div role="region" aria-label="Atlas 지적 필지 지도" className="peak-atlas-map">
     <h2>지도에서 필지 찾기</h2>
     <div role="search" aria-label="Atlas 주소 검색" className="peak-atlas-address-search">
@@ -563,13 +624,26 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
       {buildingDetail && <p>건물 {buildingDetail.building_id} · 필지 {buildingDetail.pnu ?? '미제공'} · 용도 {buildingDetail.a8 ?? '미제공'} / {buildingDetail.a9 ?? '미제공'} · 판본 {buildingDetail.source_edition}</p>}
     </div>
     <div><p role="status">정비구역 참고 경계 · {boundaries === 'failed' ? '조회 실패' : !boundaries ? '조회 중' : boundaries.state === 'unavailable' ? '자료 미검증 · 표시 비활성' : boundaries.state === 'query_failed' ? '조회 실패' : boundaries.state === 'zoom_in_required' ? '지도를 확대하세요' : `${boundaries.state === 'partial' ? '일부 참고 자료' : '참고 자료'} · ${boundaries.features.length}건`} · 판본·표시 조건 미확인 · 공식 경계 또는 법적 판단 아님</p></div></details>
+    {membershipSite && <div className="peak-atlas-membership-summary" aria-label="사업지 연결 필지">
+      <p role="status">{!!linkedParcels.length && <span className="peak-atlas-membership-swatch" aria-hidden="true" />}{!currentMembership ? '사업지 연결 근거 조회 중' : linkedPnus.size
+        ? `${linkSiteName} · 연결 근거 ${linkedPnus.size}필지 · 지도 표시 ${linkedParcels.length}필지`
+        : membershipStatus(currentMembership.evidence)}
+        {currentMembership?.evidence?.mode === 'synthetic' && ' · 합성 검증 자료'}
+        {currentMembership?.geometryUnavailable && ' · 지적도 조회 불가'}</p>
+      {!!linkedParcels.length && <button type="button" className="secondary"
+        onClick={() => { if (mapRef.current) fitParcels(mapRef.current, linkedParcels); }}>연결 필지로 이동</button>}
+      {membershipFocus && membershipFocus.siteId !== referenceSiteId &&
+        <button type="button" className="secondary" onClick={() => setMembershipFocus(undefined)}>선택 사업지로 돌아가기</button>}
+    </div>}
+    {currentMembership?.evidence && !!unmappedLinks.length && <UnmappedMembership
+      key={membershipSite} data={currentMembership.evidence} pnus={unmappedLinks} siteId={membershipSite} />}
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 380 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
-      interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill]}
+      interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill, membershipFill]}
       onLoad={event => {
         mapRef.current = event.target;
         event.target.once('webglcontextlost', () => setMapFailed(true));
-        if (pendingFocus.current) fitParcel(event.target, pendingFocus.current);
+        if (pendingFocus.current) fitParcels(event.target, [pendingFocus.current]);
         pendingFocus.current = undefined;
         loaded.current = true;
         refresh(event.target);
@@ -625,6 +699,12 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
         }} />
         <Layer id="atlas-candidate-line" type="line" paint={{ 'line-color': '#9c440c', 'line-width': 2.5 }} />
       </Source>
+      <Source id="atlas-membership" type="geojson" data={{ ...empty, features: linkedParcels }}>
+        <Layer id={membershipFill} type="fill" paint={{ 'fill-color': '#ad4b0a', 'fill-opacity': 0.18 }} />
+        <Layer id="atlas-membership-line" type="line" paint={{
+          'line-color': '#9A4523', 'line-width': 3, 'line-dasharray': [2, 1],
+        }} />
+      </Source>
       <Source id="atlas-selected-parcel" type="geojson" data={{
         ...empty, features: selections.map(({ feature }) => feature),
       }}>
@@ -660,6 +740,8 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
           const properties = feature.properties;
           const area = areas[index];
           const address = parcelAddress(feature);
+          const detail = selection.details === 'failed' ? undefined : selection.details;
+          const proof = detail?.membership ?? properties.membership;
           return <li key={properties.pnu}><details className="peak-atlas-parcel-detail">
             <summary><strong>{address}</strong><span>{area ? areaFormat.format(area.value) + '㎡ · ' + area.label : '면적 미확인'}</span></summary>
             <button type="button" className="secondary" aria-label={address + ' 선택 해제'}
@@ -675,6 +757,12 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
               <dt>지적도 기준일</dt><dd>{properties.reference_date ?? '미제공'}</dd>
               <dt>지적도 판본</dt><dd>{properties.source_edition ?? '미제공'}</dd>
             </dl>
+            <ParcelMembership
+              data={proof?.relationships.every(row => row.pnu === properties.pnu) ? proof : undefined}
+              currentEdition={selection.details !== 'failed'}
+              selectedSite={membershipSite}
+              disabled={disabled}
+              onSelectSite={id => setMembershipFocus({ parent: referenceSiteId, siteId: id })} />
             <ParcelDesignations selection={selection} onDetails={rememberDetails} />
           </details></li>;
         })}

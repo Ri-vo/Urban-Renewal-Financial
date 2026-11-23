@@ -157,6 +157,16 @@
 .peak-app .peak-atlas-parcel-detail summary { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; cursor:pointer; }
 .peak-app .peak-atlas-parcel-detail summary span { color:var(--muted); font-size:14px; }
 .peak-app .peak-atlas-parcel-detail dl { display:grid; grid-template-columns:110px minmax(0,1fr); gap:8px; font-size:14px; overflow-wrap:anywhere; }
+.peak-app .peak-atlas-membership-summary { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin:0 0 10px; }
+.peak-app .peak-atlas-membership-summary p { display:flex; align-items:center; gap:8px; margin:0; font-size:13px; }
+.peak-app .peak-atlas-membership-swatch { width:18px; border-top:2px dashed #9a4523; }
+.peak-app .peak-atlas-membership { border-top:1px solid var(--line); margin:14px 0; padding-top:12px; }
+.peak-app .peak-atlas-membership h4 { margin:0 0 8px; }
+.peak-app .peak-atlas-membership > section + section { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.peak-app .peak-atlas-membership > section > button { margin:4px 8px; }
+.peak-app .peak-atlas-membership dl { grid-template-columns:145px minmax(0,1fr); }
+.peak-app .peak-atlas-membership dl > div { display:contents; }
+.peak-app .peak-atlas-membership li { padding:4px 0; overflow-wrap:anywhere; }
 .peak-app .peak-atlas-map-failed { padding:40px 24px; background:#F2F1ED; border-radius:12px; text-align:center; }
 .peak-app .peak-atlas-status { margin:12px 0; }
 .peak-app .peak-atlas-tools { margin-top:16px; }

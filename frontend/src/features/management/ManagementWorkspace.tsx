@@ -19,7 +19,7 @@ const projectSchema = z.object({
   id: z.string(), baseline_version: z.number().int().min(1), forecast_version: z.number().int().min(1),
   registration: z.object({
     proposal_id: z.string(), plan_ref: z.string(), scenario_ref: z.string(),
-    management_start_date: z.string(), owner: nullableText,
+    management_start_date: z.string(), owner: nullableText.optional(),
     site: z.record(z.string(), z.unknown()), source_snapshot: z.record(z.string(), z.unknown()),
   }).passthrough(),
   baselines: z.array(z.object({ version: z.number(), timestamp: z.string() }).passthrough()),
@@ -65,7 +65,8 @@ function monthKeys(items: Milestone[]) {
 function projectName(project: Project) {
   const site = project.registration.site;
   for (const key of ['display_name','site_name','name']) {
-    if (typeof site[key] === 'string' && site[key].trim()) return site[key];
+    const value = site[key];
+    if (typeof value === 'string' && value.trim()) return value;
   }
   return '등록 사업 · ' + project.registration.proposal_id;
 }

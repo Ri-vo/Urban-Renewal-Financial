@@ -431,3 +431,30 @@
 .peak-app .v165-management .v165-warning { border-radius:12px; background:#EFE6D6; padding:10px 16px; color:#6E5520; font-size:14px; }
 .peak-app .peak-management-nav-item { display:block; border:0; background:transparent; text-align:left; width:100%; font-size:14px; min-height:32px; cursor:pointer; }
 @media(max-width:1100px) { .peak-app .v165-management-grid { grid-template-columns:1fr; } .peak-app .v165-management-aside { position:static; } .peak-app .v165-management-costs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+/* #165 Decision management registration card, confirmation and success message. */
+.peak-app .v165-register { padding:32px; display:flex; flex-direction:column; gap:20px; }
+.peak-app .v165-register header { display:flex; flex-direction:column; gap:8px; }
+.peak-app .v165-register header h2 { margin:0; font-size:26px; line-height:36px; }
+.peak-app .v165-register header p { margin:0; color:#5F5E56; font-size:15px; }
+.peak-app .v165-register .v165-button { display:inline-flex; align-self:flex-start; align-items:center; justify-content:center; padding:0 16px; height:40px; min-height:40px; border-radius:8px; font-size:16px; font-weight:500; }
+.peak-app .v165-register .v165-button.secondary { background:#fff; border:1px solid #D6D5CE; color:#26251E; }
+.peak-app .v165-register .v165-button.primary { background:#543E35; border:1px solid #543E35; color:#fff; }
+.peak-app .v165-register .v165-button:disabled { opacity:.45; }
+.peak-app .v165-register-confirm { padding:8px; display:flex; flex-direction:column; gap:18px; }
+.peak-app .v165-register-confirm h3 { margin:8px 16px 0; font-size:19px; line-height:27px; }
+.peak-app .v165-register-confirm dl { margin:0; display:grid; gap:2px; }
+.peak-app .v165-register-confirm dl > div { display:grid; grid-template-columns:180px 1fr 160px; align-items:center; gap:10px; padding:12px 16px; border-radius:8px; font-size:15px; }
+.peak-app .v165-register-confirm dl > div:nth-child(even) { background:#fff; }
+.peak-app .v165-register-confirm dt { color:#5F5E56; }
+.peak-app .v165-register-confirm dd { margin:0; overflow-wrap:anywhere; font-weight:500; }
+.peak-app .v165-register-confirm dl small { color:#5F5E56; }
+.peak-app .v165-register-fields { display:flex; gap:16px; flex-wrap:wrap; padding:0 16px; }
+.peak-app .v165-register-fields label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#5F5E56; }
+.peak-app .v165-register-fields input { padding:8px 12px; border:1px solid #8F8C82; border-radius:8px; height:40px; background:#fff; min-width:180px; }
+.peak-app .v165-register-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end; padding:0 16px 16px; }
+.peak-app .v165-register-success { display:flex; flex-direction:column; gap:16px; padding:24px; }
+.peak-app .v165-register-success p { margin:0; }
+.peak-app .v165-register-message { margin:0; font-size:14px; color:#6E5520; }
+@media(max-width:860px) { .peak-app .v165-register-confirm dl > div { grid-template-columns:1fr; } }

@@ -9,6 +9,12 @@ from urllib.parse import urlsplit, parse_qs
 from services.x1_consumer.api import Handler as ApiHandler
 from services.x1_consumer.sessions import SessionError
 
+# Import these GIS handlers before the threaded server can trigger concurrent
+# first-time imports of Shapely's interdependent geometry modules.
+from .atlas_buildings import query as query_buildings
+from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
+from .atlas_reference_parcels import query as query_reference_parcels
+
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf))')
 DESIGN_ASSET = re.compile(r'/design/peak-v03/([a-z][a-z0-9-]*\.svg)')
@@ -91,7 +97,6 @@ class Handler(ApiHandler):
             parcel = matches[0]['properties']
             if parsed.path.endswith('/parcel-details'):
                 from .atlas_designations import lookup_designations
-                from .atlas_planning import PARCEL_NOTICES, parcel_intersections
 
                 return self.respond(200, {
                     'pnu': pnu, 'source_edition': edition,
@@ -213,11 +218,9 @@ class Handler(ApiHandler):
             from services.management.http import dispatch
             return dispatch(self, 'GET')
         if parsed.path == '/api/atlas/reference-intersections':
-            from .atlas_reference_parcels import query
-
             try:
                 self.check_origin()
-                return self.respond(200, query(
+                return self.respond(200, query_reference_parcels(
                     parsed.query, boundaries=self.redevelopment_boundaries,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
@@ -293,10 +296,9 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
-            from .atlas_buildings import query
             try:
                 self.check_origin()
-                return self.respond(200, query(parsed.query))
+                return self.respond(200, query_buildings(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -326,8 +328,6 @@ class Handler(ApiHandler):
                 return self.respond(status, {'error': code})
             return self.respond(200, result)
         if parsed.path == '/api/atlas/planning':
-            from .atlas_planning import parse_request, response_for
-
             try:
                 self.check_origin()
                 return self.respond(200, response_for(*parse_request(parsed.query)))

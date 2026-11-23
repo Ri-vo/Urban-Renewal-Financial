@@ -65,7 +65,7 @@ export function Finance165Result({
           onClick={() => setAllPeriods(value => !value)}>{allPeriods ? '첫 4개월만 보기' : '전체 기간 보기'}</button>
       </header>
       <div className="v165-surface v165-finance-table">
-        <table><thead><tr>{columns.map(col => <th key={col.key}>{col.title}</th>)}</tr></thead>
+        <table aria-label="월별 원장 (원)"><thead><tr>{columns.map(col => <th key={col.key}>{col.title}</th>)}</tr></thead>
           <tbody>{shown.map(row => <tr key={row.month}>{columns.map(col => <td key={col.key}>
             {col.key === 'month' ? row.month : formatter.format(row[col.key] as number)}
           </td>)}</tr>)}</tbody></table>

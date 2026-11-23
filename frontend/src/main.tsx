@@ -376,9 +376,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 자금 흐름을 확인하세요'],
     decision: ['판단과 근거', '검토 당시의 대상·가정·결과를 바탕으로 판단과 메모를 남기세요'],
   } as const;
-  const heading = page === 'landing' || page === 'home' ? headings.atlas : headings[page];
+  const heading = page === 'landing' || page === 'home' || page === 'management' ? headings.atlas : headings[page];
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
-  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing'}>
+  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'management'}>
     <PageHeading title={heading[0]}>{heading[1]}</PageHeading>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}

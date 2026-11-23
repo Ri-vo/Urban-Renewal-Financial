@@ -348,3 +348,86 @@
 .peak-app .v165-decision .v165-button:disabled { opacity:.45; }
 .peak-app .v165-decision .v165-warning { background:#EFE6D6; color:#6E5520; padding:12px 18px; border-radius:12px; }
 @media(max-width:1100px) { .peak-app .v165-decision-grid { grid-template-columns:minmax(0,1fr); } .peak-app .v165-decision-aside { position:static; } }
+
+
+/* #165 MgA shared presentation: 320px evidence rail, period grid, risk and funding tabs. */
+.peak-app .v165-management { display:flex; flex-direction:column; gap:32px; padding-bottom:64px; min-width:0; color:#26251E; font-family:'Noto Sans KR',system-ui,'Malgun Gothic',sans-serif; }
+.peak-app .v165-management :is(h1,h2,h3,p) { margin:0; }
+.peak-app .v165-management h1 { font-size:40px; line-height:50px; font-weight:700; letter-spacing:-.6px; }
+.peak-app .v165-management h2 { font-size:22px; line-height:30px; font-weight:700; }
+.peak-app .v165-management h3 { font-size:19px; line-height:27px; font-weight:700; }
+.peak-app .v165-management-header { display:flex; flex-direction:column; gap:12px; }
+.peak-app .v165-management-metadata { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.peak-app .v165-management-metadata span:not(.v165-badge) { padding:2px 10px; border-radius:999px; background:#EBEAE5; font-size:13px; }
+.peak-app .v165-management-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.peak-app .v165-management .v165-button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; height:40px; padding:0 16px; border-radius:8px; font-size:16px; font-weight:500; box-shadow:none; }
+.peak-app .v165-management .v165-button.primary { color:#fff; background:#543E35; border:1px solid #543E35; }
+.peak-app .v165-management .v165-button.secondary { color:#26251E; background:#fff; border:1px solid #D6D5CE; }
+.peak-app .v165-management .v165-button:disabled { opacity:.45; }
+.peak-app .v165-management-tabs { display:flex; align-self:flex-start; align-items:center; gap:4px; padding:4px; background:#EBEAE5; border-radius:9999px; }
+.peak-app .v165-management-tabs button { height:40px; border:0; border-radius:9999px; padding:0 18px; font-size:16px; background:transparent; box-shadow:none; color:#5F5E56; }
+.peak-app .v165-management-tabs button[aria-selected=true] { background:#fff; color:#26251E; font-weight:700; }
+.peak-app .v165-management-grid { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:32px; align-items:start; }
+.peak-app .v165-management-primary { min-width:0; }
+.peak-app .v165-management-primary > section { display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-management-primary header { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; }
+.peak-app .v165-management-primary header p { font-size:14px; color:#5F5E56; }
+.peak-app .v165-management-gantt { padding:16px; overflow-x:auto; min-width:0; }
+.peak-app .v165-management-gantt-row { display:grid; grid-template-columns:220px minmax(0,1fr); width:100%; min-width:740px; padding:0; border:0; border-radius:10px; background:transparent; box-shadow:none; text-align:left; align-items:center; }
+.peak-app .v165-management-gantt-row[aria-pressed=true] { background:#FBE3D5; }
+.peak-app .v165-management-gantt-row > span:first-child { padding:8px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.peak-app .v165-management-gantt-row strong { font-size:14px; line-height:20px; }
+.peak-app .v165-management-gantt-row small { font-size:12px; color:#5F5E56; }
+.peak-app .v165-gantt-heading { padding:10px 0; }
+.peak-app .v165-gantt-months { display:grid; gap:0; }
+.peak-app .v165-gantt-months small { text-align:center; font-size:12px; white-space:nowrap; }
+.peak-app .v165-gantt-track { display:grid; position:relative; align-items:center; height:40px; }
+.peak-app .v165-gantt-cell { display:flex; justify-content:center; align-items:center; height:40px; grid-row:1; background:#F7F7F4; z-index:1; }
+.peak-app .v165-gantt-cell:nth-child(even) { background:#F2F1ED; }
+.peak-app .v165-gantt-cell i { width:9px; height:9px; margin:0 1px; position:relative; z-index:3; }
+.peak-app .v165-gantt-cell .baseline { border:2px solid #543E35; background:#fff; }
+.peak-app .v165-gantt-cell .forecast { border-radius:2px; background:#543E35; }
+.peak-app .v165-gantt-cell .actual { border-radius:50%; background:#E8875A; }
+.peak-app .v165-gantt-change-span { grid-row:1; position:relative; z-index:2; height:6px; border-radius:3px; align-self:center; background:#F4A983; opacity:.8; pointer-events:none; }
+.peak-app .v165-management-table { padding:8px; overflow-x:auto; }
+.peak-app .v165-management-table table { min-width:740px; width:100%; border-collapse:separate; border-spacing:0; }
+.peak-app .v165-management-table :is(th,td) { text-align:left; padding:10px 14px; border:0; font-size:14px; line-height:22px; }
+.peak-app .v165-management-table thead th { color:#5F5E56; font-weight:400; }
+.peak-app .v165-management-table tbody th { font-weight:500; }
+.peak-app .v165-management-table tbody tr:nth-child(even) { background:#F7F7F4; }
+.peak-app .v165-management-table tbody tr.selected { background:#FBE3D5; }
+.peak-app .v165-management-milestone-detail { padding:20px 24px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.peak-app .v165-management-milestone-detail > div { display:flex; flex-direction:column; gap:6px; }
+.peak-app .v165-management-milestone-detail small { font-size:13px; color:#5F5E56; }
+.peak-app .v165-management-milestone-detail strong,.peak-app .v165-management-milestone-detail span { font-size:14px; overflow-wrap:anywhere; }
+.peak-app .v165-management-risk-list { display:grid; gap:2px; padding:8px; border-radius:20px; background:#fff; }
+.peak-app .v165-management-risk-list button { border:0; box-shadow:none; border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; background:transparent; }
+.peak-app .v165-management-risk-list button[aria-pressed=true] { background:#FBE3D5; }
+.peak-app .v165-management-risk-list strong { font-size:16px; }
+.peak-app .v165-management-risk-list small { font-size:14px; color:#5F5E56; }
+.peak-app .v165-management-risk-detail { padding:24px; display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-management-risk-detail > small { color:#5F5E56; }
+.peak-app .v165-management-risk-detail h3 { font-size:20px; }
+.peak-app .v165-management-risk-detail dl { margin:0; display:grid; grid-template-columns:96px 1fr; gap:10px 12px; }
+.peak-app .v165-management-risk-detail dl > div { display:contents; }
+.peak-app .v165-management-risk-detail dt { color:#5F5E56; }
+.peak-app .v165-management-risk-detail dd { margin:0; overflow-wrap:anywhere; }
+.peak-app .v165-management-risk-assignment { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
+.peak-app .v165-management-risk-assignment label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#5F5E56; }
+.peak-app .v165-management-risk-assignment input { min-width:140px; padding:8px 12px; height:40px; border:1px solid #8F8C82; background:#fff; border-radius:8px; }
+.peak-app .v165-management-costs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.peak-app .v165-management-costs > div { padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+.peak-app .v165-management-costs small { color:#5F5E56; font-size:13px; }
+.peak-app .v165-management-costs strong { font-size:20px; }
+.peak-app .v165-management-actuals { padding:16px; }
+.peak-app .v165-management-actuals summary { cursor:pointer; color:#543E35; font-size:14px; }
+.peak-app .v165-management-aside { position:sticky; top:24px; display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-management-aside section { padding:24px; display:flex; flex-direction:column; gap:12px; }
+.peak-app .v165-management-aside section h3 { font-size:19px; }
+.peak-app .v165-management-aside section p { font-size:14px; }
+.peak-app .v165-management-aside section small { color:#5F5E56; font-size:13px; }
+.peak-app .v165-management-aside ul { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; }
+.peak-app .v165-management-aside li { background:#F2F1ED; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:4px; font-size:14px; }
+.peak-app .v165-management .v165-warning { border-radius:12px; background:#EFE6D6; padding:10px 16px; color:#6E5520; font-size:14px; }
+.peak-app .peak-management-nav-item { display:block; border:0; background:transparent; text-align:left; width:100%; font-size:14px; min-height:32px; cursor:pointer; }
+@media(max-width:1100px) { .peak-app .v165-management-grid { grid-template-columns:1fr; } .peak-app .v165-management-aside { position:static; } .peak-app .v165-management-costs { grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -26,6 +26,7 @@ import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/peak-v04.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
+import { readProposalMemo } from './features/deal-pipeline/proposal-memo';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
@@ -43,7 +44,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
@@ -55,7 +56,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
-  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  const [review, setReview] = useState<ReviewNote>(() => {
+    if (saved) return { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence };
+    try { return { ...blankNote, note: proposalId ? readProposalMemo(sessionStorage, proposalId).note : '' }; }
+    catch { return blankNote; }
+  });
+  useEffect(() => {
+    if (!proposalId) return;
+    try {
+      const memo = readProposalMemo(sessionStorage, proposalId);
+      if (memo.state !== 'unavailable') setReview(previous => ({ ...previous, note: memo.note }));
+    } catch { /* Do not alter the current note when storage is inaccessible. */ }
+  }, [proposalId, memoRevision]);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');

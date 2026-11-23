@@ -381,7 +381,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
   return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'management'}>
     <PageHeading title={heading[0]}>{heading[1]}</PageHeading>
-    <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
+    {message && <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
@@ -419,8 +419,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
           <details className="v165-finance-period-editor"><summary>기간·월별 가정 세부 입력</summary><FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} /></details>
           {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
-          <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
-          <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+          <details className="peak-advanced"><summary>기술 자료·세션 확인 도구</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre>
+            <div className="actions"><button type="button" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+          </details>
         </section>
         <div className="peak-stack">
           {draftBlocked && <p className="peak-notice" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}

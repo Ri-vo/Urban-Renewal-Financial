@@ -25,7 +25,9 @@ import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/peak-v04.css';
+import './features/peak-165/peak165.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
+import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
@@ -43,7 +45,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
@@ -55,7 +57,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
-  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  const [review, setReview] = useState<ReviewNote>(() => {
+    if (saved) return { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence };
+    try { return { ...blankNote, note: proposalId ? readProposalNote(sessionStorage, proposalId).note : '' }; }
+    catch { return blankNote; }
+  });
+  useEffect(() => {
+    if (!proposalId) return;
+    try {
+      const memo = readProposalNote(sessionStorage, proposalId);
+      if (memo.state !== 'unavailable') setReview(current => ({ ...current, note: memo.note }));
+    } catch { /* Preserve the current field when storage is unavailable. */ }
+  }, [proposalId, memoRevision]);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');

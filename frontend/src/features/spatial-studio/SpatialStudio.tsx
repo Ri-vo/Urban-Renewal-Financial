@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Session } from '../../contracts';
 import { appliedPlanQuantities, draftFootprintDifference, planFootprint, validFootprint, type BaselinePlan } from './studio-model';
+import { compositionInputs } from '../finance/FinanceAssumptionForm';
 import { Spatial165 } from '../peak-165/Spatial165';
 
 const product = z.object({ products: z.array(z.object({ units: z.int().nonnegative(), private_m2: z.union([z.string(), z.number()]).nullable() })) });
@@ -18,11 +19,13 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
   const quantities = appliedPlanQuantities(baselineRun, session, pending);
   const products = product.safeParse(plan).data?.products;
   const single = products?.length === 1 ? products[0] : null;
+  const financial = compositionInputs(session.view.request);
+  const prices = financial?.scenario.price_rows;
   const financialFacts = [
-    { label: '일반분양 단가', value: plan && session.view.request.scenario.price_rows.length === 1 ?
-      String(session.view.request.scenario.price_rows[0].price_krw ?? '미확인') : '복수 가격 · 개별 확인', unit: '원' },
-    { label: '공사비 단가', value: String(session.view.request.scenario.construction_rate_krw_m2 ?? '미확인'), unit: '원/㎡' },
-    { label: 'PF 금리', value: String(session.view.request.finance.loan.annual_rate_bps.value ?? '미확인'), unit: 'bps' },
+    { label: '일반분양 단가', value: !prices ? '미확인' : prices.length === 1 ?
+      String(prices[0].price_krw) : '복수 가격 · 개별 확인', unit: '원' },
+    { label: '공사비 단가', value: String(financial?.scenario.construction_rate_krw_m2 ?? '미확인'), unit: '원/㎡' },
+    { label: 'PF 금리', value: String(financial?.finance.loan.annual_rate_bps.value ?? '미확인'), unit: 'bps' },
     { label: '공사 기간', value: '미확인', unit: '일정 계약 별도' },
   ];
   const baselineNotice = !baselineRun ?

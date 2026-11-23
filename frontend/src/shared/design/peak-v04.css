@@ -1,0 +1,231 @@
+/* peak v0.4 product screens. The standalone previews retain their own theme. */
+.peak-app {
+  --hover:#EBEAE5;
+  font-family:'Noto Sans KR','Noto Sans CJK KR','D13 Preview Korean',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color-scheme:light;
+}
+.peak-app ::selection { background:var(--selection); color:var(--ink); }
+.peak-app :is(input,textarea) { caret-color:var(--accent); }
+.peak-app :is(button,.peak-button):is(.primary,.peak-button--primary,.d13-ui-button--primary):not(:disabled):hover {
+  background:#3A2A23;
+  color:white;
+}
+.peak-app :is(button,input,select,textarea):disabled { opacity:.45; }
+.peak-app .card { border:0; box-shadow:none; }
+.peak-app .peak-logo { display:block; width:99px; height:28px; object-fit:contain; }
+.peak-app .peak-sidebar { gap:34px; padding-top:30px; }
+.peak-app .peak-sidebar nav { gap:6px; }
+.peak-app .peak-sidebar details.peak-nav-group {
+  display:block;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.peak-app .peak-stage {
+  list-style:none;
+  width:100%;
+  padding:8px 12px;
+  font-weight:600;
+  color:var(--ink);
+}
+.peak-app .peak-stage::-webkit-details-marker { display:none; }
+.peak-app .peak-nav-chevron { margin-left:auto; color:var(--muted); transform:rotate(-90deg); }
+.peak-app .peak-nav-group[open] .peak-nav-chevron { transform:none; }
+.peak-app .peak-stage-icon { width:18px; height:18px; background:transparent; color:inherit; }
+.peak-app .peak-nav-home { min-height:40px; color:var(--ink); }
+.peak-app .peak-nav-children {
+  display:grid;
+  gap:2px;
+  margin:4px 0 10px 20px;
+  padding-left:10px;
+  border-left:1px solid var(--control-line);
+}
+.peak-app .peak-nav-link { margin-left:0; padding:7px 12px; }
+.peak-app .peak-page-heading { padding-bottom:0; }
+.peak-app .peak-page-heading h1 { letter-spacing:-.02em; }
+.peak-app .peak-status { margin:0; }
+.peak-app .peak-home-toolbar { align-items:end; }
+.peak-app .peak-home-toolbar .peak-kpis { gap:44px; }
+.peak-app .peak-home-toolbar .peak-kpis span { font-size:14px; }
+.peak-app .peak-home-toolbar .d13-ui-tabs {
+  border:0;
+  border-radius:999px;
+  background:var(--track);
+}
+.peak-app .peak-home-toolbar .d13-ui-tabs button { border:0; border-radius:999px; }
+.peak-app .peak-home-toolbar .d13-ui-tabs button[aria-pressed='true'] { background:var(--surface); color:var(--ink); }
+.peak-app .peak-entry-card .peak-inset { border:0; }
+.peak-app .peak-entry-card small { color:var(--muted); }
+.peak-app .peak-proposal-review {
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  align-items:start;
+  gap:24px;
+}
+.peak-app .peak-proposal-add {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  gap:12px;
+  margin-bottom:12px;
+}
+.peak-app .peak-proposal-results { margin-top:16px; }
+.peak-app .peak-proposal-list button[aria-pressed='true'] {
+  background:var(--selection);
+  color:var(--accent);
+}
+.peak-app .peak-proposal-detail { min-width:0; }
+.peak-app .peak-atlas-grid {
+  display:grid;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  gap:24px;
+  align-items:start;
+  margin:20px 0;
+}
+.peak-app .peak-atlas-grid > * { min-width:0; }
+.peak-app .peak-atlas-grid .d4-atlas-layout { display:flex; flex-direction:column; gap:20px; }
+.peak-app .peak-atlas-grid .d4-candidate-list,
+.peak-app .peak-atlas-grid .d4-inspector { width:100%; min-width:0; }
+.peak-app .peak-atlas-parcels > :first-child { margin-top:0; }
+.peak-app .peak-screening { display:grid; gap:40px; }
+.peak-app .peak-screening .claim-warning {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-self:start;
+  gap:8px 12px;
+  padding:10px 16px;
+}
+.peak-app .claim-warning > span { font-size:14px; }
+.peak-app .peak-screening-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(270px,340px);
+  align-items:start;
+  gap:32px;
+}
+.peak-app .peak-screening .claim-overview {
+  padding:10px 20px;
+  margin:0 0 12px;
+  background:var(--surface);
+  border-radius:var(--radius-inset);
+}
+.peak-app .peak-screening .claim-overview > div {
+  display:grid;
+  grid-template-columns:minmax(110px,.9fr) minmax(0,1.6fr);
+  align-items:center;
+  gap:10px;
+  padding:6px 0;
+}
+.peak-app .peak-screening .claim-overview dd { align-items:center; }
+.peak-app button.peak-evidence-link {
+  height:auto;
+  min-height:30px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--accent);
+  font-size:14px;
+  text-decoration:underline;
+}
+.peak-app .peak-next-evidence { padding:28px; border:0; }
+.peak-app .peak-next-evidence .d4-action-note { margin:16px 0 0; color:var(--muted); }
+.peak-app .peak-evidence-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.8fr);
+  gap:12px;
+  padding:12px;
+}
+.peak-app .peak-evidence-grid > .peak-inset { min-width:0; border:0; }
+.peak-app .peak-evidence-options { display:grid; gap:4px; align-content:start; }
+.peak-app .peak-evidence-options button {
+  justify-content:space-between;
+  min-height:44px;
+  height:auto;
+  padding:8px 12px;
+  border:0;
+  white-space:normal;
+  text-align:left;
+}
+.peak-app .peak-evidence-options button[aria-pressed='true'] { background:var(--selection); }
+.peak-app .peak-evidence-facts {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:16px 0;
+}
+.peak-app .peak-evidence-facts dt { color:var(--muted); font-size:14px; }
+.peak-app .peak-evidence-facts dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.peak-app .peak-evidence-reason { background:var(--surface); border-radius:12px; padding:16px; }
+.peak-app .peak-evidence-reason p { margin:8px 0 0; }
+.peak-app .peak-evidence-reason + p { margin:16px 0 0; }
+.peak-app .peak-studio-editor label { margin-bottom:16px; }
+.peak-app .peak-finance-summary {
+  background:var(--surface);
+  color:var(--ink);
+  border-radius:var(--radius-card);
+}
+.peak-app .peak-finance-summary :is(h3,dt,dd,p) { color:inherit; }
+.peak-app .peak-landing-nav { border-bottom:0; background:var(--surface); }
+.peak-app .peak-landing-nav-inner { box-sizing:content-box; }
+.peak-app .peak-landing-nav nav { align-items:center; flex-wrap:wrap; }
+.peak-app .peak-landing-hero h1 { letter-spacing:-.02em; }
+.peak-app .peak-hero-illustration { display:block; width:100%; height:auto; }
+.pk-hook{animation:pkhook 6s ease-in-out infinite}
+.pk-cable{transform-box:fill-box;transform-origin:top;animation:pkcable 6s ease-in-out infinite}
+.pk-slab{animation:pkslab 6s ease-in-out infinite}
+.pk-ants polygon{animation:pkants 1.2s linear infinite}
+.pk-win{animation:pkwin 3s ease-in-out infinite alternate}
+@keyframes pkhook{0%,15%{transform:translateY(0)}50%,65%{transform:translateY(-20px)}100%{transform:translateY(0)}}
+@keyframes pkcable{0%,15%{transform:scaleY(1)}50%,65%{transform:scaleY(.5)}100%{transform:scaleY(1)}}
+@keyframes pkslab{0%{transform:translateY(0);opacity:0}10%{opacity:1}55%{transform:translateY(-92px);opacity:1}70%,100%{transform:translateY(-92px);opacity:0}}
+@keyframes pkants{to{stroke-dashoffset:-16}}
+@keyframes pkwin{from{opacity:1}to{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.pk-hook,.pk-cable,.pk-slab,.pk-ants polygon,.pk-win{animation:none}.pk-slab{opacity:0}}
+
+.peak-app .peak-landing #principles { background:var(--surface); }
+.peak-app .peak-landing :is(#flow,#principles,#faq) { scroll-margin-top:72px; }
+.peak-app .peak-question-steps {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:20px;
+  padding:0;
+  margin:40px 0 0;
+  list-style:none;
+}
+.peak-app .peak-question-steps::before {
+  position:absolute;
+  top:20px;
+  left:16.7%;
+  right:16.7%;
+  height:1px;
+  background:var(--control-line);
+  content:'';
+}
+.peak-app .peak-question-steps li { display:grid; grid-template-rows:auto 1fr; gap:16px; }
+.peak-app .peak-question-number {
+  position:relative;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  width:40px;
+  height:40px;
+  justify-self:center;
+  background:var(--selection);
+  color:var(--accent);
+  font-weight:700;
+}
+.peak-app .peak-question-steps p:last-child,
+.peak-app .peak-question-chain p:last-child { margin-bottom:0; }
+.peak-app .peak-question-chain strong + p { margin-top:8px; }
+.peak-app .peak-concept-chart + h2 { margin-top:64px; }
+.peak-app .peak-principles { margin-bottom:24px; }
+.peak-app .peak-principles .card { background:var(--surface-alt); }
+.peak-app .peak-principles .peak-chip { margin-bottom:12px; }
+@media(max-width:1100px) {
+  .peak-app :is(.peak-atlas-grid,.peak-screening-grid,.peak-evidence-grid) { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:760px) {
+  .peak-app :is(.peak-proposal-review,.peak-question-steps,.peak-evidence-facts) { grid-template-columns:minmax(0,1fr); }
+  .peak-app .peak-question-steps::before { display:none; }
+}

@@ -24,6 +24,7 @@ import { hideResult, reviewState } from './state';
 import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
+import './shared/design/peak-v04.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
@@ -43,7 +44,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject } = useWorkspace();
+  const { page, navigate } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -332,10 +333,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     onEntryHandled?.();
   }, [entryRequest]);
 
-  const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-  useEffect(() => {
-    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : saved?.restoreB.plan.site_id ?? '검토 대상 미선택'));
-  }, [caseLabel, selectedName, entryMode, !!session, saved]);
 
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
@@ -360,18 +357,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings = {
-    atlas: ['1단계 Opportunity · 후보 탐색', '확인할 사업지 고르기', '목록에서 후보를 고르면 오른쪽에 확인된 사실과 아직 확인하지 못한 항목이 나옵니다.'],
-    screening: ['1단계 Opportunity · 자료 확인', '확인 항목 점검하기', '확인된 자료와 남은 확인 항목을 항목별로 봅니다.'],
-    spatial: ['2단계 Deal Studio · Spatial Studio', 'Spatial Studio', '같은 Site에서 Plan B의 물량을 고치고, Plan A와 무엇이 달라졌는지 봅니다.'],
-    finance: ['2단계 Deal Studio · Finance', '사업수지와 월별 자금 흐름 보기', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다.'],
-    decision: ['3단계 Decision · 판단 기록', '판단과 근거 함께 남기기', '비교 결과를 바탕으로 검토 계속·조건 수정·보류 중 하나를 고르고, 판단 당시의 대상·가정·결과를 함께 저장합니다.'],
+    atlas: ['사업지 탐색', '등록 후보를 살피거나 지도에서 필지를 찾아 검토할 사업지를 고르세요'],
+    screening: ['확인 항목 점검', null],
+    spatial: ['물량 편집', 'B안의 물량을 고치고 같은 사업지의 A안과 비교하세요'],
+    finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 자금 흐름을 확인하세요'],
+    decision: ['판단과 근거', '검토 당시의 대상·가정·결과를 바탕으로 판단과 메모를 남기세요'],
   } as const;
   const heading = page === 'landing' || page === 'home' ? headings.atlas : headings[page];
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
   return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing'}>
-    <div className="intro"><PageHeading eyebrow={heading[0]} title={heading[1]} meta={session
-      ? `${caseLabel ? caseLabel + ' · ' : ''}${session.view.mapping.site_id} · Plan v${session.view.request.plan.version} · ${({ mock: '합성 예시', recorded: '기록 자료', live: '실시간 자료' })[session.view.mode]} · ${session.view.source.source_version}`
-      : saved ? `${saved.restoreB.plan.site_id} · 임시 보관 입력 · 재계산 필요` : '현재 검토 대상 미연결'}>{heading[2]}</PageHeading></div>
+    <PageHeading title={heading[0]}>{heading[1]}</PageHeading>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}

@@ -59,7 +59,7 @@ export function fundingSummary(periods: CashFlowPeriods) {
 export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? periods : periods.slice(0, 4);
-  const peak = Math.max(...periods.map(item => item.opening_debt + item.debt_draw), 0);
+  const peak = Math.max(0, ...periods.flatMap(item => typeof item.opening_debt === 'number' ? [item.opening_debt + item.debt_draw] : []));
   return <div className="peak-finance-ledger-table">
     <div className="peak-finance-ledger-actions">
       <button type="button" className="secondary" disabled={periods.length <= 4} onClick={() => setShowAll(value => !value)}>
@@ -71,7 +71,7 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
     <thead><tr><th scope="col">대안 월</th>
       {periodFields.map(([key, label]) => <th scope="col" key={key}>{label} (원)</th>)}
     </tr></thead>
-    <tbody>{visible.map(period => <tr key={period.month} className={period.opening_debt + period.debt_draw === peak && peak > 0 ? 'peak-month' : undefined}>
+    <tbody>{visible.map(period => <tr key={period.month} className={typeof period.opening_debt === 'number' && period.opening_debt + period.debt_draw === peak && peak > 0 ? 'peak-month' : undefined}>
       <th scope="row">{period.month}</th>
       {periodFields.map(([key]) => <td key={key}>{money.format(period[key])}</td>)}
     </tr>)}</tbody>

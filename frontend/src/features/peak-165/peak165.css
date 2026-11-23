@@ -149,3 +149,43 @@
 .peak-app .v165-atlas-map .peak-atlas-parcel-list { list-style:none; padding:0; }
 .peak-app .v165-atlas-additional { display:flex; flex-direction:column; gap:16px; }
 @media(max-width:1000px) { .peak-app .v165-atlas-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* #165 Screening visual hierarchy: 7 axis/status/evidence link rows, right checklist, lower evidence reader. */
+.peak-app .v165-screening { display:flex; flex-direction:column; gap:40px; font-family:'Noto Sans KR',system-ui,'Malgun Gothic',sans-serif; color:#26251E; }
+.peak-app .v165-screening :is(h2,h3,p) { margin:0; }
+.peak-app .v165-screening h2 { font-size:22px; line-height:30px; font-weight:700; }
+.peak-app .v165-screening h3 { font-size:18px; line-height:28px; font-weight:700; }
+.peak-app .v165-screening-alert { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 16px; border-radius:12px; background:#EFE6D6; color:#6E5520; align-self:flex-start; }
+.peak-app .v165-screening-alert span { font-size:14px; }
+.peak-app .v165-screening-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:32px; align-items:start; }
+.peak-app .v165-screening-overview { display:flex; flex-direction:column; gap:12px; }
+.peak-app .v165-screening-rows { padding:8px; }
+.peak-app .v165-screening-axis { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(100px,.75fr) minmax(165px,1.1fr); gap:12px; align-items:center; padding:12px 14px; border-radius:8px; }
+.peak-app .v165-screening-axis:nth-child(even) { background:#F7F7F4; }
+.peak-app .v165-screening-axis strong { font-size:15px; font-weight:500; }
+.peak-app .v165-screening-axis .v165-badge { justify-self:start; }
+.peak-app .v165-screening-link { border:0; background:transparent; color:#543E35; box-shadow:none; justify-self:end; font-size:14px; padding:6px 0; text-decoration:underline; cursor:pointer; }
+.peak-app .v165-screening-next { padding:28px; display:flex; flex-direction:column; gap:18px; }
+.peak-app .v165-screening-next ol { display:flex; flex-direction:column; gap:14px; margin:0; padding-left:22px; }
+.peak-app .v165-screening-next li strong { font-size:16px; }
+.peak-app .v165-screening-next li p { font-size:14px; color:#5F5E56; margin:4px 0 0; }
+.peak-app .v165-screening-next-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.peak-app .v165-screening .v165-button { display:inline-flex; justify-content:center; align-items:center; height:40px; min-height:40px; border-radius:8px; padding:0 16px; font-size:16px; font-weight:500; }
+.peak-app .v165-screening .v165-button.secondary { background:#fff; color:#26251E; border:1px solid #D6D5CE; }
+.peak-app .v165-screening .v165-button:disabled { opacity:.45; }
+.peak-app .v165-advanced summary { cursor:pointer; color:#543E35; font-size:14px; }
+.peak-app .v165-screening-details { display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-screening-details > h2 { font-size:30px; line-height:40px; }
+.peak-app .v165-screening-detail-grid { padding:12px; display:grid; grid-template-columns:minmax(185px,1fr) minmax(0,2.8fr); gap:12px; align-items:start; }
+.peak-app .v165-screening-detail-tabs { display:grid; gap:4px; }
+.peak-app .v165-screening-detail-tabs button { border:0; box-shadow:none; border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; background:transparent; color:#26251E; text-align:left; font-size:14px; }
+.peak-app .v165-screening-detail-tabs button[aria-pressed=true] { background:#FBE3D5; }
+.peak-app .v165-screening-detail { display:flex; flex-direction:column; gap:16px; min-width:0; padding:28px; }
+.peak-app .v165-screening-detail-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.peak-app .v165-screening-detail-facts { margin:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.peak-app .v165-screening-detail-facts dt { font-size:14px; color:#5F5E56; }
+.peak-app .v165-screening-detail-facts dd { margin:4px 0 0; font-size:15px; overflow-wrap:anywhere; }
+.peak-app .v165-screening-detail-reason { border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+.peak-app .v165-screening-detail-reason p { font-size:14px; line-height:22px; }
+@media(max-width:1000px) { .peak-app .v165-screening-grid,.peak-app .v165-screening-detail-grid { grid-template-columns:minmax(0,1fr); } }

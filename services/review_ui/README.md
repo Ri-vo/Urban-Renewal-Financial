@@ -103,7 +103,7 @@ key registered for `http://localhost` and launch from the repository root:
 
 ```sh
 export ATLAS_ENABLE_REFERENCE_WMS=1
-export VWORLD_API_KEY="<existing-key>"
+export v_world_api="<existing-key>"
 python -m services.review_ui.server --port 8767
 ```
 
@@ -135,3 +135,24 @@ python -m pytest tests/test_reference_wfs.py tests/test_reference_wms.py -q -p n
 python -m tests.bm4_browser tmp/bm4-offline
 python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 ```
+
+### Atlas 지적 필지 지도
+
+`pip install -r requirements-atlas.txt`로 적재 의존성을 설치합니다. `tools/import_atlas_parcels.py`는 확인된 원본 ZIP과 SHA-256을 받아 서울·경기 판본을 PostGIS에 적재합니다. 실행 전 `--help`와 데이터 이용 권한을 확인하세요. 서버는 `ATLAS_POSTGIS_DSN`의 읽기 권한이 필요하며, 미설정 또는 조회 오류는 미확인으로 표시합니다. 도로명 검색에는 서버 환경의 `ATLAS_JUSO_SEARCH_KEY`가 필요합니다. VWorld는 `v_world_api`와 등록된 `VWORLD_DOMAIN`을 사용하며 기본 도메인은 `http://localhost`입니다. 키를 브라우저에 전달하지 않습니다.
+
+필지 윤곽과 면적은 지적도 판본에서 산출한 참고값이며 법적 사업부지나 공부상 면적이 아닙니다. 지정현황은 원천 응답 실패와 빈 결과를 구분하며 법규 적용 판정이 아닙니다. `python -m tests.atlas_parcel_fixture check 18767 --in-process`는 합성 지오메트리와 모의 주소 응답으로 실행합니다. 실제 PostGIS·주소·VWorld 연동 검증을 대체하지 않습니다.
+
+PostGIS 없이 소규모 필지를 검토하려면 승인된 AL_D002 ZIP에서 `python -m tools.extract_atlas_parcels --help`를 참고해 GeoJSON을 만들고 `ATLAS_PARCEL_EXTRACT`에 파일 경로를 지정합니다. 파일을 교체한 뒤 서버를 재시작합니다. 파일 인벤토리는 최대 1,000개 필지와 8 MiB를 지원하며, 자료 범위는 미확인으로 표시합니다. 도로명 검색은 `road_add_search_api` 설정도 지원합니다.
+
+Atlas 도시계획 레이어는 VWorld 2D Data에서 조회합니다. 정상 도형만 표시할 수 있는 응답에는 일부 자료 미확인 경고가 함께 표시됩니다. 필지별 교차 결과와 연결된 고시는 검토용 근거입니다.
+## AL_D010 local building layer
+
+Install `requirements-atlas.txt`, obtain the permitted AL_D010 ZIP archives separately, and build an index outside the repository's tracked files:
+
+```sh
+python -m tools.index_atlas_buildings --output /path/to/new-buildings.sqlite /path/to/AL_D010_11.zip /path/to/AL_D010_41.zip
+```
+
+Set `ATLAS_BUILDING_INDEX` to that SQLite file before starting the Review UI server. The destination must not already exist. The indexer reads each SHP geometry and A1/A2/A8/A9 from the corresponding DBF record and checks the SHX/DBF record counts. Invalid individual geometries are skipped and reported. A `--sample` GeoJSON containing audit `properties.sample_id` values can restrict records for local review; such an index always reports incomplete coverage. Never commit source ZIPs, generated indexes, credentials, or restricted data. Full-region indexing time, disk requirements, geographic coverage, distribution rights and freshness have not been independently verified.
+
+`python -m unittest tests.test_atlas_buildings tests.test_atlas_planning tests.test_atlas_designations` runs the deterministic loader/query and existing planning checks. The API and source/CRS limitations are documented in [API_CONTRACT.md](API_CONTRACT.md). Review UI / I1 owns visual and interaction acceptance; data owners must resolve source alignment and edition questions.

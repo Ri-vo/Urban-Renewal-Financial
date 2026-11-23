@@ -1,0 +1,136 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-18T14:10:00Z"
+ },
+ "title": "peak · Spatial Studio 가독성 리디자인 시안",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Landing.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 6120,
+   "title": "1 · 랜딩(홈)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Workspace.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "2 · 업무 홈 · 업무 시작 · 관리 중인 사업",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Atlas.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "3 · Opportunity · Atlas 후보 탐색 · 지도",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Screening.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1720,
+   "title": "4 · Opportunity · Screening 자료 확인 · 근거 열람",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "D-Final.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1360,
+   "title": "5 · Deal Studio · 물량 편집 · A/B 비교",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finance.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 3300,
+   "title": "6 · Deal Studio · Finance 사업수지 · 금융 A/B · 가정 분석",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Decision.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 2500,
+   "title": "7 · Decision Brief · 판단 기록 · 관리 사업 등록",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "MgA.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 1720,
+   "title": "8-1 · 사업관리 · 일정·선행조건 탭",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "MgA-Risk.dc.html": {
+   "x": 12160,
+   "y": 0,
+   "w": 1440,
+   "h": 1400,
+   "title": "8-2 · 사업관리 · 위험·조치 탭",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "MgA-Fund.dc.html": {
+   "x": 13680,
+   "y": 0,
+   "w": 1440,
+   "h": 1900,
+   "title": "8-3 · 사업관리 · 경제성·자금 탭",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Workspace-Review.dc.html": {
+   "x": 1520,
+   "y": 1160,
+   "w": 1440,
+   "h": 1080,
+   "title": "2-1 · 업무 홈 · 기존 제안 검토",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Landing.dc.html",
+  "Workspace.dc.html",
+  "Workspace-Review.dc.html",
+  "Atlas.dc.html",
+  "Screening.dc.html",
+  "D-Final.dc.html",
+  "Finance.dc.html",
+  "Decision.dc.html",
+  "MgA.dc.html",
+  "MgA-Risk.dc.html",
+  "MgA-Fund.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "peak 사용자 흐름 — 랜딩 · 업무 홈 · 후보 탐색 · 자료 확인 · 물량 편집 · 사업수지 · 판단 기록 → 사업관리",
+   "kind": "title1",
+   "maxW": 15120
+  }
+ },
+ "designSystems": []
+}

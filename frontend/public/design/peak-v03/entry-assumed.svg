@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 132" width="100%" height="150" role="img" aria-label="기존 건물 위에 점선으로 개발안을 가정한 그림" style="display: block"><polygon points="80.0,48.0 149.3,88.0 80.0,128.0 10.7,88.0" fill="#FFFFFF" stroke-linejoin="round" stroke="#D6D5CE" stroke-dasharray="3 3" stroke-width="1"></polygon>
+<polygon points="80.0,46.4 118.8,68.8 80.0,91.2 41.2,68.8" fill="#FFFFFF" stroke="#26251E" stroke-width="1.2" stroke-linejoin="round" ></polygon>
+<polygon points="41.2,88.0 80.0,110.4 80.0,91.2 41.2,68.8" fill="#F2F1ED" stroke="#26251E" stroke-width="1.2" stroke-linejoin="round" ></polygon>
+<polygon points="118.8,88.0 80.0,110.4 80.0,91.2 118.8,68.8" fill="#E1E0DB" stroke="#26251E" stroke-width="1.2" stroke-linejoin="round" ></polygon>
+<polygon points="80.0,8.0 118.8,30.4 80.0,52.8 41.2,30.4" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke="#543E35" stroke-dasharray="3 3"></polygon>
+<polygon points="41.2,68.8 80.0,91.2 80.0,52.8 41.2,30.4" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke="#543E35" stroke-dasharray="3 3"></polygon>
+<polygon points="118.8,68.8 80.0,91.2 80.0,52.8 118.8,30.4" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke="#543E35" stroke-dasharray="3 3"></polygon></svg>

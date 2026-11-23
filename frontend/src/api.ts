@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
   comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
@@ -162,6 +163,11 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     },
     riskResult: (session: Session, baseline: RiskBaseline, input: RiskRequest, signal?: AbortSignal) =>
       riskOperation(session, baseline, input, 'result', signal),
+    catalog: (query: CatalogQuery, signal?: AbortSignal) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params.set(key, String(value));
+      return request(catalogSchema, '/api/atlas/catalog?' + params.toString(), signal);
+    },
     health: (signal?: AbortSignal) => request(healthSchema, '/health', signal),
     example: (exampleCase: ExampleCase, signal?: AbortSignal) =>
       request(viewSchema, '/api/x1/examples?case=' + encodeURIComponent(exampleCase), signal),

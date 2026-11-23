@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>peak 물량 편집</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7F4}
+a{color:#543E35}a:hover{color:#3A2A23}
+input,textarea{font-family:inherit}
+*{word-break:keep-all;overflow-wrap:break-word}
+p{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance}
+.pk-btn{height:40px;padding:0 16px;border-radius:8px;font:500 16px/1 'Noto Sans KR',sans-serif;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;text-decoration:none;white-space:nowrap}
+.pk-primary{background:#543E35;color:#FFFFFF;border:1px solid #543E35}
+.pk-secondary{background:#FFFFFF;color:#26251E;border:1px solid #D6D5CE}
+.pk-secondary:hover:not(:disabled){background:#EBEAE5;border-color:#B9B5AA;color:#26251E}
+.pk-primary:hover:not(:disabled){background:#3A2A23;border-color:#3A2A23;color:#FFFFFF}
+.pk-btn:disabled{cursor:not-allowed;opacity:.45}
+.pk-input{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;box-sizing:border-box}
+.pk-input:focus-within,.pk-area:focus{border-color:#543E35;box-shadow:0 0 0 3px #F6D3BF;outline:none}
+.pk-input input{flex:1;min-width:0;border:0;background:transparent;color:#26251E;font-size:16px;line-height:24px;outline:none}
+.pk-area{width:100%;box-sizing:border-box;min-height:96px;padding:10px 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;color:#26251E;font-size:16px;line-height:24px;resize:vertical}
+.pk-surface{background:#FFFFFF;border-radius:20px}
+.pk-panel{background:#F2F1ED;border-radius:16px}
+.pk-badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:20px;padding:2px 10px;border-radius:9999px;white-space:nowrap}
+.pk-b-neutral{background:#EBEAE5;color:#3D3C35}
+.pk-b-sand{background:#EFE6D6;color:#6E5520}
+.pk-b-brown{background:#FBE3D5;color:#543E35}
+.pk-b-muted{background:#F2F1ED;color:#5F5E56}
+.pk-row{border-radius:12px}
+.pk-row:hover{background:#F2F1ED}
+.pk-grp summary{list-style:none;cursor:pointer}
+.pk-grp summary::-webkit-details-marker{display:none}
+.pk-grp summary:hover{background:#EBEAE5}
+.pk-grp summary:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+.pk-grp .pk-chev{transition:transform .2s ease}
+.pk-grp:not([open]) .pk-chev{transform:rotate(-90deg)}
+.pk-nav a:hover{background:#EBEAE5}
+.pk-nav a[aria-current]:hover{background:#FBE3D5}
+@keyframes pkspin{to{transform:rotate(360deg)}}
+.pk-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:pkspin .8s linear infinite}
+details>summary{cursor:pointer;color:#543E35;font-weight:500}
+:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1360px; background: #F7F7F4; color: #26251E; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 16px; line-height: 24px; letter-spacing: 0; display: flex; flex-wrap: wrap">
+<nav class="pk-nav" aria-label="peak 작업 흐름" style="flex: 1 1 240px; max-width: 264px; box-sizing: border-box; padding: 28px 16px; display: flex; flex-direction: column; gap: 32px">
+<a href="Landing.dc.html" aria-label="peak 홈" style="display: block; padding: 2px 12px"><img src="assets/peak-logo.png" alt="peak" width="99" height="28" style="display: block; height: 28px; width: auto"></a>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M4 11l8-6 8 6v8H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span>업무 홈</span></a>
+<div style="font-size: 13px; line-height: 20px; color: #5F5E56; padding: 16px 12px 4px">작업 단계</div>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg><span>후보 탐색</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>후보 목록·지도</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>자료 확인</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>개발안 검토</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" aria-current="page" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; background: #FBE3D5; color: #543E35; font-weight: 500"><span>물량 편집·A/B 비교</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>사업수지·자금</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>판단 기록</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>판단 보고서</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><path d="M9 4h6v3H9zM8.5 13l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>사업관리</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>1구역 재개발</span></a>
+</div>
+</details>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 48px 56px 48px 24px; display: flex; flex-direction: column; gap: 40px; max-width: 1176px">
+<header style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px">
+<h1 style="margin: 0; font-size: 44px; line-height: 54px; font-weight: 700; letter-spacing: -0.6px">{{title}}</h1>
+</header>
+
+<sc-if value="{{true}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 40px; align-items: start">
+<section aria-label="입력" style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">B안 물량</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">A는 기준값으로 고정됩니다</span></div>
+<div class="pk-surface" style="padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{plan}}" as="f" hint-placeholder-count="3">
+<label style="display: flex; flex-direction: column; gap: 6px">{{f.label}}
+<span class="pk-input"><input value="{{f.value}}" onChange="{{f.onChange}}" inputmode="numeric" style="font-variant-numeric: tabular-nums"><span style="font-size: 14px; color: #5F5E56; white-space: pre-line">{{f.unit}}</span></span>
+</label>
+</sc-for>
+<div style="display: flex; gap: 8px; padding-top: 4px">
+<button class="pk-btn pk-secondary" onClick="{{reset}}" disabled="{{resetDisabled}}" style="flex: 1">되돌리기</button>
+<button class="pk-btn pk-primary" onClick="{{apply}}" disabled="{{applying}}" style="flex: 2">
+<sc-if value="{{applying}}" hint-placeholder-val="{{false}}"><span class="pk-spin" aria-hidden="true"></span>적용 중…</sc-if>
+<sc-if value="{{notApplying}}" hint-placeholder-val="{{true}}">B안에 적용</sc-if>
+</button>
+</div>
+<sc-if value="{{applied}}" hint-placeholder-val="{{false}}"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #F7EDE6"><span style="font-size: 14px; line-height: 20px">B안에 적용됨 · 사업수지 재계산 필요</span><button class="pk-btn pk-secondary" onClick="{{undoApply}}">적용 취소</button></div></sc-if>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">금융 가정 4개</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">물량과 별개로 사업수지에서 계산합니다</span></div>
+<div class="pk-panel" style="padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px">
+<sc-for list="{{fin}}" as="f" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{f.label}}</span><span style="font-size: 18px; line-height: 27px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: pre-line">{{f.value}}</span></div>
+</sc-for>
+</div>
+<a href="#" class="pk-btn pk-secondary" style="align-self: flex-start">사업수지에서 계산하기</a>
+</div>
+</section>
+
+<section aria-labelledby="res-title" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px"><h2 id="res-title" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">물량 결과 · A와 B 비교</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">2D 물량표 · 3D 미표시</span></div>
+<div class="pk-surface" style="padding: 8px; overflow-x: auto">
+<div style="min-width: 560px; font-size: 15px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; padding: 12px 16px; font-size: 14px; line-height: 20px; color: #5F5E56"><span>항목</span><span>A · 기준 v3</span><span>B · 수정안</span><span>차이 (B−A)</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="pk-row" style="display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; align-items: center; padding: 18px 16px">
+<span style="color: #5F5E56; white-space: pre-line">{{r.label}}</span><span style="font-size: 18px; white-space: pre-line">{{r.a}}</span><span style="font-size: 18px; font-weight: 700; white-space: pre-line">{{r.b}}</span>
+<span><span class="pk-badge {{r.cls}}">{{r.d}}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; align-self: flex-start; padding: 10px 16px; border-radius: 12px; background: #EFE6D6; color: #6E5520; font-size: 14px; line-height: 22px">합성 입력의 단순 계산입니다 · 공식 산출값(공식 물량 산출값)이나 인허가 가능 규모가 아닙니다</p>
+<div class="pk-panel" style="margin-top: 20px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 14px; line-height: 20px; color: #543E35; font-weight: 500">적용 전 확인</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; white-space: pre-line">{{c.t}}</span><span style="font-size: 14px; line-height: 22px; color: #5F5E56; white-space: pre-line">{{c.d}}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{true}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 40px; align-items: start">
+<section aria-labelledby="cmp-title" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 id="cmp-title" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">A안·B안 수량 대조</h2><span style="font-size: 14px; line-height: 20px; color: #5F5E56">같은 Site · 금융 조건 비교 비교와 별개</span></div>
+<div class="pk-surface" style="padding: 8px; overflow-x: auto">
+<div style="min-width: 560px; font-size: 15px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; padding: 12px 16px; font-size: 14px; line-height: 20px; color: #5F5E56"><span>물리적 값</span><span>A · 기준</span><span>B · 가정</span><span>차이 · 검토용</span></div>
+<sc-for list="{{cmp}}" as="r" hint-placeholder-count="4">
+<div class="pk-row" style="display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; align-items: center; padding: 18px 16px">
+<span style="font-weight: 700; white-space: pre-line">{{r.label}}</span><span>{{r.a}}</span><span>{{r.b}}</span><span><span class="pk-badge {{r.cls}}">{{r.d}}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: #5F5E56">합성 입력의 단순 뺄셈입니다<br>실제 판본과 물량 검증 전입니다</p>
+</section>
+<aside aria-labelledby="bd-title" class="pk-panel" style="padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 14px; line-height: 20px; color: #543E35; font-weight: 500">비교의 경계</span>
+<h2 id="bd-title" style="margin: -8px 0 0; font-size: 22px; line-height: 30px; font-weight: 700">물량과 금융 가정은 섞지 않습니다</h2>
+<div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">PF 금리 · 금융 가정</span><span style="font-size: 26px; line-height: 34px; font-weight: 700">5.8 %</span></div>
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: #5F5E56">3D를 열 수 없어도 이 2D 표와 되돌리기, 근거 상태는 그대로 유지됩니다</p>
+</aside>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 0, households: '138', unit: '84', area: '9000', applying: false, applied: false }; }
+num(v) { var n = parseFloat(String(v).replace(/,/g, '').trim()); if (!/^[0-9.,\s]+$/.test(String(v))) return null; return isNaN(n) ? null : n; }
+fmt(n) { return n.toLocaleString('ko-KR'); }
+renderVals() {
+var self = this, s = this.state;
+var base = { households: 120, unit: 84, area: 8400 };
+var defs = [ { key: 'households', label: '일반분양 세대수', unit: '세대' }, { key: 'unit', label: '주택형 단위면적', unit: 'm²' }, { key: 'area', label: '건축면적', unit: 'm²' } ];
+var plan = defs.map(function (d) { return { label: d.label, unit: d.unit, value: s[d.key], onChange: function (e) { var o = {}; o[d.key] = e.target.value; self.setState(o); } }; });
+var diffs = defs.map(function (d) {
+var b = self.num(s[d.key]), a = base[d.key];
+var r = { label: d.label, a: self.fmt(a) + ' ' + d.unit, b: b === null ? '미입력' : self.fmt(b) + ' ' + d.unit };
+if (b === null) { r.d = '숫자만 입력하세요'; r.cls = 'pk-b-sand'; }
+else if (b === a) { r.d = '변화 없음'; r.cls = 'pk-b-muted'; }
+else { var x = b - a; r.d = (x > 0 ? '+' : '') + self.fmt(x) + ' ' + d.unit; r.cls = 'pk-b-brown'; }
+return r;
+});
+var unchanged = s.households === '120' && s.unit === '84' && s.area === '8400';
+var tabs = ['물량 편집', 'A/B 비교'].map(function (l, i) { var on = s.tab === i; return { label: l, sel: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', color: on ? '#26251E' : '#5F5E56', weight: on ? '700' : '400', pick: function () { self.setState({ tab: i }); } }; });
+var cmp = [diffs[0], diffs[2], { label: '출처·범위', a: '합성 자료 v1', b: '합성 자료 v1', d: '동일성 확인', cls: 'pk-b-neutral' }];
+return {
+title: '물량 편집',
+tabs: tabs, isEdit: s.tab === 0, isCompare: s.tab === 1,
+toCompare: function () { self.setState({ tab: 1 }); }, toEdit: function () { self.setState({ tab: 0 }); },
+plan: plan, rows: diffs, cmp: cmp,
+applying: s.applying, notApplying: !s.applying, resetDisabled: unchanged || s.applying,
+reset: function () { self.setState({ households: '120', unit: '84', area: '8400' }); },
+apply: function () { self.setState({ applying: true }); setTimeout(function () { self.setState({ applying: false, applied: true }); }, 1400); },
+applied: s.applied, undoApply: function () { self.setState({ applied: false, households: '120', unit: '84', area: '8400' }); },
+fin: [ { label: '평균 분양가', value: '6,400 만원/평' }, { label: '공사비 단가', value: '660 만원/m²' }, { label: 'PF 금리', value: '5.8 %' }, { label: '기준 건축면적', value: '8,400 m²' } ],
+checks: [ { t: '출처', d: '합성 자료 · 원문 없음' }, { t: '법적 적합', d: '법적 판정 꺼짐 · 별도 전문가 검토' }, { t: '3D', d: '데이터·권리 미확인' } ]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+import unittest
+from datetime import date
+from unittest.mock import patch
+from services.review_ui import atlas_catalog as catalog
+
+
+class CatalogTest(unittest.TestCase):
+    def test_snapshot_pagination_and_provenance(self):
+        pages = [catalog.search(f'page={page}&page_size=100') for page in range(1, 17)]
+        records = [row for page in pages for row in page['records']]
+        self.assertEqual(len(records), 1566)
+        self.assertEqual(len({r['catalog_id'] for r in records}), 1566)
+        self.assertTrue(all(r['pnu'] is None and r['geometry'] is None and r['coordinates'] is None and r['legal_verdict'] == 'needs_expert' for r in records))
+        self.assertEqual(pages[0]['source']['sha256'], '0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6')
+        self.assertEqual(sum(r['households'] is None for r in records), 68)
+        self.assertEqual(sum(r['households'] == 0 for r in records), 364)
+        self.assertEqual(sum(r['verification'] == 'confirmed_identity_only' for r in records), 7)
+        self.assertEqual(sum(r['verification'] == 'ambiguous' for r in records), 4)
+        names = [r['raw_fields']['구역명칭'] for r in records]
+        self.assertLess(len(set(names)), len(records))
+
+    def test_search_and_filters(self):
+        from urllib.parse import urlencode
+        row = catalog.search('page_size=1')['records'][0]['raw_fields']
+        for key, value in [('q', row['구역명칭']), ('q', row['시군구']), ('province', row['시도']), ('city', row['시군구']), ('type', row['사업유형']), ('stage', row['현 사업추진단계'])]:
+            result = catalog.search(urlencode({key: value}))
+            self.assertGreater(result['total'], 0, key)
+        self.assertEqual(catalog.search(urlencode({'q':'not-a-real-catalog-name'}))['state'], 'empty')
+
+    def test_http_unavailable_is_explicit(self):
+        from services.review_ui.server import Handler
+        handler = Handler.__new__(Handler)
+        handler.path = '/api/atlas/catalog'
+        handler.check_origin = lambda: None
+        handler.respond = lambda status, body: (status, body)
+        with patch.object(catalog, 'search', side_effect=FileNotFoundError()):
+            self.assertEqual(handler.do_GET(), (503, {'error': 'catalog_unavailable'}))
+        handler.path = '/api/atlas/catalog?bad'
+        self.assertEqual(handler.do_GET(), (400, {'error': 'invalid_catalog_query'}))
+
+    def test_stale_invalid_and_integrity(self):
+        self.assertEqual(catalog.search('', today=date(2028, 1, 1))['state'], 'stale')
+        for query in ['page=0', 'page_size=101', 'page=x', 'foo=x', 'q=a&q=b', 'bad']:
+            with self.subTest(query=query), self.assertRaises(ValueError):
+                catalog.search(query)
+        with patch.object(catalog.R6, 'sha', return_value='wrong'):
+            with self.assertRaisesRegex(ValueError, 'integrity'):
+                catalog.search('')
+
+if __name__ == '__main__':
+    unittest.main()

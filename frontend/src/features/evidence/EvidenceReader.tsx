@@ -131,7 +131,7 @@ export function EvidenceReader(props: ReaderProps) {
 
   const trigger = <button type="button" className="secondary" ref={opener} disabled={!fields.length}
     onClick={() => { setField(fields[0]); setContext(current); }}>
-    {entry === 'screening' ? '검토 근거 보기' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
+    {entry === 'screening' ? '근거·판본 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
   </button>;
   return <>
     {/* The dialog stays mounted when the Inspector and its opener disappear. */}
@@ -196,4 +196,3 @@ export function EvidenceReader(props: ReaderProps) {
     </dialog>
   </>;
 }
-

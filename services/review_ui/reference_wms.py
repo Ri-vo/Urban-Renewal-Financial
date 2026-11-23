@@ -29,7 +29,7 @@ def preview_enabled():
 
 
 def vworld_credentials():
-    return (os.environ.get("VWORLD_API_KEY") or os.environ.get("v_world_api"),
+    return (os.environ.get("v_world_api"),
             os.environ.get("VWORLD_DOMAIN", "http://localhost"))
 
 

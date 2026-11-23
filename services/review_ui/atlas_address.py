@@ -1,0 +1,126 @@
+"""Resolve Atlas addresses to active cadastral polygons, keeping PNUs as text."""
+import json
+import os
+import re
+import unicodedata
+from urllib.parse import parse_qs, urlencode
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from .atlas_parcels import collection
+
+PNU = re.compile(r'(?:11|41)[0-9]{8}[12][0-9]{8}')
+LOT = re.compile(r'(.+[동읍면리]) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?')
+ROAD = re.compile(r'(?:.+ )?(\S+(?:대로|로|길)) ?[0-9]+(?:-[0-9]+)?')
+LIMIT = 20
+
+
+def normalize(value):
+    if not isinstance(value, str):
+        return ''
+    parts = unicodedata.normalize('NFKC', value).split()
+    if not parts:
+        return ''
+    parts[0] = {'서울': '서울특별시', '서울시': '서울특별시', '경기': '경기도'}.get(parts[0], parts[0])
+    return ' '.join(parts)
+
+
+def lot_address(value):
+    match = LOT.fullmatch(normalize(value))
+    if not match:
+        return None
+    locality, mountain, main, sub = match.groups()
+    if not int(main):
+        return None
+    return f'{locality} {"산" if mountain else ""}{int(main)}' + (f'-{int(sub)}' if sub and int(sub) else '')
+
+
+def parse_search(query):
+    params = parse_qs(query, keep_blank_values=True)
+    if set(params) != {'q'} or len(params['q']) != 1:
+        raise ValueError('invalid_address_query')
+    value = normalize(params['q'][0])
+    if not 2 <= len(value) <= 120 or any(ord(char) < 32 for char in value):
+        raise ValueError('invalid_address_query')
+    return value
+
+
+def primary_pnu(row):
+    code, mountain, main, sub = (str(row.get(key, '')) for key in ('admCd', 'mtYn', 'lnbrMnnm', 'lnbrSlno'))
+    if (not re.fullmatch(r'(?:11|41)[0-9]{8}', code) or mountain not in {'0', '1'}
+            or not re.fullmatch(r'[0-9]{1,4}', main) or not int(main)
+            or not re.fullmatch(r'[0-9]{1,4}', sub)):
+        return None
+    return code + ('2' if mountain == '1' else '1') + main.zfill(4) + sub.zfill(4)
+
+
+def official_address_search(keyword):
+    key = os.environ.get('road_add_search_api') or os.environ.get('ATLAS_JUSO_SEARCH_KEY')
+    if not key:
+        raise RuntimeError('address_service_unconfigured')
+    payload = urlencode(dict(confmKey=key, keyword=keyword, currentPage=1, countPerPage=LIMIT,
+                             resultType='json', addInfoYn='Y', hstryYn='N', firstSort='road'))
+    request = Request('https://business.juso.go.kr/addrlink/addrLinkApi.do?' + payload)
+    with urlopen(request, timeout=4) as response:
+        body = response.read(524289)
+    if len(body) > 524288:
+        raise ValueError('address_response_too_large')
+    return json.loads(body)
+
+
+def matches_road(keyword, row):
+    address = normalize(row.get('roadAddrPart1') or row.get('roadAddr'))
+    return address == keyword or address.endswith(' ' + keyword)
+
+
+def resolve_parcel(inventory, pnu):
+    return parcel_response(inventory, pnus=[pnu])
+
+
+def parcel_response(inventory, **lookup):
+    try:
+        matches = inventory.find_parcels(**lookup, limit=LIMIT + 1)
+    except Exception:
+        return 503, collection(state='inventory_unavailable')
+    return 200, collection(matches[:LIMIT], state=(
+        'partial' if len(matches) > LIMIT else 'matched' if matches else 'unmatched'
+    ))
+
+
+def search_response(inventory, keyword, provider=official_address_search):
+    lot = lot_address(keyword)
+    if lot is not None:
+        return parcel_response(inventory, lot=lot)
+    keyword = keyword.split(' (', 1)[0]
+    road = ROAD.fullmatch(keyword)
+    if road is None:
+        return 200, collection(state='unmatched')
+
+    try:
+        body = provider(keyword)['results']
+        if str(body['common']['errorCode']) != '0':
+            return 200, collection(state='address_service_unavailable')
+        rows = body.get('juso') or []
+        if not isinstance(rows, list) or len(rows) > LIMIT:
+            raise ValueError('invalid_address_response')
+        candidates = []
+        for row in rows:
+            road_address = row.get('roadAddr') or row.get('roadAddrPart1')
+            lot_address_text = row.get('jibunAddr')
+            if not isinstance(road_address, str) or not isinstance(lot_address_text, str):
+                raise ValueError('invalid_address_candidate')
+            returned = ROAD.fullmatch(normalize(row.get('roadAddrPart1') or road_address.split(' (', 1)[0]))
+            returned_name = row.get('rn') or (returned.group(1) if returned else None)
+            candidates.append(dict(
+                road_address=road_address, lot_address=lot_address_text, pnu=primary_pnu(row),
+                different_road=bool(returned_name and returned_name != road.group(1)),
+            ))
+    except HTTPError as error:
+        transient = error.code in {408, 429} or 500 <= error.code < 600
+        return 200, collection(state='address_retryable' if transient else 'address_service_unavailable')
+    except OSError:
+        return 200, collection(state='address_retryable')
+    except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
+        return 200, collection(state='address_service_unavailable')
+
+    return 200, collection(state='candidates' if candidates else 'unmatched', candidates=candidates)

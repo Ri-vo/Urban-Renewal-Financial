@@ -41,7 +41,7 @@ class ReferenceWmsTests(unittest.TestCase):
                 provider.assert_not_called()
 
     def test_invalid_bbox_and_unexpected_parameters_never_contact_provider(self):
-        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "VWORLD_API_KEY": "private"}, clear=True):
+        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True):
             with patch("services.review_ui.reference_wms.requests.get") as provider:
                 for suffix in ("", "?bbox=nan,1,2,3", "?bbox=0,0,300000,300000",
                                "?bbox=3,2,1,4", "?bbox=" + BBOX + "&url=https://evil.invalid",
@@ -61,7 +61,7 @@ class ReferenceWmsTests(unittest.TestCase):
 
     def test_png_is_forwarded_without_credential_to_browser(self):
         response = Mock(status_code=200, content=PNG, headers={"Content-Type": "image/png"})
-        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "VWORLD_API_KEY": "private"}, clear=True):
+        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True):
             with patch("services.review_ui.reference_wms.requests.get", return_value=response) as provider:
                 with self.request("?bbox=" + BBOX) as result:
                     self.assertEqual(result.status, 200)
@@ -81,7 +81,7 @@ class ReferenceWmsTests(unittest.TestCase):
     def test_non_png_response_is_fail_closed(self):
         response = Mock(status_code=200, content=b"<ServiceException>oops</ServiceException>",
                         headers={"Content-Type": "text/xml"})
-        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "VWORLD_API_KEY": "private"}, clear=True):
+        with patch.dict(os.environ, {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True):
             with patch("services.review_ui.reference_wms.requests.get", return_value=response):
                 with self.assertRaises(HTTPError) as error:
                     self.request("?bbox=" + BBOX)

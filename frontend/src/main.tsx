@@ -392,7 +392,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
           await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
-          setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
+          setMessage('선택한 원천 후보로 검토 세션 생성 · 필지 소속과 법적 적용 미확인 · 금융 입력은 별도 가정');
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
         })} /></div>

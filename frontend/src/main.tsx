@@ -409,14 +409,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
     <div className="peak-stack" hidden={page !== 'finance'}>
+      <div className="peak-finance-mode" role="status">
+        <span className={entryMode === 'candidate' ? 'selected' : ''}>사업지 연결 분석</span>
+        <span className={entryMode === 'assumed' ? 'selected' : ''}>가정 분석</span>
+      </div>
       {entryMode === 'assumed' && session && <div className="peak-notice"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다. 사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다.</p></div>}
       {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}
       {session && <div className="peak-finance-grid">
         <section className="card peak-finance-inputs"><h2 id="finance-inputs" tabIndex={-1}>금융 가정</h2><FinanceAssumptionNotice session={session} />
-          <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
+          <Composition compactFinance key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
             formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
-          <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+          <details className="peak-finance-schedule-tools"><summary>기간·월별 배분 세부 입력</summary><FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} /></details>
           {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
           <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
           <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
@@ -425,6 +429,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           {draftBlocked && <p className="peak-notice" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
           {scheduleDirty && <p className="muted">기간·월별 가정을 먼저 적용한 뒤 재계산하세요.</p>}
           <Finance session={displayedSession} />
+          <div className="peak-finance-stress-band"><span>조건 비교는 같은 사업지·Plan 물량과 계산 판본이 맞을 때만 표시합니다 · 고정 스트레스 값을 만들지 않습니다</span><a href="#scenario-comparison-heading">조건 비교 보기</a></div>
         </div>
       </div>}
       {session && <details className="peak-inset peak-advanced"><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>

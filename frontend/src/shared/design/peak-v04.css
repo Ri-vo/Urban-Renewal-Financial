@@ -297,6 +297,51 @@
 .peak-app .peak-principles { margin-bottom:24px; }
 .peak-app .peak-principles .card { background:var(--surface-alt); }
 .peak-app .peak-principles .peak-chip { margin-bottom:12px; }
+/* #165 Workspace-Review: source layout before API bindings. */
+.peak-app .peak-proposal-screen { display:grid; gap:36px; margin-top:32px; }
+.peak-app .peak-proposal-toolbar { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.peak-app .peak-proposal-register { flex:1 1 365px; min-width:0; }
+.peak-app .peak-proposal-register fieldset { padding:0; margin:0; border:0; background:transparent; }
+.peak-app .peak-proposal-add { display:flex; align-items:end; gap:12px; margin:0; }
+.peak-app .peak-proposal-add label { width:240px; min-width:0; display:grid; gap:6px; font-size:14px; color:var(--muted); }
+.peak-app .peak-proposal-add input { width:100%; }
+.peak-app .peak-proposal-add button { flex:0 0 auto; }
+.peak-app .peak-proposal-source-tools { margin-top:10px; max-width:460px; font-size:13px; }
+.peak-app .peak-proposal-filters { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; align-items:end; }
+.peak-app .peak-proposal-filters label { display:grid; gap:6px; font-size:14px; color:var(--muted); }
+.peak-app .peak-proposal-filters input { width:240px; }
+.peak-app .peak-proposal-review { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:40px; margin:0; }
+.peak-app .peak-proposal-review > section h2 { font-size:22px; line-height:30px; margin:0 0 12px; }
+.peak-app .peak-proposal-results { padding:8px; margin:0; min-height:100px; background:#fff; border-radius:20px; }
+.peak-app .peak-proposal-list { padding:0; margin:0; list-style:none; display:grid; gap:4px; }
+.peak-app .peak-proposal-list li { margin:0; padding:0; background:transparent; border:0; }
+.peak-app .peak-proposal-row { padding:16px!important; display:flex; width:100%; min-height:70px; height:auto; justify-content:space-between; align-items:center; text-align:left; gap:12px; background:transparent; color:#26251E; border:0; box-shadow:none; border-radius:12px; white-space:normal; }
+.peak-app .peak-proposal-row[aria-pressed="true"] { background:#FBE3D5; }
+.peak-app .peak-proposal-row > span:first-child { display:grid; gap:2px; }
+.peak-app .peak-proposal-row strong { font-size:17px; font-weight:700; line-height:24px; }
+.peak-app .peak-proposal-site { font-size:14px; color:#5F5E56; line-height:20px; }
+.peak-app .peak-proposal-empty { margin:0; padding:24px 16px; color:#5F5E56; }
+.peak-app .peak-proposal-detail { background:#fff; border:0; border-radius:20px; padding:32px; display:flex; flex-direction:column; gap:20px; min-width:0; }
+.peak-app .peak-proposal-identity { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.peak-app .peak-proposal-identity h2 { margin:0; font-size:30px; line-height:40px; }
+.peak-app .peak-proposal-detail > .peak-proposal-site { margin-top:-16px; }
+.peak-app .peak-proposal-warning { display:flex; flex-direction:column; gap:2px; background:#EFE6D6; border-radius:12px; padding:16px 18px; color:#6E5520; }
+.peak-app .peak-proposal-warning > strong { font-size:15px; line-height:22px; }
+.peak-app .peak-proposal-warning > span { font-size:14px; line-height:20px; }
+.peak-app .peak-proposal-memo { display:grid; gap:10px; }
+.peak-app .peak-proposal-memo > label { font-size:16px; font-weight:500; }
+.peak-app .peak-proposal-memo textarea { min-height:90px; padding:12px; resize:vertical; width:100%; }
+.peak-app .peak-proposal-actions,.peak-app .peak-proposal-bottom-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.peak-app .peak-proposal-history summary { cursor:pointer; color:#543E35; font-size:14px; }
+.peak-app .peak-proposal-history p { font-size:14px; line-height:21px; margin:10px 0; }
+.peak-app .peak-proposal-managed { padding:12px 16px; display:grid; gap:4px; background:#F7EDE6; border-radius:12px; }
+.peak-app .peak-proposal-managed strong { color:#543E35; }
+.peak-app .peak-proposal-bottom-actions { margin-top:0; }
+.peak-app .peak-proposal-bottom-actions button { flex:0 0 auto; }
+.peak-app .peak-proposal-storage { margin:0; font-size:13px; }
+@media(max-width:1100px) { .peak-app .peak-proposal-review { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:800px) { .peak-app .peak-proposal-filters { justify-content:flex-start; } .peak-app .peak-proposal-detail { padding:20px; } }
+
 @media(max-width:1100px) {
   .peak-app :is(.peak-atlas-grid,.peak-screening-grid,.peak-evidence-grid) { grid-template-columns:minmax(0,1fr); }
 }

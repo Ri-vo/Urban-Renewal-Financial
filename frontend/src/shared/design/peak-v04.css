@@ -339,6 +339,69 @@
 .peak-app .peak-proposal-bottom-actions { margin-top:0; }
 .peak-app .peak-proposal-bottom-actions button { flex:0 0 auto; }
 .peak-app .peak-proposal-storage { margin:0; font-size:13px; }
+/* #165 management schedule/risk/fund tabs, backed by #170 read models. */
+.peak-app .peak-management-screen { display:flex; flex-direction:column; gap:32px; padding-bottom:64px; }
+.peak-app .peak-management-header { display:flex; flex-direction:column; gap:12px; }
+.peak-app .peak-management-header h1 { margin:0; font-size:40px; line-height:50px; }
+.peak-app .peak-management-header h2 { margin:0; font-size:24px; }
+.peak-app .peak-management-metadata { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.peak-app .peak-management-metadata span { padding:5px 12px; background:#EFE6D6; border-radius:999px; font-size:13px; color:#543E35; }
+.peak-app .peak-management-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.peak-app .peak-management-tabs { display:flex; gap:4px; padding:4px; border-radius:999px; background:#EBEAE5; align-self:flex-start; }
+.peak-app .peak-management-tabs button { border:0; border-radius:999px; background:transparent; min-height:40px; padding:0 18px; }
+.peak-app .peak-management-tabs button[aria-selected="true"] { background:#fff; color:#26251E; font-weight:700; }
+.peak-app .peak-management-grid { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(270px,1fr); gap:32px; align-items:start; }
+.peak-app .peak-management-grid > * { min-width:0; }
+.peak-app .peak-management-work-area { display:grid; gap:20px; min-width:0; }
+.peak-app .peak-management-work-area h2 { font-size:22px; line-height:30px; margin:0; }
+.peak-app .peak-management-work-area h3 { font-size:19px; line-height:27px; margin:0; }
+.peak-app .peak-management-empty { background:#fff; border-radius:16px; padding:24px; color:#5F5E56; }
+.peak-app .peak-management-notice { border-radius:10px; padding:14px 18px; background:#EFE6D6; color:#6E5520; }
+.peak-app .peak-management-gantt { background:#fff; border-radius:16px; padding:12px 16px; overflow-x:auto; }
+.peak-app .peak-management-gantt-row { min-width:720px; display:grid; align-items:center; width:100%; gap:2px; padding:10px; text-align:left; background:transparent; border:0; border-radius:10px; box-shadow:none; }
+.peak-app .peak-management-gantt-row[aria-pressed="true"] { background:#FBE3D5; }
+.peak-app .peak-management-gantt-row strong { font-size:14px; min-width:0; overflow-wrap:anywhere; }
+.peak-app .peak-management-gantt-row > span { text-align:center; font-size:12px; color:#5F5E56; }
+.peak-app .peak-management-gantt-cell { display:flex; flex-wrap:wrap; gap:3px; align-items:center; justify-content:center; min-height:28px; background:#F7F7F4; }
+.peak-app .peak-management-gantt-cell i { display:block; width:10px; height:10px; }
+.peak-app .peak-management-gantt-cell i.baseline { border:2px solid #543E35; background:#fff; }
+.peak-app .peak-management-gantt-cell i.forecast { background:#543E35; border-radius:3px; }
+.peak-app .peak-management-gantt-cell i.actual { background:#E8875A; border-radius:50%; }
+.peak-app .peak-management-table-scroll { background:#fff; border-radius:16px; padding:8px; overflow-x:auto; }
+.peak-app .peak-management-table-scroll table { width:100%; min-width:680px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.peak-app .peak-management-table-scroll :is(th,td) { text-align:left; padding:12px; border:0; font-size:14px; }
+.peak-app .peak-management-table-scroll tr:nth-child(2n) { background:#F7F7F4; }
+.peak-app .peak-management-table-scroll tr.selected { background:#FBE3D5; }
+.peak-app .peak-management-selected { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); padding:20px 24px; border-radius:16px; background:#F2F1ED; }
+.peak-app .peak-management-selected strong { grid-column:1/-1; }
+.peak-app .peak-management-risk-list { display:flex; flex-direction:column; gap:4px; padding:6px; border-radius:16px; background:#fff; }
+.peak-app .peak-management-risk-list button { display:grid; gap:4px; text-align:left; border:0; background:transparent; padding:14px 16px; border-radius:10px; box-shadow:none; }
+.peak-app .peak-management-risk-list button[aria-pressed="true"] { background:#FBE3D5; }
+.peak-app .peak-management-risk-list span,.peak-app .peak-management-risk-list small { font-size:14px; color:#5F5E56; }
+.peak-app .peak-management-risk-detail { display:grid; gap:12px; padding:24px; background:#fff; border-radius:16px; }
+.peak-app .peak-management-risk-detail > small { color:#5F5E56; }
+.peak-app .peak-management-risk-detail p { margin:0; }
+.peak-app .peak-management-assign { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; padding:16px; background:#F2F1ED; border-radius:12px; }
+.peak-app .peak-management-assign label { display:grid; gap:6px; font-size:14px; color:#5F5E56; }
+.peak-app .peak-management-section-head { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; }
+.peak-app .peak-management-fund-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.peak-app .peak-management-fund-summary > div { background:#fff; border-radius:12px; padding:20px; display:grid; gap:6px; }
+.peak-app .peak-management-fund-summary span { color:#5F5E56; }
+.peak-app .peak-management-costs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.peak-app .peak-management-costs > div { padding:14px; background:#F2F1ED; border-radius:10px; display:grid; gap:8px; font-size:13px; }
+.peak-app .peak-management-costs strong { font-size:16px; }
+.peak-app .peak-management-history { display:grid; gap:16px; position:sticky; top:24px; }
+.peak-app .peak-management-history section { background:#fff; padding:24px; border-radius:16px; }
+.peak-app .peak-management-history h2 { font-size:20px; line-height:28px; margin:0 0 12px; }
+.peak-app .peak-management-history ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.peak-app .peak-management-history li { display:grid; gap:3px; padding:12px; border-radius:10px; background:#F2F1ED; }
+.peak-app .peak-management-history li span,.peak-app .peak-management-history li small { font-size:13px; color:#5F5E56; }
+.peak-app .peak-management-message { padding:12px 16px; background:#EFE6D6; border-radius:10px; color:#6E5520; }
+.peak-app .peak-management-nav-item { width:100%; min-height:28px; text-align:left; border:0; background:transparent; padding:7px 12px; cursor:pointer; }
+.peak-app .peak-management-nav-item[aria-current="page"] { background:#FBE3D5; color:#543E35; }
+@media(max-width:1100px) { .peak-app .peak-management-grid { grid-template-columns:minmax(0,1fr); } .peak-app .peak-management-history { position:static; } }
+@media(max-width:900px) { .peak-app .peak-management-costs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
 @media(max-width:1100px) { .peak-app .peak-proposal-review { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:800px) { .peak-app .peak-proposal-filters { justify-content:flex-start; } .peak-app .peak-proposal-detail { padding:20px; } }
 

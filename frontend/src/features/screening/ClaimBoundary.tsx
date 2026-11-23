@@ -48,12 +48,12 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
       scope: claim.axes[key].scope,
       reason: claim.axes[key].reason,
       nextAction: claim.axes[key].next_action,
-      guidance: claimGuidance(key, claim.axes[key].state, claim.axes[key].reason),
+      guidance: claimGuidance(key, claim.axes[key].state, claim.axes[key].reason) ?? '',
     }))}
     selected={selected}
     onSelect={key => { if (keys.includes(key as AxisKey)) openEvidence(key as AxisKey); }}
     detailHeadingRef={evidenceHeading}
-    additional={<><EvidenceReader session={session} entry={readerEntry} /><WondaeNoticeReference /></>}
+    additional={<>{session && <EvidenceReader session={session} entry={readerEntry} />}<WondaeNoticeReference /></>}
     technical={<><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p>
       <pre>{JSON.stringify(claim, null, 2)}</pre></>}
   />;

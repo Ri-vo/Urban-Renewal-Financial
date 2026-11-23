@@ -34,7 +34,7 @@ export interface ReviewWorkspaceProps {
   onDraftSaved?: () => void;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate } = useWorkspace();
+  const { page, navigate, management, reloadManagement } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -193,6 +193,31 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
+      </section>}
+      {homeTab === 'start' && <section className="peak-managed-projects" aria-labelledby="peak-management-title">
+        <div className="peak-section-head">
+          <h2 id="peak-management-title">관리 중인 사업</h2>
+          {(management.status === 'error' || management.status === 'unconfigured') &&
+            <button type="button" className="secondary" onClick={reloadManagement}>다시 조회</button>}
+        </div>
+        {management.status === 'loading' && <p role="status" className="peak-managed-empty">관리 사업을 조회하고 있습니다</p>}
+        {management.status === 'unconfigured' && <p role="status" className="peak-managed-empty">사업관리 저장소가 연결되지 않았습니다 · 등록 사업과 변경 건수는 확인할 수 없습니다</p>}
+        {management.status === 'error' && <p role="status" className="peak-managed-empty">관리 사업 조회 실패 · 이전 결과를 임의로 표시하지 않습니다</p>}
+        {management.status === 'ready' && (management.projects.length ? (
+          <ul className="peak-managed-list">
+            {management.projects.map(project => {
+              const linkedDeal = cases.find(deal => deal.local_deal_id === project.proposalId);
+              return <li key={project.id} className="peak-managed-row">
+                <strong>{linkedDeal?.display_name ?? `등록 제안 · ${project.proposalId}`}</strong>
+                <div className="peak-managed-badges">
+                  <StatusBadge label={`기준계획 v${project.baselineVersion}`} />
+                  <span className="peak-managed-unknown">미처리 변경 건수 미연결</span>
+                </div>
+                <button type="button" className="secondary" disabled title="관리 사업 상세 화면 연결 후 활성화">관리 페이지</button>
+              </li>;
+            })}
+          </ul>
+        ) : <p className="peak-managed-empty">등록된 관리 사업이 없습니다</p>)}
       </section>}
       {homeTab === 'existing' && <div className="peak-proposal-review">
         <section aria-label="제안 목록">

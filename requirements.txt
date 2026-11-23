@@ -3,3 +3,4 @@ shapely==2.1.2
 python-dotenv==1.1.1
 cryptography==46.0.3
 keyring==25.7.0
+pyproj==3.7.2

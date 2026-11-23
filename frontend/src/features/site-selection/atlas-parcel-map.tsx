@@ -23,7 +23,7 @@ const geometry = z.discriminatedUnion('type', [
   z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(polygon).min(1) }),
 ]);
 const sourceEdition = z.object({
-  region: z.enum(['11', '41']), source_edition: z.string(), reference_date: z.string().nullable(),
+  region: z.string().regex(/^[0-9]{2}$/), source_edition: z.string(), reference_date: z.string().nullable(),
 });
 const areaValue = z.number().finite().positive();
 const parcelProperties = z.object({
@@ -48,12 +48,53 @@ const viewport = z.object({
   sources: z.array(sourceEdition).default([]),
   features: features(parcelProperties),
 });
-const redevelopmentProperties = z.object({ boundary_id: z.string(), linked_site_id: z.string().nullable() });
+const redevelopmentProperties = z.object({ boundary_id: z.string(), linked_site_id: z.string().nullable(),
+  source_version: z.string().optional(),
+});
 const redevelopmentViewport = z.object({
   type: z.literal('FeatureCollection'), state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
   coverage: z.string(), source: z.string().nullable(), reference_date: z.string().nullable(),
   limitations: z.array(z.string()), features: features(redevelopmentProperties),
 });
+const computedOverlap = z.object({
+  pnu: pnu.nullable(), source_edition: z.string().nullish(),
+  relation: z.enum(['positive_area', 'touch_only', 'disjoint', 'invalid']),
+  intersection_area_m2: z.number().nonnegative().nullable(), parcel_fraction: z.number().min(0).max(1).nullable(),
+  partial_parcel: z.boolean().optional(),
+});
+const referenceResult = z.object({
+  type: z.literal('FeatureCollection'),
+  state: z.enum(['ok', 'partial', 'unbound', 'version_conflict', 'boundary_unavailable',
+    'invalid_boundary', 'boundary_too_large', 'parcel_unavailable', 'parcel_query_failed', 'parcel_limit']),
+  queried_site_id: z.string().nullable(), boundary_id: z.string().optional(), source_version: z.string().optional(),
+  area_crs: z.string().optional(), intersection_area_sum_m2: z.number().nonnegative().optional(),
+  official_membership_verified: z.literal(false),
+  boundary: z.object({ type: z.literal('Feature'), geometry, properties: redevelopmentProperties }).optional(),
+  association: z.object({ state: z.enum(['provisional', 'unbound', 'version_conflict']), site_id: z.string().nullable(),
+    source_version: z.string().nullable() }).optional(),
+  boundary_source: z.object({ observation: z.enum(['live', 'recorded', 'synthetic']),
+    observed_at: z.string().nullish(), response_sha256: z.string().nullish(),
+  }).nullish(),
+  features: features(parcelProperties.extend({ computed_reference_overlap: computedOverlap })),
+  comparison: z.object({
+    residential_area_m2: z.number(), published_zone_area_m2: z.number(),
+    matching: z.array(pnu), missing: z.array(pnu), extra: z.array(pnu), partially_intersecting: z.array(pnu),
+  }).nullish(),
+  intersections: z.array(computedOverlap).default([]), limitations: z.array(z.string()).default([]),
+});
+type ReferenceResult = z.infer<typeof referenceResult>;
+const referenceState = {
+  unbound: '연결이 확인된 참고 경계 없음',
+  version_conflict: '참고 경계 판본이 달라 재선택이 필요합니다',
+  boundary_unavailable: '참고 경계를 조회할 수 없습니다',
+  invalid_boundary: '참고 경계 형상 검증 실패',
+  boundary_too_large: '참고 경계가 계산 범위를 초과합니다',
+  parcel_unavailable: '지적 자료를 조회할 수 없습니다',
+  parcel_query_failed: '필지 조회 실패',
+  parcel_limit: '필지 개수 제한으로 후보 집합을 산출하지 못했습니다',
+} as const;
+const referenceObservation = { live: '실시간 조회', recorded: '저장된 실응답 재생', synthetic: '합성 자료' } as const;
+
 const buildingProperties = z.object({
   building_id: z.string(), source_id: z.string().nullable(), pnu: z.string().nullable(),
   a8: z.string().nullable(), a9: z.string().nullable(), category: z.string(), source_edition: z.string(),
@@ -97,6 +138,8 @@ const empty: FeatureCollection<Polygon | MultiPolygon> = { type: 'FeatureCollect
 const parcelFill = 'atlas-parcel-fill';
 const candidateFill = 'atlas-candidate-fill';
 const membershipFill = 'atlas-membership-fill';
+const referenceFill = 'atlas-redevelopment-fill';
+const computedParcelFill = 'atlas-computed-reference-fill';
 const selectedFill = 'atlas-selected-parcel-fill';
 const designationLabels = {
   zone: '용도지역',
@@ -305,6 +348,34 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
   const [buildingRequest] = useState(() => new LatestRequest());
   const [boundaryRequest] = useState(() => new LatestRequest());
   const [boundaries, setBoundaries] = useState<z.infer<typeof redevelopmentViewport> | 'failed' | null>(null);
+  const [inspectReference, setInspectReference] = useState(false);
+  const [referenceChoice, setReferenceChoice] = useState<{ parent: string; boundaryId: string; version: string; bbox: string }>();
+  const manualReference = referenceChoice?.parent === referenceSiteId ? referenceChoice : undefined;
+  const referenceKey = manualReference
+    ? new URLSearchParams({ boundary_id: manualReference.boundaryId, source_version: manualReference.version,
+      bbox: manualReference.bbox, zoom: '17' }).toString()
+    : referenceSiteId ? new URLSearchParams({ site_id: referenceSiteId }).toString() : '';
+  const [referenceReply, setReferenceReply] = useState<{ key: string; result: ReferenceResult | 'failed' }>();
+  const spatialReference = referenceReply?.key === referenceKey ? referenceReply.result : undefined;
+  useEffect(() => setReferenceChoice(undefined), [referenceSiteId]);
+  useEffect(() => {
+    if (!referenceKey) return;
+    const controller = new AbortController();
+    const store = (result: ReferenceResult | 'failed') => {
+      if (!controller.signal.aborted) setReferenceReply({ key: referenceKey, result });
+    };
+    void get('/api/atlas/reference-intersections?' + referenceKey, referenceResult, controller.signal)
+      .then(result => {
+        if (manualReference ? result.boundary_id !== manualReference.boundaryId || result.queried_site_id !== null
+            || !!result.source_version && result.source_version !== manualReference.version
+          : result.queried_site_id !== referenceSiteId
+            || result.association?.state === 'provisional' && result.association.site_id !== referenceSiteId) {
+          throw new Error('atlas_reference_identity_mismatch');
+        }
+        store(result);
+      }).catch(() => store('failed'));
+    return () => controller.abort();
+  }, [referenceKey, manualReference, referenceSiteId]);
   const [buildings, setBuildings] = useState<z.infer<typeof buildingViewport> | 'failed' | null>(null);
   useEffect(() => {
     onReferenceLinks(boundaries && boundaries !== 'failed' && (boundaries.state === 'ok' || boundaries.state === 'partial')
@@ -492,6 +563,16 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
   }
 
   function select(event: MapLayerMouseEvent) {
+    if (inspectReference) {
+      const feature = event.features?.find(item => item.layer.id === referenceFill);
+      const props = redevelopmentProperties.pick({ boundary_id: true, source_version: true }).safeParse(feature?.properties);
+      if (props.success && props.data.source_version && planningBounds) {
+        setReferenceChoice({ parent: referenceSiteId, boundaryId: props.data.boundary_id,
+          version: props.data.source_version, bbox: planningBounds });
+      }
+      return;
+    }
+
     if (inspectBuilding) {
       const clicked = event.features?.find(feature => feature.layer.id === 'atlas-building-fill');
       const id = clicked?.properties?.building_id;
@@ -529,6 +610,14 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
     }
     const linked = event.features?.find(feature => feature.layer.id === membershipFill);
     const linkedPnu = pnu.safeParse(linked?.properties.pnu);
+    const referencePnu = pnu.safeParse(event.features?.find(feature => feature.layer.id === computedParcelFill)?.properties.pnu);
+    if (referencePnu.success && spatialReference && spatialReference !== 'failed') {
+      const feature = spatialReference.features.find(item => item.properties.pnu === referencePnu.data);
+      if (feature) {
+        confirm(feature, false);
+        return;
+      }
+    }
     if (linkedPnu.success) {
       const feature = currentMembership?.features.find(item => item.properties.pnu === linkedPnu.data);
       if (feature) confirm(feature, false);
@@ -543,6 +632,9 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
   const drawablePnus = new Set(linkedParcels.map(row => row.properties.pnu));
   const unmappedLinks = [...linkedPnus].filter(pnu => !drawablePnus.has(pnu));
   const linkSiteName = currentMembership?.evidence?.relationships[0]?.site_name;
+  const computedReference = spatialReference && spatialReference !== 'failed' ? spatialReference : undefined;
+  const referenceParcels = computedReference?.features ?? [];
+  const showReferenceResult = !!manualReference || !!computedReference && computedReference.state !== 'unbound';
   const selections = Array.from(selected.values());
   const areas = selections.map(selectedArea);
   const included = areas.filter(area => area !== null);
@@ -613,7 +705,10 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
       })}
     </fieldset></details>
     <details className="peak-atlas-map-diagnostics"><summary>건물·참고 경계 조회 상태</summary><div>
-      <label><input type="checkbox" checked={inspectBuilding} onChange={event => setInspectBuilding(event.target.checked)} /> 건물 상세 선택</label>
+      <label><input type="checkbox" checked={inspectBuilding} onChange={event => {
+        setInspectBuilding(event.target.checked);
+        if (event.target.checked) setInspectReference(false);
+      }} /> 건물 상세 선택</label>
       <p role="status">건물 용도 · {buildings === 'failed' ? '조회 실패' : !buildings ? '조회 중' :
         buildings.state === 'partial' ? '일부 자료만 표시' : buildings.state === 'zoom_in_required' ? '지도를 확대하세요' :
         buildings.state === 'unavailable' ? '건물 자료 없음' : buildings.state === 'query_failed' ? '조회 실패' : '조회 완료'}
@@ -637,9 +732,49 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
     </div>}
     {currentMembership?.evidence && !!unmappedLinks.length && <UnmappedMembership
       key={membershipSite} data={currentMembership.evidence} pnus={unmappedLinks} siteId={membershipSite} />}
+    <div className="peak-atlas-membership-summary">
+      <label><input type="checkbox" checked={inspectReference} onChange={event => {
+        setInspectReference(event.target.checked);
+        if (event.target.checked) setInspectBuilding(false);
+      }} /> 참고 경계 선택</label>
+      {manualReference && <button type="button" className="secondary"
+        onClick={() => setReferenceChoice(undefined)}>참고 경계 선택 해제</button>}
+    </div>
+    {showReferenceResult && <section aria-label="참고 경계 필지 교차" className="peak-atlas-reference-result">
+      {!computedReference ? <p role="status">{spatialReference === 'failed' ? '교차 결과를 조회할 수 없습니다' : '참고 경계와 필지의 교차를 계산하는 중입니다'}</p>
+        : computedReference.state === 'ok' || computedReference.state === 'partial' ? <>
+          <p role="status">참고 교차 후보 {referenceParcels.length}필지 · {computedReference.state === 'partial' ? '일부 자료 · 범위 미확정' : '조회 범위 계산 완료'}
+            {computedReference.boundary_source && ' · ' + referenceObservation[computedReference.boundary_source.observation]}</p>
+          <p className="muted">{computedReference.association?.state === 'provisional' ? 'R8 참고 연결 · 사업지 연계 잠정'
+            : '사업지 미연결'} · 공식 소속 미확정</p>
+          {!!referenceParcels.length && <button type="button" className="secondary" onClick={() => {
+            if (mapRef.current) fitParcels(mapRef.current, referenceParcels);
+          }}>참고 교차 필지로 이동</button>}
+          <details><summary>교차 면적·PNU·출처</summary>
+            <p>필지별 교차 면적 합계 {areaFormat.format(computedReference.intersection_area_sum_m2 ?? 0)}㎡
+              {' · '}면적 기준 {computedReference.area_crs} · 경계 판본 {computedReference.source_version}</p>
+            <p>경계 접촉 {computedReference.intersections.filter(row => row.relation === 'touch_only').length}필지
+              {' · '}비교차 {computedReference.intersections.filter(row => row.relation === 'disjoint').length}필지
+              {' · '}검증 불가 {computedReference.intersections.filter(row => row.relation === 'invalid').length}건</p>
+            {computedReference.boundary_source?.observed_at && <p>경계 조회 기록 {computedReference.boundary_source.observed_at}</p>}
+            {computedReference.comparison && <p>주거용 부분 조서 {areaFormat.format(computedReference.comparison.residential_area_m2)}㎡
+              {' · '}고시 구역 면적 {areaFormat.format(computedReference.comparison.published_zone_area_m2)}㎡
+              {' · '}일치 {computedReference.comparison.matching.length} · 미조회 {computedReference.comparison.missing.length}
+              {' · '}추가 {computedReference.comparison.extra.length} · 부분 교차 {computedReference.comparison.partially_intersecting.length}</p>}
+            {!!computedReference.limitations.length && <ul aria-label="교차 결과 제한">
+              {computedReference.limitations.map(limit => <li key={limit}>{limit}</li>)}</ul>}
+            <ul>{referenceParcels.map(parcel => {
+              const row = parcel.properties.computed_reference_overlap;
+              return <li key={parcel.properties.pnu}>{parcel.properties.pnu} · {areaFormat.format(row.intersection_area_m2 ?? 0)}㎡
+                {' · '}{areaFormat.format((row.parcel_fraction ?? 0) * 100)}% · {parcel.properties.source_edition}</li>;
+            })}</ul>
+          </details>
+        </> : <p role="status">{referenceState[computedReference.state]}</p>}
+    </section>}
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 380 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
-      interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill, membershipFill]}
+      interactiveLayerIds={inspectReference ? [referenceFill] : inspectBuilding ? ['atlas-building-fill']
+        : [selectedFill, candidateFill, parcelFill, membershipFill, computedParcelFill]}
       onLoad={event => {
         mapRef.current = event.target;
         event.target.once('webglcontextlost', () => setMapFailed(true));
@@ -680,7 +815,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
         </Source>;
       })}
       <Source id="atlas-redevelopment" type="geojson" data={boundaries && boundaries !== 'failed' && (boundaries.state === 'ok' || boundaries.state === 'partial') ? { ...empty, features: boundaries.features } : empty}>
-        <Layer id="atlas-redevelopment-fill" type="fill" paint={{ 'fill-color': '#a15d2d', 'fill-opacity': 0.10 }} />
+        <Layer id={referenceFill} type="fill" paint={{ 'fill-color': '#a15d2d', 'fill-opacity': 0.10 }} />
         <Layer id="atlas-redevelopment-line" type="line" paint={{
           'line-color': ['case', ['all', ['!=', ['get', 'linked_site_id'], null], ['==', ['get', 'linked_site_id'], referenceSiteId]], '#8b3200', '#b18a6d'],
           'line-width': ['case', ['all', ['!=', ['get', 'linked_site_id'], null], ['==', ['get', 'linked_site_id'], referenceSiteId]], 4, 1.5],
@@ -704,6 +839,15 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
         <Layer id="atlas-membership-line" type="line" paint={{
           'line-color': '#9A4523', 'line-width': 3, 'line-dasharray': [2, 1],
         }} />
+      </Source>
+      <Source id="atlas-selected-reference" type="geojson" data={{
+        ...empty, features: computedReference?.boundary ? [computedReference.boundary] : [],
+      }}>
+        <Layer id="atlas-selected-reference-line" type="line" paint={{ 'line-color': '#145e65', 'line-width': 3 }} />
+      </Source>
+      <Source id="atlas-computed-reference" type="geojson" data={{ ...empty, features: referenceParcels }}>
+        <Layer id={computedParcelFill} type="fill" paint={{ 'fill-color': '#237c80', 'fill-opacity': 0.24 }} />
+        <Layer id="atlas-computed-reference-line" type="line" paint={{ 'line-color': '#145e65', 'line-width': 2 }} />
       </Source>
       <Source id="atlas-selected-parcel" type="geojson" data={{
         ...empty, features: selections.map(({ feature }) => feature),
@@ -742,6 +886,8 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
           const address = parcelAddress(feature);
           const detail = selection.details === 'failed' ? undefined : selection.details;
           const proof = detail?.membership ?? properties.membership;
+          const reference = referenceParcels.find(row => row.properties.pnu === properties.pnu
+            && row.properties.source_edition === properties.source_edition)?.properties.computed_reference_overlap;
           return <li key={properties.pnu}><details className="peak-atlas-parcel-detail">
             <summary><strong>{address}</strong><span>{area ? areaFormat.format(area.value) + '㎡ · ' + area.label : '면적 미확인'}</span></summary>
             <button type="button" className="secondary" aria-label={address + ' 선택 해제'}
@@ -757,6 +903,8 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
               <dt>지적도 기준일</dt><dd>{properties.reference_date ?? '미제공'}</dd>
               <dt>지적도 판본</dt><dd>{properties.source_edition ?? '미제공'}</dd>
             </dl>
+            {reference && <p className="muted">참고 경계와 {areaFormat.format(reference.intersection_area_m2 ?? 0)}㎡ 교차
+              {' · '}필지 면적의 {areaFormat.format((reference.parcel_fraction ?? 0) * 100)}% · 공식 소속 미확정</p>}
             <ParcelMembership
               data={proof?.relationships.every(row => row.pnu === properties.pnu) ? proof : undefined}
               currentEdition={selection.details !== 'failed'}

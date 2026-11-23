@@ -1,17 +1,12 @@
 """Research extension of B1: six independent claims; no product activation."""
 import json
-import math
 import xml.etree.ElementTree as ET
 from collections import Counter
 
-from pyproj import CRS, Transformer
-from pyproj.exceptions import CRSError, ProjError
-from shapely.errors import GEOSException
-from shapely.geometry import shape
-from shapely.ops import transform
-from shapely.validation import explain_validity
+from pyproj import CRS
 
 from domain.site_parcel_membership import compare_parcel_sets
+from domain.parcel_geometry import geometry_check, overlap
 from services.data_adapter.service import field, feature_items
 from services.data_adapter._r3.processing.normalize import pnu
 from services.data_adapter._r3.acquisition.http import classify
@@ -89,36 +84,6 @@ def layers(body):
     return result
 
 
-def geometry_check(geometry, crs):
-    """Explicit CRS, XY normalization, finite coordinates, no auto repair."""
-    try:
-        source = CRS.from_user_input(crs)
-        if not isinstance(geometry, dict):
-            raise ValueError('missing_geometry')
-        obj = shape(geometry)
-        if obj.geom_type not in ('Polygon', 'MultiPolygon') or obj.is_empty:
-            raise ValueError('nonpolygon_or_empty')
-        # Walk ALL coordinates: finite bounds alone cannot exclude internal NaN.
-        def finite(coords):
-            if isinstance(coords[0], (float, int)):
-                return len(coords) >= 2 and all(math.isfinite(x) for x in coords)
-            return all(finite(c) for c in coords)
-        if not finite(geometry['coordinates']) or not obj.is_valid:
-            raise ValueError('invalid_geometry:' + explain_validity(obj))
-        wgs = transform(Transformer.from_crs(source, 4326, always_xy=True).transform, obj)
-        if not all(math.isfinite(x) for x in wgs.bounds) or not (
-                120 < wgs.bounds[0] <= wgs.bounds[2] < 140 and
-                30 < wgs.bounds[1] <= wgs.bounds[3] < 45):
-            raise ValueError('outside_korea_or_axis_order')
-        projected = transform(Transformer.from_crs(source, 5179, always_xy=True).transform, obj)
-        return {'valid': True, 'reason': None, 'source_crs': source.to_string(),
-                'normalized_crs': 'EPSG:4326', 'area_crs': 'EPSG:5179',
-                'area_m2': projected.area, 'geometry_type': obj.geom_type}, wgs
-    except (ValueError, TypeError, KeyError, IndexError, OverflowError, CRSError, ProjError, GEOSException) as exc:
-        return {'valid': False, 'reason': str(exc), 'source_crs': crs,
-                'area_m2': None}, None
-
-
 def parcel_check(body, expected_pnu, crs):
     response_crs(body, crs)
     features = feature_items(body)
@@ -134,24 +99,6 @@ def parcel_check(body, expected_pnu, crs):
     diagnostic, geom = geometry_check(exact[0].get('geometry'), crs)
     summary.update(diagnostic, matched=diagnostic['valid'], reason=diagnostic['reason'])
     return summary, geom
-
-
-def overlap(parcel, thematic, thematic_crs):
-    """Computational intersections only. Boundary touch != positive area membership."""
-    result = []
-    project = Transformer.from_crs(4326, 5179, always_xy=True).transform
-    for f in thematic:
-        check, geom = geometry_check(f.get('geometry'), thematic_crs)
-        item = {'id': f.get('id'), **check, 'intersection_area_m2': None,
-                'parcel_fraction': None, 'relation': 'unvalidated'}
-        if geom is not None and parcel is not None:
-            a, b = transform(project, parcel), transform(project, geom)
-            area = a.intersection(b).area
-            item.update(intersection_area_m2=area, parcel_fraction=area / a.area,
-                        relation='positive_area' if area > 0 else
-                        'touch_only' if a.intersects(b) else 'disjoint')
-        result.append(item)
-    return result
 
 
 def transfer(case, entries, bodies):

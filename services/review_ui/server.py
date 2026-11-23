@@ -63,6 +63,7 @@ class Handler(ApiHandler):
         return official_address_search(keyword)
 
     def atlas_parcel_request(self, parsed):
+        from domain.site_parcel_membership import valid_pnu
         from .atlas_address import PNU, parse_search, resolve_parcel, search_response
 
         try:
@@ -78,7 +79,7 @@ class Handler(ApiHandler):
                 return self.respond(*search_response(self, keyword, self.atlas_address_search))
             query = parse_qs(parsed.query, keep_blank_values=True)
             if (set(query) != {'pnu', 'edition'} or any(len(values) != 1 for values in query.values())
-                    or not PNU.fullmatch(query['pnu'][0]) or not 1 <= len(query['edition'][0]) <= 120):
+                    or not valid_pnu(query['pnu'][0]) or not 1 <= len(query['edition'][0]) <= 120):
                 raise ValueError('invalid_parcel_selection')
             pnu, edition = query['pnu'][0], query['edition'][0]
             try:
@@ -211,6 +212,21 @@ class Handler(ApiHandler):
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')
+        if parsed.path == '/api/atlas/reference-intersections':
+            from .atlas_reference_parcels import query
+
+            try:
+                self.check_origin()
+                return self.respond(200, query(
+                    parsed.query, boundaries=self.redevelopment_boundaries,
+                    inventory=self.atlas_inventory, membership=self.atlas_membership(),
+                ))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_reference_intersection_query'})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/redevelopment-boundaries':
             try:
                 self.check_origin()

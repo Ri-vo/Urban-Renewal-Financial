@@ -242,6 +242,16 @@ Read-only R6 MOLIT 15160169 historical snapshot search. Optional single paramete
 
 Accepts `bbox` in west,south,east,north order and `zoom`. Queries VWorld NED `dt_d027,dt_d028,dt_d029` with latitude-first BBOX and validates longitude-first GeoJSON polygon coordinates. Returns `ok`, `partial`, `zoom_in_required`, `unavailable`, or `query_failed`; `coverage` and `reference_date` remain unknown. Invalid geometry is omitted and feature-cap truncation is marked partial. Credentials remain server-side. All live `linked_site_id` values remain null: linking requires an independently verified source-ID crosswalk, never name, parcel, or proximity. These are reference boundaries; edition, legal applicability and display/redistribution terms are unverified.
 
+
+### Atlas reference-boundary parcel intersections
+
+`GET /api/atlas/reference-intersections` accepts either `site_id` alone or the displayed `boundary_id`, `source_version`, `bbox`, and `zoom`. The viewport form re-reads the exact NED object using the existing boundary adapter. If its geometry/edition digest changed, the API reports `version_conflict`. Names, proximity and overlap do not assign a Site ID. The Site form has one explicit R8-supported provisional crosswalk for Guwol 3-dong, checked against the stable layer/object/management keys and archived provider version fields. Other Site IDs return `unbound`.
+
+- NED responses include the endpoint, HTTP status, capture time, SHA-256, CRS and valid/invalid feature counts when available. The object version digest identifies the supplied polygon and provider edition fields. The local harness labels replayed responses `recorded`; the provider adapter labels a new response `live`. A response only covers the queried viewport.
+- The existing cadastral inventory is queried for the **full reference polygon envelope** with a bounded result count. Only validated positive-area intersections are drawable features. `intersections` independently reports positive area, boundary touching, disjoint, and invalid parcel results with EPSG:5179 area and parcel ratio. Repeated data with identical inputs produce a sorted `candidate_pnus` set and digest.
+- Cadastral edition conflicts, incomplete coverage, invalid rows, and provider partial responses prevent an `ok` coverage state. A capped parcel result returns `parcel_limit` without publishing an arbitrary subset. Provider failure, inventory failure, version conflict, and unbound selection are separate states. A recorded residential-only extract keeps coverage `unknown`.
+- Returned features retain independent `membership` evidence for their cadastral edition. Geometry observation always has `official_membership_verified: false`. A provisional Guwol comparison reports matching, missing, extra and partially intersecting PNUs against the 37 residential rows, with both published areas. Its comparison cannot verify nonresidential parcels or whole-site membership.
+
 ## D11 disclosure evidence (read only)
 
 Expected request: `GET /api/review/contract-disclosures?corp_code=00164478&start=20250101&end=20251231`.

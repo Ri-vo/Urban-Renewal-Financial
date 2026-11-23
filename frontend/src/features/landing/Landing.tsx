@@ -19,7 +19,6 @@ export function Landing() {
           <a href="#flow">이용 흐름</a>
           <a href="#principles">근거 원칙</a>
           <a href="#faq">자주 묻는 질문</a>
-          <a className="peak-button" href="#/home">업무 홈</a>
         </nav>
       </div>
     </header>

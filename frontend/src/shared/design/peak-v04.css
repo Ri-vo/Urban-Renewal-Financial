@@ -499,6 +499,28 @@
 .peak-app .peak-finance-bars-legend span:nth-child(2) { color:#E8875A; }
 @media(max-width:1000px) { .peak-app .peak-finance-card-grid { grid-template-columns:minmax(0,1fr); } .peak-app .peak-finance-inputs form .fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+/* #165 Decision: explicit target/assumptions/outcome hierarchy and checklist. */
+.peak-app .peak-decision-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:32px; align-items:start; }
+.peak-app .peak-decision-context { display:flex; flex-direction:column; gap:24px; }
+.peak-app .peak-decision-block { border:0; background:#fff; border-radius:20px; padding:24px 28px; }
+.peak-app .peak-decision-block h3 { font-size:22px; line-height:30px; margin:0 0 16px; }
+.peak-app .peak-decision-block dl { display:grid; gap:10px; }
+.peak-app .peak-decision-context .peak-decision-block:first-child dl { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.peak-app .peak-decision-context .peak-decision-block:first-child dl > div { display:flex; flex-direction:column; gap:4px; }
+.peak-app .peak-decision-block dt { font-size:14px; color:#5F5E56; }
+.peak-app .peak-decision-block dd { font-size:16px; font-weight:700; color:#26251E; min-width:0; overflow-wrap:anywhere; }
+.peak-app .peak-decision-compare { background:#F2F1ED; border-radius:12px; padding:16px; margin-top:16px; }
+.peak-app .peak-decision-compare h4 { font-size:16px; margin:0 0 10px; }
+.peak-app .peak-decision-compare p { margin:0; font-size:14px; }
+.peak-app .peak-decision-form { background:#F2F1ED; border:0; border-radius:16px; padding:28px; }
+.peak-app .peak-decision-task { display:flex; align-items:flex-start; gap:12px; cursor:pointer; }
+.peak-app .peak-decision-task input[type="checkbox"] { appearance:auto; flex:none; height:20px; width:20px; margin-top:3px; accent-color:#543E35; }
+.peak-app .peak-decision-task span { display:grid; gap:4px; }
+.peak-app .peak-decision-task p { margin:0; color:#5F5E56; }
+.peak-app .peak-next-steps li { list-style:none; }
+@media(max-width:1100px) { .peak-app .peak-decision-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:800px) { .peak-app .peak-decision-context .peak-decision-block:first-child dl { grid-template-columns:1fr; } }
+
 @media(max-width:1100px) { .peak-app .peak-studio-grid,.peak-app .peak-studio-bottom { grid-template-columns:minmax(0,1fr); } }
 
 @media(max-width:1100px) { .peak-app .peak-management-grid { grid-template-columns:minmax(0,1fr); } .peak-app .peak-management-history { position:static; } }

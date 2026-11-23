@@ -90,6 +90,13 @@ function boundLegalNotices(source: SiteSource, row: Candidate) {
       evidenceRightsRestricted(row.fields.source_code?.evidence.usage_rights) ||
       evidence.site_id !== row.site_id || evidence.site_version !== row.version ||
       evidence.source_version !== source.source_version || evidence.source_snapshot !== source.snapshot_id) return null;
+  const history = evidence.history;
+  if (history && (history.notices.some(notice => evidenceRightsRestricted(notice.usage_rights)) ||
+      history.ratios.some(ratio => ratio.site_id !== row.site_id || !history.notices.some(notice =>
+        notice.edition === ratio.edition && notice.official_url === ratio.source &&
+        notice.publication_date === ratio.reference_date)))) {
+    return { ...evidence, history: undefined };
+  }
   return evidence;
 }
 
@@ -239,7 +246,7 @@ export function judgmentEvidence(session: Session | null): JudgmentEvidence | nu
     }
   }
   const notices = boundLegalNotices(source, row);
-  for (const notice of notices?.notices ?? []) {
+  for (const notice of notices?.history?.notices ?? notices?.notices ?? []) {
     const reference = {
       sourceId: notice.authority, version: notice.number, referenceDate: notice.publication_date,
     };

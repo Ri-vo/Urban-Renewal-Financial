@@ -475,3 +475,23 @@
   word-break: keep-all;
   letter-spacing: 0;
 }
+
+
+/* #165 C03/C04: consistent active, hover, focus and disabled states across isolated views. */
+.peak-app :is(.v165-home,.v165-atlas,.v165-screening,.v165-spatial,.v165-finance,.v165-decision,.v165-management,.v165-register) .v165-button.primary:hover:not(:disabled) {
+  background: #3A2A23;
+  border-color: #3A2A23;
+  color: #fff;
+}
+.peak-app :is(.v165-home,.v165-atlas,.v165-screening,.v165-spatial,.v165-finance,.v165-decision,.v165-management,.v165-register) .v165-button.secondary:hover:not(:disabled) {
+  background: #EBEAE5;
+}
+.peak-app :is(.v165-home,.v165-atlas,.v165-screening,.v165-spatial,.v165-finance,.v165-decision,.v165-management,.v165-register) :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid #543E35;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px #F6D3BF;
+}
+.peak-app :is(.v165-home,.v165-atlas,.v165-screening,.v165-spatial,.v165-finance,.v165-decision,.v165-management,.v165-register) button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { useState } from 'react';
 import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
@@ -56,16 +57,25 @@ export function fundingSummary(periods: CashFlowPeriods) {
 }
 
 export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
-  return <div className="evidence-table"><table>
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? periods : periods.slice(0, 4);
+  const peak = Math.max(...periods.map(item => item.opening_debt + item.debt_draw), 0);
+  return <div className="peak-finance-ledger-table">
+    <div className="peak-finance-ledger-actions">
+      <button type="button" className="secondary" disabled={periods.length <= 4} onClick={() => setShowAll(value => !value)}>
+        {showAll ? '첫 4개월만 보기' : '전체 기간 보기'}
+      </button>
+    </div>
+    <div className="evidence-table"><table>
     <caption>대안 월별 수지 (원)</caption>
     <thead><tr><th scope="col">대안 월</th>
       {periodFields.map(([key, label]) => <th scope="col" key={key}>{label} (원)</th>)}
     </tr></thead>
-    <tbody>{periods.map(period => <tr key={period.month}>
+    <tbody>{visible.map(period => <tr key={period.month} className={period.opening_debt + period.debt_draw === peak && peak > 0 ? 'peak-month' : undefined}>
       <th scope="row">{period.month}</th>
       {periodFields.map(([key]) => <td key={key}>{money.format(period[key])}</td>)}
     </tr>)}</tbody>
-  </table></div>;
+  </table></div></div>;
 }
 
 export function Finance({ session }: { session: Session | null }) {
@@ -78,19 +88,20 @@ export function Finance({ session }: { session: Session | null }) {
     {result && funding ? <>
       <section className="peak-finance-summary" aria-label="현재 가정 경제성 요약">
         <h3>결과 요약</h3><p className="muted">입력 가정에 따른 사업수지 · 단위 원</p>
+        <div className="peak-finance-card-grid"><div className="peak-finance-card"><h4>사업수지</h4>
         <dl className="run-summary">
           <div><dt>가정 매출 (원)</dt><dd>{money.format(result.economics.revenue)}</dd></div>
           <div><dt>금융 전 비용 (원)</dt><dd>{money.format(result.economics.cost_before_finance)}</dd></div>
           <div><dt>범위 내 사업이익 (원)</dt><dd>{result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)}</dd></div>
         </dl><p className="muted" style={{ marginTop: 16 }}>공사비 외 비용 포함 · 부분 범위·미지원이면 전체 사업 손익은 미산정입니다. 차입금은 매출과 구별합니다.</p>
-        <h3>자금</h3><dl className="run-summary">
+        </div><div className="peak-finance-card"><h4>자금</h4><dl className="run-summary">
           <div><dt>상환 전 최대 차입잔액 (원)</dt><dd>{funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt)}</dd></div>
           <div><dt>누적 지급 이자 (원)</dt><dd>{money.format(funding.paidInterest)}</dd></div>
           <div><dt>최대 월말 부족액 (원)</dt><dd>{money.format(result.maximum_cash_deficit)}</dd></div>
           <div><dt>첫 월말 자금 부족</dt><dd>{result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음'}</dd></div>
           <div><dt>종료 월말 현금 (원)</dt><dd>{money.format(result.closing_cash)}</dd></div>
           <div><dt>종료 월말 차입잔액 (원)</dt><dd>{money.format(result.closing_debt)}</dd></div>
-        </dl><p className="muted" style={{ marginTop: 16 }}>금융비용 {money.format(result.economics.finance_cost)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
+        </dl><p className="muted" style={{ marginTop: 16 }}>금융비용 {money.format(result.economics.finance_cost)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p></div></div>
         {session && <BudgetBreakdown session={session} />}
         <p className="muted">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위 · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
       </section>

@@ -232,3 +232,77 @@ Read-only R6 MOLIT 15160169 historical snapshot search. Optional single paramete
 ### GET /api/atlas/redevelopment-boundaries
 
 Accepts `bbox` in west,south,east,north order and `zoom`. Queries VWorld NED `dt_d027,dt_d028,dt_d029` with latitude-first BBOX and validates longitude-first GeoJSON polygon coordinates. Returns `ok`, `partial`, `zoom_in_required`, `unavailable`, or `query_failed`; `coverage` and `reference_date` remain unknown. Invalid geometry is omitted and feature-cap truncation is marked partial. Credentials remain server-side. All live `linked_site_id` values remain null: linking requires an independently verified source-ID crosswalk, never name, parcel, or proximity. These are reference boundaries; edition, legal applicability and display/redistribution terms are unverified.
+
+## D11 disclosure evidence (read only)
+
+Expected request: `GET /api/review/contract-disclosures?corp_code=00164478&start=20250101&end=20251231`.
+The query identifies one company and date range, not a Site or contract match. The
+response binds the same query and contains independent disclosure records. For a
+successfully parsed public disclosure, `disclosed_amount_krw` is the disclosed
+numeric table value as a decimal string, `amount_access` is `public`, and
+`public_disclosure_url` is the official DART receipt viewer for the validated
+14-digit receipt number. `document_access` is `public_disclosure`; neither raw
+ZIP/XML nor a signed contract or signed-contract URL is served. The original
+signed contract remains `missing_evidence`; publication of the disclosure is not
+proof that a signed contract is attached or available. Unsupported documents keep
+an explicit state without a manufactured value or URL.
+
+In `d11-disclosure-3`, `attributable_amount_krw` is the same decimal string as
+`disclosed_amount_krw` when the current contract notes explicitly identify that
+value as the reporting contractor's share. `contractor_share_evidence` contains
+the supporting excerpt from that receipt, with whitespace normalized.
+`participation_ratio` is a decimal fraction string in `(0, 1]` (`0.51` means
+51%) or null. Multiple work packages with different ratios and statements of
+attribution without a single stated percentage keep the ratio null.
+`total_amount_krw` and `contract_scope` remain null. The parser does not
+calculate a total from an amount and a ratio or convert foreign currency.
+
+Explicit `VAT`, `부가가치세`, or `부가세` with `제외`/`별도` means excluded and
+`포함` means included. The parser uses the current amount table and leaves
+absent, uncertain, negated, or conflicting evidence unclassified. Contract
+date accepts `계약(수주)일` and `계약(수주)일자` in that table.
+
+Corrections and initial disclosures are independent records.
+`amendment_original_date` retains the related submission date printed in the
+correction. `amendment_receipt_no` is the verified preceding related receipt
+and may point to an intermediate correction. The lookup requires a unique
+eligible dated entry in the official DART disclosure-family selector on a page
+that identifies the current receipt as selected. A lookup failure, ambiguous
+match, or unsupported relationship leaves the link null and keeps the amount
+available. Each eligible correction adds at most one bounded keyless request,
+with a three-second timeout and the existing byte cap. Evidence includes source,
+receipt, retrieval time, parser version, and original disclosure SHA-256.
+`unavailable_reasons` reports field-level gaps and drops the related reason
+when attributable amount, percentage, or predecessor verification succeeds.
+
+The company search additionally exposes `site_review`. Optionally supply both
+`session_id` and `event_version` on the same GET to associate the search with a
+Review session. An event change during the read returns 409. The search without
+a session exposes Recorded catalog candidates and their snapshot.
+
+Each assessment identifies its source receipt, project and contracting party.
+Bindings carry the Site ID, Site version, catalog snapshot, reason, source
+references and reference date when available. A bounded project-name signal
+produces a candidate. Reviewed identity or rejection requires evidence pinned
+to the Site version, catalog snapshot, receipt and document SHA-256. Multiple
+plausible matches are ambiguous unless one has a unique verified relationship.
+
+`site_review.f05` projects the current session's existing DEV1 construction
+economic total, accounting basis and input fingerprint. An assumed value is
+labeled as such. `site_review.assessments[].comparison` applies to one receipt.
+It requires verified identity, version, scope, whole amount, VAT, period, cost
+responsibility, coverage without duplicate costs and current Site snapshot.
+Reviewed financial scope evidence is pinned to the DEV1 input fingerprint as
+well as the reviewed binding. Comparisons use decimal text and percentage
+rounding to six decimal places. A zero or missing F05 blocks the calculation.
+Each check reports verified, unresolved or conflicting evidence and each
+assessment exposes its own blocking reasons. The company-level `comparison`
+field stays null because the search can return multiple contracts.
+The server reads `DART_API_KEY` from its environment; `tools/team_review.py`
+forwards the optional key. Searches are bounded to three pages and ten documents.
+The API returns sanitized failures, no credentials, and `truncated` on partial
+results. The official [OpenDART terms](https://opendart.fss.or.kr/intro/terms.do)
+prohibit sharing authentication keys and set request limits; they do not establish
+that every signed contract is public or grant blanket rights to all third-party
+material. The [OpenDART introduction](https://opendart.fss.or.kr/intro/main.do)
+describes use of public disclosure originals through the API.

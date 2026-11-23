@@ -433,6 +433,27 @@
 .peak-app .peak-screening-upload-actions { display:flex; gap:8px; flex-wrap:wrap; }
 @media(max-width:900px) { .peak-app .peak-screening .claim-overview > div { grid-template-columns:minmax(0,1fr); } .peak-app .peak-screening-axis-action { text-align:left; } }
 
+/* #165 quantity editing: upper editor/overview and lower A/B/boundary. */
+.peak-app .peak-studio-grid { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:32px; }
+.peak-app .peak-studio-grid > div { min-width:0; }
+.peak-app .peak-studio-editor,.peak-app .peak-studio-compare { background:#fff; border-radius:20px; padding:24px; }
+.peak-app .peak-studio-grid h3 { font-size:22px; line-height:30px; margin:0; }
+.peak-app .peak-studio-finance { background:#F2F1ED; padding:20px; border-radius:16px; display:grid; gap:12px; }
+.peak-app .peak-studio-finance > p { margin:0; }
+.peak-app .peak-studio-finance dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; margin:0; }
+.peak-app .peak-studio-finance dl > div { display:grid; gap:4px; min-width:0; }
+.peak-app .peak-studio-finance dt { font-size:13px; color:#5F5E56; }
+.peak-app .peak-studio-finance dd { margin:0; font-size:16px; font-weight:700; overflow-wrap:anywhere; }
+.peak-app .peak-studio-finance > a { justify-self:start; }
+.peak-app .peak-studio-bottom { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr); gap:32px; margin-top:36px; align-items:start; }
+.peak-app .peak-studio-bottom h3 { font-size:22px; line-height:30px; margin:0; }
+.peak-app .peak-studio-quantity-review { display:grid; gap:14px; min-width:0; }
+.peak-app .peak-studio-quantity-review > p { margin:0; }
+.peak-app .peak-studio-quantity-review .peak-table-scroll { padding:8px; background:#fff; border-radius:16px; }
+.peak-app .peak-studio-boundary { background:#F2F1ED; padding:28px; border-radius:16px; }
+.peak-app .peak-studio-boundary p { margin:14px 0 0; }
+@media(max-width:1100px) { .peak-app .peak-studio-grid,.peak-app .peak-studio-bottom { grid-template-columns:minmax(0,1fr); } }
+
 @media(max-width:1100px) { .peak-app .peak-management-grid { grid-template-columns:minmax(0,1fr); } .peak-app .peak-management-history { position:static; } }
 @media(max-width:900px) { .peak-app .peak-management-costs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 

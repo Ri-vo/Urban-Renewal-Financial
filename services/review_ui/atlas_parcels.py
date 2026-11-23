@@ -4,9 +4,10 @@ import os
 import re
 from urllib.parse import parse_qs
 
-# G1 parcel crosswalk, Guro notice 2021-793 (2021-04-14), lot 148-1.
-# A reference link to the recorded site's identity, not the project boundary.
-CANDIDATE_PARCELS = {"1153010600101480001": "seoul:OA-22856:1081"}
+from domain.site_parcel_membership import valid_pnu
+
+from .r8_membership import recorded_membership
+
 PILOT_BBOX = (126.850, 37.496, 126.867, 37.511)
 
 VIEWPORT_SQL = """
@@ -89,6 +90,18 @@ def parse_viewport(query):
     return bounds, zoom
 
 
+def membership_query(query, *, keys=frozenset({'site_id', 'pnu', 'source_version'})):
+    params = parse_qs(query, keep_blank_values=True, max_num_fields=3, strict_parsing=True)
+    if (not params or set(params) - keys
+            or any(len(values) != 1 or not re.fullmatch('[a-zA-Z0-9:._-]{1,160}', values[0])
+                   for values in params.values())):
+        raise ValueError('invalid_membership_query')
+    values = {key: entries[0] for key, entries in params.items()}
+    if 'pnu' in values and not valid_pnu(values['pnu']):
+        raise ValueError('invalid_pnu')
+    return values
+
+
 def collection(features=(), **metadata):
     return {'type': 'FeatureCollection', 'features': list(features), **metadata}
 
@@ -123,6 +136,8 @@ def connect(*, read_only=False):
 
 
 class PostgisInventory:
+    inventory_mode = 'postgis'
+
     def viewport(self, bounds, limit):
         with connect(read_only=True) as db:
             row = db.execute(VIEWPORT_SQL, (*bounds, limit)).fetchone()
@@ -134,9 +149,9 @@ class PostgisInventory:
             props['address'] = display_address(props['pnu'], props['address'])
         return features, coverage, sources
 
-    def candidates(self):
+    def candidates(self, pnus):
         with connect(read_only=True) as db:
-            return db.execute(CANDIDATE_SQL, (list(CANDIDATE_PARCELS),)).fetchall()
+            return db.execute(CANDIDATE_SQL, (list(pnus),)).fetchall()
 
     def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
         # The SQL fragments below are fixed. All user and upstream values are bound.
@@ -162,13 +177,23 @@ class PostgisInventory:
                 'pnu': pnu, 'address': display_address(pnu, address), 'region': region, 'source_edition': edition,
                 'reference_date': reference_date.isoformat(), 'geometry_area_m2': str(area),
                 'map_area_m2': map_area,
-                'site_id': CANDIDATE_PARCELS.get(pnu),
             }}
             for pnu, address, region, edition, reference_date, geom, area, map_area in list(rows.values())[:limit]
         ]
 
 
-def viewport_response(inventory, bounds, zoom):
+def parcel_membership(feature, membership, *, fallback_edition=None):
+    props = feature['properties']
+    pnu = props['pnu']
+    edition = props.get('source_edition') or fallback_edition
+    return {**feature, 'properties': {
+        **props, 'site_id': membership.legacy_candidates().get(pnu),
+        'membership': membership.lookup(pnu=pnu, parcel_edition=edition),
+    }}
+
+
+def viewport_response(inventory, bounds, zoom, membership=None):
+    membership = recorded_membership() if membership is None else membership
     try:
         minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '17'))
         cap = int(os.environ.get('ATLAS_PARCEL_CAP', '1000'))
@@ -186,22 +211,36 @@ def viewport_response(inventory, bounds, zoom):
             metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
         if len(features) > cap:
             return 200, collection(state='zoom_in_required', **metadata)
-        return 200, collection(features, state='ok', **metadata)
+        enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'])
+                    for feature in features)
+        return 200, collection(enriched, state='ok', inventory_mode=getattr(inventory, 'inventory_mode', None),
+                               **metadata)
     except Exception:
         return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
                                sources=[])
 
 
-def candidate_response(inventory):
+def candidate_response(inventory, membership=None, *, site_id=None):
+    membership = recorded_membership() if membership is None else membership
+    links = membership.lookup(site_id=site_id) if site_id is not None else None
+    legacy = membership.legacy_candidates()
+    pnus = legacy if links is None else {row['pnu'] for row in links['relationships']}
     try:
-        rows = inventory.candidates()
+        rows = inventory.candidates(pnus)
     except Exception:
         return 503, collection(state='query_failed')
-    return 200, collection((
-        {'type': 'Feature', 'geometry': geom, 'properties': {
-            'site_id': CANDIDATE_PARCELS[pnu], 'pnu': pnu,
+
+    features = []
+    for edition, date, pnu, geom in rows:
+        if pnu not in pnus:
+            continue
+        features.append({'type': 'Feature', 'geometry': geom, 'properties': {
+            'site_id': legacy.get(pnu), 'pnu': pnu,
             'reference_date': date.isoformat() if date else None,
             'source_edition': edition, 'region': pnu[:2],
-        }}
-        for edition, date, pnu, geom in rows
-    ), state='ok', source_edition=rows[0][0] if len({row[0] for row in rows}) == 1 else None)
+            'membership': membership.lookup(site_id=site_id, pnu=pnu, parcel_edition=edition),
+        }})
+    editions = {feature['properties']['source_edition'] for feature in features}
+    metadata = {} if links is None else {'membership': links, 'queried_site_id': site_id}
+    return 200, collection(features, state='ok', source_edition=next(iter(editions)) if len(editions) == 1 else None,
+                           inventory_mode=getattr(inventory, 'inventory_mode', None), **metadata)

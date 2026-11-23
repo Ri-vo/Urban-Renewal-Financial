@@ -1,23 +1,21 @@
 
 from dataclasses import replace
 from hashlib import sha256
-from pathlib import Path
 
 import pytest
 
 from domain.site_parcel_membership import MembershipService, compare_parcel_sets, valid_pnu
 from services.review_ui.r8_membership import FileEvidenceRepository, checked_json, recorded_membership
 
-FIXTURE = Path(__file__).with_name('fixtures') / 'atlas_membership.json'
-FIXTURE_SHA = '1cc6b443eb50f54d2298726f3686bdb87b30dbdb71c3c373c16ef5758a764ff4'
+from tests.atlas_parcel_fixture import (
+    MEMBERSHIP_FIXTURE as FIXTURE, MEMBERSHIP_SHA as FIXTURE_SHA,
+    synthetic_membership_repository as synthetic_repository,
+)
+
 PN = '1153010600109110000'
 SITE = 'seoul:OA-22856:1081'
 EDITION = 'atlas-pilot-fixture-v1'
 VERSION = 'synthetic:notice-1'
-
-
-def synthetic_repository():
-    return FileEvidenceRepository.synthetic(FIXTURE, FIXTURE_SHA)
 
 
 def test_source_hash_checked_before_parsing(tmp_path):

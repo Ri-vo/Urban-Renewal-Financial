@@ -46,8 +46,17 @@ class Handler(ApiHandler):
             return file_inventory(path)
         return PostgisInventory()
 
+    def atlas_membership(self):
+        from .r8_membership import recorded_membership
+
+        return recorded_membership()
+
     def find_parcels(self, **lookup):
-        return self.atlas_inventory().find_parcels(**lookup)
+        from .atlas_parcels import parcel_membership
+
+        inventory = self.atlas_inventory()
+        membership = self.atlas_membership()
+        return [parcel_membership(feature, membership) for feature in inventory.find_parcels(**lookup)]
 
     def atlas_address_search(self, keyword):
         from .atlas_address import official_address_search
@@ -85,6 +94,7 @@ class Handler(ApiHandler):
 
                 return self.respond(200, {
                     'pnu': pnu, 'source_edition': edition,
+                    'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
                     'designations': lookup_designations(pnu),
                     'planning': parcel_intersections(matches[0]['geometry']),
@@ -311,18 +321,31 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except ConnectionError:
                 return
+        if parsed.path == '/api/atlas/membership':
+            from .atlas_parcels import membership_query
+
+            try:
+                self.check_origin()
+                return self.respond(200, self.atlas_membership().lookup(**membership_query(parsed.query)))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
             return self.atlas_parcel_request(parsed)
         if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
-            from .atlas_parcels import InventoryUnavailable, candidate_response, collection, parse_viewport, viewport_response
+            from .atlas_parcels import (
+                InventoryUnavailable, candidate_response, collection, membership_query, parse_viewport, viewport_response,
+            )
             try:
                 self.check_origin()
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
-                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom))
-                if parsed.query:
-                    raise ValueError('invalid_query')
-                return self.respond(*candidate_response(self.atlas_inventory()))
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership()))
+                lookup = membership_query(parsed.query, keys={'site_id'}) if parsed.query else {}
+                return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:
                 return self.respond(503, collection(
                     state='query_failed', coverage='unknown', source_edition=None, reference_date=None, sources=[],

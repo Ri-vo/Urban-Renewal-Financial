@@ -16,14 +16,16 @@ from zipfile import ZipFile
 
 from shapely.geometry import box, mapping
 
-from services.review_ui.atlas_parcels import (
-    CANDIDATE_PARCELS, PILOT_BBOX, address_key, display_address, viewport_response,
-)
+from domain.site_parcel_membership import MembershipService
+from services.review_ui.atlas_parcels import PILOT_BBOX, address_key, display_address, viewport_response
+from services.review_ui.r8_membership import FileEvidenceRepository
 from services.review_ui.server import Handler
 
 EDITION = 'atlas-pilot-fixture-v1'
 DATE = date(2026, 11, 18)
-CANDIDATE = next(iter(CANDIDATE_PARCELS))
+CANDIDATE = '1153010600101480001'
+MEMBERSHIP_FIXTURE = Path(__file__).with_name('fixtures') / 'atlas_membership.json'
+MEMBERSHIP_SHA = '1cc6b443eb50f54d2298726f3686bdb87b30dbdb71c3c373c16ef5758a764ff4'
 CROSSING = '1153010600109110000'
 MOUNTAIN = '1153010600209110000'
 OUTSIDE = '1153010600109120000'
@@ -52,13 +54,19 @@ def parcel_feature(pnu, geom, address):
         'pnu': pnu, 'address': display_address(pnu, address), 'region': pnu[:2],
         'source_edition': EDITION if pnu.startswith('11') else GYEONGGI_EDITION,
         'reference_date': REVIEW_DATE, 'geometry_area_m2': '98.25', 'map_area_m2': 98.25,
-        'site_id': CANDIDATE_PARCELS.get(pnu),
     }}
 
 
+def synthetic_membership_repository():
+    return FileEvidenceRepository.synthetic(MEMBERSHIP_FIXTURE, MEMBERSHIP_SHA)
+
+
 class FixtureInventory:
-    def candidates(self):
-        return [(EDITION, DATE, CANDIDATE, mapping(ROWS[CANDIDATE][0]))]
+    inventory_mode = 'synthetic'
+
+    def candidates(self, pnus):
+        return [(EDITION, DATE, pnu, mapping(geometry)) for pnu, (geometry, _) in ROWS.items()
+                if pnu in pnus]
 
     def viewport(self, bounds, limit):
         area, coverage = box(*bounds), box(*PILOT_BBOX)
@@ -85,6 +93,9 @@ class FixtureInventory:
 class FixtureHandler(Handler):
     def atlas_inventory(self):
         return FixtureInventory()
+
+    def atlas_membership(self):
+        return MembershipService(synthetic_membership_repository())
 
     def atlas_address_search(self, keyword):
         if keyword.endswith('예시로 99'):
@@ -128,11 +139,11 @@ class ResponseSocket:
         return self.stream
 
 
-def exchange(path, port):
+def exchange(path, port, *, handler=InProcessHandler):
     request = BytesIO(f'GET {path} HTTP/1.0\r\n\r\n'.encode('ascii'))
     output = BytesIO()
     start = perf_counter()
-    InProcessHandler((request, output), ('127.0.0.1', 0), SimpleNamespace(server_port=port))
+    handler((request, output), ('127.0.0.1', 0), SimpleNamespace(server_port=port))
     duration = (perf_counter() - start) * 1_000
     output.seek(0)
     response = HTTPResponse(ResponseSocket(output))

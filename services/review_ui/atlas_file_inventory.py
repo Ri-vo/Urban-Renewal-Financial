@@ -9,7 +9,7 @@ import re
 
 from shapely.geometry import box, shape
 
-from .atlas_parcels import CANDIDATE_PARCELS, InventoryUnavailable
+from .atlas_parcels import InventoryUnavailable
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PARCELS = 1000
@@ -25,6 +25,8 @@ def file_inventory(path):
 
 
 class FileInventory:
+    inventory_mode = 'file'
+
     def __init__(self, path):
         with Path(path).open('rb') as stream:
             data = stream.read(MAX_BYTES + 1)
@@ -63,7 +65,7 @@ class FileInventory:
                 'type': 'Feature', 'geometry': feature['geometry'], 'properties': {
                     'pnu': pnu, 'address': address, 'region': props['region'],
                     'source_edition': props['source_edition'], 'reference_date': reference_date,
-                    'map_area_m2': area, 'site_id': CANDIDATE_PARCELS.get(pnu),
+                    'map_area_m2': area,
                 },
             }, geometry)
 
@@ -79,9 +81,9 @@ class FileInventory:
             for region, edition, reference_date in sources
         ]
 
-    def candidates(self):
+    def candidates(self, pnus):
         rows = []
-        for pnu in sorted(CANDIDATE_PARCELS.keys() & self.parcels.keys()):
+        for pnu in sorted(self.parcels.keys() & pnus):
             feature, _ = self.parcels[pnu]
             props = feature['properties']
             raw_date = props['reference_date']

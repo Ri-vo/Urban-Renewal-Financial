@@ -263,7 +263,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
           <Evidence site={selectedSite} />
         </details>
-        {markers.length === 0 && <div className="peak-map-empty"><img src="/design/peak-v03/unknown-position.svg" alt="사업지 핀이 없는 행정구 참고 지도" /><div><strong>검증된 사업지 핀이 없습니다</strong><p>행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p></div></div>}
+        {markers.length === 0 && <p className="peak-atlas-location-note" role="status">후보의 공식 위치·정비구역 경계 미확인 · 지도상의 필지를 자동 연결하지 않습니다</p>}
         <div className="peak-atlas-connect">
       <label><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</label>

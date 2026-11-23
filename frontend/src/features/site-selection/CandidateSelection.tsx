@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
 import { syntheticPoint } from './atlas-geometry';
@@ -10,6 +10,7 @@ import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
+import { NationwideCatalog } from './NationwideCatalog';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
@@ -130,6 +131,9 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
+  const [catalogId, setCatalogId] = useState('');
+  const [referenceLinks, setReferenceLinks] = useState<string[]>([]);
+  const onReferenceLinks = useCallback((ids: string[]) => setReferenceLinks(ids), []);
   const [confirmed, setConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -160,11 +164,13 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
 
   function chooseSite(nextSiteId: string) {
     if (busy || !matchingIds.has(nextSiteId)) return;
+    setCatalogId('');
     setSiteId(nextSiteId);
     setConfirmed(false);
   }
 
   function clearSelection() {
+    setCatalogId('');
     matrixOpener.current = null;
     setMatrixReturn(false);
     setSiteId('');
@@ -210,6 +216,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   }, [active]);
 
   return <>
+    <NationwideCatalog api={api} selected={catalogId} linked={referenceLinks.includes(catalogId)} onSelect={id => { setCatalogId(id); if (id) setConfirmed(false); }} />
     <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
       <div className="fields">
         <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
@@ -318,9 +325,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     </section>}
       </div>
       <section className="card peak-atlas-parcels" aria-label="지도에서 필지 찾기" hidden={!active}>{mapOpened && <Suspense fallback={<p role="status">지도를 불러오는 중입니다.</p>}>
-      <AtlasParcelMap siteIds={matchingIds} selectedSiteId={siteId} disabled={busy} onSelect={id => {
+      <AtlasParcelMap siteIds={matchingIds} selectedSiteId={siteId} referenceSiteId={catalogId || siteId} onReferenceLinks={onReferenceLinks} disabled={busy} onSelect={id => {
         if (busy || !choices.some(choice => choice.site_id === id)) return;
         if (!matchingIds.has(id)) resetSearch();
+        setCatalogId('');
         setSiteId(id);
         setConfirmed(false);
         requestAnimationFrame(() => inspectorHeading.current?.focus());

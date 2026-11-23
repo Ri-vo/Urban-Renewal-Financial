@@ -18,6 +18,10 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
 class Handler(ApiHandler):
+    def redevelopment_boundaries(self, query):
+        from .atlas_redevelopment import unavailable
+        return unavailable(query)
+
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
         path = os.environ.get('ATLAS_PARCEL_EXTRACT')
@@ -176,6 +180,33 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/atlas/redevelopment-boundaries':
+            try:
+                self.check_origin()
+                return self.respond(200, self.redevelopment_boundaries(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_query'})
+            except ConnectionError:
+                return
+            except Exception:
+                return self.respond(503, {'error': 'reference_boundaries_unavailable'})
+        if parsed.path == '/api/atlas/catalog':
+            from .atlas_catalog import search
+            try:
+                self.check_origin()
+                return self.respond(200, search(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                if str(error) in ('invalid_catalog_query', 'bad query field'):
+                    return self.respond(400, {'error': 'invalid_catalog_query'})
+                return self.respond(503, {'error': 'catalog_unavailable'})
+            except ConnectionError:
+                return
+            except Exception:
+                return self.respond(503, {'error': 'catalog_unavailable'})
         if parsed.path == '/api/atlas/buildings':
             from .atlas_buildings import query
             try:

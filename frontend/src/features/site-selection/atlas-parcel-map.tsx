@@ -47,6 +47,12 @@ const viewport = z.object({
   sources: z.array(sourceEdition).default([]),
   features: features(parcelProperties),
 });
+const redevelopmentProperties = z.object({ boundary_id: z.string(), linked_site_id: z.string().nullable() });
+const redevelopmentViewport = z.object({
+  type: z.literal('FeatureCollection'), state: z.enum(['ok', 'unavailable', 'query_failed']),
+  coverage: z.string(), source: z.string().nullable(), reference_date: z.string().nullable(),
+  limitations: z.array(z.string()), features: features(redevelopmentProperties),
+});
 const buildingProperties = z.object({
   building_id: z.string(), source_id: z.string().nullable(), pnu: z.string().nullable(),
   a8: z.string().nullable(), a9: z.string().nullable(), category: z.string(), source_edition: z.string(),
@@ -272,9 +278,11 @@ function viewportMessage(reply: Viewport | 'failed' | null) {
     : '현재 화면에 지적 필지가 없습니다.';
 }
 
-export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSelect }: {
+export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteId, onReferenceLinks, disabled, onSelect }: {
   siteIds: ReadonlySet<string>;
   selectedSiteId: string;
+  referenceSiteId: string;
+  onReferenceLinks: (ids: string[]) => void;
   disabled: boolean;
   onSelect: (siteId: string) => void;
 }) {
@@ -282,7 +290,13 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
   const [searchRequest] = useState(() => new LatestRequest());
   const [selectionRequest] = useState(() => new LatestRequest());
   const [buildingRequest] = useState(() => new LatestRequest());
+  const [boundaryRequest] = useState(() => new LatestRequest());
+  const [boundaries, setBoundaries] = useState<z.infer<typeof redevelopmentViewport> | 'failed' | null>(null);
   const [buildings, setBuildings] = useState<z.infer<typeof buildingViewport> | 'failed' | null>(null);
+  useEffect(() => {
+    onReferenceLinks(boundaries && boundaries !== 'failed' && boundaries.state === 'ok'
+      ? boundaries.features.flatMap(feature => feature.properties.linked_site_id ? [feature.properties.linked_site_id] : []) : []);
+  }, [boundaries, onReferenceLinks]);
   const [inspectBuilding, setInspectBuilding] = useState(false);
   const [buildingDetail, setBuildingDetail] = useState<z.infer<typeof buildingProperties> | null>(null);
   const [resolution, setResolution] = useState<'pending' | 'unmatched' | 'failed'>();
@@ -345,8 +359,9 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       searchRequest.invalidate();
       selectionRequest.invalidate();
       buildingRequest.invalidate();
+      boundaryRequest.invalidate();
     };
-  }, [request, searchRequest, selectionRequest, buildingRequest]);
+  }, [request, searchRequest, selectionRequest, buildingRequest, boundaryRequest]);
 
   function searchAddress() {
     selectionRequest.invalidate();
@@ -419,6 +434,8 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       bbox,
       zoom: String(map.getZoom()),
     });
+    void boundaryRequest.run(signal => get('/api/atlas/redevelopment-boundaries?' + query, redevelopmentViewport, signal),
+      outcome => setBoundaries('value' in outcome ? outcome.value : 'failed'));
     void buildingRequest.run(signal => get('/api/atlas/buildings?' + query, buildingViewport, signal),
       outcome => setBuildings('value' in outcome ? outcome.value : 'failed'));
     void request.run(signal => get('/api/atlas/parcels?' + query, viewport, signal), outcome => {
@@ -544,6 +561,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       <p className="muted">단독주택 주황 · 공동주택 빨강 · 근린생활 노랑 · 미분류 회색. 원천 용도는 참고 자료입니다.</p>
       {buildingDetail && <p>건물 {buildingDetail.building_id} · 필지 {buildingDetail.pnu ?? '미제공'} · 용도 {buildingDetail.a8 ?? '미제공'} / {buildingDetail.a9 ?? '미제공'} · 판본 {buildingDetail.source_edition}</p>}
     </div>
+    <div><p role="status">정비구역 참고 경계 · {boundaries === 'failed' ? '조회 실패' : !boundaries ? '조회 중' : boundaries.state === 'unavailable' ? '자료 미검증 · 표시 비활성' : boundaries.state === 'query_failed' ? '조회 실패' : `참고 자료 · ${boundaries.features.length}건`} · 공식 경계 또는 법적 판단 아님</p></div>
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 340 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
       interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill]}
@@ -558,6 +576,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
       onMoveStart={() => {
         request.invalidate();
         buildingRequest.invalidate();
+        boundaryRequest.invalidate();
         setBuildings(null);
         setBuildingDetail(null);
         measurement.current = undefined;
@@ -584,6 +603,13 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, disabled, onSe
           <Layer id={layer + '-line'} type="line" paint={{ 'line-color': planningLayers[layer].color, 'line-width': 1.4 }} />
         </Source>;
       })}
+      <Source id="atlas-redevelopment" type="geojson" data={boundaries && boundaries !== 'failed' && boundaries.state === 'ok' ? { ...empty, features: boundaries.features } : empty}>
+        <Layer id="atlas-redevelopment-fill" type="fill" paint={{ 'fill-color': '#a15d2d', 'fill-opacity': 0.10 }} />
+        <Layer id="atlas-redevelopment-line" type="line" paint={{
+          'line-color': ['case', ['all', ['!=', ['get', 'linked_site_id'], null], ['==', ['get', 'linked_site_id'], referenceSiteId]], '#8b3200', '#b18a6d'],
+          'line-width': ['case', ['all', ['!=', ['get', 'linked_site_id'], null], ['==', ['get', 'linked_site_id'], referenceSiteId]], 4, 1.5],
+        }} />
+      </Source>
       <Source id="atlas-parcels" type="geojson" data={parcels.length ? { ...empty, features: parcels } : empty}>
         <Layer id={parcelFill} type="fill" paint={{ 'fill-color': '#6c93b8', 'fill-opacity': 0.17 }} />
         <Layer id="atlas-parcel-line" type="line" paint={{ 'line-color': '#587692', 'line-width': 1 }} />

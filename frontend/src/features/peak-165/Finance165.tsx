@@ -26,7 +26,7 @@ export function Finance165Result({
   const [allPeriods, setAllPeriods] = useState(false);
   const shown = allPeriods ? periods : periods.slice(0, 4);
   const max = Math.max(1, ...periods.flatMap(period => [period.closingCash,period.cashDeficit]));
-  return <div className="v165-finance-result">
+  return <div className="v165-finance-result" role="region" aria-label="현재 가정 경제성 요약">
     {safety}
     <section className="v165-finance-summary" aria-labelledby="v165-finance-result-title">
       <h2 id="v165-finance-result-title">결과 요약</h2>

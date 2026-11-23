@@ -113,18 +113,23 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
   }}>
     <fieldset disabled={busy}>
       <legend>미검증 가정</legend>
-      <div className="fields">{fields.map(({ name, label, step }) =>
+      <div className="fields">{(fields.slice(0, 3) as Array<typeof fields[0] | typeof fields[1] | typeof fields[2]>).map(({ name, label, step }) =>
         <div key={name}>
-          <label>{label}
-            {name === 'footprint' ? <input name={name} type="number" min="0.1" step={step} required value={footprint}
-              onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined}
-              aria-describedby={invalidFootprint ? errorId : undefined} /> :
-              <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}
-          </label>
-          {name === 'footprint' && invalidFootprint && <p id={errorId} className="bad field-error" role="alert">
-            건축면적을 0㎡보다 크게 입력하세요.
-          </p>}
-        </div>)}</div>
+          <label>{label}<input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} /></label>
+        </div>)}
+        <div className="v165-finance-duration">
+          <label>공사 기간<output>미확인 · 일정 자료 별도</output></label>
+        </div>
+      </div>
+      <details className="v165-finance-footprint">
+        <summary>기준 건축면적 가정 · 별도 물량 입력</summary>
+        <label>기준 건축면적 가정 (㎡)
+          <input name="footprint" type="number" min="0.1" step="0.1" required value={footprint}
+            onChange={event => onFootprint(event.target.value)}
+            aria-invalid={invalidFootprint || undefined} aria-describedby={invalidFootprint ? errorId : undefined} />
+        </label>
+        {invalidFootprint && <p id={errorId} className="bad field-error" role="alert">건축면적을 0㎡보다 크게 입력하세요.</p>}
+      </details>
       <div className="actions">
         <Button kind="primary" type="submit" disabled={recalculateDisabled} data-recalculate={recalculate ? true : undefined} loading={busy} loadingLabel={recalculate ? '재계산 중…' : '적용 중…'}>{recalculate ? '재계산' : '조건 적용'}</Button>
         <Button onClick={onUndo}>되돌리기</Button>

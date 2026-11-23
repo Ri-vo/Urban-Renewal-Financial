@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { z } from 'zod';
+import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { validFootprint } from '../spatial-studio/studio-model';
 
@@ -16,7 +17,7 @@ const compositionSchema = z.looseObject({
   }),
 });
 
-function inputs(request: ReviewRequest) {
+export function compositionInputs(request: ReviewRequest) {
   const result = compositionSchema.safeParse(request);
   return result.success ? result.data : null;
 }
@@ -35,10 +36,12 @@ export type CompositionDraft = {
 };
 
 export function reviewInterestRate(request: ReviewRequest) {
-  return inputs(request)?.finance.loan.annual_rate_bps.value ?? null;
+  return compositionInputs(request)?.finance.loan.annual_rate_bps.value ?? null;
 }
 
-export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo }: {
+export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false }: {
+  recalculate?: boolean;
+  recalculateDisabled?: boolean;
   session: Session;
   busy: boolean;
   formId?: string;
@@ -50,7 +53,7 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
 }) {
   const errorId = useId();
   const request = session.view.request;
-  const current = inputs(request);
+  const current = compositionInputs(request);
   if (!current) return <p className="bad">조건 입력 형식 미지원 · 미산정</p>;
   const values = {
     price: current.scenario.price_rows[0].price_krw,
@@ -62,6 +65,8 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
 
   return <form id={formId} key={session.event_version} onSubmit={event => {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (recalculateDisabled && submitter?.hasAttribute('data-recalculate')) return;
     const form = new FormData(event.currentTarget);
     const price = String(form.get('price') ?? '');
     const cost = String(form.get('cost') ?? '');
@@ -90,7 +95,6 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
         },
       },
     };
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
     onEdit(edited, submitter?.hasAttribute('data-recalculate') === true);
   }} onInput={event => {
     const controls = (['price', 'cost', 'rate'] as const).map(name =>
@@ -122,8 +126,8 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
           </p>}
         </div>)}</div>
       <div className="actions">
-        <button type="submit">조건 적용 · 이전 결과 숨기기</button>
-        <button type="button" className="secondary" onClick={onUndo}>입력 Undo</button>
+        <Button kind="primary" type="submit" disabled={recalculateDisabled} data-recalculate={recalculate ? true : undefined} loading={busy} loadingLabel={recalculate ? '재계산 중…' : '적용 중…'}>{recalculate ? '재계산' : '조건 적용'}</Button>
+        <Button onClick={onUndo}>되돌리기</Button>
       </div>
     </fieldset>
   </form>;

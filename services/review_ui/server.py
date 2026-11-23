@@ -10,13 +10,74 @@ from services.x1_consumer.api import Handler as ApiHandler
 from services.x1_consumer.sessions import SessionError
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
-REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css))')
+REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf))')
+DESIGN_ASSET = re.compile(r'/design/peak-v03/([a-z][a-z0-9-]*\.svg)')
 STORE_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
 class Handler(ApiHandler):
+    def atlas_inventory(self):
+        from .atlas_parcels import PostgisInventory
+        path = os.environ.get('ATLAS_PARCEL_EXTRACT')
+        if path:
+            from .atlas_file_inventory import file_inventory
+
+            return file_inventory(path)
+        return PostgisInventory()
+
+    def find_parcels(self, **lookup):
+        return self.atlas_inventory().find_parcels(**lookup)
+
+    def atlas_address_search(self, keyword):
+        from .atlas_address import official_address_search
+        return official_address_search(keyword)
+
+    def atlas_parcel_request(self, parsed):
+        from .atlas_address import PNU, parse_search, resolve_parcel, search_response
+
+        try:
+            self.check_origin()
+            if parsed.path.endswith('/address-search'):
+                selection = parse_qs(parsed.query, keep_blank_values=True)
+                if 'pnu' in selection:
+                    values = selection['pnu']
+                    if set(selection) != {'pnu'} or len(values) != 1 or not PNU.fullmatch(values[0]):
+                        raise ValueError('invalid_parcel_selection')
+                    return self.respond(*resolve_parcel(self, values[0]))
+                keyword = parse_search(parsed.query)
+                return self.respond(*search_response(self, keyword, self.atlas_address_search))
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            if (set(query) != {'pnu', 'edition'} or any(len(values) != 1 for values in query.values())
+                    or not PNU.fullmatch(query['pnu'][0]) or not 1 <= len(query['edition'][0]) <= 120):
+                raise ValueError('invalid_parcel_selection')
+            pnu, edition = query['pnu'][0], query['edition'][0]
+            try:
+                matches = self.atlas_inventory().find_parcels(pnus=[pnu], limit=1)
+            except Exception:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            if not matches or matches[0]['properties']['source_edition'] != edition:
+                return self.respond(409, {'error': 'parcel_selection_stale'})
+            parcel = matches[0]['properties']
+            if parsed.path.endswith('/parcel-details'):
+                from .atlas_designations import lookup_designations
+                from .atlas_planning import PARCEL_NOTICES, parcel_intersections
+
+                return self.respond(200, {
+                    'pnu': pnu, 'source_edition': edition,
+                    'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
+                    'designations': lookup_designations(pnu),
+                    'planning': parcel_intersections(matches[0]['geometry']),
+                    'notices': PARCEL_NOTICES.get(pnu, []),
+                })
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except ValueError as error:
+            return self.respond(400, {'error': str(error)})
+        except ConnectionError:
+            return
+
     def store(self):
         with STORE_INIT:
             return super().store()
@@ -115,6 +176,17 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/atlas/buildings':
+            from .atlas_buildings import query
+            try:
+                self.check_origin()
+                return self.respond(200, query(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if match := RISK_ROUTE.fullmatch(parsed.path):
             return self.risk_request(match, read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.
@@ -137,6 +209,40 @@ class Handler(ApiHandler):
                 status = 400 if code == 'unknown_synthetic_scenario' else 422
                 return self.respond(status, {'error': code})
             return self.respond(200, result)
+        if parsed.path == '/api/atlas/planning':
+            from .atlas_planning import parse_request, response_for
+
+            try:
+                self.check_origin()
+                return self.respond(200, response_for(*parse_request(parsed.query)))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
+        if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
+            return self.atlas_parcel_request(parsed)
+        if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
+            from .atlas_parcels import InventoryUnavailable, candidate_response, collection, parse_viewport, viewport_response
+            try:
+                self.check_origin()
+                if parsed.path == '/api/atlas/parcels':
+                    bounds, zoom = parse_viewport(parsed.query)
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom))
+                if parsed.query:
+                    raise ValueError('invalid_query')
+                return self.respond(*candidate_response(self.atlas_inventory()))
+            except InventoryUnavailable:
+                return self.respond(503, collection(
+                    state='query_failed', coverage='unknown', source_edition=None, reference_date=None, sources=[],
+                ))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/reference-wfs':
             from .reference_wms import preview_enabled
             if not preview_enabled():
@@ -181,8 +287,10 @@ class Handler(ApiHandler):
             except ValueError:return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
+        if match := DESIGN_ASSET.fullmatch(parsed.path):
+            return self.send_ui_file(REACT_BUILD / 'design' / 'peak-v03' / match[1], 'image/svg+xml')
         if match := REACT_ASSET.fullmatch(parsed.path):
-            content_type = {'js': 'text/javascript', 'css': 'text/css'}[match[2]]
+            content_type = {'js': 'text/javascript', 'css': 'text/css', 'otf': 'font/otf'}[match[2]]
             return self.send_ui_file(REACT_BUILD / 'assets' / match[1], content_type)
         return super().do_GET()
 

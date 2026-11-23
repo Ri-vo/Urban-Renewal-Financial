@@ -93,7 +93,7 @@ class ReferenceWfsTests(unittest.TestCase):
         self.assertIn("<ogc:Literal>11530</ogc:Literal>", kwargs["params"]["filter"])
         self.assertFalse(kwargs["allow_redirects"])
 
-    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "VWORLD_API_KEY": "private"}, clear=True)
+    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True)
     @patch("services.review_ui.reference_wfs.requests.get")
     def test_rejects_empty_malformed_wrong_identity_crs_and_geometry(self, provider):
         empty, wrong_crs, duplicate, wrong_id = [upstream_fixture() for _ in range(4)]
@@ -120,7 +120,7 @@ class ReferenceWfsTests(unittest.TestCase):
             provider.return_value = upstream_response(body)
             self.assertEqual(self.get(), (502, {"error": "wfs_invalid_response"}))
 
-    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "VWORLD_API_KEY": "private"}, clear=True)
+    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True)
     @patch("services.review_ui.reference_wfs.requests.get")
     def test_timeout_transport_and_http_errors_are_sanitized_then_recover(self, provider):
         interrupted = upstream_response(b"")

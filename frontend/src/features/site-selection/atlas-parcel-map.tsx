@@ -49,7 +49,7 @@ const viewport = z.object({
 });
 const redevelopmentProperties = z.object({ boundary_id: z.string(), linked_site_id: z.string().nullable() });
 const redevelopmentViewport = z.object({
-  type: z.literal('FeatureCollection'), state: z.enum(['ok', 'unavailable', 'query_failed']),
+  type: z.literal('FeatureCollection'), state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
   coverage: z.string(), source: z.string().nullable(), reference_date: z.string().nullable(),
   limitations: z.array(z.string()), features: features(redevelopmentProperties),
 });
@@ -294,7 +294,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
   const [boundaries, setBoundaries] = useState<z.infer<typeof redevelopmentViewport> | 'failed' | null>(null);
   const [buildings, setBuildings] = useState<z.infer<typeof buildingViewport> | 'failed' | null>(null);
   useEffect(() => {
-    onReferenceLinks(boundaries && boundaries !== 'failed' && boundaries.state === 'ok'
+    onReferenceLinks(boundaries && boundaries !== 'failed' && (boundaries.state === 'ok' || boundaries.state === 'partial')
       ? boundaries.features.flatMap(feature => feature.properties.linked_site_id ? [feature.properties.linked_site_id] : []) : []);
   }, [boundaries, onReferenceLinks]);
   const [inspectBuilding, setInspectBuilding] = useState(false);
@@ -561,7 +561,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
       <p className="muted">단독주택 주황 · 공동주택 빨강 · 근린생활 노랑 · 미분류 회색. 원천 용도는 참고 자료입니다.</p>
       {buildingDetail && <p>건물 {buildingDetail.building_id} · 필지 {buildingDetail.pnu ?? '미제공'} · 용도 {buildingDetail.a8 ?? '미제공'} / {buildingDetail.a9 ?? '미제공'} · 판본 {buildingDetail.source_edition}</p>}
     </div>
-    <div><p role="status">정비구역 참고 경계 · {boundaries === 'failed' ? '조회 실패' : !boundaries ? '조회 중' : boundaries.state === 'unavailable' ? '자료 미검증 · 표시 비활성' : boundaries.state === 'query_failed' ? '조회 실패' : `참고 자료 · ${boundaries.features.length}건`} · 공식 경계 또는 법적 판단 아님</p></div>
+    <div><p role="status">정비구역 참고 경계 · {boundaries === 'failed' ? '조회 실패' : !boundaries ? '조회 중' : boundaries.state === 'unavailable' ? '자료 미검증 · 표시 비활성' : boundaries.state === 'query_failed' ? '조회 실패' : boundaries.state === 'zoom_in_required' ? '지도를 확대하세요' : `${boundaries.state === 'partial' ? '일부 참고 자료' : '참고 자료'} · ${boundaries.features.length}건`} · 판본·표시 조건 미확인 · 공식 경계 또는 법적 판단 아님</p></div>
     <Map workerUrl={workerUrl} initialViewState={pilotView} mapStyle={style} style={{ height: 340 }}
       attributionControl={false} renderWorldCopies={false} maxZoom={24}
       interactiveLayerIds={inspectBuilding ? ['atlas-building-fill'] : [selectedFill, candidateFill, parcelFill]}
@@ -577,6 +577,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
         request.invalidate();
         buildingRequest.invalidate();
         boundaryRequest.invalidate();
+        setBoundaries(null);
         setBuildings(null);
         setBuildingDetail(null);
         measurement.current = undefined;
@@ -603,7 +604,7 @@ export default function AtlasParcelMap({ siteIds, selectedSiteId, referenceSiteI
           <Layer id={layer + '-line'} type="line" paint={{ 'line-color': planningLayers[layer].color, 'line-width': 1.4 }} />
         </Source>;
       })}
-      <Source id="atlas-redevelopment" type="geojson" data={boundaries && boundaries !== 'failed' && boundaries.state === 'ok' ? { ...empty, features: boundaries.features } : empty}>
+      <Source id="atlas-redevelopment" type="geojson" data={boundaries && boundaries !== 'failed' && (boundaries.state === 'ok' || boundaries.state === 'partial') ? { ...empty, features: boundaries.features } : empty}>
         <Layer id="atlas-redevelopment-fill" type="fill" paint={{ 'fill-color': '#a15d2d', 'fill-opacity': 0.10 }} />
         <Layer id="atlas-redevelopment-line" type="line" paint={{
           'line-color': ['case', ['all', ['!=', ['get', 'linked_site_id'], null], ['==', ['get', 'linked_site_id'], referenceSiteId]], '#8b3200', '#b18a6d'],

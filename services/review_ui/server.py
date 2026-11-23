@@ -19,8 +19,8 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 class Handler(ApiHandler):
     def redevelopment_boundaries(self, query):
-        from .atlas_redevelopment import unavailable
-        return unavailable(query)
+        from .atlas_redevelopment import query as redevelopment_query
+        return redevelopment_query(query)
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory

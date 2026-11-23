@@ -1,6 +1,7 @@
 """Transient VWorld NED reference boundaries; never an official site boundary."""
 import hashlib
 import json
+from datetime import datetime, timezone
 from math import isfinite
 
 import requests
@@ -43,10 +44,55 @@ def _feature(feature, viewport):
     source_id, manage_no = properties.get('src_objectid'), properties.get('manage_no')
     if source_id is None or not isinstance(manage_no, str) or not manage_no:
         raise ValueError('missing_source_id')
-    boundary_id = 'vworld-ned:' + hashlib.sha256(f'{layer}:{source_id}:{manage_no}'.encode()).hexdigest()
+    boundary_id = reference_id(layer, source_id, manage_no)
+    version_fields = {name: properties.get(name) for name in ('last_updt_dt', 'ntfc_de')}
+    version = hashlib.sha256(json.dumps([version_fields, geometry], sort_keys=True,
+                                       separators=(',', ':')).encode()).hexdigest()
     # Never infer a candidate link from a name, location, or parcel.
     return {'type': 'Feature', 'geometry': geometry,
-            'properties': {'boundary_id': boundary_id, 'linked_site_id': None}}
+            'properties': {'boundary_id': boundary_id, 'linked_site_id': None,
+                           'source_version': version, **version_fields}}
+
+
+def reference_id(layer, source_id, manage_no):
+    return 'vworld-ned:' + hashlib.sha256(f'{layer}:{source_id}:{manage_no}'.encode()).hexdigest()
+
+
+def decode(body, bounds, *, http_status, observation, observed_at=None, source_sha256=None):
+    provenance = dict(endpoint=URL, http_status=http_status, observed_at=observed_at, observation=observation,
+                      response_sha256=source_sha256 or (hashlib.sha256(body).hexdigest() if body else None))
+    def result(state, features=(), extra=(), **counts):
+        return {**_response(state, features, extra), 'provenance': {**provenance, **counts}}
+
+    if http_status != 200:
+        return result('query_failed', extra=['VWorld returned a non-200 response.'])
+    if len(body) > MAX_BYTES:
+        return result('query_failed', extra=['VWorld response exceeded the size limit.'])
+    try:
+        payload = json.loads(body)
+        if not isinstance(payload, dict) or payload.get('type') != 'FeatureCollection' or not isinstance(payload.get('features'), list):
+            return result('query_failed', extra=['VWorld returned an invalid feature response.'])
+        crs = payload.get('crs') or {}
+        if crs.get('type') != 'name' or (crs.get('properties') or {}).get('name') not in ('EPSG:4326', 'urn:ogc:def:crs:EPSG::4326'):
+            return result('query_failed', extra=['VWorld CRS was not verified.'])
+        raw = payload['features']
+        if len(raw) > MAX_FEATURES:
+            return result('query_failed', extra=['VWorld response exceeded the feature limit.'])
+        features, invalid = [], 0
+        for item in raw:
+            try:
+                features.append(_feature(item, box(*bounds)))
+            except (ValueError, TypeError, KeyError, IndexError, OverflowError, ShapelyError):
+                invalid += 1
+        matched = payload.get('numberMatched', payload.get('totalFeatures'))
+        truncated = len(raw) >= MAX_FEATURES or (type(matched) is int and matched > len(raw))
+        extra = []
+        if invalid: extra.append(f'{invalid} invalid or unlocated geometries omitted.')
+        if truncated: extra.append('Results may be truncated at 100 features; zoom in.')
+        return result('partial' if invalid or truncated else 'ok', features, extra, returned_features=len(raw),
+                      valid_features=len(features), invalid_features=invalid, crs='EPSG:4326')
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return result('query_failed', extra=['VWorld response was invalid.'])
 
 
 def query(query_string):
@@ -63,32 +109,14 @@ def query(query_string):
     try:
         with requests.get(URL, params=params, timeout=(5, 15), allow_redirects=False, stream=True) as response:
             if response.status_code != 200:
-                return _response('query_failed', extra=['VWorld returned a non-200 response.'])
+                return decode(b'', bounds, http_status=response.status_code, observation='live',
+                              observed_at=datetime.now(timezone.utc).isoformat())
             body = bytearray()
             for chunk in response.iter_content(65536):
                 body.extend(chunk)
                 if len(body) > MAX_BYTES:
-                    return _response('query_failed', extra=['VWorld response exceeded the size limit.'])
-        payload = json.loads(body)
-        if not isinstance(payload, dict) or payload.get('type') != 'FeatureCollection' or not isinstance(payload.get('features'), list):
-            return _response('query_failed', extra=['VWorld returned an invalid feature response.'])
-        crs = payload.get('crs') or {}
-        if crs.get('type') != 'name' or (crs.get('properties') or {}).get('name') not in ('EPSG:4326', 'urn:ogc:def:crs:EPSG::4326'):
-            return _response('query_failed', extra=['VWorld CRS was not verified.'])
-        raw = payload['features']
-        if len(raw) > MAX_FEATURES:
-            return _response('query_failed', extra=['VWorld response exceeded the feature limit.'])
-        features, invalid = [], 0
-        for item in raw:
-            try:
-                features.append(_feature(item, box(*bounds)))
-            except (ValueError, TypeError, KeyError, IndexError, OverflowError, ShapelyError):
-                invalid += 1
-        matched = payload.get('numberMatched')
-        truncated = len(raw) >= MAX_FEATURES or (type(matched) is int and matched > len(raw))
-        extra = []
-        if invalid: extra.append(f'{invalid} invalid or unlocated geometries omitted.')
-        if truncated: extra.append('Results may be truncated at 100 features; zoom in.')
-        return _response('partial' if invalid or truncated else 'ok', features, extra)
-    except (requests.RequestException, ValueError, TypeError, KeyError, RecursionError):
-        return _response('query_failed', extra=['VWorld request or response failed.'])
+                    break
+            return decode(body, bounds, http_status=response.status_code, observation='live',
+                          observed_at=datetime.now(timezone.utc).isoformat())
+    except requests.RequestException:
+        return _response('query_failed', extra=['VWorld request failed.'])

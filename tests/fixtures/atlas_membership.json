@@ -1,0 +1,125 @@
+{
+  "schema_version": "atlas-membership-fixture-v1",
+  "relationships": [
+    {
+      "site_id": "seoul:OA-22856:1081",
+      "site_name": "고척4",
+      "pnu": "1153010600109110000",
+      "source_version": "synthetic:notice-1",
+      "pnu_identity": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "reference_overlap": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "official_schedule": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "official_boundary": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "provenance": [
+        {
+          "kind": "synthetic_fixture",
+          "sha256": "d2f7f81d9410434d55cf29f95a3ddba5338c9ce4c006b600ff5349db5243c8cf",
+          "version": "synthetic:notice-1",
+          "url": null
+        }
+      ],
+      "parcel_edition": "atlas-pilot-fixture-v1",
+      "schedule_version": "synthetic:notice-1",
+      "boundary_version": "synthetic:notice-1",
+      "legacy_candidate": false
+    },
+    {
+      "site_id": "synthetic:second-candidate",
+      "site_name": "Synthetic second candidate",
+      "pnu": "1153010600109110000",
+      "source_version": "synthetic:notice-1",
+      "pnu_identity": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "reference_overlap": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "official_schedule": {
+        "status": "unavailable",
+        "reason": "synthetic_schedule_unavailable"
+      },
+      "official_boundary": {
+        "status": "blocked",
+        "reason": "fixture_official_source_unavailable"
+      },
+      "provenance": [
+        {
+          "kind": "synthetic_fixture",
+          "sha256": "d2f7f81d9410434d55cf29f95a3ddba5338c9ce4c006b600ff5349db5243c8cf",
+          "version": "synthetic:notice-1",
+          "url": null
+        }
+      ],
+      "parcel_edition": "atlas-pilot-fixture-v1",
+      "schedule_version": null,
+      "boundary_version": null,
+      "legacy_candidate": false
+    },
+    {
+      "site_id": "seoul:OA-22856:1081",
+      "site_name": "고척4",
+      "pnu": "1153010600101480001",
+      "source_version": "synthetic:notice-1",
+      "pnu_identity": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "reference_overlap": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "official_schedule": {
+        "status": "untested",
+        "reason": "fixture_legacy_reference_only"
+      },
+      "official_boundary": {
+        "status": "blocked",
+        "reason": "fixture_official_source_unavailable"
+      },
+      "provenance": [
+        {
+          "kind": "synthetic_fixture",
+          "sha256": "d2f7f81d9410434d55cf29f95a3ddba5338c9ce4c006b600ff5349db5243c8cf",
+          "version": "synthetic:notice-1",
+          "url": null
+        }
+      ],
+      "parcel_edition": "atlas-pilot-fixture-v1",
+      "schedule_version": null,
+      "boundary_version": null,
+      "legacy_candidate": true
+    }
+  ],
+  "parcel_sets": [
+    {
+      "site_id": "seoul:OA-22856:1081",
+      "source_version": "synthetic:notice-1",
+      "assessment": {
+        "status": "success",
+        "reason": "synthetic_independent_verification"
+      },
+      "boundary_version": "synthetic:notice-1",
+      "schedule_version": "synthetic:notice-1",
+      "inferred": [
+        "1153010600109110000"
+      ],
+      "official": [
+        "1153010600109110000"
+      ]
+    }
+  ]
+}

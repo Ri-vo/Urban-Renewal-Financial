@@ -2,14 +2,16 @@
 from copy import deepcopy
 from datetime import date
 from functools import lru_cache
+from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
-import re
 
 from shapely.geometry import box, shape
 
-from .atlas_parcels import CANDIDATE_PARCELS, InventoryUnavailable
+from domain.site_parcel_membership import valid_pnu
+
+from .atlas_parcels import InventoryUnavailable
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PARCELS = 1000
@@ -25,11 +27,14 @@ def file_inventory(path):
 
 
 class FileInventory:
+    inventory_mode = 'file'
+
     def __init__(self, path):
         with Path(path).open('rb') as stream:
             data = stream.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise InventoryUnavailable('atlas_extract_too_large')
+        self.content_sha256 = sha256(data).hexdigest()
         payload = json.loads(data)
         features = payload.get('features')
         if (payload.get('type') != 'FeatureCollection' or not isinstance(features, list)
@@ -44,8 +49,7 @@ class FileInventory:
             address = props.get('address')
             reference_date = props.get('reference_date')
             geometry = shape(feature['geometry'])
-            if (feature.get('type') != 'Feature' or not isinstance(pnu, str)
-                    or not re.fullmatch(r'(?:11|41)[0-9]{8}[12][0-9]{8}', pnu) or pnu in self.parcels
+            if (feature.get('type') != 'Feature' or not valid_pnu(pnu) or pnu in self.parcels
                     or props['region'] != pnu[:2] or not isinstance(props['source_edition'], str)
                     or not 1 <= len(props['source_edition']) <= 120
                     or address is not None and not isinstance(address, str)
@@ -63,7 +67,7 @@ class FileInventory:
                 'type': 'Feature', 'geometry': feature['geometry'], 'properties': {
                     'pnu': pnu, 'address': address, 'region': props['region'],
                     'source_edition': props['source_edition'], 'reference_date': reference_date,
-                    'map_area_m2': area, 'site_id': CANDIDATE_PARCELS.get(pnu),
+                    'map_area_m2': area,
                 },
             }, geometry)
 
@@ -79,9 +83,9 @@ class FileInventory:
             for region, edition, reference_date in sources
         ]
 
-    def candidates(self):
+    def candidates(self, pnus):
         rows = []
-        for pnu in sorted(CANDIDATE_PARCELS.keys() & self.parcels.keys()):
+        for pnu in sorted(self.parcels.keys() & pnus):
             feature, _ = self.parcels[pnu]
             props = feature['properties']
             raw_date = props['reference_date']

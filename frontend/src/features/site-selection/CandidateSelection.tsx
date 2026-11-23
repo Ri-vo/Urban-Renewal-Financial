@@ -247,9 +247,11 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     </details>
     <p role="status" className="peak-status">{status}</p>
     {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
+    <div className="peak-atlas-grid">
+      <div className="peak-stack">
     {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
       <div className="d4-candidate-list">
-        <h3>검토 후보</h3>
+        <h3>등록 후보</h3>
         <form className="d4-candidate-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
           <label>후보명 · 지역 · 사업 유형 검색
             <input type="search" value={searchDraft} disabled={busy} onChange={event => setSearchDraft(event.target.value)} />
@@ -309,7 +311,13 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details></>}
-    <div hidden={!active}>{mapOpened && <Suspense fallback={<p role="status">지도를 불러오는 중입니다.</p>}>
+    {(!source || choices.length === 0) && <section className="card" aria-label="등록 후보">
+      <h3>등록 후보</h3>
+      <p className="muted">{source?.state === 'empty' ? '조회된 후보가 없습니다' : '자료를 확인할 때까지 후보를 표시하지 않습니다'}</p>
+      <button type="button" disabled={busy} onClick={inspect}>후보 다시 조회</button>
+    </section>}
+      </div>
+      <section className="card peak-atlas-parcels" aria-label="지도에서 필지 찾기" hidden={!active}>{mapOpened && <Suspense fallback={<p role="status">지도를 불러오는 중입니다.</p>}>
       <AtlasParcelMap siteIds={matchingIds} selectedSiteId={siteId} disabled={busy} onSelect={id => {
         if (busy || !choices.some(choice => choice.site_id === id)) return;
         if (!matchingIds.has(id)) resetSearch();
@@ -317,7 +325,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         setConfirmed(false);
         requestAnimationFrame(() => inspectorHeading.current?.focus());
       }} />
-    </Suspense>}</div>
+    </Suspense>}</section>
+    </div>
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}

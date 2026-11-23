@@ -118,7 +118,7 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
           ['검토 판단 기록', '검토 계속·조건 수정·보류 중 하나를 직접 고릅니다.'],
         ].map(([title, description], index) => <li key={title}><b>{index + 1}</b><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></section>
       </div>
-      <aside className="card peak-decision-form"><h3>판단</h3><p className="muted">결정 지원</p><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
+      <aside className="card peak-decision-form"><h3>결정 지원</h3><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
         <div className="peak-decision-choices">{[
           ['continue', '검토 계속', '현재 조건을 바탕으로 추가 검토합니다.'], ['revise', '조건 수정', '가정이나 개발안을 바꿔 다시 봅니다.'], ['hold', '보류', '필요한 자료나 조건을 확인할 때까지 보류합니다.'],
         ].map(([key, label, detail]) => <label className="peak-decision-choice" key={key}><input type="radio" name="review-decision" value={key} checked={review.decision === key} onChange={() => { saveHistory(); onChange({ ...review, decision: key as Decision, judgmentEvidence: currentEvidence }); }} /><span><strong>{label}</strong><small>{detail}</small></span></label>)}</div>

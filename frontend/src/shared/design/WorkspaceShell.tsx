@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
+import { PeakLogo } from './PeakLogo';
 export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision'] as const;
 export type WorkspacePage = typeof pages[number];
 export function pageFromHash(hash: string): WorkspacePage | null {
@@ -10,7 +11,6 @@ export function pageFromHash(hash: string): WorkspacePage | null {
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
-  setProject: (label: string) => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -23,7 +23,6 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
-  const [project, setProject] = useState('검토 대상 미선택');
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
@@ -42,11 +41,11 @@ export function WorkspaceShell({
     document.title = `peak · ${{
       landing: '정비사업 개발 검토',
       home: '업무 홈',
-      atlas: '후보 탐색',
-      screening: '자료 확인',
-      spatial: 'Spatial Studio',
+      atlas: '사업지 탐색',
+      screening: '확인 항목 점검',
+      spatial: '물량 편집',
       finance: '사업수지',
-      decision: '판단 기록'
+      decision: '판단과 근거'
     }[page]}`;
     if (location.hash.startsWith('#/')) {
       const heading = document.querySelector<HTMLElement>('[data-workspace-page]:not([hidden]) h1');
@@ -61,8 +60,7 @@ export function WorkspaceShell({
   </a>;
   return <WorkspaceContext value={{
     page,
-    navigate,
-    setProject
+    navigate
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -89,33 +87,48 @@ export function WorkspaceShell({
       {page === 'landing' && <Landing />}
       <div className="peak-workspace" hidden={page === 'landing'}>
         <aside className="peak-sidebar">
-          <a className="peak-wordmark" href="#/">peak</a>
-          <a className="peak-project" href="#/home"><small>사업</small><strong>{project}</strong></a>
+          <a className="peak-wordmark" href="#/" aria-label="peak 소개"><PeakLogo /></a>
           <nav aria-label="peak 작업 흐름">
             {navLink('home', '업무 홈', true)}
             <p className="peak-nav-caption">작업 단계</p>
-            <div className="peak-nav-group">
-              <div className="peak-stage"><StageIcon icon="pin" active={page === 'atlas' || page === 'screening'} />Opportunity · 후보 탐색</div>
-              {navLink('atlas', 'Atlas · 후보 목록')}{navLink('screening', 'Screening · 자료 확인')}
-            </div>
-            <div className="peak-nav-group">
-              <div className="peak-stage"><StageIcon icon="cube" active={page === 'spatial' || page === 'finance'} />Deal Studio · 개발안</div>
-              {navLink('spatial', 'Spatial Studio · 물량 편집·A/B')}{navLink('finance', 'Finance · 사업수지')}
-            </div>
-            <div className="peak-nav-group">
-              <div className="peak-stage"><StageIcon icon="flag" active={page === 'decision'} />Decision · 판단 기록</div>
-              {navLink('decision', 'Decision Brief')}
-            </div>
+            <NavGroup title="후보 탐색" icon="pin" active={page === 'atlas' || page === 'screening'}>
+              {navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}
+            </NavGroup>
+            <NavGroup title="개발안 검토" icon="cube" active={page === 'spatial' || page === 'finance'}>
+              {navLink('spatial', '물량 편집·A/B 비교')}{navLink('finance', '사업수지·자금')}
+            </NavGroup>
+            <NavGroup title="판단 기록" icon="flag" active={page === 'decision'}>
+              {navLink('decision', '판단 보고서')}
+            </NavGroup>
           </nav>
         </aside>
         <main id="workspace-main" className="peak-main" tabIndex={-1}>
           {children}
-          <footer className="peak-workspace-footer">가정 기반 검토 화면입니다. 실제 법적 적용·PF 적격 여부를 판정하지 않습니다. 입력·판단·메모는 동일 탭에 임시 보관되며 계산 결과는 복원하지 않습니다.</footer>
         </main>
       </div>
     </div>
   </WorkspaceContext>;
 }
+function NavGroup({ title, icon, active, children }: {
+  title: string;
+  icon: 'pin' | 'cube' | 'flag';
+  active: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (active) setOpen(true);
+  }, [active]);
+  return <details className="peak-nav-group" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="peak-stage"><StageIcon icon={icon} active={active} />{title}
+      <svg className="peak-nav-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    </summary>
+    <div className="peak-nav-children">{children}</div>
+  </details>;
+}
+
 function StageIcon({
   icon,
   active
@@ -132,17 +145,13 @@ function StageIcon({
   return <span className={`peak-stage-icon${active ? ' is-active' : ''}`} aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">{path}</svg></span>;
 }
 export function PageHeading({
-  eyebrow,
   title,
-  children,
-  meta
+  children
 }: {
-  eyebrow: string;
   title: string;
-  children: ReactNode;
-  meta?: ReactNode;
+  children?: ReactNode;
 }) {
-  return <div className="peak-page-heading"><p className="eyebrow">{eyebrow}</p><h1 tabIndex={-1}>{title}</h1><p className="peak-lead">{children}</p>{meta && <p className="muted">{meta}</p>}</div>;
+  return <div className="peak-page-heading"><h1 tabIndex={-1}>{title}</h1>{children && <p className="peak-lead">{children}</p>}</div>;
 }
 export function EmptyReview({
   onStart,

@@ -77,7 +77,7 @@ export function Finance({ session }: { session: Session | null }) {
     <FinanceSafetyDisclosure session={session} current={!!result} />
     {result && funding ? <>
       <section className="peak-finance-summary" aria-label="현재 가정 경제성 요약">
-        <p className="eyebrow">결과 요약 · scenario_only · KRW</p><h3>사업수지</h3>
+        <h3>결과 요약</h3><p className="muted">입력 가정에 따른 사업수지 · 단위 원</p>
         <dl className="run-summary">
           <div><dt>가정 매출 (원)</dt><dd>{money.format(result.economics.revenue)}</dd></div>
           <div><dt>금융 전 비용 (원)</dt><dd>{money.format(result.economics.cost_before_finance)}</dd></div>

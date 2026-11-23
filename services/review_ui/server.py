@@ -287,6 +287,8 @@ class Handler(ApiHandler):
             except ValueError:return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
+        if parsed.path == '/design/peak-v04/peak-logo.png':
+            return self.send_ui_file(REACT_BUILD / 'design' / 'peak-v04' / 'peak-logo.png', 'image/png')
         if match := DESIGN_ASSET.fullmatch(parsed.path):
             return self.send_ui_file(REACT_BUILD / 'design' / 'peak-v03' / match[1], 'image/svg+xml')
         if match := REACT_ASSET.fullmatch(parsed.path):

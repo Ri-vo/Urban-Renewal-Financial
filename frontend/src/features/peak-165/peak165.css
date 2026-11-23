@@ -458,3 +458,20 @@
 .peak-app .v165-register-success p { margin:0; }
 .peak-app .v165-register-message { margin:0; font-size:14px; color:#6E5520; }
 @media(max-width:860px) { .peak-app .v165-register-confirm dl > div { grid-template-columns:1fr; } }
+
+
+/* Policy O1: hide inactive routed views even when display:flex/grid is explicitly defined. */
+.peak-app [hidden],
+.peak-app .v165-home[hidden],
+.peak-app .v165-atlas[hidden],
+.peak-app .v165-screening[hidden],
+.peak-app .v165-spatial[hidden],
+.peak-app .v165-finance[hidden],
+.peak-app .v165-decision[hidden],
+.peak-app .v165-management[hidden] { display: none !important; }
+
+/* #165 HANDOFF: Korean line wrapping is part of the visual design contract. */
+.peak-app :is(.v165-home, .v165-atlas, .v165-screening, .v165-spatial, .v165-finance, .v165-decision, .v165-management, .v165-register) {
+  word-break: keep-all;
+  letter-spacing: 0;
+}

@@ -153,6 +153,9 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'sales_timing_calculation_failed'})
 
     def do_POST(self):
+        if urlsplit(self.path).path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return dispatch(self, 'POST')
         if match := SALES_TIMING_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.sales_timing_request(match[1])
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
@@ -182,6 +185,9 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path.startswith('/api/management/'):
+            from services.management.http import dispatch
+            return dispatch(self, 'GET')
         if parsed.path == '/api/atlas/redevelopment-boundaries':
             try:
                 self.check_origin()

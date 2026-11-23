@@ -39,6 +39,7 @@ export const ratioDiagnosticSchema = z.object({
   ]),
   legal_status: legalStatus, legal_threshold: z.null(), active_real_rules: z.literal(0), legal_approval: z.literal(false),
 });
+export type RatioDiagnostic = z.infer<typeof ratioDiagnosticSchema>;
 
 export const healthSchema = z.object({
   status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),

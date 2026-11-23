@@ -1,4 +1,4 @@
-"""peak v0.4: seven-screen presentation against the real offline Review API.
+"""peak v0.4: design-first routes and offline Review API browser regression.
 
 Run after npm --prefix frontend ci && npm --prefix frontend run build:
     python -m tests.peak_design_browser
@@ -22,7 +22,9 @@ def workflow(page, origin, out):
     expect(page.get_by_role('img', name='낡은 저층 주택에서 개발안 가정, 공사, 새 아파트 분양으로 이어지는 정비사업 과정을 그린 선화')).to_be_visible()
     assert page.request.get(f'{origin}/design/peak-v04/unlisted.png').status == 404
     page.screenshot(path=str(out / '01-landing.png'), full_page=True)
-    page.get_by_role('link', name='업무 홈', exact=True).first.click()
+    # O6=B: #165 Landing intentionally has no product-entry CTA.
+    expect(page.get_by_role('navigation', name='제품 소개').get_by_role('link', name='업무 홈')).to_have_count(0)
+    page.goto(origin + '/#/home')
     expect(page.get_by_role('heading', level=1)).to_have_text('업무 시작하기')
     page.screenshot(path=str(out / '02-workspace-home.png'), full_page=True)
     page.get_by_role('button', name='가정 분석 열기', exact=True).click()

@@ -39,8 +39,9 @@ export function reviewInterestRate(request: ReviewRequest) {
   return compositionInputs(request)?.finance.loan.annual_rate_bps.value ?? null;
 }
 
-export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false }: {
+export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false, compactFinance = false }: {
   recalculate?: boolean;
+  compactFinance?: boolean;
   recalculateDisabled?: boolean;
   session: Session;
   busy: boolean;
@@ -115,8 +116,9 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
       <legend>미검증 가정</legend>
       <div className="fields">{fields.map(({ name, label, step }) =>
         <div key={name}>
-          <label>{label}
-            {name === 'footprint' ? <input name={name} type="number" min="0.1" step={step} required value={footprint}
+          <label>{name === 'footprint' && compactFinance ? '공사 기간' : label}
+            {name === 'footprint' && compactFinance ? <><output className="peak-finance-unavailable-period">미확인 · 일정 자료 별도</output><input type="hidden" name="footprint" value={footprint} /></> :
+            name === 'footprint' ? <input name={name} type="number" min="0.1" step={step} required value={footprint}
               onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined}
               aria-describedby={invalidFootprint ? errorId : undefined} /> :
               <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}

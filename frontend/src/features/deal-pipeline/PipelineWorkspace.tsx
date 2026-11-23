@@ -7,9 +7,9 @@ import type { DealCase, Pipeline } from './pipeline';
 import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
 import { proposalOverview } from './proposal-overview';
-import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
-import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { useWorkspace } from '../../shared/design/WorkspaceShell';
+import { Workspace165Header, Workspace165Start, Workspace165Review } from '../peak-165/Workspace165';
+import { readProposalNote, saveProposalNote } from './proposal-note';
 
 export interface LiveReview {
   session: Session;
@@ -32,6 +32,8 @@ export interface ReviewWorkspaceProps {
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
   onDraftSaved?: () => void;
+  proposalId?: string;
+  memoRevision?: number;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, reloadManagement } = useWorkspace();
@@ -48,6 +50,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [, setDraftRevision] = useState(0);
+  const [memoDraft, setMemoDraft] = useState('');
+  const [memoRevision, setMemoRevision] = useState(0);
   const onDraftSaved = useCallback(() => setDraftRevision(value => value + 1), []);
   const [showArchived, setShowArchived] = useState(false);
   const [entryRequest, setEntryRequest] = useState<ReviewWorkspaceProps['entryRequest']>();
@@ -166,6 +170,48 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   const activeId = active?.local_deal_id;
+  useEffect(() => {
+    if (!activeId) { setMemoDraft(''); return; }
+    try {
+      const current = readProposalNote(sessionStorage, activeId);
+      if (current.state === 'unavailable') {
+        setMessage('검토 메모의 저장 형식이 올바르지 않습니다 · 이전 내용을 변경하지 않습니다');
+        setMemoDraft('');
+      } else setMemoDraft(current.note);
+    } catch {
+      setMemoDraft('');
+      setMessage('검토 메모를 읽을 수 없습니다 · 기존 자료는 유지됩니다');
+    }
+  }, [activeId]);
+
+  function saveMemo() {
+    if (!activeId || loaded.warning) return;
+    try {
+      saveProposalNote(sessionStorage, activeId, memoDraft);
+      setMemoRevision(value => value + 1);
+      setMessage('검토 메모를 저장했습니다 · 원본 출처와 판단은 변경하지 않았습니다');
+    } catch {
+      setMessage('검토 메모 저장 실패 · 기존 자료는 유지됩니다');
+    }
+  }
+
+  const viewProposals = referenceCases.map(deal => ({
+    id: deal.local_deal_id,
+    title: deal.display_name,
+    site: deal.identity?.selectedSiteId ?? (deal.official_id_hint ? '사업지 참고값 · ' + deal.official_id_hint : '사업지 연결 미확인'),
+    status: overviews.get(deal.local_deal_id)?.decision ?? '미판정',
+    archived: deal.lifecycle === 'archived',
+    description: overviews.get(deal.local_deal_id)?.detail ?? '판단 기록 미확인',
+    provenance: deal.provenance,
+    createdAt: deal.created_at,
+    identityExplanation: identityStatus(deal, referenceCases, references),
+  }));
+  const viewSelected = viewProposals.find(item => item.id === activeId) ?? null;
+  const managedProjects = management.projects.map(project => {
+    const linked = cases.find(deal => deal.local_deal_id === project.proposalId);
+    return { id: project.id, baselineVersion: project.baselineVersion,
+      title: linked?.display_name ?? '등록 제안 · ' + project.proposalId };
+  });
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
       <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요</PageHeading>

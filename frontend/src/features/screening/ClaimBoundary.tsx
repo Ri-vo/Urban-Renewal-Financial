@@ -50,8 +50,8 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
         <dl className="claim-overview">
           {keys.map(key => <div key={key}>
             <dt>{axisNames[key]}</dt>
-            <dd>
-              <StatusBadge label={status(key)} />
+            <dd className="peak-screening-axis-status"><StatusBadge label={status(key)} /></dd>
+            <dd className="peak-screening-axis-action">
               {screening
                 ? <button className="peak-evidence-link" type="button" onClick={() => openEvidence(key)} aria-label={axisNames[key] + ' 사유·기준일·범위'}>사유·기준일·범위</button>
                 : <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
@@ -93,6 +93,10 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
           </dl>
           <div className="peak-evidence-reason"><strong>확인 상태와 사유</strong><p>{claimGuidance(selected, current.state, current.reason)}</p><p>{current.reason}</p></div>
           <p className="muted">{current.next_action}</p>
+          <div className="peak-screening-upload-actions">
+            <button type="button" className="secondary" disabled title="자료 요청 전달·상태 기록 API 미연결">자료 요청하기</button>
+            <button type="button" className="secondary" disabled title="파일 접근권·사업지/판본 결속 API 미연결">파일 올리기</button>
+          </div>
         </div>
       </div>
     </section>}

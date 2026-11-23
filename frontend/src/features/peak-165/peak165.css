@@ -288,3 +288,13 @@
 .peak-app .v165-finance-table tbody tr:nth-child(even) { background:#F7F7F4; }
 .peak-app .v165-finance-advanced summary { font-size:14px; color:#543E35; cursor:pointer; }
 @media(max-width:1100px) { .peak-app .v165-finance-summary-grid { grid-template-columns:1fr; } .peak-app .v165-finance .peak-finance-inputs form .fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+
+.peak-app .v165-finance-duration { display:flex; flex-direction:column; gap:6px; }
+.peak-app .v165-finance-duration label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#5F5E56; }
+.peak-app .v165-finance-duration output { min-height:40px; display:flex; align-items:center; padding:0 12px; color:#5F5E56; background:#F2F1ED; border-radius:8px; font-size:14px; }
+.peak-app .v165-finance-footprint { margin-top:12px; background:#F2F1ED; border-radius:10px; padding:12px 16px; }
+.peak-app .v165-finance-footprint summary,.peak-app .v165-finance-period-editor summary { cursor:pointer; color:#543E35; font-size:14px; }
+.peak-app .v165-finance-footprint label { margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+.peak-app .v165-finance-footprint input { height:40px; padding:0 12px; border:1px solid #8F8C82; border-radius:8px; background:#fff; }
+.peak-app .v165-finance-period-editor { background:#F2F1ED; border-radius:12px; padding:12px 16px; }

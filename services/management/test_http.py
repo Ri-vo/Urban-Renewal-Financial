@@ -82,6 +82,35 @@ class HttpTests(unittest.TestCase):
         self.assert_schema('Calculation',result)
         self.assertEqual(result['binding']['project_id'],project['id'])
 
+    def test_method_validation(self):
+        def raw(method, path):
+            conn = http.client.HTTPConnection('127.0.0.1', self.server.server_port, timeout=3)
+            conn.request(method, path)
+            response = conn.getresponse()
+            body = response.read()
+            result = response.status, response.getheader('Allow'), json.loads(body) if body else None
+            conn.close()
+            return result
+        base = '/api/management/projects'
+        self.assertEqual(raw('DELETE', base)[0], 503)
+        self.assertEqual(raw('DELETE', base+'/unknown')[0], 404)
+        self.server.management_service = ManagementService(MemoryRepository())
+        self.assertEqual(raw('GET', base)[0], 200)
+        status, project = self.request('POST', base, registration())
+        self.assertEqual(status, 201)
+        path = base+'/'+project['id']
+        for method in ('DELETE', 'PUT', 'PATCH', 'OPTIONS', 'BREW'):
+            status, allow, body = raw(method, base)
+            self.assertEqual((status,allow,body), (405,'GET, POST',{'error':'method_not_allowed'}))
+        self.assertEqual(raw('HEAD',base), (405,'GET, POST',None))
+        self.assertEqual(raw('GET',path+'/forecast')[:2], (405,'POST'))
+        self.assertEqual(raw('POST',path+'/history')[:2], (405,'GET'))
+        self.assertEqual(raw('DELETE',path+'/not-a-route')[0],404)
+        self.assertEqual(raw('GET',path)[0],200)
+        status, revision = self.request('POST',path+'/baselines',dict(expected_version=1,snapshot={},reason='fixture'))
+        self.assertEqual(status,200)
+        self.assert_schema('BaselineRevisionResult',revision)
+
     def test_disabled_by_default_and_injected_registration(self):
         status, body = self.request('GET','/api/management/projects')
         self.assertEqual((status,body['error']),(503,'management_storage_unconfigured'))

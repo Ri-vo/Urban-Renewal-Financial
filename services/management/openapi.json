@@ -111,6 +111,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -235,6 +238,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [],
@@ -352,6 +358,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -471,6 +480,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -587,6 +599,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -617,7 +632,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Project"
+                  "$ref": "#/components/schemas/BaselineRevisionResult"
                 }
               }
             }
@@ -711,6 +726,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -837,6 +855,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -963,6 +984,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1089,6 +1113,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1221,6 +1248,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1345,6 +1375,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1471,6 +1504,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1603,6 +1639,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1727,6 +1766,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1853,6 +1895,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -1979,6 +2024,9 @@
                 }
               }
             }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         },
         "parameters": [
@@ -4151,6 +4199,102 @@
           }
         },
         "additionalProperties": false
+      },
+      "BaselineRevisionResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "registration": {
+            "$ref": "#/components/schemas/Registration"
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baselines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Baseline"
+            }
+          },
+          "forecast": {
+            "type": "object"
+          },
+          "milestones": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          },
+          "risks": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Risk"
+            }
+          },
+          "actuals": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Actual"
+            }
+          },
+          "calculations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CalculationSummary"
+            }
+          },
+          "impacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "review_required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "registration",
+          "baseline_version",
+          "forecast_version",
+          "baselines",
+          "forecast",
+          "milestones",
+          "risks",
+          "actuals",
+          "calculations",
+          "impacts",
+          "review_required"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "responses": {
+      "MethodNotAllowed": {
+        "description": "Method not allowed",
+        "headers": {
+          "Allow": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     }
   }

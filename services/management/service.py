@@ -135,6 +135,25 @@ class ManagementService:
                     result['milestone_dates'][mid] = record['date']
             return result
 
+    @staticmethod
+    def dependency_impacts(project, milestone_id):
+        milestones = project['milestones']
+        downstream = set()
+        pending = [milestone_id]
+        while pending:
+            node = pending.pop()
+            for key, item in milestones.items():
+                if node in item['predecessors'] and key not in downstream:
+                    downstream.add(key)
+                    pending.append(key)
+        risks = [(key, risk) for key, risk in project['risks'].items()
+                 if risk.get('milestone_id') in downstream | {milestone_id}]
+        impacts = [dict(type='milestone', id=key) for key in sorted(downstream)]
+        impacts += [dict(type='risk', id=key) for key, _ in sorted(risks)]
+        impacts += [dict(type='finance', id=key) for key in sorted(
+            {risk['finance_ref'] for _, risk in risks if risk.get('finance_ref')})]
+        return downstream, impacts
+
     def revise(self, project_id, body, baseline=False):
         fields(body, ('expected_version','snapshot','reason'), ('evidence','milestone_dates') if baseline else ('evidence',))
         if not isinstance(body['snapshot'], dict) or not text(body['reason']) or (body.get('evidence') is not None and not text(body['evidence'])):
@@ -157,6 +176,7 @@ class ManagementService:
             else:
                 p['forecast'] = deepcopy(body['snapshot'])
             self.change(p, 'baseline' if baseline else 'forecast','snapshot',previous,body['snapshot'],body['reason'],body.get('evidence'))
+            all_impacts = set()
             if baseline:
                 for mid, item in p['milestones'].items():
                     old_date = item['baseline_date']
@@ -164,8 +184,14 @@ class ManagementService:
                     item['baseline_date'] = new_date
                     item['baseline_version'] = p[key]
                     item['baseline_history'].append({'version': p[key], 'date': new_date})
-                    self.change(p, 'milestone:'+mid, 'baseline_date', old_date, new_date, body['reason'], body.get('evidence'))
-            return self.view(p)
+                    impacts = self.dependency_impacts(p, mid)[1] if old_date != new_date else []
+                    all_impacts.update((impact['type'], impact['id']) for impact in impacts)
+                    self.change(p, 'milestone:'+mid, 'baseline_date', old_date, new_date, body['reason'], body.get('evidence'), impacts)
+            result = self.view(p)
+            if baseline:
+                result['impacts'] = [dict(type=kind, id=ref) for kind, ref in sorted(all_impacts)]
+                result['review_required'] = bool(all_impacts)
+            return result
 
     def milestone(self, project_id, body, milestone_id=None):
         required = ('expected_version','name','category','baseline_date','forecast_date','actual_date','owner','status','evidence','predecessors','reason')
@@ -190,13 +216,7 @@ class ManagementService:
                 raise ManagementError('immutable_baseline',409)
             if mid in body['predecessors'] or any(x not in milestones for x in body['predecessors']):
                 raise ManagementError('invalid_dependency')
-            downstream = set()
-            def visit(node):
-                for key, item in milestones.items():
-                    if node in item['predecessors'] and key not in downstream:
-                        downstream.add(key)
-                        visit(key)
-            visit(mid)
+            downstream, _ = self.dependency_impacts(p, mid)
             if downstream.intersection(body['predecessors']):
                 raise ManagementError('invalid_dependency')
             item = {k:deepcopy(body[k]) for k in required if k not in ('expected_version','reason')}
@@ -204,10 +224,7 @@ class ManagementService:
             item['baseline_version'] = old['baseline_version'] if old else None
             item['baseline_history'] = deepcopy(old['baseline_history']) if old else []
             milestones[mid] = item
-            impacts = [dict(type='milestone',id=x) for x in sorted(downstream)]
-            linked_risks = [(k,r) for k,r in p['risks'].items() if r.get('milestone_id') in downstream | {mid}]
-            impacts += [dict(type='risk',id=k) for k,_ in linked_risks]
-            impacts += [dict(type='finance',id=x) for x in sorted({r['finance_ref'] for _,r in linked_risks if r.get('finance_ref')})]
+            _, impacts = self.dependency_impacts(p, mid)
             p['forecast_version'] += 1
             self.change(p,'milestone:'+mid,'record',old,item,body['reason'],body['evidence'],impacts)
             return dict(milestone=deepcopy(item), impacts=impacts, forecast_version=p['forecast_version'], review_required=bool(impacts))

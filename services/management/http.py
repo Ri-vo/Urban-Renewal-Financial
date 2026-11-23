@@ -1,5 +1,6 @@
 """Provisional management HTTP routes. Service injection is required."""
 import re
+import json
 from urllib.parse import parse_qs, urlsplit
 from services.x1_consumer.sessions import SessionError
 from .service import ManagementError
@@ -8,13 +9,41 @@ ID = r'[a-f0-9]{32}'
 PROJECT = re.compile(r'/api/management/projects/(' + ID + r')(?:/(.*))?')
 
 
+ROUTES = (
+    (re.compile(r'/api/management/projects'), ('GET', 'POST')),
+    (re.compile(r'/api/management/projects/' + ID), ('GET',)),
+    (re.compile(r'/api/management/projects/' + ID + r'/(?:history|baselines/[^/]+)'), ('GET',)),
+    (re.compile(r'/api/management/projects/' + ID + r'/(?:forecast|baselines|milestones|risks|actuals|calculations)'), ('POST',)),
+    (re.compile(r'/api/management/projects/' + ID + r'/(?:milestones|risks)/[^/]+'), ('GET', 'POST')),
+    (re.compile(r'/api/management/projects/' + ID + r'/calculations/[^/]+'), ('GET',)),
+)
+
+
+def error_response(handler, status, code, allow=None):
+    body = json.dumps({'error': code}).encode('utf-8')
+    handler.send_response(status)
+    handler.send_header('Content-Type', 'application/json; charset=utf-8')
+    handler.send_header('Cache-Control', 'no-store')
+    if allow is not None:
+        handler.send_header('Allow', ', '.join(allow))
+    handler.send_header('Content-Length', str(len(body)))
+    handler.end_headers()
+    if handler.command != 'HEAD':
+        handler.wfile.write(body)
+
+
 def dispatch(handler, method):
     parsed = urlsplit(handler.path)
     try:
         handler.check_origin()
+        allowed = next((methods for pattern, methods in ROUTES if pattern.fullmatch(parsed.path)), None)
+        if allowed is None:
+            raise ManagementError('not_found', 404)
         service = getattr(handler.server, 'management_service', None)
         if service is None:
             raise ManagementError('management_storage_unconfigured',503)
+        if method not in allowed:
+            return error_response(handler, 405, 'method_not_allowed', allowed)
         if parsed.path == '/api/management/projects':
             if method == 'POST':
                 if parsed.query:
@@ -76,6 +105,6 @@ def dispatch(handler, method):
             raise ManagementError('not_found',404)
         return handler.respond(200,result)
     except (ManagementError,SessionError) as error:
-        return handler.respond(error.status,{'error':error.code})
+        return error_response(handler, error.status, error.code)
     except Exception:
-        return handler.respond(503,{'error':'management_operation_failed'})
+        return error_response(handler, 503, 'management_operation_failed')

@@ -62,6 +62,39 @@ class BusinessTests(unittest.TestCase):
             self.service.revise(self.pid,dict(expected_version=2,snapshot={},milestone_dates={'unknown':'2026-07-01'},reason='invalid'),baseline=True)
         self.assertEqual(self.service.get(self.pid)['baseline_version'],2)
 
+    def test_baseline_revision_impacts(self):
+        pf = self.service.milestone(self.pid, milestone('PF', 1))['milestone']
+        bridge = self.service.milestone(self.pid, milestone('Bridge', 2, [pf['id']]))['milestone']
+        other = self.service.milestone(self.pid, milestone('Other', 3))['milestone']
+        request = ledger()
+        self.service.revise(self.pid, dict(expected_version=4, snapshot={'finance_input':request}, reason='fixture'))
+        calc = self.service.calculate(self.pid, dict(baseline_version=1, forecast_version=5, model=MODEL_VERSION, input=request))
+        data = dict(expected_version=5, cause='maturity', impact='review', status='open',
+                    milestone_id=bridge['id'], change_id=None, finance_ref=calc['id'], owner=None,
+                    due_date=None, mitigation_action=None, action_status='open', resolution_evidence=None, reason='fixture')
+        risk = self.service.risk(self.pid, data)
+        data.update(expected_version=6, milestone_id=other['id'], finance_ref=None)
+        unrelated_risk = self.service.risk(self.pid, data)
+        result = self.service.revise(self.pid, dict(expected_version=1, snapshot={'version':2},
+            milestone_dates={pf['id']:'2026-06-15'}, reason='new baseline'), baseline=True)
+        expected = [{'type':'milestone','id':bridge['id']}, {'type':'risk','id':risk['id']},
+                    {'type':'finance','id':calc['id']}]
+        self.assertCountEqual(result['impacts'], expected)
+        self.assertTrue(result['review_required'])
+        self.assertNotIn({'type':'risk','id':unrelated_risk['id']}, result['impacts'])
+        self.assertEqual(result['milestones'][other['id']]['forecast_date'], other['forecast_date'])
+        self.assertEqual(result['milestones'][bridge['id']]['actual_date'], bridge['actual_date'])
+        change = next(c for c in self.service.history(self.pid) if c['entity']=='milestone:'+pf['id'] and c['baseline_version']==2)
+        self.assertCountEqual(change['impacts'], expected)
+        self.assertNotIn(pf['id'], self.service.baseline(self.pid,1)['milestone_dates'])
+        result = self.service.revise(self.pid, dict(expected_version=2, snapshot={'version':3},
+            milestone_dates={pf['id']:'2026-06-15'}, reason='unchanged'), baseline=True)
+        self.assertEqual(result['impacts'], [])
+        self.assertFalse(result['review_required'])
+        self.assertEqual(self.service.baseline(self.pid,2)['milestone_dates'][pf['id']], '2026-06-15')
+        with self.assertRaises(ManagementError):
+            self.service.revise(self.pid, dict(expected_version=2,snapshot={},reason='stale'), baseline=True)
+
     def test_finance_safety_prevents_unsupported_calculation(self):
         inp = ledger()
         inp['semantic_scope']['cost_finance']['construction']['includes_finance'] = True

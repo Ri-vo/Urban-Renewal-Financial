@@ -51,7 +51,7 @@ Errors use `{"error":"code"}`. Examples: 400 `invalid_input` or
 `invalid_dependency`; 404 `not_found`; 409 `version_conflict`, `stale_result`,
 `finance_binding_mismatch` or `baseline_revision_required`; 422
 `unsupported_calculation`, `invalid_finance_input`, or an X1 semantic reason;
-503 `management_storage_unconfigured` or `management_operation_failed`.
+405 `method_not_allowed` with an `Allow` header; 503 `management_storage_unconfigured` or `management_operation_failed`. Unknown routes return 404. For recognized routes, unconfigured storage returns 503 before method validation.
 
 ## Baseline and milestones
 
@@ -65,7 +65,7 @@ previous value. The milestone response identifies `baseline_version` and include
 `baseline_history`; before its first revision this version is null. Forecast and
 actual dates are separate. A stale revision or unknown milestone is rejected
 atomically. Historical retrieval returns only milestones assigned by that version.
-Change history records the revision and each milestone baseline date transition.
+Change history records the revision and each milestone baseline date transition. A changed date records its downstream milestone, linked risk, and linked finance impacts; the revision response returns the deduplicated `impacts` and `review_required`. Unchanged dates produce no impacts. These are review flags, not automatic schedule changes or legal conclusions.
 
 Milestone dependencies are explicit and acyclic. Updates identify downstream
 milestones and linked risks/finance references for review; they do not reschedule

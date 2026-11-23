@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from ._upstream import load_engine
+from .ratio_evidence import RatioEvidence, arithmetic, compare_limit, quantity
 
 _engine = load_engine()
 evaluate, from_payload, digest = _engine.evaluate, _engine.from_payload, _engine.digest
@@ -68,6 +69,36 @@ class ScreeningService:
                 "snapshot": snapshot, "claim": claim, "source_result": payload,
                 "legal_outcome": "needs_expert", "legal_threshold": None,
                 "activation_enabled": False}
+
+    def evaluate_ratio_diagnostic(self, binding, evidence):
+        """Compare supplied historical observations; caller assertions are not verification."""
+        if (not isinstance(binding, dict) or set(binding) != {'site_id', 'site_version', 'source_snapshot'}
+                or any(not isinstance(v, str) or not v.strip() or len(v) > 128 for v in binding.values())
+                or not isinstance(evidence, dict) or evidence.get('site_id') != binding['site_id']):
+            raise ValueError('invalid_ratio_diagnostic')
+        try:
+            item = RatioEvidence(**evidence)
+        except (TypeError, ValueError):
+            raise ValueError('invalid_ratio_diagnostic') from None
+        fields = asdict(item)
+        bool_fields = {'source_verified', 'limit_source_verified', 'far_category_resolved'}
+        numeric_fields = {'approved_value', 'legal_site_area', 'building_footprint', 'gross_floor_area',
+                          'far_floor_area', 'plan_limit'}
+        if any(type(fields[k]) is not bool for k in bool_fields):
+            raise ValueError('invalid_ratio_diagnostic')
+        if any(value is not None and (not isinstance(value, str) or len(value) > 2048)
+               for key, value in fields.items() if key not in bool_fields):
+            raise ValueError('invalid_ratio_diagnostic')
+        if any(fields[k] is not None and quantity(fields[k]) is None for k in numeric_fields):
+            raise ValueError('invalid_ratio_diagnostic')
+        if item.metric not in ('BCR', 'FAR'):
+            raise ValueError('invalid_ratio_diagnostic')
+        observed = arithmetic(item)
+        return {'contract_version': 'b2-ratio-diagnostic-1', 'binding': deepcopy(binding),
+                'evidence': fields, 'evidence_status': 'caller_supplied_unverified',
+                'arithmetic': {key: observed.get(key) for key in ('calculated_percent', 'arithmetic_status', 'reason')},
+                'comparison': compare_limit(item), 'legal_status': 'needs_expert',
+                'legal_threshold': None, 'active_real_rules': 0, 'legal_approval': False}
 
     def _construct(self, input_payload, rule_id):
         if not isinstance(input_payload, dict) or not isinstance(rule_id, str):

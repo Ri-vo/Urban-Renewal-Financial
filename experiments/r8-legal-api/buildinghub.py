@@ -141,15 +141,16 @@ def arithmetic(row,metric):
                 metric=metric,numerator_m2=values[a],denominator_m2=values['platArea'],
                 calculated_fraction=str(actual),published_percent=values[b],delta_fraction=str(delta),tolerance_pp='0.01')
 
-def probe(operation,region,lot,key,page=1,size=20):
+def probe(operation,region,lot,key,page=1,size=20,*,page_limit=2,lot_type='0'):
     if (not all(re.fullmatch(r'[0-9]{5}',v) for v in region) or len(region)!=2 or
         lot is not None and (len(lot)!=2 or not all(re.fullmatch(r'[0-9]{4}',v) for v in lot)) or
-        type(page) is not int or not 1<=page<=2 or type(size) is not int or not 1<=size<=20):
+        type(page_limit) is not int or not 1<=page_limit<=100 or lot_type not in ('0','1') or
+        type(page) is not int or not 1<=page<=page_limit or type(size) is not int or not 1<=size<=20):
         raise ValueError('invalid_or_unbounded_query')
     path=BASE+OPS[operation][0]
     params=dict(sigunguCd=region[0],bjdongCd=region[1],_type='xml',numOfRows=size,pageNo=page)
     if lot is not None:
-        params.update(platGbCd='0',bun=lot[0],ji=lot[1])
+        params.update(platGbCd=lot_type,bun=lot[0],ji=lot[1])
     event=dict(operation=operation,endpoint=path,params=params,auth='serviceKey',http_status=None)
     if not key:
         return {**event,'outcome':'missing_credential'},[]
@@ -165,6 +166,26 @@ def probe(operation,region,lot,key,page=1,size=20):
         return event,[normalize(operation,row,{k:event[k] for k in ('endpoint','response_sha256','retrieved_at')}) for row in rows]
     except requests.RequestException as error:
         return {**event,'outcome':'transport_failure','error_type':type(error).__name__},[]
+
+def identity_lookup(key, *, page_limit=2):
+    """Opt-in adapter for discover(..., lookup=...). No calls until invoked."""
+    def lookup(operation, pnu):
+        if not re.fullmatch(r'[0-9]{10}[12][0-9]{8}', pnu):
+            raise ValueError('invalid_pnu')
+        region = (pnu[:5], pnu[5:10])
+        lot = (pnu[11:15], pnu[15:19])
+        options = dict(page_limit=page_limit, lot_type=str(int(pnu[10])-1))
+        event, rows = probe(operation, region, lot, key, **options)
+        yield dict(event, records=rows)
+        if event['outcome'] != 'success':
+            return
+        paging = event['pagination']
+        last = (paging['total'] + paging['page_size'] - 1) // paging['page_size']
+        for page in range(2, min(last, page_limit) + 1):
+            event, rows = probe(operation, region, lot, key, page=page, **options)
+            yield dict(event, records=rows)
+    return lookup
+
 
 def main():
     import argparse

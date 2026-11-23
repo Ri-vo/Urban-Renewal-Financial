@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from buildinghub import arithmetic, match_parcel, normalize, parcel, parse_page, probe
+from buildinghub import arithmetic, identity_lookup, match_parcel, normalize, parcel, parse_page, probe
 from hub_claims import HubClaims, GOCHEOK_PNU, child_totals, three_valued
 from run_hub_backend import execute, backend, post
 from services.screening_adapter import ScreeningService
@@ -42,6 +42,20 @@ class BuildingHubTests(unittest.TestCase):
                 with self.assertRaises(ValueError):probe('building_permit',('11530','10600'),None,'key',page,size)
             self.assertEqual(probe('building_permit',('11530','10600'),None,None)[0]['outcome'],'missing_credential')
             get.assert_not_called()
+
+    def test_identity_lookup_follows_reported_pages_with_explicit_budget(self):
+        def saved_page(operation, region, lot, key, page=1, **options):
+            return dict(operation=operation, outcome='success',
+                        pagination=dict(page=page, page_size=20, total=45)), [{'page': page}]
+
+        with patch('buildinghub.probe', side_effect=saved_page) as probe_page:
+            lookup = identity_lookup('fixture-key', page_limit=3)
+            probe_page.assert_not_called()
+            result = list(lookup('housing_building', GOCHEOK_PNU))
+            self.assertEqual([p['records'] for p in result], [[{'page': i}] for i in (1, 2, 3)])
+            self.assertEqual(probe_page.call_args.args[:3],
+                             ('housing_building', ('11530', '10600'), ('0148', '0001')))
+            self.assertEqual(probe_page.call_args.kwargs, {'page': 3, 'page_limit': 3, 'lot_type': '0'})
 
     def test_one_to_many_and_duplicate_vs_conflicting_version(self):
         rows=next(e['records'] for e in self.claims.packet['events'] if e['case']=='gocheok_dated_lot' and e['operation']=='building_permit')

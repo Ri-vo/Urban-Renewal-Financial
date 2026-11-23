@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { Session } from '../../contracts';
+import { WondaeNoticeReference } from '../../legal-history-view';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
@@ -71,6 +72,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
           <li><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
         </ol>
         {session && <EvidenceReader session={session} entry={readerEntry} />}
+        {screening && <WondaeNoticeReference />}
         <p className="d4-action-note">금융 분석은 별도 가정으로 합니다</p>
       </aside>
     </div>

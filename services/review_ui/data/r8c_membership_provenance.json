@@ -1,0 +1,26 @@
+{
+  "commit": "d495398392d7189924ad128ebbc2ce16bc5c81e6",
+  "report": "experiments/r8-c-coverage/reports/coverage_matrix.json",
+  "report_sha256": "79611d5c1725ff6cdfc6f5a6774e9b1fc5b196063747accb3eaeb5a9a42a4d98",
+  "source_row": 1481,
+  "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1481",
+  "official_registry_id": "BARA_0000000000524",
+  "official_boundary": {
+    "state": "blocked",
+    "reason": "missing_independent_official_boundary_version",
+    "eligible": true,
+    "evidence_level": "not_verified",
+    "source_manifest": "official_source_manifest.json + attachment_attempts.json",
+    "measured_at": "2026-11-06T10:25:09.376981+00:00",
+    "confidence_limitation": "No independently verified same-version official geometry/complete schedule; no extrapolation."
+  },
+  "complete_pnu": {
+    "state": "blocked",
+    "reason": "missing_same_version_complete_incorporation_schedule",
+    "eligible": true,
+    "evidence_level": "not_verified",
+    "source_manifest": "official_source_manifest.json + attachment_attempts.json",
+    "measured_at": "2026-11-06T10:25:09.376981+00:00",
+    "confidence_limitation": "No independently verified same-version official geometry/complete schedule; no extrapolation."
+  }
+}

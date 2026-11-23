@@ -11,6 +11,7 @@ from shapely.geometry import shape
 from shapely.ops import transform
 from shapely.validation import explain_validity
 
+from domain.site_parcel_membership import compare_parcel_sets
 from services.data_adapter.service import field, feature_items
 from services.data_adapter._r3.processing.normalize import pnu
 from services.data_adapter._r3.acquisition.http import classify
@@ -75,21 +76,6 @@ def response_crs(body, requested):
     if not value or CRS.from_user_input(value) != CRS.from_user_input(requested):
         raise ValueError('missing_or_conflicting_response_crs')
     return value
-
-
-def compare_parcel_sets(inferred, official, *, boundary_version=None, schedule_version=None):
-    """Independent schedule is required; a spatial join cannot certify itself."""
-    if official is None or not boundary_version or boundary_version != schedule_version:
-        return {'state': 'blocked', 'complete': None, 'reason': 'missing_or_mismatched_official_schedule_version'}
-    if any(not pnu(v) for v in [*inferred, *official]):
-        return {'state': 'invalid', 'complete': None, 'reason': 'invalid_pnu'}
-    duplicates = sorted(v for v, n in Counter(official).items() if n > 1)
-    actual, expected = set(inferred), set(official)
-    missing, extra = sorted(expected - actual), sorted(actual - expected)
-    return {'state': 'compared', 'complete': not (duplicates or missing or extra),
-            'missing': missing, 'extra': extra, 'official_duplicates': duplicates,
-            'boundary_version': boundary_version,
-            'limitation': 'set comparison only; partial inclusion and schedule authenticity require independent review'}
 
 
 def layers(body):

@@ -24,13 +24,41 @@ const disclosure = z.object({
     v.amendment_receipt_no.startsWith(v.amendment_original_date.replaceAll('-', '')) &&
     v.amendment_receipt_no.slice(0, 8) < v.receipt_no.slice(0, 8))));
 const unavailable = z.object({ receipt_no: z.string().nullable(), title: z.string().nullable(), state: z.string() }).strict();
+const site = z.object({ site_id: z.string(), site_version: z.string(), source_snapshot: z.string() });
+const field = z.object({ status: z.enum(['verified', 'unresolved', 'conflicting']), reason: z.string() }).strict();
+const money = z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/);
+const decimal = z.string().regex(/^-?[0-9]+(?:\.[0-9]+)?$/);
+const assessment = z.object({
+  receipt_no: receipt, project_name: z.string(), contracting_party: z.string().nullable(),
+  bindings: z.array(site.extend({ status: z.enum(['candidate', 'verified', 'ambiguous', 'unmatched', 'rejected']),
+    reason: z.string(), source_refs: z.array(z.string()), reference_date: z.string().nullable() }).strict()),
+  status: z.enum(['comparable', 'not_comparable', 'insufficient_evidence']),
+  checks: z.object({ site_identity: field, contract_version: field, contract_scope: field, amount_basis: field,
+    vat_compatibility: field, financial_period: field, cost_responsibility: field, duplicate_coverage: field,
+    source_snapshot: field }).strict(),
+  blocking_reasons: z.array(z.string()), source_refs: z.array(z.string()),
+  comparison: z.object({ f05_krw: money, f12_krw: money, difference_krw: decimal, difference_pct: decimal }).strict().nullable(),
+}).strict().refine(v => v.status === 'comparable' ? v.comparison !== null && v.blocking_reasons.length === 0 &&
+  Object.values(v.checks).every(check => check.status === 'verified') : v.comparison === null);
+const siteReview = z.object({
+  session_id: z.string().nullable(), event_version: z.int().nonnegative().nullable(), catalog_snapshot: z.string(),
+  selected_site: site.strict().nullable(),
+  f05: z.object({ amount_krw: money, input_hash: z.string(), vat_basis: z.string().nullable(),
+    reference_date: z.string().nullable(), evidence_status: z.string().nullable(), source_ref: z.string().nullable() }).strict().nullable(),
+  assessments: z.array(assessment),
+}).strict().refine(v => (v.session_id === null) === (v.event_version === null) &&
+  (!v.f05 || (v.session_id !== null && v.selected_site !== null)) &&
+  v.assessments.every(item => !item.comparison || (v.f05?.amount_krw === item.comparison.f05_krw &&
+    item.bindings.some(binding => binding.status === 'verified' && binding.site_id === v.selected_site?.site_id &&
+      binding.site_version === v.selected_site?.site_version && binding.source_snapshot === v.catalog_snapshot))));
 export const disclosureReplySchema = z.object({
   contract_version: z.literal('d11-disclosure-3'), corp_code: z.string(), start: z.string(), end: z.string(), state: z.enum(['success', 'unavailable']),
   evidence: z.array(z.union([disclosure, unavailable])), truncated: z.boolean(),
-  comparison: z.null(), comparison_reason: z.string(),
+  comparison: z.null(), comparison_reason: z.string(), site_review: siteReview.optional(),
 }).strict();
 export type DisclosureReply = z.infer<typeof disclosureReplySchema>;
-export type DisclosureRequest = { corp_code: string; start: string; end: string };
+export type DisclosureRequest = { corp_code: string; start: string; end: string } &
+  ({ session_id: string; event_version: string } | { session_id?: never; event_version?: never });
 export type DisclosureState =
   | { state: 'loading'; selection: DisclosureRequest }
   | { state: 'success'; selection: DisclosureRequest; result: DisclosureReply }

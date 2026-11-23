@@ -219,9 +219,29 @@ receipt, retrieval time, parser version, and original disclosure SHA-256.
 `unavailable_reasons` reports field-level gaps and drops the related reason
 when attributable amount, percentage, or predecessor verification succeeds.
 
-`comparison` remains null and gives an explicit reason until Site, source version,
-contract relationship, VAT and scope are verified. F05 is the existing DEV1
-estimate; F12 is externally disclosed information, not verified developer cost.
+The company search additionally exposes `site_review`. Optionally supply both
+`session_id` and `event_version` on the same GET to associate the search with a
+Review session. An event change during the read returns 409. The search without
+a session exposes Recorded catalog candidates and their snapshot.
+
+Each assessment identifies its source receipt, project and contracting party.
+Bindings carry the Site ID, Site version, catalog snapshot, reason, source
+references and reference date when available. A bounded project-name signal
+produces a candidate. Reviewed identity or rejection requires evidence pinned
+to the Site version, catalog snapshot, receipt and document SHA-256. Multiple
+plausible matches are ambiguous unless one has a unique verified relationship.
+
+`site_review.f05` projects the current session's existing DEV1 construction
+economic total, accounting basis and input fingerprint. An assumed value is
+labeled as such. `site_review.assessments[].comparison` applies to one receipt.
+It requires verified identity, version, scope, whole amount, VAT, period, cost
+responsibility, coverage without duplicate costs and current Site snapshot.
+Reviewed financial scope evidence is pinned to the DEV1 input fingerprint as
+well as the reviewed binding. Comparisons use decimal text and percentage
+rounding to six decimal places. A zero or missing F05 blocks the calculation.
+Each check reports verified, unresolved or conflicting evidence and each
+assessment exposes its own blocking reasons. The company-level `comparison`
+field stays null because the search can return multiple contracts.
 The server reads `DART_API_KEY` from its environment; `tools/team_review.py`
 forwards the optional key. Searches are bounded to three pages and ten documents.
 The API returns sanitized failures, no credentials, and `truncated` on partial

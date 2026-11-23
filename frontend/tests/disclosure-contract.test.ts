@@ -27,6 +27,24 @@ test('response parsing rejects fabricated comparison', () => {
   assert.equal(disclosureReplySchema.safeParse({ ...unavailable, comparison: 5 }).success, false);
 });
 
+test('site review requires verified checks before accepting a monetary comparison', () => {
+  const field = { status: 'verified', reason: 'synthetic_review' };
+  const checks = { site_identity: field, contract_version: field, contract_scope: field, amount_basis: field,
+    vat_compatibility: field, financial_period: field, cost_responsibility: field, duplicate_coverage: field,
+    source_snapshot: field };
+  const site = { site_id: 'fixture-site', site_version: 'fixture-version', source_snapshot: 'snapshot' };
+  const assessment = { receipt_no: '20250101000001', project_name: 'synthetic', contracting_party: null,
+    bindings: [{ ...site, status: 'verified', reason: 'fixture', source_refs: ['synthetic'], reference_date: null }],
+    status: 'comparable', checks, blocking_reasons: [], source_refs: ['synthetic'],
+    comparison: { f05_krw: '580', f12_krw: '700', difference_krw: '120', difference_pct: '20.689655' } };
+  const review = { session_id: 'fixture', event_version: 2, catalog_snapshot: 'snapshot', selected_site: site,
+    f05: { amount_krw: '580', input_hash: 'fixture', vat_basis: 'included', reference_date: null,
+      evidence_status: 'assumed', source_ref: 'synthetic' }, assessments: [assessment] };
+  assert.equal(disclosureReplySchema.safeParse({ ...unavailable, site_review: review }).success, true);
+  const blocked = { ...assessment, checks: { ...checks, contract_scope: { status: 'unresolved', reason: 'unknown' } } };
+  assert.equal(disclosureReplySchema.safeParse({ ...unavailable, site_review: { ...review, assessments: [blocked] } }).success, false);
+});
+
 const record = {
   source: 'opendart' as const, corp_code: selection.corp_code, company: '가상건설',
   receipt_no: '20250101000001', title: '단일판매ㆍ공급계약체결', disclosure_date: '20250101',

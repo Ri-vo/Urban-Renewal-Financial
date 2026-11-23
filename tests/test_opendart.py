@@ -230,6 +230,11 @@ class HttpTests(unittest.TestCase):
             self.assertTrue(result['evidence'][0]['public_disclosure_url'].endswith(META['rcept_no']))
             self.assertEqual(result['evidence'][0]['signed_contract_status'], 'missing_evidence')
             self.assertIsNone(result['comparison'])
+            review = result['site_review']
+            self.assertIsNone(review['session_id'])
+            self.assertIsNone(review['f05'])
+            self.assertEqual(review['assessments'][0]['receipt_no'], META['rcept_no'])
+            self.assertEqual(review['assessments'][0]['bindings'][0]['status'], 'unmatched')
         finally:
             server.shutdown(); server.server_close(); thread.join(2)
 

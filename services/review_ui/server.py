@@ -179,17 +179,33 @@ class Handler(ApiHandler):
     def do_GET(self):
         parsed=urlsplit(self.path)
         if parsed.path == '/api/review/contract-disclosures':
+            from .disclosure_comparison import review_site_evidence
             from .opendart import DartError, OpenDartDisclosureProvider, review_response
+            from .sources import inspect
             global DART_PROVIDER
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True)
-                if set(query) != {'corp_code', 'start', 'end'} or any(len(v) != 1 for v in query.values()):
+                required = {'corp_code', 'start', 'end'}
+                session_keys = {'session_id', 'event_version'}
+                if (set(query) not in (required, required | session_keys)
+                        or any(len(v) != 1 for v in query.values())):
                     raise ValueError('invalid_query')
+                session = None
+                if session_keys <= query.keys():
+                    session_id, event = query['session_id'][0], query['event_version'][0]
+                    if not re.fullmatch(r'[a-f0-9]{32}', session_id) or not re.fullmatch(r'[0-9]{1,15}', event):
+                        raise ValueError('invalid_disclosure_session')
+                    session = self.store().get(session_id)
+                    if session['event_version'] != int(event):
+                        raise SessionError('disclosure_session_changed', 409)
                 with DART_INIT:
                     if DART_PROVIDER is None:
                         DART_PROVIDER = OpenDartDisclosureProvider()
                 result = review_response(DART_PROVIDER, query['corp_code'][0], query['start'][0], query['end'][0])
+                result['site_review'] = review_site_evidence(result, inspect('recorded')['response'], session)
+                if session and self.store().get(session_id)['event_version'] != session['event_version']:
+                    raise SessionError('disclosure_session_changed', 409)
                 return self.respond(200, result)
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})

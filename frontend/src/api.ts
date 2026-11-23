@@ -103,10 +103,26 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
 
   return {
     async contractDisclosures(selection: DisclosureRequest, signal?: AbortSignal) {
-      const params = new URLSearchParams(selection);
+      const { corp_code, start, end, session_id, event_version } = selection;
+      const params = new URLSearchParams({ corp_code, start, end });
+      if (session_id !== undefined && event_version !== undefined) {
+        params.set('session_id', session_id);
+        params.set('event_version', event_version);
+      }
       const reply = await request(disclosureReplySchema, '/api/review/contract-disclosures?' + params, signal);
       checkBinding(reply.corp_code === selection.corp_code && reply.start === selection.start && reply.end === selection.end &&
         reply.evidence.every(item => !('corp_code' in item) || item.corp_code === selection.corp_code));
+      const siteReview = reply.site_review;
+      if (selection.session_id || siteReview) {
+        const receipts = new Set(reply.evidence.filter(item => 'corp_code' in item).map(item => item.receipt_no));
+        checkBinding(!!siteReview && siteReview.session_id === (selection.session_id ?? null) &&
+          siteReview.event_version === (selection.session_id ? Number(selection.event_version) : null) &&
+          siteReview.assessments.length === receipts.size &&
+          new Set(siteReview.assessments.map(item => item.receipt_no)).size === receipts.size &&
+          siteReview.assessments.every(item => receipts.has(item.receipt_no) &&
+            item.bindings.every(binding => binding.source_snapshot === siteReview.catalog_snapshot)) &&
+          (!siteReview.selected_site || siteReview.selected_site.source_snapshot === siteReview.catalog_snapshot));
+      }
       return reply;
     },
     async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {

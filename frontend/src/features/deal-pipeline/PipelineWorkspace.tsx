@@ -8,6 +8,7 @@ import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
 import { proposalOverview } from './proposal-overview';
 import { readProposalMemo, saveProposalMemo } from './proposal-memo';
+import { ManagementWorkspace } from '../management/ManagementWorkspace';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
@@ -37,7 +38,7 @@ export interface ReviewWorkspaceProps {
   memoRevision?: number;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate, management, reloadManagement } = useWorkspace();
+  const { page, navigate, management, reloadManagement, openManagement } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -241,7 +242,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
                   <StatusBadge label={`기준계획 v${project.baselineVersion}`} />
                   <span className="peak-managed-unknown">미처리 변경 건수 미연결</span>
                 </div>
-                <button type="button" className="secondary" disabled title="관리 사업 상세 화면 연결 후 활성화">관리 페이지</button>
+                <button type="button" className="secondary" onClick={() => openManagement(project.id)}>관리 페이지</button>
               </li>;
             })}
           </ul>
@@ -338,7 +339,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             {management.status === 'ready' && management.projects.filter(project => project.proposalId === active.local_deal_id).map(project =>
               <section key={project.id} className="peak-proposal-managed">
                 <strong>연결된 관리 사업</strong>
-                <span>기준계획 v{project.baselineVersion} · 관리 페이지 연결 준비 중</span>
+                <span>기준계획 v{project.baselineVersion}</span><button type="button" className="secondary" onClick={() => openManagement(project.id)}>관리 페이지 열기</button>
               </section>)}
             <div className="peak-proposal-bottom-actions">
               <Button disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button>
@@ -354,6 +355,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       </div>}
       {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
     </div>
+    <div data-workspace-page="management" hidden={page !== 'management'}><ManagementWorkspace active={page === 'management'} /></div>
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       liveReview={liveReviews.current.get(reviewId)} retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null)) ? live => liveReviews.current.set(reviewId, live) : undefined}
       onRebound={openRebound} onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createDisclosureState, disclosureReplySchema } from '../src/disclosure-contract';
 
 const selection = { corp_code: '00000001', start: '20250101', end: '20250131' };
-const unavailable = { contract_version: 'd11-disclosure-2' as const, ...selection,
+const unavailable = { contract_version: 'd11-disclosure-3' as const, ...selection,
   state: 'unavailable' as const, evidence: [], truncated: false, comparison: null,
   comparison_reason: 'site_scope_vat_and_contract_binding_unverified' };
 
@@ -32,11 +32,12 @@ const record = {
   receipt_no: '20250101000001', title: '단일판매ㆍ공급계약체결', disclosure_date: '20250101',
   classification: 'initial' as const, project_name: '가상 재개발', contracting_party: '가상조합',
   contract_date: '2025-01-01', disclosed_amount_krw: '1234000', total_amount_krw: null,
-  attributable_amount_krw: null, participation_ratio: null, vat_basis: 'excluded' as const, contract_scope: null,
+  attributable_amount_krw: null, participation_ratio: null, contractor_share_evidence: null,
+  vat_basis: 'excluded' as const, contract_scope: null,
   amendment_original_date: null, amendment_receipt_no: null, document_status: 'disclosure_available' as const,
   public_disclosure_url: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250101000001',
   signed_contract_status: 'missing_evidence' as const, retrieved_at: '2025-01-01T00:00:00Z',
-  parser_version: 'd11-disclosure-2', source_sha256: 'a'.repeat(64), unavailable_reasons: ['signed_contract_missing'],
+  parser_version: 'd11-disclosure-3', source_sha256: 'a'.repeat(64), unavailable_reasons: ['signed_contract_missing'],
   amount_access: 'public' as const, document_access: 'public_disclosure' as const,
 };
 test('only receipt-bound official disclosure URLs and public amount parse', () => {
@@ -48,4 +49,23 @@ test('only receipt-bound official disclosure URLs and public amount parse', () =
     public_disclosure_url: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250101000002' }] }).success, false);
   assert.equal(disclosureReplySchema.safeParse({ ...reply, evidence: [{ ...record,
     signed_contract_url: 'https://example.invalid/private' }] }).success, false);
+});
+
+test('contractor share and preceding correction accept verified strings and preserve nulls', () => {
+  const corrected = { ...record, classification: 'corrected', disclosed_amount_krw: '9007199254740993',
+    attributable_amount_krw: '9007199254740993', participation_ratio: '0.51',
+    contractor_share_evidence: '상기 계약금액은 당사분 51%에 해당하는 금액임',
+    amendment_original_date: '2024-12-30', amendment_receipt_no: '20241230000002' };
+  const validate = (item: Record<string, unknown>) => disclosureReplySchema.safeParse({
+    ...unavailable, state: 'success', evidence: [item],
+  }).success;
+  assert.equal(validate(corrected), true);
+  assert.equal(validate({ ...corrected, participation_ratio: null, amendment_receipt_no: null }), true);
+  assert.equal(validate({ ...corrected, participation_ratio: '1' }), true);
+  assert.equal(validate({ ...corrected, participation_ratio: '51' }), false);
+  assert.equal(validate({ ...corrected, amendment_receipt_no: '20241231x00002' }), false);
+  assert.equal(validate({ ...corrected, amendment_receipt_no: '20241231000002' }), false);
+  assert.equal(validate({ ...corrected, classification: 'initial' }), false);
+  assert.equal(validate({ ...corrected, attributable_amount_krw: 1234000 }), false);
+  assert.equal(validate({ ...corrected, contractor_share_evidence: null }), false);
 });

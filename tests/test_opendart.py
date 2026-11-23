@@ -10,13 +10,15 @@ from services.review_ui.opendart import DartError, OpenDartDisclosureProvider, p
 META = {'corp_code': '00000001', 'corp_name': '가상건설', 'rcept_no': '20250101000001',
         'rcept_dt': '20250101', 'report_nm': '단일판매ㆍ공급계약체결'}
 
-def archive(vat='VAT 제외', extra='', corrected=False):
-    correction = '<tr><td>2. 정정관련 공시서류제출일</td><td>2024-01-01</td></tr>' if corrected else ''
-    content = f'''<html><body><table>{correction}
+def archive(vat='VAT 제외', extra='', corrected=False, *, previous='2024-01-01',
+            date_label='계약(수주)일자', earlier_notes=''):
+    correction = (f'<table><tr><td>2. 정정관련 공시서류제출일</td><td>{previous}</td></tr>'
+                  f'<tr><td>정정 전 주석</td><td>{earlier_notes}</td></tr></table>') if corrected else ''
+    content = f'''<html><body>{correction}<table>
     <tr><td>- 체결계약명</td><td>가상 재개발</td></tr>
     <tr><td>2. 계약내역</td><td>계약금액(원)</td><td>1,234,000</td></tr>
     <tr><td>3. 계약상대</td><td>가상조합</td></tr>
-    <tr><td>7. 계약(수주)일자</td><td>2025-01-01</td></tr>
+    <tr><td>7. {date_label}</td><td>2025-01-01</td></tr>
     <tr><td>9. 기타</td><td>{vat} {extra}</td></tr></table></body></html>'''
     buf = BytesIO()
     with ZipFile(buf, 'w') as z: z.writestr('document.xml', content)
@@ -40,6 +42,108 @@ class Tests(unittest.TestCase):
         self.assertEqual(a['signed_contract_status'], 'missing_evidence')
         self.assertIsNone(parse_disclosure(META, archive(vat='확인되지 않음'))['vat_basis'])
         self.assertIsNone(parse_disclosure(META, archive(vat='VAT 포함되지 않음'))['vat_basis'])
+
+    def test_vat_aliases_and_nonassertions(self):
+        for wording, expected in [
+            ('부가세 제외', 'excluded'), ('부가세 별도', 'excluded'), ('부가세 포함 금액입니다', 'included'),
+            ('부가세 포함 금액이 아님', None), ('부가세 별도인지 확인 중', None),
+            ('부가세 제외 여부 미정', None), ('VAT 제외 금액으로 추정', None),
+            ('VAT 제외. 부가세 포함.', None),
+        ]:
+            with self.subTest(wording=wording):
+                self.assertEqual(parse_disclosure(META, archive(vat=wording))['vat_basis'], expected)
+
+    def test_contract_date_accepts_both_exact_labels(self):
+        for label, expected in [('계약(수주)일자', '2025-01-01'), ('계약(수주)일', '2025-01-01'),
+                                ('예정 계약(수주)일', None)]:
+            with self.subTest(label=label):
+                self.assertEqual(parse_disclosure(META, archive(date_label=label))['contract_date'], expected)
+
+    def test_attribution_requires_explicit_current_amount_binding(self):
+        metadata = {**META, 'report_nm': '[기재정정]' + META['report_nm']}
+        wording = '상기 2항의 계약금액은 총도급액 2,468,000원에서 당사분 50%에 해당되는 금액이며'
+        record = parse_disclosure(metadata, archive(vat='VAT 포함', extra=wording + ' VAT 포함', corrected=True,
+            earlier_notes='상기 2항의 계약금액은 당사분 25%에 해당하는 금액임. VAT 제외.'))
+        self.assertEqual(record['vat_basis'], 'included')
+        self.assertEqual(record['participation_ratio'], '0.5')
+        self.assertEqual(record['attributable_amount_krw'], record['disclosed_amount_krw'])
+        self.assertEqual(record['contractor_share_evidence'], wording)
+        self.assertIsNone(record['total_amount_krw'])
+        self.assertNotIn('participation_unknown', record['unavailable_reasons'])
+        self.assertNotIn('amount_classification_unknown', record['unavailable_reasons'])
+        for note in ('매출액 대비 50%. 공정률 25%. 다른 현장 당사분 30%에 해당하는 금액임.',
+                     '상기 계약금액은 당사분 50%에 해당하는 금액이 아님.',
+                     '상기 계약금액은 당사분 101%에 해당하는 금액임.'):
+            with self.subTest(note=note):
+                record = parse_disclosure(META, archive(extra=note))
+                self.assertIsNone(record['attributable_amount_krw'])
+                self.assertIsNone(record['participation_ratio'])
+
+    def test_attributable_amount_can_be_confirmed_without_a_scalar_ratio(self):
+        for note in ('상기 계약금액은 총 계약금액 2억원 중 당사분에 해당하는 금액임.',
+                     '상기 계약금액의 구성내역은 아래와 같습니다. (부가세 제외) '
+                     '· 우선공사분 : 전체 100억원 중 당사분(40%) 40억원 '
+                     '· 본공사분 : 전체 200억원 중 당사분(45%) : 90억원'):
+            with self.subTest(note=note):
+                record = parse_disclosure(META, archive(extra=note))
+                self.assertEqual(record['attributable_amount_krw'], '1234000')
+                self.assertIsNone(record['participation_ratio'])
+                self.assertIsNone(record['total_amount_krw'])
+                self.assertIn('participation_unknown', record['unavailable_reasons'])
+
+    def test_version_chain_uses_official_family_and_unique_predecessor(self):
+        original, first, second, latest = ('20240101000001', '20240201000001', '20240301000001', '20240401000001')
+        numbers = (latest, second, first, original)
+        base = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='
+        report = META['report_nm']
+        calls = []
+
+        def family(current, entries):
+            options = []
+            for number in entries:
+                label = ('' if number == original else '[정정] ') + report
+                displayed = f'{number[:4]}.{number[4:6]}.{number[6:8]}'
+                selected = ' selected' if number == current else ''
+                options.append(f'<option value="rcpNo={number}"{selected}>{displayed}&nbsp; {label}</option>')
+            return '<select id="family">' + ''.join(options) + '</select>'
+
+        class Page(BytesIO):
+            def geturl(self): return self.url
+
+        def document(current, date, html=None, fail=False):
+            def opener(url, timeout):
+                calls.append(url)
+                self.assertEqual(url, base + current)
+                self.assertEqual(timeout, 3)
+                if fail:
+                    raise TimeoutError
+                page = Page((html if html is not None else family(current, numbers)).encode())
+                page.url = url
+                return page
+            provider = OpenDartDisclosureProvider('ignored', opener)
+            provider._get = lambda *args: archive(corrected=True, previous=date)
+            return provider.document({**META, 'rcept_no': current, 'rcept_dt': current[:8],
+                                      'report_nm': '[기재정정]' + report})
+
+        for current, date, preceding in ((latest, '2024-03-01', second), (second, '2024-02-01', first),
+                                         (first, '2024-01-01', original)):
+            record = document(current, date)
+            self.assertEqual(record['amendment_receipt_no'], preceding)
+            self.assertEqual(record['amendment_original_date'], date)
+            self.assertNotIn('amendment_predecessor_unverified', record['unavailable_reasons'])
+        self.assertEqual(len(calls), 3)
+
+        missing = family(latest, (latest, first, original))
+        ambiguous = family(latest, (*numbers, '20240301000002'))
+        wrong_page = family(second, numbers)
+        wrong_selector = family(latest, numbers).replace('id="family"', 'id="doc"')
+        for html in (missing, ambiguous, wrong_page, wrong_selector, None):
+            record = document(latest, '2024-03-01', html, fail=html is None)
+            self.assertIsNone(record['amendment_receipt_no'])
+            self.assertEqual(record['disclosed_amount_krw'], '1234000')
+            self.assertIn('amendment_predecessor_unverified', record['unavailable_reasons'])
+        self.assertIsNone(document(first, '2024-02-01')['amendment_receipt_no'])
+        self.assertEqual(len(calls), 8)
 
     def test_unsupported_and_malformed(self):
         with self.assertRaises(DartError): parse_disclosure(META, b'not zip')

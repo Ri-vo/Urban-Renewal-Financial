@@ -191,13 +191,33 @@ signed contract remains `missing_evidence`; publication of the disclosure is not
 proof that a signed contract is attached or available. Unsupported documents keep
 an explicit state without a manufactured value or URL.
 
-The public disclosure value is not classified as the total project cost or the
-reporting contractor's attributable amount. Both remain null unless independently
-supported; no participation percentage or scope is inferred. Explicit VAT
-`제외`/`별도` means excluded and `포함` means included; absent or conflicting
-text is null. Corrections and initials are separate records; a cited original date
-does not prove a receipt linkage. Evidence includes source, receipt, retrieval
-time, parser version, and original disclosure SHA-256.
+In `d11-disclosure-3`, `attributable_amount_krw` is the same decimal string as
+`disclosed_amount_krw` when the current contract notes explicitly identify that
+value as the reporting contractor's share. `contractor_share_evidence` contains
+the supporting excerpt from that receipt, with whitespace normalized.
+`participation_ratio` is a decimal fraction string in `(0, 1]` (`0.51` means
+51%) or null. Multiple work packages with different ratios and statements of
+attribution without a single stated percentage keep the ratio null.
+`total_amount_krw` and `contract_scope` remain null. The parser does not
+calculate a total from an amount and a ratio or convert foreign currency.
+
+Explicit `VAT`, `부가가치세`, or `부가세` with `제외`/`별도` means excluded and
+`포함` means included. The parser uses the current amount table and leaves
+absent, uncertain, negated, or conflicting evidence unclassified. Contract
+date accepts `계약(수주)일` and `계약(수주)일자` in that table.
+
+Corrections and initial disclosures are independent records.
+`amendment_original_date` retains the related submission date printed in the
+correction. `amendment_receipt_no` is the verified preceding related receipt
+and may point to an intermediate correction. The lookup requires a unique
+eligible dated entry in the official DART disclosure-family selector on a page
+that identifies the current receipt as selected. A lookup failure, ambiguous
+match, or unsupported relationship leaves the link null and keeps the amount
+available. Each eligible correction adds at most one bounded keyless request,
+with a three-second timeout and the existing byte cap. Evidence includes source,
+receipt, retrieval time, parser version, and original disclosure SHA-256.
+`unavailable_reasons` reports field-level gaps and drops the related reason
+when attributable amount, percentage, or predecessor verification succeeds.
 
 `comparison` remains null and gives an explicit reason until Site, source version,
 contract relationship, VAT and scope are verified. F05 is the existing DEV1

@@ -335,6 +335,22 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
               <p>원본 제안·출처: {active.provenance || '미확인'}</p>
               <p>제안 생성: {active.created_at} · 저장은 동일 탭 임시 보관이며 판단 이력 API 미연결</p>
+              <details className="peak-proposal-metadata-editor"><summary>제안 이름·원본 출처 수정 (고급)</summary>
+                <form key={active.local_deal_id} onSubmit={event => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  commit(updateDeal(pipeline, active.local_deal_id, {
+                    display_name: String(form.get('title') ?? ''),
+                    provenance: String(form.get('details') ?? ''),
+                  }));
+                }}>
+                  <fieldset disabled={busy || !!loaded.warning}>
+                    <label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label>
+                    <label>현재 제안 출처<textarea name="details" maxLength={2000} defaultValue={active.provenance} /></label>
+                    <Button type="submit">제안 정보 적용</Button>
+                  </fieldset>
+                </form>
+              </details>
             </details>
             {management.status === 'ready' && management.projects.filter(project => project.proposalId === active.local_deal_id).map(project =>
               <section key={project.id} className="peak-proposal-managed">
@@ -353,7 +369,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </div>
         <p className="muted peak-proposal-storage">입력·판단·메모는 동일 탭에 임시 보관하며 계산 결과는 저장하지 않습니다</p>
       </div>}
-      {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
+      {homeTab === 'existing' && pipeline.cases.length >= 2 && <details className="peak-inset peak-proposal-matrix-tools"><summary>제안별 출처 비교 · 추가 검증</summary>
+        <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>
+      </details>}
     </div>
     <div data-workspace-page="management" hidden={page !== 'management'}><ManagementWorkspace active={page === 'management'} /></div>
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}

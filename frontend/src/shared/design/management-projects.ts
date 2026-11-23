@@ -10,7 +10,7 @@ export type ManagementState =
   | { status: 'loading' | 'unconfigured' | 'error'; projects: ManagementProject[] }
   | { status: 'ready'; projects: ManagementProject[] };
 
-function parseProjects(value: unknown): ManagementProject[] {
+export function parseProjects(value: unknown): ManagementProject[] {
   if (!Array.isArray(value)) throw new Error('invalid_management_list');
   return value.map((item: unknown) => {
     if (!item || typeof item !== 'object') throw new Error('invalid_management_project');

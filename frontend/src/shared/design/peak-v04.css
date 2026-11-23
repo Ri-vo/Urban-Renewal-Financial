@@ -354,6 +354,7 @@
 .peak-app .peak-management-grid { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(270px,1fr); gap:32px; align-items:start; }
 .peak-app .peak-management-grid > * { min-width:0; }
 .peak-app .peak-management-work-area { display:grid; gap:20px; min-width:0; }
+.peak-app .peak-management-work-area[hidden] { display:none; }
 .peak-app .peak-management-work-area h2 { font-size:22px; line-height:30px; margin:0; }
 .peak-app .peak-management-work-area h3 { font-size:19px; line-height:27px; margin:0; }
 .peak-app .peak-management-empty { background:#fff; border-radius:16px; padding:24px; color:#5F5E56; }

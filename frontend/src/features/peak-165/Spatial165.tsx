@@ -38,7 +38,7 @@ export function Spatial165({
             <label>주택형 단위면적
               <span className="v165-spatial-input"><input readOnly value={display(unitArea)} aria-label="주택형 단위면적" /><small>m²</small></span>
             </label>
-            <label>건축면적
+            <label>건축면적 (m²)
               <span className="v165-spatial-input"><input type="number" min="0.1" step="0.1" value={footprint}
                 disabled={locked} aria-invalid={invalid || undefined} onChange={event => onFootprint(event.currentTarget.value)} /><small>m²</small></span>
             </label>

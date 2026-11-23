@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
 import { PeakLogo } from './PeakLogo';
+import { useManagementProjects, type ManagementState } from './management-projects';
 export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision'] as const;
 export type WorkspacePage = typeof pages[number];
 export function pageFromHash(hash: string): WorkspacePage | null {
@@ -11,6 +12,8 @@ export function pageFromHash(hash: string): WorkspacePage | null {
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
+  management: ManagementState;
+  reloadManagement: () => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -23,6 +26,7 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
+  const { management, reloadManagement } = useManagementProjects();
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
@@ -60,7 +64,9 @@ export function WorkspaceShell({
   </a>;
   return <WorkspaceContext value={{
     page,
-    navigate
+    navigate,
+    management,
+    reloadManagement
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -100,6 +106,12 @@ export function WorkspaceShell({
             <NavGroup title="판단 기록" icon="flag" active={page === 'decision'}>
               {navLink('decision', '판단 보고서')}
             </NavGroup>
+            <NavGroup title="사업관리" icon="clipboard" active={false}>
+              {management.status === 'ready' ? (management.projects.length ? management.projects.map(project =>
+                <span className="peak-nav-link peak-management-nav-item" title="사업관리 상세 화면 연결 전" key={project.id}>제안 {project.proposalId}</span>
+              ) : <span className="peak-management-nav-empty">등록된 관리 사업 없음</span>) :
+                <span className="peak-management-nav-empty" role="status">{management.status === 'loading' ? '관리 사업 확인 중' : management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '관리 사업 조회 실패'}</span>}
+            </NavGroup>
           </nav>
         </aside>
         <main id="workspace-main" className="peak-main" tabIndex={-1}>
@@ -111,7 +123,7 @@ export function WorkspaceShell({
 }
 function NavGroup({ title, icon, active, children }: {
   title: string;
-  icon: 'pin' | 'cube' | 'flag';
+  icon: 'pin' | 'cube' | 'flag' | 'clipboard';
   active: boolean;
   children: ReactNode;
 }) {
@@ -133,14 +145,15 @@ function StageIcon({
   icon,
   active
 }: {
-  icon: 'home' | 'pin' | 'cube' | 'flag';
+  icon: 'home' | 'pin' | 'cube' | 'flag' | 'clipboard';
   active: boolean;
 }) {
   const path = {
     home: <><path d="M4 11l8-6 8 6v8H4z" /><path d="M10 19v-5h4v5" /></>,
     pin: <><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="10" r="2.2" /></>,
     cube: <><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>,
-    flag: <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />
+    flag: <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />,
+    clipboard: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9z" /></>
   }[icon];
   return <span className={`peak-stage-icon${active ? ' is-active' : ''}`} aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">{path}</svg></span>;
 }

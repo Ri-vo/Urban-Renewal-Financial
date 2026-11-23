@@ -357,7 +357,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings = {
-    atlas: ['사업지 탐색', '등록 후보를 살피거나 지도에서 필지를 찾아 검토할 사업지를 고르세요'],
+    atlas: ['사업지 탐색', '등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다\n선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다'],
     screening: ['확인 항목 점검', null],
     spatial: ['물량 편집', 'B안의 물량을 고치고 같은 사업지의 A안과 비교하세요'],
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 자금 흐름을 확인하세요'],

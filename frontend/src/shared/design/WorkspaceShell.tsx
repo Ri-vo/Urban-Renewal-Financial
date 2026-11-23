@@ -2,10 +2,11 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type R
 import { Landing } from '../../features/landing/Landing';
 import { PeakLogo } from './PeakLogo';
 import { useManagementProjects, type ManagementState } from './management-projects';
-export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision'] as const;
+export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision', 'management'] as const;
 export type WorkspacePage = typeof pages[number];
 export function pageFromHash(hash: string): WorkspacePage | null {
   if (!hash || hash === '#/') return 'landing';
+  if (/^#\/management\/[A-Za-z0-9-]{1,128}$/.test(hash)) return 'management';
   const candidate = hash.replace(/^#\//, '');
   return pages.find(page => page === candidate) ?? null;
 }
@@ -14,6 +15,8 @@ const WorkspaceContext = createContext<{
   navigate: (page: WorkspacePage) => void;
   management: ManagementState;
   reloadManagement: () => void;
+  managementProjectId: string | null;
+  openManagement: (id: string) => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -27,6 +30,13 @@ export function WorkspaceShell({
 }) {
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
   const { management, reloadManagement } = useManagementProjects();
+  const [managementProjectId, setManagementProjectId] = useState<string | null>(() => /^#\/management\/([A-Za-z0-9-]{1,128})$/.exec(location.hash)?.[1] ?? null);
+  function openManagement(id: string) {
+    if (!/^[A-Za-z0-9-]{1,128}$/.test(id)) return;
+    setManagementProjectId(id);
+    location.hash = '#/management/' + id;
+    setPage('management');
+  }
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
@@ -36,6 +46,7 @@ export function WorkspaceShell({
     function changed() {
       const next = pageFromHash(location.hash);
       if (next) setPage(next);
+      if (next === 'management') setManagementProjectId(/^#\/management\/([A-Za-z0-9-]{1,128})$/.exec(location.hash)?.[1] ?? null);
       // Existing evidence/finance anchors are handled by the browser within a page.
     }
     addEventListener('hashchange', changed);
@@ -49,7 +60,8 @@ export function WorkspaceShell({
       screening: '확인 항목 점검',
       spatial: '물량 편집',
       finance: '사업수지',
-      decision: '판단과 근거'
+      decision: '판단과 근거',
+      management: '정비 사업 관리'
     }[page]}`;
     if (location.hash.startsWith('#/')) {
       const heading = document.querySelector<HTMLElement>('[data-workspace-page]:not([hidden]) h1');
@@ -66,7 +78,9 @@ export function WorkspaceShell({
     page,
     navigate,
     management,
-    reloadManagement
+    reloadManagement,
+    managementProjectId,
+    openManagement
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -106,9 +120,9 @@ export function WorkspaceShell({
             <NavGroup title="판단 기록" icon="flag" active={page === 'decision'}>
               {navLink('decision', '판단 보고서')}
             </NavGroup>
-            <NavGroup title="사업관리" icon="clipboard" active={false}>
+            <NavGroup title="사업관리" icon="clipboard" active={page === 'management'}>
               {management.status === 'ready' ? (management.projects.length ? management.projects.map(project =>
-                <span className="peak-nav-link peak-management-nav-item" title="사업관리 상세 화면 연결 전" key={project.id}>제안 {project.proposalId}</span>
+                <button type="button" key={project.id} className="peak-nav-link peak-management-nav-item" aria-current={page === 'management' && managementProjectId === project.id ? 'page' : undefined} onClick={() => openManagement(project.id)}>제안 {project.proposalId}</button>
               ) : <span className="peak-management-nav-empty">등록된 관리 사업 없음</span>) :
                 <span className="peak-management-nav-empty" role="status">{management.status === 'loading' ? '관리 사업 확인 중' : management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '관리 사업 조회 실패'}</span>}
             </NavGroup>

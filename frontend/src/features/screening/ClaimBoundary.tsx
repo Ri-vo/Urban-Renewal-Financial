@@ -5,6 +5,7 @@ import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { Screening165 } from '../peak-165/Screening165';
 
 const axisNames = {
   catalog: '후보 목록',
@@ -39,6 +40,23 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     evidenceHeading.current?.scrollIntoView({ block: 'start' });
   }
 
+  if (screening) return <Screening165
+    axes={keys.map(key => ({
+      key, label: axisNames[key], status: status(key),
+      source: claim.axes[key].source.flatMap(item => typeof item.source_id === 'string' ? [item.source_id] : []).join(', ') || '미확인',
+      asOf: claim.axes[key].as_of.join(', ') || '미확인',
+      scope: claim.axes[key].scope,
+      reason: claim.axes[key].reason,
+      nextAction: claim.axes[key].next_action,
+      guidance: claimGuidance(key, claim.axes[key].state, claim.axes[key].reason) ?? '',
+    }))}
+    selected={selected}
+    onSelect={key => { if (keys.includes(key as AxisKey)) openEvidence(key as AxisKey); }}
+    detailHeadingRef={evidenceHeading}
+    additional={<>{session && <EvidenceReader session={session} entry={readerEntry} />}<WondaeNoticeReference /></>}
+    technical={<><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p>
+      <pre>{JSON.stringify(claim, null, 2)}</pre></>}
+  />;
   return <section className={screening ? 'peak-screening' : 'd4-judgment'}>
     <div className="claim-warning">
       <strong>법적 적용 미판정 · 전문가 검토 필요</strong>

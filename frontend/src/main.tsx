@@ -25,7 +25,10 @@ import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/peak-v04.css';
+import './features/peak-165/peak165.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
+import { readProposalNote } from './features/deal-pipeline/proposal-note';
+import { ManagementRegistration165 } from './features/management/ManagementRegistration165';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
@@ -43,7 +46,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
@@ -55,7 +58,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
-  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  const [review, setReview] = useState<ReviewNote>(() => {
+    if (saved) return { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence };
+    try { return { ...blankNote, note: proposalId ? readProposalNote(sessionStorage, proposalId).note : '' }; }
+    catch { return blankNote; }
+  });
+  useEffect(() => {
+    if (!proposalId) return;
+    try {
+      const memo = readProposalNote(sessionStorage, proposalId);
+      if (memo.state !== 'unavailable') setReview(current => ({ ...current, note: memo.note }));
+    } catch { /* Preserve the current field when storage is unavailable. */ }
+  }, [proposalId, memoRevision]);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
@@ -363,11 +377,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 자금 흐름을 확인하세요'],
     decision: ['판단과 근거', '검토 당시의 대상·가정·결과를 바탕으로 판단과 메모를 남기세요'],
   } as const;
-  const heading = page === 'landing' || page === 'home' ? headings.atlas : headings[page];
+  const heading = page === 'landing' || page === 'home' || page === 'management' ? headings.atlas : headings[page];
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
-  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing'}>
+  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'management'}>
     <PageHeading title={heading[0]}>{heading[1]}</PageHeading>
-    <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
+    {message && <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
@@ -378,7 +392,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
           await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
-          setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
+          setMessage('선택한 원천 후보로 검토 세션 생성 · 필지 소속과 법적 적용 미확인 · 금융 입력은 별도 가정');
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
         })} /></div>
@@ -395,7 +409,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         formId={compositionFormId} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
-    <div className="peak-stack" hidden={page !== 'finance'}>
+    <div className="peak-stack v165-finance" hidden={page !== 'finance'}>
       {entryMode === 'assumed' && session && <div className="peak-notice"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다. 사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다.</p></div>}
       {entryMode === 'assumed' && session?.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}
       {session && <div className="peak-finance-grid">
@@ -403,10 +417,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
             formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
             onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
-          <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+          <details className="v165-finance-period-editor"><summary>기간·월별 가정 세부 입력</summary><FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} /></details>
           {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
-          <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
-          <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+          <details className="peak-advanced"><summary>기술 자료·세션 확인 도구</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre>
+            <div className="actions"><button type="button" disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+          </details>
         </section>
         <div className="peak-stack">
           {draftBlocked && <p className="peak-notice" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
@@ -459,6 +474,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setReview(next);
         }}
         busy={busy} editable={!!(session || saved)} />
+      <ManagementRegistration165 session={displayedSession} proposalId={proposalId} review={review}
+        disabled={busy || needsRefresh || storageUnavailable || !!draftBlocked} />
     </div>
     {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
       const restoreA = baseline.current; const live = currentLiveReview();

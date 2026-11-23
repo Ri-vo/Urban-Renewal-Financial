@@ -10,6 +10,7 @@ import { proposalOverview } from './proposal-overview';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Workspace165Header, Workspace165Start, Workspace165Review } from '../peak-165/Workspace165';
 import { readProposalNote, saveProposalNote } from './proposal-note';
+import { ManagementController } from '../management/ManagementController';
 
 export interface LiveReview {
   session: Session;
@@ -36,7 +37,7 @@ export interface ReviewWorkspaceProps {
   memoRevision?: number;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate, management, reloadManagement } = useWorkspace();
+  const { page, navigate, management, reloadManagement, openManagement } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -240,11 +241,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             navigate('finance');
           }},
       ]} managed={{ status: management.status, projects: managedProjects }}
-        onRetryManagement={reloadManagement} disabled={busy} />}
+        onRetryManagement={reloadManagement} onOpenManagement={openManagement} disabled={busy} />}
       {homeTab === 'existing' && <Workspace165Review
         proposals={viewProposals} selected={viewSelected} search={search} onSearchChange={setSearch}
         showArchived={showArchived} onToggleArchived={() => setShowArchived(value => !value)}
-        warning={loaded.warning} busy={busy} memo={memoDraft} onMemoChange={setMemoDraft}
+        warning={loaded.warning} busy={busy} onOpenManagement={openManagement} memo={memoDraft} onMemoChange={setMemoDraft}
         onSaveMemo={saveMemo} nameInputRef={proposalName} detailTitleRef={detailHeadingRef} archiveButtonRef={archiveToggleRef}
         onCreate={({ name, provenance, official }) => {
           if (!name) return false;
@@ -274,6 +275,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             onSourceReviewed={recordSourceReviews} />}
       />}
     </div>
+    <div data-workspace-page="management" hidden={page !== 'management'}><ManagementController active={page === 'management'} /></div>
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       liveReview={liveReviews.current.get(reviewId)} retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null)) ? live => liveReviews.current.set(reviewId, live) : undefined}
       onRebound={openRebound} onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}

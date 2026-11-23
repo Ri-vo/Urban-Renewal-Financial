@@ -189,3 +189,50 @@
 .peak-app .v165-screening-detail-reason { border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; }
 .peak-app .v165-screening-detail-reason p { font-size:14px; line-height:22px; }
 @media(max-width:1000px) { .peak-app .v165-screening-grid,.peak-app .v165-screening-detail-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* #165 D-Final: fixed 300–360px edit rail and full-width quantity table. */
+.peak-app .v165-spatial { display:flex; flex-direction:column; gap:40px; min-width:0; font-family:'Noto Sans KR',system-ui,'Malgun Gothic',sans-serif; color:#26251E; }
+.peak-app .v165-spatial :is(h2,h3,p) { margin:0; }
+.peak-app .v165-spatial h2 { font-size:22px; line-height:30px; font-weight:700; }
+.peak-app .v165-spatial-grid { display:grid; grid-template-columns:minmax(300px,360px) minmax(0,1fr); gap:40px; align-items:start; }
+.peak-app .v165-spatial-edit-column { display:flex; flex-direction:column; gap:32px; min-width:0; }
+.peak-app .v165-spatial-edit,.peak-app .v165-spatial-finance,.peak-app .v165-spatial-results { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.peak-app .v165-spatial-edit header,.peak-app .v165-spatial-finance header,.peak-app .v165-spatial-results header { display:flex; flex-direction:column; gap:2px; }
+.peak-app .v165-spatial-results header { flex-direction:row; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.peak-app .v165-spatial header span { font-size:14px; line-height:20px; color:#5F5E56; }
+.peak-app .v165-spatial-edit-card { padding:24px; display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-spatial-edit-card label { display:flex; flex-direction:column; gap:6px; font-size:16px; }
+.peak-app .v165-spatial-input { display:flex; align-items:center; border:1px solid #8F8C82; border-radius:8px; background:#fff; height:40px; min-width:0; padding:0 12px; }
+.peak-app .v165-spatial-input input { width:100%; min-width:0; flex:1; background:transparent; border:0; padding:0; box-shadow:none; outline:none; color:#26251E; font-size:16px; font-variant-numeric:tabular-nums; }
+.peak-app .v165-spatial-input small { color:#5F5E56; font-size:14px; }
+.peak-app .v165-spatial-actions { display:grid; grid-template-columns:1fr 2fr; gap:8px; }
+.peak-app .v165-spatial .v165-button { display:inline-flex; align-items:center; justify-content:center; padding:0 16px; height:40px; min-height:40px; border-radius:8px; font-size:16px; font-weight:500; box-shadow:none; text-decoration:none; }
+.peak-app .v165-spatial .v165-button.primary { background:#543E35; border:1px solid #543E35; color:#fff; }
+.peak-app .v165-spatial .v165-button.secondary { background:#fff; border:1px solid #D6D5CE; color:#26251E; }
+.peak-app .v165-spatial .v165-button:disabled { opacity:.45; }
+.peak-app .v165-spatial-finance-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px; padding:20px; margin:0; }
+.peak-app .v165-spatial-finance-facts > div { display:flex; flex-direction:column; min-width:0; gap:4px; }
+.peak-app .v165-spatial-finance-facts dt { font-size:13px; color:#5F5E56; }
+.peak-app .v165-spatial-finance-facts dd { margin:0; font-size:16px; line-height:24px; font-weight:700; overflow-wrap:anywhere; }
+.peak-app .v165-spatial-finance-facts dd small { display:block; color:#5F5E56; font-weight:400; }
+.peak-app .v165-spatial-finance > a { align-self:flex-start; }
+.peak-app .v165-table-surface { padding:8px; overflow-x:auto; }
+.peak-app .v165-table-surface table { min-width:520px; width:100%; border-collapse:separate; border-spacing:0; }
+.peak-app .v165-table-surface th,.peak-app .v165-table-surface td { text-align:left; padding:18px 16px; font-size:15px; line-height:22px; border:0; background:transparent; }
+.peak-app .v165-table-surface thead th { padding:12px 16px; font-size:14px; color:#5F5E56; font-weight:400; }
+.peak-app .v165-table-surface tbody tr:nth-child(even) { background:#F7F7F4; }
+.peak-app .v165-table-surface tbody tr { border-radius:8px; }
+.peak-app .v165-spatial-checks { padding:24px 28px; display:flex; flex-direction:column; gap:14px; margin-top:20px; }
+.peak-app .v165-spatial-checks > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.peak-app .v165-spatial-checks > div > div { display:flex; flex-direction:column; gap:6px; }
+.peak-app .v165-spatial-checks small { font-size:14px; color:#5F5E56; }
+.peak-app .v165-spatial-checks strong { font-size:16px; overflow-wrap:anywhere; }
+.peak-app .v165-spatial-checks > p { color:#5F5E56; font-size:14px; }
+.peak-app .v165-spatial-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:40px; align-items:start; }
+.peak-app .v165-spatial-bottom > section { display:flex; flex-direction:column; gap:12px; }
+.peak-app .v165-spatial-bottom > section > p { font-size:14px; color:#5F5E56; }
+.peak-app .v165-spatial-boundary { padding:28px; display:flex; flex-direction:column; gap:16px; }
+.peak-app .v165-spatial-boundary p { font-size:15px; line-height:24px; }
+.peak-app .v165-spatial .v165-warning { padding:10px 12px; background:#EFE6D6; color:#6E5520; border-radius:10px; }
+@media(max-width:1000px) { .peak-app .v165-spatial-grid,.peak-app .v165-spatial-bottom { grid-template-columns:minmax(0,1fr); } }

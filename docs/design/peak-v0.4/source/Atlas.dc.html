@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>peak Atlas 후보 탐색</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7F4}
+a{color:#543E35}a:hover{color:#3A2A23}
+input,textarea{font-family:inherit}
+*{word-break:keep-all;overflow-wrap:break-word}
+p{text-wrap:pretty}
+h1,h2,h3{text-wrap:balance}
+.pk-btn{height:40px;padding:0 16px;border-radius:8px;font:500 16px/1 'Noto Sans KR',sans-serif;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;text-decoration:none;white-space:nowrap}
+.pk-primary{background:#543E35;color:#FFFFFF;border:1px solid #543E35}
+.pk-secondary{background:#FFFFFF;color:#26251E;border:1px solid #D6D5CE}
+.pk-secondary:hover:not(:disabled){background:#EBEAE5;border-color:#B9B5AA;color:#26251E}
+.pk-primary:hover:not(:disabled){background:#3A2A23;border-color:#3A2A23;color:#FFFFFF}
+.pk-btn:disabled{cursor:not-allowed;opacity:.45}
+.pk-input{display:flex;align-items:center;height:40px;padding:0 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;box-sizing:border-box}
+.pk-input:focus-within,.pk-area:focus{border-color:#543E35;box-shadow:0 0 0 3px #F6D3BF;outline:none}
+.pk-input input{flex:1;min-width:0;border:0;background:transparent;color:#26251E;font-size:16px;line-height:24px;outline:none}
+.pk-area{width:100%;box-sizing:border-box;min-height:96px;padding:10px 12px;border:1px solid #8F8C82;border-radius:8px;background:#FFFFFF;color:#26251E;font-size:16px;line-height:24px;resize:vertical}
+.pk-surface{background:#FFFFFF;border-radius:20px}
+.pk-panel{background:#F2F1ED;border-radius:16px}
+.pk-badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;line-height:20px;padding:2px 10px;border-radius:9999px;white-space:nowrap}
+.pk-b-neutral{background:#EBEAE5;color:#3D3C35}
+.pk-b-sand{background:#EFE6D6;color:#6E5520}
+.pk-b-brown{background:#FBE3D5;color:#543E35}
+.pk-b-muted{background:#F2F1ED;color:#5F5E56}
+.pk-row{border-radius:12px}
+.pk-row:hover{background:#F2F1ED}
+.pk-grp summary{list-style:none;cursor:pointer}
+.pk-grp summary::-webkit-details-marker{display:none}
+.pk-grp summary:hover{background:#EBEAE5}
+.pk-grp summary:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+.pk-grp .pk-chev{transition:transform .2s ease}
+.pk-grp:not([open]) .pk-chev{transform:rotate(-90deg)}
+.pk-nav a:hover{background:#EBEAE5}
+.pk-nav a[aria-current]:hover{background:#FBE3D5}
+@keyframes pkspin{to{transform:rotate(360deg)}}
+.pk-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:pkspin .8s linear infinite}
+.pk-parcel{cursor:pointer}
+.pk-parcel:hover{opacity:.85}
+details>summary{cursor:pointer;color:#543E35;font-weight:500}
+:focus-visible{outline:2px solid #543E35;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1600px; background: #F7F7F4; color: #26251E; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 16px; line-height: 24px; letter-spacing: 0; display: flex; flex-wrap: wrap">
+<nav class="pk-nav" aria-label="peak 작업 흐름" style="flex: 1 1 240px; max-width: 264px; box-sizing: border-box; padding: 28px 16px; display: flex; flex-direction: column; gap: 32px">
+<a href="Landing.dc.html" aria-label="peak 홈" style="display: block; padding: 2px 12px"><img src="assets/peak-logo.png" alt="peak" width="99" height="28" style="display: block; height: 28px; width: auto"></a>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M4 11l8-6 8 6v8H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span>업무 홈</span></a>
+<div style="font-size: 13px; line-height: 20px; color: #5F5E56; padding: 16px 12px 4px">작업 단계</div>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg><span>후보 탐색</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" aria-current="page" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; background: #FBE3D5; color: #543E35; font-weight: 500"><span>후보 목록·지도</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>자료 확인</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>개발안 검토</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>물량 편집·A/B 비교</span></a>
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>사업수지·자금</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>판단 기록</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>판단 보고서</span></a>
+</div>
+</details>
+<details class="pk-grp" open style="display: block">
+<summary style="display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; color: #26251E; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect><path d="M9 4h6v3H9zM8.5 13l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span>사업관리</span><svg class="pk-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-left: auto; color: #5F5E56"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid #DDDCD6">
+<a href="#" style="display: flex; align-items: center; padding: 7px 12px; border-radius: 6px; text-decoration: none; color: #5F5E56"><span>1구역 재개발</span></a>
+</div>
+</details>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 48px 56px 48px 24px; display: flex; flex-direction: column; gap: 40px; max-width: 1176px">
+<header style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px">
+<h1 style="margin: 0; font-size: 44px; line-height: 54px; font-weight: 700; letter-spacing: -0.6px">사업지 탐색</h1>
+<p style="margin: 0; max-width: 620px; font-size: 18px; line-height: 28px; color: #5F5E56">등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다<br>선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다</p>
+</header>
+<sc-if value="{{fromMgmt}}" hint-placeholder-val="{{false}}">
+<div class="pk-panel" style="padding: 14px 20px; background: #F7EDE6; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<span><strong>관리 사업 1구역 재개발에서 열었습니다</strong> 닫으면 경제성·자금 화면의 같은 위치로 돌아갑니다</span>
+<a href="MgA.dc.html" class="pk-btn pk-secondary">닫고 돌아가기</a>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 32px; align-items: start">
+<section aria-labelledby="cand-title" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="cand-title" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">등록 후보</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: #5F5E56"><span class="pk-input"><input placeholder="후보 이름 또는 사업지"></span></label>
+<div class="pk-surface" style="padding: 6px; display: flex; flex-direction: column">
+<sc-for list="{{cands}}" as="c" hint-placeholder-count="3">
+<button class="pk-row" onClick="{{c.pick}}" aria-pressed="{{c.sel}}" style="text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; background: {{c.bg}}; cursor: pointer; font-family: inherit; color: #26251E">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-weight: 700; white-space: pre-line">{{c.n}}</span><span class="pk-badge {{c.cls}}">{{c.m}}</span></span>
+<span style="font-size: 14px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{c.d}}</span>
+</button>
+</sc-for>
+</div>
+<div class="pk-surface" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 13px; line-height: 20px; color: #5F5E56">선택한 후보 상세</span>
+<span style="font-size: 20px; line-height: 28px; font-weight: 700; white-space: pre-line">{{cand.n}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4"><div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56; white-space: pre-line">{{f.k}}</span><span style="font-weight: 700; white-space: pre-line">{{f.v}}</span></div></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px"><span style="font-weight: 700">확인 진행</span><span style="color: #5F5E56; white-space: pre-line">{{cand.prog}}</span></span><span style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px" aria-hidden="true"><sc-for list="{{cand.bars}}" as="x" hint-placeholder-count="4"><span style="height: 8px; border-radius: 4px; background: {{x}}"></span></sc-for></span></div>
+<label style="display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; line-height: 22px"><input type="checkbox" checked="{{agreed}}" onChange="{{toggleAgree}}" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #543E35; flex: none"><span>원천은 식별·근거로만 쓰고, 면적·세대수·가격·금융 입력은 가정임을 확인합니다</span></label>
+<button class="pk-btn pk-primary" disabled="{{connectDisabled}}">{{connectLabel}}</button>
+</div>
+</section>
+
+<section aria-labelledby="map-title" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px"><h2 id="map-title" style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 700">지도에서 필지 찾기</h2><button class="pk-btn pk-secondary" onClick="{{toggleLayer}}">{{layerLabel}}</button></div>
+<div class="pk-surface" style="padding: 12px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 8px; padding: 4px">
+<label style="flex: 1; display: flex"><span class="pk-input" style="flex: 1"><input value="{{query}}" aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소"></span></label>
+<button class="pk-btn pk-secondary" onClick="{{search}}">주소 검색</button>
+</div>
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{false}}"><div style="margin: 0 4px; padding: 10px 14px; border-radius: 10px; background: {{msgBg}}; color: {{msgC}}; display: flex; align-items: center; gap: 10px; font-size: 15px"><sc-if value="{{searching}}" hint-placeholder-val="{{false}}"><span class="pk-spin" aria-hidden="true"></span></sc-if>{{msg}}</div></sc-if>
+<sc-if value="{{mapOk}}" hint-placeholder-val="{{true}}">
+<div style="position: relative"><svg viewBox="0 0 640 380" width="100%" role="img" aria-label="필지 지도. 점선은 등록 후보 1구역 재개발의 표시 경계, 주황은 선택한 필지" style="display: block; background: #F2F1ED; border-radius: 12px"><polygon points="20,80 112,92 122,182 30,190" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="30,200 128,190 136,276 40,284" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="40,292 140,282 146,350 46,356" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="146,280 252,270 258,345 152,352" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="262,268 372,258 378,338 266,344" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="390,256 490,248 498,330 384,338" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="486,60 590,54 596,140 482,148" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="490,158 598,150 604,232 496,240" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><polygon points="500,248 606,240 612,320 506,328" fill="#FFFFFF" stroke="#D6D5CE" stroke-width="1.2"></polygon><g aria-hidden="true" opacity="{{layerOp}}"><path d="M0 0 H380 V380 H0 Z" fill="#F4A983" opacity="0.12"></path><path d="M380 0 H640 V380 H380 Z" fill="#543E35" opacity="0.07"></path></g><polygon class="pk-parcel" points="120,90 230,80 240,170 130,180" fill="{{P1.fill}}" stroke="{{P1.stroke}}" stroke-width="1.6" onClick="{{P1.toggle}}"></polygon><polygon class="pk-parcel" points="240,80 350,72 358,160 248,170" fill="{{P2.fill}}" stroke="{{P2.stroke}}" stroke-width="1.6" onClick="{{P2.toggle}}"></polygon><polygon class="pk-parcel" points="130,188 242,178 250,262 138,272" fill="{{P3.fill}}" stroke="{{P3.stroke}}" stroke-width="1.6" onClick="{{P3.toggle}}"></polygon><polygon class="pk-parcel" points="250,176 360,168 368,250 258,260" fill="{{P4.fill}}" stroke="{{P4.stroke}}" stroke-width="1.6" onClick="{{P4.toggle}}"></polygon><polygon class="pk-parcel" points="370,70 470,64 476,150 376,158" fill="{{P5.fill}}" stroke="{{P5.stroke}}" stroke-width="1.6" onClick="{{P5.toggle}}"></polygon><polygon class="pk-parcel" points="376,166 478,158 486,240 384,248" fill="{{P6.fill}}" stroke="{{P6.stroke}}" stroke-width="1.6" onClick="{{P6.toggle}}"></polygon><path d="M115 85 L360 66 L372 255 L132 278 Z" fill="none" stroke="#543E35" stroke-width="2" stroke-dasharray="6 5"></path><path d="M0 360 L640 300" stroke="#E6E5E0" stroke-width="14"></path><path d="M600 0 L620 380" stroke="#E6E5E0" stroke-width="12"></path></svg>
+<sc-if value="{{layerOn}}" hint-placeholder-val="{{false}}"><div style="position: absolute; right: 12px; top: 12px; background: #FFFFFF; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px"><span style="font-weight: 700">도시계획 레이어</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; background: #F4A983; opacity: .5"></span>제2종일반주거지역</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; background: #543E35; opacity: .3"></span>준주거지역</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; border-top: 2px dashed #543E35"></span>후보 표시 경계</span></div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{mapFail}}" hint-placeholder-val="{{false}}"><div style="height: 240px; border-radius: 12px; background: #F2F1ED; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px"><span style="font-weight: 700">지도를 불러오지 못했습니다</span><span style="color: #5F5E56; max-width: 420px">왼쪽 등록 후보 목록으로 계속 검토할 수 있습니다<br>선택은 그대로 유지됩니다</span><button class="pk-btn pk-secondary" onClick="{{reset}}">다시 불러오기</button></div></sc-if>
+<div class="pk-panel" style="padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 28px">
+<div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">선택 필지</span><span style="font-size: 22px; line-height: 30px; font-weight: 700">{{selCount}}필지</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">지도 산출 면적 합계</span><span style="font-size: 22px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums">{{selArea}} m²</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 13px; line-height: 20px; color: #5F5E56">면적 반영</span><span style="font-size: 22px; line-height: 30px; font-weight: 700; white-space: pre-line">{{selReflect}}</span></div>
+</div>
+<div style="display: flex; gap: 8px"><button class="pk-btn pk-secondary" onClick="{{clearSel}}" disabled="{{noSel}}">선택 해제</button><button class="pk-btn pk-secondary" onClick="{{reset}}">초기화</button></div>
+</div>
+<sc-if value="{{hasUnmapped}}" hint-placeholder-val="{{false}}"><p style="margin: 0 4px; padding: 10px 14px; border-radius: 10px; background: #EFE6D6; color: #6E5520">미매핑 필지 {{unmappedCount}}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{parcels}}" as="p" hint-placeholder-count="3">
+<details class="pk-surface" style="padding: 14px 20px">
+<summary style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; color: #26251E; font-weight: 400; list-style: none"><span style="display: flex; flex-direction: column"><span style="font-weight: 700; white-space: pre-line">{{p.addr}}</span><span style="font-size: 14px; line-height: 20px; color: #5F5E56">지도 산출 {{p.mapA}} m² · 공식 지적 {{p.offA}} m²</span></span><span style="display: flex; gap: 6px; flex-wrap: wrap"><span class="pk-badge {{p.mCls}}">{{p.mapped}}</span><sc-if value="{{p.warn}}" hint-placeholder-val="{{false}}"><span class="pk-badge pk-b-sand">경계 판본 미확인</span></sc-if></span></summary>
+<div style="display: grid; grid-template-columns: 96px 1fr 96px 1fr; gap: 8px 12px; padding-top: 14px; font-size: 14px; line-height: 21px">
+<span style="color: #5F5E56">PNU</span><span>{{p.pnu}}</span><span style="color: #5F5E56">지정현황</span><span>{{p.zone}}</span>
+<span style="color: #5F5E56">출처</span><span>{{p.src}}</span><span style="color: #5F5E56">교차</span><span>{{p.cross}}</span>
+<span style="color: #5F5E56">기준일 · 판본</span><span>{{p.ver}}</span><span style="color: #5F5E56">고시</span><span>{{p.notice}}</span>
+</div>
+<sc-if value="{{p.warn}}" hint-placeholder-val="{{false}}"><p style="margin: 10px 0 0; font-size: 14px; line-height: 21px; color: #6E5520">표시 경계는 고시로 확인했지만, 관련 고시의 경계 판본은 확인하지 못했습니다<br>면적은 그대로 표시합니다</p></sc-if>
+</details>
+</sc-for>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"previewState":{"editor":"enum","options":["정상","검색 중","정상 0건","검색 실패","범위 밖","지도 실패","경계 일부 미확인"],"default":"정상","section":"시안 상태"},"entry":{"editor":"enum","options":["초기 계획","관리 사업"],"default":"초기 계획","section":"시안 상태"},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { cand: 0, sel: { P1: true, P2: true, P3: true }, view: 'ok', layer: false, agreed: false, mgmt: false }; }
+renderVals() {
+var self = this, s0 = this.state;
+var PS = { '정상': 'ok', '검색 중': 'searching', '정상 0건': 'zero', '검색 실패': 'fail', '범위 밖': 'out', '지도 실패': 'mapfail', '경계 일부 미확인': 'partial' };
+var s = Object.assign({}, s0, { view: s0.view !== 'ok' ? s0.view : (PS[this.props.previewState] || 'ok'), mgmt: s0.mgmt || this.props.entry === '관리 사업' });
+var P = {
+P1: { addr: '합성구 합성동 101-1', pnu: '11xxx-10101-0001 (합성)', mapA: 1604, offA: 1620, zone: '제2종일반주거 · 정비구역', src: '연속지적도 (합성)', cross: '도로 4%', ver: '2026-10-01 · v3', notice: '정비구역 지정 고시 2025-08 (합성)', mapped: true },
+P2: { addr: '합성구 합성동 101-2', pnu: '11xxx-10101-0002 (합성)', mapA: 1688, offA: 1702, zone: '제2종일반주거 · 정비구역', src: '연속지적도 (합성)', cross: '없음', ver: '2026-10-01 · v3', notice: '정비구역 지정 고시 2025-08 (합성)', mapped: true },
+P3: { addr: '합성구 합성동 103', pnu: '11xxx-10103-0000 (합성)', mapA: 1520, offA: '미확인', zone: '제2종일반주거', src: '연속지적도 (합성)', cross: '공원 2%', ver: '2026-10-01 · v3', notice: '변경 고시 2026-03 · 경계 판본 미확인', mapped: true, warn: true },
+P4: { addr: '합성구 합성동 104-5', pnu: '11xxx-10104-0005 (합성)', mapA: 1398, offA: 1410, zone: '제2종일반주거', src: '연속지적도 (합성)', cross: '없음', ver: '2026-10-01 · v3', notice: '해당 없음', mapped: false },
+P5: { addr: '합성구 합성동 110-2', pnu: '11xxx-10110-0002 (합성)', mapA: 1450, offA: 1466, zone: '준주거', src: '연속지적도 (합성)', cross: '없음', ver: '2026-10-01 · v3', notice: '해당 없음', mapped: true, site: '중앙역 사업지 예시' },
+P6: { addr: '합성구 합성동 111', pnu: '11xxx-10111-0000 (합성)', mapA: 1502, offA: 1511, zone: '준주거', src: '연속지적도 (합성)', cross: '도로 3%', ver: '2026-10-01 · v3', notice: '해당 없음', mapped: true, site: '중앙역 사업지 예시' }
+};
+var out = {};
+Object.keys(P).forEach(function (k) {
+var on = !!s.sel[k];
+out[k] = { fill: on ? '#F4A983' : (P[k].mapped ? '#FBE3D5' : '#FFFFFF'), stroke: on ? '#9A4523' : '#CFCEC7', toggle: function () { var n = Object.assign({}, self.state.sel); n[k] = !n[k]; self.setState({ sel: n }); } };
+});
+var keys = Object.keys(P).filter(function (k) { return s.sel[k]; });
+var area = keys.reduce(function (a, k) { return a + P[k].mapA; }, 0);
+var unmapped = keys.filter(function (k) { return !P[k].mapped; }).length;
+var parcels = keys.map(function (k) { var p = P[k]; return { addr: p.addr, pnu: p.pnu, mapA: p.mapA.toLocaleString('ko-KR'), offA: typeof p.offA === 'number' ? p.offA.toLocaleString('ko-KR') : p.offA, zone: p.zone, src: p.src, cross: p.cross, ver: p.ver, notice: p.notice, mapped: p.mapped ? (p.site || '1구역 재개발') + ' 매핑' : '미매핑', mCls: p.mapped ? 'pk-b-brown' : 'pk-b-sand', warn: !!p.warn }; });
+var C = [
+{ n: '1구역 재개발', d: '필지 3 · 정비구역 고시 확인', m: '지도 매핑', cls: 'pk-b-brown', facts: [['관할 지역', '합성구'], ['사업 유형', '재개발'], ['추진 단계', '미확인'], ['자료 기준일', '2026-10-01']], prog: '3 / 4 확인됨', n2: 3 },
+{ n: '중앙역 사업지 예시', d: '필지 2 · 준주거', m: '지도 매핑', cls: 'pk-b-brown', facts: [['관할 지역', '합성구'], ['사업 유형', '재건축'], ['추진 단계', '추진위 승인'], ['자료 기준일', '미확인']], prog: '3 / 4 확인됨', n2: 3 },
+{ n: '합성 후보 C', d: '지도 경계 없음', m: '미매핑', cls: 'pk-b-sand', facts: [['관할 지역', '미확인'], ['사업 유형', '미확인'], ['추진 단계', '미확인'], ['자료 기준일', '미확인']], prog: '0 / 4 확인됨', n2: 0 }
+];
+var CS = [{ P1: true, P2: true, P3: true }, { P5: true, P6: true }, {}];
+var cands = C.map(function (c, i) { var on = s.cand === i; return { n: c.n, d: c.d, m: c.m, cls: c.cls, sel: on ? 'true' : 'false', bg: on ? '#FBE3D5' : 'transparent', pick: function () { self.setState({ cand: i, sel: Object.assign({}, CS[i]) }); } }; });
+var cc = C[s.cand];
+var V = [['ok', '정상'], ['searching', '검색 중'], ['zero', '정상 0건'], ['fail', '검색 실패'], ['out', '범위 밖'], ['mapfail', '지도 실패'], ['partial', '경계 일부 미확인']];
+var views = V.map(function (v) { var on = s.view === v[0]; return { l: v[1], bg: on ? '#543E35' : '#EBEAE5', color: on ? '#FFFFFF' : '#3D3C35', pick: function () { self.setState({ view: v[0] }); } }; });
+var M = { ok: ['', '', ''], searching: ['주소를 찾는 중…', '#F2F1ED', '#3D3C35'], zero: ['검색 결과 0건 · 지번이나 도로명을 다시 확인하세요\n조회는 정상입니다', '#F2F1ED', '#3D3C35'], fail: ['주소 검색에 실패했습니다\n결과 0건이 아닙니다\n잠시 후 다시 시도하세요', '#F3DEDA', '#7A3B30'], out: ['검색한 주소가 서비스 범위(합성구) 밖에 있습니다', '#EFE6D6', '#6E5520'], mapfail: ['', '', ''], partial: ['일부 필지의 경계 자료를 확인하지 못했습니다\n확인된 도형과 교차는 그대로 표시합니다', '#EFE6D6', '#6E5520'] };
+var m = M[s.view];
+return {
+P1: out.P1, P2: out.P2, P3: out.P3, P4: out.P4, P5: out.P5, P6: out.P6,
+cands: cands, cand: { n: cc.n, prog: cc.prog, bars: [0, 1, 2, 3].map(function (i) { return i < cc.n2 ? '#543E35' : '#EBEAE5'; }) },
+facts: cc.facts.map(function (f) { return { k: f[0], v: f[1] }; }),
+agreed: s.agreed, toggleAgree: function () { self.setState({ agreed: !s.agreed }); },
+connectDisabled: !s.agreed || s.cand === 2, connectLabel: s.cand === 2 ? '미매핑 후보는 연결 전 확인 필요' : cc.n + '로 개발안·사업수지 연결',
+views: views, query: '합성동 101-1',
+hasMsg: !!m[0], msg: m[0], msgBg: m[1], msgC: m[2], searching: s.view === 'searching',
+search: function () { self.setState({ view: 'searching' }); setTimeout(function () { self.setState({ view: 'ok' }); }, 1200); },
+mapOk: s.view !== 'mapfail', mapFail: s.view === 'mapfail',
+layerOn: s.layer, layerOp: s.layer ? '1' : '0', layerLabel: s.layer ? '도시계획 레이어 끄기' : '도시계획 레이어 켜기', toggleLayer: function () { self.setState({ layer: !s.layer }); },
+selCount: keys.length, selArea: area.toLocaleString('ko-KR'), selReflect: keys.length ? (keys.length - unmapped) + ' / ' + keys.length + '건' : '–',
+noSel: keys.length === 0, clearSel: function () { self.setState({ sel: {} }); }, reset: function () { self.setState({ sel: { P1: true, P2: true, P3: true }, view: 'ok', layer: false }); },
+hasUnmapped: unmapped > 0, unmappedCount: unmapped, parcels: parcels,
+fromMgmt: s.mgmt, entryLabel: s.mgmt ? '진입: 관리 사업' : '진입: 초기 계획', toggleEntry: function () { self.setState({ mgmt: !s.mgmt }); }
+};
+}
+}
+</script>
+</body>
+</html>

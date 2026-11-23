@@ -176,3 +176,31 @@ VWorld WMS, WFS and parcel designation requests read `v_world_api` only; `VWORLD
 The response has `state` (`ok`, `partial`, `unavailable`, `query_failed`, or `zoom_in_required`), `coverage` (`unknown` or `partial`), `source_editions`, and `partial_reasons` (`index_incomplete`, `feature_limit`, `invalid_geometries_skipped`, or `index_unavailable`). Zoom below 16, or a viewport wider or taller than 0.1 degrees, requests further zoom; at most 500 indexed bounding-box candidates are returned. `ok` does not establish complete geographic coverage. The configured index is optional and read-only; missing data is `unavailable`, not an empty verified result. Invalid features are skipped with a partial warning. No local path is returned. Consumers validate the response and ignore superseded viewport requests.
 
 The source PRJ WKT is used directly with `always_xy` to transform to WGS84; automatic pyproj EPSG identification has not matched the embedded 5186 declaration exactly. Source geometry alignment and edition applicability require independent validation. These polygons and use labels do not establish legal applicability or development capacity.
+
+## D11 disclosure evidence (read only)
+
+`GET /api/review/contract-disclosures?corp_code=00164478&start=20250101&end=20251231`
+searches one eight-digit OpenDART corporation code for at most 366 days. Search is
+bounded to three pages and ten original disclosures; `truncated` indicates a
+partial result. The server reads `DART_API_KEY` from its environment; the existing
+`tools/team_review.py` loader forwards that optional variable. Credentials are never
+returned. Upstream failures are sanitized; individual unsupported or missing
+original disclosures remain distinct evidence entries. Results are live and are
+not attached to a B1 Site or X1 snapshot.
+
+Successful parsed records retain receipt, disclosure date/title, company, project,
+contract counterpart/date, disclosure type, VAT if explicitly supported, original
+disclosure SHA-256, retrieval time and parser version. The disclosed table amount
+is distinct from total and attributable amount, both of which remain null. The
+response currently denies amount and document access independently: no policy or
+permission grant is inferred from caller input. No raw documents or direct document
+URLs are returned. An OpenDART disclosure original is not an executed contract.
+Corrected and initial receipts are independent; the correction's cited date is not
+an established receipt linkage. Unsupported table formats and ambiguous fields
+remain unavailable. Company search does not establish a project identity, full
+construction scope, participation or freshness of a contract.
+
+`comparison` is always null with an explicit reason: no verified Site, snapshot,
+contract relationship, scope and accounting-basis binding exists. F05 stays the
+DEV1 assumption-based cost. F12 disclosure data is not developer expenditure or
+proof of a signed contract. No screen, model calculation, or legal rule is changed.

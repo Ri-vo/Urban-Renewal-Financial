@@ -90,6 +90,9 @@ def load_vworld(identity):
     address_key = values.get("road_add_search_api")
     if address_key:
         settings["road_add_search_api"] = address_key
+    dart_key = values.get("DART_API_KEY")
+    if dart_key and not any(char.isspace() or char == "\x00" for char in dart_key):
+        settings["DART_API_KEY"] = dart_key
     return settings
 
 

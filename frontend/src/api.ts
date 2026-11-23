@@ -1,3 +1,4 @@
+import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import type { z } from 'zod';
 import {
   comparisonSchema, deletionSchema, healthSchema, sessionSchema, sourceSchema, viewSchema,
@@ -101,6 +102,13 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async contractDisclosures(selection: DisclosureRequest, signal?: AbortSignal) {
+      const params = new URLSearchParams(selection);
+      const reply = await request(disclosureReplySchema, '/api/review/contract-disclosures?' + params, signal);
+      checkBinding(reply.corp_code === selection.corp_code && reply.start === selection.start && reply.end === selection.end &&
+        reply.evidence.every(item => !('corp_code' in item) || item.corp_code === selection.corp_code));
+      return reply;
+    },
     async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {
       const reply = await request(timingReplySchema, sessionPath(session) + '/sales-timing', signal, 'POST', {
         event_version: session.event_version, inputs,

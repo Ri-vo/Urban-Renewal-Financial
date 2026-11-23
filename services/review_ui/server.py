@@ -13,6 +13,8 @@ REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf))')
 DESIGN_ASSET = re.compile(r'/design/peak-v03/([a-z][a-z0-9-]*\.svg)')
 STORE_INIT = Lock()
+DART_PROVIDER = None
+DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
@@ -176,6 +178,28 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/review/contract-disclosures':
+            from .opendart import DartError, OpenDartDisclosureProvider, review_response
+            global DART_PROVIDER
+            try:
+                self.check_origin()
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) != {'corp_code', 'start', 'end'} or any(len(v) != 1 for v in query.values()):
+                    raise ValueError('invalid_query')
+                with DART_INIT:
+                    if DART_PROVIDER is None:
+                        DART_PROVIDER = OpenDartDisclosureProvider()
+                # No access grant is inferred from the caller or from disclosure availability.
+                result = review_response(DART_PROVIDER, query['corp_code'][0], query['start'][0], query['end'][0])
+                return self.respond(200, result)
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except DartError as error:
+                return self.respond(503 if error.code == 'credential_missing' else 502, {'error': error.code})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/buildings':
             from .atlas_buildings import query
             try:

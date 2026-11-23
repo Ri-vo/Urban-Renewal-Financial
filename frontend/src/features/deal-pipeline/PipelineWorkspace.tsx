@@ -221,7 +221,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             setPipeline(value => ({ ...value, activeId: null }));
             setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
           } },
-        ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
+        ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v04/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
       {homeTab === 'start' && <section className="peak-managed-projects" aria-labelledby="peak-management-title">
         <div className="peak-section-head">

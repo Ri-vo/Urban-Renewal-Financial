@@ -78,7 +78,7 @@ def extract_shape_set(archive, components):
         yield paths
 
 
-def read_pnu_rows(dbf, pnu_field):
+def read_pnu_rows(dbf, pnu_field, *, on_exclusion=None):
     """Return the column metadata and an iterator over exact, live DBF row identifiers."""
     header = dbf.read(32)
     if len(header) != 32:
@@ -114,9 +114,14 @@ def read_pnu_rows(dbf, pnu_field):
             if len(row) != record_size or row[:1] not in {b" ", b"*"}:
                 raise ValueError(f"Truncated DBF record or invalid deletion flag at row {index + 1}")
             if row[:1] == b"*":
+                if on_exclusion is not None:
+                    on_exclusion(index, None, "deleted")
                 continue
             raw = row[column].strip(b" ")
             if len(raw) != 19 or not raw.isdigit():
+                if on_exclusion is not None:
+                    on_exclusion(index, None, "invalid_pnu")
+                    continue
                 raise ValueError(f"DBF row {index + 1} has no exact 19-digit {pnu_field}")
             yield index, raw.decode("ascii")
 

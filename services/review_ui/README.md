@@ -144,6 +144,19 @@ python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 
 PostGIS 없이 소규모 필지를 검토하려면 승인된 AL_D002 ZIP에서 `python -m tools.extract_atlas_parcels --help`를 참고해 GeoJSON을 만들고 `ATLAS_PARCEL_EXTRACT`에 파일 경로를 지정합니다. 파일을 교체한 뒤 서버를 재시작합니다. 파일 인벤토리는 최대 1,000개 필지와 8 MiB를 지원하며, 자료 범위는 미확인으로 표시합니다. 도로명 검색은 `road_add_search_api` 설정도 지원합니다.
 
+서울·경기 AL_D002 전체 판본은 같은 Atlas API의 SQLite RTree 파일 경로로 실행할 수 있습니다. Python 표준 라이브러리의 SQLite RTree를 사용하며 인덱스 생성에는 기존 `requirements-atlas.txt`의 SHP 의존성이 필요합니다. 아래 명령은 저장소 루트에서 실행합니다.
+
+```powershell
+python -m tools.index_atlas_parcels geometric_diagram/AL_D002_11_20261108.zip --region seoul --output tmp/atlas-local-coverage/parcels-11.sqlite
+python -m tools.index_atlas_parcels geometric_diagram/AL_D002_41_20261108.zip --region gyeonggi --output tmp/atlas-local-coverage/parcels-41.sqlite
+./tools/start_atlas_local.ps1 -Port 18675
+```
+
+런처의 `-IndexDirectory`로 다른 로컬 경로를 지정할 수 있습니다. `-BuildingIndex`는 기존 `tools.index_atlas_buildings`로 만든 AL_D010 파일을 선택합니다. 파일 연결 우선순위는 `ATLAS_PARCEL_EXTRACT`, `ATLAS_PARCEL_INDEX`, PostGIS입니다. 전체 판본 런처는 두 지역 파일을 확인하고 GeoJSON 샘플 환경변수를 실행 범위에서 비웁니다. 설정된 파일의 실패 상태는 기존 Atlas 503 계약을 따릅니다.
+
+인덱스는 원본 속성, PNU, SHP 레코드 위치, ZIP SHA-256, EPSG:5186 형상과 지도 산출 면적을 보존합니다. 서비스는 현재 화면과 교차하는 제한된 필지만 EPSG:4326으로 변환합니다. 업스트림 고시의 기준일이나 공부 면적이 독립적으로 확인되지 않으면 미제공으로 유지합니다. 출력 SQLite에는 원천 형상이 포함되므로 로컬에 보관합니다. 제외 레코드와 사유는 `exclusions`에 저장됩니다. 전체 ZIP 적재는 공식 공간 커버리지나 사업지 소속 확인을 보증하지 않습니다.
+
+
 Atlas 도시계획 레이어는 VWorld 2D Data에서 조회합니다. 정상 도형만 표시할 수 있는 응답에는 일부 자료 미확인 경고가 함께 표시됩니다. 필지별 교차 결과와 연결된 고시는 검토용 근거입니다.
 ## AL_D010 local building layer
 

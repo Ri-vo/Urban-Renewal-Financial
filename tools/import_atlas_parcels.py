@@ -94,7 +94,10 @@ def repair_polygon(geom):
 
 
 def iter_parcels(source, region, inventory, *, bounds=None, pnu_field='A1',
-                 address_fields=('A3', 'A4'), encoding='euc-kr', fixture=False):
+                 address_fields=('A3', 'A4'), encoding='euc-kr', fixture=False,
+                 native=False, on_exclusion=None):
+    if native and bounds:
+        raise ValueError('native mode requires a full shard scan')
     viewport = box(*bounds) if bounds else None
     seen, districts = set(), set()
     with ZipFile(source) as archive:
@@ -110,7 +113,13 @@ def iter_parcels(source, region, inventory, *, bounds=None, pnu_field='A1',
                 crs = CRS.from_wkt(paths['.prj'].read_text(encoding='utf-8-sig').strip())
                 forward = Transformer.from_crs(crs, 4326, always_xy=True)
                 inventory.extents.append(forward.transform_bounds(*reader.bbox, densify_pts=101, errcheck=True))
-                fields, pnu_column, count, rows = read_pnu_rows(dbf, pnu_field)
+                shard_name = shard['.shp'].name
+                def exclude(index, pnu, reason):
+                    on_exclusion(shard_name, index, pnu, reason)
+
+                fields, pnu_column, count, rows = read_pnu_rows(
+                    dbf, pnu_field, on_exclusion=exclude if on_exclusion is not None else None,
+                )
                 verify_shape_headers(paths, count)
                 if pnu_column['type'] != 'C' or pnu_column['width'] != 19:
                     raise ValueError('regional PNU must be a 19-byte DBF text field')
@@ -125,6 +134,10 @@ def iter_parcels(source, region, inventory, *, bounds=None, pnu_field='A1',
                 for index, pnu in rows:
                     district = pnu[:5]
                     if district not in region.districts or pnu in seen:
+                        if on_exclusion is not None:
+                            exclude(index, pnu, 'unexpected_district' if district not in region.districts else 'duplicate_pnu')
+                            inventory.source_rows += 1
+                            continue
                         raise ValueError(f'{pnu}: unexpected district or duplicate PNU')
                     districts.add(district)
                     seen.add(pnu)
@@ -136,21 +149,27 @@ def iter_parcels(source, region, inventory, *, bounds=None, pnu_field='A1',
                         repaired = not geom.is_valid
                         if repaired:
                             geom = repair_polygon(geom)
-                        projected = shapely.transform(geom, forward.transform, interleaved=False)
-                        if any(not isfinite(v) for xy in shapely.get_coordinates(projected) for v in xy):
+                        projected = geom if native else shapely.transform(geom, forward.transform, interleaved=False)
+                        if not native and any(not isfinite(v) for xy in shapely.get_coordinates(projected) for v in xy):
                             raise ValueError('non-finite transformed coordinates')
-                        if not projected.is_valid:
+                        if not native and not projected.is_valid:
                             projected = repair_polygon(projected)
                             repaired = True
                         if viewport is not None and not projected.intersects(viewport):
                             continue
-                        record = reader.record(index, fields=address_fields) if address_fields else {}
+                        record = reader.record(index) if native else (reader.record(index, fields=address_fields) if address_fields else {})
                         address = ' '.join(str(record[key]).strip() for key in address_fields if record[key]) or None
-                        geom = shapely.orient_polygons(projected)
+                        geom = projected if native else shapely.orient_polygons(projected)
                         inventory.parcels += 1
                         inventory.repaired += repaired
-                        yield pnu, address, geom, repaired
+                        if native:
+                            yield pnu, address, geom, repaired, shard_name, index, record.as_dict()
+                        else:
+                            yield pnu, address, geom, repaired
                     except (ValueError, ProjError, ShapelyError, shapefile.ShapefileException) as error:
+                        if on_exclusion is not None:
+                            exclude(index, pnu, 'invalid_geometry_or_attributes')
+                            continue
                         raise ValueError(f'{pnu}: {error}') from error
     if districts != region.districts:
         raise ValueError(f'regional district set incomplete: {sorted(region.districts - districts)}')

@@ -50,6 +50,11 @@ class Handler(ApiHandler):
             from .atlas_file_inventory import file_inventory
 
             return file_inventory(path)
+        folder = os.environ.get('ATLAS_PARCEL_INDEX')
+        if folder:
+            from .atlas_indexed_parcels import IndexedParcelInventory
+
+            return IndexedParcelInventory(folder)
         return PostgisInventory()
 
     def atlas_membership(self):

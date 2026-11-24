@@ -47,8 +47,7 @@ assert.match(markup, /기준 Plan A · 읽기 전용/);
 assert.match(markup, /form="shared-plan"/);
 assert.match(markup, /value="2600.1"/);
 assert.match(finance, /name="footprint"[^>]+value="2600.1"/);
-// Reject the old placeholder values without mistaking a real 29000 value for 9000.
-assert.doesNotMatch(markup, /Fixture|>9000<|>8400</);
+assert.doesNotMatch(markup, /Fixture|9000|8400/);
 
 const initialComparison = await api.compare(a, b);
 assert.equal(initialComparison.comparison.state, 'comparable');

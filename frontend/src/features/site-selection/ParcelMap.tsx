@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // 지도에서 필지 찾기 · 캔버스 v0.4 배치.
 // TODO(API): 필지·주소 검색·도시계획 레이어는 Atlas Level 2(#160) 데이터로 바꾼다. 지금 값은 모두 합성 예시다.
@@ -28,6 +28,24 @@ export function ParcelMap() {
   const area = chosen.reduce((sum, parcel) => sum + parcel.mapArea, 0);
   const unmapped = chosen.filter(parcel => !parcel.site).length;
   const toggle = (id: string) => setSelected(value => ({ ...value, [id]: !value[id] }));
+  const [full, setFull] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (full && !node.open) node.showModal();
+    if (!full && node.open) node.close();
+  }, [full]);
+  const mapSvg = (label: string) => <svg viewBox="0 0 640 380" role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
+    {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
+    <g aria-hidden="true" opacity={layer ? 1 : 0}><path d="M0 0 H380 V380 H0 Z" fill="#F4A983" opacity="0.12" /><path d="M380 0 H640 V380 H380 Z" fill="#543E35" opacity="0.07" /></g>
+    {parcels.map(parcel => <polygon key={parcel.id} points={parcel.points} fill={selected[parcel.id] ? '#F4A983' : parcel.site ? '#FBE3D5' : '#FFFFFF'}
+      stroke={selected[parcel.id] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} onClick={() => toggle(parcel.id)}><title>{parcel.addr}</title></polygon>)}
+    <path d="M115 85 L360 66 L372 255 L132 278 Z" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
+    <path d="M0 360 L640 300" stroke="#E6E5E0" strokeWidth="14" /><path d="M600 0 L620 380" stroke="#E6E5E0" strokeWidth="12" />
+  </svg>;
+  const legend = layer && <div className="cv-parcel-legend"><strong>도시계획 레이어</strong><span><i style={{ background: '#F4A983', opacity: 0.5 }} />제2종일반주거지역</span><span><i style={{ background: '#543E35', opacity: 0.3 }} />준주거지역</span><span><i className="dash" />후보 표시 경계</span></div>;
+  const summaryItems: [string, string][] = [['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', `${format(area)} m²`], ['면적 반영', chosen.length ? `${chosen.filter(parcel => parcel.site !== null).length} / ${chosen.length}건` : '–']];
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
     <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3>
       <button className="peak-button" aria-pressed={layer} onClick={() => setLayer(!layer)}>{layer ? '도시계획 레이어 끄기' : '도시계획 레이어 켜기'}</button></div>
@@ -38,18 +56,12 @@ export function ParcelMap() {
       </form>
       {message && <p className="cv-parcel-message" role="status">{message}</p>}
       <div className="cv-parcel-canvas">
-        <svg viewBox="0 0 640 380" role="img" aria-label="필지 지도 · 합성 예시. 점선은 등록 후보 1구역 재개발의 표시 경계, 주황은 선택한 필지">
-          {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-          <g aria-hidden="true" opacity={layer ? 1 : 0}><path d="M0 0 H380 V380 H0 Z" fill="#F4A983" opacity="0.12" /><path d="M380 0 H640 V380 H380 Z" fill="#543E35" opacity="0.07" /></g>
-          {parcels.map(parcel => <polygon key={parcel.id} points={parcel.points} fill={selected[parcel.id] ? '#F4A983' : parcel.site ? '#FBE3D5' : '#FFFFFF'}
-            stroke={selected[parcel.id] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} onClick={() => toggle(parcel.id)}><title>{parcel.addr}</title></polygon>)}
-          <path d="M115 85 L360 66 L372 255 L132 278 Z" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
-          <path d="M0 360 L640 300" stroke="#E6E5E0" strokeWidth="14" /><path d="M600 0 L620 380" stroke="#E6E5E0" strokeWidth="12" />
-        </svg>
-        {layer && <div className="cv-parcel-legend"><strong>도시계획 레이어</strong><span><i style={{ background: '#F4A983', opacity: 0.5 }} />제2종일반주거지역</span><span><i style={{ background: '#543E35', opacity: 0.3 }} />준주거지역</span><span><i className="dash" />후보 표시 경계</span></div>}
+        {mapSvg('필지 지도 · 합성 예시. 점선은 등록 후보 1구역 재개발의 표시 경계, 주황은 선택한 필지')}
+        <button type="button" className="cv-map-full-open" onClick={() => setFull(true)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>전체 화면</button>
+        {legend}
       </div>
       <div className="cv-panel cv-parcel-summary">
-        <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', `${format(area)} m²`], ['면적 반영', chosen.length ? `${chosen.filter(parcel => parcel.site !== null).length} / ${chosen.length}건` : '–']].map(([label, value]) =>
+        <div>{summaryItems.map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
         <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => setSelected({})}>선택 해제</button><button className="peak-button" onClick={() => { setSelected(initial); setQuery('합성동 101-1'); setMessage(''); }}>초기화</button></div>
       </div>
@@ -61,5 +73,16 @@ export function ParcelMap() {
       <dl>{[['PNU', parcel.pnu], ['지정현황', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </details>)}</div>
     <p className="cv-tech">필지·면적·지정현황은 합성 예시입니다 · Atlas Level 2 지도 데이터가 연결되면 실제 값으로 바뀝니다</p>
+    <dialog ref={dialog} className="cv-map-full" aria-labelledby="parcel-map-full-title" onClose={() => setFull(false)} onCancel={() => setFull(false)}>
+      {full && <div className="cv-map-full-inner">
+        <div className="cv-map-full-head">
+          <h2 id="parcel-map-full-title">지도에서 필지 찾기</h2>
+          <div className="cv-map-full-summary">{summaryItems.map(([label, value]) => <span key={label}>{label} <strong>{value}</strong></span>)}</div>
+          <button type="button" className="peak-button" aria-pressed={layer} onClick={() => setLayer(!layer)}>{layer ? '도시계획 레이어 끄기' : '도시계획 레이어 켜기'}</button>
+          <button type="button" className="cv-modal-close" aria-label="전체 화면 닫기" onClick={() => setFull(false)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>
+        <div className="cv-map-full-canvas">{mapSvg('필지 지도 전체 화면 · 합성 예시. 필지를 누르면 선택과 해제가 바뀝니다')}{legend}</div>
+      </div>}
+    </dialog>
   </section>;
 }

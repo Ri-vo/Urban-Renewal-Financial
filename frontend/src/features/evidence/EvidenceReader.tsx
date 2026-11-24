@@ -136,7 +136,9 @@ export function EvidenceReader(props: ReaderProps) {
       : <>{trigger}{!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}</>}
     <dialog ref={dialog} className={`product-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
-      <h2 id={title}>판단 전에 확인할 근거</h2>
+      <div className="cv-modal-head"><h2 id={title}>판단 전에 확인할 근거</h2>
+        <button type="button" className="cv-modal-close" aria-label="근거 열람 닫기" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
       <button type="button" className="secondary" aria-pressed={expanded}
         onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
       <p className="bad">법적 적용 미판정 · Rule OFF · 법적 상한 미확인</p>

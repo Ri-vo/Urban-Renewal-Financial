@@ -117,9 +117,11 @@ interface Props {
   active?: boolean;
   onExample: (example: keyof typeof exampleLabels) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
+  /** 독립 제안 검토 중처럼 연결을 막아야 할 때의 이유 · 목록·지도 열람은 그대로 둔다 */
+  connectLock?: string;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, onExample, onSource }: Props) {
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, onExample, onSource, connectLock }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('mock');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -241,11 +243,12 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
             <span>원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</span></label>
           <p className="cv-tech">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
-          <button className="primary" disabled={busy || !confirmed || !selectedSite}
+          <button className="primary" disabled={busy || !confirmed || !selectedSite || !!connectLock}
             onClick={() => onSource({
               source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
               site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
             }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+          {connectLock && <p className="cv-tech">{connectLock}</p>}
         </aside>}
       </section>
       <ParcelMap />
@@ -278,7 +281,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         const value = exampleCase.parse(e.target.value);
         if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
       }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button disabled={busy} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
+      <button disabled={busy || !!connectLock} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
       <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
     </details>
     <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>

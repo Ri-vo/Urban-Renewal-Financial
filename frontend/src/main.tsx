@@ -378,8 +378,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
-      {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
-      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      {caseLabel && <p className="cv-note-sand">현재 독립 제안을 검토 중입니다 · 후보 목록과 지도는 볼 수 있지만, 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 새 후보 탐색으로 시작하세요</p>}
+      <div><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+        connectLock={caseLabel ? '독립 제안 검토 중에는 이 화면에서 사업지를 연결하지 않습니다' : undefined}
         onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');

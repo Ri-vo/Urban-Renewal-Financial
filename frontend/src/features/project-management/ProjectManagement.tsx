@@ -3,6 +3,7 @@ import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { loadProject, loadHistory, saveAssignment, timeline, actualLabel, type History, type State } from './live';
 import { asRecord } from './finance-boundary';
+import { managementAtlasReference } from '../../shared/design/management-model';
 import { financeInput, loadCurrentCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
 import './project-management.css';
 
@@ -130,7 +131,7 @@ function LiveManagement({ id }: { id: string }) {
   return <>
     <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>정비 사업 관리</h1><div className="pm-badges">
       <Badge tone="brown">{`기준계획 v${project.baseline_version}`}</Badge><Badge tone="neutral">{`관리 시작 ${project.registration.management_start_date}`}</Badge><Badge tone="neutral">{`책임 · ${label(project.registration.owner)}`}</Badge><Badge tone="muted">{`원래 제안 · ${project.registration.proposal_id}`}</Badge>
-    </div></div><div className="actions"><Button disabled title="관리 사업과 Atlas 사업지 연결 검증 필요">사업지 지도 열기</Button><Button disabled={!decision || registeredNote === null} onClick={e=>openPanel('등록 당시 판단 · 현재 판단 아님',judgmentRows,e.currentTarget)}>당시 판단 다시 열기</Button></div></header>
+    </div></div><div className="actions"><Button disabled={!managementAtlasReference(project,id)} title="등록 당시의 사업지 식별 근거가 결속된 경우에만 열 수 있습니다" onClick={()=>{location.hash='#/atlas/management/'+id;}}>사업지 지도 열기</Button><Button disabled={!decision || registeredNote === null} onClick={e=>openPanel('등록 당시 판단 · 현재 판단 아님',judgmentRows,e.currentTarget)}>당시 판단 다시 열기</Button></div></header>
     <div role="tablist" aria-label="관리 영역" className="pm-tabs" onKeyDown={onTabKey}>
       {tabs.map((name,i)=><button key={name} ref={el=>{tabRefs.current[i]=el;}} role="tab" id={`pm-tab-${i}`} aria-controls={`pm-panel-${i}`} aria-selected={tab===i} tabIndex={tab===i?0:-1} onClick={()=>setTab(i)}>{name}{i===1&&unassigned>0&&<span className="pm-count">{unassigned}</span>}</button>)}
     </div>

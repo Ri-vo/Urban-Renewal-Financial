@@ -3,7 +3,28 @@ export type WorkspacePage = typeof pages[number];
 export function managementIdFromHash(hash: string): string | null {
   return /^#\/(?:manage|management)\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;
 }
+/** Management Atlas is a read-only reference to the recorded registration.
+ * Never substitute a plan ID, synthetic point or unbound current selection. */
+export function managementAtlasProjectIdFromHash(hash: string): string | null {
+  return /^#\/atlas\/management\/([a-f0-9]{32})$/.exec(hash)?.[1] ?? null;
+}
+function record(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+export function managementAtlasReference(project: unknown, expectedId: string) {
+  const p = record(project), reg = record(p?.registration), site = record(reg?.site);
+  const source = record(reg?.source_snapshot), evidence = record(record(reg?.provenance)?.judgment_evidence);
+  if (!/^[a-f0-9]{32}$/.test(expectedId) || p?.id !== expectedId || !site || !source || !evidence ||
+      (evidence.mode !== 'recorded' && evidence.mode !== 'live') ||
+      typeof site.id !== 'string' || !site.id.trim() || site.id === 'synthetic' ||
+      evidence.siteId !== site.id || typeof evidence.siteVersion !== 'string' || !evidence.siteVersion.trim() ||
+      typeof source.source_version !== 'string' || !source.source_version.trim() || evidence.sourceVersion !== source.source_version ||
+      typeof source.snapshot_id !== 'string' || !/^[a-f0-9]{64}$/.test(source.snapshot_id) || evidence.snapshot !== source.snapshot_id) return null;
+  return { siteId: site.id, siteVersion: evidence.siteVersion, sourceVersion: source.source_version, snapshot: source.snapshot_id };
+}
+
 export function pageFromHash(hash: string): WorkspacePage | null {
+  if (managementAtlasProjectIdFromHash(hash)) return 'atlas';
   if (managementIdFromHash(hash) || hash === '#/management') return 'manage';
   if (!hash || hash === '#/') return 'landing';
   const candidate = hash.replace(/^#\//, '');

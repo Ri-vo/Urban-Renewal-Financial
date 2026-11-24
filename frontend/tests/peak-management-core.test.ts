@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pages, pageFromHash, managementIdFromHash, parseProjects, timeline, actualLabel } from '../src/shared/design/management-model';
+import { pages, pageFromHash, managementIdFromHash, managementAtlasProjectIdFromHash, managementAtlasReference, parseProjects, timeline, actualLabel } from '../src/shared/design/management-model';
 
 test('all approved workspace locations and project deep links are refreshable', () => {
   for (const page of pages) assert.equal(pageFromHash('#/' + page), page);
@@ -44,4 +44,25 @@ test('confirmed zero, missing, unsupported and invalid amounts remain distinct',
   assert.equal(actualLabel('missing',null),'미입력');
   assert.equal(actualLabel('unsupported',null),'미지원');
   for (const amount of [null,-1,0.5,Infinity,Number.MAX_SAFE_INTEGER+1]) assert.equal(actualLabel('confirmed',amount),'미확인');
+});
+
+test('management Atlas deep link is distinct from ordinary Atlas and project routes', () => {
+  const id='0123456789abcdef0123456789abcdef';
+  assert.equal(pageFromHash('#/atlas/management/'+id),'atlas');
+  assert.equal(managementAtlasProjectIdFromHash('#/atlas/management/'+id),id);
+  assert.equal(managementIdFromHash('#/atlas/management/'+id),null);
+  for (const hash of ['#/atlas','#/atlas/management/../x','#/atlas/management/p-1','#/atlas/management/'+id+'/x']) assert.equal(managementAtlasProjectIdFromHash(hash),null);
+});
+test('management Atlas reference requires the registered project, non-synthetic site and exact source binding',()=>{
+  const id='0123456789abcdef0123456789abcdef',snapshot='a'.repeat(64);
+  const evidence={mode:'recorded',siteId:'site-1',siteVersion:'edition-1',sourceVersion:'source-1',snapshot};
+  const registration={site:{id:'site-1'},source_snapshot:{source_version:'source-1',snapshot_id:snapshot},provenance:{judgment_evidence:evidence}};
+  const project={id,registration};
+  assert.deepEqual(managementAtlasReference(project,id),{siteId:'site-1',siteVersion:'edition-1',sourceVersion:'source-1',snapshot});
+  assert.equal(managementAtlasReference(project,'b'.repeat(32)),null);
+  for(const bad of [{mode:'mock'},{siteId:'other'},{siteVersion:''},{sourceVersion:'other'},{snapshot:'b'.repeat(64)}]){
+    assert.equal(managementAtlasReference({...project,registration:{...registration,provenance:{judgment_evidence:{...evidence,...bad}}}},id),null);
+  }
+  assert.equal(managementAtlasReference({...project,registration:{...registration,site:{id:'synthetic'}}},id),null);
+  assert.equal(managementAtlasReference({...project,registration:{...registration,provenance:{}}},id),null);
 });

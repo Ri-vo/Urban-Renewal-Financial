@@ -30,6 +30,7 @@ import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWork
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
+import { ManagementAtlas } from './features/project-management/ManagementAtlas';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import { ManagementRegistration } from './features/project-management/ManagementRegistration';
 import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
@@ -47,7 +48,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject } = useWorkspace();
+  const { page, navigate, setProject, managementAtlasProjectId } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -386,7 +387,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   };
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
-  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
+  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage' || !!managementAtlasProjectId}>
     <div className="intro"><PageHeading title={heading[0]}>{heading[1]}</PageHeading></div>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
@@ -394,7 +395,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
-      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas' && !managementAtlasProjectId}
         onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
@@ -493,4 +494,4 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);
+createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /><ManagementAtlas /></WorkspaceShell>);

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
 import { useManagementProjects, type ManagementState } from './management-projects';
-import { managementIdFromHash, pageFromHash, type WorkspacePage } from './management-model';
+import { managementIdFromHash, managementAtlasProjectIdFromHash, pageFromHash, type WorkspacePage } from './management-model';
 export { pages, pageFromHash, managementIdFromHash } from './management-model';
 export type { WorkspacePage } from './management-model';
 const WorkspaceContext = createContext<{
@@ -10,6 +10,7 @@ const WorkspaceContext = createContext<{
   setProject: (label: string) => void;
   management: ManagementState;
   managementProjectId: string | null;
+  managementAtlasProjectId: string | null;
   reloadManagement: () => void;
   openManagement: (id: string) => void;
 } | null>(null);
@@ -27,16 +28,19 @@ export function WorkspaceShell({
   const [project, setProject] = useState('검토 대상 미선택');
   const { management, reloadManagement } = useManagementProjects();
   const [managementProjectId, setManagementProjectId] = useState<string | null>(() => managementIdFromHash(location.hash));
+  const [managementAtlasProjectId, setManagementAtlasProjectId] = useState<string | null>(() => managementAtlasProjectIdFromHash(location.hash));
   function openManagement(id: string) {
     if (!/^[A-Za-z0-9-]{1,128}$/.test(id)) return;
     location.hash = '#/management/' + id;
     setManagementProjectId(id);
+    setManagementAtlasProjectId(null);
     setPage('manage');
   }
   function navigate(next: WorkspacePage) {
     if (next === 'manage' && managementProjectId) { openManagement(managementProjectId); return; }
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
+    setManagementAtlasProjectId(null);
     setPage(next);
   }
   useEffect(() => {
@@ -44,6 +48,7 @@ export function WorkspaceShell({
       const next = pageFromHash(location.hash);
       if (next) {
         setPage(next);
+        setManagementAtlasProjectId(managementAtlasProjectIdFromHash(location.hash));
         if (next === 'manage') setManagementProjectId(managementIdFromHash(location.hash));
       }
       // Existing evidence/finance anchors are handled by the browser within a page.
@@ -69,7 +74,7 @@ export function WorkspaceShell({
       });
       window.scrollTo(0, 0);
     }
-  }, [page, managementProjectId]);
+  }, [page, managementProjectId, managementAtlasProjectId]);
   const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={page === target ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
     {home && <StageIcon icon="home" active={page === 'home'} />}{label}
   </a>;
@@ -79,6 +84,7 @@ export function WorkspaceShell({
     setProject,
     management,
     managementProjectId,
+    managementAtlasProjectId,
     reloadManagement,
     openManagement
   }}>

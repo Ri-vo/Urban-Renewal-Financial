@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pageFromHash, pages } from '../src/shared/design/WorkspaceShell';
 
-test('seven approved screens have stable refreshable locations', () => {
+test('approved screens, including project management, have stable refreshable locations', () => {
   assert.equal(pageFromHash(''), 'landing');
   assert.equal(pageFromHash('#/'), 'landing');
   for (const page of pages) assert.equal(pageFromHash(`#/${page}`), page);
+  assert.equal(pageFromHash('#/manage'), 'manage');
 });
 
 test('in-page evidence and landing anchors do not replace the active screen', () => {

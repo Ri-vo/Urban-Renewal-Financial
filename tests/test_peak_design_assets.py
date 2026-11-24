@@ -20,6 +20,9 @@ class PeakDesignAssetTests(unittest.TestCase):
             (build / 'design/peak-v03').mkdir(parents=True)
             (build / 'assets').mkdir()
             (build / 'design/peak-v03/hero.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+            (build / 'design/peak-v04').mkdir(parents=True)
+            (build / 'design/peak-v04/peak-logo.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+            (build / 'assets/noto-sans-kr-0-wght-normal-abcd1234.woff2').write_bytes(b'wOF2')
             (build / 'assets/preview-ko-regular-abcd1234.otf').write_bytes(b'OTTO')
             (build / 'index.html').write_text('<!doctype html><title>peak</title>')
             with patch('services.review_ui.server.REACT_BUILD', build):
@@ -36,7 +39,9 @@ class PeakDesignAssetTests(unittest.TestCase):
     def test_approved_svg_and_font_are_same_origin_with_strict_csp(self):
         with self.server() as origin:
             for path, mime in [('/design/peak-v03/hero.svg', 'image/svg+xml'),
-                               ('/assets/preview-ko-regular-abcd1234.otf', 'font/otf')]:
+                               ('/design/peak-v04/peak-logo.png', 'image/png'),
+                               ('/assets/preview-ko-regular-abcd1234.otf', 'font/otf'),
+                               ('/assets/noto-sans-kr-0-wght-normal-abcd1234.woff2', 'font/woff2')]:
                 with self.subTest(path=path), urlopen(origin + path) as response:
                     self.assertEqual(response.status, 200)
                     self.assertEqual(response.headers.get_content_type(), mime)
@@ -47,7 +52,7 @@ class PeakDesignAssetTests(unittest.TestCase):
 
     def test_runtime_other_directories_and_traversal_remain_unavailable(self):
         with self.server() as origin:
-            for path in ['/design/peak-v03/support.js', '/design/peak-v03/missing.svg',
+            for path in ['/design/peak-v03/support.js', '/design/peak-v03/missing.svg', '/design/peak-v05/hero.svg', '/design/peak-v04/hero.gif',
                          '/design/hero.svg', '/design/peak-v03/../../index.html',
                          '/design/peak-v03/%2e%2e/index.html', '/assets/../index.html']:
                 with self.subTest(path=path), self.assertRaises(HTTPError) as error:

@@ -10,6 +10,7 @@ import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { managedProjects } from '../project-management/model';
 
 export interface LiveReview {
   session: Session;
@@ -168,7 +169,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const activeId = active?.local_deal_id;
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
-      <PageHeading eyebrow="업무 홈" title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
+      <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
       <div className="peak-section-head">
         <div className="peak-kpis" aria-label="제안 현황">
           {([
@@ -176,7 +177,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             [loaded.warning ? null : cases.filter(deal => !!siteReference(deal.identity)).length, '사업지 연결', '제안 단위 · 같은 사업지 중복 포함'],
             [loaded.warning ? null : heldCount, '수동 보류', '사업 부적합 판정 아님'],
             [loaded.warning ? null : cases.filter(deal => deal.lifecycle === 'archived').length, '보관함', '삭제하지 않은 제안'],
-          ] as const).map(([value, label, detail]) => <div key={label}><strong>{value ?? '확인 불가'}{value !== null && <small>건</small>}</strong><span>{label}</span><small>{detail}</small></div>)}
+          ] as const).map(([value, label]) => <div key={label}><strong>{value ?? '확인 불가'}{value !== null && <small>건</small>}</strong><span>{label}</span></div>)}
         </div>
         <Tabs labels={['업무 시작', '기존 제안 검토']} value={homeTab === 'start' ? '업무 시작' : '기존 제안 검토'} onChange={label => setHomeTab(label === '업무 시작' ? 'start' : 'existing')} />
       </div>
@@ -194,9 +195,15 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
-      <div className={homeTab === 'start' ? 'peak-home-bottom' : 'peak-stack'}>
+      {homeTab === 'start' && managedProjects.length > 0 && <section className="peak-managed" aria-labelledby="managed-heading">
+        <h2 id="managed-heading">관리 중인 사업</h2>
+        {managedProjects.map(project => <div className="peak-managed-row" key={project.id}><strong>{project.name}</strong>
+          <span className="peak-managed-badges"><span>{project.baselineVersion}</span>{project.pendingChanges > 0 && <span>{`CH-01 · 영향 검토 ${project.pendingChanges}건`}</span>}</span>
+          <a className="peak-button" href="#/manage">관리 페이지</a></div>)}
+      </section>}
+      <div className="peak-stack" hidden={homeTab === 'start'}>
         <section aria-label="Deal Pipeline">
-          <div className="peak-section-head"><div><h2 id="workspace-entry-heading" tabIndex={-1}>{homeTab === 'start' ? '현재 검토 대상' : '제안 목록'}</h2><p className="muted">같은 사업지라도 제안별로 판단과 메모를 따로 보관합니다.</p></div>
+          <div className="peak-section-head"><div><h2 id="workspace-entry-heading" tabIndex={-1}>{homeTab === 'start' ? '현재 검토 대상' : '제안 목록'}</h2></div>
             {homeTab === 'existing' && <Button ref={archiveToggleRef} aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{showArchived ? '보관함 포함' : '보관함 보기'}</Button>}
           </div>
           {homeTab === 'existing' && <details className="peak-inset" open={!pipeline.cases.length}><summary>화면에 제안 추가</summary>
@@ -219,12 +226,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           </div>
           {homeTab === 'existing' && <p className="muted">입력·판단·메모는 동일 탭에 임시 보관합니다. 다른 탭·기기·탭 종료 후 복구는 보장하지 않으며 계산 결과는 저장하지 않습니다.</p>}
         </section>
-        {homeTab === 'start' && <section><h2>목록에서 골라 이어가기</h2><ol className="peak-next-steps">{[
-          ['대상 확인', '같은 사업지라도 제안은 독립적으로 유지합니다.'], ['판단·메모 검토', '과거 수동 판단과 현재 계산을 구분합니다.'], ['다음 확인 결정', '근거를 확인하거나 가정을 별도로 검토합니다.'],
-        ].map(([title, description], index) => <li key={title}><b>{index + 1}</b><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></section>}
       </div>
       {homeTab === 'existing' && active && <aside className="card" aria-label="현재 제안 상세">
-        <p className="eyebrow">선택한 독립 제안</p><h2 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h2>
+        <h2 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h2>
         <p>현재 계산 결과는 재개한 뒤 확인하세요. 과거 판단은 현재 결과가 아닙니다. 같은 사업지의 다른 제안과 자동으로 합치지 않습니다.</p>
         <details><summary>현재 제안의 출처·식별 상세</summary><p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p><p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p><p>원본 제안·출처: {active.provenance || '미확인'}</p></details>
         <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? ''), provenance: String(form.get('details') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label><label>현재 제안 출처<textarea name="details" maxLength={2000} defaultValue={active.provenance} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>

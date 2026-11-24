@@ -1,8 +1,10 @@
+import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import type { z } from 'zod';
+import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
-  comparisonSchema, deletionSchema, healthSchema, sessionSchema, sourceSchema, viewSchema,
+  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
-import type { Command, ExampleCase, Session, SourceCase, SourceSelection } from './contracts';
+import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
@@ -101,6 +103,70 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async diagnoseRatio(session: Session, evidence: RatioEvidenceInput, signal?: AbortSignal) {
+      const view = session.view;
+      const binding = { site_id: view.mapping.site_id, site_version: view.mapping.site_version,
+        source_snapshot: view.snapshot_id };
+      const restricted = ['restricted', 'denied', 'revoked', 'expired'];
+      const isRestricted = (value: unknown) => typeof value === 'string' && restricted.includes(value);
+      const rows = view.source.records?.filter(item => item.site_id === binding.site_id && item.version === binding.site_version);
+      const row = rows?.length === 1 ? rows[0] : undefined;
+      const parsed = ratioEvidenceInput.safeParse(evidence);
+      const packet = view.source.legal_notice_evidence;
+      const history = packet?.history;
+      const ratios = parsed.success ? history?.ratios.filter(item =>
+        item.site_id === binding.site_id && item.metric === parsed.data.metric && item.scope === parsed.data.scope &&
+        item.definition === parsed.data.definition && item.edition === parsed.data.edition &&
+        item.reference_date === parsed.data.reference_date && item.source === parsed.data.source &&
+        (['approved_value', 'legal_site_area', 'building_footprint', 'gross_floor_area', 'far_floor_area', 'plan_limit'] as const)
+          .every(key => parsed.data[key] === undefined || parsed.data[key] === item[key])) : undefined;
+      const ratio = ratios?.length === 1 ? ratios[0] : undefined;
+      checkBinding(parsed.success && parsed.data.site_id === binding.site_id && row &&
+        view.source.snapshot_id === binding.source_snapshot && view.mapping.snapshot_id === binding.source_snapshot &&
+        ['ready', 'partial', 'missing_fields'].includes(view.source_state) &&
+        !Object.values(view.freshness).includes('stale') && !Object.values(view.source.freshness).includes('stale') &&
+        !isRestricted(view.source.usage_rights) && !isRestricted(row.usage_rights) &&
+        !isRestricted(row.fields.source_code?.evidence.usage_rights) &&
+        !isRestricted(view.claim_boundary.usage_rights) && packet && history && ratio &&
+        packet.site_id === binding.site_id && packet.site_version === binding.site_version &&
+        packet.source_version === view.source.source_version && packet.source_snapshot === binding.source_snapshot &&
+        !isRestricted(packet.usage_rights) && !isRestricted(packet.change_record.usage_rights) &&
+        !packet.notices.some(item => isRestricted(item.usage_rights)) &&
+        !history.notices.some(item => isRestricted(item.usage_rights)) &&
+        history.notices.some(item => item.edition === ratio.edition && item.official_url === ratio.source &&
+          item.publication_date === ratio.reference_date) &&
+        parsed.data.source_verified !== true && parsed.data.limit_source_verified !== true &&
+        parsed.data.far_category_resolved !== true);
+      const reply = await request(ratioDiagnosticSchema, '/api/b2/evaluate', signal, 'POST',
+        { ratio_diagnostic: { binding, evidence: parsed.data } });
+      checkBinding(reply.binding.site_id === binding.site_id && reply.binding.site_version === binding.site_version &&
+        reply.binding.source_snapshot === binding.source_snapshot &&
+        Object.entries(parsed.data).every(([key, value]) => reply.evidence[key as keyof RatioEvidenceInput] === value));
+      return reply;
+    },
+    async contractDisclosures(selection: DisclosureRequest, signal?: AbortSignal) {
+      const { corp_code, start, end, session_id, event_version } = selection;
+      const params = new URLSearchParams({ corp_code, start, end });
+      if (session_id !== undefined && event_version !== undefined) {
+        params.set('session_id', session_id);
+        params.set('event_version', event_version);
+      }
+      const reply = await request(disclosureReplySchema, '/api/review/contract-disclosures?' + params, signal);
+      checkBinding(reply.corp_code === selection.corp_code && reply.start === selection.start && reply.end === selection.end &&
+        reply.evidence.every(item => !('corp_code' in item) || item.corp_code === selection.corp_code));
+      const siteReview = reply.site_review;
+      if (selection.session_id || siteReview) {
+        const receipts = new Set(reply.evidence.filter(item => 'corp_code' in item).map(item => item.receipt_no));
+        checkBinding(!!siteReview && siteReview.session_id === (selection.session_id ?? null) &&
+          siteReview.event_version === (selection.session_id ? Number(selection.event_version) : null) &&
+          siteReview.assessments.length === receipts.size &&
+          new Set(siteReview.assessments.map(item => item.receipt_no)).size === receipts.size &&
+          siteReview.assessments.every(item => receipts.has(item.receipt_no) &&
+            item.bindings.every(binding => binding.source_snapshot === siteReview.catalog_snapshot)) &&
+          (!siteReview.selected_site || siteReview.selected_site.source_snapshot === siteReview.catalog_snapshot));
+      }
+      return reply;
+    },
     async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {
       const reply = await request(timingReplySchema, sessionPath(session) + '/sales-timing', signal, 'POST', {
         event_version: session.event_version, inputs,
@@ -121,6 +187,11 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     },
     riskResult: (session: Session, baseline: RiskBaseline, input: RiskRequest, signal?: AbortSignal) =>
       riskOperation(session, baseline, input, 'result', signal),
+    catalog: (query: CatalogQuery, signal?: AbortSignal) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params.set(key, String(value));
+      return request(catalogSchema, '/api/atlas/catalog?' + params.toString(), signal);
+    },
     health: (signal?: AbortSignal) => request(healthSchema, '/health', signal),
     example: (exampleCase: ExampleCase, signal?: AbortSignal) =>
       request(viewSchema, '/api/x1/examples?case=' + encodeURIComponent(exampleCase), signal),

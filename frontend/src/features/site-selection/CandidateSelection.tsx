@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
 import { syntheticPoint } from './atlas-geometry';
@@ -10,9 +10,15 @@ import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
+import { NationwideCatalog } from './NationwideCatalog';
+import './atlas-parcel-integration.css';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
+
+const AtlasParcelMap = lazy(() => import('./atlas-parcel-map').catch(() => ({
+  default: () => <p role="status">필지 지도를 사용할 수 없습니다. 등록 후보 목록에서 선택하세요.</p>,
+})));
 
 const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
   default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
@@ -120,7 +126,12 @@ interface Props {
 
 export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, onExample, onSource }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
-  const [fixture, setFixture] = useState<SourceCase>('mock');
+  const [fixture, setFixture] = useState<SourceCase>('recorded');
+  const [mapOpened, setMapOpened] = useState(active);
+  useEffect(() => { if (active) setMapOpened(true); }, [active]);
+  const [catalogId, setCatalogId] = useState('');
+  const [referenceLinks, setReferenceLinks] = useState<string[]>([]);
+  const onReferenceLinks = useCallback((ids: string[]) => setReferenceLinks(ids), []);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
@@ -154,6 +165,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
 
   function chooseSite(nextSiteId: string) {
     if (busy || !matchingIds.has(nextSiteId)) return;
+    setCatalogId('');
     setSiteId(nextSiteId);
     setConfirmed(false);
   }
@@ -161,6 +173,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   function clearSelection() {
     matrixOpener.current = null;
     setMatrixReturn(false);
+    setCatalogId('');
+    setReferenceLinks([]);
     setSiteId('');
     setConfirmed(false);
   }
@@ -205,6 +219,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
 
   return <>
     <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
+      <NationwideCatalog api={api} selected={catalogId} linked={!!catalogId && referenceLinks.includes(catalogId)} onSelect={id => { setCatalogId(id); if (id) { setSiteId(''); setConfirmed(false); } }} />
       <div className="fields">
         <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
           clear();
@@ -241,7 +256,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     </details>
     <p role="status" className="peak-status">{status}</p>
     {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
-    {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
+    {inspection && original && source && (choices.length > 0 || source.mode !== 'mock') && <><section className="card d4-atlas-layout">
       <div className="d4-candidate-list">
         <h3>검토 후보</h3>
         <form className="d4-candidate-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
@@ -281,13 +296,21 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
           <Evidence site={selectedSite} />
         </details>
-        {markers.length === 0 && <div className="peak-map-empty"><img src="/design/peak-v03/unknown-position.svg" alt="사업지 핀이 없는 행정구 참고 지도" /><div><strong>검증된 사업지 핀이 없습니다</strong><p>행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p></div></div>}
+        {source.mode === 'mock' && markers.length === 0 && <div className="peak-map-empty"><img src="/design/peak-v03/unknown-position.svg" alt="사업지 핀이 없는 행정구 참고 지도" /><div><strong>검증된 사업지 핀이 없습니다</strong><p>행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p></div></div>}
       </aside>}
-      {markers.length > 0
+      {source.mode === 'mock' ? (markers.length > 0
         ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
           <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
         </Suspense>
-        : null}
+        : null) : <div className="d4-atlas-map" hidden={!active}>{mapOpened && <Suspense fallback={<p role="status">필지 지도를 불러오는 중입니다</p>}>
+          <AtlasParcelMap siteIds={matchingIds} selectedSiteId={siteId} referenceSiteId={catalogId || siteId} onReferenceLinks={onReferenceLinks}
+            disabled={busy} onSelect={id => {
+              if (busy || !choices.some(choice => choice.site_id === id)) return;
+              if (!matchingIds.has(id)) resetSearch();
+              setCatalogId(''); setSiteId(id); setConfirmed(false);
+              requestAnimationFrame(() => inspectorHeading.current?.focus());
+            }} />
+        </Suspense>}</div>}
       <label><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
         원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</label>
       <p className="muted">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
@@ -326,7 +349,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
       }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <button disabled={busy} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
-      <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
+      <p className="muted">합성 예시 · 공식 경계 및 실제 필지 소속 판정에 사용하지 않음</p>
     </details>
   </>;
 }

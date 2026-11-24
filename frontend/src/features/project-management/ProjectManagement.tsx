@@ -129,8 +129,8 @@ export function ProjectManagement() {
             </div>
           </div>
           <div className="pm-surface pm-table-scroll">
-            <table className="pm-table">
-              <caption className="peak-sr-only">일정 목록</caption>
+            <table className="pm-table pm-sched">
+              <caption className="peak-sr-only">일정 목록</caption><colgroup><col style={{ width: '19.7%' }} /><col style={{ width: '15.5%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '9.9%' }} /><col style={{ width: '12.7%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead><tr><th scope="col">일정</th><th scope="col">연결 근거</th><th scope="col">기준일</th><th scope="col">현재 예상일</th><th scope="col">실제일</th><th scope="col">담당</th><th scope="col">상태</th></tr></thead>
               <tbody>{schedule.map((item, index) => <tr key={item.name} className={index === selectedSchedule ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(index)}>
                 <th scope="row">{item.name}</th><td className="muted">{item.basis}</td><td>{periodLabel(item.baseline)}</td><td>{item.forecast ? periodLabel(item.forecast) : '검토 필요'}</td>

@@ -205,42 +205,6 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   }, [active]);
 
   return <>
-    <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
-      <div className="fields">
-        <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
-          clear();
-          setFixture(sourceCase.parse(e.target.value));
-          setStatus('원천 조회를 실행하세요.');
-        }}>{sourceCase.options.map(key => <option key={key} value={key}>{sourceLabels[key]}</option>)}</select></label>
-        <div><button disabled={busy} onClick={inspect}>자료 조회 / 다시 조회</button>
-          {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
-            setFallback(true);
-            resetSearch();
-            clearSelection();
-            setSiteId(original.fallback?.records?.[0]?.site_id ?? '');
-          }}>기록자료를 명시적으로 열기</button>}</div>
-      </div>
-      {source && original && <>
-        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
-        {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
-        <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
-        <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
-        {source.state === 'empty' && source.records?.length === 0
-          ? <p>{sourceProblem('empty')}</p>
-          : !selectable(source) && <p className="bad">{sourceProblem(source.state)}</p>}
-        {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
-          {choices.map(site => <div key={site.site_id}>
-            <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
-          </div>)}
-        </details>}
-        <details><summary>원천 판본·기술 정보·제약</summary><pre>{JSON.stringify({
-          contract: source.contract_version, source_version: source.source_version,
-          snapshot: source.snapshot_id, limitations: source.limitations,
-        }, null, 2)}</pre></details>
-      </>}
-      <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
-    </details>
-    <p role="status" className="peak-status">{status}</p>
     {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
     {inspection && original && source && choices.length > 0 && <><div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
@@ -317,5 +281,41 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
       <button disabled={busy} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
       <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
     </details>
+    <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
+      <div className="fields">
+        <label>원천 조회 모드<select value={fixture} disabled={busy} onChange={e => {
+          clear();
+          setFixture(sourceCase.parse(e.target.value));
+          setStatus('원천 조회를 실행하세요.');
+        }}>{sourceCase.options.map(key => <option key={key} value={key}>{sourceLabels[key]}</option>)}</select></label>
+        <div><button disabled={busy} onClick={inspect}>자료 조회 / 다시 조회</button>
+          {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
+            setFallback(true);
+            resetSearch();
+            clearSelection();
+            setSiteId(original.fallback?.records?.[0]?.site_id ?? '');
+          }}>기록자료를 명시적으로 열기</button>}</div>
+      </div>
+      {source && original && <>
+        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
+        {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
+        <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
+        <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
+        {source.state === 'empty' && source.records?.length === 0
+          ? <p>{sourceProblem('empty')}</p>
+          : !selectable(source) && <p className="bad">{sourceProblem(source.state)}</p>}
+        {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
+          {choices.map(site => <div key={site.site_id}>
+            <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
+          </div>)}
+        </details>}
+        <details><summary>원천 판본·기술 정보·제약</summary><pre>{JSON.stringify({
+          contract: source.contract_version, source_version: source.source_version,
+          snapshot: source.snapshot_id, limitations: source.limitations,
+        }, null, 2)}</pre></details>
+      </>}
+      <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
+    </details>
+    <p role="status" className="peak-status">{status}</p>
   </>;
 }

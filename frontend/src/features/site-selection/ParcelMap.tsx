@@ -49,7 +49,7 @@ export function ParcelMap() {
         {layer && <div className="cv-parcel-legend"><strong>도시계획 레이어</strong><span><i style={{ background: '#F4A983', opacity: 0.5 }} />제2종일반주거지역</span><span><i style={{ background: '#543E35', opacity: 0.3 }} />준주거지역</span><span><i className="dash" />후보 표시 경계</span></div>}
       </div>
       <div className="cv-panel cv-parcel-summary">
-        <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', `${format(area)} m²`], ['면적 반영', `${chosen.filter(parcel => parcel.officialArea !== null).length} / ${chosen.length}건`]].map(([label, value]) =>
+        <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', `${format(area)} m²`], ['면적 반영', chosen.length ? `${chosen.filter(parcel => parcel.site !== null).length} / ${chosen.length}건` : '–']].map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
         <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => setSelected({})}>선택 해제</button><button className="peak-button" onClick={() => { setSelected(initial); setQuery('합성동 101-1'); setMessage(''); }}>초기화</button></div>
       </div>

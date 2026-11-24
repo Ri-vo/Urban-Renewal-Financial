@@ -209,7 +209,7 @@ class DataService:
             entry = {'source': 'b1-synthetic', 'endpoint': None,
                      'retrieved_at': '2026-11-05T00:00:00+00:00', 'scope': 'synthetic_project',
                      'source_version': 'b1-synthetic-v1'}
-            row = {'source_code': 'demo-1', 'site_name': 'Synthetic Site',
+            row = {'source_code': 'demo-1', 'site_name': '1구역 재개발', 'jurisdiction': '합성구', 'project_type': '재개발',
                    'lot_address': None, 'housing_total': 0, 'reference_date': None}
         else:
             if sample is None:

@@ -26,6 +26,18 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
   scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
 };
 
+// 합성(mock) 자료일 때 근거 열람에 보여줄 예시 값 · 캔버스 시안과 같은 문구
+// TODO(API): 실제 원천(recorded·live)이면 이 표 대신 claim 값이 그대로 표시된다.
+const exampleEvidence: Record<keyof typeof axisNames, { src: string; date: string; ver: string; scope: string; why: string }> = {
+  catalog: { src: '합성 후보 목록', date: '미확인', ver: '합성 자료 v1', scope: '후보 1건', why: '목록 범위가 일부 지역으로 제한됨' },
+  official_identity: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '공식 사업 식별자와 연결되지 않음' },
+  spatial: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '법정 대지·필지 경계 미확인' },
+  administrative_edition: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '유효 인가·변경 고시를 찾지 못함' },
+  legal_applicability: { src: '자동 판정 꺼짐', date: '해당 없음', ver: '해당 없음', scope: '판정하지 않음', why: '조례·예외 조건은 전문가 독립 검토 대상' },
+  finance_input: { src: '사용자 가정', date: '입력 시점', ver: '가정', scope: 'Plan과 별개', why: '관측값이 아니라 가정 입력' },
+  scenario: { src: '없음', date: '해당 없음', ver: '없음', scope: '없음', why: '계산 실행 전' },
+};
+
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
 const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unknown: 'neutral', not_tested: 'neutral' } as const;
 
@@ -37,9 +49,10 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
+  const example = claim.mode === 'mock' ? exampleEvidence[selected] : null;
   const open = (key: keyof typeof axisNames) => { setSelected(key); document.getElementById('screening-evidence')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return <div className="cv-stack-32">
-    <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</span></div>
+    <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
     <div className="cv-split-right">
       <section aria-labelledby="screening-status" className="cv-stack">
         <h3 id="screening-status" className="cv-h2">항목별 확인 상태</h3>
@@ -58,18 +71,18 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
             {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+        <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</p><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
       </section>
       <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
         <span className="cv-eyebrow">다음 검토</span>
         <h3 id="screening-next" className="cv-decision-title" style={{ marginTop: -12 }}>먼저 확인할 자료</h3>
         <ol className="cv-numbered" aria-label="추가 실사 자료">
-          <li><b>1</b><span><strong>사업지·대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></span></li>
-          <li><b>2</b><span><strong>인가·변경 고시와 효력일</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></span></li>
-          <li><b>3</b><span><strong>적용 조례·예외 조건</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></span></li>
+          <li><b>1</b><span><strong>사업지와 대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></span></li>
+          <li><b>2</b><span><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></span></li>
+          <li><b>3</b><span><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></span></li>
         </ol>
         <EvidenceReader session={session} entry="screening" />
-        <p className="cv-tech">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p>
+        <p className="cv-tech">자료가 부족하다는 것은 사업이 부적합하다는 판정이 아닙니다<br />금융 분석은 별도 가정으로 합니다</p>
       </aside>
     </div>
     <section id="screening-evidence" aria-labelledby="screening-evidence-title" className="cv-stack" style={{ gap: 16, paddingTop: 24 }}>
@@ -79,10 +92,11 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <button key={key} role="tab" aria-selected={selected === key} className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
         <div role="tabpanel" className="cv-panel cv-evidence-detail">
           <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
-          <div className="cv-evidence-meta">{[['출처', `${claim.mode} · 사용권 ${claim.usage_rights}`], ['기준일', axis.as_of.join(', ') || '미확인'], ['판본', `Claim ${claim.version}`], ['적용 범위', axis.scope || '미확인']].map(([k, v]) =>
+          <div className="cv-evidence-meta">{[['출처', example?.src ?? `${claim.mode} · 사용권 ${claim.usage_rights}`], ['기준일', axis.as_of.join(', ') || example?.date || '미확인'], ['판본', example?.ver ?? `Claim ${claim.version}`], ['적용 범위', example?.scope ?? (axis.scope || '미확인')]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{axis.reason}</p></div>
-          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />{axisQuestions[selected]} · {axis.next_action}</p>
+          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : axis.reason}</p></div>
+          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
+          <p className="cv-tech cv-tech-raw">{claim.mode} · 사용권 {claim.usage_rights ?? '미확인'} · Claim {claim.version} · {axis.scope} · {axis.reason} · {axis.next_action}</p>
           {/* TODO(API): 자료 요청·파일 올리기 API가 생기면 연결한다. 지금은 화면 상태만 바뀐다. */}
           <div className="cv-evidence-actions">
             <button disabled={!!requested[selected]} onClick={() => setRequested({ ...requested, [selected]: 'request' })}>{requested[selected] === 'request' ? '자료 요청함' : '자료 요청하기'}</button>

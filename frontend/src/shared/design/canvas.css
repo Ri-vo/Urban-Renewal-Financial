@@ -289,3 +289,48 @@
 .peak-landing .peak-landing-nav { padding:0; height:auto; display:block; }
 .peak-landing .peak-landing-nav nav a { font-size:15px; }
 .peak-app .peak-constraint-chips .cv-badge { padding:4px 8px; }
+
+/* page lead — canvas: max 620px, 18/28, manual line breaks */
+.peak-app .peak-page-heading .peak-lead { max-width:620px; white-space:pre-line; }
+.peak-app .cv-next-aside > button.secondary { align-self:flex-start; background:var(--accent, #543E35); border-color:var(--accent, #543E35); color:#fff; }
+.peak-app .cv-next-aside > button.secondary:hover:not(:disabled) { background:#3F2E27; }
+.peak-app .cv-tech-raw { font-size:13px; line-height:20px; color:#8A877C; word-break:break-all; }
+
+/* ── 기존 제안 검토 (Workspace-Review) ───────────────────────── */
+.peak-app .cv-review-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+.peak-app .cv-review-bar fieldset { margin:0; padding:0; border:0; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.peak-app .cv-review-inline { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.peak-app .cv-review-spacer { flex:1; }
+.peak-app .cv-field { display:flex; flex-direction:column; gap:6px; font-size:14px; line-height:20px; color:#5F5E56; font-weight:400; }
+.peak-app .cv-review-bar .cv-input { width:240px; }
+.peak-app .cv-field textarea, .peak-app .cv-review-detail textarea { width:100%; box-sizing:border-box; min-height:96px; padding:10px 12px; border:1px solid #8F8C82; border-radius:8px; background:#FFFFFF; color:#26251E; font-size:16px; line-height:24px; resize:vertical; }
+.peak-app .cv-field-strong { font-size:16px; line-height:24px; color:#26251E; font-weight:500; }
+.peak-app .cv-review-more > summary { font-size:14px; line-height:20px; }
+.peak-app .cv-review-more-fields { display:flex; flex-wrap:wrap; gap:12px; padding-top:8px; }
+.peak-app .cv-review-more-fields .cv-field { width:240px; }
+.peak-app .cv-review-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:40px; align-items:start; }
+.peak-app .cv-review-list { padding:8px; display:flex; flex-direction:column; gap:4px; }
+.peak-app .cv-review-list .peak-proposal-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.peak-app .cv-review-list .peak-proposal-list > li { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name badge" "site badge"; align-items:center; column-gap:12px; row-gap:2px; padding:16px; border-radius:12px; margin:0; border:0; background:transparent; }
+.peak-app .cv-review-list .peak-proposal-list > li:hover { background:#F2F1ED; }
+.peak-app .cv-review-list .peak-proposal-list > li.is-selected { background:#FBE3D5; }
+.peak-app .cv-review-list .cv-review-row { grid-area:name; position:static; all:unset; grid-area:name; cursor:pointer; font-size:17px; line-height:26px; font-weight:700; color:#26251E; }
+.peak-app .cv-review-list .cv-review-row::after { content:""; position:absolute; inset:0; border-radius:12px; }
+.peak-app .cv-review-list .cv-review-row:focus-visible::after { outline:2px solid #543E35; outline-offset:-2px; }
+.peak-app .cv-review-list .cv-review-row:disabled { cursor:default; }
+.peak-app .cv-review-site { grid-area:site; font-size:14px; line-height:20px; color:#5F5E56; }
+.peak-app .cv-review-list li > .cv-badge { grid-area:badge; }
+.peak-app .cv-review-empty { margin:0; padding:24px 16px; color:#5F5E56; }
+.peak-app .cv-review-detail { padding:32px; display:flex; flex-direction:column; gap:20px; }
+.peak-app .cv-review-head { display:flex; flex-direction:column; gap:4px; }
+.peak-app .cv-review-title { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.peak-app .cv-review-title h2 { margin:0; font-size:30px; line-height:40px; font-weight:700; }
+.peak-app .cv-review-note { padding:16px 18px; border-radius:12px; background:#EFE6D6; color:#6E5520; display:flex; flex-direction:column; gap:2px; }
+.peak-app .cv-review-note span { font-size:14px; line-height:20px; }
+.peak-app .cv-review-detail fieldset { margin:0; padding:0; border:0; min-width:0; }
+.peak-app .cv-review-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.peak-app .cv-review-history p { margin:10px 0 0; font-size:14px; line-height:20px; color:#5F5E56; }
+.peak-app .cv-review-history form { margin-top:12px; }
+.peak-app .cv-review-pick p { margin:0; color:#5F5E56; }
+@media (max-width: 900px) { .peak-app .cv-review-grid { grid-template-columns:minmax(0,1fr); } .peak-app .cv-review-bar .cv-input { width:100%; } }
+.peak-app .cv-decision-choice small { white-space:pre-line; }

@@ -363,7 +363,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'decision', [string, string | undefined]> = {
-    atlas: ['사업지 탐색', '목록에서 후보를 고르면 오른쪽에 확인된 사실과 아직 확인하지 못한 항목이 나옵니다'],
+    atlas: ['사업지 탐색', '등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다\n선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다'],
     screening: ['확인 항목 점검', undefined],
     spatial: ['물량 편집', undefined],
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다'],

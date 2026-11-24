@@ -136,14 +136,14 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
           {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
         </section>
         <section aria-labelledby="dc-next" className="cv-stack cv-decision-next"><h3 id="dc-next" className="cv-h2">다음 행동</h3>{[
-          ['사업지·적용 판본 확인', '승인 면적과 변경대비표, 공식 식별·공간·인가판본 근거를 확인합니다.'],
-          ['금융 가정 재검토', '비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거를 확인합니다.'],
-          ['검토 판단 기록', '검토 계속·조건 수정·보류 중 하나를 직접 고릅니다.'],
+          ['시공사 공사비 확정안 받기', '공사비 +10% 스트레스 조건에서 PF 한도 초과 여부 확인'],
+          ['공식 사업 식별·대지 범위 확인', 'Screening 미확인 항목 1·2'],
+          ['법적 적용 근거 전문가 검토', '자동 판정 꺼짐 · 상한 미확인'],
         ].map(([title, description], index) => <label key={title}><input type="checkbox" checked={steps[index]} onChange={() => setSteps(steps.map((done, i) => i === index ? !done : done))} /><span><strong>{title}</strong><span>{description}</span></span></label>)}</section>
       </div>
       <aside className="cv-panel cv-decision-form" aria-labelledby="dc-form"><span className="cv-eyebrow">판단</span><h3 id="dc-form" className="cv-decision-title">결정 지원</h3><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
         <div className="cv-decision-choices">{[
-          ['continue', '검토 계속', '현재 조건을 바탕으로 추가 검토합니다.'], ['revise', '조건 수정', '가정이나 개발안을 바꿔 다시 봅니다.'], ['hold', '보류', '필요한 자료나 조건을 확인할 때까지 보류합니다.'],
+          ['continue', '검토 계속', '현재 조건으로 다음 단계 검토를 이어갑니다'], ['revise', '조건 수정', '공사비·일정 같은 조건을 바꿔 다시 계산합니다'], ['hold', '보류', '자료가 갖춰질 때까지 멈춥니다\n부적합 판정이 아닙니다'],
         ].map(([key, label, detail]) => <label className="peak-decision-choice cv-decision-choice" key={key}><input type="radio" name="review-decision" value={key} checked={review.decision === key} onChange={() => { saveHistory(); onChange({ ...review, decision: key as Decision, judgmentEvidence: currentEvidence }); }} /><span><strong>{label}</strong><small>{detail}</small></span></label>)}</div>
         <label className="cv-label cv-decision-memo">판단 메모<textarea value={review.note} maxLength={2000} rows={4} placeholder="판단 이유와 확인할 조건을 적어 주세요" onBlur={() => { noteEditing.current = false; }} onChange={event => { if (!noteEditing.current) saveHistory(); noteEditing.current = true; onChange({ ...review, note: event.target.value }); }} /></label>
         <Button kind="primary" disabled={!review.decision} onClick={onRetrySave}>판단 저장</Button>

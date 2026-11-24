@@ -149,7 +149,7 @@ def proposal_workflow(page, origin, out):
     nav.get_by_role('link', name='업무 홈', exact=True).click()
     detail.get_by_role('button', name='보관', exact=True).click()
     expect(rows).to_have_count(1)
-    page.get_by_role('button', name='보관함 보기', exact=True).click()
+    page.get_by_role('button', name='보관함 보기', exact=False).click()
     expect(rows).to_have_count(2)
     detail.get_by_role('button', name='보관 해제', exact=True).click()
     nav.get_by_role('link', name='판단 보고서', exact=True).click()

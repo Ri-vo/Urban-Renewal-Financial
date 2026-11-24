@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
+import { useState } from 'react';
 import { CashFlowChart } from './CashFlowChart';
 
 const reasons: Record<string, string> = {
@@ -68,39 +69,77 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
   </table></div>;
 }
 
+const won = (value: number | null | undefined) => value == null ? '미산정' : `${money.format(value)}원`;
+
+/** 사업수지와 월별 자금 흐름 · 캔버스 v0.4 배치. 값은 현재 API 계산에서만 온다. */
 export function Finance({ session }: { session: Session | null }) {
   const result = reviewState.currentResult(session);
   const area = quantity.safeParse(result?.quantity);
   const funding = result && fundingSummary(result.periods);
+  const [allMonths, setAllMonths] = useState(false);
 
-  return <section aria-label="Finance 계산 결과" className="peak-stack">
-    <FinanceSafetyDisclosure session={session} current={!!result} />
-    {result && funding ? <>
-      <section className="peak-finance-summary" aria-label="현재 가정 경제성 요약">
-        <p className="eyebrow">결과 요약 · scenario_only · KRW</p><h3>사업수지</h3>
-        <dl className="run-summary">
-          <div><dt>가정 매출 (원)</dt><dd>{money.format(result.economics.revenue)}</dd></div>
-          <div><dt>금융 전 비용 (원)</dt><dd>{money.format(result.economics.cost_before_finance)}</dd></div>
-          <div><dt>범위 내 사업이익 (원)</dt><dd>{result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)}</dd></div>
-        </dl><p className="muted" style={{ marginTop: 16 }}>공사비 외 비용 포함 · 부분 범위·미지원이면 전체 사업 손익은 미산정입니다. 차입금은 매출과 구별합니다.</p>
-        <h3>자금</h3><dl className="run-summary">
-          <div><dt>상환 전 최대 차입잔액 (원)</dt><dd>{funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt)}</dd></div>
-          <div><dt>누적 지급 이자 (원)</dt><dd>{money.format(funding.paidInterest)}</dd></div>
-          <div><dt>최대 월말 부족액 (원)</dt><dd>{money.format(result.maximum_cash_deficit)}</dd></div>
-          <div><dt>첫 월말 자금 부족</dt><dd>{result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음'}</dd></div>
-          <div><dt>종료 월말 현금 (원)</dt><dd>{money.format(result.closing_cash)}</dd></div>
-          <div><dt>종료 월말 차입잔액 (원)</dt><dd>{money.format(result.closing_debt)}</dd></div>
-        </dl><p className="muted" style={{ marginTop: 16 }}>금융비용 {money.format(result.economics.finance_cost)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
-        {session && <BudgetBreakdown session={session} />}
-        <p className="muted">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위 · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
-      </section>
-      <CashFlowChart periods={result.periods} />
-      <section className="peak-finance-ledger"><h3>월별 원장</h3><p className="muted">단위 원 · 현재 가정 범위의 월말 수지입니다.</p>
-        {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}
-        <CashFlowTable periods={result.periods} />
-        <p><a href="#scenario-comparison-heading">현재 대안의 A/B 비교로 이동</a></p>
-        <p className="muted">수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} m² · {result.binding.model_version}</p>
-      </section>
-    </> : <p className="peak-notice" role="status">{session?.view.calculation_error ? `계산 오류 · ${session.view.calculation_error.code}` : '미산정 · 현재 입력으로 재계산하세요.'}</p>}
+  if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
+    <FinanceSafetyDisclosure session={session} current={false} />
+    <p className="peak-notice" role="status">{session?.view.calculation_error ? `계산 오류 · ${session.view.calculation_error.code}` : '미산정 · 현재 입력으로 재계산하세요.'}</p>
+  </section>;
+
+  const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
+  const peakIndex = result.periods.reduce((best, row, index, rows) => row.closing_debt > rows[best].closing_debt ? index : best, 0);
+  const rows = allMonths ? result.periods : result.periods.slice(0, 12);
+  const base = [
+    ['가정 매출', won(result.economics.revenue)], ['금융 전 비용', won(result.economics.cost_before_finance)],
+    ['범위 내 사업이익', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : won(result.economics.project_profit)],
+    ['상환 전 최대 차입잔액', won(funding.peakDebt)], ['누적 지급 이자', won(funding.paidInterest)],
+    ['최대 월말 부족액', won(result.maximum_cash_deficit)], ['첫 월말 자금 부족', firstShortfall],
+  ];
+  return <section aria-label="Finance 계산 결과" className="cv-stack-32" style={{ gap: 40 }}>
+    <section aria-labelledby="finance-summary" className="cv-stack" style={{ gap: 20 }}>
+      <h3 id="finance-summary" className="cv-h2">결과 요약</h3>
+      <div className="cv-finance-cards">
+        <section className="cv-surface cv-finance-card" aria-label="현재 가정 경제성 요약"><span className="cv-eyebrow">사업수지</span>
+          <dl>{[['가정 매출 (원)', money.format(result.economics.revenue)], ['금융 전 비용 (원)', money.format(result.economics.cost_before_finance)],
+            ['범위 내 사업이익 (원)', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)]].map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+        <section className="cv-surface cv-finance-card" aria-label="자금 요약"><span className="cv-eyebrow">자금</span>
+          <dl>{[['상환 전 최대 차입잔액 (원)', funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt), result.periods[peakIndex]?.month ?? ''],
+            ['첫 월말 자금 부족', firstShortfall, '누적 잔액이 처음 0 아래로'], ['최대 월말 부족액 (원)', money.format(result.maximum_cash_deficit), `종료 월말 현금 ${money.format(result.closing_cash)}원`]].map(([label, value, sub]) =>
+            <div key={label}><dt>{label}</dt><dd className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{value}</dd><small>{sub}</small></div>)}</dl></section>
+      </div>
+      <a href="#finance-scenario" className="cv-panel cv-stress-link">
+        <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>최대 차입 미산정 · PF 한도 초과 미산정</strong></span>
+        <span className="peak-button">조건 비교 보기</span>
+      </a>
+      <FinanceSafetyDisclosure session={session} current />
+      <p className="cv-tech">공사비 외 비용 포함 · 부분 범위·미지원이면 전체 사업 손익은 미산정입니다. 차입금은 매출과 구별합니다.</p>
+      <p className="cv-tech">금융비용 {money.format(result.economics.finance_cost)}원 · 종료 월말 차입잔액 {money.format(result.closing_debt)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
+      {session && <BudgetBreakdown session={session} />}
+      <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위 · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
+    </section>
+    <CashFlowChart periods={result.periods} />
+    <section className="cv-stack peak-finance-ledger" aria-labelledby="finance-ledger">
+      <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">단위 원 · 현재 가정 범위의 월말 수지입니다</span></div>
+        {result.periods.length > 12 && <button className="peak-button" onClick={() => setAllMonths(!allMonths)}>{allMonths ? '처음 12개월만 보기' : `전체 ${result.periods.length}개월 보기`}</button>}</div>
+      <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
+        <table className="cv-table cv-ledger"><caption className="peak-sr-only">대안 월별 수지 (원)</caption>
+          <thead><tr><th scope="col">월</th>{periodFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
+          <tbody>{rows.map((period, index) => <tr key={period.month} className={index === peakIndex ? 'is-strong' : index % 2 ? '' : 'is-alt'}>
+            <th scope="row">{period.month}</th>{periodFields.map(([key]) => <td key={key} className={key === 'cash_deficit' && period[key] > 0 ? 'cv-negative' : ''}>{money.format(period[key])}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}
+      <p className="cv-tech"><a href="#scenario-comparison-heading">현재 대안의 A/B 비교로 이동</a> · 수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} m² · {result.binding.model_version}</p>
+    </section>
+    <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
+      <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
+        <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 A안·B안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
+      <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
+        {/* TODO(API): 스트레스 조건 계산 API가 생기면 오른쪽 두 열을 채운다. 그 전에는 숫자를 만들지 않는다. */}
+        <table className="cv-table cv-decision-result"><caption className="peak-sr-only">기본 조건과 스트레스 조건 비교</caption>
+          <thead><tr><th scope="col">항목</th><th scope="col">기본 조건</th><th scope="col">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</th><th scope="col">차이</th></tr></thead>
+          <tbody>{base.map(([label, value], index) => <tr key={label} className={index % 2 ? '' : 'is-alt'}><th scope="row">{label}</th><td>{value}</td><td className="cv-muted">미산정</td><td><span className="cv-badge cv-b-sand">계산 연결 전</span></td></tr>)}</tbody>
+        </table>
+      </div>
+      <p className="cv-tech">스트레스 조건은 기본 조건에서 공사비 단가를 10% 올리고 분양 시작을 3개월 늦춘 조건입니다<br />스트레스 계산이 연결되기 전에는 값을 표시하지 않습니다</p>
+    </section>
   </section>;
 }

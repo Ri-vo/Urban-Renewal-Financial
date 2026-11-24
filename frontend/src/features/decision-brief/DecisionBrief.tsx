@@ -83,54 +83,93 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
   const values = request && compositionInputs(request);
   const funding = result && fundingSummary(result.periods);
   const amount = (value: number | null | undefined) => value == null ? '미산정' : `${value.toLocaleString('ko-KR')}원`;
+  const siteRecord = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id);
+  const siteLabel = typeof siteRecord?.fields.site_name?.value === 'string' ? siteRecord.fields.site_name.value : session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결';
   const facts = [
-    ['사업지', session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결'],
-    ['개발안', request ? `Plan v${request.plan.version}` : '미확인'],
-    ['금융 시나리오', request ? `${request.scenario.scenario_id} · v${request.scenario.version}` : '미확인'],
-    ['출처·판본', session ? `${session.view.mode} · ${session.view.source.source_version}` : '미확인'],
+    ['사업지', siteLabel, session ? `${session.view.mode} · ${session.view.source.source_version}` : '출처·판본 미확인'],
+    ['개발안', request ? `Plan v${request.plan.version}` : '미확인', values?.plan.areas.building_footprint_m2 ? `건축면적 ${Number(values.plan.areas.building_footprint_m2).toLocaleString('ko-KR')} m²` : '물량 미확인'],
+    ['금융 조건', request ? request.scenario.scenario_id : '미확인', request ? `v${request.scenario.version}` : ''],
   ];
+  const rateBps = values?.finance.loan.annual_rate_bps.value;
+  const assumptions = [
+    ['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대'],
+    ['공사비 단가', values?.scenario.construction_rate_krw_m2, '원/m²'],
+    ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%'],
+    ['기준 건축면적', values?.plan.areas.building_footprint_m2, 'm²'],
+  ] as const;
+  const results = [
+    ['가정 매출', amount(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit)],
+    ['상환 전 최대 차입잔액', amount(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest)],
+    ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
+  ];
+  const [steps, setSteps] = useState<boolean[]>([false, false, false]);
+  const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
     <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">Decision Brief</h2>
     {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다.' : '현재 계산 결과가 없습니다.'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다. Finance에서 현재 조건으로 다시 계산하세요.</p><a className="peak-button" href="#/finance">Finance에서 재계산</a></div>}
-    <div className="peak-decision-grid">
-      <div className="peak-decision-context">
-        <section className="card peak-decision-block"><h3>대상</h3><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="muted" style={{ marginTop: 20 }}>Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p></section>
-        <section className="card peak-decision-block"><h3>가정</h3>{!session && restoredRequest && <p className="muted">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}<dl>{[
-          ['일반분양 단가 (원/세대)', values?.scenario.price_rows[0].price_krw],
-          ['공사비 단가 (원/m²)', values?.scenario.construction_rate_krw_m2],
-          ['연 금리 (bps)', values?.finance.loan.annual_rate_bps.value],
-          ['건축면적 (m²)', values?.plan.areas.building_footprint_m2],
-        ].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{value ?? '미입력'}</dd></div>)}</dl><p className="muted" style={{ marginTop: 20 }}>Assumed · 개발 물량·가격·공사비·금융 조건은 미검증 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p></section>
-        <section className="card peak-decision-block"><h3>결과</h3><p className="muted">Derived · {result ? '현재 입력의 API 계산 결과 · scenario_only' : '현재 입력의 결과 미산정'}</p><dl>{[
-          ['가정 매출', amount(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit)],
-          ['상환 전 최대 차입잔액', amount(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest)],
-          ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
-        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <div className="cv-decision-grid">
+      <div className="cv-decision-main">
+        <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
+          <div className="cv-surface cv-decision-target">{facts.map(([label, value, sub]) => <div key={label}><span className="cv-small">{label}</span><strong>{value}</strong><span className="cv-small">{sub}</span></div>)}</div>
+          <p className="cv-tech">Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p>
+        </section>
+        <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
+          {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
+          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num">{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</strong><span><span className="cv-badge cv-b-sand">가정</span></span></div>)}</div>
+          <p className="cv-tech">Assumed · 개발 물량·가격·공사비·금융 조건은 미검증 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p>
+        </section>
+        <section aria-labelledby="dc-result" className="cv-stack">
+          <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">Derived · {result ? '현재 입력의 API 계산 결과 · scenario_only' : '현재 입력의 결과 미산정'}</span></div>
+          <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
+            <table className="cv-table cv-decision-result"><caption className="peak-sr-only">기본 조건과 스트레스 조건 결과</caption>
+              <thead><tr><th scope="col">항목</th><th scope="col">기본 조건</th><th scope="col">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</th></tr></thead>
+              {/* TODO(API): 스트레스 조건 계산 결과가 생기면 오른쪽 열을 채운다. 그 전에는 숫자를 만들지 않고 미산정으로 둔다. */}
+              <tbody>{results.map(([label, value], index) => <tr key={label} className={index === 0 ? 'is-strong' : index % 2 ? '' : 'is-alt'}><th scope="row">{label}</th><td className="cv-a">{value}</td><td className="cv-b cv-muted">미산정</td></tr>)}</tbody>
+            </table>
+          </div>
           <details><summary>같은 사업지 A/B 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">선택한 대안 B의 현재 A/B 비교가 필요합니다.</p>}</details>
           {timing && <details><summary>일반분양 수납 검토 근거</summary><p>scenario_only · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>
-        <section className="peak-inset peak-decision-block"><h3>제약</h3><p className="peak-constraint-chips" aria-label="제약">{['법적 적용 미판정 · 전문가 검토 필요', '공식 구역·면적 미확인', '인가·금융약정 미확인', 'IRR·DSCR 미판정'].map(label => <span key={label}>{label}</span>)}</p><details><summary>항목별 제약·근거 열람</summary><ClaimBoundary session={session} readerEntry="brief" /><FinanceSafetyDisclosure session={session} current={!!result} /></details>
+        <section aria-labelledby="dc-limit" className="cv-stack"><h3 id="dc-limit" className="cv-h2">제약</h3>
+          <p className="peak-constraint-chips" aria-label="제약">{[['법적 적용 미판정 · 전문가 검토 필요', 'sand'], ['공식 사업 식별 미확인', 'neutral'], ['공간 범위 미확인', 'neutral'], ['IRR·DSCR 미지원', 'muted'], [session?.view.mode === 'recorded' ? '기록 자료' : '합성 자료', 'muted']].map(([label, tone]) => <span key={label} className={`cv-badge cv-b-${tone}`}>{label}</span>)}</p>
+          <details><summary>항목별 제약·근거 열람</summary><ClaimBoundary session={session} readerEntry="brief" /><FinanceSafetyDisclosure session={session} current={!!result} /></details>
           {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
         </section>
-        <section className="card peak-decision-block"><h3>다음 행동</h3><ol className="peak-next-steps">{[
+        <section aria-labelledby="dc-next" className="cv-stack cv-decision-next"><h3 id="dc-next" className="cv-h2">다음 행동</h3>{[
           ['사업지·적용 판본 확인', '승인 면적과 변경대비표, 공식 식별·공간·인가판본 근거를 확인합니다.'],
           ['금융 가정 재검토', '비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거를 확인합니다.'],
           ['검토 판단 기록', '검토 계속·조건 수정·보류 중 하나를 직접 고릅니다.'],
-        ].map(([title, description], index) => <li key={title}><b>{index + 1}</b><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></section>
+        ].map(([title, description], index) => <label key={title}><input type="checkbox" checked={steps[index]} onChange={() => setSteps(steps.map((done, i) => i === index ? !done : done))} /><span><strong>{title}</strong><span>{description}</span></span></label>)}</section>
       </div>
-      <aside className="card peak-decision-form"><h3>판단</h3><p className="muted">결정 지원</p><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
-        <div className="peak-decision-choices">{[
+      <aside className="cv-panel cv-decision-form" aria-labelledby="dc-form"><span className="cv-eyebrow">판단</span><h3 id="dc-form" className="cv-decision-title">결정 지원</h3><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
+        <div className="cv-decision-choices">{[
           ['continue', '검토 계속', '현재 조건을 바탕으로 추가 검토합니다.'], ['revise', '조건 수정', '가정이나 개발안을 바꿔 다시 봅니다.'], ['hold', '보류', '필요한 자료나 조건을 확인할 때까지 보류합니다.'],
-        ].map(([key, label, detail]) => <label className="peak-decision-choice" key={key}><input type="radio" name="review-decision" value={key} checked={review.decision === key} onChange={() => { saveHistory(); onChange({ ...review, decision: key as Decision, judgmentEvidence: currentEvidence }); }} /><span><strong>{label}</strong><small>{detail}</small></span></label>)}</div>
-        <label>판단 메모<textarea value={review.note} maxLength={2000} rows={5} onBlur={() => { noteEditing.current = false; }} onChange={event => { if (!noteEditing.current) saveHistory(); noteEditing.current = true; onChange({ ...review, note: event.target.value }); }} /></label>
-        <div className="actions"><Button kind="primary" disabled={!review.decision} onClick={onRetrySave}>판단 저장</Button><Button disabled={!history.length} onClick={() => { const previous = history.at(-1); if (previous) { onChange(previous, 'undo'); setHistory(history.slice(0, -1)); } }}>되돌리기</Button></div>
-        {review.decision && <Button onClick={() => { saveHistory(); onChange({ ...review, decision: '', judgmentEvidence: null }); }}>판단 선택 해제</Button>}
+        ].map(([key, label, detail]) => <label className="peak-decision-choice cv-decision-choice" key={key}><input type="radio" name="review-decision" value={key} checked={review.decision === key} onChange={() => { saveHistory(); onChange({ ...review, decision: key as Decision, judgmentEvidence: currentEvidence }); }} /><span><strong>{label}</strong><small>{detail}</small></span></label>)}</div>
+        <label className="cv-label cv-decision-memo">판단 메모<textarea value={review.note} maxLength={2000} rows={4} placeholder="판단 이유와 확인할 조건을 적어 주세요" onBlur={() => { noteEditing.current = false; }} onChange={event => { if (!noteEditing.current) saveHistory(); noteEditing.current = true; onChange({ ...review, note: event.target.value }); }} /></label>
+        <Button kind="primary" disabled={!review.decision} onClick={onRetrySave}>판단 저장</Button>
+        <div className="cv-decision-secondary"><Button disabled={!history.length} onClick={() => { const previous = history.at(-1); if (previous) { onChange(previous, 'undo'); setHistory(history.slice(0, -1)); } }}>되돌리기</Button>
+        {review.decision && <Button onClick={() => { saveHistory(); onChange({ ...review, decision: '', judgmentEvidence: null }); }}>판단 선택 해제</Button>}</div>
+        {!review.decision && <span className="cv-sub">판단을 먼저 골라 주세요</span>}
         {needsRecheck && <div className="judgment-status"><p role="status">이전 조건에서 기록한 판단</p>{onReconfirm && <Button onClick={() => { saveHistory(); onReconfirm(); }}>현재 조건으로 재확인</Button>}</div>}
-        {review.decision && !needsRecheck && result && <p className="muted" role="status">현재 조건에서 확인한 판단</p>}
+        {review.decision && !needsRecheck && result && <p className="cv-sub" role="status">현재 조건에서 확인한 판단</p>}
       </fieldset>
-      {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="muted" style={{ marginTop: 20 }}>입력·판단·메모는 동일 탭에 자동 임시 보관됩니다. 세션 재구성 후 현재 입력으로 다시 계산하세요.</p>}
-      <p className="muted">이 판단은 법적·금융 판단을 대신하지 않습니다. 이전 판단과 현재 계산을 구분하며 영구 보관·공식 승인 이력은 제공하지 않습니다.</p>
+      {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="cv-small">입력·판단·메모는 동일 탭에 자동 임시 보관됩니다. 세션 재구성 후 현재 입력으로 다시 계산하세요.</p>}
+      <p className="cv-small">이 판단은 법적·금융 판단을 대신하지 않습니다. 이전 판단과 현재 계산을 구분하며 영구 보관·공식 승인 이력은 제공하지 않습니다.</p>
       </aside>
     </div>
+    <section id="register" aria-labelledby="dc-register" className="cv-surface cv-register">
+      <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
+        {register === 'idle' && <Button onClick={() => setRegister('form')}>관리 사업으로 등록</Button>}</div>
+      {/* TODO(API): 관리 사업 전환·저장 API가 확정되면 아래 등록 흐름을 연결한다. 지금은 화면 흐름만 동작한다. */}
+      {(register === 'form' || register === 'saving') && <>
+        <div className="cv-panel" style={{ padding: 8 }}>{[
+          ['사업지', siteLabel, '확인'], ['개발안', request ? `Plan v${request.plan.version}` : '미확인', '선택한 안'], ['금융 조건', request?.scenario.scenario_id ?? '미확인', '가정'],
+          ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],
+        ].map(([label, value, tag], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><span>{value}</span><span><span className="cv-badge cv-b-neutral">{tag}</span></span></div>)}</div>
+        <div className="cv-register-actions"><span style={{ flex: 1 }} /><Button onClick={() => setRegister('idle')}>취소</Button><Button kind="primary" loading={register === 'saving'} loadingLabel="등록 중…" onClick={() => { setRegister('saving'); setTimeout(() => setRegister('done'), 600); }}>기준계획 v1로 등록</Button></div>
+        <p className="cv-tech">필수 금융 조건이 미확정이어도 일정·위험 관리는 시작할 수 있습니다<br />해당 금액은 미산정으로 표시됩니다</p>
+      </>}
+      {register === 'done' && <div className="cv-panel cv-register-done"><strong>{`등록됨 · ${siteLabel} · 기준계획 v1`}</strong><div><a className="peak-button peak-button--primary" href="#/manage">정비 사업 관리 열기</a></div><p className="cv-tech">같은 요청을 다시 보내도 기존 관리 사업을 엽니다<br />이후에는 업무 홈의 관리 중인 사업에서 다시 엽니다</p></div>}
+    </section>
   </section>;
 }

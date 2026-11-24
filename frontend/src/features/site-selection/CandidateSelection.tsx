@@ -9,6 +9,7 @@ import { sourceProblem } from './candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
@@ -241,62 +242,50 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     </details>
     <p role="status" className="peak-status">{status}</p>
     {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
-    {inspection && original && source && choices.length > 0 && <><section className="card d4-atlas-layout">
-      <div className="d4-candidate-list">
-        <h3>검토 후보</h3>
-        <form className="d4-candidate-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
-          <label>후보명 · 지역 · 사업 유형 검색
-            <input type="search" value={searchDraft} disabled={busy} onChange={event => setSearchDraft(event.target.value)} />
-          </label>
+    {inspection && original && source && choices.length > 0 && <><div className="cv-atlas">
+      <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
+        <h3 id="atlas-candidates" className="cv-h2">등록 후보</h3>
+        <form className="cv-atlas-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
+          <label className="cv-input" style={{ flex: 1 }}><span className="peak-sr-only">후보명 · 지역 · 사업 유형 검색</span>
+            <input type="search" placeholder="후보 이름 또는 사업지" value={searchDraft} disabled={busy} onChange={event => setSearchDraft(event.target.value)} /></label>
           <button type="submit" disabled={busy}>검색</button>
           <button type="button" className="secondary" disabled={busy || (!searchDraft && !query)} onClick={resetSearch}>초기화</button>
         </form>
-        <p role="status" className="muted">불러온 후보 {choices.length}건{query && ` · 검색 일치 후보 ${matches.length}건`}</p>
-        {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.</p> : <>
-          <ul aria-label="검토할 사업지">{matches.map(site => <li key={site.site_id}>
+        <p role="status" className="cv-sub">불러온 후보 {choices.length}건{query && ` · 검색 일치 후보 ${matches.length}건`}</p>
+        {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.</p> :
+          <ul aria-label="검토할 사업지" className="cv-surface cv-atlas-list">{matches.map(site => <li key={site.site_id}>
             <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
-              <strong>{siteName(site)}</strong>
-              <span className="d4-list-facts">{candidateFacts(site).map(({ label, value }) => <span key={label}>
-                <span className="d4-fact-label">{label}</span><span className="d4-fact-value">{value}</span>
-              </span>)}</span>
-              <span className="d4-source-caption">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}
-                {typeof site.fields.site_name?.evidence.source_id === 'string' && ` · 출처 ${site.fields.site_name.evidence.source_id}`}
-              </span>
-              <span>{site.site_id === siteId ? '선택됨' : '상세 확인'}</span>
+              <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{site.site_id === siteId ? '선택됨' : '상세 확인'}</span></span>
+              <span className="cv-sub">{candidateFacts(site).map(({ label, value }) => `${label} ${value}`).join(' · ')}</span>
+              <span className="cv-small">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}{typeof site.fields.site_name?.evidence.source_id === 'string' && ` · 출처 ${site.fields.site_name.evidence.source_id}`}</span>
             </button>
-          </li>)}</ul>
-          <p className="muted d4-selection-help">후보를 선택한 뒤 아래에서 가정 분리를 확인하고 연결하세요.</p>
-        </>}
-      </div>
-      {selectedSite && <aside className="d4-inspector" aria-label="선택한 사업지 상세">
-        <p className="muted">선택한 사업지 상세</p><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
-        {matrixReturn && <button type="button" className="secondary" onClick={() => {
-          if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
-        }}>비교표로 돌아가기</button>}
-        <div className="d4-inspector-limit"><p className="d4-section-label">현재 확인 범위</p><p className="d4-key-unknown">{atlasPosition(source, selectedSite).description}</p></div>
-        <p className="d4-section-label">제공된 후보 정보 · 공식 확인 여부는 근거 참조</p><CandidateFacts site={selectedSite} />
-        <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
-        <p className="muted">행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p>
-        <div ref={setReaderOpenerContainer} />
-        <details><summary>선택 후보 근거·기준일 자세히 보기</summary>
-          <Evidence site={selectedSite} />
-        </details>
-        {markers.length === 0 && <div className="peak-map-empty"><img src="/design/peak-v03/unknown-position.svg" alt="사업지 핀이 없는 행정구 참고 지도" /><div><strong>검증된 사업지 핀이 없습니다</strong><p>행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다.</p></div></div>}
-      </aside>}
-      {markers.length > 0
-        ? <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
-          <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
-        </Suspense>
-        : null}
-      <label><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
-        원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</label>
-      <p className="muted">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
-      <button className="primary" disabled={busy || !confirmed || !selectedSite}
-        onClick={() => onSource({
-          source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
-          site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
-        }, source, original)}>이 사업지로 Plan·Finance 연결</button>
-    </section><details className="peak-inset"><summary>사업지별 출처 비교</summary>
+          </li>)}</ul>}
+        {selectedSite && <aside className="cv-surface cv-atlas-detail d4-inspector" aria-label="선택한 사업지 상세">
+          <span className="cv-small">선택한 후보 상세</span><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
+          {matrixReturn && <button type="button" className="secondary" onClick={() => {
+            if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
+          }}>비교표로 돌아가기</button>}
+          <CandidateFacts site={selectedSite} />
+          <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
+          <div ref={setReaderOpenerContainer} />
+          <details><summary>선택 후보 근거·기준일 자세히 보기</summary><Evidence site={selectedSite} /></details>
+          <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
+          {markers.length === 0 && <p className="cv-tech">검증된 사업지 핀이 없습니다 · 행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다</p>}
+          {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
+            <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
+          </Suspense>}
+          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
+            <span>원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</span></label>
+          <p className="cv-tech">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
+          <button className="primary" disabled={busy || !confirmed || !selectedSite}
+            onClick={() => onSource({
+              source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
+              site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
+            }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+        </aside>}
+      </section>
+      <ParcelMap />
+    </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
       <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);

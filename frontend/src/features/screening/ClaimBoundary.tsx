@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Session } from '../../contracts';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
@@ -25,8 +26,77 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
   scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
 };
 
+const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
+const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unknown: 'neutral', not_tested: 'neutral' } as const;
+
+/** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
+function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
+  const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
+  const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
+  const [requested, setRequested] = useState<Partial<Record<keyof typeof axisNames, 'request' | 'upload'>>>({});
+  const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
+  const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
+  const axis = claim.axes[selected];
+  const open = (key: keyof typeof axisNames) => { setSelected(key); document.getElementById('screening-evidence')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  return <div className="cv-stack-32">
+    <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</span></div>
+    <div className="cv-split-right">
+      <section aria-labelledby="screening-status" className="cv-stack">
+        <h3 id="screening-status" className="cv-h2">항목별 확인 상태</h3>
+        <div className="cv-surface cv-claim-rows claim-overview">{keys.map(key => {
+          const item = claim.axes[key];
+          const guidance = claimGuidance(key, item.state, item.reason);
+          return <div className="cv-claim-row" key={key}>
+            <strong>{axisNames[key]}</strong>
+            <span><span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></span>
+            <details className="cv-claim-details"><summary onClick={() => setSelected(key)}><span className="peak-sr-only">{axisNames[key]} </span>사유·기준일·범위</summary>
+              <p>{axisQuestions[key]}</p>
+              <p>자료 기준일 · {item.as_of.join(', ') || '미확인'}</p>
+              <details><summary>상태 원문·기술 정보</summary><p>{item.reason} · {item.scope}</p><p>{item.next_action}</p></details>
+              <button className="cv-link-button" onClick={() => open(key)}>근거 열람으로 이동</button>
+            </details>
+            {guidance && <p className="cv-claim-guidance">{guidance}</p>}
+          </div>;
+        })}</div>
+        <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+      </section>
+      <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
+        <span className="cv-eyebrow">다음 검토</span>
+        <h3 id="screening-next" className="cv-decision-title" style={{ marginTop: -12 }}>먼저 확인할 자료</h3>
+        <ol className="cv-numbered" aria-label="추가 실사 자료">
+          <li><b>1</b><span><strong>사업지·대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></span></li>
+          <li><b>2</b><span><strong>인가·변경 고시와 효력일</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></span></li>
+          <li><b>3</b><span><strong>적용 조례·예외 조건</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></span></li>
+        </ol>
+        <EvidenceReader session={session} entry="screening" />
+        <p className="cv-tech">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p>
+      </aside>
+    </div>
+    <section id="screening-evidence" aria-labelledby="screening-evidence-title" className="cv-stack" style={{ gap: 16, paddingTop: 24 }}>
+      <h3 id="screening-evidence-title" className="cv-evidence-title">항목별 근거 열람하기</h3>
+      <div className="cv-surface cv-evidence">
+        <div role="tablist" aria-orientation="vertical" aria-label="근거 항목" className="cv-evidence-list">{keys.map(key =>
+          <button key={key} role="tab" aria-selected={selected === key} className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
+        <div role="tabpanel" className="cv-panel cv-evidence-detail">
+          <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
+          <div className="cv-evidence-meta">{[['출처', `${claim.mode} · 사용권 ${claim.usage_rights}`], ['기준일', axis.as_of.join(', ') || '미확인'], ['판본', `Claim ${claim.version}`], ['적용 범위', axis.scope || '미확인']].map(([k, v]) =>
+            <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
+          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{axis.reason}</p></div>
+          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />{axisQuestions[selected]} · {axis.next_action}</p>
+          {/* TODO(API): 자료 요청·파일 올리기 API가 생기면 연결한다. 지금은 화면 상태만 바뀐다. */}
+          <div className="cv-evidence-actions">
+            <button disabled={!!requested[selected]} onClick={() => setRequested({ ...requested, [selected]: 'request' })}>{requested[selected] === 'request' ? '자료 요청함' : '자료 요청하기'}</button>
+            <button disabled={!!requested[selected]} onClick={() => setRequested({ ...requested, [selected]: 'upload' })}>{requested[selected] === 'upload' ? '파일 올림 · 확인 대기' : '파일 올리기'}</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>;
+}
+
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
+  if (claim && session && readerEntry === 'screening') return <ScreeningClaims session={session} claim={claim} />;
   if (!claim) return <p className="bad">{readerEntry === 'screening' ? '연결된 사업지 근거가 없습니다. 후보 자료를 선택해 주세요. 법적 적용 여부 미확인.' : '사업지 근거 미연결 · 공식 관계와 법적 적격 미판정'}</p>;
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">

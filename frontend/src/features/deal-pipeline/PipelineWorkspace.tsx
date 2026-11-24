@@ -169,7 +169,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const activeId = active?.local_deal_id;
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
-      <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
+      <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요</PageHeading>
       <div className="peak-section-head">
         <div className="peak-kpis" aria-label="제안 현황">
           {([
@@ -184,12 +184,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       <p className="peak-status" role="status">{message}</p>
       {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
         {[
-          { image: 'entry-atlas', stage: '01 · 후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다.', label: '후보 탐색 열기', action: () => {
+          { image: 'entry-atlas', stage: '후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다', label: '후보 탐색 열기', action: () => {
             setPipeline(value => ({ ...value, activeId: null }));
             setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 })); navigate('atlas');
           } },
-          { image: 'entry-proposal', stage: '02 · 기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다.', label: '제안 목록 열기', action: () => setHomeTab('existing') },
-          { image: 'entry-assumed', stage: '03 · 명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다.', label: '가정 분석 열기', action: () => {
+          { image: 'entry-proposal', stage: '기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다', label: '제안 목록 열기', action: () => setHomeTab('existing') },
+          { image: 'entry-assumed', stage: '명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다', label: '가정 분석 열기', action: () => {
             setPipeline(value => ({ ...value, activeId: null }));
             setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
           } },

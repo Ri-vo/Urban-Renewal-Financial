@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MANAGEMENT_MODEL, boundForecastInput, currentCalculationMatches, sameJson } from '../src/features/project-management/finance-boundary';
+import { MANAGEMENT_MODEL, boundForecastInput, currentCalculationMatches, baselineCalculationMatches, amountDelta, sameJson } from '../src/features/project-management/finance-boundary';
 
 const input = { model_version: MANAGEMENT_MODEL, plan: { site_id: 's', plan_id: 'p', source_version: 'v', version: 2 }, scenario: { site_id: 's', plan_id: 'p', scenario_id: 'q', plan_version: 2, version: 3 }, budget: { cost: 0 }, finance: { debt: 0 } };
 const project = { id: 'project', baseline_version: 1, forecast_version: 4, registration: { site: { id: 's' }, plan_ref: 'p', scenario_ref: 'q', source_snapshot: { source_version: 'v' } }, forecast: { finance_input: input } };
@@ -42,4 +42,24 @@ test('blocked result is recognized but cannot carry financial outputs', () => {
   assert.equal(currentCalculationMatches(project, { ...calc, result: blocked }), true);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...blocked, economics: { profit: 1 } } }), false);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, status: 'stale' } }), false);
+});
+
+test('baseline comparison accepts only a historical result bound to the exact current baseline input', () => {
+  const baseline = {version:1,snapshot:{finance_input:input}};
+  const changedForecast = {...project,forecast_version:5,forecast:{finance_input:{...input,finance:{debt:10}}}};
+  assert.equal(baselineCalculationMatches(changedForecast,baseline,calc,'calc'),true);
+  assert.equal(currentCalculationMatches(changedForecast,calc,'calc'),false);
+  assert.equal(baselineCalculationMatches(changedForecast,{...baseline,version:2},calc),false);
+  assert.equal(baselineCalculationMatches(changedForecast,{version:1,snapshot:{finance_input:{...input,finance:{debt:10}}}},calc),false);
+  assert.equal(baselineCalculationMatches(changedForecast,{version:1,snapshot:{}},calc),false);
+  assert.equal(baselineCalculationMatches({...changedForecast,forecast_version:3},baseline,calc),false);
+  assert.equal(baselineCalculationMatches({...changedForecast,id:'other'},baseline,calc),false);
+  assert.equal(baselineCalculationMatches(changedForecast,baseline,calc,'other'),false);
+});
+test('financial difference is current minus baseline; missing and unsafe integers stay uncalculated',()=>{
+  assert.equal(amountDelta(10,15),5);
+  assert.equal(amountDelta(10,0),-10);
+  assert.equal(amountDelta(0,0),0);
+  for(const value of [null,undefined,NaN,Infinity,0.5,'0']) assert.equal(amountDelta(value,0),null);
+  assert.equal(amountDelta(-Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER),null);
 });

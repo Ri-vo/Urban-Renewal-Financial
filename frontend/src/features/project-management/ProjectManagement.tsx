@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { loadProject, loadHistory, saveAssignment, timeline, actualLabel, type History, type State } from './live';
-import { asRecord } from './finance-boundary';
+import { asRecord, amountDelta } from './finance-boundary';
 import { managementAtlasReference } from '../../shared/design/management-model';
-import { financeInput, loadCurrentCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
+import { financeInput, loadCurrentCalculation, loadBaselineCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
@@ -36,6 +36,8 @@ function LiveManagement({ id }: { id: string }) {
   const [calculating, setCalculating] = useState(false);
   const [calculation, setCalculation] = useState<ManagementCalculation | null>(null);
   const [calculationFailed, setCalculationFailed] = useState(false);
+  const [baselineCalculation, setBaselineCalculation] = useState<ManagementCalculation | null>(null);
+  const [baselineFailed, setBaselineFailed] = useState(false);
   const [message, setMessage] = useState('');
   const [historyFailed, setHistoryFailed] = useState(false);
   const [panel, setPanel] = useState<{title:string; rows:[string,string][]} | null>(null);
@@ -43,7 +45,7 @@ function LiveManagement({ id }: { id: string }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
     const abort = new AbortController();
-    setState({status:'loading',project:null,changes:[]}); setHistoryFailed(false); setPanel(null); setCalculation(null); setCalculationFailed(false);
+    setState({status:'loading',project:null,changes:[]}); setHistoryFailed(false); setPanel(null); setCalculation(null); setCalculationFailed(false); setBaselineCalculation(null); setBaselineFailed(false);
     void (async () => {
       try {
         const project = await loadProject(id, abort.signal);
@@ -53,7 +55,10 @@ function LiveManagement({ id }: { id: string }) {
         let current: ManagementCalculation | null = null;
         try { current = await loadCurrentCalculation(project, abort.signal); }
         catch { if (!abort.signal.aborted) setCalculationFailed(true); }
-        if (!abort.signal.aborted) { setCalculation(current); setState({status:'ready',project,changes}); }
+        let base: ManagementCalculation | null = null;
+        try { base = await loadBaselineCalculation(project, abort.signal); }
+        catch { if (!abort.signal.aborted) setBaselineFailed(true); }
+        if (!abort.signal.aborted) { setCalculation(current); setBaselineCalculation(base); setState({status:'ready',project,changes}); }
       } catch (error) {
         if (!abort.signal.aborted) setState({status:error instanceof Error && error.message === 'management_unconfigured' ? 'unconfigured' : 'error',project:null,changes:[]});
       }
@@ -103,15 +108,24 @@ function LiveManagement({ id }: { id: string }) {
   const months = Object.values(project.actuals).sort((a,b)=>a.month.localeCompare(b.month));
   const current = calculation?.result.status === 'calculated' ? calculation.result : null;
   const money = (value: number | null | undefined) => value == null || !Number.isSafeInteger(value) ? '미산정' : value.toLocaleString('ko-KR') + '원';
-  const first = current?.periods.find(item => item.cash_deficit > 0);
-  const debt = current?.periods.map(item => typeof item.opening_debt === 'number' && Number.isSafeInteger(item.opening_debt + item.debt_draw) ? item.opening_debt + item.debt_draw : null);
-  const peak = debt && debt.every((v): v is number => v !== null) ? Math.max(...debt) : null;
+  const baseResult = baselineCalculation?.result.status === 'calculated' ? baselineCalculation.result : null;
+  const metrics = (result: typeof current) => {
+    const first = result?.periods.find(item => item.cash_deficit > 0);
+    const debt = result?.periods.map(item => typeof item.opening_debt === 'number' && Number.isSafeInteger(item.opening_debt + item.debt_draw) ? item.opening_debt + item.debt_draw : null);
+    const peak = debt && debt.every((v): v is number => v !== null) ? Math.max(...debt) : null;
+    return {profit:result?.economics.project_profit ?? null,firstMonth:result ? first?.month ?? '계산 기간 내 없음' : null,firstAmount:result ? first?.cash_deficit ?? 0 : null,peak};
+  };
+  const baseMetrics = metrics(baseResult), currentMetrics = metrics(current);
+  const delta = (base: number | null, latest: number | null) => {
+    const value = amountDelta(base,latest);
+    return value === null ? '미산정' : value === 0 ? '변화 없음' : (value>0?'+':'')+money(value);
+  };
   const financeRows = [
-    ['사업손익', money(current?.economics.project_profit)],
-    ['최초 부족월', current ? first?.month ?? '계산 기간 내 없음' : '미산정'],
-    ['최초 부족액', current ? money(first?.cash_deficit ?? 0) : '미산정'],
-    ['상환 전 최대 차입잔액', money(peak)],
-    ['PF 한도 초과 부족액', '미지원'],
+    ['사업손익', money(baseMetrics.profit), money(currentMetrics.profit), delta(baseMetrics.profit,currentMetrics.profit)],
+    ['최초 부족월', baseMetrics.firstMonth ?? '미산정', currentMetrics.firstMonth ?? '미산정', baseMetrics.firstMonth !== null && currentMetrics.firstMonth !== null ? baseMetrics.firstMonth === currentMetrics.firstMonth ? '변화 없음' : baseMetrics.firstMonth+' → '+currentMetrics.firstMonth : '미산정'],
+    ['최초 부족액', money(baseMetrics.firstAmount), money(currentMetrics.firstAmount), delta(baseMetrics.firstAmount,currentMetrics.firstAmount)],
+    ['상환 전 최대 차입잔액', money(baseMetrics.peak), money(currentMetrics.peak), delta(baseMetrics.peak,currentMetrics.peak)],
+    ['PF 한도 초과 부족액', '미지원','미지원','미지원'],
   ];
   const monthKeys = [...new Set([...months.map(item=>item.month), ...(current?.periods.map(item=>item.month) ?? [])])].sort();
   const activeMonth = selectedMonth && monthKeys.includes(selectedMonth) ? selectedMonth : monthKeys[0];
@@ -157,7 +171,8 @@ function LiveManagement({ id }: { id: string }) {
       {tab===2&&<section role="tabpanel" id="pm-panel-2" aria-labelledby="pm-tab-2" className="pm-section">
         <div className="pm-section-head"><div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교</p></div><Button kind="primary" disabled={!financeInput(project)||saving||calculating} loading={calculating} loadingLabel="재계산 중…" onClick={()=>void recalculate()}>최신 전망 재계산</Button></div>
         <p className="pm-stale" role="status"><strong>{current ? '가정 시나리오' : calculationFailed ? '계산 조회 실패' : calculation?.result.status === 'blocked_missing_inputs' ? '필수 입력 부족' : '현재 계산 없음'}</strong> {financeInput(project) ? '단일 차입 모델 · 실제 PF 적격·브릿지·분배 적격은 미판정' : '판본에 결속된 금융 전망 입력 미등록 · 일정만으로 금융 입력을 추정하지 않습니다'}</p>
-        <div className="pm-surface pm-table-scroll"><table className="pm-table pm-forecast"><thead><tr><th>항목</th><th>기준계획 v{project.baseline_version}</th><th>확인 실적</th><th>최신 전망</th><th>차이</th></tr></thead><tbody>{financeRows.map(([item,value])=><tr key={item}><th scope="row">{item}</th><td>미산정</td><td>미산정</td><td>{value}</td><td>미산정</td></tr>)}</tbody></table></div>
+        <div className="pm-surface pm-table-scroll"><table className="pm-table pm-forecast"><thead><tr><th>항목</th><th>기준계획 v{project.baseline_version}</th><th>확인 실적</th><th>최신 전망</th><th>차이</th></tr></thead><tbody>{financeRows.map(([item,base,value,difference])=><tr key={item}><th scope="row">{item}</th><td>{base}</td><td>미산정</td><td>{value}</td><td>{difference}</td></tr>)}</tbody></table></div>
+        <p className="muted">{baseResult ? '기준계획의 저장 입력과 일치한 시나리오 계산 기록 · 확인 실적과 구분' : baselineFailed ? '기준계획 계산 조회 실패 · 차이 미산정' : '기준계획 입력·판본에 결속된 계산 기록 없음 · 차이 미산정'}</p>
         <div className="pm-costs">{['승인 사업비','계약 확정액','실지급액','남은 예상비용','완료 예상 총사업비'].map(name=><div className="pm-panel" key={name}><small>{name}</small><strong>미산정</strong></div>)}</div>
         <div className="pm-surface pm-table-scroll"><table className="pm-table pm-months-table"><thead><tr><th>월</th><th>가정 사업비 지급</th><th>가정 총 수납</th><th>단일 차입 인출</th><th>브릿지</th><th>월말 잔액</th></tr></thead><tbody>{monthKeys.map(key=>{const period=current?.periods.find(item=>item.month===key);return <tr key={key} className={activeMonth===key?'is-selected':''}><th scope="row"><button className="pm-row-button" onClick={()=>setSelectedMonth(key)}>{key}</button></th><td>{money(period?.payments)}</td><td>{money(period?.receipts)}</td><td>{money(period?.debt_draw)}</td><td>미지원</td><td>{money(period?.closing_cash)}</td></tr>})}</tbody></table>{!monthKeys.length&&<p className="muted">등록된 월별 실적·계산 없음</p>}</div>
         {month&&<div className="pm-panel pm-why"><div><strong>{month.month+' · 등록 실적'}</strong><dl>{Object.entries(month.values).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{actualLabel(value.status,value.value)}</dd></div>)}</dl><small className="muted">항목별 실적은 확인된 상태만 표시하며 전망으로 자동 환산하지 않습니다.</small></div></div>}

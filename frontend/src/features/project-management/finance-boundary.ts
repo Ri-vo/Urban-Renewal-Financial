@@ -55,3 +55,21 @@ export function currentCalculationMatches(project: unknown, calculation: unknown
   return result.status === 'calculated' && result.actual_project_verified === false && result.product_contract_approved === false &&
     result.currency === 'KRW' && result.period_unit === 'month';
 }
+
+/** A historical scenario may represent the current baseline only when the stored baseline
+ * version and explicit finance input match its own project and calculation binding. */
+export function baselineCalculationMatches(project: unknown, baseline: unknown, calculation: unknown, expectedId?: string): boolean {
+  const p = asRecord(project), b = asRecord(baseline), calc = asRecord(calculation);
+  const binding = asRecord(calc?.binding), snapshot = asRecord(b?.snapshot);
+  if (!p || !b || !calc || !binding || !snapshot ||
+      b.version !== p.baseline_version || binding.baseline_version !== b.version ||
+      typeof binding.forecast_version !== 'number' || !Number.isSafeInteger(binding.forecast_version) || binding.forecast_version < 1 ||
+      typeof p.forecast_version !== 'number' || binding.forecast_version > p.forecast_version) return false;
+  return currentCalculationMatches({...p, forecast_version: binding.forecast_version, forecast: snapshot}, calc, expectedId);
+}
+
+export function amountDelta(base: unknown, current: unknown): number | null {
+  if (typeof base !== 'number' || typeof current !== 'number' || !Number.isSafeInteger(base) || !Number.isSafeInteger(current)) return null;
+  const delta = current - base;
+  return Number.isSafeInteger(delta) ? delta : null;
+}

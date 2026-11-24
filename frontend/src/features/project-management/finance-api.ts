@@ -1,5 +1,5 @@
 import { requestSchema, viewSchema } from '../../contracts';
-import { MANAGEMENT_MODEL, asRecord, boundForecastInput, currentCalculationMatches } from './finance-boundary';
+import { MANAGEMENT_MODEL, asRecord, boundForecastInput, currentCalculationMatches, baselineCalculationMatches } from './finance-boundary';
 import { read, type Project } from './live';
 import type { z } from 'zod';
 
@@ -12,12 +12,35 @@ export function financeInput(project: Project) {
   const parsed = requestSchema.safeParse(bound);
   return parsed.success ? parsed.data : null;
 }
-function checkedCalculation(project: Project, raw: unknown, expectedId?: string): ManagementCalculation {
-  if (!currentCalculationMatches(project, raw, expectedId)) throw Error('management_calculation_binding_mismatch');
+function parsedCalculation(raw: unknown): ManagementCalculation {
   const record = asRecord(raw);
   const result = viewSchema.shape.result.parse(record?.result);
   if (!record || typeof record.id !== 'string' || !result) throw Error('invalid_calculation_result');
   return { id: record.id, result };
+}
+
+function checkedCalculation(project: Project, raw: unknown, expectedId?: string): ManagementCalculation {
+  if (!currentCalculationMatches(project, raw, expectedId)) throw Error('management_calculation_binding_mismatch');
+  return parsedCalculation(raw);
+}
+
+export async function loadBaselineCalculation(project: Project, signal: AbortSignal): Promise<ManagementCalculation | null> {
+  const url = '/api/management/projects/' + encodeURIComponent(project.id);
+  const baseline = await read(url + '/baselines/' + project.baseline_version, signal);
+  const ids = Object.entries(project.calculations ?? {}).flatMap(([id, meta]) => {
+    const row = asRecord(meta), binding = asRecord(row?.binding);
+    return /^[a-f0-9]{32}$/.test(id) && row?.id === id && binding?.project_id === project.id &&
+      binding.baseline_version === project.baseline_version && typeof binding.forecast_version === 'number' &&
+      Number.isSafeInteger(binding.forecast_version) && binding.forecast_version <= project.forecast_version &&
+      binding.forecast_version > 0 ? [{id,version:binding.forecast_version}] : [];
+  }).sort((a,b)=>b.version-a.version);
+  for (const {id} of ids) {
+    const raw = await read(url + '/calculations/' + id + '?historical=1', signal);
+    if (!baselineCalculationMatches(project,baseline,raw,id)) continue;
+    const calculation = parsedCalculation(raw);
+    if (calculation.result.status === 'calculated') return calculation;
+  }
+  return null;
 }
 
 export async function loadCurrentCalculation(project: Project, signal: AbortSignal): Promise<ManagementCalculation | null> {

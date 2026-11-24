@@ -1,5 +1,0 @@
-/* Keep existing feature layouts below the approved shared D13 theme. */
-@import url('../../features/site-selection/d4-product.css') layer(legacy);
-@import url('../../review.css') layer(legacy);
-@import url('../../features/site-selection/source-matrix.css') layer(legacy);
-@import url('../../features/redevelopment/product.css') layer(legacy);

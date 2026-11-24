@@ -141,3 +141,6 @@
   .peak-app .pm .pm-tabs [role=tab] { padding:0 12px; }
   .pm-costs, .pm-detail-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+.peak-app .pm .pm-sched { table-layout:fixed; }
+.peak-app .pm .pm-sched :is(th,td) { padding:8px 14px; word-break:keep-all; white-space:normal; overflow-wrap:normal; }

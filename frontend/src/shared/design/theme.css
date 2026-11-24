@@ -1701,7 +1701,7 @@ body {
 .peak-decision-choice strong { font-size:19px; line-height:28px; }
 .peak-decision-choice small { font-size:16px; line-height:24px; }
 .peak-constraint-chips { display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; margin:4px 0 12px; }
-.peak-constraint-chips span { flex:none; font-size:13px; line-height:20px; padding:4px 9px; border-radius:9999px; white-space:nowrap; background:var(--track); color:var(--strong-muted); }
+.peak-constraint-chips span { flex:none; font-size:13px; line-height:20px; padding:4px 8px; border-radius:9999px; white-space:nowrap; background:var(--track); color:var(--strong-muted); }
 .peak-constraint-chips span:first-child { background:var(--warning-bg); color:var(--warning); }
 
 /* 업무 홈 · 관리 중인 사업 한 줄 */

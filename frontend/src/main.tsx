@@ -30,6 +30,8 @@ import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWork
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
+import { readProposalNote } from './features/deal-pipeline/proposal-note';
+import { ManagementRegistration } from './features/project-management/ManagementRegistration';
 import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
 
 const api = createApiClient();
@@ -44,7 +46,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, setProject } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
@@ -56,7 +58,21 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
-  const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  const [review, setReview] = useState<ReviewNote>(() => {
+    if (saved) return { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence };
+    try { return { ...blankNote, note: proposalId ? readProposalNote(sessionStorage, proposalId).note : '' }; }
+    catch { return blankNote; }
+  });
+  const seenMemoRevision = useRef(memoRevision);
+  useEffect(() => {
+    if (seenMemoRevision.current === memoRevision) return;
+    seenMemoRevision.current = memoRevision;
+    if (!proposalId) return;
+    try {
+      const memo = readProposalNote(sessionStorage, proposalId);
+      if (memo.state === 'saved') setReview(current => ({ ...current, note: memo.note }));
+    } catch { /* Preserve the current field when storage is unavailable. */ }
+  }, [proposalId, memoRevision]);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
@@ -463,7 +479,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           }
           setReview(next);
         }}
-        busy={busy} editable={!!(session || saved)} />
+        busy={busy} editable={!!(session || saved)}>
+        <ManagementRegistration key={proposalId ?? 'unbound'} session={displayedSession} proposalId={proposalId} review={review}
+          disabled={busy || needsRefresh || storageUnavailable || !!draftBlocked || historicalDecision} />
+      </DecisionBrief>
     </div>
     {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
       const restoreA = baseline.current; const live = currentLiveReview();

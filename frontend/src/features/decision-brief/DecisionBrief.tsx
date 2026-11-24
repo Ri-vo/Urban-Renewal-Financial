@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
 import { briefEvidenceState } from '../evidence/evidence-reader';
@@ -53,7 +53,7 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
 }
 
 export function DecisionBrief({ session, baseline, comparison, timing, review, onChange, busy, editable,
-  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest }: {
+  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, children }: {
   restoredRequest?: ReviewRequest;
   session: Session | null;
   baseline: Session | null;
@@ -68,6 +68,7 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
   editable: boolean;
   storageUnavailable: boolean;
   onRetrySave: () => void;
+  children?: ReactNode;
 }) {
   const [history, setHistory] = useState<ReviewNote[]>([]);
   const noteEditing = useRef(false);
@@ -128,6 +129,7 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
         {needsRecheck && <div className="judgment-status"><p role="status">이전 조건에서 기록한 판단</p>{onReconfirm && <Button onClick={() => { saveHistory(); onReconfirm(); }}>현재 조건으로 재확인</Button>}</div>}
         {review.decision && !needsRecheck && result && <p className="muted" role="status">현재 조건에서 확인한 판단</p>}
       </fieldset>
+      {children}
       {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="muted" style={{ marginTop: 20 }}>입력·판단·메모는 동일 탭에 자동 임시 보관됩니다. 세션 재구성 후 현재 입력으로 다시 계산하세요.</p>}
       <p className="muted">이 판단은 법적·금융 판단을 대신하지 않습니다. 이전 판단과 현재 계산을 구분하며 영구 보관·공식 승인 이력은 제공하지 않습니다.</p>
       </aside>

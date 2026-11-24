@@ -10,6 +10,7 @@ import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { readProposalNote, saveProposalNote } from './proposal-note';
 
 export interface LiveReview {
   session: Session;
@@ -32,6 +33,8 @@ export interface ReviewWorkspaceProps {
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
   onDraftSaved?: () => void;
+  proposalId?: string;
+  memoRevision?: number;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, reloadManagement } = useWorkspace();
@@ -47,6 +50,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const reboundContexts = useRef(new Set<string>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
+  const [memoDraft, setMemoDraft] = useState('');
+  const [memoRevision, setMemoRevision] = useState(0);
+  const [memoOwner, setMemoOwner] = useState<string | null>(null);
   const [, setDraftRevision] = useState(0);
   const onDraftSaved = useCallback(() => setDraftRevision(value => value + 1), []);
   const [showArchived, setShowArchived] = useState(false);
@@ -166,6 +172,23 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   const activeId = active?.local_deal_id;
+  useEffect(() => {
+    setMemoOwner(null); setMemoDraft('');
+    if (!activeId) return;
+    try {
+      const memo = readProposalNote(sessionStorage, activeId);
+      if (memo.state === 'unavailable') { setMessage('검토 메모 형식 미확인 · 변경하지 않습니다'); return; }
+      setMemoDraft(memo.note); setMemoOwner(activeId);
+    } catch { setMessage('검토 메모 조회 실패'); }
+  }, [activeId, memoRevision]);
+  function saveMemo() {
+    if (!activeId || memoOwner !== activeId || loaded.warning || busy) return;
+    try {
+      saveProposalNote(sessionStorage, activeId, memoDraft);
+      setMemoRevision(value => value + 1);
+      setMessage('검토 메모 저장 · 원본 출처와 판단은 변경하지 않았습니다');
+    } catch { setMessage('검토 메모 저장 실패 · 기존 기록을 보존합니다'); }
+  }
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
       <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
@@ -231,6 +254,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         <p>현재 계산 결과는 재개한 뒤 확인하세요. 과거 판단은 현재 결과가 아닙니다. 같은 사업지의 다른 제안과 자동으로 합치지 않습니다.</p>
         <details><summary>현재 제안의 출처·식별 상세</summary><p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p><p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p><p>원본 제안·출처: {active.provenance || '미확인'}</p></details>
         <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? ''), provenance: String(form.get('details') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label><label>현재 제안 출처<textarea name="details" maxLength={2000} defaultValue={active.provenance} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
+        <label>검토 메모<textarea value={memoOwner === activeId ? memoDraft : ''} disabled={busy || !!loaded.warning || memoOwner !== activeId} maxLength={2000} onChange={event => setMemoDraft(event.target.value)} /></label>
+        <Button disabled={busy || !!loaded.warning || memoOwner !== activeId} onClick={saveMemo}>검토 메모 저장</Button>
+        {management.status === 'ready' && management.projects.filter(project => project.proposalId === activeId).map(project => <a key={project.id} className="peak-button" href={`#/management/${project.id}`}>관리 페이지 · 기준계획 v{project.baselineVersion}</a>)}
         <div className="actions"><Button kind="primary" disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(active)}>{active.lifecycle === 'active' ? '보관' : '보관 해제'}</Button></div>
       </aside>}
       {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
@@ -238,6 +264,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       liveReview={liveReviews.current.get(reviewId)} retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null)) ? live => liveReviews.current.set(reviewId, live) : undefined}
       onRebound={openRebound} onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
-      caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
+      caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} proposalId={activeId} memoRevision={memoRevision} onCapture={capture} onBusyChange={setBusy} />
   </>;
 }

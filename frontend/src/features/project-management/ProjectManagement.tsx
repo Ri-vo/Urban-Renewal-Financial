@@ -3,7 +3,7 @@ import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { loadProject, loadHistory, saveAssignment, timeline, actualLabel, type History, type State } from './live';
 import { asRecord, amountDelta } from './finance-boundary';
-import { managementAtlasReference } from '../../shared/design/management-model';
+import { managementAtlasReference, nextManagementTab } from '../../shared/design/management-model';
 import { financeInput, loadCurrentCalculation, loadBaselineCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
 import './project-management.css';
 
@@ -74,8 +74,8 @@ function LiveManagement({ id }: { id: string }) {
   function openPanel(title: string, rows: [string,string][], from: EventTarget | null) { opener.current = from as HTMLElement | null; setPanel({title,rows}); }
   function closePanel() { setPanel(null); requestAnimationFrame(() => opener.current?.focus()); }
   function onTabKey(event: KeyboardEvent) {
-    const next = {ArrowRight:(tab+1)%3,ArrowLeft:(tab+2)%3,Home:0,End:2}[event.key];
-    if(next===undefined) return; event.preventDefault(); setTab(next); tabRefs.current[next]?.focus();
+    const next = nextManagementTab(tab,event.key);
+    if(next===null) return; event.preventDefault(); setTab(next); tabRefs.current[next]?.focus();
   }
   async function assign() {
     if (!project || !risk || !owner.trim() || saving || calculating) return;

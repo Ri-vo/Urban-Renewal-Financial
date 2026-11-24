@@ -79,3 +79,15 @@ export function actualLabel(status: string, value: number | null) {
     ? value.toLocaleString('ko-KR') + '원'
     : status === 'missing' ? '미입력' : status === 'unsupported' ? '미지원' : '미확인';
 }
+
+/** Keyboard navigation for the three management tabs; unknown keys retain native behavior. */
+export function nextManagementTab(current: number, key: string): number | null {
+  if (!Number.isInteger(current) || current < 0 || current > 2) return null;
+  switch (key) {
+    case 'ArrowRight': return (current + 1) % 3;
+    case 'ArrowLeft': return (current + 2) % 3;
+    case 'Home': return 0;
+    case 'End': return 2;
+    default: return null;
+  }
+}

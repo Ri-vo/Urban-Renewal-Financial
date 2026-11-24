@@ -4,7 +4,9 @@ import { managementAtlasReference } from '../../shared/design/management-model';
 import { loadProject } from './live';
 import '../site-selection/atlas-parcel-integration.css';
 
-const Map = lazy(() => import('../site-selection/atlas-parcel-map'));
+const Map = lazy(() => import('../site-selection/atlas-parcel-map').catch(() => ({
+  default: () => <p className="peak-status" role="status">필지 지도 모듈 조회 실패 · 등록 사업지 식별 정보는 유지합니다.</p>,
+})));
 type Reference = NonNullable<ReturnType<typeof managementAtlasReference>>;
 type State = { status: 'loading' | 'unavailable' | 'error' } | { status: 'ready'; reference: Reference };
 const noSelect = () => {};

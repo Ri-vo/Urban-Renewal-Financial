@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pages, pageFromHash, managementIdFromHash, managementAtlasProjectIdFromHash, managementAtlasReference, parseProjects, timeline, actualLabel } from '../src/shared/design/management-model';
+import { pages, pageFromHash, managementIdFromHash, managementAtlasProjectIdFromHash, managementAtlasReference, nextManagementTab, parseProjects, timeline, actualLabel } from '../src/shared/design/management-model';
 
 test('all approved workspace locations and project deep links are refreshable', () => {
   for (const page of pages) assert.equal(pageFromHash('#/' + page), page);
@@ -65,4 +65,13 @@ test('management Atlas reference requires the registered project, non-synthetic 
   }
   assert.equal(managementAtlasReference({...project,registration:{...registration,site:{id:'synthetic'}}},id),null);
   assert.equal(managementAtlasReference({...project,registration:{...registration,provenance:{}}},id),null);
+});
+
+test('management tab keyboard navigation wraps, supports Home and End and ignores unrelated keys',()=>{
+  assert.equal(nextManagementTab(2,'ArrowRight'),0);
+  assert.equal(nextManagementTab(0,'ArrowLeft'),2);
+  assert.equal(nextManagementTab(1,'Home'),0);
+  assert.equal(nextManagementTab(1,'End'),2);
+  assert.equal(nextManagementTab(1,'Tab'),null);
+  assert.equal(nextManagementTab(-1,'Home'),null);
 });

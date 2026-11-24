@@ -22,6 +22,7 @@ const viewport = collection.extend({
 });
 const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
+  candidates: z.array(z.object({ road_address: z.string(), pnu: pnu.nullable(), different_road: z.boolean() })).default([]),
 });
 const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
 const membership = z.object({
@@ -56,8 +57,22 @@ export function loadParcels(signal: AbortSignal) {
   return get('parcels', { bbox: pilotBounds, zoom: '17' }, viewport, signal);
 }
 
-export function searchParcels(q: string, signal: AbortSignal) {
-  return get('address-search', { q }, search, signal);
+const addressText = (value: string) => value.normalize('NFKC').split(' (', 1)[0].trim().replace(/\s+/g, ' ')
+  .replace(/^(?:서울시?|경기) /, region => region.startsWith('서울') ? '서울특별시 ' : '경기도 ');
+
+export async function searchParcels(q: string, signal: AbortSignal) {
+  const reply = await get('address-search', { q }, search, signal);
+  if (reply.state !== 'candidates') return reply;
+  const query = addressText(q);
+  const exact = reply.candidates.filter(candidate => {
+    const address = addressText(candidate.road_address);
+    return !candidate.different_road && (address === query || address.endsWith(' ' + query));
+  });
+  if (exact.length !== 1 || !exact[0].pnu) return reply;
+  const id = exact[0].pnu;
+  const resolved = await get('address-search', { pnu: id }, search, signal);
+  if (resolved.features.some(feature => feature.properties.pnu !== id)) throw Error('atlas_address_identity_mismatch');
+  return resolved;
 }
 
 export async function loadCandidateParcels(siteId: string, signal: AbortSignal) {

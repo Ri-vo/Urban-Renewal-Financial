@@ -83,6 +83,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, refere
     if (!value || referenceSiteId) return;
     setMessage('주소 조회 중');
     void request.run(signal => searchParcels(value, signal), reply => {
+      if ('value' in reply && reply.value.state === 'candidates') {
+        setMessage('주소 후보를 하나로 확정할 수 없습니다 · 지번 또는 전체 도로명주소를 입력하세요');
+        return;
+      }
       if ('error' in reply || !['matched', 'partial', 'unmatched'].includes(reply.value.state)) {
         setMessage('주소 검색 결과를 확정할 수 없습니다 · 지번이나 도로명을 확인하세요');
         return;

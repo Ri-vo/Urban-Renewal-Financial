@@ -431,10 +431,16 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'frontend_not_built'})
             return self.respond(404, {'error': 'not_found'})
         self.send_response(200)
-        self.send_header('Content-Type', content_type + '; charset=utf-8')
+        self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy', (
+            "default-src 'self'; script-src 'self'; "
+            "style-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css; "
+            "font-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/; "
+            "img-src 'self' data:; connect-src 'self'; worker-src 'self'; "
+            "object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        ))
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)

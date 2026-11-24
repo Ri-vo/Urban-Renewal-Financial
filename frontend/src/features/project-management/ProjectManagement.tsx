@@ -1,11 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import {
-  costs, decisionAtRegistration, deltaTone, evidence, forecast, ganttGeometry, linkedSchedule, managedProjects, monthAxis,
-  monthExplanation, monthTag, monthsAfter, monthsBefore, periodLabel, riskOwners, riskView, risks, schedule, scheduleTone,
-  type Assignment, type EvidenceKey, type Tone,
-} from './model';
+import { deltaTone, monthTag, type Assignment, type Tone } from './model';
+import { saveAssignment } from './live';
+import { financeInput, requestCalculation } from './finance-api';
+import { decisionData, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
+import { managementAtlasReference } from '../../shared/design/management-model';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
@@ -13,30 +13,67 @@ function Badge({ tone, children }: { tone: Tone; children: string }) {
   return <span className={`pm-badge pm-badge--${tone}`}>{children}</span>;
 }
 
-/** 정비 사업 관리 · 일정·선행조건 / 위험·조치 / 경제성·자금. 데이터는 model.ts의 합성 예시. */
 export function ProjectManagement() {
-  const { page } = useWorkspace();
-  const project = managedProjects[0];
+  const { page, managementProjectId, reloadManagement } = useWorkspace();
+  const activeId = page === 'manage' ? managementProjectId : null;
+  const [revision, setRevision] = useState(0);
+  const detail = useManagementDetail(activeId, revision);
+  const record = detail.project;
+  const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
+  const project = { baselineVersion: record ? '기준계획 v' + record.baseline_version : unknown,
+    registeredAt: record?.registration.management_start_date ?? unknown,
+    owner: record?.registration.owner ?? unknown, originProposal: record?.registration.proposal_id ?? unknown };
   const [tab, setTab] = useState(0);
-  const [selectedSchedule, setSelectedSchedule] = useState(3);
+  const [selectedSchedule, setSelectedSchedule] = useState(0);
   const [selectedRisk, setSelectedRisk] = useState(0);
-  const [selectedMonth, setSelectedMonth] = useState(4);
-  const [assignments, setAssignments] = useState<Record<number, Assignment>>({});
-  const [form, setForm] = useState<Assignment>({ owner: riskOwners[0], due: '2026-12-15' });
+  const [selectedMonth, setSelectedMonth] = useState(0);
+  const [form, setForm] = useState<Assignment>({ owner: '', due: '' });
   const [saving, setSaving] = useState(false);
-  const [recalculated, setRecalculated] = useState(false);
   const [calculating, setCalculating] = useState(false);
-  const [panel, setPanel] = useState<{ kind: 'evidence'; key: EvidenceKey } | { kind: 'decision' } | null>(null);
+  const [message, setMessage] = useState('');
+  const [panel, setPanel] = useState<{ kind: 'evidence'; key: string } | { kind: 'decision' } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const writing = useRef(false);
+  useEffect(() => {
+    setPanel(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0); setMessage('');
+  }, [activeId]);
 
-  const riskRows = risks.map((risk, index) => riskView(risk, assignments[index]));
-  const unassigned = riskRows.filter(risk => risk.status === '담당 미지정').length;
-  const counts = ['2', unassigned ? String(unassigned) : '', recalculated ? '' : '1'];
-  const linked = linkedSchedule(selectedSchedule);
-  const months = recalculated ? monthsAfter : monthsBefore;
-  const month = months[selectedMonth];
-  const axis = monthAxis();
+  const { axis, yearGroups, schedule } = scheduleData(record);
+  const row = schedule[selectedSchedule] ?? schedule[0];
+  const linked = schedule.flatMap((item, index) => row?.relations.includes(item.id) ? [index] : []);
+  const riskRows = Object.values(record?.risks ?? {}).map(risk => ({
+    ...risk, title: risk.cause, due: risk.due_date, fund: risk.finance_ref ?? unknown,
+    source: risk.id, schedule: schedule.findIndex(item => item.id === risk.milestone_id),
+    needsAssignment: !risk.owner || !risk.due_date, tone: (risk.owner ? 'neutral' : 'sand') as Tone,
+    evidence: risk.resolution_evidence ? risk.id : null,
+  }));
+  const risk = riskRows[selectedRisk] ?? riskRows[0];
+  const riskOwners = [...new Set(['', record?.registration.owner, ...riskRows.map(item => item.owner),
+    ...Object.values(record?.milestones ?? {}).map(item => item.owner)]
+    .filter((owner): owner is string => typeof owner === 'string'))];
+  useEffect(() => setForm({ owner: risk?.owner ?? '', due: risk?.due ?? '' }), [risk?.id, risk?.owner, risk?.due]);
+  const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
+  const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
+  const month = months[selectedMonth] ?? months[0];
+  const counts = [String(schedule.filter(item => item.changed).length || ''),
+    String(unassigned || ''), record && !recalculated ? '1' : ''];
+  const decisionAtRegistration = decisionData(record);
+  const changes = detail.history;
+  const evidence = panel?.kind === 'evidence' ? (() => {
+    const change = changes.find(item => item.id === panel.key);
+    const milestone = schedule.find(item => item.id === panel.key);
+    const risk = riskRows.find(item => item.id === panel.key);
+    return {
+      title: change?.field ?? milestone?.name ?? risk?.title ?? '등록 근거',
+      source: change?.entity ?? milestone?.basis ?? risk?.id ?? unknown,
+      date: change?.timestamp ?? milestone?.actual ?? unknown,
+      version: record ? String(record.forecast_version) : unknown,
+      reason: change?.reason ?? risk?.resolution_evidence ?? unknown,
+      record: change?.id ?? milestone?.id ?? risk?.id ?? unknown,
+      links: milestone?.links ?? risk?.milestone_id ?? unknown,
+    };
+  })() : null;
 
   function openPanel(next: NonNullable<typeof panel>, from: EventTarget | null) {
     opener.current = from as HTMLElement | null;
@@ -53,23 +90,31 @@ export function ProjectManagement() {
     setTab(next);
     tabRefs.current[next]?.focus();
   }
-  function assign() {
+  async function assign() {
+    if (!record || !risk || !riskOwners.includes(form.owner) || !form.owner || !form.due || writing.current) return;
+    writing.current = true;
     setSaving(true);
-    // TODO(API): 위험 담당·기한 저장 요청으로 교체
-    setTimeout(() => { setAssignments(value => ({ ...value, [selectedRisk]: form })); setSaving(false); }, 600);
+    try {
+      await saveAssignment(record, risk.id, form.owner, form.due);
+      setMessage('서버 저장 응답 확인 · 실제 기록을 다시 조회합니다');
+      reloadManagement();
+    } catch { setMessage('저장 결과 미확인 · 현재 기록을 다시 조회합니다'); }
+    finally { setRevision(value => value + 1); setSaving(false); writing.current = false; }
   }
-  function recalculate() {
+  async function recalculate() {
+    if (!record || !financeInput(record) || writing.current) return;
+    writing.current = true;
     setCalculating(true);
-    // TODO(API): 최신 전망 재계산 요청으로 교체
-    setTimeout(() => { setRecalculated(true); setCalculating(false); }, 900);
+    try {
+      const reply = await requestCalculation(record);
+      setMessage(reply.result.status === 'calculated' ? '계산 응답 확인 · 현재 판본을 다시 조회합니다' : '필수 입력 부족 · 미산정');
+    } catch { setMessage('계산 결과 미확인 · 현재 기록을 다시 조회합니다'); }
+    finally { setRevision(value => value + 1); setCalculating(false); writing.current = false; }
   }
 
-  const row = schedule[selectedSchedule];
-  const risk = riskRows[selectedRisk];
   const nextActions = [
-    { title: unassigned ? 'R-01 담당자·기한 지정' : 'R-01 조치 진행 확인', detail: '브릿지 만기 전 본PF 인출 미확정' },
-    { title: recalculated ? '최신 전망 검토 메모 남기기' : '자금 전망 재계산', detail: 'CH-01 반영 · 2027-03~06' },
-    { title: '착공 예상일 확정', detail: '선행조건: 본PF 인출 · 관리처분인가' },
+    ...(message || detail.status ? [{ title: message || detail.status, detail: '' }] : []),
+    ...riskRows.filter(item => item.needsAssignment).map(item => ({ title: item.title, detail: '담당자·기한 지정' })),
   ];
 
   return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
@@ -83,7 +128,7 @@ export function ProjectManagement() {
           <Badge tone="muted">{`원래 제안 · ${project.originProposal}`}</Badge>
         </div>
       </div>
-      <div className="actions"><a className="peak-button" href="#/atlas">사업지 지도 열기</a><Button onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>당시 판단 다시 열기</Button></div>
+      <div className="actions"><a className="peak-button" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a><Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>당시 판단 다시 열기</Button></div>
     </header>
 
     <div role="tablist" aria-label="관리 영역" className="pm-tabs" onKeyDown={onTabKey}>
@@ -105,14 +150,14 @@ export function ProjectManagement() {
             <div className="pm-gantt">
               <div className="pm-gantt-head"><span />
                 <div>
-                  <div className="pm-years"><span>2026</span><span>2027</span></div>
-                  <div className="pm-months">{axis.map(m => <span key={m.index}>{m.label}</span>)}</div>
+                  <div className="pm-years" style={{ gridTemplateColumns: axis.length ? `${axis.filter(month => month.year === yearGroups[0]).length}fr ${axis.filter(month => month.year !== yearGroups[0]).length}fr` : undefined }}><span>{yearGroups[0]}</span><span>{yearGroups.slice(1).join(' · ')}</span></div>
+                  <div className="pm-months" style={{ gridTemplateColumns: axis.length ? `repeat(${axis.length},minmax(0,1fr))` : undefined }}>{axis.map(m => <span key={m.index}>{m.label}</span>)}</div>
                 </div>
               </div>
               {schedule.map((item, index) => {
-                const g = ganttGeometry(item);
+                const g = item.geometry;
                 const selected = index === selectedSchedule;
-                return <button key={item.name} className={`pm-gantt-row${selected ? ' is-selected' : linked.includes(index) ? ' is-linked' : ''}`} aria-pressed={selected} onClick={() => setSelectedSchedule(index)}>
+                return <button key={item.id} className={`pm-gantt-row${selected ? ' is-selected' : linked.includes(index) ? ' is-linked' : ''}`} aria-pressed={selected} onClick={() => setSelectedSchedule(index)}>
                   <span className="pm-gantt-name"><strong>{item.name}</strong>{linked.includes(index) && <Badge tone="sand">영향</Badge>}</span>
                   <span className="pm-gantt-track" aria-hidden="true">
                     <i className="pm-bar-baseline" style={g.baseline} />
@@ -123,7 +168,7 @@ export function ProjectManagement() {
                     {g.tag && <b className={`pm-bar-tag pm-tag--${g.tag.tone}`} style={{ left: g.tag.left }}>{g.tag.text}</b>}
                     <i className="pm-today" style={{ left: g.today }} />
                   </span>
-                  <span className="peak-sr-only">{`기준 ${periodLabel(item.baseline)} · 현재 예상 ${item.forecast ? periodLabel(item.forecast) : '미확정'} · ${item.status}`}</span>
+                  <span className="peak-sr-only">{`기준 ${item.baseline} · 현재 예상 ${item.forecast} · ${item.status}`}</span>
                 </button>;
               })}
             </div>
@@ -132,55 +177,55 @@ export function ProjectManagement() {
             <table className="pm-table pm-sched">
               <caption className="peak-sr-only">일정 목록</caption><colgroup><col style={{ width: '19.7%' }} /><col style={{ width: '15.5%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '9.9%' }} /><col style={{ width: '12.7%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead><tr><th scope="col">일정</th><th scope="col">연결 근거</th><th scope="col">기준일</th><th scope="col">현재 예상일</th><th scope="col">실제일</th><th scope="col">담당</th><th scope="col">상태</th></tr></thead>
-              <tbody>{schedule.map((item, index) => <tr key={item.name} className={index === selectedSchedule ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(index)}>
-                <th scope="row">{item.name}</th><td className="muted">{item.basis}</td><td>{periodLabel(item.baseline)}</td><td>{item.forecast ? periodLabel(item.forecast) : '검토 필요'}</td>
-                <td>{item.actual ?? '—'}</td><td>{item.owner}</td><td><Badge tone={scheduleTone(item.status)}>{item.status}</Badge></td></tr>)}</tbody>
+              <tbody>{schedule.map((item, index) => <tr key={item.id} className={index === selectedSchedule ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(index)}>
+                <th scope="row">{item.name}</th><td className="muted">{item.basis}</td><td>{item.baseline}</td><td>{item.forecast}</td>
+                <td>{item.actual ?? '—'}</td><td>{item.owner}</td><td><Badge tone={item.changed ? 'brown' : 'neutral'}>{item.status}</Badge></td></tr>)}</tbody>
             </table>
           </div>
-          <div className="pm-panel pm-detail-grid">
-            <div><small>선택한 일정</small><strong className="pm-detail-title">{row.name}</strong><span><Badge tone={scheduleTone(row.status)}>{row.status}</Badge></span></div>
+          {row && <div className="pm-panel pm-detail-grid">
+            <div><small>선택한 일정</small><strong className="pm-detail-title">{row.name}</strong><span><Badge tone={row.changed ? 'brown' : 'neutral'}>{row.status}</Badge></span></div>
             <div><small>선행조건</small><span>{row.precondition ?? '없음'}</span></div>
             <div><small>연결된 일정·자금</small><span>{row.links ?? '연결 일정 없음'}</span></div>
-            <div><small>{`담당 · ${row.owner}`}</small>{row.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: row.evidence! }, event.currentTarget)}>근거 보기</Button>}</div>
-          </div>
+            <div><small>{`담당 · ${row.owner}`}</small>{row.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: row.id }, event.currentTarget)}>근거 보기</Button>}</div>
+          </div>}
         </section>}
 
         {tab === 1 && <section role="tabpanel" id="pm-panel-1" aria-labelledby="pm-tab-1" className="pm-section">
-          <div className="pm-section-head"><h2>위험·조치</h2><Button>위험 직접 등록</Button></div>
+          <div className="pm-section-head"><h2>위험·조치</h2><Button disabled>위험 직접 등록</Button></div>
           <ul className="pm-surface pm-risk-list">{riskRows.map((item, index) => <li key={item.id}>
             <button aria-pressed={index === selectedRisk} onClick={() => setSelectedRisk(index)}>
               <span className="pm-risk-top"><strong>{item.title}</strong><Badge tone={item.tone}>{item.status}</Badge></span>
               <span className="muted">{`${item.source} · 담당 ${item.owner ?? '미지정'} · 기한 ${item.due ?? '미지정'}`}</span>
             </button></li>)}</ul>
-          <div className="pm-surface pm-risk-detail">
+          {risk && <div className="pm-surface pm-risk-detail">
             <div><small className="muted">{risk.source}</small><h3>{risk.title}</h3><Badge tone={risk.tone}>{risk.status}</Badge></div>
             <dl>
               <dt>원인 일정</dt><dd>{risk.cause}</dd><dt>연결 자금</dt><dd>{risk.fund}</dd><dt>영향</dt><dd>{risk.impact}</dd>
               <dt>담당 · 기한</dt><dd>{`${risk.owner ?? '미지정'} · ${risk.due ?? '미지정'}`}</dd>
             </dl>
-            {risk.needsAssignment && <form className="pm-panel pm-assign" onSubmit={event => { event.preventDefault(); assign(); }}>
+            {risk.needsAssignment && <form className="pm-panel pm-assign" onSubmit={event => { event.preventDefault(); void assign(); }}>
               <label>담당자<select value={form.owner} onChange={event => setForm({ ...form, owner: event.target.value })}>{riskOwners.map(owner => <option key={owner}>{owner}</option>)}</select></label>
               <label>대응 기한<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} /></label>
-              <Button kind="primary" type="submit" loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
+              <Button kind="primary" type="submit" disabled={!form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
             </form>}
             <div className="actions">
-              <Button onClick={() => { setSelectedSchedule(risk.schedule); setTab(0); }}>원인 일정 열기</Button>
-              <Button onClick={() => { setSelectedMonth(4); setTab(2); }}>최신 경제성 보기</Button>
-              {risk.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: risk.evidence! }, event.currentTarget)}>근거 보기</Button>}
+              <Button disabled={risk.schedule < 0} onClick={() => { setSelectedSchedule(risk.schedule); setTab(0); }}>원인 일정 열기</Button>
+              <Button onClick={() => { setSelectedMonth(0); setTab(2); }}>최신 경제성 보기</Button>
+              {risk.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: risk.id }, event.currentTarget)}>근거 보기</Button>}
             </div>
-          </div>
+          </div>}
         </section>}
 
         {tab === 2 && <section role="tabpanel" id="pm-panel-2" aria-labelledby="pm-tab-2" className="pm-section">
           <div className="pm-section-head">
-            <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 합성 예시</p></div>
-            <Button kind="primary" disabled={recalculated} loading={calculating} loadingLabel="재계산 중…" onClick={recalculate}>최신 전망 재계산</Button>
+            <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
+            <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
-          {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> CH-01이 아직 반영되지 않아 아래 최신 전망과 월별 표는 변경 전 값입니다</p>}
+          {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-forecast">
               <caption className="peak-sr-only">기준계획·확인 실적·최신 전망 비교 (억원)</caption>
-              <thead><tr><th scope="col">항목</th><th scope="col">기준계획 v1</th><th scope="col">확인 실적</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
+              <thead><tr><th scope="col">항목</th><th scope="col">{project.baselineVersion}</th><th scope="col">확인 실적</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
               <tbody>{forecast.map(item => <tr key={item.item}><th scope="row">{item.item}</th><td>{item.baseline}</td><td className="muted">{item.actual}</td>
                 <td className={recalculated ? 'pm-strong' : 'pm-stale-value'}>{recalculated ? item.after : item.before}</td>
                 <td>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.delta}</Badge>}</td></tr>)}</tbody>
@@ -199,18 +244,18 @@ export function ProjectManagement() {
                 <td>{item.state && <Badge tone={item.state === 'missing' ? 'sand' : 'brown'}>{monthTag[item.state]}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
-          <div className="pm-panel pm-why">
-            <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{monthExplanation(month, selectedMonth, recalculated)}</p>
-              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · PF 인출 ${month.pf} · 브릿지 ${month.bridge}`}</small></div>
-            <Button onClick={event => openPanel({ kind: 'evidence', key: month.state === 'missing' ? 'actual' : 'ch01' }, event.currentTarget)}>입력·근거 열기</Button>
-          </div>
+          {month && <div className="pm-panel pm-why">
+            <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{month.actuals.join(" · ") || "확인 실적 미입력"}</p>
+              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · 브릿지 ${month.bridge}`}</small></div>
+            <Button disabled>입력·근거 열기</Button>
+          </div>}
         </section>}
       </div>
 
       <aside className="pm-rail" aria-label="변경 기록과 근거">
-        {panel?.kind === 'evidence' && <section className="pm-surface pm-focus" aria-label="근거">
-          <small className="pm-rail-label">근거</small><h3>{evidence[panel.key].title}</h3>
-          <dl>{([['출처', 'source'], ['기준일', 'date'], ['판본', 'version'], ['사유', 'reason'], ['기록', 'record'], ['연결', 'links']] as const).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{evidence[panel.key][key]}</dd></div>)}</dl>
+        {panel?.kind === 'evidence' && evidence && <section className="pm-surface pm-focus" aria-label="근거">
+          <small className="pm-rail-label">근거</small><h3>{evidence.title}</h3>
+          <dl>{([['출처', 'source'], ['기준일', 'date'], ['판본', 'version'], ['사유', 'reason'], ['기록', 'record'], ['연결', 'links']] as const).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{evidence[key]}</dd></div>)}</dl>
           <Button onClick={closePanel}>닫고 돌아가기</Button>
         </section>}
         {panel?.kind === 'decision' && <section className="pm-surface pm-focus" aria-label="당시 판단">
@@ -220,10 +265,10 @@ export function ProjectManagement() {
         </section>}
         {!panel && <>
           <section className="pm-surface pm-next"><small className="pm-rail-label">다음 조치</small>
-            {nextActions.map(item => <div key={item.title}><strong>{item.title}</strong><small className="muted">{item.detail}</small></div>)}</section>
+            {nextActions.map(item => <div key={item.title}><strong role="status">{item.title}</strong><small className="muted">{item.detail}</small></div>)}</section>
           <section className="pm-panel pm-history"><small className="pm-rail-label">변경 기록</small>
-            <button onClick={event => openPanel({ kind: 'evidence', key: 'ch01' }, event.currentTarget)}><small className="muted">CH-01 · 2026-12-08 · 금융팀</small><strong>본PF 최초 인출 예상일 변경</strong><small className="muted">일정 2 · 위험 1 · 자금 1 영향</small></button>
-            <div><small className="muted">{`${project.registeredAt} · ${project.owner}`}</small><strong>{`${project.baselineVersion} 등록`}</strong><small className="muted">판단 보고서에서 등록</small></div>
+            {changes.map(change => <button key={change.id} onClick={event => openPanel({ kind: 'evidence', key: change.id }, event.currentTarget)}><small className="muted">{change.id} · {change.timestamp}</small><strong>{change.field}</strong><small className="muted">{change.reason}</small></button>)}
+            <div><small className="muted">{`${project.registeredAt} · ${project.owner}`}</small><strong>{record ? `${project.baselineVersion} 등록` : unknown}</strong><small className="muted">판단 보고서에서 등록</small></div>
           </section>
         </>}
       </aside>

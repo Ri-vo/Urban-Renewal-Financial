@@ -45,7 +45,6 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
-  const [requested, setRequested] = useState<Partial<Record<keyof typeof axisNames, 'request' | 'upload'>>>({});
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
@@ -97,10 +96,9 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : axis.reason}</p></div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
           <p className="cv-tech cv-tech-raw">{claim.mode} · 사용권 {claim.usage_rights ?? '미확인'} · Claim {claim.version} · {axis.scope} · {axis.reason} · {axis.next_action}</p>
-          {/* TODO(API): 자료 요청·파일 올리기 API가 생기면 연결한다. 지금은 화면 상태만 바뀐다. */}
           <div className="cv-evidence-actions">
-            <button disabled={!!requested[selected]} onClick={() => setRequested({ ...requested, [selected]: 'request' })}>{requested[selected] === 'request' ? '자료 요청함' : '자료 요청하기'}</button>
-            <button disabled={!!requested[selected]} onClick={() => setRequested({ ...requested, [selected]: 'upload' })}>{requested[selected] === 'upload' ? '파일 올림 · 확인 대기' : '파일 올리기'}</button>
+            <button disabled>자료 요청하기</button>
+            <button disabled>파일 올리기</button>
           </div>
         </div>
       </div>

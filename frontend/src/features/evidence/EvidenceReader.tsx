@@ -35,7 +35,8 @@ const publishedRows = [
 ] as const;
 
 function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
-  const { notices, change_record: change } = evidence;
+  const { change_record: change } = evidence;
+  const notices = evidence.history?.notices.length ? evidence.history.notices : evidence.notices;
   const priorAmendment = notices.find(notice => notice.cites_prior_amendment);
   const metadataUrl = evidenceUrl(change.official_url);
   return <section aria-label="고척4구역 고시 비교">

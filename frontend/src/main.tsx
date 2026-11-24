@@ -27,6 +27,7 @@ import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/canvas.css';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
+import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { SalesTiming } from './features/scenario-comparison/SalesTiming';
@@ -45,8 +46,8 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 }
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject } = useWorkspace();
+  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
+  const { page, navigate, setProject, managementAtlasProjectId } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +59,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  const seenMemoRevision = useRef(memoRevision);
+  useEffect(() => {
+    if (!proposalId || (seenMemoRevision.current === memoRevision && saved)) return;
+    seenMemoRevision.current = memoRevision;
+    try {
+      const memo = readProposalNote(sessionStorage, proposalId);
+      if (memo.state === 'saved') setReview(current => ({ ...current, note: memo.note }));
+    } catch { /* Preserve current input when storage is unavailable. */ }
+  }, [proposalId, memoRevision]);
   const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
     ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
     : '검토할 후보를 선택하세요.');
@@ -379,7 +389,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
-      <div hidden={!!caseLabel}><CandidateSelection api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      <div hidden={!!caseLabel && !managementAtlasProjectId}><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+        managementProjectId={managementAtlasProjectId}
         onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
@@ -446,7 +457,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+      <DecisionBrief proposalId={proposalId} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}

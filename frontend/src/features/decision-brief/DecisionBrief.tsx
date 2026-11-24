@@ -1,3 +1,5 @@
+import { useWorkspace } from '../../shared/design/WorkspaceShell';
+import { projectSchema } from '../project-management/live';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
@@ -52,8 +54,9 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   </section>;
 }
 
-export function DecisionBrief({ session, baseline, comparison, timing, review, onChange, busy, editable,
+export function DecisionBrief({ proposalId, session, baseline, comparison, timing, review, onChange, busy, editable,
   historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest }: {
+  proposalId?: string;
   restoredRequest?: ReviewRequest;
   session: Session | null;
   baseline: Session | null;
@@ -103,7 +106,49 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
   const [steps, setSteps] = useState<boolean[]>([false, false, false]);
+  const { reloadManagement } = useWorkspace();
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
+  const [registeredId, setRegisteredId] = useState<string | null>(null);
+  const [registrationError, setRegistrationError] = useState('');
+  const inFlight = useRef(false);
+  const eligible = !!session && !!result && !!proposalId && !!review.decision && !!review.note.trim() &&
+    !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
+  async function registerProject() {
+    if (!eligible || !session || !proposalId || inFlight.current) return;
+    inFlight.current = true;
+    setRegister('saving');
+    setRegistrationError('');
+    const { view } = session;
+    const { plan, scenario } = view.request;
+    const today = new Date();
+    const start = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    try {
+      const response = await fetch('/api/management/projects', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          proposal_id: proposalId, site: { id: plan.site_id },
+          plan_ref: plan.plan_id, scenario_ref: scenario.scenario_id,
+          source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
+          provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence },
+          management_start_date: start, owner: null,
+          baseline: { request: view.request, finance_input: view.request, decision: review.decision,
+            note: review.note, source_snapshot: view.snapshot_id },
+        }),
+      });
+      if (!response.ok) throw Error(response.status === 503 ? 'management_unconfigured' : 'registration_failed');
+      const project = projectSchema.parse(await response.json());
+      if (!/^[A-Za-z0-9-]{1,128}$/.test(project.id) || project.registration.proposal_id !== proposalId ||
+          project.registration.site.id !== plan.site_id) throw Error('registration_mismatch');
+      setRegisteredId(project.id);
+      setRegister('done');
+      reloadManagement();
+    } catch (error) {
+      setRegistrationError(error instanceof Error && error.message === 'management_unconfigured'
+        ? '사업관리 저장소 미설정 · 등록할 수 없습니다'
+        : '등록 확인 실패 · 업무 홈에서 현재 등록을 확인하세요');
+      setRegister('form');
+    } finally { inFlight.current = false; }
+  }
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
     <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">Decision Brief</h2>
     {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다.' : '현재 계산 결과가 없습니다.'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다. Finance에서 현재 조건으로 다시 계산하세요.</p><a className="peak-button" href="#/finance">Finance에서 재계산</a></div>}
@@ -159,17 +204,16 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
     </div>
     <section id="register" aria-labelledby="dc-register" className="cv-surface cv-register">
       <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
-        {register === 'idle' && <Button onClick={() => setRegister('form')}>관리 사업으로 등록</Button>}</div>
-      {/* TODO(API): 관리 사업 전환·저장 API가 확정되면 아래 등록 흐름을 연결한다. 지금은 화면 흐름만 동작한다. */}
+        {register === 'idle' && <Button disabled={!eligible} onClick={() => setRegister('form')}>관리 사업으로 등록</Button>}</div>
       {(register === 'form' || register === 'saving') && <>
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `Plan v${request.plan.version}` : '미확인', '선택한 안'], ['금융 조건', request?.scenario.scenario_id ?? '미확인', '가정'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],
         ].map(([label, value, tag], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><span>{value}</span><span><span className="cv-badge cv-b-neutral">{tag}</span></span></div>)}</div>
-        <div className="cv-register-actions"><span style={{ flex: 1 }} /><Button onClick={() => setRegister('idle')}>취소</Button><Button kind="primary" loading={register === 'saving'} loadingLabel="등록 중…" onClick={() => { setRegister('saving'); setTimeout(() => setRegister('done'), 600); }}>기준계획 v1로 등록</Button></div>
-        <p className="cv-tech">필수 금융 조건이 미확정이어도 일정·위험 관리는 시작할 수 있습니다<br />해당 금액은 미산정으로 표시됩니다</p>
+        <div className="cv-register-actions"><span style={{ flex: 1 }} /><Button disabled={register === 'saving'} onClick={() => setRegister('idle')}>취소</Button><Button kind="primary" loading={register === 'saving'} loadingLabel="등록 중…" disabled={!eligible} onClick={() => void registerProject()}>기준계획 v1로 등록</Button></div>
+        <p className="cv-tech" role="status">{registrationError || <>필수 금융 조건이 미확정이어도 일정·위험 관리는 시작할 수 있습니다<br />해당 금액은 미산정으로 표시됩니다</>}</p>
       </>}
-      {register === 'done' && <div className="cv-panel cv-register-done"><strong>{`등록됨 · ${siteLabel} · 기준계획 v1`}</strong><div><a className="peak-button peak-button--primary" href="#/manage">정비 사업 관리 열기</a></div><p className="cv-tech">같은 요청을 다시 보내도 기존 관리 사업을 엽니다<br />이후에는 업무 홈의 관리 중인 사업에서 다시 엽니다</p></div>}
+      {register === 'done' && <div className="cv-panel cv-register-done"><strong>{`등록됨 · ${siteLabel} · 기준계획 v1`}</strong><div><a className="peak-button peak-button--primary" href={registeredId ? `#/manage/${registeredId}` : undefined}>정비 사업 관리 열기</a></div><p className="cv-tech">같은 요청을 다시 보내도 기존 관리 사업을 엽니다<br />이후에는 업무 홈의 관리 중인 사업에서 다시 엽니다</p></div>}
     </section>
   </section>;
 }

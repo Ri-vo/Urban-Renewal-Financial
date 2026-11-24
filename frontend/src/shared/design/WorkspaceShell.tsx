@@ -1,9 +1,13 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
-import { managedProjects } from '../../features/project-management/model';
+import { useManagementProjects, type ManagementState } from './management-projects';
 export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision', 'manage'] as const;
 export type WorkspacePage = typeof pages[number];
+export function managementIdFromHash(hash: string): string | null {
+  return /^#\/(?:manage|management)\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;
+}
 export function pageFromHash(hash: string): WorkspacePage | null {
+  if (managementIdFromHash(hash) || hash === '#/management') return 'manage';
   if (!hash || hash === '#/') return 'landing';
   const candidate = hash.replace(/^#\//, '');
   return pages.find(page => page === candidate) ?? null;
@@ -12,6 +16,10 @@ const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
   setProject: (label: string) => void;
+  management: ManagementState;
+  managementProjectId: string | null;
+  reloadManagement: () => void;
+  openManagement: (id: string) => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -25,7 +33,16 @@ export function WorkspaceShell({
 }) {
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
   const [project, setProject] = useState('검토 대상 미선택');
+  const { management, reloadManagement } = useManagementProjects();
+  const [managementProjectId, setManagementProjectId] = useState<string | null>(() => managementIdFromHash(location.hash));
+  function openManagement(id: string) {
+    if (!/^[A-Za-z0-9-]{1,128}$/.test(id)) return;
+    location.hash = '#/management/' + id;
+    setManagementProjectId(id);
+    setPage('manage');
+  }
   function navigate(next: WorkspacePage) {
+    if (next === 'manage' && managementProjectId) { openManagement(managementProjectId); return; }
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
     setPage(next);
@@ -33,7 +50,10 @@ export function WorkspaceShell({
   useEffect(() => {
     function changed() {
       const next = pageFromHash(location.hash);
-      if (next) setPage(next);
+      if (next) {
+        setPage(next);
+        if (next === 'manage') setManagementProjectId(managementIdFromHash(location.hash));
+      }
       // Existing evidence/finance anchors are handled by the browser within a page.
     }
     addEventListener('hashchange', changed);
@@ -57,14 +77,18 @@ export function WorkspaceShell({
       });
       window.scrollTo(0, 0);
     }
-  }, [page]);
+  }, [page, managementProjectId]);
   const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={page === target ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
     {home && <StageIcon icon="home" active={page === 'home'} />}{label}
   </a>;
   return <WorkspaceContext value={{
     page,
     navigate,
-    setProject
+    setProject,
+    management,
+    managementProjectId,
+    reloadManagement,
+    openManagement
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -98,7 +122,7 @@ export function WorkspaceShell({
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
             <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·A/B 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
-            <NavGroup icon="clipboard" label="사업관리">{managedProjects.map(project => <a key={project.id} href="#/manage" className="peak-nav-link" aria-current={page === 'manage' ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
+            <NavGroup icon="clipboard" label="사업관리">{management.status === 'ready' ? (management.projects.length ? management.projects.map(project => <a key={project.id} href={`#/management/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{'등록 제안 · ' + project.proposalId}</a>) : <span className="muted">등록된 관리 사업 없음</span>) : <span className="muted" role="status">{management.status === 'loading' ? '관리 사업 확인 중' : management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '관리 사업 조회 실패'}</span>}</NavGroup>
           </nav>
         </aside>
         <main id="workspace-main" className="peak-main" tabIndex={-1}>

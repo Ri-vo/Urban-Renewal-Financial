@@ -10,7 +10,6 @@ import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { managedProjects } from '../project-management/model';
 
 export interface LiveReview {
   session: Session;
@@ -35,7 +34,7 @@ export interface ReviewWorkspaceProps {
   onDraftSaved?: () => void;
 }
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate } = useWorkspace();
+  const { page, navigate, management, reloadManagement } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -195,12 +194,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
-      {homeTab === 'start' && managedProjects.length > 0 && <section className="peak-managed" aria-labelledby="managed-heading">
+      {homeTab === 'start' && <section className="peak-managed" aria-labelledby="managed-heading">
         <h2 id="managed-heading">관리 중인 사업</h2>
-        {managedProjects.map(project => <div className="peak-managed-row" key={project.id}><strong>{project.name}</strong>
-          <span className="peak-managed-badges"><span>{project.baselineVersion}</span>{project.pendingChanges > 0 && <span>{`CH-01 · 영향 검토 ${project.pendingChanges}건`}</span>}</span>
-          <a className="peak-button" href="#/manage">관리 페이지</a></div>)}
-      </section>}
+        {management.status === 'ready' ? (management.projects.length ? management.projects.map(project => <div className="peak-managed-row" key={project.id}><strong>{cases.find(deal => deal.local_deal_id === project.proposalId)?.display_name ?? '등록 제안 · ' + project.proposalId}</strong>
+          <span className="peak-managed-badges"><span>{'기준계획 v' + project.baselineVersion}</span></span>
+          <a className="peak-button" href={`#/management/${project.id}`}>관리 페이지</a></div>) : <p className="muted">등록된 관리 사업 없음</p>) : <p className="muted" role="status">{management.status === 'loading' ? '관리 사업 확인 중' : management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '관리 사업 조회 실패'} {management.status !== 'loading' && <Button onClick={reloadManagement}>다시 조회</Button>}</p>}
+      </section>
       <div className="peak-stack" hidden={homeTab === 'start'}>
         <section aria-label="Deal Pipeline">
           <div className="peak-section-head"><div><h2 id="workspace-entry-heading" tabIndex={-1}>{homeTab === 'start' ? '현재 검토 대상' : '제안 목록'}</h2></div>

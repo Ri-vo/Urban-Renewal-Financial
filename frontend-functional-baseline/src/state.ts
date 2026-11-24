@@ -1,0 +1,160 @@
+import { z } from 'zod';
+import { claimSchema, comparisonBindingFields, financeSafetySchema, requestSchema, selectionSchema } from './contracts';
+import type { Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
+
+type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
+const STORAGE_VERSION = 'review-ui-1';
+const judgmentEvidenceSchema = z.object({
+  siteId: z.string(),
+  siteVersion: z.string(),
+  mode: z.enum(['mock', 'recorded', 'live']),
+  sourceVersion: z.string(),
+  snapshot: z.string().regex(/^[a-f0-9]{64}$/),
+  noticeVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  references: z.array(z.object({
+    sourceId: z.string().nullable(),
+    version: z.string().nullable(),
+    referenceDate: z.string().nullable(),
+  })),
+});
+
+export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
+
+const reviewDraft = z.object({
+  case: z.enum(['synthetic', 'missing_area', 'gocheok_hold']),
+  entryMode: z.enum(['candidate', 'assumed']).optional(),
+  baseline: requestSchema,
+  alternative: requestSchema,
+  decision: z.enum(['', 'continue', 'revise', 'hold']),
+  note: z.string().max(2000),
+  decisionBasis: requestSchema.nullish(),
+  judgmentEvidence: judgmentEvidenceSchema.nullish().catch(null),
+  sourceSelection: selectionSchema.nullish(),
+  sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+});
+
+interface ReviewInputs {
+  case: z.infer<typeof reviewDraft>['case'];
+  entryMode?: 'candidate' | 'assumed';
+  restoreA: ReviewRequest;
+  restoreB: ReviewRequest;
+  decision: z.infer<typeof reviewDraft>['decision'];
+  note: string;
+  decisionBasis?: ReviewRequest | null;
+  judgmentEvidence?: JudgmentEvidence | null;
+  sourceSelection?: SourceSelection | null;
+  sourceSnapshot?: string;
+}
+
+export function hideResult(session: Session): Session {
+  const view = session.view;
+  if (view.calculation_state === 'stale' && !view.result && !view.calculation_error) return session;
+  const boundary = view.claim_boundary;
+  const next_action = '현재 서버 상태를 확인한 뒤 현재 입력으로 다시 계산하세요.';
+  const stale = { reason: 'stale', next_action };
+  return {
+    ...session,
+    view: {
+      ...view, result: null, calculation_state: 'stale', calculation_error: null,
+      finance_safety: { ...view.finance_safety, ...stale, support: 'not_calculable', warnings: [] },
+      claim_boundary: {
+        ...boundary, missing_inputs: [], axes: {
+          ...boundary.axes,
+          finance_input: { ...boundary.axes.finance_input, ...stale, state: 'unknown' },
+          scenario: { ...boundary.axes.scenario, ...stale, state: 'blocked' },
+        },
+      },
+    },
+  };
+}
+
+function boundResult(session: Session) {
+  const { view } = session;
+  const { request, result } = view;
+  if (view.calculation_state !== 'current' || view.finance_safety?.support !== 'limited' ||
+      !['ready', 'partial', 'missing_fields'].includes(view.source_state) || result?.status !== 'calculated') return null;
+  const binding = result.binding;
+  return binding.contract_version === request.contract_version &&
+    binding.site_id === request.plan.site_id && binding.plan_id === request.plan.plan_id &&
+    binding.plan_version === request.plan.version && binding.source_version === request.plan.source_version &&
+    binding.scenario_id === request.scenario.scenario_id && binding.scenario_version === request.scenario.version &&
+    binding.model_version === request.model_version ? result : null;
+}
+
+export function matchesComparison(comparison: Comparable, baseline: Session, alternative: Session) {
+  const a = baseline.view;
+  const b = alternative.view;
+  if (baseline.session_id === alternative.session_id || a.mapping.site_id !== b.mapping.site_id ||
+      a.mapping.site_version !== b.mapping.site_version || a.mapping.plan_site_id !== b.mapping.plan_site_id ||
+      a.mode !== b.mode || a.snapshot_id !== b.snapshot_id) return false;
+
+  return [baseline, alternative].every((session, index) => {
+    const { view } = session;
+    const identity = comparison.identities[index];
+    const result = boundResult(session);
+    if (!result || identity.source_snapshot !== view.snapshot_id || identity.revision !== view.revision ||
+        identity.request_sequence !== view.request_sequence) return false;
+    const { binding } = identity;
+    return comparisonBindingFields.every(key => binding[key] === result.binding[key]) &&
+      comparison.periods.length === result.periods.length &&
+      comparison.periods.every((period, position) => period.month === result.periods[position].month);
+  });
+}
+
+function claim(session: Session | null) {
+  if (!session) return null;
+  const { view } = session;
+  const parsed = claimSchema.safeParse(view.claim_boundary);
+  if (!parsed.success) return null;
+  const boundary = parsed.data;
+  return boundary.source_snapshot === view.snapshot_id && boundary.plan_version === view.request.plan.version &&
+    boundary.source_state === view.source_state && boundary.mode === view.mode ? boundary : null;
+}
+
+function financeSupport(session: Session | null) {
+  return financeSafetySchema.safeParse(session?.view.finance_safety).data ?? null;
+}
+
+function canCalculate(session: Session | null, { busy, needsRefresh, footprintValid }: {
+  busy: boolean; needsRefresh: boolean; footprintValid: boolean;
+}, screeningTemplate?: Session['view'] | null) {
+  return !!session && !busy && !needsRefresh && footprintValid &&
+    ['ready', 'partial', 'missing_fields'].includes(session.view.source_state) &&
+    !!(session.view.screening_input || screeningTemplate?.screening_input);
+}
+
+function currentResult(session: Session | null) {
+  if (!session || !claim(session) || financeSupport(session)?.support !== 'limited') return null;
+  return boundResult(session);
+}
+
+function currentComparison(reply: Comparison | null, baseline: Session | null, alternative: Session | null) {
+  if (!reply || baseline?.view.calculation_state !== 'current' || alternative?.view.calculation_state !== 'current') return null;
+  if (reply.baseline.session_id !== baseline.session_id || reply.baseline.event_version !== baseline.event_version ||
+      reply.alternative.session_id !== alternative.session_id || reply.alternative.event_version !== alternative.event_version) return null;
+  if (reply.comparison.state === 'not_comparable') return reply.comparison;
+
+  return currentResult(baseline) && currentResult(alternative) &&
+    matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
+}
+
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
+  return JSON.stringify({
+    version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
+    judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
+  });
+}
+
+function restoreInputs(raw: string | null) {
+  if (!raw) return null;
+  try {
+    const parsed = reviewDraft.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    const { baseline, alternative, sourceSelection, ...context } = parsed.data;
+    return { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+  } catch {
+    return null;
+  }
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentComparison, saveInputs, restoreInputs };

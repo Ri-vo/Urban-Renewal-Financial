@@ -13,34 +13,6 @@ const sourceState = z.enum([
 const freshness = z.looseObject({ retrieval: id, reference: id });
 const legalStatus = z.literal('needs_expert');
 
-const ratioNumber = z.string().regex(/^\d{1,24}(?:\.\d{1,16})?$/);
-const ratioText = z.string().max(2048);
-export const ratioEvidenceInput = z.strictObject({
-  site_id: ratioText, scope: ratioText, definition: ratioText, edition: ratioText,
-  reference_date: ratioText, source: ratioText, metric: z.enum(['BCR', 'FAR']),
-  approved_value: ratioNumber.nullable().optional(), legal_site_area: ratioNumber.nullable().optional(),
-  building_footprint: ratioNumber.nullable().optional(), gross_floor_area: ratioNumber.nullable().optional(),
-  far_floor_area: ratioNumber.nullable().optional(), plan_limit: ratioNumber.nullable().optional(),
-  limit_source: ratioText.nullable().optional(), limit_kind: ratioText.nullable().optional(),
-  limit_edition: ratioText.nullable().optional(), limit_applies_to_edition: ratioText.nullable().optional(),
-  limit_date: ratioText.nullable().optional(), limit_scope: ratioText.nullable().optional(),
-  limit_definition: ratioText.nullable().optional(), source_verified: z.boolean().optional(),
-  limit_source_verified: z.boolean().optional(), far_category_resolved: z.boolean().optional(),
-});
-export type RatioEvidenceInput = z.infer<typeof ratioEvidenceInput>;
-export const ratioDiagnosticSchema = z.object({
-  contract_version: z.literal('b2-ratio-diagnostic-1'),
-  binding: z.object({ site_id: id, site_version: id, source_snapshot: id }),
-  evidence: ratioEvidenceInput, evidence_status: z.literal('caller_supplied_unverified'),
-  arithmetic: z.object({ calculated_percent: ratioNumber.nullable(), arithmetic_status: id, reason: id.nullable() }),
-  comparison: z.discriminatedUnion('state', [
-    z.object({ state: z.literal('non_comparable'), reason: id, delta: z.null() }),
-    z.object({ state: z.literal('comparable'), reason: z.null(), delta: z.string().regex(/^-?\d+(?:\.\d+)?$/) }),
-  ]),
-  legal_status: legalStatus, legal_threshold: z.null(), active_real_rules: z.literal(0), legal_approval: z.literal(false),
-});
-export type RatioDiagnostic = z.infer<typeof ratioDiagnosticSchema>;
-
 export const healthSchema = z.object({
   status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),
 });
@@ -84,72 +56,10 @@ const legalNotice = z.object({
     floor_area_ratio_pct: publishedDecimal,
   }),
 });
-const signedDecimal = z.string().regex(/^-?\d+(?:\.\d+)?$/).nullable();
-const historicalNotice = legalNotice.extend({
-  edition: id,
-  document_status: z.literal('original_obtained'),
-});
-const hubCapture = z.object({
-  endpoint: officialUrl, retrieved_at: z.iso.datetime({ offset: true }), response_sha256: snapshot,
-  params: object, outcome: id, pagination: z.object({ page: version, page_size: version, total: counter }).nullable(),
-});
-const hubComparison = z.object({
-  operation: z.enum(['housing_approval', 'housing_building', 'building_permit', 'permit_building']),
-  state: z.enum(['observed', 'unresolved']), reason: id.nullable(),
-  captures: z.tuple([z.array(hubCapture), z.array(hubCapture)]),
-  collection_complete: z.tuple([z.boolean(), z.boolean()]),
-  raw_date_coverage: z.tuple([z.boolean(), z.boolean()]).nullable(),
-  counts: z.tuple([counter, counter]).nullable(), added: z.array(id).nullable(), removed: z.array(id).nullable(),
-  modified: z.array(z.object({ record_id: id, fields: z.record(id, z.tuple([z.string().nullable(), z.string().nullable()])) })).nullable(),
-  official_amendment: z.null(),
-});
-const legalHistory = z.object({
-  notices: z.array(historicalNotice),
-  events: z.array(z.object({
-    id: id.nullable(), date: evidenceDate, kind: id, official_url: officialUrl, locator: id,
-    date_kind: z.enum(['publication', 'administrative_event', 'production']),
-    document_status: z.enum(['original_obtained', 'official_nonpublic', 'original_not_obtained', 'disclosure_unverified']),
-    effective_date: z.null(), metadata_sha256: snapshot.optional(),
-  })),
-  edition_comparisons: z.array(z.object({
-    before: id, after: id, delta: z.record(id, signedDecimal),
-    attributed_approval: id.nullable(), attribution_locator: id.nullable(),
-  })),
-  explicit_changes: z.array(z.object({ edition: id, pdf_page: version, section: id, description: id })),
-  ratios: z.array(z.object({
-    site_id: id, edition: id, reference_date: evidenceDate, source: officialUrl,
-    scope: id, definition: id, metric: z.enum(['BCR', 'FAR']),
-    approved_value: publishedDecimal, calculated_percent: publishedDecimal,
-    legal_site_area: publishedDecimal, building_footprint: publishedDecimal,
-    gross_floor_area: publishedDecimal, far_floor_area: publishedDecimal,
-    plan_limit: publishedDecimal, limit_source: officialUrl.nullable(),
-    limit_edition: id.nullable(), limit_applies_to_edition: id.nullable(), limit_date: evidenceDate.nullable(),
-    arithmetic_status: z.enum(['matches_published', 'differs_from_published', 'unresolved']),
-    reason: id.nullable(),
-    limit_comparison: z.object({
-      state: z.enum(['comparable', 'non_comparable']), reason: id.nullable(), delta: signedDecimal,
-    }),
-  })),
-  buildinghub: z.object({
-    comparisons: z.array(hubComparison),
-    identity_verification: z.object({
-      population: z.object({ state: id, reason: id, parent_id: id, building_ids: z.array(id).nullable() }),
-      relationships: z.object({ project_id: id, project_identity: id, scope: id, approval_version: id, controlling_version: id }),
-      quantities: z.array(z.object({ metric: id, numeric: id, difference: signedDecimal, eligibility: id })),
-    }).optional(),
-    reconciliation: z.object({
-      state: z.literal('unresolved'), reason: id,
-      notice_edition: id.optional(), housing_record: id.optional(),
-      buildinghub_m2: z.object({ archArea: publishedDecimal, totArea: publishedDecimal, vlRatEstmTotArea: publishedDecimal }).nullish(),
-      notice_gross_floor_area_m2: publishedDecimal.optional(), candidate_gross_delta_m2: signedDecimal.optional(),
-    }),
-  }),
-});
 const legalNoticeEvidence = z.object({
   site_id: id, site_version: snapshot, source_version: id, source_snapshot: snapshot,
   version: snapshot, official_project_id: id, usage_rights: id.optional(),
   notices: z.tuple([legalNotice, legalNotice]).refine(([a, b]) => a.number !== b.number),
-  history: legalHistory.optional().catch(undefined),
   change_record: z.object({
     authority: id, number: id, record_date: evidenceDate, official_url: officialUrl,
     metadata_sha256: snapshot, document_access: z.literal('contents_unavailable'), usage_rights: id.optional(),

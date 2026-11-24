@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session, SiteSource } from '../../contracts';
-import { LegalHistoryDetails } from '../../legal-history-view';
 import {
   candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
   type EvidenceContext, type EvidenceEntry,
@@ -36,8 +35,7 @@ const publishedRows = [
 ] as const;
 
 function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
-  const { history, change_record: change } = evidence;
-  const notices = history?.notices ?? evidence.notices;
+  const { notices, change_record: change } = evidence;
   const priorAmendment = notices.find(notice => notice.cites_prior_amendment);
   const metadataUrl = evidenceUrl(change.official_url);
   return <section aria-label="고척4구역 고시 비교">
@@ -67,14 +65,12 @@ function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
       </table>
     </div>
     {priorAmendment && <p>{priorAmendment.number}는 이전 변경 고시 {priorAmendment.cites_prior_amendment}을 인용합니다.</p>}
-    {history ? <LegalHistoryDetails history={history} /> : <>
     <h4>후속 변경 기록</h4>
     <p>{change.authority} · {change.number} · <time dateTime={change.record_date}>{change.record_date}</time></p>
     {change.document_access === 'contents_unavailable' && <p>Change record found · document contents unavailable.</p>}
     <p>변경 내용·효력 발생일·현재 공개 여부 미확인.
       {metadataUrl && <> <a href={metadataUrl} target="_blank" rel="noopener noreferrer">정보공개포털 기록 (새 탭)</a></>}
     </p>
-    </>}
   </section>;
 }
 

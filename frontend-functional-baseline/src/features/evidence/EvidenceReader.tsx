@@ -1,0 +1,198 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { Session, SiteSource } from '../../contracts';
+import { LegalHistoryDetails } from '../../legal-history-view';
+import {
+  candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
+  type EvidenceContext, type EvidenceEntry,
+} from './evidence-reader';
+
+const entries = { inspector: 'Inspector', screening: 'Screening', brief: 'Brief' };
+const fieldLabels: Record<string, string> = {
+  site_name: '사업지 이름', bcr: '건폐율 관측값', far: '용적률 관측값',
+};
+
+const originalAccess = {
+  attachment_unavailable: ['첨부파일 열람 불가', '공고 본문에서 대체 게시 위치를 확인하거나 발행 기관에 첨부파일을 요청하세요.'],
+  not_found: ['원문을 찾을 수 없음 (404)', '발행 기관의 고시·인가 목록에서 문서 번호로 최신 주소를 확인하세요.'],
+  access_denied: ['원문 접근 권한 없음', '발행 기관에 열람 권한이나 공개본 제공을 요청하세요.'],
+  not_verified: ['원문 접근 미확인', '발행 기관에서 원문 주소와 첨부 여부, 열람 조건을 확인하세요.'],
+} as const;
+
+const effectiveStatus = {
+  effective: '효력 있음', not_yet_effective: '효력 발생 전', superseded: '대체됨', unknown: '미확인',
+};
+
+type NoticeEvidence = NonNullable<Extract<ReturnType<typeof projectEvidence>, { state: 'available' }>['notices']>;
+const applicabilityLabels: Record<NoticeEvidence['currentApplicability'], string> = {
+  unresolved: '현재 적용 고시 미확정',
+};
+const publishedRows = [
+  ['site_area_m2', '대지면적', '㎡'],
+  ['building_footprint_m2', '건축면적', '㎡'],
+  ['gross_floor_area_m2', '총연면적', '㎡'],
+  ['building_coverage_ratio_pct', '건폐율', '%'],
+  ['floor_area_ratio_pct', '용적률', '%'],
+] as const;
+
+function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
+  const { history, change_record: change } = evidence;
+  const notices = history?.notices ?? evidence.notices;
+  const priorAmendment = notices.find(notice => notice.cites_prior_amendment);
+  const metadataUrl = evidenceUrl(change.official_url);
+  return <section aria-label="고척4구역 고시 비교">
+    <h3>고척4구역 고시 비교</h3>
+    <p>공식 사업번호 {evidence.official_project_id} · {applicabilityLabels[evidence.currentApplicability]}</p>
+    <div className="evidence-table">
+      <table aria-label="고시별 공표 관측값">
+        <thead><tr><th scope="col">항목</th>{notices.map(notice => {
+          const url = evidenceUrl(notice.official_url);
+          return <th scope="col" key={notice.number}>
+            공표 관측값<br />
+            {notice.authority}<br />
+            {notice.number}<br />
+            <time dateTime={notice.publication_date}>{notice.publication_date}</time><br />
+            {url && <a href={url} target="_blank" rel="noopener noreferrer">구로구보 제{notice.gazette_number}호 (새 탭)</a>}<br />
+            PDF p. {notice.pdf_page} · §{notice.section}
+          </th>;
+        })}</tr></thead>
+        <tbody>{publishedRows.map(([key, label, unit]) =>
+          <tr key={key}><th scope="row">{label}</th>{notices.map(notice => {
+            const value = notice.observations[key];
+            // Group the integer part without changing the notice's decimal precision.
+            const formatted = value?.replace(/^\d+/, integer => integer.replace(/\B(?=(\d{3})+$)/g, ','));
+            return <td key={notice.number}>{formatted == null ? '미확인' : `${formatted} ${unit}`}</td>;
+          })}</tr>
+        )}</tbody>
+      </table>
+    </div>
+    {priorAmendment && <p>{priorAmendment.number}는 이전 변경 고시 {priorAmendment.cites_prior_amendment}을 인용합니다.</p>}
+    {history ? <LegalHistoryDetails history={history} /> : <>
+    <h4>후속 변경 기록</h4>
+    <p>{change.authority} · {change.number} · <time dateTime={change.record_date}>{change.record_date}</time></p>
+    {change.document_access === 'contents_unavailable' && <p>Change record found · document contents unavailable.</p>}
+    <p>변경 내용·효력 발생일·현재 공개 여부 미확인.
+      {metadataUrl && <> <a href={metadataUrl} target="_blank" rel="noopener noreferrer">정보공개포털 기록 (새 탭)</a></>}
+    </p>
+    </>}
+  </section>;
+}
+
+type CandidateContext = ReturnType<typeof candidateEvidenceContext>;
+type ReaderProps = { entry: EvidenceEntry; session: Session } | {
+  entry: 'inspector';
+  source: SiteSource | undefined;
+  candidate: CandidateContext | null;
+  openerContainer: HTMLElement | null;
+  focusFallback: () => HTMLElement | null;
+};
+
+export function EvidenceReader(props: ReaderProps) {
+  const { entry } = props;
+  const [context, setContext] = useState<EvidenceContext | CandidateContext | null>(null);
+  const [field, setField] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const [invalidated, setInvalidated] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const title = useId();
+  const current = 'session' in props
+    ? evidenceContext(props.session, entry)
+    : props.candidate;
+  const source = 'session' in props ? props.session.view.source : props.source;
+  const row = current && source && selectedEvidenceRow(source, current.siteId, current.siteVersion);
+  const fields = row ? Object.keys(row.fields) : [];
+  const projection = !context || invalidated ? null : 'sessionId' in context
+    ? ('session' in props ? projectEvidence(props.session, context, field) : null)
+    : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, field) : null);
+  const stale = invalidated || projection?.state === 'stale';
+  const unavailable = projection?.state === 'unavailable' && projection.reason !== 'field_unavailable' &&
+    projection.reason !== 'rights_restricted';
+  useLayoutEffect(() => {
+    if (stale || unavailable) setInvalidated(true);
+  }, [stale, unavailable]);
+  useEffect(() => {
+    if (context && !dialog.current?.open) dialog.current?.showModal();
+  }, [context]);
+
+  function reset() {
+    setContext(null);
+    setExpanded(false);
+    setInvalidated(false);
+  }
+
+  function close() {
+    dialog.current?.close();
+    reset();
+    const button = opener.current;
+    if (button?.isConnected && !button.disabled) button.focus();
+    else if ('focusFallback' in props) props.focusFallback()?.focus();
+  }
+
+  const trigger = <button type="button" className="secondary" ref={opener} disabled={!fields.length}
+    onClick={() => { setField(fields[0]); setContext(current); }}>
+    {entry === 'screening' ? '근거·판본 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
+  </button>;
+  return <>
+    {/* The dialog stays mounted when the Inspector and its opener disappear. */}
+    {'openerContainer' in props
+      ? props.openerContainer && createPortal(trigger, props.openerContainer)
+      : <>{trigger}{!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}</>}
+    <dialog ref={dialog} className={`product-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
+      onCancel={event => { event.preventDefault(); close(); }}>
+      <h2 id={title}>판단 전에 확인할 근거</h2>
+      <button type="button" className="secondary" aria-pressed={expanded}
+        onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
+      <p className="bad">법적 적용 미판정 · Rule OFF · 법적 상한 미확인</p>
+      <p>{'source' in props ? 'Atlas에서 후보 자료를 열람합니다.' : `${entries[entry]}에서 열람 · 닫으면 검토 화면으로 돌아갑니다.`}</p>
+      {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
+      {context && !stale && !unavailable && fields.length > 0 &&
+        <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
+          {fields.map(key => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : key}</option>)}
+        </select></label>}
+      {projection?.state === 'available' ? <>
+        <h3>{projection.notices ? '서울시 사업지 목록 관측값' : '자료에 기록된 관측값'}</h3>
+        <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : JSON.stringify(projection.observation.value)}
+          {' '}{projection.observation.unit ?? '단위 미확인'} · {projection.observation.status}</p>
+        <details><summary>출처·판본·적용 범위 확인</summary><dl>
+          <dt>출처</dt><dd>{projection.source.id ?? '미확인'}</dd>
+          <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
+          <dt>기준일 / 조회일</dt><dd>{projection.source.referenceDate ?? '미확인'} / {projection.source.retrievedAt ?? '미확인'}</dd>
+          <dt>범위</dt><dd>{projection.source.scope ?? '미확인'}</dd>
+          <dt>자료 모드 / 상태</dt><dd>{projection.source.mode} / {projection.source.state}</dd>
+          <dt>이용권</dt><dd>{projection.rights.status} · 문서 열람·복제 권한 미확인</dd>
+        </dl></details>
+        <details open><summary>원문 위치·효력판본 확인</summary>
+          <dl>
+            <dt>원문 접근</dt><dd>{originalAccess[projection.original.access][0]}</dd>
+            <dt>문서 내 위치</dt><dd>{projection.original.locator ?? '미확인'}</dd>
+            <dt>출처 자료 식별자</dt><dd>{projection.source.recordId ?? '미확인'}</dd>
+            <dt>적용 판본</dt><dd>미확정</dd>
+          </dl>
+          <p>{originalAccess[projection.original.access][1]}</p>
+          {projection.source.url && <p>출처 참고 주소 <a href={projection.source.url} target="_blank" rel="noopener noreferrer">제공된 출처 주소 열기 (새 탭)</a></p>}
+          {projection.original.conflicts.length > 0 && <div className="evidence-table">
+            <table>
+              <caption>상충 판본 · 적용 판본 미확정</caption>
+              <thead><tr><th scope="col">비교 항목</th>{projection.original.conflicts.map((version, i) =>
+                <th scope="col" key={i}>{version.version ?? '판본 미확인'}</th>)}</tr></thead>
+              <tbody>
+                <tr><th scope="row">출처</th>{projection.original.conflicts.map((version, i) => <td key={i}>{version.sourceId ?? '미확인'}</td>)}</tr>
+                <tr><th scope="row">기준일</th>{projection.original.conflicts.map((version, i) => <td key={i}>{version.referenceDate ?? '미확인'}</td>)}</tr>
+                <tr><th scope="row">효력 상태</th>{projection.original.conflicts.map((version, i) => <td key={i}>{effectiveStatus[version.effectiveStatus]}</td>)}</tr>
+              </tbody>
+            </table>
+            <p>발행 기관의 변경 고시와 효력일을 대조해 적용 판본을 확인하세요.</p>
+          </div>}
+        </details>
+        <h3>다음에 확인할 자료</h3>
+        <p>{projection.notices
+          ? '구로구에서 후속 변경 기록의 원문과 효력일을 확인하고, 법정 대지·필지 범위와 예외 조건을 대조하세요.'
+          : '공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.'}</p>
+        {projection.applicability.nextAction && <p>{projection.applicability.nextAction}</p>}
+        <details><summary>열람 맥락 식별 정보</summary><pre>{JSON.stringify(context, null, 2)}</pre></details>
+      </> : context && <p role="status">{stale ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.' : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
+      <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>
+    </dialog>
+  </>;
+}

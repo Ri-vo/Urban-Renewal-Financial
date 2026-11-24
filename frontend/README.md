@@ -1,5 +1,26 @@
 # Review React frontend
 
+
+## peak 디자인 v0.4
+
+2026-11-23 확정 시안([Claude Design 캔버스](https://claude.ai/artifact/27FyKfADVyxeZNRgXq2dmE))을 v0.3 구조 위에 반영했습니다. 기존 Review API 연결과 상태 규칙은 바꾸지 않았습니다.
+
+| 경로 | 화면 |
+| --- | --- |
+| `/` | 랜딩 |
+| `/#/home` | 업무 홈 · 업무 시작 / 기존 제안 검토 · 관리 중인 사업 |
+| `/#/atlas` | 사업지 탐색 |
+| `/#/screening` | 확인 항목 점검 |
+| `/#/spatial` | 물량 편집 (A/B 비교를 한 페이지에 표시) |
+| `/#/finance` | 사업수지와 월별 자금 흐름 |
+| `/#/decision` | 판단과 근거 |
+| `/#/manage` | 정비 사업 관리 · 일정·선행조건 / 위험·조치 / 경제성·자금 |
+
+- `src/shared/design/theme.css`가 테마를 소유합니다. v0.4 변경은 파일 끝의 `peak v0.4` 블록에 모았습니다. 글꼴은 `@fontsource-variable/noto-sans-kr`로 같은 출처에서 제공합니다.
+- 사이드바는 작업 단계별로 접고 펼 수 있는 그룹입니다. 사업관리 아래에는 등록된 관리 사업 목록이 표시됩니다.
+- `src/features/project-management/`의 정비 사업 관리 화면은 **합성 fixture**(`model.ts`)로 동작합니다. 관리 사업 전환·저장·변경 영향 API가 확정되면 `managedProjects`, `schedule`, `risks`, `forecast`, `months*`, `evidence`를 API 응답으로 바꿉니다. `TODO(API)` 표시가 저장·재계산 요청 자리입니다.
+- `python -m tests.peak_design_browser`는 빌드 후 화면과 이동·재계산·판단 복원·사업관리 흐름을 점검하고 `tmp/peak-design-v04/`에 화면을 저장합니다.
+
 The Python Review server serves the built React app at `http://127.0.0.1:8767/`.
 See the [startup and browser replay instructions](../services/review_ui/README.md).
 

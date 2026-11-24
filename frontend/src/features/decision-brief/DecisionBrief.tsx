@@ -6,7 +6,7 @@ import { ClaimBoundary } from '../screening/ClaimBoundary';
 import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { ComparisonView } from '../scenario-comparison/ScenarioComparison';
 import type { ReviewRequest, Session } from '../../contracts';
-import { Decision165 } from '../peak-165/Decision165';
+import { Button } from '../../previews/evidence-and-claims/primitives';
 import { compositionInputs } from '../finance/FinanceAssumptionForm';
 import { FinanceSafetyDisclosure, fundingSummary } from '../finance/FinanceResults';
 import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
@@ -89,83 +89,48 @@ export function DecisionBrief({ session, baseline, comparison, timing, review, o
     ['금융 시나리오', request ? `${request.scenario.scenario_id} · v${request.scenario.version}` : '미확인'],
     ['출처·판본', session ? `${session.view.mode} · ${session.view.source.source_version}` : '미확인'],
   ];
-  return <section aria-labelledby="decision-brief-heading">
-    <h2 id="decision-brief-heading" className="peak-sr-only" tabIndex={-1}>Decision Brief</h2>
-    <Decision165
-      target={facts.slice(0, 3).map(([label, value]) => ({ label, value }))}
-      assumptions={[
-        { label: '일반분양 단가 (원/세대)', value: String(values?.scenario.price_rows[0].price_krw ?? '미입력') },
-        { label: '공사비 단가 (원/㎡)', value: String(values?.scenario.construction_rate_krw_m2 ?? '미입력') },
-        { label: '연 금리 (bps)', value: String(values?.finance.loan.annual_rate_bps.value ?? '미입력') },
-        { label: '건축면적 (㎡)', value: String(values?.plan.areas.building_footprint_m2 ?? '미입력') },
-        { label: '공사 기간', value: '미확인', status: '입력 계약 미지원' },
-        { label: '출처·판본', value: facts[3][1], status: '기준일 별도 확인' },
-      ]}
-      results={[
-        { label: '가정 매출', value: amount(result?.economics.revenue) },
-        { label: '범위 내 사업이익', value: amount(result?.economics.project_profit) },
-        { label: '상환 전 최대 차입잔액', value: amount(funding?.peakDebt) },
-        { label: '누적 지급 이자', value: amount(funding?.paidInterest) },
-        { label: '최대 월말 부족액', value: amount(result?.maximum_cash_deficit) },
-        { label: '첫 월말 자금 부족', value: result ?
-          result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정' },
-      ]}
-      resultComparison={<>
-        <ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />
-        {!currentPair && <p>선택한 대안 B와 동일 사업지의 현재 A/B 비교가 필요합니다</p>}
-        {timing && <details><summary>일반분양 수납 검토 근거</summary>
-          <p>첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} /
-            {timing.scenarios.alternative.first_shortfall_month ?? '없음'}</p>
-          <p>최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p>
-          <SalesTimingAssumptions reply={timing} />
-          <p>월별 계약·수납 실적과 실제 세대수는 별도 확인이 필요합니다</p>
-          <ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul>
-        </details>}
-      </>}
-      constraints={<>
-        <ClaimBoundary session={session} readerEntry="brief" />
-        <FinanceSafetyDisclosure session={session} current={!!result} />
-        {review.decision && <>
-          <BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} />
-          <BriefEvidence title="현재 근거" evidence={currentEvidence} />
-          {recheck && <p role="status">근거를 다시 확인해야 합니다: {recheck}</p>}
-        </>}
-      </>}
-      actions={[
-        { key: 'site', title: '사업지·적용 판본 확인',
-          description: '승인 면적과 변경대비표, 공식 식별·공간·인가판본 근거를 확인합니다.' },
-        { key: 'finance', title: '금융 가정 재검토',
-          description: '비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거를 확인합니다.' },
-        { key: 'decision', title: '검토 판단 기록',
-          description: '검토 계속·조건 수정·보류 중 하나를 직접 고릅니다.' },
-      ]}
-      choices={[
-        { key: 'continue', label: '검토 계속', description: '현재 조건을 바탕으로 추가 검토합니다.' },
-        { key: 'revise', label: '조건 수정', description: '가정이나 개발안을 바꿔 다시 봅니다.' },
-        { key: 'hold', label: '보류', description: '필요한 자료나 조건을 확인할 때까지 보류합니다.' },
-      ]}
-      selected={review.decision} note={review.note} busy={busy || !editable}
-      onSelect={key => { saveHistory(); onChange({
-        ...review, decision: key as Decision, judgmentEvidence: currentEvidence,
-      }); }}
-      onNote={value => {
-        if (!noteEditing.current) saveHistory();
-        noteEditing.current = true;
-        onChange({ ...review, note: value });
-      }}
-      onSave={onRetrySave} onUndo={() => {
-        const previous = history.at(-1);
-        if (previous) { onChange(previous, 'undo'); setHistory(history.slice(0, -1)); }
-      }}
-      onClear={() => { saveHistory(); onChange({ ...review, decision: '', judgmentEvidence: null }); }}
-      onReconfirm={onReconfirm ? () => { saveHistory(); onReconfirm(); } : undefined}
-      canUndo={history.length > 0} canSave={!!review.decision && !!review.note.trim() && !busy && editable}
-      warning={(!result || needsRecheck) && <div className="v165-warning" role="status">
-        <strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong>
-        <p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p>
-        <a href="#/finance">사업수지에서 재계산</a>
-      </div>}
-      stale={!!needsRecheck} storageError={storageUnavailable}
-    />
+  return <section aria-labelledby="decision-brief-heading" className="peak-stack">
+    <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">Decision Brief</h2>
+    {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다.' : '현재 계산 결과가 없습니다.'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다. Finance에서 현재 조건으로 다시 계산하세요.</p><a className="peak-button" href="#/finance">Finance에서 재계산</a></div>}
+    <div className="peak-decision-grid">
+      <div className="peak-decision-context">
+        <section className="card peak-decision-block"><h3>대상</h3><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="muted" style={{ marginTop: 20 }}>Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p></section>
+        <section className="card peak-decision-block"><h3>가정</h3>{!session && restoredRequest && <p className="muted">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}<dl>{[
+          ['일반분양 단가 (원/세대)', values?.scenario.price_rows[0].price_krw],
+          ['공사비 단가 (원/m²)', values?.scenario.construction_rate_krw_m2],
+          ['연 금리 (bps)', values?.finance.loan.annual_rate_bps.value],
+          ['건축면적 (m²)', values?.plan.areas.building_footprint_m2],
+        ].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{value ?? '미입력'}</dd></div>)}</dl><p className="muted" style={{ marginTop: 20 }}>Assumed · 개발 물량·가격·공사비·금융 조건은 미검증 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p></section>
+        <section className="card peak-decision-block"><h3>결과</h3><p className="muted">Derived · {result ? '현재 입력의 API 계산 결과 · scenario_only' : '현재 입력의 결과 미산정'}</p><dl>{[
+          ['가정 매출', amount(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit)],
+          ['상환 전 최대 차입잔액', amount(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest)],
+          ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
+        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <details><summary>같은 사업지 A/B 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">선택한 대안 B의 현재 A/B 비교가 필요합니다.</p>}</details>
+          {timing && <details><summary>일반분양 수납 검토 근거</summary><p>scenario_only · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
+        </section>
+        <section className="peak-inset peak-decision-block"><h3>제약</h3><p className="peak-constraint-chips" aria-label="제약">{['법적 적용 미판정 · 전문가 검토 필요', '공식 구역·면적 미확인', '인가·금융약정 미확인', 'IRR·DSCR 미판정'].map(label => <span key={label}>{label}</span>)}</p><details><summary>항목별 제약·근거 열람</summary><ClaimBoundary session={session} readerEntry="brief" /><FinanceSafetyDisclosure session={session} current={!!result} /></details>
+          {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
+        </section>
+        <section className="card peak-decision-block"><h3>다음 행동</h3><ol className="peak-next-steps">{[
+          ['사업지·적용 판본 확인', '승인 면적과 변경대비표, 공식 식별·공간·인가판본 근거를 확인합니다.'],
+          ['금융 가정 재검토', '비용 범위·VAT, 수납 일정, 차주·인출·상환·금리 근거를 확인합니다.'],
+          ['검토 판단 기록', '검토 계속·조건 수정·보류 중 하나를 직접 고릅니다.'],
+        ].map(([title, description], index) => <li key={title}><b>{index + 1}</b><div><strong>{title}</strong><p>{description}</p></div></li>)}</ol></section>
+      </div>
+      <aside className="card peak-decision-form"><h3>판단</h3><p className="muted">결정 지원</p><fieldset disabled={busy || !editable}><legend className="peak-sr-only">수동 검토</legend>
+        <div className="peak-decision-choices">{[
+          ['continue', '검토 계속', '현재 조건을 바탕으로 추가 검토합니다.'], ['revise', '조건 수정', '가정이나 개발안을 바꿔 다시 봅니다.'], ['hold', '보류', '필요한 자료나 조건을 확인할 때까지 보류합니다.'],
+        ].map(([key, label, detail]) => <label className="peak-decision-choice" key={key}><input type="radio" name="review-decision" value={key} checked={review.decision === key} onChange={() => { saveHistory(); onChange({ ...review, decision: key as Decision, judgmentEvidence: currentEvidence }); }} /><span><strong>{label}</strong><small>{detail}</small></span></label>)}</div>
+        <label>판단 메모<textarea value={review.note} maxLength={2000} rows={5} onBlur={() => { noteEditing.current = false; }} onChange={event => { if (!noteEditing.current) saveHistory(); noteEditing.current = true; onChange({ ...review, note: event.target.value }); }} /></label>
+        <div className="actions"><Button kind="primary" disabled={!review.decision} onClick={onRetrySave}>판단 저장</Button><Button disabled={!history.length} onClick={() => { const previous = history.at(-1); if (previous) { onChange(previous, 'undo'); setHistory(history.slice(0, -1)); } }}>되돌리기</Button></div>
+        {review.decision && <Button onClick={() => { saveHistory(); onChange({ ...review, decision: '', judgmentEvidence: null }); }}>판단 선택 해제</Button>}
+        {needsRecheck && <div className="judgment-status"><p role="status">이전 조건에서 기록한 판단</p>{onReconfirm && <Button onClick={() => { saveHistory(); onReconfirm(); }}>현재 조건으로 재확인</Button>}</div>}
+        {review.decision && !needsRecheck && result && <p className="muted" role="status">현재 조건에서 확인한 판단</p>}
+      </fieldset>
+      {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="muted" style={{ marginTop: 20 }}>입력·판단·메모는 동일 탭에 자동 임시 보관됩니다. 세션 재구성 후 현재 입력으로 다시 계산하세요.</p>}
+      <p className="muted">이 판단은 법적·금융 판단을 대신하지 않습니다. 이전 판단과 현재 계산을 구분하며 영구 보관·공식 승인 이력은 제공하지 않습니다.</p>
+      </aside>
+    </div>
   </section>;
 }

@@ -1,17 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
 import { useManagementProjects, type ManagementState } from './management-projects';
-export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision', 'manage'] as const;
-export type WorkspacePage = typeof pages[number];
-export function managementIdFromHash(hash: string): string | null {
-  return /^#\/(?:manage|management)\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;
-}
-export function pageFromHash(hash: string): WorkspacePage | null {
-  if (managementIdFromHash(hash) || hash === '#/management') return 'manage';
-  if (!hash || hash === '#/') return 'landing';
-  const candidate = hash.replace(/^#\//, '');
-  return pages.find(page => page === candidate) ?? null;
-}
+import { managementIdFromHash, pageFromHash, type WorkspacePage } from './management-model';
+export { pages, pageFromHash, managementIdFromHash } from './management-model';
+export type { WorkspacePage } from './management-model';
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;

@@ -67,15 +67,4 @@ export async function saveAssignment(project: Project, riskId: string, owner: st
   if (!reply.ok) throw new Error(reply.status === 409 ? 'management_conflict' : reply.status === 503 ? 'management_unconfigured' : 'management_write_failed');
 }
 
-/** Date markers, not inferred durations. At most 14 months in the approved chart. */
-export function timeline(dates: readonly (string | null)[]) {
-  const valid = dates.filter((d): d is string => !!d && /^\d{4}-(?:0[1-9]|1[0-2])-\d{2}$/.test(d)).sort();
-  if (!valid.length) return [] as string[];
-  const year = Number(valid[0].slice(0,4)), month = Number(valid[0].slice(5,7))-1;
-  return Array.from({length:14}, (_,i) => String(year+Math.floor((month+i)/12)).padStart(4,'0')+'-'+String((month+i)%12+1).padStart(2,'0'));
-}
-export function actualLabel(status: string, value: number | null) {
-  return status === 'confirmed' && value !== null && Number.isSafeInteger(value) && value >= 0
-    ? value.toLocaleString('ko-KR') + '원'
-    : status === 'missing' ? '미입력' : status === 'unsupported' ? '미지원' : '미확인';
-}
+export { timeline, actualLabel } from '../../shared/design/management-model';

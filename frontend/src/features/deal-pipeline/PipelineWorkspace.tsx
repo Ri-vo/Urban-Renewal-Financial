@@ -180,7 +180,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       if (memo.state === 'unavailable') { setMessage('검토 메모 형식 미확인 · 변경하지 않습니다'); return; }
       setMemoDraft(memo.note); setMemoOwner(activeId);
     } catch { setMessage('검토 메모 조회 실패'); }
-  }, [activeId, memoRevision]);
+  }, [activeId, memoRevision, page, homeTab]);
   function saveMemo() {
     if (!activeId || memoOwner !== activeId || loaded.warning || busy) return;
     try {

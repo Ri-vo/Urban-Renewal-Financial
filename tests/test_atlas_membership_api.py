@@ -64,6 +64,7 @@ def test_site_outlines_and_evidence_lookup_are_independent_of_inventory():
 
 def test_unconfigured_inventory_is_503_even_for_an_empty_site(monkeypatch):
     monkeypatch.delenv('ATLAS_PARCEL_EXTRACT', raising=False)
+    monkeypatch.delenv('ATLAS_PARCEL_INDEX', raising=False)
     monkeypatch.delenv('ATLAS_POSTGIS_DSN', raising=False)
 
     class NoDatabase(InProcessHandler):
@@ -72,7 +73,7 @@ def test_unconfigured_inventory_is_503_even_for_an_empty_site(monkeypatch):
 
     for params in ({}, {'site_id': 'unknown'}):
         assert get('candidate-outlines', handler=NoDatabase, **params) == (
-            503, {'type': 'FeatureCollection', 'state': 'query_failed', 'features': []},
+            503, {'type': 'FeatureCollection', 'state': 'query_failed', 'features': [], 'error': 'inventory_unconfigured'},
         )
     assert get('parcels', handler=NoDatabase, bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=17)[0] == 503
     assert get('address-search', handler=NoDatabase, pnu=CROSSING)[0] == 503

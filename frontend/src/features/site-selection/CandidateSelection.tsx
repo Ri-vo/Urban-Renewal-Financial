@@ -268,7 +268,9 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             }, source, original)}>이 사업지로 Plan·Finance 연결</button>
         </aside>}
       </section>
-      <ParcelMap active={active} sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
+      <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}
+        anchorSiteId={source.mode === 'recorded' || source.mode === 'live' ? selectedSite?.site_id : undefined}
+        sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
     </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
       <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}

@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlencode
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from .atlas_parcels import collection
+from .atlas_parcels import InventoryUnavailable, collection
 
 PNU = re.compile(r'(?:11|41)[0-9]{8}[12][0-9]{8}')
 LOT = re.compile(r'(.+[동읍면리]) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?')
@@ -80,6 +80,9 @@ def resolve_parcel(inventory, pnu):
 def parcel_response(inventory, **lookup):
     try:
         matches = inventory.find_parcels(**lookup, limit=LIMIT + 1)
+    except InventoryUnavailable as error:
+        return 503, collection(state='inventory_unavailable', error='inventory_unconfigured'
+                               if str(error) == 'atlas_database_unconfigured' else 'inventory_unavailable')
     except Exception:
         return 503, collection(state='inventory_unavailable')
     return 200, collection(matches[:LIMIT], state=(

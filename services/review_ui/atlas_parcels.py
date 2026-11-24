@@ -215,6 +215,10 @@ def viewport_response(inventory, bounds, zoom, membership=None):
                     for feature in features)
         return 200, collection(enriched, state='ok', inventory_mode=getattr(inventory, 'inventory_mode', None),
                                **metadata)
+    except InventoryUnavailable as error:
+        return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
+                               sources=[], error='inventory_unconfigured' if str(error) == 'atlas_database_unconfigured'
+                               else 'inventory_unavailable')
     except Exception:
         return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
                                sources=[])
@@ -227,6 +231,9 @@ def candidate_response(inventory, membership=None, *, site_id=None):
     pnus = legacy if links is None else {row['pnu'] for row in links['relationships']}
     try:
         rows = inventory.candidates(pnus)
+    except InventoryUnavailable as error:
+        return 503, collection(state='query_failed', error='inventory_unconfigured'
+                               if str(error) == 'atlas_database_unconfigured' else 'inventory_unavailable')
     except Exception:
         return 503, collection(state='query_failed')
 

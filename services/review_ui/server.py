@@ -50,6 +50,11 @@ class Handler(ApiHandler):
             from .atlas_file_inventory import file_inventory
 
             return file_inventory(path)
+        folder = os.environ.get('ATLAS_PARCEL_INDEX')
+        if folder:
+            from .atlas_indexed_parcels import IndexedParcelInventory
+
+            return IndexedParcelInventory(folder)
         return PostgisInventory()
 
     def atlas_membership(self):
@@ -62,7 +67,11 @@ class Handler(ApiHandler):
 
         inventory = self.atlas_inventory()
         membership = self.atlas_membership()
-        return [parcel_membership(feature, membership) for feature in inventory.find_parcels(**lookup)]
+        features = inventory.find_parcels(**lookup)
+        for feature in features:
+            for key in ('source_shard', 'source_row', 'source_attributes'):
+                feature['properties'].pop(key, None)
+        return [parcel_membership(feature, membership) for feature in features]
 
     def atlas_address_search(self, keyword):
         from .atlas_address import official_address_search
@@ -99,7 +108,7 @@ class Handler(ApiHandler):
                 from .atlas_designations import lookup_designations
 
                 return self.respond(200, {
-                    'pnu': pnu, 'source_edition': edition,
+                    'pnu': pnu, 'source_edition': edition, 'reference_date': parcel.get('reference_date'),
                     'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
                     'designations': lookup_designations(pnu),
@@ -364,7 +373,8 @@ class Handler(ApiHandler):
                 return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:
                 return self.respond(503, collection(
-                    state='query_failed', coverage='unknown', source_edition=None, reference_date=None, sources=[],
+                    state='query_failed', error='inventory_unavailable', coverage='unknown',
+                    source_edition=None, reference_date=None, sources=[],
                 ))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})

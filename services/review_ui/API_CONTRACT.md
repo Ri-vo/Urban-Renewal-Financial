@@ -226,6 +226,10 @@ The draft footprint difference requires a common Site and Site version, source s
 
 VWorld WMS, WFS and parcel designation requests read `v_world_api` only; `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
 
+### 로컬 AL_D002 공간 인덱스
+
+`ATLAS_PARCEL_INDEX`는 `parcels-11.sqlite`와 `parcels-41.sqlite`가 있는 디렉터리입니다. 지적 뷰포트, 주소·PNU, 필지 상세, 후보 참고 윤곽은 기존 API를 사용합니다. 뷰포트는 읽기 전용 RTree 후보를 EPSG:4326으로 변환해 실제 교차를 검사합니다. `map_area_m2`는 EPSG:5186 원천 도형 면적입니다. 공식 지적면적은 별도 필드이며 기준일 미제공 시 `reference_date: null`을 유지합니다. 주소 응답의 내부 DBF 행은 서버 인벤토리에만 보관합니다. 기존 zoom gate와 응답 상한을 유지합니다.
+
 ### AL_D010 buildings
 
 `GET /api/atlas/buildings?bbox=west,south,east,north&zoom=...` returns a GeoJSON FeatureCollection. Each building feature has its own `building_id` (source stem and record number), nullable source A1 `source_id`, nullable A2 `pnu`, nullable source `a8` and `a9`, product-defined `category`, and `source_edition`. A1's official identity semantics and A2's relationship to independent cadastral geometry are unverified. Geometry and attributes come from the same AL_D010 record. Categories `detached`, `multifamily`, `neighborhood`, `education`, `office`, and `industrial` are display groups rather than an official codebook; missing code, missing name, and unmapped codes remain `unknown`.

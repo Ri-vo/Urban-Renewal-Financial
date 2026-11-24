@@ -25,7 +25,7 @@ def test_concurrent_first_atlas_requests(cold_start, tmp_path):
         ('planning?bbox=invalid', 400, None),
     ]
     env = {key: value for key, value in os.environ.items() if key.lower() not in {
-        'v_world_api', 'atlas_postgis_dsn', 'atlas_parcel_extract', 'atlas_building_index',
+        'v_world_api', 'atlas_postgis_dsn', 'atlas_parcel_extract', 'atlas_parcel_index', 'atlas_building_index',
     }}
     stderr = tmp_path / 'server.stderr'
     with stderr.open('w', encoding='utf-8') as log, subprocess.Popen(

@@ -144,6 +144,16 @@ python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 
 PostGIS 없이 소규모 필지를 검토하려면 승인된 AL_D002 ZIP에서 `python -m tools.extract_atlas_parcels --help`를 참고해 GeoJSON을 만들고 `ATLAS_PARCEL_EXTRACT`에 파일 경로를 지정합니다. 파일을 교체한 뒤 서버를 재시작합니다. 파일 인벤토리는 최대 1,000개 필지와 8 MiB를 지원하며, 자료 범위는 미확인으로 표시합니다. 도로명 검색은 `road_add_search_api` 설정도 지원합니다.
 
+서울·경기 전체 판본의 로컬 검토에는 [PR #178](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/178)의 인덱스 도구로 준비한 `parcels-11.sqlite`, `parcels-41.sqlite`를 사용합니다. 저장소 루트에서 다음 명령을 실행합니다.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\tools\start_atlas_local.ps1 -IndexDirectory 'E:\algorithm\hw\Urban-Renewal-Financial\tmp\atlas-local-coverage-v1' -Port 18675
+```
+
+브라우저에서 `http://127.0.0.1:18675/#/atlas`를 열고 기록 후보를 확인하거나 지번 또는 19자리 PNU를 검색합니다. `-BuildingIndex`에 별도로 준비된 AL_D010 SQLite 경로를 전달하면 건물 API도 조회할 수 있습니다. 인벤토리 우선순위는 GeoJSON 추출본, SQLite 인덱스, PostGIS 순입니다. 런처는 실행 중 GeoJSON 추출본 설정을 비워 지정한 SQLite 파일을 사용합니다. 원본 ZIP 및 생성된 인덱스는 로컬에 보관합니다.
+
 Atlas 도시계획 레이어는 VWorld 2D Data에서 조회합니다. 정상 도형만 표시할 수 있는 응답에는 일부 자료 미확인 경고가 함께 표시됩니다. 필지별 교차 결과와 연결된 고시는 검토용 근거입니다.
 ## AL_D010 local building layer
 

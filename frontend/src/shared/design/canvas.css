@@ -334,3 +334,6 @@
 .peak-app .cv-review-pick p { margin:0; color:#5F5E56; }
 @media (max-width: 900px) { .peak-app .cv-review-grid { grid-template-columns:minmax(0,1fr); } .peak-app .cv-review-bar .cv-input { width:100%; } }
 .peak-app .cv-decision-choice small { white-space:pre-line; }
+
+/* landing hero CTA → 업무 홈 */
+.peak-app .peak-landing-hero .peak-hero-cta { margin-top:32px; height:48px; min-height:48px; padding:0 24px; font-size:17px; }

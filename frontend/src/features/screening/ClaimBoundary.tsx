@@ -1,4 +1,5 @@
 import type { Session } from '../../contracts';
+import { WondaeNoticeReference } from '../../legal-history-view';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
@@ -39,6 +40,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
         <p className="eyebrow">다음 검토</p><h4>먼저 확인할 자료</h4>
       </> : <p><strong>먼저 근거·판본을 확인하세요.</strong> 자료가 부족하면 추가 실사 또는 보류를 검토하세요. 금융 분석은 별도 가정입니다.</p>}
       {session && <EvidenceReader session={session} entry={readerEntry} />}
+      {readerEntry === 'screening' && <WondaeNoticeReference />}
       {readerEntry === 'screening' && <><ol className="d4-due-diligence" aria-label="추가 실사 자료">
         <li><strong>사업지·대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></li>
         <li><strong>인가·변경 고시와 효력일</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>

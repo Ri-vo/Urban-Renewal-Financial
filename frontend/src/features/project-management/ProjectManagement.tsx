@@ -16,8 +16,9 @@ function Badge({ tone, children }: { tone: Tone; children: string }) {
 export function ProjectManagement() {
   const { page, managementProjectId, reloadManagement } = useWorkspace();
   const activeId = page === 'manage' ? managementProjectId : null;
-  const [revision, setRevision] = useState(0);
-  const detail = useManagementDetail(activeId, revision);
+  const [operations, setOperations] = useState<Record<string, { revision: number; pending?: 'save' | 'calculate'; message: string }>>({});
+  const operation = activeId ? operations[activeId] : undefined;
+  const detail = useManagementDetail(activeId, operation?.revision ?? 0);
   const record = detail.project;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
   const project = { baselineVersion: record ? '기준계획 v' + record.baseline_version : unknown,
@@ -27,16 +28,16 @@ export function ProjectManagement() {
   const [selectedSchedule, setSelectedSchedule] = useState(0);
   const [selectedRisk, setSelectedRisk] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(0);
-  const [form, setForm] = useState<Assignment>({ owner: '', due: '' });
-  const [saving, setSaving] = useState(false);
-  const [calculating, setCalculating] = useState(false);
-  const [message, setMessage] = useState('');
+  const [assignment, setAssignment] = useState<{ projectId: string; riskId: string; value: Assignment } | null>(null);
+  const saving = operation?.pending === 'save';
+  const calculating = operation?.pending === 'calculate';
+  const message = operation?.message;
   const [panel, setPanel] = useState<{ kind: 'evidence'; key: string } | { kind: 'decision' } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const writing = useRef(false);
+  const writing = useRef(new Set<string>());
   useEffect(() => {
-    setPanel(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0); setMessage('');
+    setPanel(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0);
   }, [activeId]);
 
   const { axis, yearGroups, schedule } = scheduleData(record);
@@ -52,7 +53,11 @@ export function ProjectManagement() {
   const riskOwners = [...new Set(['', record?.registration.owner, ...riskRows.map(item => item.owner),
     ...Object.values(record?.milestones ?? {}).map(item => item.owner)]
     .filter((owner): owner is string => typeof owner === 'string'))];
-  useEffect(() => setForm({ owner: risk?.owner ?? '', due: risk?.due ?? '' }), [risk?.id, risk?.owner, risk?.due]);
+  const form = assignment && assignment.projectId === record?.id && assignment.riskId === risk?.id
+    ? assignment.value : { owner: risk?.owner ?? '', due: risk?.due ?? '' };
+  function setForm(value: Assignment) {
+    if (record && risk) setAssignment({ projectId: record.id, riskId: risk.id, value });
+  }
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
   const month = months[selectedMonth] ?? months[0];
@@ -61,6 +66,22 @@ export function ProjectManagement() {
   const decisionAtRegistration = decisionData(record);
   const changes = detail.history;
   const evidence = panel?.kind === 'evidence' ? (() => {
+    if (panel.key.startsWith('month:')) {
+      const key = panel.key.slice('month:'.length);
+      const monthly = months.find(item => item.month === key);
+      const actual = record?.actuals[key];
+      const activeCalculation = recalculated ? detail.current : null;
+      const binding = activeCalculation?.result.binding;
+      return {
+        title: key + ' 입력·근거',
+        source: actual ? '사업관리 확인 실적' : '전망 가정 계산',
+        date: key,
+        version: record ? `기준계획 v${record.baseline_version} · 전망 v${record.forecast_version}` : unknown,
+        reason: monthly?.actuals.join(' · ') || '확인 실적 미입력',
+        record: activeCalculation?.id ?? unknown,
+        links: binding ? `${binding.model_version} · ${binding.input_hash}` : unknown,
+      };
+    }
     const change = changes.find(item => item.id === panel.key);
     const milestone = schedule.find(item => item.id === panel.key);
     const risk = riskRows.find(item => item.id === panel.key);
@@ -91,25 +112,36 @@ export function ProjectManagement() {
     tabRefs.current[next]?.focus();
   }
   async function assign() {
-    if (!record || !risk || !riskOwners.includes(form.owner) || !form.owner || !form.due || writing.current) return;
-    writing.current = true;
-    setSaving(true);
-    try {
+    if (!record || !risk || !riskOwners.includes(form.owner) || !form.owner || !form.due) return;
+    await performWrite(record.id, 'save', async () => {
       await saveAssignment(record, risk.id, form.owner, form.due);
-      setMessage('서버 저장 응답 확인 · 실제 기록을 다시 조회합니다');
+      setAssignment(value => value?.projectId === record.id && value.riskId === risk.id ? null : value);
       reloadManagement();
-    } catch { setMessage('저장 결과 미확인 · 현재 기록을 다시 조회합니다'); }
-    finally { setRevision(value => value + 1); setSaving(false); writing.current = false; }
+      return '서버 저장 응답 확인 · 실제 기록을 다시 조회합니다';
+    });
   }
   async function recalculate() {
-    if (!record || !financeInput(record) || writing.current) return;
-    writing.current = true;
-    setCalculating(true);
-    try {
+    if (!record || !financeInput(record)) return;
+    await performWrite(record.id, 'calculate', async () => {
       const reply = await requestCalculation(record);
-      setMessage(reply.result.status === 'calculated' ? '계산 응답 확인 · 현재 판본을 다시 조회합니다' : '필수 입력 부족 · 미산정');
-    } catch { setMessage('계산 결과 미확인 · 현재 기록을 다시 조회합니다'); }
-    finally { setRevision(value => value + 1); setCalculating(false); writing.current = false; }
+      return reply.result.status === 'calculated' ? '계산 응답 확인 · 현재 판본을 다시 조회합니다' : '필수 입력 부족 · 미산정';
+    });
+  }
+  async function performWrite(id: string, pending: 'save' | 'calculate', write: () => Promise<string>) {
+    if (writing.current.has(id)) return;
+    writing.current.add(id);
+    setOperations(value => ({ ...value, [id]: { revision: value[id]?.revision ?? 0, pending, message: '' } }));
+    let outcome = pending === 'save' ? '저장 결과 미확인 · 현재 기록을 다시 조회합니다' : '계산 결과 미확인 · 현재 기록을 다시 조회합니다';
+    try {
+      outcome = await write();
+    } catch (error) {
+      if (error instanceof Error && error.message === 'management_conflict') {
+        outcome = '다른 변경으로 전망 판본이 바뀌었습니다 · 현재 기록을 다시 조회합니다';
+      }
+    } finally {
+      setOperations(value => ({ ...value, [id]: { revision: (value[id]?.revision ?? 0) + 1, message: outcome } }));
+      writing.current.delete(id);
+    }
   }
 
   const nextActions = [
@@ -247,7 +279,7 @@ export function ProjectManagement() {
           {month && <div className="pm-panel pm-why">
             <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{month.actuals.join(" · ") || "확인 실적 미입력"}</p>
               <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · 브릿지 ${month.bridge}`}</small></div>
-            <Button disabled>입력·근거 열기</Button>
+            <Button onClick={event => openPanel({ kind: 'evidence', key: 'month:' + month.month }, event.currentTarget)}>입력·근거 열기</Button>
           </div>}
         </section>}
       </div>

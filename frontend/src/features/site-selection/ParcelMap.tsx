@@ -96,6 +96,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     void request.run(async signal => {
       const search = await searchParcels(value, signal);
       if (search.state === 'candidates') return { features: [], message: '주소 후보를 하나로 확정할 수 없습니다 · 지번 또는 전체 도로명주소를 입력하세요' };
+      if (search.reason === 'rate_limited') return { features: [], message: '도로명 주소 호출 제한 · 잠시 후 다시 시도하세요' };
+      if (search.reason === 'access_denied') return { features: [], message: '도로명 주소 서비스 인증 실패 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_service_unavailable') return { features: [], message: '도로명 주소 서비스 사용 불가 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_retryable') return { features: [], message: '도로명 주소 조회 실패 · 재시도하거나 지번으로 조회하세요' };
       if (!search.features.length) return { features: [], message: '검색 결과 0건 · 조회 범위 미확인' };

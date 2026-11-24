@@ -47,7 +47,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject, managementAtlasProjectId } = useWorkspace();
+  const { page, navigate, setProject, managementAtlasProjectId, reloadManagement } = useWorkspace();
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -457,7 +457,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief proposalId={proposalId} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+      <DecisionBrief proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}

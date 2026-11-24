@@ -181,6 +181,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   const activeId = active?.local_deal_id;
+  const needle = search.trim().normalize('NFKC').toLocaleLowerCase();
+  const visibleCases = referenceCases.filter(deal => (showArchived || deal.lifecycle === 'active') &&
+    [deal.display_name, deal.identity?.officialId, deal.identity?.selectedSiteId, deal.official_id_hint]
+      .some(value => value?.normalize('NFKC').toLocaleLowerCase().includes(needle)));
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
       <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요</PageHeading>
@@ -195,16 +199,17 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </div>
         <Tabs labels={['업무 시작', '기존 제안 검토']} value={homeTab === 'start' ? '업무 시작' : '기존 제안 검토'} onChange={label => setHomeTab(label === '업무 시작' ? 'start' : 'existing')} />
       </div>
-      <p className="peak-status" role="status">{message}</p>
+      <p className="peak-status" role="status">{message || (management.status === 'error' ? '관리 사업 목록 조회 실패' :
+        management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '')}</p>
       {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
         {[
           { image: 'entry-atlas', stage: '후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다', label: '후보 탐색 열기', action: () => {
-            setPipeline(value => ({ ...value, activeId: null }));
+            if (!commit({ ...pipeline, activeId: null })) return;
             setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 })); navigate('atlas');
           } },
           { image: 'entry-proposal', stage: '기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다', label: '제안 목록 열기', action: () => setHomeTab('existing') },
           { image: 'entry-assumed', stage: '명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다', label: '가정 분석 열기', action: () => {
-            setPipeline(value => ({ ...value, activeId: null }));
+            if (!commit({ ...pipeline, activeId: null })) return;
             setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
@@ -241,7 +246,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           <h2 id="workspace-entry-heading" tabIndex={-1} className="cv-h2">현재 검토 대상</h2>
           <div className="cv-surface cv-review-list">
             {!pipeline.cases.length && <p className="cv-review-empty">보관한 제안이 없습니다<br />제안을 추가하거나 후보를 연결한 뒤 현재 검토를 보관하세요</p>}
-            <ul className="peak-proposal-list">{referenceCases.filter(deal => (showArchived || deal.lifecycle === 'active') && deal.display_name.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(deal => {
+            <ul className="peak-proposal-list">{visibleCases.map(deal => {
               const overview = proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id);
               const summaryId = `proposal-summary-${deal.local_deal_id}`;
               const status = deal.lifecycle === 'archived' ? '보관됨' : overview.decision;
@@ -278,7 +283,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
             </details>
             <div className="cv-review-actions"><Button disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy} onClick={() => {
-              setPipeline(value => ({ ...value, activeId: null }));
+              if (!commit({ ...pipeline, activeId: null })) return;
               setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
             }}>독립 가정 분석</Button></div>
           </aside>;

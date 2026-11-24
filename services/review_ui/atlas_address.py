@@ -102,8 +102,10 @@ def search_response(inventory, keyword, provider=official_address_search):
     try:
         body = provider(keyword)['results']
         if str(body['common']['errorCode']) != '0':
-            return 200, collection(state='address_service_unavailable')
-        rows = body.get('juso') or []
+            return 200, collection(state='address_service_unavailable', reason='provider_error')
+        rows = body['juso']
+        if rows is None:
+            rows = []
         if not isinstance(rows, list) or len(rows) > LIMIT:
             raise ValueError('invalid_address_response')
         candidates = []
@@ -119,11 +121,18 @@ def search_response(inventory, keyword, provider=official_address_search):
                 different_road=bool(returned_name and returned_name != road.group(1)),
             ))
     except HTTPError as error:
-        transient = error.code in {408, 429} or 500 <= error.code < 600
-        return 200, collection(state='address_retryable' if transient else 'address_service_unavailable')
+        if error.code == 429:
+            return 200, collection(state='address_retryable', reason='rate_limited')
+        if error.code in {401, 403}:
+            return 200, collection(state='address_service_unavailable', reason='access_denied')
+        transient = error.code == 408 or 500 <= error.code < 600
+        return 200, collection(state='address_retryable' if transient else 'address_service_unavailable',
+                               reason='provider_http_failure')
     except OSError:
-        return 200, collection(state='address_retryable')
-    except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
-        return 200, collection(state='address_service_unavailable')
+        return 200, collection(state='address_retryable', reason='transport_failure')
+    except RuntimeError:
+        return 200, collection(state='address_service_unavailable', reason='missing_credentials')
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return 200, collection(state='address_service_unavailable', reason='invalid_payload')
 
     return 200, collection(state='candidates' if candidates else 'unmatched', candidates=candidates)

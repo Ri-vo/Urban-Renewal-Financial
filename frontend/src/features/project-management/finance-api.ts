@@ -1,6 +1,6 @@
 import { requestSchema, viewSchema } from '../../contracts';
 import { MANAGEMENT_MODEL, asRecord, boundForecastInput, currentCalculationMatches, baselineCalculationMatches } from './finance-boundary';
-import { read, type Project } from './live';
+import { managementFetch, read, type Project } from './live';
 import type { z } from 'zod';
 
 type FinanceResult = NonNullable<z.infer<typeof viewSchema.shape.result>>;
@@ -55,7 +55,7 @@ export async function loadCurrentCalculation(project: Project, signal: AbortSign
 export async function requestCalculation(project: Project) {
   const input = financeInput(project);
   if (!input) throw Error('management_finance_input_unavailable');
-  const response = await fetch('/api/management/projects/' + encodeURIComponent(project.id) + '/calculations', {
+  const response = await managementFetch('/api/management/projects/' + encodeURIComponent(project.id) + '/calculations', {
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
     body:JSON.stringify({baseline_version:project.baseline_version,forecast_version:project.forecast_version,model:MANAGEMENT_MODEL,input}),
   });

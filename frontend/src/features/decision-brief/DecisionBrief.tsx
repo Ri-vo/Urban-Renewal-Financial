@@ -1,5 +1,4 @@
-import { useWorkspace } from '../../shared/design/WorkspaceShell';
-import { projectSchema } from '../project-management/live';
+import { registerManagement } from '../project-management/live';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
@@ -54,9 +53,10 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   </section>;
 }
 
-export function DecisionBrief({ proposalId, session, baseline, comparison, timing, review, onChange, busy, editable,
+export function DecisionBrief({ proposalId, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
   historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest }: {
   proposalId?: string;
+  onRegistered?: () => void;
   restoredRequest?: ReviewRequest;
   session: Session | null;
   baseline: Session | null;
@@ -106,7 +106,6 @@ export function DecisionBrief({ proposalId, session, baseline, comparison, timin
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
   const [steps, setSteps] = useState<boolean[]>([false, false, false]);
-  const { reloadManagement } = useWorkspace();
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
   const [registeredId, setRegisteredId] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState('');
@@ -123,9 +122,7 @@ export function DecisionBrief({ proposalId, session, baseline, comparison, timin
     const today = new Date();
     const start = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     try {
-      const response = await fetch('/api/management/projects', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
+      const project = await registerManagement({
           proposal_id: proposalId, site: { id: plan.site_id },
           plan_ref: plan.plan_id, scenario_ref: scenario.scenario_id,
           source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
@@ -133,19 +130,16 @@ export function DecisionBrief({ proposalId, session, baseline, comparison, timin
           management_start_date: start, owner: null,
           baseline: { request: view.request, finance_input: view.request, decision: review.decision,
             note: review.note, source_snapshot: view.snapshot_id },
-        }),
       });
-      if (!response.ok) throw Error(response.status === 503 ? 'management_unconfigured' : 'registration_failed');
-      const project = projectSchema.parse(await response.json());
-      if (!/^[A-Za-z0-9-]{1,128}$/.test(project.id) || project.registration.proposal_id !== proposalId ||
-          project.registration.site.id !== plan.site_id) throw Error('registration_mismatch');
       setRegisteredId(project.id);
       setRegister('done');
-      reloadManagement();
+      onRegistered?.();
     } catch (error) {
       setRegistrationError(error instanceof Error && error.message === 'management_unconfigured'
         ? '사업관리 저장소 미설정 · 등록할 수 없습니다'
-        : '등록 확인 실패 · 업무 홈에서 현재 등록을 확인하세요');
+        : error instanceof Error && error.message === 'management_register_409'
+          ? '같은 제안의 다른 기준계획이 이미 등록되었습니다 · 업무 홈에서 확인하세요'
+          : '등록 확인 실패 · 업무 홈에서 현재 등록을 확인하세요');
       setRegister('form');
     } finally { inFlight.current = false; }
   }

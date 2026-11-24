@@ -23,6 +23,8 @@ const viewport = collection.extend({
 });
 const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
+  reason: z.enum(['rate_limited', 'access_denied', 'provider_http_failure', 'transport_failure',
+    'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
   candidates: z.array(z.object({ road_address: z.string(), pnu: pnu.nullable(), different_road: z.boolean() })).default([]),
 });
 const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
@@ -50,7 +52,9 @@ export type ParcelDetails = z.infer<typeof details>;
 type Bounds = [number, number, number, number];
 
 async function get<T>(route: string, params: Record<string, string>, schema: z.ZodType<T>, signal: AbortSignal) {
-  const response = await fetch('/api/atlas/' + route + '?' + new URLSearchParams(params), { signal, cache: 'no-store' });
+  const response = await fetch('/api/atlas/' + route + '?' + new URLSearchParams(params), {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]), cache: 'no-store',
+  });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
     if (response.status === 503 && (error?.error === 'inventory_unconfigured' || error?.state === 'inventory_unavailable' ||

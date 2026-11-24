@@ -59,6 +59,15 @@ LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고
 `python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
 한 건 조회해 확인 결과만 출력합니다.
 
+작업 트리에서 별도로 갱신한 암호화 파일을 쓰려면 `--settings-file <경로>`를 전달합니다.
+명시한 경로는 작업 트리의 `.env` 및 `.env.enc`보다 우선합니다. 복호화된 설정값은
+서버 프로세스로 전달하고, 다른 환경변수는 상속합니다. Windows 로컬 예시는 다음과 같습니다.
+
+```powershell
+$env:ATLAS_PARCEL_INDEX = 'E:\algorithm\hw\Urban-Renewal-Financial\tmp\atlas-local-coverage-v1'
+python -m tools.team_review --settings-file 'E:\algorithm\hw\Urban-Renewal-Financial\.env.enc' --port 18675
+```
+
 루트 `.env`가 없으면 실행 도구는 암호화 설정 `.env.enc`를 사용합니다.
 현재 파일은 AES-256-GCM과 scrypt로 암호화되어 있습니다. 최초 실행 시 관리자에게
 제공받은 Notion 페이지에서 암호를 직접 복사해 숨김 입력하세요. 성공하면 OS 자격

@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/api.test.ts tests/atlas-geometry.test.ts tests/atlas-candidate.test.ts tests/source-matrix.test.ts tests/pipeline.test.ts tests/pipeline-matrix.test.ts tests/dev7.test.ts tests/risk.test.ts tests/d13-model.test.ts tests/d11-model.test.ts tests/d10-model.test.ts tests/finance-schedule.test.ts tests/candidate-copy.test.ts tests/peak-navigation.test.ts tests/project-management.test.ts"
+    "test": "node --import tsx --test tests/api.test.ts tests/atlas-candidate.test.ts tests/atlas-catalog.test.ts tests/atlas-geometry.test.ts tests/candidate-copy.test.ts tests/d10-model.test.ts tests/d11-model.test.ts tests/d13-model.test.ts tests/d4-model.test.ts tests/design-remaining.test.ts tests/dev7.test.ts tests/disclosure-contract.test.ts tests/evidence-reader.test.ts tests/finance-schedule.test.ts tests/peak-165-proposal-note.test.ts tests/peak-management-core.test.ts tests/peak-management-finance.test.ts tests/peak-management-list.test.ts tests/peak-management-live.test.ts tests/peak-navigation.test.ts tests/pipeline-matrix.test.ts tests/pipeline.test.ts tests/project-management.test.ts tests/proposal-overview.test.ts tests/risk.test.ts tests/service-stability.test.ts tests/source-matrix.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "5.3.1",

@@ -37,7 +37,7 @@ export function WorkspaceShell({
   }
   useEffect(() => {
     function changed() {
-      const next = pageFromHash(location.hash);
+      const next = pageFromHash(location.hash) ?? (location.hash.startsWith('#/') ? 'landing' : null);
       if (next) {
         setPage(next);
         setManagementProjectId(managementIdFromHash(location.hash));

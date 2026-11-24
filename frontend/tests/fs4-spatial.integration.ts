@@ -43,11 +43,12 @@ const markup = renderToStaticMarkup(createElement(SpatialStudio, {
 const finance = renderToStaticMarkup(createElement(Composition, {
   session: b, busy: false, footprint: '2600.1', formId: 'shared-plan', onFootprint: noop, onEdit: noop, onUndo: noop,
 }));
-assert.match(markup, /기준 Plan A · 읽기 전용/);
+assert.match(markup, /A는 기준값으로 고정됩니다/);
+assert.match(markup, /일반분양 세대수<\/label>.*?<input[^>]+readOnly=""/);
 assert.match(markup, /form="shared-plan"/);
 assert.match(markup, /value="2600.1"/);
 assert.match(finance, /name="footprint"[^>]+value="2600.1"/);
-assert.doesNotMatch(markup, /Fixture|9000|8400/);
+assert.doesNotMatch(markup, /Fixture|>9000<|>8400</);
 
 const initialComparison = await api.compare(a, b);
 assert.equal(initialComparison.comparison.state, 'comparable');

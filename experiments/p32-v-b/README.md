@@ -1,4 +1,6 @@
-# P32-V-B 공급·미분양 검증 — PARTIAL
+# P32-V-B 공급·미분양 검증 — PARTIALLY COMPLETE
+
+2026-11-26 통합 결과와 P32-FS 인계는 [통합 검증 보고서](IMPLEMENTATION_READINESS.md)에 있다. 아래는 2026-11-25 최초 파일 검증 기록이다.
 
 ## 범위와 결정
 

@@ -1,0 +1,154 @@
+{
+  "gocheok": {
+    "canonical_fixture_sha256": "fdaebc23739d8913354fe1d56cf7aac35e50b9904ceef5b37bd4c3b9d1bfa7d3",
+    "input_hash": "230cbea34575262816697572096c29ebaa0eb4a29be1e429a6fd32efd538f186",
+    "months": 40,
+    "independent_baseline": {
+      "revenue": 754988581000,
+      "cost_before_finance": 645414444000,
+      "finance_cost": 24820833345,
+      "project_profit": 84753303655,
+      "profit_margin": "16950660731/150997716200",
+      "closing_cash": 84753303655,
+      "maximum_cash_deficit": 0,
+      "financing_sufficient": true,
+      "terminal_debt_unpaid": false,
+      "maturity_unpaid": false
+    },
+    "grids": [
+      {
+        "variable": "sale_price_krw",
+        "limits": [
+          897700000,
+          1017700000,
+          10000000
+        ],
+        "status": "solved",
+        "best": 957700000,
+        "regions": [
+          [
+            957700000,
+            1017700000
+          ]
+        ],
+        "points": 13,
+        "median_ms": 83.54,
+        "max_ms": 86.79
+      },
+      {
+        "variable": "construction_rate_krw_m2",
+        "limits": [
+          2400000,
+          3600000,
+          100000
+        ],
+        "status": "solved",
+        "best": 3000000,
+        "regions": [
+          [
+            2400000,
+            3000000
+          ]
+        ],
+        "points": 13,
+        "median_ms": 82.65,
+        "max_ms": 83.18
+      },
+      {
+        "variable": "annual_rate_bps",
+        "limits": [
+          200,
+          800,
+          50
+        ],
+        "status": "solved",
+        "best": 500,
+        "regions": [
+          [
+            200,
+            500
+          ]
+        ],
+        "points": 13,
+        "median_ms": 82.91,
+        "max_ms": 83.25
+      }
+    ]
+  },
+  "sindang": {
+    "canonical_fixture_sha256": "85ea4b01912d0cf833c32031a68aa5faddad8d10aaefa077c26e1a039ba66297",
+    "input_hash": "e44d353ed4b4d594fa84dc1987381f2688fc9b210a2590f593ea5eec8c44e535",
+    "months": 42,
+    "independent_baseline": {
+      "revenue": 1104530000000,
+      "cost_before_finance": 901808000000,
+      "finance_cost": 29187500000,
+      "project_profit": 173534500000,
+      "profit_margin": "347069/2209060",
+      "closing_cash": 193534500000,
+      "maximum_cash_deficit": 0,
+      "financing_sufficient": true,
+      "terminal_debt_unpaid": false,
+      "maturity_unpaid": false
+    },
+    "grids": [
+      {
+        "variable": "sale_price_krw",
+        "limits": [
+          1300000000,
+          1900000000,
+          50000000
+        ],
+        "status": "solved",
+        "best": 1600000000,
+        "regions": [
+          [
+            1600000000,
+            1900000000
+          ]
+        ],
+        "points": 13,
+        "median_ms": 71.41,
+        "max_ms": 73.36
+      },
+      {
+        "variable": "construction_total_krw",
+        "limits": [
+          496808000000,
+          736808000000,
+          20000000000
+        ],
+        "status": "solved",
+        "best": 616808000000,
+        "regions": [
+          [
+            496808000000,
+            616808000000
+          ]
+        ],
+        "points": 13,
+        "median_ms": 70.01,
+        "max_ms": 70.04
+      },
+      {
+        "variable": "annual_rate_bps",
+        "limits": [
+          250,
+          850,
+          50
+        ],
+        "status": "solved",
+        "best": 550,
+        "regions": [
+          [
+            250,
+            550
+          ]
+        ],
+        "points": 13,
+        "median_ms": 70.53,
+        "max_ms": 71.74
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "source_fixture_sha256": "0487e11e4edfbf7018d49cee1413171d9c82c7fa33743be3092ecc42ca7a4d29",
+  "fixtures_lf_sha256": {
+    "gocheok4.scenario.v2.json": "cf8da07f183ef80abc80f8eb74e1d19c2a533b5cc958237f4824bb685f8034fc"
+  },
+  "limitations": "Declared complete only for an assumed closed research account."
+}

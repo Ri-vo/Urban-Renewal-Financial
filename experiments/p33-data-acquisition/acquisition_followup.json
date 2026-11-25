@@ -1,0 +1,75 @@
+[
+  {
+    "id": "apply_initial_api_gateway",
+    "endpoint": "https://apis.data.go.kr/1613000/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+    "params": {
+      "page": 1,
+      "perPage": 10,
+      "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+    },
+    "acquired_utc": "2026-11-25T11:49:56.513917+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 400,
+    "bytes": 292,
+    "sha256": "b756a98df9390986ef9f8bda49d8b8d0ce48d0f783c2d543ad522efc6c25125d",
+    "returnReasonCode": "12",
+    "count": null,
+    "format": "xml",
+    "outcome": "http_error"
+  },
+  {
+    "id": "apply_type_api_gateway",
+    "endpoint": "https://apis.data.go.kr/1613000/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancMdl",
+    "params": {
+      "page": 1,
+      "perPage": 10,
+      "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+    },
+    "acquired_utc": "2026-11-25T11:49:56.594938+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 400,
+    "bytes": 292,
+    "sha256": "b756a98df9390986ef9f8bda49d8b8d0ce48d0f783c2d543ad522efc6c25125d",
+    "returnReasonCode": "12",
+    "count": null,
+    "format": "xml",
+    "outcome": "http_error"
+  },
+  {
+    "id": "seoul_plan_archive",
+    "endpoint": "https://news.seoul.go.kr/citybuild/archives/531474",
+    "params": {
+      "listPage": 8
+    },
+    "acquired_utc": "2026-11-25T11:49:56.660456+00:00",
+    "http": 200,
+    "bytes": 175690,
+    "sha256": "3dd3a2fd0ecb0040bfc92a7b137c513db0fbc1a76bed1d96cf5491d9fb8f930b",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "notice_mirror",
+    "endpoint": "https://files-scs.pstatic.net/2023/09/01/3LhUXzuAmo/%EC%8B%A0%EB%8B%B910%EA%B5%AC%EC%97%AD_%EC%A0%95%EB%B9%84%EA%B5%AC%EC%97%AD%EC%A7%80%EC%A0%95_20230622.pdf",
+    "params": {},
+    "acquired_utc": "2026-11-25T11:49:56.759477+00:00",
+    "http": 200,
+    "bytes": 563458,
+    "sha256": "2860173132b7db3db957639b6e359983171c067ab75831f71fae97837fb70329",
+    "format": "pdf",
+    "outcome": "response_received"
+  },
+  {
+    "id": "land_notice_2026",
+    "endpoint": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp",
+    "params": {
+      "seq": "636884"
+    },
+    "acquired_utc": "2026-11-25T11:49:56.907027+00:00",
+    "http": 200,
+    "bytes": 28769,
+    "sha256": "c4c9930a8f0eea334cdd86917d8d25888de26df5c16adfb520c297b6634da69e",
+    "format": "html",
+    "outcome": "response_received"
+  }
+]

@@ -1,0 +1,105 @@
+"""Bounded authenticated ApplyHome capture. Store selected public fields and provenance."""
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+import time
+
+import requests
+
+BASE = 'https://api.odcloud.kr/api'
+DETAIL = 'ApplyhomeInfoDetailSvc/v1/'
+COMPETITION = 'ApplyhomeInfoCmpetRtSvc/v1/'
+GENERAL_COMPETITION = COMPETITION + 'getAPTLttotPblancCmpet'
+SPECIAL_COMPETITION = COMPETITION + 'getAPTSpsplyReqstStus'
+COMPETITION_KEY = 'REB_APPLYHOME_COMPETITION_API_KEY'
+NOTICE = DETAIL + 'getAPTLttotPblancDetail'
+REMAINING = DETAIL + 'getRemndrLttotPblancDetail'
+MODEL = DETAIL + 'getAPTLttotPblancMdl'
+REMAINING_MODEL = DETAIL + 'getRemndrLttotPblancMdl'
+FIELDS = frozenset("""
+HOUSE_MANAGE_NO PBLANC_NO MODEL_NO HOUSE_NM HSSPLY_ADRES BSNS_MBY_NM
+HOUSE_SECD HOUSE_SECD_NM HOUSE_DTL_SECD_NM SUBSCRPT_AREA_CODE RCRIT_PBLANC_DE
+TOT_SUPLY_HSHLDCO RCEPT_BGNDE RCEPT_ENDDE SPSPLY_RCEPT_BGNDE SPSPLY_RCEPT_ENDDE
+SUBSCRPT_RCEPT_BGNDE SUBSCRPT_RCEPT_ENDDE PRZWNER_PRESNATN_DE CNTRCT_CNCLS_BGNDE
+CNTRCT_CNCLS_ENDDE MVN_PREARNGE_YM SUPLY_HSHLDCO SPSPLY_HSHLDCO HOUSE_TY SUPLY_AR
+LTTOT_TOP_AMOUNT RESIDE_SECD RESIDE_SENM SUBSCRPT_RANK_CODE REQ_CNT CMPET_RATE REMNDR_HSHLD_PBLANC_TYCD
+MNYCH_HSHLDCO NWWDS_NMTW_HSHLDCO LFE_FRST_HSHLDCO YGMN_HSHLDCO OLD_PARNTS_SUPORT_HSHLDCO
+NWBB_NWBBSHR_HSHLDCO INSTT_RECOMEND_HSHLDCO TRANSR_INSTT_ENFSN_HSHLDCO
+CRSPAREA_MNYCH_CNT CTPRVN_MNYCH_CNT ETC_AREA_MNYCH_CNT CRSPAREA_NWWDS_NMTW_CNT
+CTPRVN_NWWDS_NMTW_CNT ETC_AREA_NWWDS_NMTW_CNT CRSPAREA_LFE_FRST_CNT CTPRVN_LFE_FRST_CNT
+ETC_AREA_LFE_FRST_CNT CRSPAREA_YGMN_CNT CTPRVN_YGMN_CNT ETC_AREA_YGMN_CNT CRSPAREA_OPS_CNT
+CTPRVN_OPS_CNT ETC_AREA_OPS_CNT CRSPAREA_NWBB_NWBBSHR_CNT CTPRVN_NWBB_NWBBSHR_CNT
+ETC_AREA_NWBB_NWBBSHR_CNT INSTT_RECOMEND_DCSN_CNT INSTT_RECOMEND_PREPAR_CNT
+TRANSR_INSTT_ENFSN_CNT SUBSCRPT_RESULT_NM
+""".split())
+COUNTS = ('page', 'perPage', 'currentCount', 'matchCount', 'totalCount')
+
+
+def decode_page(payload, page, size):
+    if (not isinstance(payload, dict)
+            or any(type(payload.get(key)) is not int or payload[key] < 0 for key in COUNTS)):
+        raise ValueError('invalid_envelope')
+    rows = payload.get('data')
+    matched = payload['matchCount']
+    expected = min(size, max(0, matched - (page - 1) * size))
+    if (not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows)
+            or payload['page'] != page or payload['perPage'] != size
+            or payload['currentCount'] != len(rows) or len(rows) != expected
+            or matched > payload['totalCount']):
+        raise ValueError('inconsistent_page')
+    return rows
+
+
+def capture(session, key, endpoint, filters, size, max_pages, *, start_page=1):
+    pages = []
+    match_count = None
+    for page in range(start_page, start_page + max_pages):
+        record = {'requested_page': page, 'requested_size': size,
+                  'retrieved_utc': datetime.now(timezone.utc).isoformat()}
+        pages.append(record)
+        started_at = time.monotonic()
+        try:
+            response = session.get(f'{BASE}/{endpoint}',
+                                   params={**filters, 'page': page, 'perPage': size,
+                                           'serviceKey': key},
+                                   timeout=25, allow_redirects=False)
+        except requests.RequestException as exc:
+            record.update(status='unavailable', error=type(exc).__name__)
+            break
+        body = response.content
+        record.update(http_status=response.status_code, bytes=len(body),
+                      sha256=hashlib.sha256(body).hexdigest(),
+                      seconds=round(time.monotonic() - started_at, 3))
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        if response.status_code != 200:
+            record['status'] = 'unavailable'
+            if isinstance(payload, dict) and type(payload.get('code')) is int:
+                record['provider_code'] = payload['code']
+            break
+        try:
+            rows = decode_page(payload, page, size)
+            if match_count is not None and match_count != payload['matchCount']:
+                raise ValueError('match_count_changed')
+        except ValueError as exc:
+            record.update(status='unavailable', error=str(exc))
+            break
+        match_count = payload['matchCount']
+        record.update({name: payload[name] for name in COUNTS})
+        record.update(status='observed', fields=sorted({field for row in rows for field in row
+                                     if re.fullmatch(r'[A-Z0-9_]{1,64}', field) and key not in field}),
+                      rows=[{field: value for field, value in row.items()
+                             if field in FIELDS and (value is None or type(value) in (int, float)
+                                                     or isinstance(value, str) and key not in value)}
+                            for row in rows])
+        if page * size >= match_count:
+            return {'endpoint': endpoint, 'filters': filters, 'complete': start_page == 1,
+                    'pages': pages}
+    return {'endpoint': endpoint, 'filters': filters, 'complete': False, 'pages': pages}
+
+
+def eq(field, value):
+    return {f'cond[{field}::EQ]': value}

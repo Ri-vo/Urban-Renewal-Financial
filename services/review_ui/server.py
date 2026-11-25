@@ -246,6 +246,9 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/p32/market-evidence':
+            from services.market_intelligence.http import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')

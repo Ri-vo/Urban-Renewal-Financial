@@ -13,20 +13,25 @@ import pytest
 
 
 @pytest.mark.parametrize('cold_start', range(8))
-def test_concurrent_first_atlas_requests(cold_start, tmp_path):
+@pytest.mark.parametrize('missing_extract', [False, True])
+def test_concurrent_first_atlas_requests(cold_start, missing_extract, tmp_path):
     bounds = 'bbox=126.85,37.50,126.86,37.51'
     cases = [
         ('reference-intersections?site_id=unbound', 200, 'unbound'),
         (f'planning?{bounds}&layer=LT_C_UQ111', 200, 'unavailable'),
         (f'buildings?{bounds}&zoom=17', 200, 'unavailable'),
         (f'redevelopment-boundaries?{bounds}&zoom=17', 200, 'unavailable'),
-        (f'parcels?{bounds}&zoom=17', 503, 'query_failed'),
-        ('parcel-details?pnu=1153010600101480001&edition=stale', 503, 'inventory_unavailable'),
+        (f'parcels?{bounds}&zoom=17', 503 if missing_extract else 200,
+         'query_failed' if missing_extract else 'ok'),
+        ('parcel-details?pnu=1153010600101480001&edition=stale', 503 if missing_extract else 409,
+         'inventory_unavailable' if missing_extract else 'parcel_selection_stale'),
         ('planning?bbox=invalid', 400, None),
     ]
     env = {key: value for key, value in os.environ.items() if key.lower() not in {
         'v_world_api', 'atlas_postgis_dsn', 'atlas_parcel_extract', 'atlas_parcel_index', 'atlas_building_index',
     }}
+    if missing_extract:
+        env['ATLAS_PARCEL_EXTRACT'] = str(tmp_path / 'missing.geojson')
     stderr = tmp_path / 'server.stderr'
     with stderr.open('w', encoding='utf-8') as log, subprocess.Popen(
         [sys.executable, '-B', '-m', 'services.review_ui.server', '--port', '0'],

@@ -1,0 +1,234 @@
+[
+  {
+    "official_parcel_count": null,
+    "generated_parcel_count": null,
+    "exact_set_match": null,
+    "matched": null,
+    "missing": null,
+    "additional": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "jaccard": null,
+    "official_partial_count": null,
+    "official_touch_count": null,
+    "case": "gocheok-control",
+    "status": "BLOCKED",
+    "reference_replay": {
+      "boundary_id": "vworld-ned:8ad8993089862ad68e6e2da61f978122f3aa17839cabd53d3fa571afa577afe0",
+      "source_version": "d3935b7989c395a8c799fc0a48299a0a174635ea92c4a79c07e48e2954055f4e",
+      "boundary_source": {
+        "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+        "http_status": 200,
+        "observed_at": "2026-11-06T09:18:49.647114+00:00",
+        "observation": "recorded",
+        "response_sha256": "27b28b00ffb01c488f6552c60b8c3853eca1b0458aff788ad3538bf2710c872c",
+        "returned_features": 1,
+        "valid_features": 1,
+        "invalid_features": 0,
+        "crs": "EPSG:4326"
+      },
+      "parcel_source": {
+        "observation": "local_edition",
+        "source_edition": "AL_D002_11_20261108",
+        "sha256": "590401ddc91cf5298e005de31631bb9e35b57a31a7039247559557ce1c9c48e6",
+        "source_crs": "EPSG:5186",
+        "scope": "all extracted AL_D002 parcels intersecting reference bbox",
+        "scanned_rows": 895279,
+        "repaired": 0
+      },
+      "tested_count": 306,
+      "generated_count": 207,
+      "candidate_set_sha256": "0a701b5450bd5f532a47ae3e197a5d0e5d8833eebcdfc183fdb384fa5ac81522",
+      "partial_count": 47,
+      "touch_count": 0,
+      "disjoint_count": 99,
+      "invalid_count": 0,
+      "sample_listed_count": 3,
+      "sample_candidate_overlap_count": 3
+    },
+    "official_comparison_gate": {
+      "state": "blocked",
+      "complete": null,
+      "reason": "missing_or_mismatched_official_schedule_version"
+    }
+  },
+  {
+    "official_parcel_count": null,
+    "generated_parcel_count": null,
+    "exact_set_match": null,
+    "matched": null,
+    "missing": null,
+    "additional": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "jaccard": null,
+    "official_partial_count": null,
+    "official_touch_count": null,
+    "case": "guwol",
+    "status": "BLOCKED",
+    "reference_replay": {
+      "boundary_id": "vworld-ned:e971dd54b3c6c746bb32c8704e2a6f62dd78d6cb5df914933f8dd4c08e9986fc",
+      "source_version": "4e9075ed01c646d647bb47dee044633d24ace6a454feeed7ae7f870d8a4221aa",
+      "boundary_source": {
+        "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+        "http_status": 200,
+        "observed_at": "2026-11-06T10:27:26.611820+00:00",
+        "observation": "recorded",
+        "response_sha256": "f2d63adf5b93009a377379261050a44aa7d6edefc0d0290c9e2487b866c82b00",
+        "returned_features": 1,
+        "valid_features": 1,
+        "invalid_features": 0,
+        "crs": "EPSG:4326"
+      },
+      "parcel_source": {
+        "observation": "recorded",
+        "scope": "37 residential schedule rows",
+        "responses": [
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 8,
+            "retrieved_at": "2026-11-06T12:45:07.179796+00:00",
+            "response_sha256": "24bac2bde26633c740d4045986b8baee4b53b5fb7340a26dad34df3e6632a927"
+          },
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 8,
+            "retrieved_at": "2026-11-06T12:45:35.253836+00:00",
+            "response_sha256": "2c75fc2f8acbb89d777d406c86b25ddbf6118afbd0093cf53ce96ead6e068fbb"
+          },
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 8,
+            "retrieved_at": "2026-11-06T12:46:03.197475+00:00",
+            "response_sha256": "0069a55bcc087e7b62e411b86e8c68fc07002224f6115f052d2ed1e065bbd80a"
+          },
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 8,
+            "retrieved_at": "2026-11-06T12:46:31.315470+00:00",
+            "response_sha256": "cbd363d2e83dbb65ed1b1c8a78309c9ffa0151a6d8d590d6661b8756098727cb"
+          },
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 5,
+            "retrieved_at": "2026-11-06T12:46:56.597250+00:00",
+            "response_sha256": "a241a8d65955f419f0731b1a05cb5cbe23750cf0ab9635ee15f1b9e99f039787"
+          }
+        ]
+      },
+      "tested_count": 37,
+      "generated_count": 37,
+      "candidate_set_sha256": "0fe86915938223ee2287735414a841defea304225166764c10036e951e5abf81",
+      "partial_count": 0,
+      "touch_count": 0,
+      "disjoint_count": 0,
+      "invalid_count": 0,
+      "sample_listed_count": 37,
+      "sample_candidate_overlap_count": 37
+    },
+    "official_comparison_gate": {
+      "state": "blocked",
+      "complete": null,
+      "reason": "missing_or_mismatched_official_schedule_version"
+    }
+  },
+  {
+    "official_parcel_count": null,
+    "generated_parcel_count": null,
+    "exact_set_match": null,
+    "matched": null,
+    "missing": null,
+    "additional": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "jaccard": null,
+    "official_partial_count": null,
+    "official_touch_count": null,
+    "case": "daeheung2",
+    "status": "BLOCKED",
+    "reference_replay": {
+      "boundary_id": "vworld-ned:691c457d7fe7e9d271954b68fa8051849bb6d153e50a8fc8d6635c1736a33d88",
+      "source_version": "b9d516b9e5f2cce949896395e50b1999aaecdab296a0e0b5f281203a59ed92c6",
+      "boundary_source": {
+        "endpoint": "https://api.vworld.kr/ned/wfs/getCtySpceWFS",
+        "http_status": 200,
+        "observed_at": "2026-11-06T09:18:49.849903+00:00",
+        "observation": "recorded",
+        "response_sha256": "b4d7785a9f011b69af280500d39caca4db42ef0407e8bfa1771fc34730ed3a80",
+        "returned_features": 1,
+        "valid_features": 1,
+        "invalid_features": 0,
+        "crs": "EPSG:4326"
+      },
+      "parcel_source": {
+        "observation": "recorded",
+        "scope": "one R8 vicinity PNU",
+        "responses": [
+          {
+            "endpoint": "https://api.vworld.kr/req/wfs",
+            "http_status": 200,
+            "record_count": 1,
+            "retrieved_at": "2026-11-06T09:18:49.714524+00:00",
+            "response_sha256": "50d1208faf9fe62a97c4b3b1bc5796044ffb72831b9523f60dc63eceb25f3509"
+          }
+        ]
+      },
+      "tested_count": 1,
+      "generated_count": 0,
+      "candidate_set_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "partial_count": 0,
+      "touch_count": 0,
+      "disjoint_count": 1,
+      "invalid_count": 0,
+      "sample_listed_count": null,
+      "sample_candidate_overlap_count": null
+    },
+    "official_comparison_gate": {
+      "state": "blocked",
+      "complete": null,
+      "reason": "missing_or_mismatched_official_schedule_version"
+    }
+  },
+  {
+    "official_parcel_count": null,
+    "generated_parcel_count": null,
+    "exact_set_match": null,
+    "matched": null,
+    "missing": null,
+    "additional": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "jaccard": null,
+    "official_partial_count": null,
+    "official_touch_count": null,
+    "case": "gayang3",
+    "status": "BLOCKED",
+    "reference_replay": null
+  },
+  {
+    "official_parcel_count": null,
+    "generated_parcel_count": null,
+    "exact_set_match": null,
+    "matched": null,
+    "missing": null,
+    "additional": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "jaccard": null,
+    "official_partial_count": null,
+    "official_touch_count": null,
+    "case": "gaya3",
+    "status": "BLOCKED",
+    "reference_replay": null
+  }
+]

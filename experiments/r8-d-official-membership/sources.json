@@ -1,0 +1,209 @@
+{
+  "gocheok-control": {
+    "project": "고척제4주택재개발정비사업",
+    "jurisdiction": "서울특별시 구로구",
+    "registry_id": "530900000056X73",
+    "notice_id": "구로구 고시 제2023-130호",
+    "publication_date": "2023-07-27",
+    "effective_date": null,
+    "published_area_m2": 42207.9,
+    "administrative_count_only": 202,
+    "reference_replay": true,
+    "sources": [
+      {
+        "url": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do?cafeId=530900000056X73&publicManage=",
+        "role": "project_registry"
+      },
+      {
+        "url": "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo=192255",
+        "role": "designation_amendment",
+        "sha256": "6c349fa35080457da8e431b5a08956a2e6768553d2eefc90ecb1a99a680d5491",
+        "pages": "2–6",
+        "inspection": "reused local G1 district gazette 2221"
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=36117",
+        "role": "seoul_2018-275",
+        "date": "2018-08-30",
+        "sha256": "c892be2cc0dedaba74a09b3a3b83d812e0b8019e65348f3d475bb146d580634e",
+        "pages": "1–10"
+      },
+      {
+        "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=47668",
+        "role": "implementation_amendment_2025-134",
+        "date": "2025-08-14"
+      },
+      {
+        "url": "https://www.guro.go.kr/www/contents.do?key=2591",
+        "role": "administrative_count_without_versioned_list"
+      },
+      {
+        "url": "https://www.guro.go.kr/www/selectBbsNttGosiView.do?bbsNo=663&key=1791&nttNo=32932",
+        "role": "historical_compensation_sample",
+        "date": "2021-04-14"
+      },
+      {
+        "url": "https://data.seoul.go.kr/dataList/OA-22712/F/1/datasetView.do",
+        "role": "independent_reference_only",
+        "editions": [
+          "202602",
+          "202609"
+        ]
+      },
+      {
+        "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do",
+        "role": "cadastral_distribution_portal",
+        "edition": "AL_D002_11_20261108"
+      }
+    ],
+    "unresolved": {
+      "schedule": "Administrative count 202 has no dated full PNU list. Compensation sample cannot supply it.",
+      "boundary": "NED 61100001153020140087UDT1000001001 references 2014 designation. The 2018 drawing is a published plan with no verified survey coordinate linkage. OA-22712 snapshots are explicitly reference and have area/attribute disagreement.",
+      "temporal": "No parcel transition ledger ties the 2014 reference, 2023 notice, 2021 compensation sample and 2026 inventory.",
+      "discrepancy": "207 versus 202 is an unmatched count difference of 5, not five additional official parcels. The two G1 sample slivers lack independent partial-inclusion classification."
+    }
+  },
+  "guwol": {
+    "project": "구월3동 주거환경개선사업",
+    "jurisdiction": "인천광역시 남동구",
+    "registry_id": "BARA_0000000000524",
+    "notice_id": "인천광역시 고시 제2025-309호",
+    "publication_date": "2025-10-27",
+    "effective_date": null,
+    "published_area_m2": 13998.5,
+    "reference_replay": true,
+    "sources": [
+      {
+        "url": "https://www.incheon.go.kr/IC010307/view?sno=62748&gosigbn=N",
+        "role": "municipal_original"
+      },
+      {
+        "url": "https://www.incheon.go.kr/IC010303/3041753",
+        "role": "gazette_2387"
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=621275",
+        "role": "secondary_official_publication",
+        "date": "2025-10-30",
+        "sha256": "9b01459f8f7d5aeb64e0951ac88118829bc17c04e928d4d83a5cbfd743d13706",
+        "pages": "1–10"
+      },
+      {
+        "url": "https://api.vworld.kr/req/wfs",
+        "role": "residential_sample_cadastre",
+        "edition": "recorded-r8-wfs:2026-11-06",
+        "geometry_effective_date": null
+      }
+    ],
+    "unresolved": {
+      "schedule": "Residential schedule covers 37 parcels and 7,155.9 of 13,998.5 square metres. The unaccounted 6,842.6 square metres have no complete parcel oracle.",
+      "boundary": "Published packet omits related drawings. Matching notice string in NED does not independently bind coordinates to the designation.",
+      "temporal": "Municipal gazette 2025-10-27 and Eum date 2025-10-30 are separate publication observations. WFS retrieval date does not establish cadastral validity date.",
+      "discrepancy": "37 sample agreements use WFS input restricted to those same addresses. Zero unmatched rows in this sample provides no evidence of full-site false positives or false negatives."
+    }
+  },
+  "daeheung2": {
+    "project": "대흥2구역 재개발사업",
+    "jurisdiction": "대전광역시 중구",
+    "registry_id": null,
+    "notice_id": "대전광역시 고시 제2026-242호",
+    "publication_date": "2026-10-16",
+    "effective_date": null,
+    "published_area_m2": 59687.5,
+    "reference_replay": true,
+    "sources": [
+      {
+        "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?menuSeq=1907&sno=57070&gosigbn=N",
+        "role": "municipal_original_hwpx",
+        "sha256": "8f700c05e6b475b4d666da745c789b93952bb7863d1d70c0a058d7d54594c48d"
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=643901",
+        "role": "official_pdf",
+        "sha256": "1cba65a36c58d34dd48070854f919b089d94c620f814b58eca76fced29560d2a",
+        "pages": "1–6"
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=573229",
+        "role": "predecessor_2023-25",
+        "date": "2023-02-16"
+      },
+      {
+        "url": "https://api.vworld.kr/req/wfs",
+        "role": "one_vicinity_parcel",
+        "edition": "recorded-r8-wfs:2026-11-06",
+        "geometry_effective_date": null
+      }
+    ],
+    "unresolved": {
+      "schedule": "The six-page notice contains designation/plan tables; complete parcel schedule unavailable.",
+      "boundary": "Notice page 6 refers to separately held drawings. NED 63000003014020060002UDT1000001001 lacks a notice date and reports last update 2026-10-05, before the 2026-10-16 notice.",
+      "temporal": "Notice changes area from 59,687.7 to 59,687.5 square metres and cites traffic review and cadastral survey. No independent version tie or parcel-transition ledger.",
+      "discrepancy": "The notice's vicinity lot is disjoint from the reference object in the single-lot replay. Its official membership and cause of the discrepancy remain unverified."
+    }
+  },
+  "gayang3": {
+    "project": "가양동3구역 재개발사업",
+    "jurisdiction": "대전광역시 동구",
+    "registry_id": null,
+    "notice_id": "대전광역시 고시 제2026-190호",
+    "publication_date": "2026-07-31",
+    "effective_date": null,
+    "published_area_m2": 83333,
+    "reference_replay": false,
+    "sources": [
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=639355",
+        "role": "correction_pdf",
+        "sha256": "1a9b76c5c6ed58b8c6c366a372984a033b3fe174bf157896d8e4b47501fa4ca4",
+        "pages": "1–9"
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=639355",
+        "role": "designation_drawing_01_pdf",
+        "sha256": "699857623ea7c3ee740344b8bb007618c89ed125f755ee41ab136ba19a2af8d9",
+        "pages": "1"
+      }
+    ],
+    "unresolved": {
+      "schedule": "Correction contains zone and planning facility tables. Full parcel annex unavailable.",
+      "boundary": "Separate published designation drawing obtained. PDF has no VP, LGIDict or Measure page dictionary and no independent survey linkage was established.",
+      "temporal": "No compatible cadastral inventory was acquired."
+    }
+  },
+  "gaya3": {
+    "project": "가야3 재개발 정비구역",
+    "jurisdiction": "부산광역시 부산진구",
+    "registry_id": null,
+    "notice_id": "부산광역시 고시 제2023-5호",
+    "publication_date": "2023-01-18",
+    "effective_date": null,
+    "reference_replay": false,
+    "sources": [
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=556648",
+        "role": "designation_attachment_index",
+        "attachment_http_status": 500
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=391183",
+        "role": "partial_rights_correction_2019-42",
+        "date": "2019-03-20",
+        "attachment_http_status": 500
+      },
+      {
+        "url": "https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=556982",
+        "role": "alternate_official_gazette_2066",
+        "sha256": "8ec2c7a508d938571ba17fa6b8dfad52672badfc06adc7612cdd6fbb4af2feeb",
+        "pages": "1–5",
+        "inspection": "Visually inspected all five scanned PDF pages; p4 is the designation drawing."
+      }
+    ],
+    "unresolved": {
+      "schedule": "The five-page 2023 gazette packet contains designation and facilities tables and two drawings. No complete parcel annex. The 2019 index describes a partial rights correction.",
+      "boundary": "Alternate Eum listing supplied the 2023 gazette scan and drawing JPGs. Page 3 specifies that the drawings are for reference. No survey coordinates or independent registration obtained.",
+      "temporal": "No compatible cadastral inventory was acquired."
+    },
+    "published_area_m2": 34618.9
+  }
+}

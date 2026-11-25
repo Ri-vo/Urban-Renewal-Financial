@@ -3,7 +3,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 const art = (name: string) => `/design/peak-v03/${name}.svg`;
 export function Landing() {
   return <div className="peak-landing" data-workspace-page>
-    <header className="peak-landing-nav"><div className="peak-landing-nav-inner"><a className="peak-logo" href="#/" aria-label="peak 처음으로"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a><nav aria-label="제품 소개"><a href="#flow">이용 흐름</a><a href="#principles">근거 원칙</a><a href="#faq">자주 묻는 질문</a></nav></div></header>
+    <header className="peak-landing-nav"><div className="peak-landing-nav-inner"><a className="peak-logo" href="#/" aria-label="peak 처음으로"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a><nav aria-label="제품 소개"><a href="#flow">이용 흐름</a><a href="#principles">근거 원칙</a><a href="#faq">자주 묻는 질문</a><a href="#/home">업무 시작</a></nav></div></header>
     <main id="landing-main">
       <section className="peak-landing-hero"><div className="peak-landing-inner peak-hero-grid"><div><span className="peak-chip peak-chip--selected">정비사업 개발 검토 도구</span><h1 tabIndex={-1}>정비사업 후보 탐색부터<br />사업성 판단까지</h1><p>건설사·디벨로퍼의 사업개발·투자심사 담당자가 후보를 찾고, 개발안과 월별 자금 흐름을 검토하고, 판단을 기록합니다<br />모든 숫자에 출처·기준일·가정 여부를 함께 보여줍니다</p></div><img className="peak-hero-art" src="/design/peak-v04/hero-construction.svg" width={680} height={460} alt="낡은 저층 주택에서 개발안 가정, 공사, 새 아파트 분양으로 이어지는 정비사업 과정을 그린 선화" /></div></section>
       <section id="who" className="lp-section"><div className="peak-landing-inner lp-stack"><div className="lp-head"><h2>건설사·디벨로퍼의<br />사업개발·투자심사 담당자</h2><p>후보 하나를 검토할 때마다 세 가지 질문에 차례로 답해야 합니다<br />peak는 이 순서대로 화면을 나눴습니다</p></div>

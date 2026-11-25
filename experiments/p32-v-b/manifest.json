@@ -1,0 +1,113 @@
+[
+  {
+    "source": "notices",
+    "catalog": "https://www.data.go.kr/data/15101046/fileData.do",
+    "retrieved_utc": "2026-11-25T09:33:48.977147+00:00",
+    "requests": [
+      {
+        "step": "catalog",
+        "status": 200,
+        "seconds": 0.453,
+        "bytes": 238691
+      },
+      {
+        "step": "resolve",
+        "status": 200,
+        "seconds": 0.125,
+        "bytes": 10788
+      },
+      {
+        "step": "download",
+        "status": 200,
+        "seconds": 0.453,
+        "bytes": 1592459,
+        "content_type": "application/octet-stream"
+      }
+    ],
+    "advertised_name": "한국부동산원_청약홈_APT 분양정보_20251128",
+    "advertised_rows": "2594",
+    "file": "notices.csv",
+    "sha256": "da0722409157619242fb614c145541051e1584aadfd1176f946910c5085d4ae2",
+    "status": "downloaded"
+  },
+  {
+    "source": "types",
+    "catalog": "https://www.data.go.kr/data/15101047/fileData.do",
+    "retrieved_utc": "2026-11-25T09:33:50.009896+00:00",
+    "requests": [
+      {
+        "step": "catalog",
+        "status": 200,
+        "seconds": 0.437,
+        "bytes": 213847
+      },
+      {
+        "step": "resolve",
+        "status": 200,
+        "seconds": 0.157,
+        "bytes": 10351
+      },
+      {
+        "step": "download",
+        "status": 200,
+        "seconds": 0.453,
+        "bytes": 1155851,
+        "content_type": "application/octet-stream"
+      }
+    ],
+    "advertised_name": "한국부동산원_청약홈_APT 주택형별 분양정보_20251128",
+    "advertised_rows": "13210",
+    "file": "types.csv",
+    "sha256": "f6a71618eee61414d9cc401f047192ea218f711927396fc5c1786060406d8642",
+    "status": "downloaded"
+  },
+  {
+    "source": "occupancy",
+    "catalog": "https://www.data.go.kr/data/15111714/fileData.do",
+    "retrieved_utc": "2026-11-25T09:33:51.066026+00:00",
+    "requests": [
+      {
+        "step": "catalog",
+        "status": 200,
+        "seconds": 0.454,
+        "bytes": 207857
+      },
+      {
+        "step": "resolve",
+        "status": 200,
+        "seconds": 0.125,
+        "bytes": 10781
+      },
+      {
+        "step": "download",
+        "status": 200,
+        "seconds": 0.125,
+        "bytes": 76523,
+        "content_type": "application/octet-stream"
+      }
+    ],
+    "advertised_name": "한국부동산원_주택공급정보_입주예정물량정보_20260630",
+    "advertised_rows": "703",
+    "file": "occupancy.csv",
+    "sha256": "b3067ffb5c27b2e9dcc9fc32d17e6ca5610ce0eb92f42ee9592c6c05e1a7b060",
+    "status": "downloaded"
+  },
+  {
+    "source": "unsold",
+    "edition": "2026-09",
+    "retrieved_utc": "2026-11-25T09:33:51.776379+00:00",
+    "metadata": "https://stat.molit.go.kr/portal/cate/statMetaView.do?hAppr=1&hFormId=2086&hPoint=00&hRsId=32&hSelectId=2086",
+    "requests": [
+      {
+        "step": "download",
+        "status": 200,
+        "seconds": 0.64,
+        "bytes": 960232,
+        "content_type": "application/octet-stream"
+      }
+    ],
+    "file": "unsold.xlsx",
+    "sha256": "e3ae59a3e613e1065b53a85e4c924f2a405d99de84fa083c0e9f469432bf728c",
+    "status": "downloaded"
+  }
+]

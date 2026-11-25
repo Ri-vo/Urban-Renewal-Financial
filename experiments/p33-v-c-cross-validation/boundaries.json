@@ -1,0 +1,134 @@
+[
+  {
+    "site": "gocheok4",
+    "axis": "sale",
+    "candidate": 957700000,
+    "verified": 280118500000,
+    "oracle_candidate": 957700000,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 957700000,
+      "verified_value": 280118500000,
+      "bracket": [
+        957699999,
+        957700000
+      ]
+    },
+    "scan_transitions": [
+      [
+        957699999,
+        957700000
+      ]
+    ]
+  },
+  {
+    "site": "gocheok4",
+    "axis": "cost",
+    "candidate": 3000000,
+    "verified": 280118500000,
+    "oracle_candidate": 3000000,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 3000000,
+      "verified_value": 280118500000,
+      "bracket": [
+        3000000,
+        3000001
+      ]
+    },
+    "scan_transitions": [
+      [
+        3000000,
+        3000001
+      ]
+    ]
+  },
+  {
+    "site": "gocheok4",
+    "axis": "rate",
+    "candidate": 500,
+    "verified": 280118500000,
+    "oracle_candidate": 500,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 500,
+      "verified_value": 280118500000,
+      "bracket": [
+        500,
+        501
+      ]
+    },
+    "scan_transitions": [
+      [
+        500,
+        501
+      ]
+    ]
+  },
+  {
+    "site": "sindang10",
+    "axis": "sale",
+    "candidate": 10000000,
+    "verified": 192000000,
+    "oracle_candidate": 10000000,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 10000000,
+      "verified_value": 192000000,
+      "bracket": [
+        9999999,
+        10000000
+      ]
+    },
+    "scan_transitions": [
+      [
+        9999999,
+        10000000
+      ]
+    ]
+  },
+  {
+    "site": "sindang10",
+    "axis": "cost",
+    "candidate": 20000,
+    "verified": 192000000,
+    "oracle_candidate": 20000,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 20000,
+      "verified_value": 192000000,
+      "bracket": [
+        20000,
+        20001
+      ]
+    },
+    "scan_transitions": [
+      [
+        20000,
+        20001
+      ]
+    ]
+  },
+  {
+    "site": "sindang10",
+    "axis": "rate",
+    "candidate": 1200,
+    "verified": 192000000,
+    "oracle_candidate": 1200,
+    "v_a_bisect": {
+      "status": "conditional_candidate",
+      "candidate": 1200,
+      "verified_value": 192000000,
+      "bracket": [
+        1200,
+        1201
+      ]
+    },
+    "scan_transitions": [
+      [
+        1200,
+        1201
+      ]
+    ]
+  }
+]

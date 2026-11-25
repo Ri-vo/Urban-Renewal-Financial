@@ -1,0 +1,474 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "plan": {
+    "site_id": "sindang10",
+    "plan_id": "p33-data-sindang10-scenario-v1",
+    "version": 1,
+    "source_version": "p33-data-sindang10-v1",
+    "reference_date": "2026-11-05",
+    "area_unit": "m2",
+    "evidence_status": "assumed",
+    "evidence_ids": [
+      "synthetic_financed:scaled:P33-DATA"
+    ],
+    "scope": "general_sale_notice",
+    "products": [
+      {
+        "type_id": "S60",
+        "permit_type_id": "synthetic",
+        "units": 100,
+        "private_m2": "60",
+        "common_m2": "30",
+        "supply_m2": "90",
+        "other_common_m2": "0",
+        "contract_m2": "90",
+        "allocation": "general_sale"
+      }
+    ],
+    "total_units": null,
+    "allocations": null,
+    "areas": {
+      "legal_site_area_m2": "10000",
+      "building_footprint_m2": "2500",
+      "other_residential_far_m2": "9000",
+      "commercial_far_m2": "2000",
+      "above_grade_excluded_m2": "1000",
+      "below_grade_gfa_m2": "8000"
+    },
+    "area_partition": "synthetic_assumed",
+    "construction_basis": "total_gfa_m2"
+  },
+  "scenario": {
+    "site_id": "sindang10",
+    "plan_id": "p33-data-sindang10-scenario-v1",
+    "scenario_id": "p33-data-sindang10-scenario-v1",
+    "version": 1,
+    "plan_version": 1,
+    "currency": "KRW",
+    "price_rows": [
+      {
+        "row_id": "synthetic-S60",
+        "type_id": "S60",
+        "units": 100,
+        "price_krw": 10000000
+      }
+    ],
+    "commercial_price_krw_m2": "50000",
+    "construction_rate_krw_m2": "20000",
+    "periods": [
+      "2026-11",
+      "2026-12",
+      "2027-01"
+    ],
+    "receipt_weights": [
+      "0.1",
+      "0.3",
+      "0.6"
+    ],
+    "payment_weights": [
+      "0.5",
+      "0.25",
+      "0.25"
+    ],
+    "opening_cash_krw": 10000000
+  },
+  "budget": {
+    "scope_note": "Synthetic DEV1 benchmark with KRW amounts scaled by 1,000,000. All financial and quantity values assumed; no Sindang 10 forecasts.",
+    "coverage": "declared_complete",
+    "base_evidence": {
+      "general_sale": {
+        "status": "assumed",
+        "source_ref": "C1-synthetic-AB",
+        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+        "as_of": "2026-11-05",
+        "vat_basis": "included"
+      },
+      "commercial": {
+        "status": "assumed",
+        "source_ref": "C1-synthetic-AB",
+        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+        "as_of": "2026-11-05",
+        "vat_basis": "included"
+      },
+      "construction": {
+        "status": "assumed",
+        "source_ref": "C1-synthetic-AB",
+        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+        "as_of": "2026-11-05",
+        "vat_basis": "included"
+      }
+    },
+    "revenues": {
+      "member": {
+        "economic_total": {
+          "value": 200000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 120000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "0",
+          "0.5",
+          "0.5"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "rental": {
+        "economic_total": {
+          "value": 50000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 50000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "0",
+          "0",
+          "1"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "other": {
+        "economic_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      }
+    },
+    "costs": {
+      "land_rights": {
+        "economic_total": {
+          "value": 100000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 100000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "relocation": {
+        "economic_total": {
+          "value": 20000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 20000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "indirect": {
+        "economic_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 30000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "tax": {
+        "economic_total": {
+          "value": 40000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 40000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "contingency": {
+        "economic_total": {
+          "value": 10000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 10000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      },
+      "other": {
+        "economic_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "weights": [
+          "1",
+          "0",
+          "0"
+        ],
+        "basis_note": "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+        "vat_basis": "included"
+      }
+    }
+  },
+  "finance": {
+    "opening_cash": {
+      "value": 10000000,
+      "status": "assumed",
+      "unit": "KRW",
+      "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+      "as_of": "2026-11-05"
+    },
+    "opening_debt": {
+      "value": 0,
+      "status": "assumed",
+      "unit": "KRW",
+      "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+      "as_of": "2026-11-05"
+    },
+    "loan": {
+      "facility_id": "synthetic-single-loan",
+      "borrower_id": "synthetic-project-entity",
+      "purpose": "project_costs",
+      "limit": {
+        "value": 500000000,
+        "status": "assumed",
+        "unit": "KRW",
+        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+        "as_of": "2026-11-05"
+      },
+      "annual_rate_bps": {
+        "value": 1200,
+        "status": "assumed",
+        "unit": "bps_per_year",
+        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+        "as_of": "2026-11-05"
+      },
+      "available_from": "2026-11",
+      "maturity": "2027-01",
+      "revolving": false,
+      "interest_mode": "opening_balance_rate",
+      "terms_note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05. Opening balance simple monthly interest; draw before repayment; no capitalized interest."
+    },
+    "schedule": [
+      {
+        "month": "2026-11",
+        "equity_injection": {
+          "value": 100000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "debt_draw": {
+          "value": 300000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "principal_repayment": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "fees_paid": {
+          "value": 3000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "equity_distribution": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "interest_paid": null
+      },
+      {
+        "month": "2026-12",
+        "equity_injection": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "debt_draw": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "principal_repayment": {
+          "value": 100000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "fees_paid": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "equity_distribution": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "interest_paid": null
+      },
+      {
+        "month": "2027-01",
+        "equity_injection": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "debt_draw": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "principal_repayment": {
+          "value": 200000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "fees_paid": {
+          "value": 0,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "equity_distribution": {
+          "value": 400000000,
+          "status": "assumed",
+          "unit": "KRW",
+          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
+          "as_of": "2026-11-05"
+        },
+        "interest_paid": null
+      }
+    ],
+    "opening_balance_date": "2026-11-01"
+  }
+}

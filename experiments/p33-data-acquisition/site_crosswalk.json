@@ -1,0 +1,1011 @@
+{
+  "version": "p33-data-1",
+  "sites": {
+    "gocheok4": {
+      "oa": [
+        {
+          "source_code": "1081",
+          "ordinal": 343,
+          "district": "구로구",
+          "site_name": "고척4",
+          "lot_address": "고척동148",
+          "road_address": null,
+          "public_private": "민간",
+          "project_area_type": "일반",
+          "project_type": "주택정비형재개발",
+          "stage": "착공",
+          "existing_households": 359,
+          "designation_first": "2014-03-13",
+          "designation_latest": "2023-07-24",
+          "committee_date": null,
+          "association_date": null,
+          "architecture_review": "2018-02-01",
+          "implementation_first": "2018-12-20",
+          "implementation_latest": "2025-03-17",
+          "disposal_first": "2021-06-10",
+          "disposal_latest": "2024-08-26",
+          "relocation_start": "2021-12-01",
+          "relocation_end": "2023-01-30",
+          "construction_start": "2025-05-01",
+          "housing_total": 983,
+          "housing_sale": 835,
+          "housing_rental": 148,
+          "source_id": "OA-22856",
+          "sheet": "Sheet1",
+          "source_row": 348,
+          "reference_date": "2026-03-31",
+          "pnu": null,
+          "geometry": null,
+          "transform_version": "r3-v1",
+          "sha256": "e635fcf05f3ca69ca566048e666d0a118b98e04cdb9d622053fd0dfd3eb5e611",
+          "download": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "acquired_utc": "2026-11-25T10:12:27.946664+00:00",
+          "workbook_records": 472
+        },
+        {
+          "source_code": "1081",
+          "ordinal": 292,
+          "district": "구로구",
+          "site_name": "고척4",
+          "lot_address": "고척동148",
+          "road_address": null,
+          "public_private": "민간",
+          "project_area_type": "일반",
+          "project_type": "주택정비형 재개발",
+          "stage": "착공",
+          "existing_households": 359,
+          "designation_first": "2014-03-13",
+          "designation_latest": "2023-07-24",
+          "committee_date": null,
+          "association_date": null,
+          "architecture_review": "2018-02-01",
+          "implementation_first": "2018-12-20",
+          "implementation_latest": "2025-03-17",
+          "disposal_first": "2021-06-10",
+          "disposal_latest": "2024-08-26",
+          "relocation_start": "2021-12-01",
+          "relocation_end": "2023-01-30",
+          "construction_start": "2025-05-01",
+          "housing_total": 983,
+          "housing_sale": 835,
+          "housing_rental": 148,
+          "source_id": "OA-22856",
+          "sheet": "`26.6월말 기준_재개발, 재건축 추진현황",
+          "source_row": 296,
+          "reference_date": "2026-06-30",
+          "pnu": null,
+          "geometry": null,
+          "transform_version": "r3-v1",
+          "sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+          "download": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "acquired_utc": "2026-11-25T10:12:27.989669+00:00",
+          "workbook_records": 496
+        }
+      ],
+      "association": "고척제4구역 주택재개발정비사업조합",
+      "association_page": {
+        "id": "gocheok4_cleanup",
+        "endpoint": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do",
+        "params": {
+          "cafeId": "530900000056X73"
+        },
+        "acquired_utc": "2026-11-25T10:12:28.043673+00:00",
+        "http": 200,
+        "bytes": 64272,
+        "sha256": "e55726548ced97427d384678dad55fb2ac5beb527f42ec07d8bf0500e7e33081",
+        "format": "html",
+        "outcome": "response_received"
+      },
+      "disclosure_inventory": {
+        "id": "gocheok4_public_docs",
+        "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do",
+        "params": {
+          "cafeId": "530900000056X73",
+          "publicManage": 102
+        },
+        "acquired_utc": "2026-11-25T10:17:45.526402+00:00",
+        "http": 200,
+        "bytes": 164020,
+        "sha256": "4405a49a69b51c71bfa954e71ee93feb204d781888f1d6881c11b50396d0e71b",
+        "format": "html",
+        "outcome": "response_received"
+      },
+      "categories": [
+        {
+          "group": "추정분담금",
+          "category": "추정분담금",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=372&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 0,
+          "listing_source": "gocheok4_category_372"
+        },
+        {
+          "group": "조합설립인가",
+          "category": "조합설립(변경)인가서/조합정관",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=200&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 6,
+          "listing_source": "gocheok4_category_200"
+        },
+        {
+          "group": "조합설립인가",
+          "category": "업무규정(선거관리, 예산ㆍ회계, 행정업무 규정 등)",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=350&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 1,
+          "listing_source": "gocheok4_category_350"
+        },
+        {
+          "group": "의사록",
+          "category": "조합총회",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=167&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_167"
+        },
+        {
+          "group": "자금운용",
+          "category": "연간자금운용계획",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=346&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 9,
+          "listing_source": "gocheok4_category_346"
+        },
+        {
+          "group": "자금운용",
+          "category": "월별자금 입ㆍ출금세부내역",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=344&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_344"
+        },
+        {
+          "group": "자금운용",
+          "category": "자금입출금관련 약정ㆍ계약서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=341&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 4,
+          "listing_source": "gocheok4_category_341"
+        },
+        {
+          "group": "자금운용",
+          "category": "자금수지보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=352&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_352"
+        },
+        {
+          "group": "자금운용",
+          "category": "결산보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=181&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_181"
+        },
+        {
+          "group": "자금운용",
+          "category": "회계감사보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=184&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_184"
+        },
+        {
+          "group": "고시/공고",
+          "category": "조합총회",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=194&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 10,
+          "listing_source": "gocheok4_category_194"
+        },
+        {
+          "group": "사업시행계획서(인가)",
+          "category": "사업(시행ㆍ변경ㆍ중지ㆍ폐지)인가서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=202&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 8,
+          "listing_source": "gocheok4_category_202"
+        },
+        {
+          "group": "관리처분계획서(인가)",
+          "category": "관리처분계획인가(변경ㆍ중지ㆍ폐지인가)서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=213&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 2,
+          "listing_source": "gocheok4_category_213"
+        },
+        {
+          "group": "관리처분계획서(인가)",
+          "category": "정비사업비 추산액 및 조합원 부담규모 및 시기",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=210&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 1,
+          "listing_source": "gocheok4_category_210"
+        },
+        {
+          "group": "공사시행",
+          "category": "사업비변경내역(공사비 제외)",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=217&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 0,
+          "listing_source": "gocheok4_category_217"
+        },
+        {
+          "group": "공사시행",
+          "category": "공사비변경내역",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=530900000056X73&othbcIemSn=218&bsnsPk=11530-900000056",
+          "first_page_restricted_links": 1,
+          "listing_source": "gocheok4_category_218"
+        },
+        {
+          "group": "준공인가",
+          "category": "준공인가전 사용허가",
+          "listing": null
+        },
+        {
+          "group": "준공인가",
+          "category": "준공인가",
+          "listing": null
+        }
+      ],
+      "parcel_population": null
+    },
+    "sindang10": {
+      "oa": [
+        {
+          "source_code": "2065",
+          "ordinal": 9,
+          "district": "중구",
+          "site_name": "신당10",
+          "lot_address": "신당동236-100",
+          "road_address": "다산로33라길 32-7",
+          "public_private": "민간",
+          "project_area_type": "일반",
+          "project_type": "주택정비형재개발",
+          "stage": "조합설립",
+          "existing_households": 899,
+          "designation_first": "2023-06-22",
+          "designation_latest": "2023-06-22",
+          "committee_date": null,
+          "association_date": "2023-12-27",
+          "architecture_review": null,
+          "implementation_first": null,
+          "implementation_latest": null,
+          "disposal_first": null,
+          "disposal_latest": null,
+          "relocation_start": null,
+          "relocation_end": null,
+          "construction_start": null,
+          "housing_total": 1423,
+          "housing_sale": 1112,
+          "housing_rental": 311,
+          "source_id": "OA-22856",
+          "sheet": "Sheet1",
+          "source_row": 14,
+          "reference_date": "2026-03-31",
+          "pnu": null,
+          "geometry": null,
+          "transform_version": "r3-v1",
+          "sha256": "e635fcf05f3ca69ca566048e666d0a118b98e04cdb9d622053fd0dfd3eb5e611",
+          "download": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "acquired_utc": "2026-11-25T10:12:27.946664+00:00",
+          "workbook_records": 472
+        },
+        {
+          "source_code": "2065",
+          "ordinal": 45,
+          "district": "중구",
+          "site_name": "신당10",
+          "lot_address": "신당동236-100",
+          "road_address": "다산로33라길32-7",
+          "public_private": "민간",
+          "project_area_type": "일반",
+          "project_type": "주택정비형 재개발",
+          "stage": "조합설립",
+          "existing_households": 899,
+          "designation_first": "2023-06-22",
+          "designation_latest": "2023-06-22",
+          "committee_date": null,
+          "association_date": "2023-12-27",
+          "architecture_review": null,
+          "implementation_first": null,
+          "implementation_latest": null,
+          "disposal_first": null,
+          "disposal_latest": null,
+          "relocation_start": null,
+          "relocation_end": null,
+          "construction_start": null,
+          "housing_total": 1423,
+          "housing_sale": 1107,
+          "housing_rental": 316,
+          "source_id": "OA-22856",
+          "sheet": "`26.6월말 기준_재개발, 재건축 추진현황",
+          "source_row": 49,
+          "reference_date": "2026-06-30",
+          "pnu": null,
+          "geometry": null,
+          "transform_version": "r3-v1",
+          "sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+          "download": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+          "acquired_utc": "2026-11-25T10:12:27.989669+00:00",
+          "workbook_records": 496
+        }
+      ],
+      "association": "신당10구역주택재개발정비사업조합",
+      "association_page": {
+        "id": "sindang10_cleanup",
+        "endpoint": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do",
+        "params": {
+          "cafeId": "140900000749O48"
+        },
+        "acquired_utc": "2026-11-25T10:12:28.048687+00:00",
+        "http": 200,
+        "bytes": 59771,
+        "sha256": "d9a689c246ed3a892cb320ec0e6b1ca0ff2d9c58ba3543ef991850264ac092c7",
+        "format": "html",
+        "outcome": "response_received"
+      },
+      "disclosure_inventory": {
+        "id": "sindang10_public_docs",
+        "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do",
+        "params": {
+          "cafeId": "140900000749O48",
+          "publicManage": 102
+        },
+        "acquired_utc": "2026-11-25T10:17:45.603405+00:00",
+        "http": 200,
+        "bytes": 151615,
+        "sha256": "d4551eaf84fcf37783b513e43b77225ea7a882da787f44ba89153e69cbcfdf27",
+        "format": "html",
+        "outcome": "response_received"
+      },
+      "categories": [
+        {
+          "group": "추정분담금",
+          "category": "추정분담금",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=372&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 1,
+          "listing_source": "sindang10_category_372"
+        },
+        {
+          "group": "조합설립인가",
+          "category": "조합설립(변경)인가서/조합정관",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=200&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 2,
+          "listing_source": "sindang10_category_200"
+        },
+        {
+          "group": "조합설립인가",
+          "category": "업무규정(선거관리, 예산ㆍ회계, 행정업무 규정 등)",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=350&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 5,
+          "listing_source": "sindang10_category_350"
+        },
+        {
+          "group": "의사록",
+          "category": "조합총회",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=167&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 9,
+          "listing_source": "sindang10_category_167"
+        },
+        {
+          "group": "자금운용",
+          "category": "연간자금운용계획",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=346&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 3,
+          "listing_source": "sindang10_category_346"
+        },
+        {
+          "group": "자금운용",
+          "category": "월별자금 입ㆍ출금세부내역",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=344&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 10,
+          "listing_source": "sindang10_category_344"
+        },
+        {
+          "group": "자금운용",
+          "category": "자금입출금관련 약정ㆍ계약서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=341&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 7,
+          "listing_source": "sindang10_category_341"
+        },
+        {
+          "group": "자금운용",
+          "category": "자금수지보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=352&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 10,
+          "listing_source": "sindang10_category_352"
+        },
+        {
+          "group": "자금운용",
+          "category": "결산보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=181&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 6,
+          "listing_source": "sindang10_category_181"
+        },
+        {
+          "group": "자금운용",
+          "category": "회계감사보고서",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=184&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 10,
+          "listing_source": "sindang10_category_184"
+        },
+        {
+          "group": "고시/공고",
+          "category": "조합총회",
+          "listing": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do?cafeId=140900000749O48&othbcIemSn=194&bsnsPk=11140-900000749",
+          "first_page_restricted_links": 5,
+          "listing_source": "sindang10_category_194"
+        },
+        {
+          "group": "사업시행계획서(인가)",
+          "category": "사업(시행ㆍ변경ㆍ중지ㆍ폐지)인가서",
+          "listing": null
+        },
+        {
+          "group": "관리처분계획서(인가)",
+          "category": "관리처분계획인가(변경ㆍ중지ㆍ폐지인가)서",
+          "listing": null
+        },
+        {
+          "group": "관리처분계획서(인가)",
+          "category": "정비사업비 추산액 및 조합원 부담규모 및 시기",
+          "listing": null
+        },
+        {
+          "group": "공사시행",
+          "category": "사업비변경내역(공사비 제외)",
+          "listing": null
+        },
+        {
+          "group": "공사시행",
+          "category": "공사비변경내역",
+          "listing": null
+        },
+        {
+          "group": "준공인가",
+          "category": "준공인가전 사용허가",
+          "listing": null
+        },
+        {
+          "group": "준공인가",
+          "category": "준공인가",
+          "listing": null
+        }
+      ],
+      "parcel_population": null,
+      "representative_address": {
+        "lot": "서울특별시 중구 신당동 236-100",
+        "road": "서울특별시 중구 다산로33라길 32-7",
+        "derived_pnu": "1114016200102360100",
+        "locator": "results.juso exact lot and road match",
+        "source": {
+          "id": "sindang10_juso",
+          "endpoint": "https://business.juso.go.kr/addrlink/addrLinkApi.do",
+          "params": {
+            "keyword": "중구 신당동 236-100",
+            "currentPage": 1,
+            "countPerPage": 10,
+            "resultType": "json"
+          },
+          "acquired_utc": "2026-11-25T10:25:20.528905+00:00",
+          "credential": "road_add_search_api",
+          "http": 200,
+          "bytes": 1352,
+          "sha256": "09f007be24c3c788e4f37a0fa2f6ef85530854ec6879d2347089790f60219608",
+          "totalCount": 2,
+          "count": 2,
+          "resultCode": "0",
+          "format": "json",
+          "outcome": "response_received"
+        },
+        "coverage": "representative address, not project parcels"
+      }
+    }
+  },
+  "apply_notices": {
+    "records": 2594,
+    "source": {
+      "source": "notices",
+      "catalog": "https://www.data.go.kr/data/15101046/fileData.do",
+      "retrieved_utc": "2026-11-25T10:12:35.756625+00:00",
+      "requests": [
+        {
+          "step": "catalog",
+          "status": 200,
+          "seconds": 0.578,
+          "bytes": 238691
+        },
+        {
+          "step": "resolve",
+          "status": 200,
+          "seconds": 0.125,
+          "bytes": 10788
+        },
+        {
+          "step": "download",
+          "status": 200,
+          "seconds": 0.672,
+          "bytes": 1592459,
+          "content_type": "application/octet-stream"
+        }
+      ],
+      "advertised_name": "한국부동산원_청약홈_APT 분양정보_20251128",
+      "advertised_rows": "2594",
+      "file": "notices.csv",
+      "sha256": "da0722409157619242fb614c145541051e1584aadfd1176f946910c5085d4ae2",
+      "status": "downloaded"
+    },
+    "initial": [
+      {
+        "csv_record": 215,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "주택명": "고척 푸르지오 힐스테이트",
+          "공급위치": "서울특별시 구로구 고척동 148-1",
+          "공급규모": "576",
+          "모집공고일": "2025-05-08",
+          "건설업체명_시공사": "(주)대우건설  현대엔지니어링(주)",
+          "사업주체명_시행사": "고척제4주택재개발정비사업조합",
+          "입주예정월": "2028-08"
+        }
+      }
+    ],
+    "remaining_id_matches": 0,
+    "sindang_candidate_records": []
+  },
+  "apply_types": {
+    "records": 13210,
+    "source": {
+      "source": "types",
+      "catalog": "https://www.data.go.kr/data/15101047/fileData.do",
+      "retrieved_utc": "2026-11-25T10:12:37.126886+00:00",
+      "requests": [
+        {
+          "step": "catalog",
+          "status": 200,
+          "seconds": 0.406,
+          "bytes": 213847
+        },
+        {
+          "step": "resolve",
+          "status": 200,
+          "seconds": 0.141,
+          "bytes": 10351
+        },
+        {
+          "step": "download",
+          "status": 200,
+          "seconds": 0.281,
+          "bytes": 1155851,
+          "content_type": "application/octet-stream"
+        }
+      ],
+      "advertised_name": "한국부동산원_청약홈_APT 주택형별 분양정보_20251128",
+      "advertised_rows": "13210",
+      "file": "types.csv",
+      "sha256": "f6a71618eee61414d9cc401f047192ea218f711927396fc5c1786060406d8642",
+      "status": "downloaded"
+    },
+    "initial": [
+      {
+        "csv_record": 1000,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "01",
+          "주택형": "059.9816A",
+          "주택공급면적": "83.1365",
+          "일반공급세대수": "12",
+          "특별공급세대수": "13",
+          "특별공급_다자녀가구세대수": "4",
+          "특별공급_신혼부부세대수": "3",
+          "특별공급_생애최초세대수": "3",
+          "특별공급_노부모부양세대수": "2",
+          "특별공급_기관추천세대수": "1",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "99800"
+        }
+      },
+      {
+        "csv_record": 1001,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "02",
+          "주택형": "059.9969B",
+          "주택공급면적": "82.6638",
+          "일반공급세대수": "142",
+          "특별공급세대수": "193",
+          "특별공급_다자녀가구세대수": "27",
+          "특별공급_신혼부부세대수": "89",
+          "특별공급_생애최초세대수": "31",
+          "특별공급_노부모부양세대수": "1",
+          "특별공급_기관추천세대수": "45",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "97110"
+        }
+      },
+      {
+        "csv_record": 1002,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "03",
+          "주택형": "059.9509C",
+          "주택공급면적": "83.2920",
+          "일반공급세대수": "47",
+          "특별공급세대수": "41",
+          "특별공급_다자녀가구세대수": "4",
+          "특별공급_신혼부부세대수": "18",
+          "특별공급_생애최초세대수": "14",
+          "특별공급_노부모부양세대수": "4",
+          "특별공급_기관추천세대수": "1",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "96860"
+        }
+      },
+      {
+        "csv_record": 1003,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "04",
+          "주택형": "059.9689D",
+          "주택공급면적": "82.9465",
+          "일반공급세대수": "4",
+          "특별공급세대수": "0",
+          "특별공급_다자녀가구세대수": "0",
+          "특별공급_신혼부부세대수": "0",
+          "특별공급_생애최초세대수": "0",
+          "특별공급_노부모부양세대수": "0",
+          "특별공급_기관추천세대수": "0",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "100240"
+        }
+      },
+      {
+        "csv_record": 1004,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "05",
+          "주택형": "084.9349A",
+          "주택공급면적": "110.7225",
+          "일반공급세대수": "43",
+          "특별공급세대수": "67",
+          "특별공급_다자녀가구세대수": "22",
+          "특별공급_신혼부부세대수": "22",
+          "특별공급_생애최초세대수": "3",
+          "특별공급_노부모부양세대수": "10",
+          "특별공급_기관추천세대수": "10",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "124060"
+        }
+      },
+      {
+        "csv_record": 1005,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "06",
+          "주택형": "084.9471B",
+          "주택공급면적": "110.5943",
+          "일반공급세대수": "10",
+          "특별공급세대수": "0",
+          "특별공급_다자녀가구세대수": "0",
+          "특별공급_신혼부부세대수": "0",
+          "특별공급_생애최초세대수": "0",
+          "특별공급_노부모부양세대수": "0",
+          "특별공급_기관추천세대수": "0",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "121460"
+        }
+      },
+      {
+        "csv_record": 1006,
+        "fields": {
+          "주택관리번호": "2025000164",
+          "공고번호": "2025000164",
+          "모델번호": "07",
+          "주택형": "084.8751C",
+          "주택공급면적": "110.6743",
+          "일반공급세대수": "4",
+          "특별공급세대수": "0",
+          "특별공급_다자녀가구세대수": "0",
+          "특별공급_신혼부부세대수": "0",
+          "특별공급_생애최초세대수": "0",
+          "특별공급_노부모부양세대수": "0",
+          "특별공급_기관추천세대수": "0",
+          "특별공급_기관추천기타세대수": "0",
+          "특별공급_이전기관세대수": "0",
+          "공급금액_분양최고금액": "120320"
+        }
+      }
+    ],
+    "remaining_id_matches": 0,
+    "sindang_candidate_records": []
+  },
+  "original_notice": {
+    "sha256": "69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+    "pages": 66,
+    "price_rows": 33,
+    "units": 576,
+    "total_krw": 584993500000,
+    "all_payment_amount_columns_match": true,
+    "six_installment_dates_match": true,
+    "visual_review": "p6 rendered and inspected 2026-11-05",
+    "source_url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
+    "reference_date": "2025-05-08",
+    "retrieved_date": "2026-11-25",
+    "area_table_verified": false,
+    "scope": "Initial notice; not current contracts or receipts"
+  },
+  "remaining_notice": {
+    "pages": 16,
+    "sha256": "9619df61c574414c1a40ce3ab5ea775b11f46b3da44acd4895fdf3f957389c20",
+    "original_id_pages": [
+      2
+    ],
+    "original_supply_reference_pages": [
+      3
+    ],
+    "announcement_id": "2025910101",
+    "publication_date": "2025-07-01",
+    "supply_type_rows": [
+      [
+        "059.9969B",
+        18
+      ],
+      [
+        "059.9689D",
+        1
+      ],
+      [
+        "084.9349A",
+        19
+      ],
+      [
+        "084.8751C",
+        1
+      ]
+    ],
+    "remaining_units": 39,
+    "url": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/2025910101%20%EA%B3%A0%EC%B2%99%20%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%20%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%20%EB%AC%B4%EC%88%9C%EC%9C%84%20%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%EB%AC%B8.pdf"
+  },
+  "sindang_disclosure": {
+    "source": "opendart",
+    "corp_code": "00120030",
+    "company": "GS건설",
+    "receipt_no": "20251223800423",
+    "title": "단일판매ㆍ공급계약체결(자율공시)",
+    "disclosure_date": "20251223",
+    "classification": "initial",
+    "project_name": "신당10 주택정비형 재개발정비사업",
+    "contracting_party": "신당10구역 주택재개발정비사업조합",
+    "contract_date": "2025-12-23",
+    "disclosed_amount_krw": "314572080000",
+    "total_amount_krw": null,
+    "attributable_amount_krw": "314572080000",
+    "participation_ratio": "0.51",
+    "contractor_share_evidence": "상기 2항의 계약금액은 당사분 51%에 해당되는 금액이며",
+    "vat_basis": "excluded",
+    "contract_scope": null,
+    "amendment_original_date": null,
+    "amendment_receipt_no": null,
+    "document_status": "disclosure_available",
+    "public_disclosure_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800423",
+    "signed_contract_status": "missing_evidence",
+    "retrieved_at": "2026-11-25T10:12:27.897034+00:00",
+    "parser_version": "d11-disclosure-3",
+    "source_sha256": "06a65a01f3808599209996263057faf768e9332837b8f1c56c2ced02a172d65d",
+    "unavailable_reasons": [
+      "scope_unverified",
+      "signed_contract_missing",
+      "site_binding_unverified",
+      "total_amount_unverified"
+    ]
+  },
+  "dart_index": {
+    "records": 1914,
+    "title_matches": []
+  },
+  "dart_periodic_report_screen": [
+    {
+      "source": "dart_report_20260316001192",
+      "document_member": "20260316001192_00760.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260316001192",
+      "document_member": "20260316001192.xml",
+      "aliases": {
+        "신당10": 6
+      }
+    },
+    {
+      "source": "dart_report_20260316001192",
+      "document_member": "20260316001192_00761.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260318001029",
+      "document_member": "20260318001029.xml",
+      "aliases": {
+        "고척푸르지오힐스테이트": 1
+      }
+    },
+    {
+      "source": "dart_report_20260318001029",
+      "document_member": "20260318001029_00761.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260318001029",
+      "document_member": "20260318001029_00760.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260514000777",
+      "document_member": "20260514000777.xml",
+      "aliases": {
+        "신당10": 2
+      }
+    },
+    {
+      "source": "dart_report_20260515001883",
+      "document_member": "20260515001883.xml",
+      "aliases": {
+        "고척푸르지오힐스테이트": 1
+      }
+    },
+    {
+      "source": "dart_report_20260630000500",
+      "document_member": "20260630000500.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260630000532",
+      "document_member": "20260630000532.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260701000495",
+      "document_member": "20260701000495.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260701000523",
+      "document_member": "20260701000523.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260701000540",
+      "document_member": "20260701000540.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260701000556",
+      "document_member": "20260701000556.xml",
+      "aliases": {}
+    },
+    {
+      "source": "dart_report_20260701000569",
+      "document_member": "20260701000569.xml",
+      "aliases": {
+        "신당10": 2
+      }
+    },
+    {
+      "source": "dart_report_20260701000585",
+      "document_member": "20260701000585.xml",
+      "aliases": {
+        "신당10": 2
+      }
+    },
+    {
+      "source": "dart_report_20260701000624",
+      "document_member": "20260701000624.xml",
+      "aliases": {
+        "신당10": 6
+      }
+    },
+    {
+      "source": "dart_report_20260701000631",
+      "document_member": "20260701000631.xml",
+      "aliases": {
+        "신당10": 2
+      }
+    },
+    {
+      "source": "dart_report_20260814002161",
+      "document_member": "20260814002161.xml",
+      "aliases": {
+        "고척푸르지오힐스테이트": 1
+      }
+    },
+    {
+      "source": "dart_report_20260814002722",
+      "document_member": "20260814002722.xml",
+      "aliases": {
+        "신당10": 6
+      }
+    },
+    {
+      "source": "dart_report_20261113000557",
+      "document_member": "20261113000557.xml",
+      "aliases": {
+        "신당10": 2
+      }
+    },
+    {
+      "source": "dart_report_20261113001461",
+      "document_member": "20261113001461.xml",
+      "aliases": {
+        "고척푸르지오힐스테이트": 1
+      }
+    }
+  ],
+  "periodic_source_rows": [
+    {
+      "receipt_no": "20260316001192",
+      "sha256": "a7352ec2d2d53eb99a6bb29c9dc620026d72ef4b4bba6ba533991c2dcd03bf6a",
+      "acquired_utc": "2026-11-25T10:25:19.462226+00:00",
+      "original_cells": [
+        "2025-07-14",
+        "투자판단 관련주요경영사항",
+        "■ 신당10구역 주택재개발정비사업 시공자 선정- 당사는 신당10구역 주택재개발정비사업 시공자로 선정되었습니다. 1) 선정일자 : 2025.7.12 (토) 2) 공사금액 : 약 3,146억원 (부가세 별도)",
+        "- 본계약 체결에 따른 단일판매ㆍ공급계약 체결(2025년 12월 23일)"
+      ],
+      "locator": "/DOCUMENT/BODY/SECTION-1[2]/SECTION-2[2]/SECTION-2[3]/SECTION-1[2]/SECTION-2[4]/SECTION-1[8]/SECTION-2[1]/TABLE[1]/TBODY/TR[33]"
+    },
+    {
+      "receipt_no": "20260316001192",
+      "sha256": "a7352ec2d2d53eb99a6bb29c9dc620026d72ef4b4bba6ba533991c2dcd03bf6a",
+      "acquired_utc": "2026-11-25T10:25:19.462226+00:00",
+      "original_cells": [
+        "2025-12-23",
+        "계약명 : 신당10 주택정비형 재개발정비사업계약상대방 : 신당10구역 주택재개발정비사업조합계약기간 : 공사착수일로부터 42개월주요계약조건 : 분양수입금 내 기성불",
+        "314,572",
+        "-",
+        "-",
+        "-",
+        "-"
+      ],
+      "locator": "/DOCUMENT/BODY/SECTION-1[2]/SECTION-2[2]/SECTION-2[3]/SECTION-1[2]/SECTION-2[4]/SECTION-1[8]/SECTION-2[1]/TABLE[3]/TBODY/TR[65]"
+    },
+    {
+      "receipt_no": "20260316001192",
+      "sha256": "a7352ec2d2d53eb99a6bb29c9dc620026d72ef4b4bba6ba533991c2dcd03bf6a",
+      "acquired_utc": "2026-11-25T10:25:19.462226+00:00",
+      "original_cells": [
+        "2025-12-23",
+        "신당10 주택정비형 재개발정비사업",
+        "314,572",
+        "정비사업, 공시서류작성기준일 현재 미착공 사업"
+      ],
+      "locator": "/DOCUMENT/BODY/SECTION-1[2]/SECTION-2[2]/SECTION-2[3]/SECTION-1[2]/SECTION-2[4]/SECTION-1[8]/SECTION-2[1]/TABLE[4]/TBODY/TR[39]"
+    },
+    {
+      "receipt_no": "20260316001192",
+      "sha256": "a7352ec2d2d53eb99a6bb29c9dc620026d72ef4b4bba6ba533991c2dcd03bf6a",
+      "acquired_utc": "2026-11-25T10:25:19.462226+00:00",
+      "original_cells": [
+        "2025-12-23",
+        "신당10 주택정비형 재개발정비사업",
+        "314,572",
+        "도시정비 인허가 진행 후 착공 예정",
+        "실착공 후부터 대금 수령 예정",
+        "도시정비 인허가 진행 상황에 따라 사업 일정 변동 가능"
+      ],
+      "locator": "/DOCUMENT/BODY/SECTION-1[2]/SECTION-2[2]/SECTION-2[3]/SECTION-1[2]/SECTION-2[4]/SECTION-1[8]/SECTION-2[1]/TABLE[5]/TBODY/TR[40]"
+    },
+    {
+      "receipt_no": "20261113001461",
+      "sha256": "8ef5d21d06fe873b4ac70a13fabc44dff7a80c399f54f8ac3459effed261b5f1",
+      "acquired_utc": "2026-11-25T10:25:20.461884+00:00",
+      "original_cells": [
+        "고척푸르지오힐스테이트사업",
+        "2025년 5월",
+        "2028년 7월",
+        "174,899",
+        "37,599",
+        "137,300"
+      ],
+      "locator": "/DOCUMENT/BODY/SECTION-1[13]/SECTION-2[4]/TABLE[3]/TBODY/TR[88]"
+    }
+  ]
+}

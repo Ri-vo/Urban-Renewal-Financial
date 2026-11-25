@@ -82,13 +82,13 @@ def evidence(item, unit, path, missing):
     return value
 
 
-def binding(request, *, general_sale_schedule=None, construction_schedule=None):
+def binding(request, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
     """Token to store at request dispatch and compare against current state on accept."""
-    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule)
+    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
     return token
 
 
-def _binding_and_quantity(request, general_sale_schedule, construction_schedule):
+def _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total):
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
@@ -97,6 +97,12 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule)
     valuation = c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
+    if construction_total is not None:
+        if s['construction_rate_krw_m2'] is not None:
+            raise ContractError('conflicting_construction_pricing_bases')
+        valuation['direct_construction_cost_krw'] = evidence(
+            construction_total, 'KRW', 'construction_total', [])
+        identity = dict(underlying=identity, construction_total=construction_total)
     token = dict(contract_version=CONTRACT, model_version=MODEL, quantity_model_version=c1.MODEL,
                 site_id=q['site_id'], plan_id=q['plan_id'], plan_version=q['plan_version'],
                 source_version=q['source_version'], scenario_id=s['scenario_id'],
@@ -105,10 +111,10 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule)
     return token, q, valuation
 
 
-def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None):
+def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
     """Pure calculation: unknowns block totals; negative cash remains unfunded."""
-    request, expected = deepcopy((request, expected))
-    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule)
+    request, expected, construction_total = deepcopy((request, expected, construction_total))
+    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
@@ -163,6 +169,10 @@ def calculate(request, expected, *, general_sale_schedule=None, construction_sch
     ):
         meta = budget['base_evidence'][key]
         shape(meta, ('status', 'source_ref', 'note', 'as_of', 'vat_basis'), key)
+        if key == 'construction' and construction_total is not None:
+            meta = dict(construction_total, vat_basis=meta['vat_basis'])
+            meta.pop('value', None)
+            meta.pop('unit')
         if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
             raise ContractError('explicit_vat_basis_required:' + key)
         if key == 'commercial':
@@ -176,6 +186,9 @@ def calculate(request, expected, *, general_sale_schedule=None, construction_sch
         # C1 source and snapshot retained along with explicit valuation assumptions.
         evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
                  'KRW', key, missing)
+        provenance = dict(**meta, c1_binding=token)
+        if key == 'construction' and construction_total is not None:
+            provenance['pricing_basis'] = 'explicit_document_total'
         if key == 'general_sale' and general_sale_schedule is not None:
             contracted, allocations = general_sale_schedule
             if (type(contracted) is not int or val is None or not 0 <= contracted <= val
@@ -185,16 +198,16 @@ def calculate(request, expected, *, general_sale_schedule=None, construction_sch
                 raise ContractError('invalid_general_sale_schedule')
             lines.append(dict(id=key, side=side, economic_total=contracted,
                               cash_total=sum(allocations), allocations=list(allocations),
-                              provenance=dict(**meta, c1_binding=token)))
+                              provenance=provenance))
         elif key == 'construction' and construction_schedule is not None:
             if (len(construction_schedule) != len(periods)
                     or any(type(amount) is not int or amount < 0 for amount in construction_schedule)
                     or sum(construction_schedule) != val):
                 raise ContractError('invalid_construction_schedule')
             lines.append(dict(id=key, side=side, economic_total=val, cash_total=val,
-                              allocations=list(construction_schedule), provenance=dict(**meta, c1_binding=token)))
+                              allocations=list(construction_schedule), provenance=provenance))
         else:
-            line(key, side, val, val, weights, dict(**meta, c1_binding=token))
+            line(key, side, val, val, weights, provenance)
     for side, collection in (('revenue', budget['revenues']), ('cost', budget['costs'])):
         for key, item in collection.items():
             path = side + '.' + key

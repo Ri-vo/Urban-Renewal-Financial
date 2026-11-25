@@ -8,6 +8,7 @@ VERSION='x1-finance-input-1'
 def model_request(request):
     value=deepcopy(request)
     value.pop('semantic_scope',None)
+    value.pop('p33_construction_total',None)
     return value
 
 

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "S4_gazette",
+    "endpoint": "https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11140TTC202606040007/%EC%8B%A0%EB%8B%B910%20%EC%A0%95%EB%B9%84%EA%B3%84%ED%9A%8D%20%EB%B3%80%EA%B2%BD%20%EA%B3%A0%EC%8B%9C%EB%AC%B8%28%EC%84%9C%EC%9A%B8%EC%8B%9C%EB%B3%B4%2026.05.28.%29.pdf",
+    "params": {},
+    "acquired_utc": "2026-11-25T12:34:49.438572+00:00",
+    "http": 200,
+    "bytes": 12690896,
+    "sha256": "082b7481f53f89cee66eafe1b4d84d4d408a2a43deea0192c8944f9882729077",
+    "format": "pdf",
+    "outcome": "response_received"
+  },
+  {
+    "id": "G1_attachment",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/transfer-atchmnFl/fileDownLoad.do",
+    "params": {
+      "filePath": "/webhard38/WH01/SAH01/11530-900000056/193/1758011145609/",
+      "fileName": "4bff32548bd5cc8344cd14ff8b20623ccc92e4e04d346112f46a6d75d04d0eec",
+      "saveAs": "이주비 사업비 대출 리파이낸싱을 위한 금융기관 입찰 공고.hwp"
+    },
+    "acquired_utc": "2026-11-25T12:34:49.909727+00:00",
+    "http": 200,
+    "bytes": 15872,
+    "sha256": "55bb4b2db1b547affde087182890ae07fcebd80f198ba65cc5bdcf0129191c42",
+    "format": "unrecognized_response",
+    "outcome": "response_received"
+  }
+]

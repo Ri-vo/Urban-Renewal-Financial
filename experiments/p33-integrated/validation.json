@@ -1,0 +1,26 @@
+[
+  {
+    "site": "gocheok",
+    "viewport": 1440,
+    "no_page_errors": true,
+    "ab_comparison": "comparable",
+    "verified_candidate": 957700000,
+    "origin_preserved": true,
+    "cancelled": true,
+    "same_run_return_restored": true,
+    "refresh_requires_calculation": true,
+    "optional_unavailable_risk_visible": true
+  },
+  {
+    "site": "sindang",
+    "viewport": 1440,
+    "no_page_errors": true,
+    "ab_comparison": "comparable",
+    "verified_candidate": 616808000000,
+    "origin_preserved": true,
+    "cancelled": true,
+    "same_run_return_restored": true,
+    "refresh_requires_calculation": true,
+    "optional_unavailable_risk_visible": true
+  }
+]

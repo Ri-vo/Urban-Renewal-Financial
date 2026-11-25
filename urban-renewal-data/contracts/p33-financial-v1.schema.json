@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:p33:financial:1",
+  "title": "P33 Financial Input Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "request",
+    "construction_total"
+  ],
+  "properties": {
+    "version": {
+      "const": "p33-financial-1"
+    },
+    "request": {
+      "$ref": "urn:dev1:financial:1.0"
+    },
+    "construction_total": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "urn:dev1:financial:1.0#/$defs/evidence"
+            },
+            {
+              "properties": {
+                "unit": {
+                  "const": "KRW"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "construction_total": {
+        "type": "object"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "request": {
+        "properties": {
+          "scenario": {
+            "properties": {
+              "construction_rate_krw_m2": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

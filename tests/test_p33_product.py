@@ -1,0 +1,150 @@
+"""HTTP and baseline lifecycle validation for the operational P33 contract."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
+import sys
+from threading import Event
+from time import perf_counter
+
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'experiments/p33-integrated'))
+from scenarios import gocheok, sindang
+from reference import reference
+from tests.test_bf1_rebinding import call, command, pair, server, session_path
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.pipeline import Pipeline
+from services.x1_consumer.sessions import SessionStore
+from domain.finance import p33_underwriting
+
+
+def fixture(case):
+    raw = (sindang() if case == 'sindang' else gocheok())
+    template = build_pipeline('synthetic')
+    request = raw['request']
+    request['semantic_scope'] = fixture_scope(request)
+    if raw['construction_total'] is not None:
+        request['p33_construction_total'] = raw['construction_total']
+    mapping = dict(template.mapping,plan_site_id=request['plan']['site_id'])
+    run = Pipeline(template.response,request,mapping,template.screening_service)
+    run.attach_screening(run.revision,template.screening_input,template.rule_id,dict(
+        template.screening_mapping,plan_site_id=request['plan']['site_id'],plan_version=request['plan']['version']))
+    assert run.accept(Pipeline.execute(run.begin(),run.screening_service))
+    return run
+
+
+def request(ref, operation='p33-search', variable='sale_price_krw', lower='957699999', upper='957700001', step='1', goals=None):
+    return dict(baseline=ref,operation_id=operation,variable=variable,lower=lower,upper=upper,step=step,
+                price_row=0,targets=goals or [dict(metric='project_profit',op='>=',value='84753303655')])
+
+
+@pytest.mark.parametrize('site', ['gocheok','sindang'])
+def test_p33_http_apply_and_compare(server,site):
+    server.sessions=SessionStore(fixture)
+    a=server.sessions.create(site)
+    path=session_path(a)+'/reverse/'
+    baseline=call(server,path+'baseline')
+    ref=baseline['baseline']
+    oracle=reference(site)
+    assert baseline['current']['metrics']['project_profit']==str(oracle['project_profit'])
+    ratio=oracle['profit_margin']
+    assert baseline['current']['metrics']['profit_margin']==dict(numerator=str(ratio.numerator),denominator=str(ratio.denominator))
+    variable, center = ('construction_total_krw',616_808_000_000) if site=='sindang' else ('sale_price_krw',957_700_000)
+    query=request(ref,variable=variable,lower=str(center-1),upper=str(center+1),
+                  goals=[dict(metric='project_profit',op='>=',value=str(oracle['project_profit'])),
+                         dict(metric='maturity_unpaid',op='<=',value=False)])
+    reply=call(server,path+'run',query)
+    assert reply['best']==str(center)
+    assert [p['state'] for p in reply['evaluations']]==(['feasible','feasible','infeasible'] if site=='sindang' else
+                                                         ['infeasible','feasible','feasible'])
+    assert reply['input_envelope']['construction_total']==a['view']['request'].get('p33_construction_total')
+    assert call(server,path+'result',{k:query[k] for k in ('baseline','operation_id')})==reply
+    apply=dict(baseline=ref,operation_id=query['operation_id'],candidate_hash=reply['candidate_hash'],confirmed=True)
+    assert call(server,path+'apply',dict(apply,confirmed=False),status=409)=='p33_application_not_available'
+    b=call(server,path+'apply',apply)
+    assert b['session_id']!=a['session_id']
+    assert call(server,path+'apply',apply)==b
+    assert server.sessions.get(a['session_id'])==a
+    assert pair(server,a,b)['comparison']['state']=='comparable'
+    if site=='gocheok':
+        before=a['view']['request']['budget']['base_evidence']['general_sale']
+        after=b['view']['request']['budget']['base_evidence']['general_sale']
+    else:
+        before=a['view']['request']['p33_construction_total']
+        after=b['view']['request']['p33_construction_total']
+    assert after['status']=='assumed' and before['source_ref']==after['source_ref']
+    new=deepcopy(a['view']['request'])
+    new['scenario']['price_rows'][0]['price_krw']+=1
+    command(server,a,'edit',request=new)
+    assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
+
+
+def test_p33_cancel_late_reply_and_cross_context(server,monkeypatch):
+    server.sessions=SessionStore(fixture)
+    a,b=(server.sessions.create('gocheok') for _ in range(2))
+    path=session_path(a)+'/reverse/'
+    baseline=call(server,path+'baseline')['baseline']
+    query=request(baseline)
+    entered,release=Event(),Event()
+    original=p33_underwriting.search
+    def paused(*args,**kwargs):
+        entered.set()
+        assert release.wait(4)
+        return original(*args,**kwargs)
+    monkeypatch.setattr(p33_underwriting,'search',paused)
+    with ThreadPoolExecutor() as worker:
+        pending=worker.submit(call,server,path+'run',query)
+        try:
+            assert entered.wait(4)
+            assert call(server,path+'run',query)['status']=='running'
+            assert call(server,session_path(b)+'/reverse/result',
+                        dict(baseline=baseline,operation_id=query['operation_id']),status=400)=='p33_invalid_request'
+            assert call(server,path+'cancel',dict(baseline=baseline,operation_id=query['operation_id']))['status']=='cancelled'
+        finally:
+            release.set()
+        assert pending.result(5)['status']=='cancelled'
+    assert a==server.sessions.get(a['session_id'])
+
+
+def test_concurrent_maximum_grid():
+    store=SessionStore(fixture)
+    sessions=[store.create(case) for case in ('gocheok','sindang')]
+    baselines=[store.reverse.baseline(s['session_id'])['baseline'] for s in sessions]
+    started=perf_counter()
+    with ThreadPoolExecutor(max_workers=2) as worker:
+        jobs=[worker.submit(store.reverse.run,s['session_id'],request(ref,variable='annual_rate_bps',
+            lower='372',upper='628',goals=[dict(metric='maximum_cash_deficit',op='<=',value='5000000000')]))
+            for s,ref in zip(sessions,baselines)]
+        answers=[job.result(8) for job in jobs]
+    assert all(len(r['evaluations'])==257 for r in answers)
+    print(f"P33 maximum-grid concurrency wall_ms={(perf_counter()-started)*1000:.1f}; elapsed_ms={[r['elapsed_ms'] for r in answers]}")
+
+
+def test_selected_row_and_assumption_adoption_undo(server):
+    server.sessions=SessionStore(fixture)
+    a=server.sessions.create('gocheok')
+    path=session_path(a)+'/reverse/'
+    ref=call(server,path+'baseline')['baseline']
+    view=a['view']
+    rows=view['request']['scenario']['price_rows']
+    selected=rows[1]
+    price=selected['price_krw']
+    query=request(ref,lower=str(price),upper=str(price+2),goals=[
+        dict(metric='project_profit',op='>=',value=str(view['result']['economics']['project_profit']+selected['units'])),
+    ])
+    query['price_row']=1
+    reply=call(server,path+'run',query)
+    assert reply['best']==str(price+1)
+    apply=dict(baseline=ref,operation_id=query['operation_id'],candidate_hash=reply['candidate_hash'],confirmed=True)
+    b=call(server,path+'apply',apply)
+    expected=deepcopy(rows)
+    expected[1]['price_krw']+=1
+    assert b['view']['request']['scenario']['price_rows']==expected
+    adopted=deepcopy(view['request'])
+    adopted['scenario']['price_rows'][0]['price_krw']+=1
+    adopted['budget']['base_evidence']['general_sale'].update(status='assumed',note='Test market assumption adoption')
+    edited=command(server,a,'edit',request=adopted)
+    assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
+    command(server,edited,'undo')
+    assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'

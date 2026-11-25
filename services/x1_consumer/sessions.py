@@ -20,6 +20,8 @@ class SessionStore:
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
         self._rebinds = {}
         self._lock = RLock()
+        from .p33 import ReverseOperations
+        self.reverse = ReverseOperations(self)
 
     def create(self, case='synthetic', *, build=None):
         with self._lock:
@@ -80,6 +82,7 @@ class SessionStore:
             for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk):
                 del storage[session_id]
             self._rebinds.pop(session_id, None)
+            self.reverse.remove(session_id)
 
     def compare(self, baseline_id, alternative_id, baseline_event, alternative_event):
         from .comparison import compare

@@ -1,0 +1,296 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "plan": {
+    "site_id": "sindang10",
+    "plan_id": "p33-data-sindang10-partial-v2",
+    "version": 2,
+    "source_version": "p33-data-sindang10-partial-v2",
+    "reference_date": "2026-05-28",
+    "area_unit": "m2",
+    "evidence_status": "observed",
+    "evidence_ids": [
+      "Junggu-2026-21",
+      "DART-20251223800423",
+      "DART-20251223800465"
+    ],
+    "scope": "general_sale_notice",
+    "products": [],
+    "total_units": 1426,
+    "allocations": {
+      "general_sale": null,
+      "member_including_reserved": null,
+      "rental": 261
+    },
+    "areas": {
+      "legal_site_area_m2": null,
+      "building_footprint_m2": null,
+      "other_residential_far_m2": null,
+      "commercial_far_m2": null,
+      "above_grade_excluded_m2": null,
+      "below_grade_gfa_m2": null
+    },
+    "area_partition": "unknown",
+    "construction_basis": "total_gfa_m2",
+    "construction_basis_area_m2": null
+  },
+  "scenario": {
+    "site_id": "sindang10",
+    "plan_id": "p33-data-sindang10-partial-v2",
+    "scenario_id": "p33-data-sindang10-partial-v2",
+    "version": 2,
+    "plan_version": 2,
+    "currency": "KRW",
+    "price_rows": null,
+    "commercial_price_krw_m2": null,
+    "construction_rate_krw_m2": null,
+    "periods": null,
+    "receipt_weights": null,
+    "payment_weights": null,
+    "opening_cash_krw": null
+  },
+  "budget": {
+    "scope_note": "2026-21 planning quantities with unverified member versus general-sale split. Original 2025 consortium contract, 42 months from actual commencement, remains external evidence pending design scope alignment, contract-area denominator and actual commencement.",
+    "coverage": "partial",
+    "base_evidence": {
+      "general_sale": {
+        "status": "unknown",
+        "source_ref": "p33-data:field_evidence_matrix",
+        "note": "Unavailable",
+        "as_of": "2026-11-05",
+        "vat_basis": "not_applicable"
+      },
+      "commercial": {
+        "status": "unknown",
+        "source_ref": "p33-data:field_evidence_matrix",
+        "note": "Unavailable",
+        "as_of": "2026-11-05",
+        "vat_basis": "not_applicable"
+      },
+      "construction": {
+        "status": "unknown",
+        "source_ref": "p33-data:field_evidence_matrix",
+        "note": "Unavailable",
+        "as_of": "2026-11-05",
+        "vat_basis": "not_applicable"
+      }
+    },
+    "revenues": {
+      "member": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "rental": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "other": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      }
+    },
+    "costs": {
+      "land_rights": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "relocation": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "indirect": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "tax": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "contingency": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "other": {
+        "economic_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "cash_total": {
+          "value": null,
+          "status": "unknown",
+          "unit": "KRW",
+          "note": "No scope-compatible actual source acquired.",
+          "as_of": "2026-11-05"
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      }
+    }
+  },
+  "finance": {
+    "opening_cash": {
+      "value": null,
+      "status": "unknown",
+      "unit": "KRW",
+      "note": "No scope-compatible actual source acquired.",
+      "as_of": "2026-11-05"
+    },
+    "opening_debt": {
+      "value": null,
+      "status": "unknown",
+      "unit": "KRW",
+      "note": "No scope-compatible actual source acquired.",
+      "as_of": "2026-11-05"
+    },
+    "loan": {
+      "facility_id": "unknown-research-placeholder",
+      "borrower_id": "unknown-research-placeholder",
+      "purpose": "Unavailable",
+      "limit": {
+        "value": null,
+        "status": "unknown",
+        "unit": "KRW",
+        "note": "No scope-compatible actual source acquired.",
+        "as_of": "2026-11-05"
+      },
+      "annual_rate_bps": {
+        "value": null,
+        "status": "unknown",
+        "unit": "bps_per_year",
+        "note": "No scope-compatible actual source acquired.",
+        "as_of": "2026-11-05"
+      },
+      "available_from": "2026-11",
+      "maturity": "2027-01",
+      "revolving": false,
+      "interest_mode": "opening_balance_rate",
+      "terms_note": "Structural placeholders only; money is unknown."
+    },
+    "schedule": [],
+    "opening_balance_date": "2026-11-01"
+  }
+}

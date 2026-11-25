@@ -1,5 +1,7 @@
 # P33-DATA 소스 인벤토리 · 2026-11-25 KST
 
+아래는 최초 조사 시점의 상태다. 지정 원문 수집과 ApplyHome 인증 회복 결과는 [P0 수집 결과](TARGETED_P0_RESULTS.md)와 acquisition_p0*.json에 있다.
+
 현행 main `61431791672ce84fc13115e93c06ccb6d3d9da4b`에서 실행했다. API별 상태·endpoint·원문 해시·페이지 메타데이터는 `acquisition_log.json`, 공식 공개 파일의 추가 요청 기록은 `site_crosswalk.json`에 있다.
 
 | 서비스 | 사용 경로 | 실행 결과와 한계 |

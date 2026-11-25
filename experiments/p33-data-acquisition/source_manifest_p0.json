@@ -1,0 +1,13 @@
+{
+  "fixtures_lf_sha256": {
+    "gocheok4.scenario.v3.json": "7f9942b6c2f62441ea263cb62083435af195d0810d03f9102a27612f8b26a232",
+    "gocheok4.partial.v3.json": "5358daf7d40e413cca4ac6e8db7cdecbd0a7f1f50692d1e1d739d4b48cb19039",
+    "sindang10.partial.v2.json": "b6e11b66ebd245aae365fb7114c4820751e97f399a4be7f68664f0a855e9e3cb"
+  },
+  "acquisition_logs": [
+    "acquisition_p0.json",
+    "acquisition_p0_links.json",
+    "acquisition_p0_attachments.json"
+  ],
+  "crosswalk": "site_crosswalk_p0.json"
+}

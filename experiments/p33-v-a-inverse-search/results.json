@@ -1,0 +1,1754 @@
+{
+  "source_revision": "61431791672ce84fc13115e93c06ccb6d3d9da4b",
+  "python": "3.12.12",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "files_sha256_lf": {
+    "services/x1_consumer/risk.py": "b060ec7905b3cb4a112a61e5adf1039ea9213180478310ff105093273e46b3e7",
+    "services/x1_consumer/fixtures/synthetic_financed.json": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756",
+    "services/review_ui/data/r5/baseline_input.json": "ea661a1b66db5593943cba1e485dc83afdf05719f28917b45be28d87b8ce98ff",
+    "tests/fixtures/rv3_r5/source_lock.json": "160d744799fe946eab4a868b8817afce2368392d1601fac45dbfbdd9d1a065a4"
+  },
+  "sindang10": "blocked: no finance-ready bound input fixture identified",
+  "results": [
+    {
+      "case": "synthetic",
+      "axis": "sale_price",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        20
+      ],
+      "tick_unit": "KRW/unit",
+      "target": {
+        "numerator": 562,
+        "denominator": 1,
+        "approx": 562.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            -438
+          ],
+          [
+            1,
+            -338
+          ],
+          [
+            2,
+            -238
+          ],
+          [
+            3,
+            -138
+          ],
+          [
+            5,
+            62
+          ],
+          [
+            6,
+            162
+          ],
+          [
+            7,
+            262
+          ],
+          [
+            8,
+            362
+          ],
+          [
+            10,
+            562
+          ],
+          [
+            11,
+            662
+          ],
+          [
+            12,
+            762
+          ],
+          [
+            13,
+            862
+          ],
+          [
+            15,
+            1062
+          ],
+          [
+            16,
+            1162
+          ],
+          [
+            17,
+            1262
+          ],
+          [
+            18,
+            1362
+          ],
+          [
+            20,
+            1562
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            8,
+            10
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          10,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          18,
+          20
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.13328280000496306,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 10,
+        "verified_value": 562,
+        "bracket": [
+          9,
+          10
+        ]
+      },
+      "bisection_calls": 8,
+      "bisection_seconds": 0.06430569999793079,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "sale_price",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        20
+      ],
+      "tick_unit": "KRW/unit",
+      "target": {
+        "numerator": -2413,
+        "denominator": 8225,
+        "approx": -0.2933738601823708
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            {
+              "numerator": -219,
+              "denominator": 175,
+              "approx": -1.2514285714285713
+            }
+          ],
+          [
+            1,
+            {
+              "numerator": -169,
+              "denominator": 225,
+              "approx": -0.7511111111111111
+            }
+          ],
+          [
+            2,
+            {
+              "numerator": -119,
+              "denominator": 275,
+              "approx": -0.43272727272727274
+            }
+          ],
+          [
+            3,
+            {
+              "numerator": -69,
+              "denominator": 325,
+              "approx": -0.2123076923076923
+            }
+          ],
+          [
+            5,
+            {
+              "numerator": 31,
+              "denominator": 425,
+              "approx": 0.07294117647058823
+            }
+          ],
+          [
+            6,
+            {
+              "numerator": 81,
+              "denominator": 475,
+              "approx": 0.1705263157894737
+            }
+          ],
+          [
+            7,
+            {
+              "numerator": 131,
+              "denominator": 525,
+              "approx": 0.24952380952380954
+            }
+          ],
+          [
+            8,
+            {
+              "numerator": 181,
+              "denominator": 575,
+              "approx": 0.31478260869565217
+            }
+          ],
+          [
+            10,
+            {
+              "numerator": 281,
+              "denominator": 675,
+              "approx": 0.4162962962962963
+            }
+          ],
+          [
+            11,
+            {
+              "numerator": 331,
+              "denominator": 725,
+              "approx": 0.45655172413793105
+            }
+          ],
+          [
+            12,
+            {
+              "numerator": 381,
+              "denominator": 775,
+              "approx": 0.4916129032258065
+            }
+          ],
+          [
+            13,
+            {
+              "numerator": 431,
+              "denominator": 825,
+              "approx": 0.5224242424242425
+            }
+          ],
+          [
+            15,
+            {
+              "numerator": 531,
+              "denominator": 925,
+              "approx": 0.5740540540540541
+            }
+          ],
+          [
+            16,
+            {
+              "numerator": 581,
+              "denominator": 975,
+              "approx": 0.5958974358974359
+            }
+          ],
+          [
+            17,
+            {
+              "numerator": 631,
+              "denominator": 1025,
+              "approx": 0.615609756097561
+            }
+          ],
+          [
+            18,
+            {
+              "numerator": 681,
+              "denominator": 1075,
+              "approx": 0.6334883720930232
+            }
+          ],
+          [
+            20,
+            {
+              "numerator": 781,
+              "denominator": 1175,
+              "approx": 0.6646808510638298
+            }
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            2,
+            3
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          3,
+          5,
+          6,
+          7,
+          8,
+          10,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          18,
+          20
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.14998509998986265,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 3,
+        "verified_value": {
+          "numerator": -69,
+          "denominator": 325,
+          "approx": -0.2123076923076923
+        },
+        "bracket": [
+          2,
+          3
+        ]
+      },
+      "bisection_calls": 7,
+      "bisection_seconds": 0.062058499999693595,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "sale_price",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        20
+      ],
+      "tick_unit": "KRW/unit",
+      "target": {
+        "numerator": 404,
+        "denominator": 1,
+        "approx": 404.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            808
+          ],
+          [
+            1,
+            708
+          ],
+          [
+            2,
+            608
+          ],
+          [
+            3,
+            508
+          ],
+          [
+            5,
+            308
+          ],
+          [
+            6,
+            208
+          ],
+          [
+            7,
+            108
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            11,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            13,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            17,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            20,
+            0
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            3,
+            5
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          5,
+          6,
+          7,
+          8,
+          10,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          18,
+          20
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.13343519999398268,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 5,
+        "verified_value": 308,
+        "bracket": [
+          4,
+          5
+        ]
+      },
+      "bisection_calls": 8,
+      "bisection_seconds": 0.0707488000007288,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "construction_cost",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        100
+      ],
+      "tick_unit": "0.001 KRW/m2",
+      "target": {
+        "numerator": -308,
+        "denominator": 1,
+        "approx": -308.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            1142
+          ],
+          [
+            6,
+            968
+          ],
+          [
+            12,
+            794
+          ],
+          [
+            18,
+            620
+          ],
+          [
+            25,
+            417
+          ],
+          [
+            31,
+            243
+          ],
+          [
+            37,
+            69
+          ],
+          [
+            43,
+            -105
+          ],
+          [
+            50,
+            -308
+          ],
+          [
+            56,
+            -482
+          ],
+          [
+            62,
+            -656
+          ],
+          [
+            68,
+            -830
+          ],
+          [
+            75,
+            -1033
+          ],
+          [
+            81,
+            -1207
+          ],
+          [
+            87,
+            -1381
+          ],
+          [
+            93,
+            -1555
+          ],
+          [
+            100,
+            -1758
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            50,
+            56
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          6,
+          12,
+          18,
+          25,
+          31,
+          37,
+          43,
+          50
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.1353733999967517,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 50,
+        "verified_value": -308,
+        "bracket": [
+          50,
+          51
+        ]
+      },
+      "bisection_calls": 9,
+      "bisection_seconds": 0.0808359000038763,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "construction_cost",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        100
+      ],
+      "tick_unit": "0.001 KRW/m2",
+      "target": {
+        "numerator": -154,
+        "denominator": 675,
+        "approx": -0.22814814814814816
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            {
+              "numerator": 571,
+              "denominator": 675,
+              "approx": 0.845925925925926
+            }
+          ],
+          [
+            6,
+            {
+              "numerator": 484,
+              "denominator": 675,
+              "approx": 0.717037037037037
+            }
+          ],
+          [
+            12,
+            {
+              "numerator": 397,
+              "denominator": 675,
+              "approx": 0.5881481481481482
+            }
+          ],
+          [
+            18,
+            {
+              "numerator": 62,
+              "denominator": 135,
+              "approx": 0.45925925925925926
+            }
+          ],
+          [
+            25,
+            {
+              "numerator": 139,
+              "denominator": 450,
+              "approx": 0.3088888888888889
+            }
+          ],
+          [
+            31,
+            {
+              "numerator": 9,
+              "denominator": 50,
+              "approx": 0.18
+            }
+          ],
+          [
+            37,
+            {
+              "numerator": 23,
+              "denominator": 450,
+              "approx": 0.051111111111111114
+            }
+          ],
+          [
+            43,
+            {
+              "numerator": -7,
+              "denominator": 90,
+              "approx": -0.07777777777777778
+            }
+          ],
+          [
+            50,
+            {
+              "numerator": -154,
+              "denominator": 675,
+              "approx": -0.22814814814814816
+            }
+          ],
+          [
+            56,
+            {
+              "numerator": -241,
+              "denominator": 675,
+              "approx": -0.35703703703703704
+            }
+          ],
+          [
+            62,
+            {
+              "numerator": -328,
+              "denominator": 675,
+              "approx": -0.48592592592592593
+            }
+          ],
+          [
+            68,
+            {
+              "numerator": -83,
+              "denominator": 135,
+              "approx": -0.6148148148148148
+            }
+          ],
+          [
+            75,
+            {
+              "numerator": -1033,
+              "denominator": 1350,
+              "approx": -0.7651851851851852
+            }
+          ],
+          [
+            81,
+            {
+              "numerator": -1207,
+              "denominator": 1350,
+              "approx": -0.894074074074074
+            }
+          ],
+          [
+            87,
+            {
+              "numerator": -1381,
+              "denominator": 1350,
+              "approx": -1.022962962962963
+            }
+          ],
+          [
+            93,
+            {
+              "numerator": -311,
+              "denominator": 270,
+              "approx": -1.151851851851852
+            }
+          ],
+          [
+            100,
+            {
+              "numerator": -293,
+              "denominator": 225,
+              "approx": -1.3022222222222222
+            }
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            50,
+            56
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          6,
+          12,
+          18,
+          25,
+          31,
+          37,
+          43,
+          50
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.155269099992438,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 50,
+        "verified_value": {
+          "numerator": -154,
+          "denominator": 675,
+          "approx": -0.22814814814814816
+        },
+        "bracket": [
+          50,
+          51
+        ]
+      },
+      "bisection_calls": 9,
+      "bisection_seconds": 0.08352940000258968,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "construction_cost",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        100
+      ],
+      "tick_unit": "0.001 KRW/m2",
+      "target": {
+        "numerator": 1064,
+        "denominator": 1,
+        "approx": 1064.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            25,
+            46
+          ],
+          [
+            31,
+            133
+          ],
+          [
+            37,
+            301
+          ],
+          [
+            43,
+            475
+          ],
+          [
+            50,
+            678
+          ],
+          [
+            56,
+            852
+          ],
+          [
+            62,
+            1026
+          ],
+          [
+            68,
+            1200
+          ],
+          [
+            75,
+            1403
+          ],
+          [
+            81,
+            1577
+          ],
+          [
+            87,
+            1751
+          ],
+          [
+            93,
+            1925
+          ],
+          [
+            100,
+            2128
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            62,
+            68
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          6,
+          12,
+          18,
+          25,
+          31,
+          37,
+          43,
+          50,
+          56,
+          62
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.13379739999800222,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 63,
+        "verified_value": 1055,
+        "bracket": [
+          63,
+          64
+        ]
+      },
+      "bisection_calls": 10,
+      "bisection_seconds": 0.07892159999755677,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "interest_rate",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        2400
+      ],
+      "tick_unit": "bps_per_year",
+      "target": {
+        "numerator": 562,
+        "denominator": 1,
+        "approx": 562.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            567
+          ],
+          [
+            150,
+            567
+          ],
+          [
+            300,
+            565
+          ],
+          [
+            450,
+            565
+          ],
+          [
+            600,
+            564
+          ],
+          [
+            750,
+            564
+          ],
+          [
+            900,
+            563
+          ],
+          [
+            1050,
+            562
+          ],
+          [
+            1200,
+            562
+          ],
+          [
+            1350,
+            562
+          ],
+          [
+            1500,
+            560
+          ],
+          [
+            1650,
+            560
+          ],
+          [
+            1800,
+            559
+          ],
+          [
+            1950,
+            559
+          ],
+          [
+            2100,
+            558
+          ],
+          [
+            2250,
+            557
+          ],
+          [
+            2400,
+            557
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            1350,
+            1500
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          150,
+          300,
+          450,
+          600,
+          750,
+          900,
+          1050,
+          1200,
+          1350
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.13169980000748183,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 1399,
+        "verified_value": 562,
+        "bracket": [
+          1399,
+          1400
+        ]
+      },
+      "bisection_calls": 15,
+      "bisection_seconds": 0.11643270000058692,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "interest_rate",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        2400
+      ],
+      "tick_unit": "bps_per_year",
+      "target": {
+        "numerator": 281,
+        "denominator": 675,
+        "approx": 0.4162962962962963
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            {
+              "numerator": 21,
+              "denominator": 50,
+              "approx": 0.42
+            }
+          ],
+          [
+            150,
+            {
+              "numerator": 21,
+              "denominator": 50,
+              "approx": 0.42
+            }
+          ],
+          [
+            300,
+            {
+              "numerator": 113,
+              "denominator": 270,
+              "approx": 0.4185185185185185
+            }
+          ],
+          [
+            450,
+            {
+              "numerator": 113,
+              "denominator": 270,
+              "approx": 0.4185185185185185
+            }
+          ],
+          [
+            600,
+            {
+              "numerator": 94,
+              "denominator": 225,
+              "approx": 0.4177777777777778
+            }
+          ],
+          [
+            750,
+            {
+              "numerator": 94,
+              "denominator": 225,
+              "approx": 0.4177777777777778
+            }
+          ],
+          [
+            900,
+            {
+              "numerator": 563,
+              "denominator": 1350,
+              "approx": 0.41703703703703704
+            }
+          ],
+          [
+            1050,
+            {
+              "numerator": 281,
+              "denominator": 675,
+              "approx": 0.4162962962962963
+            }
+          ],
+          [
+            1200,
+            {
+              "numerator": 281,
+              "denominator": 675,
+              "approx": 0.4162962962962963
+            }
+          ],
+          [
+            1350,
+            {
+              "numerator": 281,
+              "denominator": 675,
+              "approx": 0.4162962962962963
+            }
+          ],
+          [
+            1500,
+            {
+              "numerator": 56,
+              "denominator": 135,
+              "approx": 0.4148148148148148
+            }
+          ],
+          [
+            1650,
+            {
+              "numerator": 56,
+              "denominator": 135,
+              "approx": 0.4148148148148148
+            }
+          ],
+          [
+            1800,
+            {
+              "numerator": 559,
+              "denominator": 1350,
+              "approx": 0.4140740740740741
+            }
+          ],
+          [
+            1950,
+            {
+              "numerator": 559,
+              "denominator": 1350,
+              "approx": 0.4140740740740741
+            }
+          ],
+          [
+            2100,
+            {
+              "numerator": 31,
+              "denominator": 75,
+              "approx": 0.41333333333333333
+            }
+          ],
+          [
+            2250,
+            {
+              "numerator": 557,
+              "denominator": 1350,
+              "approx": 0.41259259259259257
+            }
+          ],
+          [
+            2400,
+            {
+              "numerator": 557,
+              "denominator": 1350,
+              "approx": 0.41259259259259257
+            }
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            1350,
+            1500
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          150,
+          300,
+          450,
+          600,
+          750,
+          900,
+          1050,
+          1200,
+          1350
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.15413489998900332,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 1399,
+        "verified_value": {
+          "numerator": 281,
+          "denominator": 675,
+          "approx": 0.4162962962962963
+        },
+        "bracket": [
+          1399,
+          1400
+        ]
+      },
+      "bisection_calls": 15,
+      "bisection_seconds": 0.13464289998955792,
+      "status": "completed"
+    },
+    {
+      "case": "synthetic",
+      "axis": "interest_rate",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        2400
+      ],
+      "tick_unit": "bps_per_year",
+      "target": {
+        "numerator": 0,
+        "denominator": 1,
+        "approx": 0.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            150,
+            0
+          ],
+          [
+            300,
+            0
+          ],
+          [
+            450,
+            0
+          ],
+          [
+            600,
+            0
+          ],
+          [
+            750,
+            0
+          ],
+          [
+            900,
+            0
+          ],
+          [
+            1050,
+            0
+          ],
+          [
+            1200,
+            0
+          ],
+          [
+            1350,
+            0
+          ],
+          [
+            1500,
+            0
+          ],
+          [
+            1650,
+            0
+          ],
+          [
+            1800,
+            0
+          ],
+          [
+            1950,
+            0
+          ],
+          [
+            2100,
+            0
+          ],
+          [
+            2250,
+            0
+          ],
+          [
+            2400,
+            0
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          150,
+          300,
+          450,
+          600,
+          750,
+          900,
+          1050,
+          1200,
+          1350,
+          1500,
+          1650,
+          1800,
+          1950,
+          2100,
+          2250,
+          2400
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.1314598999961163,
+      "bisection": {
+        "status": "not_applicable",
+        "candidate": null
+      },
+      "status": "completed"
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "sale_price",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        1915400000
+      ],
+      "tick_unit": "KRW/unit",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.06705730000248877
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "sale_price",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        1915400000
+      ],
+      "tick_unit": "KRW/unit",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.06910240000070189
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "sale_price",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        1915400000
+      ],
+      "tick_unit": "KRW/unit",
+      "target": {
+        "numerator": 0,
+        "denominator": 1,
+        "approx": 0.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            119712500,
+            0
+          ],
+          [
+            239425000,
+            0
+          ],
+          [
+            359137500,
+            0
+          ],
+          [
+            478850000,
+            0
+          ],
+          [
+            598562500,
+            0
+          ],
+          [
+            718275000,
+            0
+          ],
+          [
+            837987500,
+            0
+          ],
+          [
+            957700000,
+            0
+          ],
+          [
+            1077412500,
+            0
+          ],
+          [
+            1197125000,
+            0
+          ],
+          [
+            1316837500,
+            0
+          ],
+          [
+            1436550000,
+            0
+          ],
+          [
+            1556262500,
+            0
+          ],
+          [
+            1675975000,
+            0
+          ],
+          [
+            1795687500,
+            0
+          ],
+          [
+            1915400000,
+            0
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          119712500,
+          239425000,
+          359137500,
+          478850000,
+          598562500,
+          718275000,
+          837987500,
+          957700000,
+          1077412500,
+          1197125000,
+          1316837500,
+          1436550000,
+          1556262500,
+          1675975000,
+          1795687500,
+          1915400000
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.6170815999939805,
+      "bisection": {
+        "status": "not_applicable",
+        "candidate": null
+      },
+      "status": "completed"
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "construction_cost",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        6000000
+      ],
+      "tick_unit": "KRW/m2",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.07335649999731686
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "construction_cost",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        6000000
+      ],
+      "tick_unit": "KRW/m2",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.07949339999686345
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "construction_cost",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        6000000
+      ],
+      "tick_unit": "KRW/m2",
+      "target": {
+        "numerator": 75127275000,
+        "denominator": 1,
+        "approx": 75127275000.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            375000,
+            0
+          ],
+          [
+            750000,
+            0
+          ],
+          [
+            1125000,
+            0
+          ],
+          [
+            1500000,
+            0
+          ],
+          [
+            1875000,
+            0
+          ],
+          [
+            2250000,
+            0
+          ],
+          [
+            2625000,
+            0
+          ],
+          [
+            3000000,
+            0
+          ],
+          [
+            3375000,
+            0
+          ],
+          [
+            3750000,
+            0
+          ],
+          [
+            4125000,
+            0
+          ],
+          [
+            4500000,
+            4004550000
+          ],
+          [
+            4875000,
+            40567050000
+          ],
+          [
+            5250000,
+            77129550000
+          ],
+          [
+            5625000,
+            113692050000
+          ],
+          [
+            6000000,
+            150254550000
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [
+          [
+            4875000,
+            5250000
+          ]
+        ],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          375000,
+          750000,
+          1125000,
+          1500000,
+          1875000,
+          2250000,
+          2625000,
+          3000000,
+          3375000,
+          3750000,
+          4125000,
+          4500000,
+          4875000
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.5902135999858729,
+      "bisection": {
+        "status": "conditional_candidate",
+        "candidate": 5229463,
+        "verified_value": 75127192500,
+        "bracket": [
+          5229463,
+          5229464
+        ]
+      },
+      "bisection_calls": 26,
+      "bisection_seconds": 0.9083220999928017,
+      "status": "completed"
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "interest_rate",
+      "metric": "project_profit",
+      "bounds_ticks": [
+        0,
+        1000
+      ],
+      "tick_unit": "bps_per_year",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.07862649999879068
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "interest_rate",
+      "metric": "margin",
+      "bounds_ticks": [
+        0,
+        1000
+      ],
+      "tick_unit": "bps_per_year",
+      "status": "metric_unavailable",
+      "calls": 2,
+      "seconds": 0.07084559999930207
+    },
+    {
+      "case": "r5_gocheok_hybrid",
+      "axis": "interest_rate",
+      "metric": "maximum_cash_deficit",
+      "bounds_ticks": [
+        0,
+        1000
+      ],
+      "tick_unit": "bps_per_year",
+      "target": {
+        "numerator": 0,
+        "denominator": 1,
+        "approx": 0.0
+      },
+      "grid": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            62,
+            0
+          ],
+          [
+            125,
+            0
+          ],
+          [
+            187,
+            0
+          ],
+          [
+            250,
+            0
+          ],
+          [
+            312,
+            0
+          ],
+          [
+            375,
+            0
+          ],
+          [
+            437,
+            0
+          ],
+          [
+            500,
+            0
+          ],
+          [
+            562,
+            0
+          ],
+          [
+            625,
+            0
+          ],
+          [
+            687,
+            0
+          ],
+          [
+            750,
+            0
+          ],
+          [
+            812,
+            0
+          ],
+          [
+            875,
+            0
+          ],
+          [
+            937,
+            0
+          ],
+          [
+            1000,
+            0
+          ]
+        ],
+        "monotone_sampled": true,
+        "transitions": [],
+        "failed": false,
+        "feasible_samples": [
+          0,
+          62,
+          125,
+          187,
+          250,
+          312,
+          375,
+          437,
+          500,
+          562,
+          625,
+          687,
+          750,
+          812,
+          875,
+          937,
+          1000
+        ]
+      },
+      "grid_calls": 17,
+      "grid_seconds": 0.6080656999984058,
+      "bisection": {
+        "status": "not_applicable",
+        "candidate": null
+      },
+      "status": "completed"
+    }
+  ]
+}

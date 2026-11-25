@@ -1,0 +1,10 @@
+# P33-V-A protocol — frozen before execution
+
+Source: main 61431791672ce84fc13115e93c06ccb6d3d9da4b; RS1 risk.run_point and DEV1 through X1. No production changes. V-B is not consulted. Scenario-only, no investment or legal inference.
+
+Predeclared batch: synthetic and R5/RV3 Gocheok4; Sindang 10 only if a finance-ready bound fixture is present (otherwise explicitly blocked). Each of sale price (first row only), direct construction cost and single-loan bps is varied independently. Scan 17 equally spaced integer lattice points, targets halfway between endpoint metrics; report sampled monotonicity and all sampled feasible transitions. Where sampled monotonicity and opposite endpoint classifications hold, compare binary search, explicitly conditional on monotonicity between samples. Bisection tolerance is one input lattice unit; maximum 32 midpoint evaluations. Independently rerun returned candidate. Grid does not classify unsampled regions. Separate unit tests exercise nonlinear islands, discontinuity, all/none, failed point, budget exhaustion and candidate verification.
+
+Profit is DEV1 project_profit only for declared_complete scope. Margin is project_profit / economic revenue, only when declared_complete and revenue > 0, with rational integer arithmetic. The revenue reconstruction is checked by a separate DEV1 run before returning a margin candidate. This is modeled scenario accounting, not independently verified project financial statements. Partial coverage yields unavailable. Deficit means DEV1 maximum monthly uncovered cash deficit. Record counts and wall-clock times; no global optimality, financing feasibility, IRR, DSCR or real project validation.
+
+Fixed bounds (inclusive): synthetic sale 0..20 KRW/unit, construction 0..0.1 KRW/m2 (0.001 KRW/m2 lattice), interest 0..2400 bps; Gocheok first-row sale 0..2x baseline, construction 0..2x baseline, interest 0..1000 bps. Fixed target is midpoint of endpoint values, not selected for success. A non-monotonic or failed scan never authorizes bisection. Runtime is local observation, not capacity guarantee. Outcome is descriptive, not a prespecified performance threshold.
+

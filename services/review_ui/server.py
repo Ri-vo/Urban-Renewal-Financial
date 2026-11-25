@@ -23,6 +23,7 @@ STORE_INIT = Lock()
 DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
+P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
@@ -128,6 +129,24 @@ class Handler(ApiHandler):
         with STORE_INIT:
             return super().store()
 
+    def reverse_request(self, match, *, read=False):
+        sid, action = match.groups()
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query or read != (action == 'baseline'):
+                raise SessionError('p33_invalid_route', 404)
+            reverse = self.store().reverse
+            result = reverse.baseline(sid) if read else reverse.dispatch(sid, action, self.read_body())
+            self.respond(200, result)
+        except ConnectionError:
+            return
+        except SessionError as error:
+            self.respond(error.status, {'error': error.code})
+        except (TypeError, KeyError, ValueError, RecursionError):
+            self.respond(400, {'error': 'p33_invalid_or_unsupported_request'})
+        except Exception:
+            self.respond(500, {'error': 'p33_operation_failed'})
+
     def risk_request(self, match, *, read=False):
         session_id, action = match.groups()
         try:
@@ -193,6 +212,8 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'sales_timing_calculation_failed'})
 
     def do_POST(self):
+        if match := P33_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.reverse_request(match)
         if urlsplit(self.path).path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'POST')
@@ -316,6 +337,8 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except ConnectionError:
                 return
+        if match := P33_ROUTE.fullmatch(parsed.path):
+            return self.reverse_request(match, read=True)
         if match := RISK_ROUTE.fullmatch(parsed.path):
             return self.risk_request(match, read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.

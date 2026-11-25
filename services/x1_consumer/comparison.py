@@ -82,6 +82,8 @@ def _pair_blocker(a, b, *, baseline_basis=None):
         return 'different_source_snapshot'
     if baseline_basis is None:
         baseline_basis = _basis(a)
+    if (a['request'].get('p33_construction_total') is None) != (b['request'].get('p33_construction_total') is None):
+        return 'incompatible_definition_unit_or_horizon'
     if baseline_basis != _basis(b):
         return 'incompatible_definition_unit_or_horizon'
     return None

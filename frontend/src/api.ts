@@ -11,6 +11,8 @@ import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSch
 import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
 import { timingReplySchema } from './features/scenario-comparison/sales-timing-contract';
 import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
+import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
+import type { ReverseQuery } from './features/risk/reverse-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -103,6 +105,30 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async reverseBaseline(session: Session, signal?: AbortSignal) {
+      const response = await request(reverseBaselineSchema, sessionPath(session) + '/reverse/baseline', signal);
+      checkBinding(matchesRiskBaseline(response.baseline, session));
+      return response;
+    },
+    async reverse(session: Session, baseline: RiskBaseline, operation_id: string,
+      action: 'run' | 'result' | 'cancel', input?: ReverseQuery, signal?: AbortSignal) {
+      checkBinding(matchesRiskBaseline(baseline, session));
+      const response = await request(reverseResultSchema, sessionPath(session) + '/reverse/' + action,
+        signal, 'POST', { baseline, operation_id, ...input });
+      if (response.baseline) checkBinding(matchesRiskBaseline(response.baseline, session) &&
+        response.baseline.run_id === baseline.run_id && response.operation_id === operation_id);
+      return response;
+    },
+    async reverseApply(session: Session, baseline: RiskBaseline, operation_id: string, candidate_hash: string) {
+      checkBinding(matchesRiskBaseline(baseline, session));
+      const alternative = await request(sessionSchema, sessionPath(session) + '/reverse/apply', undefined,
+        'POST', { baseline, operation_id, candidate_hash, confirmed: true });
+      checkBinding(alternative.session_id !== session.session_id &&
+        alternative.view.snapshot_id === session.view.snapshot_id &&
+        alternative.view.mapping.site_id === session.view.mapping.site_id &&
+        alternative.view.result?.status === 'calculated');
+      return alternative;
+    },
     async diagnoseRatio(session: Session, evidence: RatioEvidenceInput, signal?: AbortSignal) {
       const view = session.view;
       const binding = { site_id: view.mapping.site_id, site_version: view.mapping.site_version,

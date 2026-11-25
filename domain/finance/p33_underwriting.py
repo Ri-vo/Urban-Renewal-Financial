@@ -65,7 +65,7 @@ def candidate(model, variable, value, price_row):
     return updated
 
 
-def search(model, variable, lower, upper, step, targets, *, price_row=0):
+def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpoint=None):
     """Exhaustive finite search, with supported metrics ANDed for each candidate."""
     if variable not in DIRECTIONS or any(type(v) is not int for v in (lower, upper, step)):
         raise dev1.ContractError('invalid_search_domain')
@@ -95,6 +95,8 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0):
         return dict(status='unsupported_metric', best=None, evaluations=[], regions=[])
 
     def evaluate(value):
+        if checkpoint is not None:
+            checkpoint()
         try:
             result = forward(candidate(model, variable, value, price_row))
         except dev1.ContractError as ex:

@@ -9,17 +9,18 @@ from .finance_input import model_request, reason as semantic_reason
 
 
 def binding(request):
-    token=model_binding(model_request(request))
+    token=model_binding(model_request(request), construction_total=request.get('p33_construction_total'))
     token['input_hash']=digest(request)
     return token
 
 
 def calculate(request,expected):
     raw=model_request(request)
-    raw_token=model_binding(raw)
+    amount=request.get('p33_construction_total')
+    raw_token=model_binding(raw, construction_total=amount)
     token={**raw_token, 'input_hash': digest(request)}
     # Always preserve the raw validation/missing/binding behavior first.
-    result=model_calculate(raw,raw_token)
+    result=model_calculate(raw,raw_token,construction_total=amount)
     result['binding']=token
     result['input_snapshot']=deepcopy(request)
     if expected!=token:

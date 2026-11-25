@@ -14,6 +14,8 @@ import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
 import { capturePlan, planFootprint, validFootprint } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
+import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
+import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
@@ -426,13 +428,32 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
         <FinanceAssumptionNotice session={session} />
         <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <ConstructionPricing key={`${session.session_id}:${session.event_version}`} request={session.view.request}
+          disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} /></div>}
       {session && <details className="peak-inset peak-advanced"><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
         {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
-        {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /></section>}
+        {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />
+          {displayedSession && !busy && !needsRefresh && !draftBlocked ?
+            <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}`}
+              api={api} session={displayedSession} onAlternative={(origin, create) => task(async () => {
+                if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
+                    !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
+                const newSession = await create();
+                const alternative = { ...newSession, source_selection: origin.source_selection };
+                const reply = await api.compare(origin, alternative);
+                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
+                baseline.current = origin.view.request;
+                setPair({ reply, baseline: origin });
+                publish(alternative, origin);
+                setDecisionInherited(true);
+                setMessage('역산 대안을 새 Run으로 생성했습니다. A/B 비교에서 확인하세요.');
+              })} /> : <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>}
+        </section>}
       </details>}
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}

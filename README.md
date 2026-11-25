@@ -36,14 +36,8 @@ npm --version
 ### 2.2 저장소 받기
 
 ```powershell
-git clone https://github.com/Ri-vo/Urban-Renewal-Financial.git
+git clone --branch main https://github.com/Ri-vo/Urban-Renewal-Financial.git
 Set-Location Urban-Renewal-Financial
-```
-
-PR #180 검토 기간에는 다음 명령으로 검토 브랜치를 사용합니다. main 병합 후에는 main을 사용하며 이 브랜치 전환 명령은 필요 없습니다. v0.0.2 태그는 실제 발행된 뒤에만 사용할 수 있습니다.
-
-```powershell
-git switch feature/peak-v041-reconnect
 ```
 
 이미 저장소가 있는 경우, **업데이트 전에 기존 로컬 지적 파일 및 미커밋 변경을 백업**하십시오. 이전 버전에서 추적하던 `geometric_diagram/atlas-review.geojson`은 이번 배포 트리에서 제거되므로 Git 업데이트 시 작업 트리 파일도 제거될 수 있습니다. 파일이 있다면 먼저 별도 로컬 폴더로 복사합니다.
@@ -57,10 +51,11 @@ git status
 git fetch origin
 ```
 
-현재 브랜치와 로컬 변경을 확인한 뒤 해당 브랜치를 fast-forward 업데이트합니다. 로컬 변경을 강제 삭제하거나 덮어쓰지 않습니다.
+현재 브랜치와 로컬 변경을 확인한 뒤 `main`으로 전환해서 fast-forward로 업데이트합니다. Git이 미커밋 변경 때문에 전환이나 업데이트를 중단하면 해당 변경을 먼저 보존하십시오.
 
 ```powershell
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
 ```
 
 ### 2.3 Python 가상환경과 의존성 설치

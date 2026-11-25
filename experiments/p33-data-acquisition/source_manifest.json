@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "base_main": "61431791672ce84fc13115e93c06ccb6d3d9da4b",
+  "fixtures_lf_sha256": {
+    "gocheok4.partial.v1.json": "d531c15034bbecd8c0dc7cd88f166d4ffe9fc1d07f55a822a585ded9553c1d26",
+    "gocheok4.scenario.v1.json": "0487e11e4edfbf7018d49cee1413171d9c82c7fa33743be3092ecc42ca7a4d29",
+    "sindang10.partial.v1.json": "dde26e09358aec5bcc1c9f9e1bb57571c4b83bb601f8bc850bb8f0b0780223c0",
+    "sindang10.scenario.v1.json": "88406b7c2985ddfc14bdd80718e7b52628655d6d2028dda53e8829c4cefd6396"
+  },
+  "live_probes": "acquisition_log.json",
+  "site_and_file_evidence": "site_crosswalk.json"
+}

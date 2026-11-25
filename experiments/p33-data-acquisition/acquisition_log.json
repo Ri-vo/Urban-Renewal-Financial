@@ -1,0 +1,2099 @@
+[
+  {
+    "id": "oa_catalog",
+    "endpoint": "https://data.seoul.go.kr/dataList/OA-22856/S/1/datasetView.do",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:12:27.802000+00:00",
+    "http": 200,
+    "bytes": 93156,
+    "sha256": "2560e772903783b0d8472e3ac3e18db7fc3b989a8566def249ef727370852792",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "cleanup_public",
+    "endpoint": "https://cleanup.seoul.go.kr/cleanup/bbs/lscrOpenDataList.do",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:12:27.802000+00:00",
+    "http": 200,
+    "bytes": 141362,
+    "sha256": "fa84b4afcfe90f607a981b9884bb1e919b4d832b1d834bcd6126eca2f135a948",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "guro",
+    "endpoint": "https://www.guro.go.kr/www/contents.do",
+    "params": {
+      "key": "2591"
+    },
+    "acquired_utc": "2026-11-25T10:12:27.802000+00:00",
+    "http": 200,
+    "bytes": 580497,
+    "sha256": "e86087955945045afd4a04eb10fe6f324945f1984a26094e4b9aff2e6a4df347",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "junggu",
+    "endpoint": "https://www.junggu.seoul.kr/content.do",
+    "params": {
+      "cmsid": "14166"
+    },
+    "acquired_utc": "2026-11-25T10:12:27.802999+00:00",
+    "outcome": "network_failure",
+    "error_type": "SSLError"
+  },
+  {
+    "id": "original_pdf",
+    "endpoint": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/250508_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0_%EC%B5%9C%EC%A2%85%EB%B3%B8_%EC%A3%BC%EC%B0%A8%EA%B5%AC%ED%9A%8D%EB%86%92%EC%9D%B4%EC%88%98%EC%A0%95.pdf",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:12:27.802999+00:00",
+    "http": 200,
+    "bytes": 1152539,
+    "sha256": "69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+    "format": "pdf",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok_web",
+    "endpoint": "https://www.prugio.com/hb/2025/gocheok/",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:12:27.802999+00:00",
+    "http": 200,
+    "bytes": 59151,
+    "sha256": "0fc382dfda522dc1e65b08dbf010383b7121fd7b4e4b5185730e7dc000047347",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_corp",
+    "endpoint": "https://opendart.fss.or.kr/api/corpCode.xml",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:12:27.849036+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 3639445,
+    "sha256": "74093ebbab072c582403798504014efdfadbae796b0386449c43af6ad7d052e2",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_document",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20251223800423"
+    },
+    "acquired_utc": "2026-11-25T10:12:27.897034+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 2198,
+    "sha256": "49024937088dd5d841d94650f76c6b3698fa98e295e0e53dd4c34e2b4e87cb42",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "vworld",
+    "endpoint": "https://api.vworld.kr/req/wfs",
+    "params": {
+      "service": "WFS",
+      "request": "GetCapabilities",
+      "version": "1.1.0",
+      "domain": "http://localhost"
+    },
+    "acquired_utc": "2026-11-25T10:12:27.917035+00:00",
+    "credential": "VWORLD_API_KEY",
+    "http": 200,
+    "bytes": 78852,
+    "sha256": "ec907e70d78feaee8267fed022dbc19d84a57ad297f6a60986e3e3a3355e6580",
+    "count": null,
+    "format": "xml",
+    "outcome": "response_received",
+    "retention": "credential_detected_body_omitted"
+  },
+  {
+    "id": "oa_1",
+    "endpoint": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+    "params": {
+      "useCache": "false",
+      "infId": "OA-22856",
+      "infSeq": 2,
+      "seq": 1
+    },
+    "acquired_utc": "2026-11-25T10:12:27.946664+00:00",
+    "http": 200,
+    "bytes": 87262,
+    "sha256": "e635fcf05f3ca69ca566048e666d0a118b98e04cdb9d622053fd0dfd3eb5e611",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "oa_2",
+    "endpoint": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+    "params": {
+      "useCache": "false",
+      "infId": "OA-22856",
+      "infSeq": 2,
+      "seq": 2
+    },
+    "acquired_utc": "2026-11-25T10:12:27.989669+00:00",
+    "http": 200,
+    "bytes": 104354,
+    "sha256": "5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "oa_3",
+    "endpoint": "https://datafile.seoul.go.kr/bigfile/iot/inf/nio_download.do",
+    "params": {
+      "useCache": "false",
+      "infId": "OA-22856",
+      "infSeq": 2,
+      "seq": 3
+    },
+    "acquired_utc": "2026-11-25T10:12:28.001668+00:00",
+    "http": 200,
+    "bytes": 183,
+    "sha256": "d15df876109efea5d068329fe8245c80614e75b187df70851abc83eac74e258f",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_cleanup",
+    "endpoint": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do",
+    "params": {
+      "cafeId": "530900000056X73"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.043673+00:00",
+    "http": 200,
+    "bytes": 64272,
+    "sha256": "e55726548ced97427d384678dad55fb2ac5beb527f42ec07d8bf0500e7e33081",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_summary",
+    "endpoint": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "div": "sumry",
+      "stepSeCode": 102
+    },
+    "acquired_utc": "2026-11-25T10:12:28.047180+00:00",
+    "http": 200,
+    "bytes": 37327,
+    "sha256": "8f0eee08d26491c9ce4c296765f97d12ab5b31dce08dec19bcd856a507dd03ac",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_cleanup",
+    "endpoint": "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do",
+    "params": {
+      "cafeId": "140900000749O48"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.048687+00:00",
+    "http": 200,
+    "bytes": 59771,
+    "sha256": "d9a689c246ed3a892cb320ec0e6b1ca0ff2d9c58ba3543ef991850264ac092c7",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_summary",
+    "endpoint": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "div": "sumry",
+      "stepSeCode": 102
+    },
+    "acquired_utc": "2026-11-25T10:12:28.136692+00:00",
+    "http": 200,
+    "bytes": 35941,
+    "sha256": "64972e9fc0a26eb4d650f1d970df66ea75ae974701f61e620c7893fa9d4e228d",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_rtms",
+    "endpoint": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+    "params": {
+      "LAWD_CD": "11530",
+      "DEAL_YMD": "202610",
+      "numOfRows": 1000,
+      "pageNo": 1
+    },
+    "acquired_utc": "2026-11-25T10:12:28.198290+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 200,
+    "bytes": 133556,
+    "sha256": "5a390ab5036803ae637dc7be6be04fb8049ea4636cac603eecf7c4912c44f3d9",
+    "resultCode": "000",
+    "totalCount": 242,
+    "pageNo": 1,
+    "numOfRows": 1000,
+    "count": 242,
+    "format": "xml",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_rtms",
+    "endpoint": "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+    "params": {
+      "LAWD_CD": "11140",
+      "DEAL_YMD": "202610",
+      "numOfRows": 1000,
+      "pageNo": 1
+    },
+    "acquired_utc": "2026-11-25T10:12:28.229290+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 200,
+    "bytes": 26403,
+    "sha256": "a559cc0cee6146170987cbd8fdb0574915523d4aae400e73f2a16f45850f879f",
+    "resultCode": "000",
+    "totalCount": 47,
+    "pageNo": 1,
+    "numOfRows": 1000,
+    "count": 47,
+    "format": "xml",
+    "outcome": "response_received"
+  },
+  {
+    "id": "buildinghub",
+    "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpBasisOulnInfo",
+    "params": {
+      "sigunguCd": "11530",
+      "bjdongCd": "10600",
+      "bun": "0148",
+      "ji": "0001",
+      "platGbCd": 0,
+      "numOfRows": 100,
+      "pageNo": 1
+    },
+    "acquired_utc": "2026-11-25T10:12:28.235294+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 200,
+    "bytes": 1077,
+    "sha256": "bd2530c5b7e557047fb457610b6d392af1284d21663ff624ada7e5de1e271b4d",
+    "resultCode": "00",
+    "totalCount": 1,
+    "pageNo": 1,
+    "numOfRows": 100,
+    "count": 1,
+    "format": "xml",
+    "outcome": "response_received"
+  },
+  {
+    "id": "apply_initial",
+    "endpoint": "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+    "params": {
+      "page": 1,
+      "perPage": 100,
+      "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.310360+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 401,
+    "bytes": 61,
+    "sha256": "27bcb96c8bbe9beefc6b47b2d757bd07c2aef4d875894578dbcadf0d5f94a69f",
+    "format": "json",
+    "outcome": "authentication_or_access_refused"
+  },
+  {
+    "id": "apply_initial_types",
+    "endpoint": "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancMdl",
+    "params": {
+      "page": 1,
+      "perPage": 100,
+      "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.331366+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 401,
+    "bytes": 61,
+    "sha256": "27bcb96c8bbe9beefc6b47b2d757bd07c2aef4d875894578dbcadf0d5f94a69f",
+    "format": "json",
+    "outcome": "authentication_or_access_refused"
+  },
+  {
+    "id": "apply_remaining",
+    "endpoint": "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+    "params": {
+      "page": 1,
+      "perPage": 100,
+      "cond[PBLANC_NO::EQ]": "2025910101"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.341361+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 401,
+    "bytes": 61,
+    "sha256": "27bcb96c8bbe9beefc6b47b2d757bd07c2aef4d875894578dbcadf0d5f94a69f",
+    "format": "json",
+    "outcome": "authentication_or_access_refused"
+  },
+  {
+    "id": "apply_remaining_types",
+    "endpoint": "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancMdl",
+    "params": {
+      "page": 1,
+      "perPage": 100,
+      "cond[PBLANC_NO::EQ]": "2025910101"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.374245+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 401,
+    "bytes": 61,
+    "sha256": "27bcb96c8bbe9beefc6b47b2d757bd07c2aef4d875894578dbcadf0d5f94a69f",
+    "format": "json",
+    "outcome": "authentication_or_access_refused"
+  },
+  {
+    "id": "apply_sindang_name",
+    "endpoint": "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+    "params": {
+      "page": 1,
+      "perPage": 100,
+      "cond[HOUSE_NM::LIKE]": "신당"
+    },
+    "acquired_utc": "2026-11-25T10:12:28.376246+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 401,
+    "bytes": 61,
+    "sha256": "27bcb96c8bbe9beefc6b47b2d757bd07c2aef4d875894578dbcadf0d5f94a69f",
+    "format": "json",
+    "outcome": "authentication_or_access_refused"
+  },
+  {
+    "id": "remaining_pdf",
+    "endpoint": "https://www.prugio.com/hb/2025/gocheok/assets/pdf/2025910101%20%EA%B3%A0%EC%B2%99%20%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%20%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8%20%EB%AC%B4%EC%88%9C%EC%9C%84%20%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%EB%AC%B8.pdf",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:17:45.525400+00:00",
+    "http": 200,
+    "bytes": 322388,
+    "sha256": "9619df61c574414c1a40ce3ab5ea775b11f46b3da44acd4895fdf3f957389c20",
+    "format": "pdf",
+    "outcome": "response_received"
+  },
+  {
+    "id": "junggu_alt",
+    "endpoint": "https://www.junggu.seoul.kr/content.do",
+    "params": {
+      "cid": "1250232008",
+      "cmsid": "15761",
+      "mode": "view"
+    },
+    "acquired_utc": "2026-11-25T10:17:45.526402+00:00",
+    "outcome": "network_failure",
+    "error_type": "SSLError"
+  },
+  {
+    "id": "seoul_api_catalog",
+    "endpoint": "https://data.seoul.go.kr/dataList/OA-22856/A/1/datasetView.do",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:17:45.526402+00:00",
+    "http": 200,
+    "bytes": 93156,
+    "sha256": "0c3eb09ab948fab5179defd9ad8b138106c5a7aceb03ddef2d380d87b9309eef",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang_district_pdf",
+    "endpoint": "https://www.junggu.seoul.kr/html/assets/reborn_city/download/file.pdf",
+    "params": {},
+    "acquired_utc": "2026-11-25T10:17:45.526402+00:00",
+    "outcome": "network_failure",
+    "error_type": "SSLError"
+  },
+  {
+    "id": "gocheok4_public_docs",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "publicManage": 102
+    },
+    "acquired_utc": "2026-11-25T10:17:45.526402+00:00",
+    "http": 200,
+    "bytes": 164020,
+    "sha256": "4405a49a69b51c71bfa954e71ee93feb204d781888f1d6881c11b50396d0e71b",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_public_category",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/othbcIemLscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "operSeCode": 102,
+      "largeCategoryIemSn": 0,
+      "othbcIemSn": 0
+    },
+    "acquired_utc": "2026-11-25T10:17:45.527402+00:00",
+    "http": 200,
+    "bytes": 1519,
+    "sha256": "138ee22f7a16992ed154f1d53ddc1fb935b996994b68da7b71e2ee8f71bfbb79",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_progress",
+    "endpoint": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "div": "sumry",
+      "stepSeCode": 103
+    },
+    "acquired_utc": "2026-11-25T10:17:45.575401+00:00",
+    "http": 200,
+    "bytes": 37327,
+    "sha256": "8f0eee08d26491c9ce4c296765f97d12ab5b31dce08dec19bcd856a507dd03ac",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_public_docs",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocSumry/lscr.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "publicManage": 102
+    },
+    "acquired_utc": "2026-11-25T10:17:45.603405+00:00",
+    "http": 200,
+    "bytes": 151615,
+    "sha256": "d4551eaf84fcf37783b513e43b77225ea7a882da787f44ba89153e69cbcfdf27",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_public_category",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/othbcIemLscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "operSeCode": 102,
+      "largeCategoryIemSn": 0,
+      "othbcIemSn": 0
+    },
+    "acquired_utc": "2026-11-25T10:17:45.604406+00:00",
+    "http": 200,
+    "bytes": 1519,
+    "sha256": "138ee22f7a16992ed154f1d53ddc1fb935b996994b68da7b71e2ee8f71bfbb79",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_progress",
+    "endpoint": "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "div": "sumry",
+      "stepSeCode": 103
+    },
+    "acquired_utc": "2026-11-25T10:17:45.652856+00:00",
+    "http": 200,
+    "bytes": 35941,
+    "sha256": "64972e9fc0a26eb4d650f1d970df66ea75ae974701f61e620c7893fa9d4e228d",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2018_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20180101",
+      "end_de": "20181231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.167904+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 22681,
+    "sha256": "6051855604137e6b967981081205ff9a01edcbc54d5cb8a5f209767fa52e6c7c",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 97,
+    "count": 97,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2019_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20190101",
+      "end_de": "20191231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.167904+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23291,
+    "sha256": "9f7a23cc6e15b81808d8d92ac33216742eb41838c079d483978367f42f9a1d0f",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 138,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2020_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20200101",
+      "end_de": "20201231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.168904+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23241,
+    "sha256": "68931874d9a0eb3d353a5d064145b7401cbed88b1fc478d77edc65a9ff956953",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 160,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2021_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20210101",
+      "end_de": "20211231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.169903+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23110,
+    "sha256": "6e576da7a6305aa6e4b884800e59ce05b1397608b37016083e781c374ea4dc87",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 126,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2022_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20220101",
+      "end_de": "20221231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.170904+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23181,
+    "sha256": "cd90e4a6fb87bfbc2834322d5a4cf42dd5aab0cbb50427eae4f1439a7e834474",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 177,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2023_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20230101",
+      "end_de": "20231231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.171904+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23317,
+    "sha256": "d2d9ea31d39a7f9e4e641d126726bc857ddd89c7b1ffc31565aca66589c96e71",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 114,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2024_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20240101",
+      "end_de": "20241231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.299960+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 24588,
+    "sha256": "8c18c7e4a63e82fb10d3fca46ff3567edc65cf8b7620cbdf237450644ca6241e",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 115,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2025_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20250101",
+      "end_de": "20251231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.300967+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 24365,
+    "sha256": "095176dda8032a4f96a76f6466348abdeee01ef3249ba3386ba9e73686147d86",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 127,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2026_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20260101",
+      "end_de": "20261125",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.301964+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 24165,
+    "sha256": "8a0842f3030b9f83b7f8532c6783d468d43a2fd23513b173fe6a03fdf9cc71d7",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 140,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2023_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20230101",
+      "end_de": "20231231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.303963+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 22598,
+    "sha256": "8d7e9b952b9c5031d8448536385a250ae7e9f157ad5ad3c37e4bc4a9a4f0bce7",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 134,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2024_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20240101",
+      "end_de": "20241231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.306966+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23471,
+    "sha256": "0dcc6c92435e8574b4d88744eda6e93f5126d244f42a81d20cc49a5f6a116532",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 141,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2025_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20250101",
+      "end_de": "20251231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.311963+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23539,
+    "sha256": "56c7fc48a83686ee6d577a176a5c851e9968329f1a73b0940467c6f6ed9917aa",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 148,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2026_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20260101",
+      "end_de": "20261125",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.427891+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 23235,
+    "sha256": "3ec8c42b7906ba4cbcd192594ed77cf78f5f2fa03ccf26d6e665d3dcc770f0e2",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 116,
+    "count": 100,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2019_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20190101",
+      "end_de": "20191231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.558996+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 9193,
+    "sha256": "ab3b519fe2ce6452f4414a2da7745984cff95e9f80d0020f3e3bffc5486173ea",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 138,
+    "count": 38,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2020_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20200101",
+      "end_de": "20201231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.559997+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 14074,
+    "sha256": "1bcdbb1e842f6a4d6c7ccbb83e35a7b0664f6c27fa559ce572d60f1930ccf9d7",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 160,
+    "count": 60,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2021_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20210101",
+      "end_de": "20211231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.559997+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 6278,
+    "sha256": "47f7c1a6824983feea6d1e9c164000a3d885f3c656165aab663595159804408d",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 126,
+    "count": 26,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2022_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20220101",
+      "end_de": "20221231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.560998+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 18061,
+    "sha256": "af78575335278b5544a4019dc90c76500157105b8830dc1e4cee824bb4a482a6",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 177,
+    "count": 77,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2023_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20230101",
+      "end_de": "20231231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.561997+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 3423,
+    "sha256": "6c4c5370db5a8442f184c9c0613736d81091a61e3d5eb25e24d1e71b6006ebfb",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 114,
+    "count": 14,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2024_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20240101",
+      "end_de": "20241231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.563001+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 3716,
+    "sha256": "d0c5e0f6cf56ed0f65b8df87030b8e3e2782e9f6bbcce1b6d933e148baa0828c",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 115,
+    "count": 15,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2025_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20250101",
+      "end_de": "20251231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.677529+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 6650,
+    "sha256": "65edcc4fa79bdcd40f07b030e30bb84bf527ee7e8854a9d52a92fe4d6bec0f91",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 127,
+    "count": 27,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_daewoo_2026_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00124540",
+      "bgn_de": "20260101",
+      "end_de": "20261125",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.678529+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 9851,
+    "sha256": "e5060448917b56b1cd6bb74151983f6382d0d2d3649b7da36a9dc1913c4ca61a",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 140,
+    "count": 40,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2023_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20230101",
+      "end_de": "20231231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.679529+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 7728,
+    "sha256": "1459f6a81c25021d727d13b7a2e42ca3eb52a84b91fb5fb27e6baeb12e5c63ef",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 134,
+    "count": 34,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2024_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20240101",
+      "end_de": "20241231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.683034+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 9570,
+    "sha256": "b6b5bba8d200a15fec82dfcdd4d2bd69e2417ed036f15ca417dd160b7275c3b0",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 141,
+    "count": 41,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2025_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20250101",
+      "end_de": "20251231",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.693549+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 11305,
+    "sha256": "1cab0fe5b220ca0e2eb876d998f8fe426a601bc0e53b3059fac954794007463a",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 148,
+    "count": 48,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_gs_2026_2",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00120030",
+      "bgn_de": "20260101",
+      "end_de": "20261125",
+      "page_no": 2,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:13:34.694550+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 3999,
+    "sha256": "58784596e7650926c748dc6bf8969545446e515c781e9e0ee83e00a3b33f36db",
+    "status": "000",
+    "total_page": 2,
+    "total_count": 116,
+    "count": 16,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_372",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "372",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.102976+00:00",
+    "http": 200,
+    "bytes": 49723,
+    "sha256": "02757b9251e45caf034d71267bdaca2901ca178915fd322462b24a9d13fd2187",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_200",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "200",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.104479+00:00",
+    "http": 200,
+    "bytes": 57250,
+    "sha256": "2bf7f866ac51c61f73931b38ad9a3fdeab26cd564206dd8a4a60ada298e4da72",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_350",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "350",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.104479+00:00",
+    "http": 200,
+    "bytes": 51138,
+    "sha256": "79235c2688ec720516fcfc896487f98caaeb071781e3aa8b7d3d8e61ff58637d",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_167",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "167",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.104479+00:00",
+    "http": 200,
+    "bytes": 65201,
+    "sha256": "86571f0197e754d182cb56d745bf15827d67ce8710020bb49ef06d67d0046f7f",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_346",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "346",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.217487+00:00",
+    "http": 200,
+    "bytes": 64899,
+    "sha256": "1fb8516ba4df2507642f9438c8307f78223b34566cb3e81ef847db0fef0e2a3c",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_344",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "344",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.218642+00:00",
+    "http": 200,
+    "bytes": 70484,
+    "sha256": "76dee4724e7a53d99723b27f7dbe0183e73c923df85007e69b8d489a8655b3c5",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_341",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "341",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.225640+00:00",
+    "http": 200,
+    "bytes": 58394,
+    "sha256": "49b3feae0506d354c3c77da13db1a49e989072d08e92c035188022a52bc2fd85",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_352",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "352",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.232640+00:00",
+    "http": 200,
+    "bytes": 67322,
+    "sha256": "927607085225cadeb24041f0cca765de602bbf5fb916e8b4030e41d8ee9f2ae4",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_181",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "181",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.347665+00:00",
+    "http": 200,
+    "bytes": 65984,
+    "sha256": "d7f447c77ea52a212345ebba38f76761981128e9fac02ddb061b9295ac49ace5",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_184",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "184",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.353662+00:00",
+    "http": 200,
+    "bytes": 69982,
+    "sha256": "7c78af03376be4cbdc48e83b7bf49961c1e4c1dfcab6b249945809a47b94d570",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_194",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "194",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.365668+00:00",
+    "http": 200,
+    "bytes": 66212,
+    "sha256": "1b5cb99b039f6fcd8e3a312f6134e8a00b8c51fc7864a6e13c257b8d299b48d5",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_202",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "202",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.447957+00:00",
+    "http": 200,
+    "bytes": 59934,
+    "sha256": "135ec2ac8a44a587be7d0910589e679a3baea2e09a80e915f166699a1b996f48",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_213",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "213",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.460959+00:00",
+    "http": 200,
+    "bytes": 52353,
+    "sha256": "9bcd7102936d142b62e25f48bfa258eda9def3e7ec92488efe416515d59026e3",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_210",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "210",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.486474+00:00",
+    "http": 200,
+    "bytes": 51144,
+    "sha256": "3acfa7b7b4baa028859fa88e5c3a6e462586c93bd887de4f239809a5aad4ad85",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_217",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "217",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.503471+00:00",
+    "http": 200,
+    "bytes": 48829,
+    "sha256": "159b384b87a69d5108a48662b617e4db63689badf05e04cbc3ece54601ffb043",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "gocheok4_category_218",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "530900000056X73",
+      "othbcIemSn": "218",
+      "bsnsPk": "11530-900000056"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.551474+00:00",
+    "http": 200,
+    "bytes": 50777,
+    "sha256": "823f3ebcdcd15dec78479c0d94510d3def9bf3413d4fc9c4f179e19de2136944",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_372",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "372",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.570474+00:00",
+    "http": 200,
+    "bytes": 51865,
+    "sha256": "c02fe6643bffa2a1ed9d81337c7eedfa01fa2fc0fbabd1c969588c9770be3c10",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_200",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "200",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.578983+00:00",
+    "http": 200,
+    "bytes": 52195,
+    "sha256": "9a09621fa7882e2ed0aa4f90e0850a2c7179be376927ba92313a2adfdfa15ec3",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_350",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "350",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.619983+00:00",
+    "http": 200,
+    "bytes": 56192,
+    "sha256": "59cf8649759039c3a4778f4e968a5581133039bffbf3752c6c96b7b3cfc53b42",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_167",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "167",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.663496+00:00",
+    "http": 200,
+    "bytes": 63405,
+    "sha256": "692782e61fa8df32bba69a065c30adf9edb08979ff9a097a95edc0f064b00784",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_346",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "346",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.674004+00:00",
+    "http": 200,
+    "bytes": 56929,
+    "sha256": "6c0d3fc02d1dbccbad48d574100cc88efacc46b341d743fa6f346f15910b83c5",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_344",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "344",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.682001+00:00",
+    "http": 200,
+    "bytes": 67695,
+    "sha256": "6a58ba9c0c33ed87a1ee40b4f0eef868fede652034c455289e48d5bbe7e88a81",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_341",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "341",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.731001+00:00",
+    "http": 200,
+    "bytes": 62687,
+    "sha256": "29b85c3936803f66c13a7e521aeeee00bd094430317b5440831eecf9f19d94f2",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_352",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "352",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.779513+00:00",
+    "http": 200,
+    "bytes": 66621,
+    "sha256": "e22ff755f14d9e7a960101b065f25e7707e632dce049a2973de959814278191e",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_181",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "181",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.789512+00:00",
+    "http": 200,
+    "bytes": 60780,
+    "sha256": "9f3358fd81e769443c3d9326efb030909379781e75d16a5e72df561f4acb210a",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_184",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "184",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.795510+00:00",
+    "http": 200,
+    "bytes": 66577,
+    "sha256": "0738945b2b7007a15ea790c1858dc4adfc98d5d3f51890cb9f672ad3320bf41b",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang10_category_194",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/othbcDocInput/lscrOpen.do",
+    "params": {
+      "cafeId": "140900000749O48",
+      "othbcIemSn": "194",
+      "bsnsPk": "11140-900000749"
+    },
+    "acquired_utc": "2026-11-25T10:14:53.830511+00:00",
+    "http": 200,
+    "bytes": 59170,
+    "sha256": "e2bcd56efa37c37b4e3782a5c6fb3334ea816f4aacdf44e0c2485cf1aeddf6f1",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang_bid",
+    "endpoint": "https://cleanup.seoul.go.kr/cleanup/bidpblanc/vscr.do",
+    "params": {
+      "cpage": 342,
+      "othbcListSn": 918880,
+      "searchCode": "SJ"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.419227+00:00",
+    "http": 200,
+    "bytes": 102619,
+    "sha256": "8d94e8fcf2f1e25efdb618011dfc953237258c2790025866383ae4a88d188e59",
+    "format": "html",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang_notice",
+    "endpoint": "https://junggu.seoul.kr/content.do",
+    "params": {
+      "cid": 1226109238,
+      "cmsid": 14232,
+      "mode": "view"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.420226+00:00",
+    "outcome": "network_failure",
+    "error_type": "SSLError"
+  },
+  {
+    "id": "sindang_district_bare",
+    "endpoint": "https://junggu.seoul.kr/content.do",
+    "params": {
+      "cmsid": 14166
+    },
+    "acquired_utc": "2026-11-25T10:25:19.420226+00:00",
+    "outcome": "network_failure",
+    "error_type": "SSLError"
+  },
+  {
+    "id": "hyundai_profile_01229727",
+    "endpoint": "https://opendart.fss.or.kr/api/company.json",
+    "params": {
+      "corp_code": "01229727"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.420226+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 478,
+    "sha256": "5a48e3af73ac133157e84318d5522ce907553b8e8aaf68fc8a9905602340b46e",
+    "status": "000",
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "hyundai_profile_00349927",
+    "endpoint": "https://opendart.fss.or.kr/api/company.json",
+    "params": {
+      "corp_code": "00349927"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.420226+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 475,
+    "sha256": "8e2c23576c19c0fd6a061484143201cadd066abf8a875a05198be60a414037bc",
+    "status": "000",
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "hyundai_profile_01465666",
+    "endpoint": "https://opendart.fss.or.kr/api/company.json",
+    "params": {
+      "corp_code": "01465666"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.461226+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 501,
+    "sha256": "f17a78c57f1ec96aafe8f3c390def906f66ff66f8fe2bf9d4b81832d712811d2",
+    "status": "000",
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260316001192",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260316001192"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.462226+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 1238520,
+    "sha256": "a7352ec2d2d53eb99a6bb29c9dc620026d72ef4b4bba6ba533991c2dcd03bf6a",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260318001029",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260318001029"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.493231+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 1016548,
+    "sha256": "cf78479a8b90e7866d6d3ef39faff8cc7ee3cf46e3248260e2643d1846dbc8d9",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260514000777",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260514000777"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.495231+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 625606,
+    "sha256": "938627a232eff19b2e8590e7d76db11f6df77d36ef5ed8a72fb5c2cf3e935ebb",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260515001883",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260515001883"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.521779+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 500358,
+    "sha256": "1c1c6cf4d2367ef0a6506430980a03bb30c1ca7dff196fb7d269fa0959ec53c9",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260630000500",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260630000500"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.531781+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 857069,
+    "sha256": "792a987ad8ca3da942dfeb54c8bea8e18d1eb2e8e07b129c95fac8c43108646e",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260630000532",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260630000532"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.757098+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 586673,
+    "sha256": "a7e3bba2031eed9977c79c9007e1a1524e33a860204ffefc4498aafe092ed370",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000495",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000495"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.768098+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 661634,
+    "sha256": "20dafc57062507e44bf57ec01426264cbf08bef352ce63e5d8adff350416d0d0",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000523",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000523"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.902540+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 610531,
+    "sha256": "ed1c31b3cc7b9479072bb109da26577a7c3ff681363d8f43168aead06dc62e99",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000540",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000540"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.911550+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 916429,
+    "sha256": "dbd436a737e3d83e6c6651db7a7f5ab4e419584a05c0d3f64a0213228f59e5f1",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000556",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000556"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.949319+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 612458,
+    "sha256": "2d47b3c371b17acc465e93dedcd3e593573b324922d6283da83577ad98bf8333",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000569",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000569"
+    },
+    "acquired_utc": "2026-11-25T10:25:19.954104+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 708431,
+    "sha256": "92cd6ff5ac793b4279d7517d3303f10fc51e8598cbad3b40c526ede006fee04a",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000585",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000585"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.001160+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 643009,
+    "sha256": "13405634518a4fe1a2ffc44176d93da2c7da4f0bce5f8683fabac2b8b98e083c",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000624",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000624"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.131252+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 970039,
+    "sha256": "21e41eeb42932e8a0e43dc75746fab480f3e446427cab7634485ef2ff041c27e",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260701000631",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260701000631"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.200253+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 630157,
+    "sha256": "a371af77c66534de4d9fe07e53e4f9941fe83d00d6c9b680c3189576b45656b3",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260814002161",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260814002161"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.257864+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 597723,
+    "sha256": "1552d621714a7445e4622d8a1aad465832820070481529ad5b290610fe37b0a3",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20260814002722",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20260814002722"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.291867+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 713682,
+    "sha256": "70281c069f617b8385c47a04922bccf15b427257bc911c7b055412909943a7c1",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20261113000557",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20261113000557"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.460884+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 618279,
+    "sha256": "fdf23df77dce0353325181aeae2f6d519e9407c01f7071c990a93af0174892c7",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_report_20261113001461",
+    "endpoint": "https://opendart.fss.or.kr/api/document.xml",
+    "params": {
+      "rcept_no": "20261113001461"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.461884+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 536046,
+    "sha256": "8ef5d21d06fe873b4ac70a13fabc44dff7a80c399f54f8ac3459effed261b5f1",
+    "format": "zip",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2018_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20180101",
+      "end_de": "20181231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.200586+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 4071,
+    "sha256": "fa83a3386ce2a0d165d78ba5fbc85cef1ab4cb3b33d8c71b7117adc9dd03cd4a",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 16,
+    "count": 16,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2019_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20190101",
+      "end_de": "20191231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.201587+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 4980,
+    "sha256": "baa2f56ef200a9366c1b38221c44b2a01f1606f21562ac22eef5eada30134411",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 20,
+    "count": 20,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2020_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20200101",
+      "end_de": "20201231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.201587+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 4976,
+    "sha256": "905def904bfafbb5b116e6e59f734c53a2d07acc3289ec06ac57469f2be034ee",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 20,
+    "count": 20,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2021_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20210101",
+      "end_de": "20211231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.202601+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 7001,
+    "sha256": "e5d4af8edc7e92ebf42488c397aaf03c82fcc7a0bb8ca22ae9ef0f0409b8ce5a",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 28,
+    "count": 28,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2022_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20220101",
+      "end_de": "20221231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.203589+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 6539,
+    "sha256": "fd988a9309c0b96d1e4143521e061acbdf8a50cb9f61479e4d6e882d37c3d8b1",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 26,
+    "count": 26,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2023_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20230101",
+      "end_de": "20231231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.204586+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 5412,
+    "sha256": "2791cf575a1578750a6c471e994a11cdf245b9c85f087efa9713a8dd5de237d6",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 21,
+    "count": 21,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2024_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20240101",
+      "end_de": "20241231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.271602+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 3993,
+    "sha256": "008ea17ea9145a974797ed717a4641fd072d8b6a19175bb089bfe0d888814f01",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 15,
+    "count": 15,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2025_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20250101",
+      "end_de": "20251231",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.276602+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 4200,
+    "sha256": "88e2dcb2c2438ddc168ab276db14cfe0664cf1f993459430c018c97d20c13609",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 16,
+    "count": 16,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "dart_hyundai_engineering_2026_1",
+    "endpoint": "https://opendart.fss.or.kr/api/list.json",
+    "params": {
+      "corp_code": "00349927",
+      "bgn_de": "20260101",
+      "end_de": "20261125",
+      "page_no": 1,
+      "page_count": 100,
+      "last_reprt_at": "N"
+    },
+    "acquired_utc": "2026-11-25T10:17:47.291604+00:00",
+    "credential": "DART_API_KEY",
+    "http": 200,
+    "bytes": 4924,
+    "sha256": "95b63b8255f8133e0f0b6ccf0c7ec2d7b9d25a97fd5725eecc0576b89c0cf747",
+    "status": "000",
+    "total_page": 1,
+    "total_count": 19,
+    "count": 19,
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang_bid_attachments",
+    "endpoint": "https://cleanup.seoul.go.kr/service/opendata/transfer-atchmnFl/ajaxAtchmnFlList.do",
+    "params": {
+      "folderId": "SAH0120250307105243724",
+      "atchmnflSn": "872228",
+      "sfileId": "",
+      "atchmnflAt": "",
+      "downReason": ""
+    },
+    "acquired_utc": "2026-11-25T10:19:32.562731+00:00",
+    "outcome": "network_failure",
+    "error_type": "ConnectTimeout"
+  },
+  {
+    "id": "gocheok4_juso",
+    "endpoint": "https://business.juso.go.kr/addrlink/addrLinkApi.do",
+    "params": {
+      "keyword": "구로구 고척동 148-1",
+      "currentPage": 1,
+      "countPerPage": 10,
+      "resultType": "json"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.478888+00:00",
+    "credential": "road_add_search_api",
+    "http": 200,
+    "bytes": 129,
+    "sha256": "a801405a273472c7e2d1b08c147a1f0a2260418cdf61b97de6fb4cca95616508",
+    "totalCount": 0,
+    "count": 0,
+    "resultCode": "0",
+    "format": "json",
+    "outcome": "zero_for_query"
+  },
+  {
+    "id": "sindang10_juso",
+    "endpoint": "https://business.juso.go.kr/addrlink/addrLinkApi.do",
+    "params": {
+      "keyword": "중구 신당동 236-100",
+      "currentPage": 1,
+      "countPerPage": 10,
+      "resultType": "json"
+    },
+    "acquired_utc": "2026-11-25T10:25:20.528905+00:00",
+    "credential": "road_add_search_api",
+    "http": 200,
+    "bytes": 1352,
+    "sha256": "09f007be24c3c788e4f37a0fa2f6ef85530854ec6879d2347089790f60219608",
+    "totalCount": 2,
+    "count": 2,
+    "resultCode": "0",
+    "format": "json",
+    "outcome": "response_received"
+  },
+  {
+    "id": "sindang_buildinghub",
+    "endpoint": "https://apis.data.go.kr/1613000/HsPmsHubService/getHpBasisOulnInfo",
+    "params": {
+      "sigunguCd": "11140",
+      "bjdongCd": "16200",
+      "bun": "0236",
+      "ji": "0100",
+      "platGbCd": "0",
+      "numOfRows": 100,
+      "pageNo": 1
+    },
+    "acquired_utc": "2026-11-25T10:25:20.673439+00:00",
+    "credential": "DATA_GO_KR_SERVICE_KEY",
+    "http": 200,
+    "bytes": 193,
+    "sha256": "a1ea1445062b1979a365765deb587fe583e0f9ff5287b7c9b7de7ccea404e27d",
+    "resultCode": "00",
+    "totalCount": 0,
+    "pageNo": 1,
+    "numOfRows": 100,
+    "count": 0,
+    "format": "xml",
+    "outcome": "zero_for_query"
+  }
+]

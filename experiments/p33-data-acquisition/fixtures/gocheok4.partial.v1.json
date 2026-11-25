@@ -1,0 +1,605 @@
+{
+  "contract_version": "dev1-financial-1.0",
+  "model_version": "dev1-monthly-1.0",
+  "plan": {
+    "site_id": "gocheok4",
+    "plan_id": "p33-data-gocheok4-partial-v1",
+    "version": 1,
+    "source_version": "p33-data-gocheok4-v1",
+    "reference_date": "2025-05-08",
+    "area_unit": "m2",
+    "evidence_status": "assumed",
+    "evidence_ids": [
+      "S01-p6:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+      "R5-assumptions-v1"
+    ],
+    "scope": "general_sale_notice",
+    "products": [
+      {
+        "type_id": "59A",
+        "permit_type_id": "59A",
+        "units": 25,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "59B",
+        "permit_type_id": "59B",
+        "units": 335,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "59C",
+        "permit_type_id": "59C",
+        "units": 88,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "59D",
+        "permit_type_id": "59D",
+        "units": 4,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "84A",
+        "permit_type_id": "84A",
+        "units": 110,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "84B",
+        "permit_type_id": "84B-1",
+        "units": 10,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      },
+      {
+        "type_id": "84C",
+        "permit_type_id": "84B-2",
+        "units": 4,
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null,
+        "allocation": "general_sale"
+      }
+    ],
+    "total_units": 983,
+    "allocations": {
+      "general_sale": 576,
+      "member_including_reserved": 259,
+      "rental": 148
+    },
+    "areas": {
+      "legal_site_area_m2": null,
+      "building_footprint_m2": null,
+      "other_residential_far_m2": null,
+      "commercial_far_m2": null,
+      "above_grade_excluded_m2": null,
+      "below_grade_gfa_m2": null
+    },
+    "area_partition": "unknown",
+    "construction_basis": "explicit",
+    "construction_basis_area_m2": null
+  },
+  "scenario": {
+    "site_id": "gocheok4",
+    "plan_id": "p33-data-gocheok4-partial-v1",
+    "plan_version": 1,
+    "scenario_id": "p33-data-gocheok4-partial-v1",
+    "version": 1,
+    "currency": "KRW",
+    "price_rows": [
+      {
+        "row_id": "S01-1",
+        "type_id": "59A",
+        "floor": "2",
+        "units": 1,
+        "price_krw": 957700000
+      },
+      {
+        "row_id": "S01-2",
+        "type_id": "59A",
+        "floor": "3",
+        "units": 1,
+        "price_krw": 967800000
+      },
+      {
+        "row_id": "S01-3",
+        "type_id": "59A",
+        "floor": "4",
+        "units": 1,
+        "price_krw": 977800000
+      },
+      {
+        "row_id": "S01-4",
+        "type_id": "59A",
+        "floor": "5-10",
+        "units": 18,
+        "price_krw": 987900000
+      },
+      {
+        "row_id": "S01-5",
+        "type_id": "59A",
+        "floor": "11-20",
+        "units": 4,
+        "price_krw": 998000000
+      },
+      {
+        "row_id": "S01-6",
+        "type_id": "59B",
+        "floor": "2",
+        "units": 13,
+        "price_krw": 922500000
+      },
+      {
+        "row_id": "S01-7",
+        "type_id": "59B",
+        "floor": "3",
+        "units": 15,
+        "price_krw": 932200000
+      },
+      {
+        "row_id": "S01-8",
+        "type_id": "59B",
+        "floor": "4",
+        "units": 16,
+        "price_krw": 942000000
+      },
+      {
+        "row_id": "S01-9",
+        "type_id": "59B",
+        "floor": "5-10",
+        "units": 96,
+        "price_krw": 951700000
+      },
+      {
+        "row_id": "S01-10",
+        "type_id": "59B",
+        "floor": "11-20",
+        "units": 160,
+        "price_krw": 961400000
+      },
+      {
+        "row_id": "S01-11",
+        "type_id": "59B",
+        "floor": "21+",
+        "units": 33,
+        "price_krw": 971100000
+      },
+      {
+        "row_id": "S01-12",
+        "type_id": "59B",
+        "floor": "2(107동4호)",
+        "units": 1,
+        "price_krw": 908700000
+      },
+      {
+        "row_id": "S01-13",
+        "type_id": "59B",
+        "floor": "3(107동4호)",
+        "units": 1,
+        "price_krw": 918300000
+      },
+      {
+        "row_id": "S01-14",
+        "type_id": "59C",
+        "floor": "2",
+        "units": 4,
+        "price_krw": 920200000
+      },
+      {
+        "row_id": "S01-15",
+        "type_id": "59C",
+        "floor": "3",
+        "units": 4,
+        "price_krw": 929900000
+      },
+      {
+        "row_id": "S01-16",
+        "type_id": "59C",
+        "floor": "4",
+        "units": 4,
+        "price_krw": 939600000
+      },
+      {
+        "row_id": "S01-17",
+        "type_id": "59C",
+        "floor": "5-10",
+        "units": 24,
+        "price_krw": 949300000
+      },
+      {
+        "row_id": "S01-18",
+        "type_id": "59C",
+        "floor": "11-20",
+        "units": 40,
+        "price_krw": 958900000
+      },
+      {
+        "row_id": "S01-19",
+        "type_id": "59C",
+        "floor": "21+",
+        "units": 12,
+        "price_krw": 968600000
+      },
+      {
+        "row_id": "S01-20",
+        "type_id": "59D",
+        "floor": "2",
+        "units": 1,
+        "price_krw": 971800000
+      },
+      {
+        "row_id": "S01-21",
+        "type_id": "59D",
+        "floor": "3",
+        "units": 1,
+        "price_krw": 982000000
+      },
+      {
+        "row_id": "S01-22",
+        "type_id": "59D",
+        "floor": "4",
+        "units": 1,
+        "price_krw": 992200000
+      },
+      {
+        "row_id": "S01-23",
+        "type_id": "59D",
+        "floor": "5-10",
+        "units": 1,
+        "price_krw": 1002400000
+      },
+      {
+        "row_id": "S01-24",
+        "type_id": "84A",
+        "floor": "2",
+        "units": 12,
+        "price_krw": 1202600000
+      },
+      {
+        "row_id": "S01-25",
+        "type_id": "84A",
+        "floor": "3",
+        "units": 13,
+        "price_krw": 1215200000
+      },
+      {
+        "row_id": "S01-26",
+        "type_id": "84A",
+        "floor": "4",
+        "units": 13,
+        "price_krw": 1227900000
+      },
+      {
+        "row_id": "S01-27",
+        "type_id": "84A",
+        "floor": "5-10",
+        "units": 72,
+        "price_krw": 1240600000
+      },
+      {
+        "row_id": "S01-28",
+        "type_id": "84B",
+        "floor": "2",
+        "units": 1,
+        "price_krw": 1165500000
+      },
+      {
+        "row_id": "S01-29",
+        "type_id": "84B",
+        "floor": "3",
+        "units": 1,
+        "price_krw": 1177800000
+      },
+      {
+        "row_id": "S01-30",
+        "type_id": "84B",
+        "floor": "4",
+        "units": 1,
+        "price_krw": 1190000000
+      },
+      {
+        "row_id": "S01-31",
+        "type_id": "84B",
+        "floor": "5-10",
+        "units": 2,
+        "price_krw": 1202300000
+      },
+      {
+        "row_id": "S01-32",
+        "type_id": "84B",
+        "floor": "11-20",
+        "units": 5,
+        "price_krw": 1214600000
+      },
+      {
+        "row_id": "S01-33",
+        "type_id": "84C",
+        "floor": "5-10",
+        "units": 4,
+        "price_krw": 1203200000
+      }
+    ],
+    "commercial_price_krw_m2": null,
+    "construction_rate_krw_m2": null,
+    "periods": null,
+    "receipt_weights": null,
+    "payment_weights": null,
+    "opening_cash_krw": null
+  },
+  "budget": {
+    "scope_note": "Evidence-only initial offering or site identity. Actual cash and financing remain unknown.",
+    "coverage": "partial",
+    "base_evidence": {
+      "general_sale": {
+        "status": "derived",
+        "source_ref": "S01:p6:sha256:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+        "as_of": "2025-05-08",
+        "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+        "vat_basis": "included"
+      },
+      "commercial": {
+        "status": "unknown",
+        "source_ref": "p33-data:field_evidence_matrix",
+        "as_of": "2026-11-05",
+        "note": "Unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "construction": {
+        "status": "unknown",
+        "source_ref": "p33-data:field_evidence_matrix",
+        "as_of": "2026-11-05",
+        "note": "Unavailable",
+        "vat_basis": "not_applicable"
+      }
+    },
+    "revenues": {
+      "member": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "rental": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "other": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      }
+    },
+    "costs": {
+      "land_rights": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "relocation": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "indirect": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "tax": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "contingency": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      },
+      "other": {
+        "economic_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "cash_total": {
+          "value": null,
+          "unit": "KRW",
+          "status": "unknown",
+          "as_of": "2026-11-05",
+          "note": "No scope-compatible actual source acquired."
+        },
+        "weights": null,
+        "basis_note": "Scope-compatible actual value unavailable",
+        "vat_basis": "not_applicable"
+      }
+    }
+  },
+  "finance": {
+    "opening_cash": {
+      "value": null,
+      "unit": "KRW",
+      "status": "unknown",
+      "as_of": "2026-11-05",
+      "note": "No scope-compatible actual source acquired."
+    },
+    "opening_debt": {
+      "value": null,
+      "unit": "KRW",
+      "status": "unknown",
+      "as_of": "2026-11-05",
+      "note": "No scope-compatible actual source acquired."
+    },
+    "opening_balance_date": "2025-05-01",
+    "loan": {
+      "facility_id": "unknown-research-placeholder",
+      "borrower_id": "unknown-research-placeholder",
+      "purpose": "Unavailable",
+      "limit": {
+        "value": null,
+        "unit": "KRW",
+        "status": "unknown",
+        "as_of": "2026-11-05",
+        "note": "No scope-compatible actual source acquired."
+      },
+      "annual_rate_bps": {
+        "value": null,
+        "unit": "bps_per_year",
+        "status": "unknown",
+        "as_of": "2026-11-05",
+        "note": "No scope-compatible actual source acquired."
+      },
+      "available_from": "2025-05",
+      "maturity": "2028-08",
+      "revolving": false,
+      "interest_mode": "opening_balance_rate",
+      "terms_note": "Structural placeholders only; money is unknown."
+    },
+    "schedule": []
+  }
+}

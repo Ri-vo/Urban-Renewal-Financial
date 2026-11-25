@@ -7,6 +7,7 @@ from domain.site_parcel_membership import MembershipService
 from services.review_ui.server import Handler
 from tests.atlas_parcel_fixture import (
     CANDIDATE, CROSSING, EDITION, FIXED_VIEWPORT, InProcessHandler, exchange, synthetic_membership_repository,
+    write_synthetic_extract,
 )
 
 SITE = 'seoul:OA-22856:1081'
@@ -79,17 +80,34 @@ def test_missing_explicit_extract_is_503_even_for_an_empty_site(monkeypatch, tmp
     assert get('address-search', handler=NoDatabase, pnu=CROSSING)[0] == 503
 
 
-def test_default_extract_serves_real_pnu_without_database(monkeypatch):
-    from services.review_ui.atlas_inventory_source import DEFAULT_ATLAS_EXTRACT
-
+def test_no_config_keeps_recorded_evidence_but_parcel_inventory_unavailable(monkeypatch):
     for key in ('ATLAS_PARCEL_EXTRACT', 'ATLAS_PARCEL_INDEX', 'ATLAS_POSTGIS_DSN'):
+        monkeypatch.delenv(key, raising=False)
+
+    class NoInventory(InProcessHandler):
+        atlas_inventory = Handler.atlas_inventory
+        atlas_membership = Handler.atlas_membership
+
+    status, data = get('candidate-outlines', handler=NoInventory, site_id=SITE)
+    assert status == 503 and data['error'] == 'inventory_unconfigured'
+    assert data['features'] == []
+    status, data = get('parcels', handler=NoInventory, bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=17)
+    assert status == 503 and data['error'] == 'inventory_unconfigured'
+    assert get('address-search', handler=NoInventory, pnu=CANDIDATE)[0] == 503
+    assert get('membership', handler=NoInventory, source_version='incheon:2025-309')[0] == 200
+
+
+def test_explicit_local_extract_serves_fixture_pnu_without_database(monkeypatch, tmp_path):
+    extract = write_synthetic_extract(tmp_path / 'synthetic.geojson')
+    monkeypatch.setenv('ATLAS_PARCEL_EXTRACT', str(extract))
+    for key in ('ATLAS_PARCEL_INDEX', 'ATLAS_POSTGIS_DSN'):
         monkeypatch.delenv(key, raising=False)
 
     class DefaultInventory(InProcessHandler):
         atlas_inventory = Handler.atlas_inventory
         atlas_membership = Handler.atlas_membership
 
-    payload = json.loads(DEFAULT_ATLAS_EXTRACT.read_text(encoding='utf-8'))
+    payload = json.loads(extract.read_text(encoding='utf-8'))
     expected = payload['features'][0]
     pnu = expected['properties']['pnu']
     status, data = get('address-search', handler=DefaultInventory, pnu=pnu)

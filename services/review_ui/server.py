@@ -55,6 +55,8 @@ class Handler(ApiHandler):
             from .atlas_indexed_parcels import IndexedParcelInventory
 
             return IndexedParcelInventory(path)
+        # With no DSN, the existing inventory boundary returns inventory_unconfigured
+        # without connecting to a database or substituting synthetic geometry.
         return PostgisInventory()
 
     def atlas_membership(self):

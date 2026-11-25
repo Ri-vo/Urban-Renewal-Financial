@@ -14,6 +14,7 @@ from services.x1_consumer.sessions import SessionError
 from .atlas_buildings import query as query_buildings
 from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
 from .atlas_reference_parcels import query as query_reference_parcels
+from .atlas_inventory_source import inventory_source
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -45,16 +46,15 @@ class Handler(ApiHandler):
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
-        path = os.environ.get('ATLAS_PARCEL_EXTRACT')
-        if path:
+        mode, path = inventory_source()
+        if mode == 'file':
             from .atlas_file_inventory import file_inventory
 
             return file_inventory(path)
-        folder = os.environ.get('ATLAS_PARCEL_INDEX')
-        if folder:
+        if mode == 'index':
             from .atlas_indexed_parcels import IndexedParcelInventory
 
-            return IndexedParcelInventory(folder)
+            return IndexedParcelInventory(path)
         return PostgisInventory()
 
     def atlas_membership(self):
@@ -419,10 +419,10 @@ class Handler(ApiHandler):
             return
         if parsed.path=='/api/review/source':
             from .sources import inspect
-            query=parse_qs(parsed.query)
-            if set(query)-{'case'} or len(query.get('case',['mock']))!=1:
+            query=parse_qs(parsed.query, keep_blank_values=True)
+            if set(query)-{'case'} or len(query.get('case',['recorded']))!=1:
                 return self.respond(400,{'error':'invalid_source_query'})
-            try:return self.respond(200,inspect(query.get('case',['mock'])[0]))
+            try:return self.respond(200,inspect(query.get('case',['recorded'])[0]))
             except ValueError:return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
@@ -459,9 +459,19 @@ class Handler(ApiHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8767)
+    parser.add_argument('--management-memory', action='store_true',
+                        default=os.environ.get('URF_MANAGEMENT_MEMORY') == '1',
+                        help='Enable temporary loopback management storage; data is lost on restart.')
     args = parser.parse_args()
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    if args.management_memory:
+        from services.management.repository import MemoryRepository
+        from services.management.service import ManagementService
+
+        server.management_service = ManagementService(MemoryRepository())
     print(f'Review UI: http://127.0.0.1:{server.server_port}/', flush=True)
+    if args.management_memory:
+        print('Management: temporary memory storage; data is lost on restart.', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

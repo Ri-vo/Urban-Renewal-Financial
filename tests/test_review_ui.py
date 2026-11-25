@@ -114,6 +114,15 @@ class ReviewUiTests(unittest.TestCase):
         with urlopen(self.url+'/api/review/source?case=recorded',timeout=3) as http:
             self.assertEqual(json.load(http)['response']['snapshot_id'],r['response']['snapshot_id'])
 
+    def test_source_default_is_recorded_and_mock_requires_explicit_case(self):
+        for suffix, expected in (('', 'recorded'), ('?case=recorded', 'recorded'), ('?case=mock', 'mock')):
+            with urlopen(self.url+'/api/review/source'+suffix, timeout=3) as response:
+                self.assertEqual(json.load(response), inspect(expected))
+        for suffix in ('?case=', '?case=recorded&case=mock', '?unexpected=1'):
+            with self.assertRaises(HTTPError) as invalid:
+                urlopen(self.url+'/api/review/source'+suffix, timeout=3)
+            self.assertEqual(invalid.exception.code, 400)
+
     def test_selected_site_http_endpoint_uses_real_identity_and_existing_finance(self):
         source=inspect('recorded')['response'];site=source['records'][0]
         body=dict(source_case='recorded',source_snapshot=source['snapshot_id'],site_id=site['site_id'],

@@ -62,8 +62,8 @@ def test_site_outlines_and_evidence_lookup_are_independent_of_inventory():
     assert original[1]['mode'] == 'recorded'
 
 
-def test_unconfigured_inventory_is_503_even_for_an_empty_site(monkeypatch):
-    monkeypatch.delenv('ATLAS_PARCEL_EXTRACT', raising=False)
+def test_missing_explicit_extract_is_503_even_for_an_empty_site(monkeypatch, tmp_path):
+    monkeypatch.setenv('ATLAS_PARCEL_EXTRACT', str(tmp_path / 'missing.geojson'))
     monkeypatch.delenv('ATLAS_PARCEL_INDEX', raising=False)
     monkeypatch.delenv('ATLAS_POSTGIS_DSN', raising=False)
 
@@ -72,11 +72,35 @@ def test_unconfigured_inventory_is_503_even_for_an_empty_site(monkeypatch):
         atlas_membership = Handler.atlas_membership
 
     for params in ({}, {'site_id': 'unknown'}):
-        assert get('candidate-outlines', handler=NoDatabase, **params) == (
-            503, {'type': 'FeatureCollection', 'state': 'query_failed', 'features': [], 'error': 'inventory_unconfigured'},
-        )
+        status, data = get('candidate-outlines', handler=NoDatabase, **params)
+        assert status == 503 and data['state'] == 'query_failed'
+        assert data['features'] == [] and data['error'] == 'inventory_unavailable'
     assert get('parcels', handler=NoDatabase, bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=17)[0] == 503
     assert get('address-search', handler=NoDatabase, pnu=CROSSING)[0] == 503
+
+
+def test_default_extract_serves_real_pnu_without_database(monkeypatch):
+    from services.review_ui.atlas_inventory_source import DEFAULT_ATLAS_EXTRACT
+
+    for key in ('ATLAS_PARCEL_EXTRACT', 'ATLAS_PARCEL_INDEX', 'ATLAS_POSTGIS_DSN'):
+        monkeypatch.delenv(key, raising=False)
+
+    class DefaultInventory(InProcessHandler):
+        atlas_inventory = Handler.atlas_inventory
+        atlas_membership = Handler.atlas_membership
+
+    payload = json.loads(DEFAULT_ATLAS_EXTRACT.read_text(encoding='utf-8'))
+    expected = payload['features'][0]
+    pnu = expected['properties']['pnu']
+    status, data = get('address-search', handler=DefaultInventory, pnu=pnu)
+    assert status == 200 and data['state'] == 'matched'
+    feature, = data['features']
+    assert feature['geometry'] == expected['geometry']
+    assert feature['properties']['pnu'] == pnu
+    assert feature['properties']['source_edition'] == expected['properties']['source_edition']
+    assert get('parcel-details', handler=DefaultInventory, pnu=pnu, edition='stale')[0] == 409
+    status, data = get('parcels', handler=DefaultInventory, bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=17)
+    assert status == 200 and data['inventory_mode'] == 'file' and data['coverage'] == 'unknown'
 
 
 def test_repository_protocol_substitution_produces_same_api():

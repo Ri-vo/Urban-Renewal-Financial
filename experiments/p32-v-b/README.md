@@ -8,7 +8,7 @@
 
 ## 재현
 
-Python 3.12.12, openpyxl 3.1.5. 네트워크는 명시적 수집에만 사용하며 기존 디렉터리를 덮어쓰지 않는다. 원자료는 권리와 크기 확인 전 Git에 넣지 않는다. `manifest.json`은 수집시각·해시·전송량·단일 호출 지연을 고정한다. 소스가 바뀌면 새 캡처를 별도 검토해야 한다.
+Python 3.12.12, openpyxl 3.1.5, pypdf 6.16.2. 네트워크는 명시적 수집에만 사용하며 기존 디렉터리를 덮어쓰지 않는다. 원자료는 권리와 크기 확인 전 Git에 넣지 않는다. `manifest.json`은 수집시각·해시·전송량·단일 호출 지연을 고정한다. 소스가 바뀌면 새 캡처를 별도 검토해야 한다.
 
 ```powershell
 python experiments/p32-v-b/acquire.py --output tmp/p32-v-b-new
@@ -50,6 +50,6 @@ python -m unittest discover -s experiments/p32-v-b -p test_rules.py -v
 
 공식 ID의 namespace를 보존하고 공고/주택형은 `(주택관리번호, 공고번호)`로만 연결한다. ID 없는 입주 파일과 R6 자료는 이름·주소로 후보만 생성하고 검토된 공식 연결 전 `unverified`. 이름 유사도만으로 확정하거나 결측을 0으로 바꾸지 않는다. 공고의 공급규모와 사업 전체 세대수, 일반분양(특별+일반공급), 재공급 잔여분을 별도 필드로 유지한다. 분양 최고금액은 공고 제시가격이며 실거래 가격이 아니다. 모집공고일, 접수일, 입주예정월을 각각 보존한다. 일반분양 승인, 공고, 예정 및 미확인을 출처와 날짜별로 분리하고 법적 인허가를 공고만으로 추론하지 않는다.
 
-고척 후속 무순위 공고의 39세대는 최초 576세대의 잔여분으로 안내되므로 신규 39세대로 더하지 않는다 ([공고](https://eparajoo.com/post_file_download.cm?c=YTo1OntzOjEwOiJib2FyZF9jb2RlIjtzOjIyOiJiMjAyMTA3MDE2NDkzZmI0ZWY0MzRmIjtzOjk6InBvc3RfY29kZSI7czoyMjoicDIwMjUwNzAxYTk0YjRjYjBhMDc1NCI7czo5OiJmaWxlX2NvZGUiO3M6MjI6InAyMDI1MDcwMWRjMDIwNTllMzFmZTIiO3M6MTk6InBvc3RfZG93bmxvYWRfdG9rZW4iO3M6MTM6IjZhMTI5OGU0ODdmM2IiO3M6MTE6Im1lbWJlcl9jb2RlIjtOO30%3D), 접근 가능성 변동). 정정 이력과 일정 변경의 실제 판본 쌍은 아직 확보·대조하지 못했다. `rules.py`와 테스트의 중복·변경·누락 사례는 합성 안전성 검사이지 실제 수정공고 정확도 증거가 아니다. 각 공고의 출처·시각·원본 해시를 유지하고 상충 판을 자동 덮어쓰지 않는다.
+고척 [사업주체 게시 정정공고](https://prugio.com/hb/2025/gocheok/assets/pdf/250711_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8_%EB%AC%B4%EC%88%9C%EC%9C%84%28%EC%82%AC%ED%9B%84%29_%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%28%EC%A0%95%EC%A0%95%29.pdf)는 7월 1일 무순위 공고의 예비입주자 선정 비율을 900%에서 500%로 바꾼다고 첫 페이지에 전후를 직접 기술한다. 2쪽은 최초 주택관리번호 `2025000164`와 잔여공고 번호 `2025910101`을 명시하고, 3쪽은 39세대가 최초 일반분양 576세대 중 잔여분임을 명시한다. 따라서 39를 신규 공급으로 더하지 않는다. 정정 PDF SHA-256은 `2a28e73e0278ad69514c97598962b7203d3d455f1f03406b3cf91dfbda836cdb`; 페이지별 기계 텍스트 검사는 `results.json`에 있다. 독립적인 7월 1일 원본 판과 실제 일정 변경 쌍은 아직 대조하지 못했다. `rules.py`와 테스트의 중복·변경·누락 사례는 합성 안전성 검사이지 실제 수정공고 전반의 정확도 증거가 아니다. 각 공고의 출처·시각·원본 해시를 유지하고 상충 판을 자동 덮어쓰지 않는다.
 
-후속 작업: 실제 정정 전후 및 일정 변경 공고를 원문으로 확보하고 판본·발행일을 대조한다. 신당10·특정 철산 및 여의도 대상의 공식 사업 ID와 공고 ID의 연결 증거, 서울 밖 holdout 독립 원문, 입주 파일의 프로젝트 crosswalk와 전체 대상 분모, 다양한 PDF 수작업 정답, API 사용키·quota·반복 지연, 미분양 이용조건을 확인한다. 재현 가능한 검증이 완료되기 전 P32에는 출처·기준일·지역 수준·unknown을 함께 전달하고 생산 활성화를 결정하지 않는다.
+후속 작업: 정정 전 원본 및 실제 일정 변경 공고를 확보하고 판본·발행일을 대조한다. 신당10·특정 철산 및 여의도 대상의 공식 사업 ID와 공고 ID의 연결 증거, 서울 밖 holdout 독립 원문, 입주 파일의 프로젝트 crosswalk와 전체 대상 분모, 다양한 PDF 수작업 정답, API 사용키·quota·반복 지연, 미분양 이용조건을 확인한다. 재현 가능한 검증이 완료되기 전 P32에는 출처·기준일·지역 수준·unknown을 함께 전달하고 생산 활성화를 결정하지 않는다.

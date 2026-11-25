@@ -80,6 +80,20 @@ def main():
     except Exception as exc:
         entry.update({'status': 'failed', 'error': f'{type(exc).__name__}: {exc}'})
     manifest.append(entry)
+    revision_url = ('https://prugio.com/hb/2025/gocheok/assets/pdf/'
+        '250711_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8_'
+        '%EB%AC%B4%EC%88%9C%EC%9C%84%28%EC%82%AC%ED%9B%84%29_%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%28%EC%A0%95%EC%A0%95%29.pdf')
+    entry = {'source': 'gocheok_revision', 'url': revision_url, 'retrieved_utc': datetime.now(timezone.utc).isoformat()}
+    try:
+        body, status, elapsed, kind = fetch(revision_url)
+        entry['requests'] = [{'step': 'download', 'status': status, 'seconds': elapsed, 'bytes': len(body), 'content_type': kind}]
+        if not body.startswith(b'%PDF'):
+            raise ValueError('response is not a PDF')
+        (args.output / 'gocheok_revision.pdf').write_bytes(body)
+        entry.update({'file': 'gocheok_revision.pdf', 'sha256': hashlib.sha256(body).hexdigest(), 'status': 'downloaded'})
+    except Exception as exc:
+        entry.update({'status': 'failed', 'error': f'{type(exc).__name__}: {exc}'})
+    manifest.append(entry)
     (args.output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
 

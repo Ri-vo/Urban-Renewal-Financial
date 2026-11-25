@@ -2,24 +2,24 @@
   {
     "source": "notices",
     "catalog": "https://www.data.go.kr/data/15101046/fileData.do",
-    "retrieved_utc": "2026-11-25T09:33:48.977147+00:00",
+    "retrieved_utc": "2026-11-25T09:38:15.082769+00:00",
     "requests": [
       {
         "step": "catalog",
         "status": 200,
-        "seconds": 0.453,
+        "seconds": 0.484,
         "bytes": 238691
       },
       {
         "step": "resolve",
         "status": 200,
-        "seconds": 0.125,
+        "seconds": 0.141,
         "bytes": 10788
       },
       {
         "step": "download",
         "status": 200,
-        "seconds": 0.453,
+        "seconds": 0.344,
         "bytes": 1592459,
         "content_type": "application/octet-stream"
       }
@@ -33,24 +33,24 @@
   {
     "source": "types",
     "catalog": "https://www.data.go.kr/data/15101047/fileData.do",
-    "retrieved_utc": "2026-11-25T09:33:50.009896+00:00",
+    "retrieved_utc": "2026-11-25T09:38:16.057663+00:00",
     "requests": [
       {
         "step": "catalog",
         "status": 200,
-        "seconds": 0.437,
+        "seconds": 0.39,
         "bytes": 213847
       },
       {
         "step": "resolve",
         "status": 200,
-        "seconds": 0.157,
+        "seconds": 0.141,
         "bytes": 10351
       },
       {
         "step": "download",
         "status": 200,
-        "seconds": 0.453,
+        "seconds": 0.281,
         "bytes": 1155851,
         "content_type": "application/octet-stream"
       }
@@ -64,12 +64,12 @@
   {
     "source": "occupancy",
     "catalog": "https://www.data.go.kr/data/15111714/fileData.do",
-    "retrieved_utc": "2026-11-25T09:33:51.066026+00:00",
+    "retrieved_utc": "2026-11-25T09:38:16.870744+00:00",
     "requests": [
       {
         "step": "catalog",
         "status": 200,
-        "seconds": 0.454,
+        "seconds": 0.453,
         "bytes": 207857
       },
       {
@@ -81,7 +81,7 @@
       {
         "step": "download",
         "status": 200,
-        "seconds": 0.125,
+        "seconds": 0.141,
         "bytes": 76523,
         "content_type": "application/octet-stream"
       }
@@ -95,19 +95,36 @@
   {
     "source": "unsold",
     "edition": "2026-09",
-    "retrieved_utc": "2026-11-25T09:33:51.776379+00:00",
+    "retrieved_utc": "2026-11-25T09:38:17.594485+00:00",
     "metadata": "https://stat.molit.go.kr/portal/cate/statMetaView.do?hAppr=1&hFormId=2086&hPoint=00&hRsId=32&hSelectId=2086",
     "requests": [
       {
         "step": "download",
         "status": 200,
-        "seconds": 0.64,
+        "seconds": 0.562,
         "bytes": 960232,
         "content_type": "application/octet-stream"
       }
     ],
     "file": "unsold.xlsx",
     "sha256": "e3ae59a3e613e1065b53a85e4c924f2a405d99de84fa083c0e9f469432bf728c",
+    "status": "downloaded"
+  },
+  {
+    "source": "gocheok_revision",
+    "url": "https://prugio.com/hb/2025/gocheok/assets/pdf/250711_%EA%B3%A0%EC%B2%99%ED%91%B8%EB%A5%B4%EC%A7%80%EC%98%A4%ED%9E%90%EC%8A%A4%ED%85%8C%EC%9D%B4%ED%8A%B8_%EB%AC%B4%EC%88%9C%EC%9C%84%28%EC%82%AC%ED%9B%84%29_%EC%9E%85%EC%A3%BC%EC%9E%90%EB%AA%A8%EC%A7%91%EA%B3%B5%EA%B3%A0%28%EC%A0%95%EC%A0%95%29.pdf",
+    "retrieved_utc": "2026-11-25T09:38:18.159417+00:00",
+    "requests": [
+      {
+        "step": "download",
+        "status": 200,
+        "seconds": 0.235,
+        "bytes": 325357,
+        "content_type": "application/pdf"
+      }
+    ],
+    "file": "gocheok_revision.pdf",
+    "sha256": "2a28e73e0278ad69514c97598962b7203d3d455f1f03406b3cf91dfbda836cdb",
     "status": "downloaded"
   }
 ]

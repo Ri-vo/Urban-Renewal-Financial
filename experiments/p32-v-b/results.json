@@ -208,5 +208,10 @@
         114
       ]
     }
-  ]
+  ],
+  "revision_text_checks": {
+    "page_1_before_900_after_500": true,
+    "page_2_both_house_ids": true,
+    "page_3_983_576_39": true
+  }
 }

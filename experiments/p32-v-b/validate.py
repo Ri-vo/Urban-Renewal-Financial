@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import openpyxl
+from pypdf import PdfReader
 
 
 def read_csv(path, encoding):
@@ -56,6 +57,12 @@ def main():
     for i, row in enumerate(sheet.iter_rows(min_row=4, values_only=True), 4):
         if (row[0], row[1]) in [('서울', '계'), ('서울', '구로구'), ('서울', '중구'), ('서울', '영등포구'), ('경기', '계'), ('경기', '광명시'), ('경북', '계'), ('경북', '김천시')]:
             out['unsold_selected_rows'].append({'row': i, 'province': row[0], 'district': row[1], 'last_values': list(row[-5:])})
+    revision = PdfReader(root / 'gocheok_revision.pdf')
+    out['revision_text_checks'] = {
+        'page_1_before_900_after_500': all(x in revision.pages[0].extract_text() for x in ('900%', '500%')),
+        'page_2_both_house_ids': all(x in revision.pages[1].extract_text() for x in ('2025910101', '2025000164')),
+        'page_3_983_576_39': all(x in revision.pages[2].extract_text() for x in ('983세대', '576세대', '39세대')),
+    }
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 

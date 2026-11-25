@@ -26,7 +26,7 @@ python -m services.review_ui.server --port 8767
 
 ## 고척4 검토 예제
 
-1. 업무 홈에서 사업지 탐색을 열고 Atlas의 **기록 사업지**에서 고척4를 선택합니다. 지적도에서 **서울특별시 구로구 고척동 148-1** 또는 PNU `1153010600101480001`로 같은 필지를 찾을 수 있습니다. 지번 일치와 공식 사업지 편입 여부를 각각 화면에서 확인합니다.
+1. 업무 홈에서 **후보 탐색 열기**를 누르고 Atlas의 **등록 후보**에서 고척4를 선택합니다. 지적도에서 **서울특별시 구로구 고척동 148-1** 또는 PNU `1153010600101480001`로 같은 필지를 찾을 수 있습니다. 지번 일치와 공식 사업지 편입 여부를 각각 화면에서 확인합니다.
 2. Screening에서 공개기록의 출처, 기준일과 확인 상태를 읽습니다. 법적 판단이나 공식 연결이 보류된 항목은 화면의 표시 상태를 따릅니다.
 3. Spatial에서 개발안 A/B의 물량 가정을 입력하고 비교합니다. 공식 연결이 제한된 경우 해당 버튼의 안내를 확인합니다. 업무 홈에서 명시적으로 독립 가정 검토를 시작할 수도 있습니다.
 4. Finance에서 적용 가능한 분양가·공사비·금리·수납 일정을 입력하고 계산합니다. 월별 원장과 자금 부족 시점을 확인합니다. 입력을 바꾼 뒤에는 새로 계산합니다.
@@ -82,7 +82,7 @@ Live 시연에서 임시 관리 저장소도 사용하려면 실행 전에 `URF_
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
 npm --prefix frontend test
-python -m pytest -q tests
+python -m pytest -q tests services/management
 python -m tests.rt1_http_runner
 python -m tests.dev10_reader_runner --http
 ```

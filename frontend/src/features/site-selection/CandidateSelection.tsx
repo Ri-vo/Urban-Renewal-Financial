@@ -320,7 +320,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           }}>기록자료를 명시적으로 열기</button>}</div>
       </div>
       {source && original && <>
-        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : '저장·합성 자료'} · 원 조회 {original.mode}/{original.state}</p>
+        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : sourceModeLabel(original.mode)} · 원 조회 {original.mode}/{original.state}</p>
         {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
         <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
         <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>

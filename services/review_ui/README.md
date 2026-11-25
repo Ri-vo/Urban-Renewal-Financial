@@ -59,6 +59,15 @@ LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고
 `python -m tools.team_review --check-wfs`는 서버를 띄우지 않고 구로구 경계를
 한 건 조회해 확인 결과만 출력합니다.
 
+작업 트리에서 별도로 갱신한 암호화 파일을 쓰려면 `--settings-file <경로>`를 전달합니다.
+명시한 경로는 작업 트리의 `.env` 및 `.env.enc`보다 우선합니다. 복호화된 설정값은
+서버 프로세스로 전달하고, 다른 환경변수는 상속합니다. Windows 로컬 예시는 다음과 같습니다.
+
+```powershell
+$env:ATLAS_PARCEL_INDEX = 'E:\algorithm\hw\Urban-Renewal-Financial\tmp\atlas-local-coverage-v1'
+python -m tools.team_review --settings-file 'E:\algorithm\hw\Urban-Renewal-Financial\.env.enc' --port 18675
+```
+
 루트 `.env`가 없으면 실행 도구는 암호화 설정 `.env.enc`를 사용합니다.
 현재 파일은 AES-256-GCM과 scrypt로 암호화되어 있습니다. 최초 실행 시 관리자에게
 제공받은 Notion 페이지에서 암호를 직접 복사해 숨김 입력하세요. 성공하면 OS 자격
@@ -142,7 +151,17 @@ python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 
 필지 윤곽과 면적은 지적도 판본에서 산출한 참고값이며 법적 사업부지나 공부상 면적이 아닙니다. 지정현황은 원천 응답 실패와 빈 결과를 구분하며 법규 적용 판정이 아닙니다. `python -m tests.atlas_parcel_fixture check 18767 --in-process`는 합성 지오메트리와 모의 주소 응답으로 실행합니다. 실제 PostGIS·주소·VWorld 연동 검증을 대체하지 않습니다.
 
-PostGIS 없이 소규모 필지를 검토하려면 승인된 AL_D002 ZIP에서 `python -m tools.extract_atlas_parcels --help`를 참고해 GeoJSON을 만들고 `ATLAS_PARCEL_EXTRACT`에 파일 경로를 지정합니다. 파일을 교체한 뒤 서버를 재시작합니다. 파일 인벤토리는 최대 1,000개 필지와 8 MiB를 지원하며, 자료 범위는 미확인으로 표시합니다. 도로명 검색은 `road_add_search_api` 설정도 지원합니다.
+실제 지적 GeoJSON은 v0.0.2 배포본에 포함하지 않고 로컬에서만 검증합니다. PostGIS 없이 소규모 필지를 검토하려면 승인된 AL_D002 ZIP에서 `python -m tools.extract_atlas_parcels --help`를 참고해 GeoJSON을 만들고 `ATLAS_PARCEL_EXTRACT`에 파일 경로를 지정합니다. 파일을 교체한 뒤 서버를 재시작합니다. 파일 인벤토리는 최대 1,000개 필지와 8 MiB를 지원하며, 자료 범위는 미확인으로 표시합니다. 도로명 검색은 `road_add_search_api` 설정도 지원합니다.
+
+서울·경기 전체 판본의 로컬 검토에는 [PR #178](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/178)의 인덱스 도구로 준비한 `parcels-11.sqlite`, `parcels-41.sqlite`를 사용합니다. 저장소 루트에서 다음 명령을 실행합니다.
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\tools\start_atlas_local.ps1 -IndexDirectory 'E:\algorithm\hw\Urban-Renewal-Financial\tmp\atlas-local-coverage-v1' -Port 18675
+```
+
+브라우저에서 `http://127.0.0.1:18675/#/atlas`를 열고 기록 후보를 확인하거나 지번 또는 19자리 PNU를 검색합니다. `-BuildingIndex`에 별도로 준비된 AL_D010 SQLite 경로를 전달하면 건물 API도 조회할 수 있습니다. 인벤토리 우선순위는 명시한 GeoJSON 추출본, SQLite 인덱스, PostGIS 순입니다. 모두 미설정이면 지적 인벤토리는 미설정 상태이며 합성 도형이나 실제 GeoJSON을 자동 공급하지 않습니다. 런처는 실행 중 GeoJSON 추출본 설정을 비워 지정한 SQLite 파일을 사용합니다. 원본 ZIP 및 생성된 인덱스는 로컬에 보관합니다.
 
 Atlas 도시계획 레이어는 VWorld 2D Data에서 조회합니다. 정상 도형만 표시할 수 있는 응답에는 일부 자료 미확인 경고가 함께 표시됩니다. 필지별 교차 결과와 연결된 고시는 검토용 근거입니다.
 ## AL_D010 local building layer

@@ -252,3 +252,10 @@ __marimo__/
 /urban-renewal-data/**/validation/
 /urban-renewal-data/data/market/
 /urban-renewal-data/data/procurement/
+
+# Local Atlas source data and generated indexes (not release artifacts)
+/geometric_diagram/atlas-review.geojson
+/geometric_diagram/AL_D002_*.zip
+/geometric_diagram/AL_D010_*.zip
+/tmp/atlas-local-*/
+/local-data/

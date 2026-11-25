@@ -6,7 +6,7 @@ test('management listing only uses fields present in the #170 API response', () 
   const result = parseProjects([
     { id: 'prj-1', baseline_version: 2, registration: { proposal_id: 'proposal-1' }, milestones: {}, risks: {} },
   ]);
-  assert.deepEqual(result, [{ id: 'prj-1', proposalId: 'proposal-1', baselineVersion: 2 }]);
+  assert.deepEqual(result, [{ id: 'prj-1', proposalId: 'proposal-1', baselineVersion: 2, name: 'proposal-1', pendingChanges: null }]);
   assert.equal(Object.hasOwn(result[0], 'pendingChangeCount'), false);
 });
 

@@ -58,13 +58,15 @@ def decrypt_settings(encrypted, identity):
     return completed.stdout
 
 
-def load_vworld(identity):
+def load_vworld(identity, encrypted_settings=None):
     from dotenv import dotenv_values
 
     local = ROOT / ".env"
     encrypted = ROOT / ".env.enc"
     try:
-        if local.is_file():
+        if encrypted_settings is not None:
+            settings = decrypt_settings(encrypted_settings.expanduser().resolve(), identity)
+        elif local.is_file():
             settings = local.read_bytes()
         elif encrypted.is_file():
             settings = decrypt_settings(encrypted, identity)
@@ -99,11 +101,12 @@ def load_vworld(identity):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--identity", type=Path, default=IDENTITY)
+    parser.add_argument("--settings-file", type=Path, help="별도로 갱신한 암호화 설정 파일을 선택합니다.")
     parser.add_argument("--port", type=int, default=8767)
     parser.add_argument("--check-wfs", action="store_true", help="구로구 WFS 경계 한 건만 확인")
     args = parser.parse_args()
     try:
-        settings = load_vworld(args.identity)
+        settings = load_vworld(args.identity, args.settings_file)
     except ImportError:
         print("python -m pip install -r requirements.txt를 먼저 실행하세요.", file=sys.stderr)
         return 1

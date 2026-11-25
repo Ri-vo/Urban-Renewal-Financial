@@ -9,7 +9,6 @@ import type { DealSourceReview } from './pipeline-matrix';
 import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { readProposalNote, saveProposalNote } from './proposal-note';
 
 export interface LiveReview {
@@ -22,6 +21,8 @@ export interface LiveReview {
   decisionInherited: boolean;
 }
 export interface ReviewWorkspaceProps {
+  proposalId?: string;
+  memoRevision?: number;
   entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
   onEntryHandled?: () => void;
   draftStorageKey?: string;
@@ -33,11 +34,10 @@ export interface ReviewWorkspaceProps {
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
   onDraftSaved?: () => void;
-  proposalId?: string;
-  memoRevision?: number;
 }
+const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate, management, reloadManagement } = useWorkspace();
+  const { page, navigate , management } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -50,11 +50,20 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const reboundContexts = useRef(new Set<string>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
-  const [memoDraft, setMemoDraft] = useState('');
-  const [memoRevision, setMemoRevision] = useState(0);
-  const [memoOwner, setMemoOwner] = useState<string | null>(null);
   const [, setDraftRevision] = useState(0);
   const onDraftSaved = useCallback(() => setDraftRevision(value => value + 1), []);
+  const [memoRevision, setMemoRevision] = useState(0);
+  function readMemo(id: string) {
+    try { return readProposalNote(sessionStorage, id).note; }
+    catch { return ''; }
+  }
+  function saveMemo(id: string, note: string) {
+    try {
+      saveProposalNote(sessionStorage, id, note);
+      setMemoRevision(value => value + 1);
+      setMessage('메모를 동일 탭에 저장했습니다.');
+    } catch { setMessage('메모 저장 실패 · 입력을 유지했습니다.'); }
+  }
   const [showArchived, setShowArchived] = useState(false);
   const [entryRequest, setEntryRequest] = useState<ReviewWorkspaceProps['entryRequest']>();
   const proposalName = useRef<HTMLInputElement>(null);
@@ -172,26 +181,13 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   const activeId = active?.local_deal_id;
-  useEffect(() => {
-    setMemoOwner(null); setMemoDraft('');
-    if (!activeId) return;
-    try {
-      const memo = readProposalNote(sessionStorage, activeId);
-      if (memo.state === 'unavailable') { setMessage('검토 메모 형식 미확인 · 변경하지 않습니다'); return; }
-      setMemoDraft(memo.note); setMemoOwner(activeId);
-    } catch { setMessage('검토 메모 조회 실패'); }
-  }, [activeId, memoRevision, page, homeTab]);
-  function saveMemo() {
-    if (!activeId || memoOwner !== activeId || loaded.warning || busy) return;
-    try {
-      saveProposalNote(sessionStorage, activeId, memoDraft);
-      setMemoRevision(value => value + 1);
-      setMessage('검토 메모 저장 · 원본 출처와 판단은 변경하지 않았습니다');
-    } catch { setMessage('검토 메모 저장 실패 · 기존 기록을 보존합니다'); }
-  }
+  const needle = search.trim().normalize('NFKC').toLocaleLowerCase();
+  const visibleCases = referenceCases.filter(deal => (showArchived || deal.lifecycle === 'active') &&
+    [deal.display_name, deal.identity?.officialId, deal.identity?.selectedSiteId, deal.official_id_hint]
+      .some(value => value?.normalize('NFKC').toLocaleLowerCase().includes(needle)));
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
-      <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요.</PageHeading>
+      <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요</PageHeading>
       <div className="peak-section-head">
         <div className="peak-kpis" aria-label="제안 현황">
           {([
@@ -203,67 +199,101 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         </div>
         <Tabs labels={['업무 시작', '기존 제안 검토']} value={homeTab === 'start' ? '업무 시작' : '기존 제안 검토'} onChange={label => setHomeTab(label === '업무 시작' ? 'start' : 'existing')} />
       </div>
-      <p className="peak-status" role="status">{message}</p>
+      <p className="peak-status" role="status">{message || (management.status === 'error' ? '관리 사업 목록 조회 실패' :
+        management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '')}</p>
       {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
         {[
-          { image: 'entry-atlas', stage: '01 · 후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다.', label: '후보 탐색 열기', action: () => {
-            setPipeline(value => ({ ...value, activeId: null }));
+          { image: 'entry-atlas', stage: '후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다', label: '후보 탐색 열기', action: () => {
+            if (!commit({ ...pipeline, activeId: null })) return;
             setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 })); navigate('atlas');
           } },
-          { image: 'entry-proposal', stage: '02 · 기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다.', label: '제안 목록 열기', action: () => setHomeTab('existing') },
-          { image: 'entry-assumed', stage: '03 · 명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다.', label: '가정 분석 열기', action: () => {
-            setPipeline(value => ({ ...value, activeId: null }));
+          { image: 'entry-proposal', stage: '기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다', label: '제안 목록 열기', action: () => setHomeTab('existing') },
+          { image: 'entry-assumed', stage: '명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다', label: '가정 분석 열기', action: () => {
+            if (!commit({ ...pipeline, activeId: null })) return;
             setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
-      {homeTab === 'start' && <section className="peak-managed" aria-labelledby="managed-heading">
+      {homeTab === 'start' && management.projects.length > 0 && <section className="peak-managed" aria-labelledby="managed-heading">
         <h2 id="managed-heading">관리 중인 사업</h2>
-        {management.status === 'ready' ? (management.projects.length ? management.projects.map(project => <div className="peak-managed-row" key={project.id}><strong>{cases.find(deal => deal.local_deal_id === project.proposalId)?.display_name ?? '등록 제안 · ' + project.proposalId}</strong>
-          <span className="peak-managed-badges"><span>{'기준계획 v' + project.baselineVersion}</span></span>
-          <a className="peak-button" href={`#/management/${project.id}`}>관리 페이지</a></div>) : <p className="muted">등록된 관리 사업 없음</p>) : <p className="muted" role="status">{management.status === 'loading' ? '관리 사업 확인 중' : management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '관리 사업 조회 실패'} {management.status !== 'loading' && <Button onClick={reloadManagement}>다시 조회</Button>}</p>}
-      </section>
-      <div className="peak-stack" hidden={homeTab === 'start'}>
-        <section aria-label="Deal Pipeline">
-          <div className="peak-section-head"><div><h2 id="workspace-entry-heading" tabIndex={-1}>{homeTab === 'start' ? '현재 검토 대상' : '제안 목록'}</h2></div>
-            {homeTab === 'existing' && <Button ref={archiveToggleRef} aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{showArchived ? '보관함 포함' : '보관함 보기'}</Button>}
+        {management.projects.map(project => <div className="peak-managed-row" key={project.id}><strong>{project.name}</strong>
+          <span className="peak-managed-badges"><span>{`기준계획 v${project.baselineVersion}`}</span>{project.pendingChanges !== null && project.pendingChanges > 0 && <span>{`영향 검토 ${project.pendingChanges}건`}</span>}</span>
+          <a className="peak-button" href={`#/manage/${project.id}`}>관리 페이지</a></div>)}
+      </section>}
+      {homeTab === 'existing' && <div className="cv-review-bar">
+        <form className="cv-review-add" onSubmit={event => {
+          event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
+          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
+          if (saved) event.currentTarget.reset();
+        }}><fieldset disabled={busy || !!loaded.warning}><legend className="peak-sr-only">수동 제안 등록</legend>
+          <div className="cv-review-inline">
+            <label className="cv-field">제안 이름<span className="cv-input"><input ref={proposalName} name="name" required maxLength={120} placeholder="예: 중앙역 제안" /></span></label>
+            <Button type="submit">화면에 제안 추가</Button>
           </div>
-          {homeTab === 'existing' && <details className="peak-inset" open={!pipeline.cases.length}><summary>화면에 제안 추가</summary>
-            <form onSubmit={event => {
-              event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
-              const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
-              if (saved) event.currentTarget.reset();
-            }}><fieldset disabled={busy || !!loaded.warning}><legend>수동 제안 등록</legend><div className="fields"><label>제안 이름<input ref={proposalName} name="name" required maxLength={120} /></label><label>제안 자료·출처<textarea name="provenance" maxLength={2000} /></label><label>공식 Site ID 참고값 (선택·미확인)<input name="official" maxLength={200} /></label></div><Button type="submit">화면에 제안 추가</Button></fieldset></form>
-          </details>}
-          {homeTab === 'existing' && <label>제안 검색<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
-          <div className="card" style={{ marginTop: 20 }}>
-            {!pipeline.cases.length && <p className="muted">보관한 제안이 없습니다. 제안을 추가하거나 후보를 연결한 뒤 현재 검토를 보관하세요.</p>}
-            <ul className="peak-proposal-list">{referenceCases.filter(deal => (showArchived || deal.lifecycle === 'active') && deal.display_name.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(deal => {
+          <details className="cv-review-more"><summary>출처·공식 ID 함께 적기</summary><div className="cv-review-more-fields">
+            <label className="cv-field">제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
+            <label className="cv-field">공식 Site ID 참고값 (선택·미확인)<span className="cv-input"><input name="official" maxLength={200} /></span></label>
+          </div></details>
+        </fieldset></form>
+        <span className="cv-review-spacer" />
+        <div className="cv-review-inline">
+          <label className="cv-field">제안 검색<span className="cv-input"><input type="search" placeholder="이름 또는 사업지" value={search} onChange={event => setSearch(event.target.value)} /></span></label>
+          <Button ref={archiveToggleRef} aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>{`보관함 보기 · ${cases.filter(deal => deal.lifecycle === 'archived').length}건`}</Button>
+        </div>
+      </div>}
+      {homeTab === 'existing' && <div className="cv-review-grid">
+        <section aria-label="Deal Pipeline" className="cv-stack">
+          <h2 id="workspace-entry-heading" tabIndex={-1} className="cv-h2">현재 검토 대상</h2>
+          <div className="cv-surface cv-review-list">
+            {!pipeline.cases.length && <p className="cv-review-empty">보관한 제안이 없습니다<br />제안을 추가하거나 후보를 연결한 뒤 현재 검토를 보관하세요</p>}
+            <ul className="peak-proposal-list">{visibleCases.map(deal => {
               const overview = proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id);
               const summaryId = `proposal-summary-${deal.local_deal_id}`;
-              return <li key={deal.local_deal_id}><div className="pipeline-row-actions"><Button aria-describedby={summaryId} disabled={busy} onClick={() => { openDeal(deal); setHomeTab('existing'); }}><strong>{deal.display_name} · 제안</strong></Button><StatusBadge label={overview.decision} /></div><p id={summaryId} className="muted">{identityStatus(deal, referenceCases, references)}</p>
-                {homeTab === 'existing' && <><p className="muted">{overview.action}</p><details><summary>이력·출처·복원 범위 확인</summary><p>{overview.detail}</p><p>원본 제안·출처: {deal.provenance || '미확인'}</p></details><Button disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(deal)}>{deal.lifecycle === 'active' ? '보관' : '보관 해제'}</Button></>}
+              const status = deal.lifecycle === 'archived' ? '보관됨' : overview.decision;
+              return <li key={deal.local_deal_id} className={deal.local_deal_id === activeId ? 'is-selected' : undefined}>
+                <button className="cv-review-row" aria-describedby={summaryId} aria-current={deal.local_deal_id === activeId || undefined} disabled={busy} onClick={() => { openDeal(deal); setHomeTab('existing'); }}><strong>{deal.display_name}<span className="peak-sr-only"> · 제안</span></strong></button>
+                <span id={summaryId} className="cv-review-site">{identityStatus(deal, referenceCases, references)}</span>
+                <span className={`cv-badge ${decisionTone[status] ?? 'cv-b-muted'}`}>{status}</span>
               </li>;
             })}</ul>
           </div>
-          {homeTab === 'existing' && <p className="muted">입력·판단·메모는 동일 탭에 임시 보관합니다. 다른 탭·기기·탭 종료 후 복구는 보장하지 않으며 계산 결과는 저장하지 않습니다.</p>}
+          <p className="cv-tech">입력·판단·메모는 동일 탭에 임시 보관합니다. 다른 탭·기기·탭 종료 후 복구는 보장하지 않으며 계산 결과는 저장하지 않습니다.</p>
         </section>
-      </div>
-      {homeTab === 'existing' && active && <aside className="card" aria-label="현재 제안 상세">
-        <h2 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h2>
-        <p>현재 계산 결과는 재개한 뒤 확인하세요. 과거 판단은 현재 결과가 아닙니다. 같은 사업지의 다른 제안과 자동으로 합치지 않습니다.</p>
-        <details><summary>현재 제안의 출처·식별 상세</summary><p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p><p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p><p>원본 제안·출처: {active.provenance || '미확인'}</p></details>
-        <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? ''), provenance: String(form.get('details') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label><label>현재 제안 출처<textarea name="details" maxLength={2000} defaultValue={active.provenance} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
-        <label>검토 메모<textarea value={memoOwner === activeId ? memoDraft : ''} disabled={busy || !!loaded.warning || memoOwner !== activeId} maxLength={2000} onChange={event => setMemoDraft(event.target.value)} /></label>
-        <Button disabled={busy || !!loaded.warning || memoOwner !== activeId} onClick={saveMemo}>검토 메모 저장</Button>
-        {management.status === 'ready' && management.projects.filter(project => project.proposalId === activeId).map(project => <a key={project.id} className="peak-button" href={`#/management/${project.id}`}>관리 페이지 · 기준계획 v{project.baselineVersion}</a>)}
-        <div className="actions"><Button kind="primary" disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy || !!loaded.warning} onClick={() => changeArchiveState(active)}>{active.lifecycle === 'active' ? '보관' : '보관 해제'}</Button></div>
-      </aside>}
+        {active ? (() => {
+          const overview = proposalOverview({ getItem: key => sessionStorage.getItem(key) }, active.local_deal_id);
+          const status = active.lifecycle === 'archived' ? '보관됨' : overview.decision;
+          return <aside className="cv-surface cv-review-detail" aria-label="현재 제안 상세">
+            <div className="cv-review-head">
+              <div className="cv-review-title"><h2 ref={detailHeadingRef} tabIndex={-1}>{active.display_name}</h2><span className={`cv-badge ${decisionTone[status] ?? 'cv-b-muted'}`}>{status}</span></div>
+              <span className="cv-sub">{activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : '사업지 미연결 · 사용자 제안'}</span>
+            </div>
+            <div className="cv-review-note"><strong>현재 계산 결과 없음 · 입력과 메모만 검토</strong><span>과거 판단은 현재 결과가 아닙니다<br />같은 사업지의 다른 제안과 자동으로 합치지 않습니다</span></div>
+            <form className="cv-stack" onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); saveMemo(active.local_deal_id, String(form.get('details') ?? '')); }} key={active.local_deal_id + ':memo'}>
+              <fieldset disabled={busy || !!loaded.warning} className="cv-stack">
+                <legend className="peak-sr-only">검토 메모</legend>
+                <label className="cv-field cv-field-strong">검토 메모<textarea name="details" maxLength={2000} defaultValue={readMemo(active.local_deal_id)} /></label>
+                <div className="cv-review-actions"><Button kind="primary" type="submit">메모 반영</Button><Button type="button" onClick={() => changeArchiveState(active)}>{active.lifecycle === 'active' ? '보관' : '보관 해제'}</Button></div>
+              </fieldset>
+            </form>
+            <details className="cv-review-history"><summary>이력·출처·복원 범위 확인</summary>
+              <p>{overview.detail} · {overview.action}</p>
+              <p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
+              <p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p>
+              <p>검토 메모는 이 제안의 동일 탭 기록에 저장됩니다</p>
+              <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
+            </details>
+            <div className="cv-review-actions"><Button disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy} onClick={() => {
+              if (!commit({ ...pipeline, activeId: null })) return;
+              setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
+            }}>독립 가정 분석</Button></div>
+          </aside>;
+        })() : pipeline.cases.length > 0 && <aside className="cv-surface cv-review-detail cv-review-pick"><p>왼쪽 목록에서 검토할 제안을 고르세요</p></aside>}
+      </div>}
       {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
     </div>
     <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
       liveReview={liveReviews.current.get(reviewId)} retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null)) ? live => liveReviews.current.set(reviewId, live) : undefined}
       onRebound={openRebound} onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
-      caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} proposalId={activeId} memoRevision={memoRevision} onCapture={capture} onBusyChange={setBusy} />
+      proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
   </>;
 }

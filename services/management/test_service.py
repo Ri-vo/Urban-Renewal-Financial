@@ -131,6 +131,34 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(result['result']['status'],'calculated')
         self.assertEqual(result['input']['finance']['opening_cash']['value'],0)
 
+    def test_recorded_source_and_assumed_plan_keep_distinct_bindings(self):
+        snapshot = 'a' * 64
+        observed = 'recorded-catalog-v1'
+        reg = deepcopy(self.reg)
+        reg.update(proposal_id='recorded-case',
+                   source_snapshot={'source_version': observed, 'snapshot_id': snapshot},
+                   provenance={'judgment_evidence': {'mode': 'recorded', 'siteId': 'synthetic',
+                                                      'sourceVersion': observed, 'snapshot': snapshot}})
+        request = ledger()
+        request['plan'].update(source_version='assumed-plan@' + observed, evidence_status='assumed')
+        reg['baseline']['finance_input'] = request
+        project, _ = self.service.register(reg)
+        body = dict(baseline_version=1, forecast_version=1, model=MODEL_VERSION, input=request)
+        calculation = self.service.calculate(project['id'], body)
+        self.assertEqual(calculation['binding']['x1_binding']['source_version'], 'assumed-plan@recorded-catalog-v1')
+        self.assertEqual(calculation['result']['status'], 'calculated')
+        self.assertFalse(calculation['result']['actual_project_verified'])
+
+        stale = deepcopy(reg)
+        stale['proposal_id'] = 'stale-recorded-case'
+        stale['provenance']['judgment_evidence']['snapshot'] = 'b' * 64
+        other, _ = self.service.register(stale)
+        with patch('services.management.service.x1_session.calculate') as engine:
+            with self.assertRaises(ManagementError) as caught:
+                self.service.calculate(other['id'], body)
+            self.assertEqual(caught.exception.code, 'finance_binding_mismatch')
+            engine.assert_not_called()
+
     def test_milestone_risk_actual_finance_and_stale(self):
         pf = self.service.milestone(self.pid,milestone('PF',1))['milestone']
         bridge = self.service.milestone(self.pid,milestone('Bridge',2,[pf['id']],'2026-06-30'))['milestone']

@@ -57,6 +57,16 @@ def parcel_feature(pnu, geom, address):
     }}
 
 
+def write_synthetic_extract(path):
+    """Generate geometry only for isolated tests, not product defaults."""
+    features = [parcel_feature(pnu, geom, address)
+                for pnu, (geom, address) in ADDRESS_ROWS.items()]
+    Path(path).write_text(json.dumps({
+        'type': 'FeatureCollection', 'features': features,
+    }), encoding='utf-8')
+    return Path(path)
+
+
 def synthetic_membership_repository():
     return FileEvidenceRepository.synthetic(MEMBERSHIP_FIXTURE, MEMBERSHIP_SHA)
 

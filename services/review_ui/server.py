@@ -14,6 +14,7 @@ from services.x1_consumer.sessions import SessionError
 from .atlas_buildings import query as query_buildings
 from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
 from .atlas_reference_parcels import query as query_reference_parcels
+from .atlas_inventory_source import inventory_source
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -45,11 +46,17 @@ class Handler(ApiHandler):
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
-        path = os.environ.get('ATLAS_PARCEL_EXTRACT')
-        if path:
+        mode, path = inventory_source()
+        if mode == 'file':
             from .atlas_file_inventory import file_inventory
 
             return file_inventory(path)
+        if mode == 'index':
+            from .atlas_indexed_parcels import IndexedParcelInventory
+
+            return IndexedParcelInventory(path)
+        # With no DSN, the existing inventory boundary returns inventory_unconfigured
+        # without connecting to a database or substituting synthetic geometry.
         return PostgisInventory()
 
     def atlas_membership(self):
@@ -62,7 +69,11 @@ class Handler(ApiHandler):
 
         inventory = self.atlas_inventory()
         membership = self.atlas_membership()
-        return [parcel_membership(feature, membership) for feature in inventory.find_parcels(**lookup)]
+        features = inventory.find_parcels(**lookup)
+        for feature in features:
+            for key in ('source_shard', 'source_row', 'source_attributes'):
+                feature['properties'].pop(key, None)
+        return [parcel_membership(feature, membership) for feature in features]
 
     def atlas_address_search(self, keyword):
         from .atlas_address import official_address_search
@@ -99,7 +110,7 @@ class Handler(ApiHandler):
                 from .atlas_designations import lookup_designations
 
                 return self.respond(200, {
-                    'pnu': pnu, 'source_edition': edition,
+                    'pnu': pnu, 'source_edition': edition, 'reference_date': parcel.get('reference_date'),
                     'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
                     'designations': lookup_designations(pnu),
@@ -364,7 +375,8 @@ class Handler(ApiHandler):
                 return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:
                 return self.respond(503, collection(
-                    state='query_failed', coverage='unknown', source_edition=None, reference_date=None, sources=[],
+                    state='query_failed', error='inventory_unavailable', coverage='unknown',
+                    source_edition=None, reference_date=None, sources=[],
                 ))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
@@ -409,10 +421,10 @@ class Handler(ApiHandler):
             return
         if parsed.path=='/api/review/source':
             from .sources import inspect
-            query=parse_qs(parsed.query)
-            if set(query)-{'case'} or len(query.get('case',['mock']))!=1:
+            query=parse_qs(parsed.query, keep_blank_values=True)
+            if set(query)-{'case'} or len(query.get('case',['recorded']))!=1:
                 return self.respond(400,{'error':'invalid_source_query'})
-            try:return self.respond(200,inspect(query.get('case',['mock'])[0]))
+            try:return self.respond(200,inspect(query.get('case',['recorded'])[0]))
             except ValueError:return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
@@ -431,10 +443,16 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'frontend_not_built'})
             return self.respond(404, {'error': 'not_found'})
         self.send_response(200)
-        self.send_header('Content-Type', content_type + '; charset=utf-8')
+        self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy', (
+            "default-src 'self'; script-src 'self'; "
+            "style-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css; "
+            "font-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/static/; "
+            "img-src 'self' data:; connect-src 'self'; worker-src 'self'; "
+            "object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        ))
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -443,9 +461,19 @@ class Handler(ApiHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8767)
+    parser.add_argument('--management-memory', action='store_true',
+                        default=os.environ.get('URF_MANAGEMENT_MEMORY') == '1',
+                        help='Enable temporary loopback management storage; data is lost on restart.')
     args = parser.parse_args()
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    if args.management_memory:
+        from services.management.repository import MemoryRepository
+        from services.management.service import ManagementService
+
+        server.management_service = ManagementService(MemoryRepository())
     print(f'Review UI: http://127.0.0.1:{server.server_port}/', flush=True)
+    if args.management_memory:
+        print('Management: temporary memory storage; data is lost on restart.', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

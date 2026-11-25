@@ -3,6 +3,7 @@ from copy import deepcopy
 from datetime import date, datetime, timezone
 from hashlib import sha256
 import json
+import re
 import uuid
 
 from domain.finance import dev1_model
@@ -51,6 +52,24 @@ def fields(body, required, optional=()):
     if not isinstance(body, dict) or not set(required) <= body.keys() or body.keys() - (set(required) | set(optional)):
         raise ManagementError('invalid_input')
     json_value(body)
+
+def matches_registered_source(registration, plan, source_version):
+    source = registration['source_snapshot']
+    observed = source.get('source_version')
+    if not text(observed):
+        return False
+    if source_version == observed:
+        return True
+    proof = registration['provenance'].get('judgment_evidence')
+    snapshot = source.get('snapshot_id')
+    return (
+        source_version == 'assumed-plan@' + observed
+        and plan.get('evidence_status') == 'assumed'
+        and isinstance(snapshot, str) and re.fullmatch(r'[a-f0-9]{64}', snapshot) is not None
+        and isinstance(proof, dict) and proof.get('mode') == 'recorded'
+        and proof.get('siteId') == registration['site'].get('id')
+        and proof.get('sourceVersion') == observed and proof.get('snapshot') == snapshot
+    )
 
 
 class ManagementService:
@@ -310,7 +329,7 @@ class ManagementService:
                 if (token['site_id'] != registration['site'].get('id') or
                     token['plan_id'] != registration['plan_ref'] or
                     token['scenario_id'] != registration['scenario_ref'] or
-                    token['source_version'] != registration['source_snapshot'].get('source_version')):
+                    not matches_registered_source(registration, request['plan'], token['source_version'])):
                     raise ManagementError('finance_binding_mismatch', 409)
                 result = x1_session.calculate(request, token)
             except ManagementError:

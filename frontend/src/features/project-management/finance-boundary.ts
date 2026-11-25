@@ -23,13 +23,18 @@ export function boundForecastInput(project: unknown): RecordValue | null {
   const input = asRecord(asRecord(p?.forecast)?.finance_input);
   const plan = asRecord(input?.plan), scenario = asRecord(input?.scenario);
   const site = asRecord(registration?.site), source = asRecord(registration?.source_snapshot);
+  const proof = asRecord(asRecord(registration?.provenance)?.judgment_evidence);
+  const observed = source?.source_version;
+  const recordedPlan = typeof observed === 'string' && plan?.source_version === 'assumed-plan@' + observed &&
+    plan.evidence_status === 'assumed' && typeof source?.snapshot_id === 'string' && /^[a-f0-9]{64}$/.test(source.snapshot_id) &&
+    proof?.mode === 'recorded' && proof.siteId === site?.id && proof.sourceVersion === observed && proof.snapshot === source.snapshot_id;
   if (!p || !registration || !input || !plan || !scenario || !site || !source ||
       typeof p.id !== 'string' || !p.id || !Number.isInteger(p.baseline_version) || !Number.isInteger(p.forecast_version) ||
       typeof p.baseline_version !== 'number' || p.baseline_version < 1 || typeof p.forecast_version !== 'number' || p.forecast_version < 1 ||
       input.model_version !== MANAGEMENT_MODEL ||
       typeof site.id !== 'string' || !site.id || typeof registration.plan_ref !== 'string' || !registration.plan_ref ||
       typeof registration.scenario_ref !== 'string' || !registration.scenario_ref || typeof source.source_version !== 'string' || !source.source_version ||
-      plan.site_id !== site.id || plan.plan_id !== registration.plan_ref || plan.source_version !== source.source_version ||
+      plan.site_id !== site.id || plan.plan_id !== registration.plan_ref || (plan.source_version !== observed && !recordedPlan) ||
       scenario.site_id !== plan.site_id || scenario.plan_id !== plan.plan_id || scenario.scenario_id !== registration.scenario_ref ||
       typeof plan.version !== 'number' || !Number.isInteger(plan.version) || plan.version < 1 || scenario.plan_version !== plan.version ||
       typeof scenario.version !== 'number' || !Number.isInteger(scenario.version) || scenario.version < 1) return null;

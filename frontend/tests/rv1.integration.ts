@@ -53,7 +53,7 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
       storageUnavailable: false, onRetrySave() {},
       busy: false, editable: true, onChange() {},
     }));
-    for (const category of ['Observed', 'Derived', 'Assumed', 'Unknown']) assert.match(brief, new RegExp(category));
+    for (const category of ['Observed', 'Derived', 'Assumed', '공식 사업 식별 미확인']) assert.match(brief, new RegExp(category));
     assert.deepEqual(selected.view.source.records![0].fields.geometry,
       (recorded.response.records![0].fields.geometry));
     assert.equal(selected.view.request.plan.evidence_status, 'assumed');

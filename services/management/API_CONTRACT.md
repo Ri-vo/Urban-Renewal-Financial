@@ -78,7 +78,11 @@ The supported model is `dev1-monthly-1.0` with the existing
 `dev1-financial-1.0` request and `x1-finance-input-1` semantic scope. Save the
 exact request as forecast `finance_input` before calculating. Management invokes
 X1's semantic validation and X1 calculation path, checks the registered Site ID,
-Plan ID, Scenario ID and `source_snapshot.source_version` against its binding,
+Plan ID, Scenario ID and `source_snapshot.source_version` against its binding.
+For a Recorded Review site, an assumed Plan may use X1's
+`assumed-plan@<source_version>` token when the saved judgment evidence
+matches the registered Site ID, source version and 64-character snapshot.
+The calculation retains the Plan token and remains scenario-only. The service
 and records project, baseline, forecast, source, model and input hashes. Prior
 unclassified `explicit_monthly_ledger_0.1` requests are unsupported (422).
 Missing required values yield the existing blocked result; confirmed zero stays

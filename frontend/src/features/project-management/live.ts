@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sameJson } from './finance-boundary';
 const textOrNull = z.string().nullable();
 const milestone = z.object({
   id:z.string(),name:z.string(),category:z.string(),baseline_date:textOrNull,forecast_date:textOrNull,
@@ -33,9 +34,17 @@ export type State =
   | { status:'loading'|'unconfigured'|'error'; project:null; changes:History }
   | { status:'ready'; project:Project; changes:History };
 
+export function managementFetch(url: string, init: RequestInit = {}) {
+  const deadline = AbortSignal.timeout(15_000);
+  return fetch(url, { ...init, signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
+}
+
 export async function read(url:string,signal:AbortSignal):Promise<unknown> {
-  const result=await fetch(url,{signal,headers:{Accept:'application/json'}});
-  if (result.status===503) throw new Error('management_unconfigured');
+  const result=await managementFetch(url,{signal,headers:{Accept:'application/json'}});
+  if (result.status===503) {
+    const payload = await result.json().catch(() => null);
+    throw Error(payload?.error === 'management_storage_unconfigured' ? 'management_unconfigured' : 'management_http_503');
+  }
   if (!result.ok) throw new Error('management_http_'+result.status);
   return result.json() as Promise<unknown>;
 }
@@ -53,7 +62,7 @@ export async function loadHistory(id: string, signal: AbortSignal): Promise<Hist
 export async function saveAssignment(project: Project, riskId: string, owner: string, due: string) {
   const selectedRisk = project.risks[riskId];
   if (!selectedRisk || selectedRisk.id !== riskId || !owner.trim()) throw new Error('invalid_assignment');
-  const reply = await fetch('/api/management/projects/' + encodeURIComponent(project.id) + '/risks/' + encodeURIComponent(riskId), {
+  const reply = await managementFetch('/api/management/projects/' + encodeURIComponent(project.id) + '/risks/' + encodeURIComponent(riskId), {
     method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'},
     body:JSON.stringify({
       expected_version:project.forecast_version,cause:selectedRisk.cause,impact:selectedRisk.impact,
@@ -65,6 +74,39 @@ export async function saveAssignment(project: Project, riskId: string, owner: st
     }),
   });
   if (!reply.ok) throw new Error(reply.status === 409 ? 'management_conflict' : reply.status === 503 ? 'management_unconfigured' : 'management_write_failed');
+  const saved = risk.parse(await reply.json());
+  if (saved.id !== riskId || saved.owner !== owner.trim() || saved.due_date !== (due || null)) {
+    throw Error('management_assignment_mismatch');
+  }
+}
+
+export async function registerManagement(input: { proposal_id: string } & Record<string, unknown>) {
+  const endpoint = '/api/management/projects';
+  const body = JSON.stringify(input);
+  const submitted: unknown = JSON.parse(body);
+  const matches = (project: Project) => /^[a-f0-9]{32}$/.test(project.id) && sameJson(project.registration, submitted);
+  try {
+    const reply = await managementFetch(endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body,
+    });
+    if (!reply.ok) {
+      const payload = await reply.json().catch(() => null);
+      throw Error(payload?.error === 'management_storage_unconfigured' ? 'management_unconfigured' : 'management_register_' + reply.status);
+    }
+    const project = projectSchema.parse(await reply.json());
+    if (!matches(project)) throw Error('management_registration_mismatch');
+    return project;
+  } catch (error) {
+    if (error instanceof Error && /^management_(unconfigured|register_4(?!09)\d\d)$/.test(error.message)) throw error;
+    // A timed-out or malformed acknowledgement can follow a committed write.
+    // Verify the exact registration before presenting the success state.
+    const reply = await managementFetch(endpoint + '?' + new URLSearchParams({ proposal_id: input.proposal_id }),
+      { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!reply.ok) throw error;
+    const projects = projectSchema.array().parse(await reply.json());
+    if (projects.length === 1 && matches(projects[0])) return projects[0];
+    throw error;
+  }
 }
 
 export { timeline, actualLabel } from '../../shared/design/management-model';

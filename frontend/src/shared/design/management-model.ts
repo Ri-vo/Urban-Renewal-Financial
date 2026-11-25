@@ -34,11 +34,19 @@ export function pageFromHash(hash: string): WorkspacePage | null {
 export interface ManagementProject {
   id: string;
   proposalId: string;
+  name: string;
+  pendingChanges: number | null;
   baselineVersion: number;
 }
 export type ManagementState =
   | { status: 'loading' | 'unconfigured' | 'error'; projects: ManagementProject[] }
   | { status: 'ready'; projects: ManagementProject[] };
+
+function recordSite(site: unknown) {
+  const value = record(site);
+  if (typeof value?.name === 'string' && value.name.trim()) return value.name;
+  return typeof value?.id === 'string' && value.id.trim() ? value.id : null;
+}
 
 export function parseProjects(value: unknown): ManagementProject[] {
   if (!Array.isArray(value)) throw new Error('invalid_management_list');
@@ -57,7 +65,11 @@ export function parseProjects(value: unknown): ManagementProject[] {
     }
     if (seen.has(record.id)) throw new Error('duplicate_management_identity');
     seen.add(record.id);
-    return { id: record.id, proposalId, baselineVersion: record.baseline_version };
+    const site = (registration as Record<string, unknown>).site;
+    const identity = recordSite(site);
+    const pending = record.pending_change_count;
+    return { id: record.id, proposalId, baselineVersion: record.baseline_version, name: identity ?? proposalId,
+      pendingChanges: typeof pending === 'number' && Number.isSafeInteger(pending) && pending >= 0 ? pending : null };
   });
 }
 

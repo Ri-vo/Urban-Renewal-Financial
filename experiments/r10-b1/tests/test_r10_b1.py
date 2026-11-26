@@ -22,7 +22,9 @@ from cases import CASES  # noqa: E402
 from dart_fetch import sanitize  # noqa: E402
 import pipeline  # noqa: E402
 
-FROZEN_EXPECTED_SHA = '67effdeabd2e8dcfcaf89e3e2a0fb9f0b5c5175ce033ca6de3c7d66e10220621'
+# 1차 동결(E001~E062, 파서 실행 전): 67effdeabd2e8dcfcaf89e3e2a0fb9f0b5c5175ce033ca6de3c7d66e10220621
+# 2차 동결(E063~E071 추가, 해당 규칙 작성 전): 아래 값
+FROZEN_EXPECTED_SHA = '7a818503a7a2fd12d2efd332772b97d853198a389dc66c4ba63269f17faba402'
 
 SYNTH_XML = """<DOCUMENT><P>(단위: 천원)</P><TABLE><TR><TH>분류</TH><TH>대출잔액</TH></TR>
 <TR><TE>기타사업</TE><TE>경기 합성시</TE><TE>주상복합</TE><TE>본PF</TE><TE>자금보충</TE><TE>150,000</TE><TE>100%</TE>
@@ -120,9 +122,14 @@ class CommittedOutputs(unittest.TestCase):
         self.assertEqual(res['value_matches'], sum(r['value_match'] for r in res['rows']))
         self.assertEqual(res['expected_values_sha256'], FROZEN_EXPECTED_SHA)
         den = res['real_case_denominator']
-        self.assertEqual(den['supported_real_conversions'], sum(c['verdict'] == 'supported' for c in CASES))
+        counted = [c for c in CASES if c['counts_as_candidate']]
+        self.assertEqual(den['supported_real_conversions'], sum(c['verdict'] == 'supported' for c in counted))
+        self.assertEqual(den['supported_conservative_excluding_caveats'],
+                         sum(c['verdict'] == 'supported' and not c.get('caveat_flags') for c in counted))
         self.assertEqual(den['synthetic_cases'], 0)
-        self.assertFalse(den['target_met'])  # 실제 전환 3건 목표 미달을 성공으로 바꾸지 않음
+        # 단서 있는 사례를 빼면 목표 3건에 못 미친다는 사실을 함께 남긴다
+        self.assertEqual(den['target_met_conservative'], den['supported_conservative_excluding_caveats'] >= 3)
+        self.assertIn('B1-06b', den['caveat_cases'])
         self.assertEqual(den['refinancing_conservation_error_rate'], 'not_measured')
         for chk in res['ledger_checks']:
             self.assertEqual(chk['refinancing_conservation']['status'], 'not_measured')
@@ -137,6 +144,9 @@ class CommittedOutputs(unittest.TestCase):
             self.assertNotEqual(o['field'], 'commitment_amount')  # 보증한도를 약정액으로 쓰지 않음
             self.assertTrue(o['source_version'].startswith('sha256:'))
         self.assertTrue(any(o['field'] == 'guarantee_limit' for o in obs))
+        case_ids = {c['case_id'] for c in CASES}
+        self.assertTrue({o['case_id'] for o in obs} <= case_ids)  # 사례 키가 case_matrix와 같다
+        self.assertTrue(all(o['borrower_id'] for o in obs))
 
     def test_case_tables_regenerate_identically(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,7 +160,8 @@ class CommittedOutputs(unittest.TestCase):
         for c in CASES:
             self.assertIn(c['verdict'], allowed)
             if c['verdict'] != 'supported':
-                self.assertIsNone(c['conversion_date'])
+                self.assertIsNone(c['conversion_date'])  # 전환 미확인 사례에 전환일을 채우지 않음
+        self.assertEqual(len({c['case_id'] for c in CASES}), len(CASES))
 
     def test_no_secret_in_tree(self):
         self.assertEqual(sanitize('https://x/api/list.json?crtfc_key=SECRET&corp_code=1'),

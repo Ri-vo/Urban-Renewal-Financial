@@ -26,9 +26,13 @@ KIND_URLS = {
     'kind_20260515004630.htm': 'https://kind.krx.co.kr/external/2026/05/15/002091/20260515004630/11013.htm',
 }
 CORP = {'00161116': 'HL D&I', '00120030': 'GS건설', '00219848': '서희건설'}
+from cases import CASES as _CASES  # noqa: E402
+BORROWER = {c['case_id']: c['borrower'] for c in _CASES}
 CASE_CORP = {'B1-01': '00161116', 'B1-02': '00161116', 'B1-05': '00161116',
              'B1-03': '00120030', 'B1-04': '00120030', 'B1-06a': '00219848', 'B1-06b': '00219848'}
 RECEIPT = re.compile(r'(\d{14})')
+EVENT_FIELDS = {'conversion_date', 'contract_date', 'board_resolution_date', 'guarantee_start_date',
+                'planned_drawdown_date', 'abs_issue_date'}
 
 
 def decode(raw):
@@ -57,6 +61,8 @@ def unit_for(case_id, field, source_file):
         return 'date' if field.endswith('_date') else 'text'
     if field in ('contract_amount', 'borrowing_amount_planned'):
         return 'KRW'
+    if field == 'abs_issue_amount':
+        return 'KRW_million'
     return 'KRW_thousand' if CASE_CORP[case_id] == '00161116' else 'KRW_million'
 
 
@@ -81,9 +87,11 @@ def run_extraction():
             value, locator, status = None, None, 'unknown'
             errors.append({'case_id': case_id, 'field': field, 'as_of_date': as_of, 'error': type(exc).__name__ + ':' + str(exc)})
         observations.append({
-            'case_id': case_id, 'site_id': case_id, 'borrower_id': None, 'facility_id': facility,
-            'loan_type': ('bridge' if 'BRIDGE' in facility else 'main_pf' if facility.endswith('-PF') else None),
+            'case_id': case_id, 'site_id': case_id, 'borrower_id': BORROWER[case_id], 'facility_id': facility,
+            'loan_type': ('bridge' if 'BRIDGE' in facility else 'main_pf' if facility.endswith('-PF')
+                          else 'abs_spc' if '-ABS-' in facility else None),
             'tranche_id': None, 'field': field, 'as_of_date': as_of, 'value': normalize(field, value),
+            'event_date': normalize(field, value) if field in EVENT_FIELDS else None,
             'unit': unit_for(case_id, field, source_file), 'source_document_id': doc_id,
             'source_file': source_file, 'source_location': locator, 'source_version': f'sha256:{sha}',
             'source_container': container, 'filer_corp_code': CASE_CORP[case_id],
@@ -181,13 +189,16 @@ def write_case_tables(out_dir):
     """cases.CASES에서 case_matrix.csv·coverage_gap.csv를 만든다(원문 불필요, 결정적)."""
     from cases import CASES
     cols = ['case_id', 'notion_slot', 'site_name', 'filer', 'corp_code', 'borrower', 'verdict', 'evidence_level',
+            'counts_as_candidate', 'caveat_flags',
             'conversion_date', 'conversion_date_kind', 'land_date', 'permit_date', 'construction_start',
             'key_receipts', 'reason']
     with open(out_dir / 'case_matrix.csv', 'w', encoding='utf-8', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         for c in CASES:
-            w.writerow({k: ('' if c.get(k) is None else c.get(k)) for k in cols})
+            row = {k: ('' if c.get(k) is None else c.get(k)) for k in cols}
+            row['caveat_flags'] = ';'.join(c.get('caveat_flags', []))
+            w.writerow(row)
     with open(out_dir / 'coverage_gap.csv', 'w', encoding='utf-8', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['case_id', 'item', 'status', 'reason', 'next_source'])

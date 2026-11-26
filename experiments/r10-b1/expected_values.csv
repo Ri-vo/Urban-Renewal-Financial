@@ -61,3 +61,12 @@ E059,B1-06a,YANGJI7-1-PF,outstanding_amount,2026-06-30,,90000,KRW_million,202608
 E060,B1-06a,YANGJI7-1-BRIDGE,board_resolution_date,2026-06-30,2026-04-29,2026-04-29,date,20260814002224,20260814002224.xml,L7237,observed,이사회 안건: 양지7지구 1단지 토지담보추가대출 연장 협약서 체결
 E061,B1-01,BUBAL-PF,guarantee_start_date,2024-06-30,2024-05-15,2024-05-15,date,20240814003883,20240814003883.xml,L1862,observed,채무보증 약정내역의 보증시작일. 각주 전환일 2024-04-15와 다름(상충). 대출기간 표기는 24.04~
 E062,B1-02,HAPJEONG-PF,guarantee_start_date,2024-09-30,2024-07-15,2024-07-15,date,20241114002216,20241114002216.xml,L1630,observed,조건부 채무인수및 자금보충 보증시작일. 각주 전환일과 같음
+E063,B1-02,HAPJEONG-PF,board_resolution_date,2024-12-31,2024-07-12,2024-07-12,date,KIND:20250317004677,kind_20250317004677.htm,L8579,observed,경영위원회 안건: 마포구 합정7구역 복합시설 PF 대출약정 체결. 결의일이며 서명·기표일 아님 [동결 후 추가 2026-11-26]
+E064,B1-01,BUBAL-PF,board_resolution_date,2024-12-31,2024-07-03,2024-07-03,date,KIND:20250317004677,kind_20250317004677.htm,L8578,observed,경영위원회 안건: 이천 부발읍 주상복합 PF 변경대출약정 체결 [동결 후 추가]
+E065,B1-01,BUBAL-ABS-KISAMIRI1,abs_issue_date,2024-12-31,2024-04-15,2024-04-15,date,KIND:20250317004677,kind_20250317004677.htm,L9310,observed,키스아미리제일차㈜ ABSTB 발행일자. 사업지 결속은 SPC명 아미리(부발읍 아미리)로 한 파생 판단 [동결 후 추가]
+E066,B1-01,BUBAL-ABS-KISAMIRI1,abs_issue_amount,2024-12-31,,40000,KRW_million,KIND:20250317004677,kind_20250317004677.htm,L9310,observed,발행금액. 미상환잔액 39630 [동결 후 추가]
+E067,B1-01,BUBAL-ABS-IMAMIRI,abs_issue_date,2024-12-31,2024-04-15,2024-04-15,date,KIND:20250317004677,kind_20250317004677.htm,L9309,observed,아이엠아미리㈜ ABSTB 발행일자. 사업지 결속 파생 [동결 후 추가]
+E068,B1-01,BUBAL-ABS-IMAMIRI,abs_issue_amount,2024-12-31,,10000,KRW_million,KIND:20250317004677,kind_20250317004677.htm,L9309,observed,발행금액 [동결 후 추가]
+E069,B1-02,HAPJEONG-ABS-TRUEHAPJEONG1,abs_issue_date,2024-12-31,2024-07-15,2024-07-15,date,KIND:20250317004677,kind_20250317004677.htm,L9316,observed,트루합정제일차 ABSTB 발행일자. 같은 날 발행 6개 SPC 합계 190000은 파생 [동결 후 추가]
+E070,B1-02,HAPJEONG-ABS-TRUEHAPJEONG1,abs_issue_amount,2024-12-31,,60000,KRW_million,KIND:20250317004677,kind_20250317004677.htm,L9316,observed,발행금액. 미상환잔액 59340 [동결 후 추가]
+E071,B1-05,PYEONGRI4-SITE,construction_status,2024-12-31,,착공전,text,KIND:20250317004677,kind_20250317004677.htm,L9010,observed,도급 공시 현황 표: 평리4재정비촉진구역 조합·대구평리재개발재건축 행 착공전 [동결 후 추가]

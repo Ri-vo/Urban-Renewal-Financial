@@ -1,5 +1,5 @@
 case_id,item,status,reason,next_source
-B1-01,event_date:pf_drawdown,unknown,본PF 기표·인출일 미기재. 2024-04-15는 전환일로만 적힘,대출약정서(비공개)·신탁/유동화 공시
+B1-01,event_date:pf_drawdown,unknown,"본PF 기표·인출일 미기재. 2024-04-15는 전환일로만 적힘. 같은 날 아미리 이름의 SPC 2곳 ABSTB 발행(40,000+10,000백만원, KIND L9309~9310)이 있으나 사업지 결속은 이름 기반 파생",대출약정서(비공개)·유동화증권 공시
 B1-01,event_date:bridge_repayment,unknown,브릿지 상환일 미기재(2024-06-30 기준 상환 완료만 확인),유동화증권(ABSTB/ABCP) 상환 공시
 B1-01,amount:bridge_interest_paid,unknown,이자 상환액 원문 없음,시행사 감사보고서
 B1-01,commitment_amount:pf,unknown,"본PF 대출 약정액 미기재. 보증한도 150,000,000천원은 약정액으로 쓰지 않음",대출약정서·유동화 공시
@@ -9,7 +9,7 @@ B1-01,later:pf_outstanding_2026-09-30,observed_zero,2026 3분기 본PF 잔액 0.
 B1-02,conflict:converted_amount,conflict,"각주 전환액 76,800,000천원(전기말 기준) vs 전환 직전 2024-06-30 브릿지 잔액 84,400,000천원",회사 IR 문의·유동화 공시
 B1-02,conflict:conversion_vs_bridge_maturity,conflict,"브릿지 만기 2024-07-12, 전환일 2024-07-15(3일 차이, 사유 미기재)",유동화증권 만기·상환 공시
 B1-02,conflict:construction_status,conflict,2024-09-30 미착공 목록에 있으나 수주표 공사기간 24.01-27.12,착공신고·감리 자료
-B1-02,event_date:pf_drawdown,unknown,본PF 기표·인출일 미기재,대출약정서
+B1-02,event_date:pf_drawdown,unknown,"본PF 기표·인출일 미기재. 2024-07-15 트루합정제일차 ABSTB 60,000백만원 발행(KIND L9316) 등 같은 날 발행 6개 SPC 합계 190,000백만원이 본PF 잔액과 같으나 결속은 파생. PF 대출약정 경영위원회 결의 2024-07-12(KIND L8579)",대출약정서·유동화증권 공시
 B1-02,event_date:bridge_repayment,unknown,브릿지 상환일 미기재,유동화증권 상환 공시
 B1-02,commitment_amount:pf,unknown,"본PF 약정액 미기재. 보증한도 200,000,000천원은 약정액으로 쓰지 않음",대출약정서
 B1-02,date:land_permit,unknown,"토지매입·인허가 ""완료"" 문장만, 일자 없음",마포구 고시
@@ -22,9 +22,12 @@ B1-04,facility:main_pf,unknown,GS 공시에 본PF 행 없음,대주 공시
 B1-04,identity:site_rename,unknown,"동산리 A3 → 탕정자이메트로시티 동일 여부 미확인(도급액 341,486→443,955백만원)",분양공고·GS 수주 공시
 B1-04,conflict:press,conflict,언론 보도끼리 상환 후 재조달/연장 설명 상충(실마리로만 사용),공식 원문
 B1-05,facility:main_pf,not_observed,2026-09-30까지 본PF 행 없음,2026년 4분기 이후 공시
-B1-05,identity:site,derived,도급표 대구평리재개발(2018.08.31 계약)과 평리4구역 동일성은 명칭으로만 판단,대구 서구 고시
+B1-05,identity:site,observed,2024 사업보고서 도급 현황(KIND L9010)에 평리4재정비촉진구역 조합·대구평리재개발재건축이 한 행으로 나와 동일 사업으로 결속. 2024-12-31 착공전,-
 B1-05,event_date:bridge_terms,unknown,"브릿지 원 대출의 약정액·잔액(조합 전체) 미기재. 4,988,955천원은 보증액",조합 총회 자료
-B1-06,conflict:loan_type,conflict,재무제표 PF종류 본PF vs 수시공시 중도금 유동화 대출,대출약정서·조합 공시
-B1-06,event_date:bridge_repayment,unknown,3단지 브릿지 상환일 미기재(2024년 중),유동화증권 상환 공시
-B1-06,event_date:pf_drawdown,unknown,수시공시의 2024-11-29는 기표예정일,증권사 유동화 공시
-B1-06,scope:unit_split,conflict,"Notion R10-B1은 양지7, 상위 R10-B B06은 양지5 2블록. 양지5 2블록은 브릿지 4,939백만원이 2027-07-19로 연장된 상태(B2 영역)",Notion 담당자 확인
+B1-06b,conflict:loan_type,conflict,재무제표 PF종류 본PF vs 수시공시 중도금 유동화 대출,대출약정서·조합 공시
+B1-06b,event_date:bridge_repayment,unknown,브릿지 상환일 미기재(2024년 중),유동화증권 상환 공시
+B1-06b,event_date:pf_drawdown,unknown,수시공시의 2024-11-29는 기표예정일,증권사 유동화 공시
+B1-06b,scope:candidate_name,conflict,"Notion R10-B1은 양지7, 상위 R10-B B06은 양지5 2블록. 양지5 2블록은 브릿지 4,939백만원이 2027-07-19로 연장된 상태(B2 영역)",Notion 담당자 확인
+B1-06a,conflict:loan_type,conflict,재무제표 PF종류 본PF vs 수시공시(20260521900678) 중도금 유동화 대출,대출약정서
+B1-06a,event_date:bridge_repayment,unknown,브릿지 상환 여부·일자 미기재,유동화증권 공시
+B1-06a,conflict:construction_start,conflict,남양주오남1단지 공사기간 시작 26.06.01(2026 반기) vs 26.07.01(2026 3분기),착공신고

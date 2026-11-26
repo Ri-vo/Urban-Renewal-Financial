@@ -34,7 +34,18 @@ def conversion_checks(obs, case, bridge, pf):
     conv = _get(obs, case, pf, 'conversion_date')
     stated = _get(obs, case, pf, 'converted_amount_stated')
     if not conv or not stated:
-        return {'case_id': case, 'status': 'not_measured', 'reason': 'conversion_date_or_amount_not_observed'}
+        bridge_snaps = _snapshots(obs, case, bridge)
+        pf_snaps = _snapshots(obs, case, pf)
+        out = {'case_id': case, 'status': 'not_measured', 'reason': 'conversion_date_or_amount_not_observed',
+               'same_day_borrow_repay_assumed': False,
+               'refinancing_conservation': {'status': 'not_measured', 'reason': '전환일·전환액이 원문에 없음'}}
+        if bridge_snaps and pf_snaps:
+            last, first = bridge_snaps[-1], pf_snaps[0]
+            out['snapshot_pair'] = {'evidence_status': 'derived', 'bridge_as_of': last['as_of_date'],
+                                    'bridge_outstanding': last['value'], 'pf_as_of': first['as_of_date'],
+                                    'pf_outstanding': first['value'], 'difference': first['value'] - last['value'],
+                                    'use_of_difference': 'unknown'}
+        return out
     cdate = conv['value']
     bridge_snaps = _snapshots(obs, case, bridge)
     pre = [o for o in bridge_snaps if o['as_of_date'] < cdate]
@@ -84,15 +95,21 @@ def checks(obs):
 
 
 def denominators():
-    verdicts = [c['verdict'] for c in CASES if c['counts_as_candidate']]
+    counted = [c for c in CASES if c['counts_as_candidate']]
+    verdicts = [c['verdict'] for c in counted]
+    conservative = [c for c in counted if c['verdict'] == 'supported' and not c.get('caveat_flags')]
     return {
         'candidates_assigned': len(verdicts),
+        'criteria': 'README 판정 기준(원문 조사 전 고정본)',
         'supported_real_conversions': verdicts.count('supported'),
+        'supported_conservative_excluding_caveats': len(conservative),
+        'caveat_cases': {c['case_id']: c['caveat_flags'] for c in counted if c.get('caveat_flags')},
+        'target_met_original_criteria': verdicts.count('supported') >= 3,
+        'target_met_conservative': len(conservative) >= 3,
         'conditional': verdicts.count('conditional'),
         'not_supported': verdicts.count('not_supported'),
         'unavailable': verdicts.count('unavailable'),
         'target_real_conversions': 3,
-        'target_met': verdicts.count('supported') >= 3,
         'synthetic_cases': 0,
         'refinancing_conservation_real_n': 0,
         'refinancing_conservation_error_rate': 'not_measured',

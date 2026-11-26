@@ -1,8 +1,8 @@
 {
- "denominator_expected_fields": 62,
- "value_matches": 62,
+ "denominator_expected_fields": 71,
+ "value_matches": 71,
  "field_accuracy": 1.0,
- "locator_matches": 62,
+ "locator_matches": 71,
  "observations_without_expected": [],
  "rows": [
   {
@@ -748,6 +748,114 @@
    "locator_expected": "L1630",
    "locator_observed": "L1630",
    "locator_match": true
+  },
+  {
+   "value_id": "E063",
+   "case_id": "B1-02",
+   "field": "board_resolution_date",
+   "as_of_date": "2024-12-31",
+   "expected": "2024-07-12",
+   "observed": "2024-07-12",
+   "value_match": true,
+   "locator_expected": "L8579",
+   "locator_observed": "L8579",
+   "locator_match": true
+  },
+  {
+   "value_id": "E064",
+   "case_id": "B1-01",
+   "field": "board_resolution_date",
+   "as_of_date": "2024-12-31",
+   "expected": "2024-07-03",
+   "observed": "2024-07-03",
+   "value_match": true,
+   "locator_expected": "L8578",
+   "locator_observed": "L8578",
+   "locator_match": true
+  },
+  {
+   "value_id": "E065",
+   "case_id": "B1-01",
+   "field": "abs_issue_date",
+   "as_of_date": "2024-12-31",
+   "expected": "2024-04-15",
+   "observed": "2024-04-15",
+   "value_match": true,
+   "locator_expected": "L9310",
+   "locator_observed": "L9310",
+   "locator_match": true
+  },
+  {
+   "value_id": "E066",
+   "case_id": "B1-01",
+   "field": "abs_issue_amount",
+   "as_of_date": "2024-12-31",
+   "expected": "40000",
+   "observed": 40000,
+   "value_match": true,
+   "locator_expected": "L9310",
+   "locator_observed": "L9310",
+   "locator_match": true
+  },
+  {
+   "value_id": "E067",
+   "case_id": "B1-01",
+   "field": "abs_issue_date",
+   "as_of_date": "2024-12-31",
+   "expected": "2024-04-15",
+   "observed": "2024-04-15",
+   "value_match": true,
+   "locator_expected": "L9309",
+   "locator_observed": "L9309",
+   "locator_match": true
+  },
+  {
+   "value_id": "E068",
+   "case_id": "B1-01",
+   "field": "abs_issue_amount",
+   "as_of_date": "2024-12-31",
+   "expected": "10000",
+   "observed": 10000,
+   "value_match": true,
+   "locator_expected": "L9309",
+   "locator_observed": "L9309",
+   "locator_match": true
+  },
+  {
+   "value_id": "E069",
+   "case_id": "B1-02",
+   "field": "abs_issue_date",
+   "as_of_date": "2024-12-31",
+   "expected": "2024-07-15",
+   "observed": "2024-07-15",
+   "value_match": true,
+   "locator_expected": "L9316",
+   "locator_observed": "L9316",
+   "locator_match": true
+  },
+  {
+   "value_id": "E070",
+   "case_id": "B1-02",
+   "field": "abs_issue_amount",
+   "as_of_date": "2024-12-31",
+   "expected": "60000",
+   "observed": 60000,
+   "value_match": true,
+   "locator_expected": "L9316",
+   "locator_observed": "L9316",
+   "locator_match": true
+  },
+  {
+   "value_id": "E071",
+   "case_id": "B1-05",
+   "field": "construction_status",
+   "as_of_date": "2024-12-31",
+   "expected": "착공전",
+   "observed": "착공전",
+   "value_match": true,
+   "locator_expected": "L9010",
+   "locator_observed": "L9010",
+   "locator_match": true
   }
  ],
  "extraction_errors": [],
@@ -829,19 +937,47 @@
     "reason": "거래일 기준 본PF 인출액, 브릿지 상환 원금·이자, 수수료가 원문에 없음. 기준일 스냅숏만 존재"
    },
    "same_day_borrow_repay_assumed": false
+  },
+  {
+   "case_id": "B1-06b",
+   "status": "not_measured",
+   "reason": "conversion_date_or_amount_not_observed",
+   "same_day_borrow_repay_assumed": false,
+   "refinancing_conservation": {
+    "status": "not_measured",
+    "reason": "전환일·전환액이 원문에 없음"
+   },
+   "snapshot_pair": {
+    "evidence_status": "derived",
+    "bridge_as_of": "2024-09-30",
+    "bridge_outstanding": 20000,
+    "pf_as_of": "2024-12-31",
+    "pf_outstanding": 50000,
+    "difference": 30000,
+    "use_of_difference": "unknown"
+   }
   }
  ],
  "real_case_denominator": {
   "candidates_assigned": 6,
-  "supported_real_conversions": 2,
-  "conditional": 2,
+  "criteria": "README 판정 기준(원문 조사 전 고정본)",
+  "supported_real_conversions": 3,
+  "supported_conservative_excluding_caveats": 2,
+  "caveat_cases": {
+   "B1-06b": [
+    "loan_type_conflict:본PF(재무제표)_vs_중도금유동화(수시공시)",
+    "no_explicit_conversion_wording"
+   ]
+  },
+  "target_met_original_criteria": true,
+  "target_met_conservative": false,
+  "conditional": 0,
   "not_supported": 1,
-  "unavailable": 1,
+  "unavailable": 2,
   "target_real_conversions": 3,
-  "target_met": false,
   "synthetic_cases": 0,
   "refinancing_conservation_real_n": 0,
   "refinancing_conservation_error_rate": "not_measured"
  },
- "expected_values_sha256": "67effdeabd2e8dcfcaf89e3e2a0fb9f0b5c5175ce033ca6de3c7d66e10220621"
+ "expected_values_sha256": "7a818503a7a2fd12d2efd332772b97d853198a389dc66c4ba63269f17faba402"
 }

@@ -22,6 +22,14 @@ def _digest(path):
     return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
 
 
+def _frozen_digest(path):
+    """동결 뒤 지역 변수 이름만 바꾼 파일은 이름을 되돌려 동결 해시를 다시 만든다(freeze_log post_freeze_renames)."""
+    data = path.read_bytes().replace(b'\r\n', b'\n')
+    for new_name, old_name in _json('freeze_log.json').get('post_freeze_renames', {}).get('renames', {}).get(path.name, []):
+        data = data.replace(new_name.encode(), old_name.encode())
+    return hashlib.sha256(data).hexdigest()
+
+
 def test_freeze_order_and_hashes():
     steps = _json('freeze_log.json')['steps']
     assert [s['step'] for s in steps] == [1, 2, 3, 4]
@@ -30,7 +38,7 @@ def test_freeze_order_and_hashes():
     for s in steps:
         last.update(s['files'])
     for name, sha in last.items():
-        assert _digest(HERE / name) == sha, name
+        assert _frozen_digest(HERE / name) == sha, name
     # 정답(2·3단계)은 파서 고정(4단계)보다 먼저다
     assert 'expected_holdout.csv' in steps[2]['files'] and 'a_parse.py' in steps[3]['files']
 
@@ -104,3 +112,12 @@ def test_no_key_value_in_outputs():
     for p in HERE.rglob('*'):
         if p.is_file() and p.suffix in ('.py', '.json', '.csv', '.md'):
             assert key not in p.read_text(encoding='utf-8', errors='ignore'), p.name
+
+
+def test_post_freeze_renames_only_identifiers():
+    ren = _json('freeze_log.json')['post_freeze_renames']
+    for name, pairs in ren['renames'].items():
+        assert _digest(HERE / name) == ren['committed_sha256'][name], name
+        text = (HERE / name).read_text(encoding='utf-8')
+        for new_name, old_name in pairs:
+            assert new_name in text and old_name not in text

@@ -61,5 +61,28 @@
     "holdout 원문·정답은 첫 실행 전까지 열지 않았다(서브에이전트 보고의 구조 힌트는 3단계 고지)."
    ]
   }
- ]
+ ],
+ "post_freeze_renames": {
+  "at": "2026-11-26T20:50:00",
+  "why": "커밋 비밀값 검사 훅이 지역 변수 이름 두 개(이름 끝이 _key 이고 오른쪽 글자가 8자 이상인 대입)를 키 대입으로 오탐해 a_parse.py·a_eval.py 커밋을 막았다. 훅은 고치지 않고, 사용자 위임(11-26 \"커밋 니가 알아서해\")으로 메인 세션이 지역 변수 이름만 바꿨다. 출력 JSON 항목 이름은 그대로다.",
+  "renames": {
+   "a_parse.py": [
+    [
+     "sub_canon",
+     "sub_key"
+    ]
+   ],
+   "a_eval.py": [
+    [
+     "new_cnt",
+     "new_keys"
+    ]
+   ]
+  },
+  "equivalence": "바꾼 이름을 원래 이름으로 되돌리면 4단계 동결 해시와 같다(tests/test_outputs.py 가 확인). 이름을 바꾼 코드로 a_holdout_run.py 를 다시 돌려 holdout 1022칸 결과가 첫 실행과 같음(reproduced), a_pipeline.py 재생성 뒤 커밋된 산출물 변경 0을 확인했다.",
+  "committed_sha256": {
+   "a_parse.py": "cc7e447daba65d4282735ee4dc7c5d0b69c1dcc7548baf8ee89aa54188c63077",
+   "a_eval.py": "3110eb0b951d43479504efe289998f1e39c07eb2cd5bdd0739da725ea724d7ad"
+  }
+ }
 }

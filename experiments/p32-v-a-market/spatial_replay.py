@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 from services.market_intelligence.market import (
     candidate_index, distribution, evaluate, match_complex, normalize_transaction, reb_address_lot,
 )
+from services.market_intelligence.analysis import OBS_FIELDS
 from services.market_intelligence.official import exact_json
 from services.market_intelligence.housing_price import housing_evidence
 from services.market_intelligence.selection import distance_m
@@ -267,14 +268,40 @@ def reconcile(basic_sources, rows):
     return audit
 
 
+def eligible_market_rows(rows, anchor, expected, complex_geometry):
+    return [row for row in rows if row['district'] in expected and row['pnu'] != anchor
+                and not (row['reb_id'] and anchor in {p['pnu'] for p in
+                         complex_geometry.get(row['reb_id'], {}).get('parcels', [])})]
+
+
+def normalized_capture(rows, received, *, anchor, expected, site, scope, complex_geometry):
+    district = anchor[:5]
+    center = site['point_lat_lon'] if site else None
+    eligible = eligible_market_rows(rows, anchor, expected, complex_geometry)
+    records, names = [], {}
+    for row in eligible:
+        distance = distance_m(center, row['coordinates']) if center and row.get('coordinates') else None
+        if distance is None and row['district'] != district and not center:
+            continue
+        for key in (row['reb_id'], row['transaction_complex_id']):
+            if key and row['name']:
+                names.setdefault(key, row['name'])
+        records.append([row['date'].isoformat(), row['district'], str(row['area']),
+                        str(row['price_per_m2']), row['year'], row['reb_id'],
+                        row['transaction_complex_id'], distance])
+    coverage = {key: sorted(month for code, month in received if code == key) for key in expected}
+    return {'fields': OBS_FIELDS, 'rows': records, 'complex_names': names,
+            'district': district, 'contract_end': '2026-10-31', 'has_anchor': bool(center),
+            'districts_by_radius': scope['required_districts_by_radius_m'] if scope else {},
+            'district_months': coverage}
+
+
 def site_market(label, district, expected, site, rows, received, observed, complex_geometry,
                 *, scope=None, anchor=None):
     center = site['point_lat_lon'] if site else None
     # The parcel used to locate the development is withheld from the comparison set.
     anchor = anchor or CENTERS[label][0]
-    eligible = [row for row in rows if row['district'] in expected and row['pnu'] != anchor
-                and not (row['reb_id'] and anchor in {p['pnu'] for p in
-                         complex_geometry.get(row['reb_id'], {}).get('parcels', [])})]
+    eligible = eligible_market_rows(rows, anchor, expected, complex_geometry)
     if center:
         for row in eligible:
             if row.get('coordinates'):
@@ -418,7 +445,7 @@ def main():
             row['match_state'] = 'cadastral_address_conflict'
         elif row['reb_id']:
             row['match_state'] = 'geometry_unavailable'
-    results = {}
+    results, normalized = {}, {}
     observed = max(datetime.fromisoformat(page['retrieved_at']).astimezone(ZoneInfo('Asia/Seoul')).date() for group in manifest['groups']
                    if group['complete'] for page in group['pages'])
     validation = {}
@@ -460,6 +487,10 @@ def main():
                 site['point_lat_lon'] if site else None, pnu, date(2026, 10, 31),
             )
             results[label]['exploratory_housing_prices'] = evidence
+            normalized[label] = normalized_capture(
+                scope_rows, received, anchor=pnu, expected=expected_by_site[label],
+                site=site, scope=scope, complex_geometry=locations,
+            )
             if not args.housing_review_only:
                 validation[label] = evaluate_holdouts(spatial_rows)
     if args.housing:
@@ -490,7 +521,7 @@ def main():
                 name: {'count': len(group), 'prices': distribution([row['price_per_m2'] for row in group])}
                 for name, group in groups.items()
             }
-    report = {'sites': results, 'selection_bias': selection_bias,
+    report = {'sites': results, 'normalized_observations': normalized, 'selection_bias': selection_bias,
               'address_sublot_spatial_rows': sum(any(pnu != row['pnu'] for pnu in row.get('reb_source_pnus', []))
                                                  for row in rows), 'diagnostics': dict(diagnostics),
               'match_rows': dict(Counter(row['match_state'] for row in rows)),

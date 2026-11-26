@@ -1,5 +1,6 @@
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import type { z } from 'zod';
+import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
   comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
@@ -105,6 +106,29 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async marketEvidence(query: URLSearchParams, session: Session | null, signal?: AbortSignal) {
+      const reply = await request(marketEvidenceSchema, '/api/p32/market-evidence?' + query.toString(), signal);
+      if (session) {
+        const b = reply.binding;
+        checkBinding(b && b.session_id === session.session_id &&
+          b.scenario_id === session.view.request.scenario.scenario_id &&
+          b.event_version === session.event_version && b.site_id === session.view.mapping.site_id &&
+          b.site_version === session.view.mapping.site_version && b.source_snapshot === session.view.snapshot_id);
+      } else {
+        checkBinding(!reply.binding && reply.site.key === query.get('site'));
+      }
+      return reply;
+    },
+    marketPricePreview(session: Session, input: PriceIntent, signal?: AbortSignal) {
+      return request(pricePreviewSchema, sessionPath(session) + '/market-price/preview', signal, 'POST', input);
+    },
+    async applyMarketPrice(session: Session, input: PriceIntent, confirmationToken: string, operationId: string) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/market-price/apply', undefined, 'POST', {
+        ...input, operation_id: operationId, confirmed: true, confirmation_token: confirmationToken,
+      });
+      checkBinding(sameSession(session, reply));
+      return reply;
+    },
     async reverseBaseline(session: Session, signal?: AbortSignal) {
       const response = await request(reverseBaselineSchema, sessionPath(session) + '/reverse/baseline', signal);
       checkBinding(matchesRiskBaseline(response.baseline, session));

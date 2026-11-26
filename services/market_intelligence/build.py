@@ -5,6 +5,9 @@ import hashlib
 import json
 from pathlib import Path
 
+from services.x1_consumer.claims import IDENTITY_VALUES
+
+from .analysis import evidence_version
 from .housing_review import sale_comparisons
 from .official import exact_json, official_evidence
 from .snapshot import SCHEMA_VERSION, write_snapshot
@@ -33,7 +36,7 @@ def occupancy_file(path, edition):
     return list(csv.DictReader(raw.decode('utf-8-sig').splitlines()))
 
 
-def build(bindings, supply, competition, market, occupancy_rows, unsold):
+def build(bindings, supply, competition, market, occupancy_rows, unsold, *, observations=None):
     output = {}
     for label, site in bindings['sites'].items():
         if not site.get('site_ref') or not site.get('urls'):
@@ -72,6 +75,17 @@ def build(bindings, supply, competition, market, occupancy_rows, unsold):
             'indicators': indicators,
             'finance': {'automatic_application': False, 'status': 'evidence_only'},
         }
+        entry = output[label]
+        reviewed = site.get('verified_product_identity')
+        if reviewed is not None:
+            if (set(reviewed) != set(IDENTITY_VALUES)
+                    or any(not isinstance(value, str) or not value.strip() for value in reviewed.values())
+                    or reviewed['official_site_id'] != entry['site']['official_ref'][-1]):
+                raise ValueError('invalid reviewed product identity')
+            entry['verified_product_identity'] = reviewed
+        if observations and label in observations:
+            entry['_observations'] = observations[label]
+        entry['_evidence_version'] = evidence_version(json.loads(json.dumps(entry, default=exact_json)))
     return {'schema_version': SCHEMA_VERSION, 'sites': output}
 
 
@@ -86,10 +100,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     bindings = read_json(args.bindings)
+    market = read_json(args.market)
     payload = build(bindings, read_captures(args.supply), read_captures(args.competition),
-                    read_json(args.market).get('sites', {}),
+                    market.get('sites', {}),
                     occupancy_file(args.occupancy, bindings['occupancy_source']),
-                    read_json(args.unsold))
+                    read_json(args.unsold), observations=market.get('normalized_observations'))
     write_snapshot(args.output, json.loads(json.dumps(payload, default=exact_json)))
 
 

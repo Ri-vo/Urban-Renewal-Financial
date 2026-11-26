@@ -119,10 +119,11 @@ interface Props {
   activeExample?: keyof typeof exampleLabels;
   active?: boolean;
   onExample: (example: keyof typeof exampleLabels) => void;
+  onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, onExample, onSource }: Props) {
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, onExample, onSource, onMarket }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('recorded');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -250,6 +251,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
           }}>비교표로 돌아가기</button>}
           <CandidateFacts site={selectedSite} />
+          {onMarket && <button type="button" onClick={event =>
+            onMarket(event.currentTarget, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite))}>시장 근거</button>}
           <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
           <div ref={setReaderOpenerContainer} />
           <details><summary>선택 후보 근거·기준일 자세히 보기</summary><Evidence site={selectedSite} /></details>

@@ -334,3 +334,5 @@ describes use of public disclosure originals through the API.
 ## P32 시장 근거
 
 Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /api/p32/market-evidence?site=<site_key>`도 제공한다. 계약과 운영 설정은 [P32 시장 근거 백엔드](../market_intelligence/README.md)를 참조한다.
+
+P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.

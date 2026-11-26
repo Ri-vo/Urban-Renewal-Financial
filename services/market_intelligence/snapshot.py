@@ -1,4 +1,5 @@
 """Publish a normalized snapshot atomically. Request handlers only read snapshots."""
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -22,13 +23,20 @@ def write_snapshot(path, payload):
             temporary.unlink(missing_ok=True)
 
 
+@lru_cache(maxsize=2)
+def _published(path, signature):
+    with path.open(encoding='utf8') as stream:
+        snapshot = json.load(stream)
+    if not isinstance(snapshot, dict) or snapshot.get('schema_version') != SCHEMA_VERSION:
+        return None
+    sites = snapshot.get('sites')
+    return sites if isinstance(sites, dict) else None
+
+
 def read_snapshot(path):
     try:
-        with Path(path).open(encoding='utf8') as stream:
-            snapshot = json.load(stream)
-        if not isinstance(snapshot, dict) or snapshot.get('schema_version') != SCHEMA_VERSION:
-            return None
-        sites = snapshot.get('sites')
-        return sites if isinstance(sites, dict) else None
+        path = Path(path).resolve()
+        stamp = path.stat()
+        return _published(path, (stamp.st_ino, stamp.st_ctime_ns, stamp.st_mtime_ns, stamp.st_size))
     except (OSError, ValueError, RecursionError):
         return None

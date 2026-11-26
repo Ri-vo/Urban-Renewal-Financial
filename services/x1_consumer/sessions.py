@@ -197,7 +197,7 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 
-    def command(self, session_id, body):
+    def command(self, session_id, body, *, market_price_resolver=None):
         with self._lock:
             pipeline=self._get(session_id)
             if not isinstance(body,dict):
@@ -205,6 +205,8 @@ class SessionStore:
             operation, key=body.get('operation'), body.get('operation_id')
             fields={'edit':{'request'}, 'undo':set(), 'attach_screening':{'input','rule_id','mapping'},
                     'begin':set(), 'complete':{'job_id'}, 'cancel':{'job_id'}, 'calculate':set()}
+            if market_price_resolver is not None:
+                fields['adopt_market_price'] = {'selection', 'confirmed', 'confirmation_token'}
             if (not isinstance(operation,str) or operation not in fields or not isinstance(key,str) or not key.strip() or len(key)>128
                     or set(body) != {'operation','operation_id','revision'} | fields[operation]
                     or type(body.get('revision')) is not int):
@@ -225,6 +227,10 @@ class SessionStore:
                 extra={}
                 if operation=='edit':
                     pipeline.edit(body['revision'],body['request'])
+                    self._jobs[session_id].clear()
+                elif operation == 'adopt_market_price':
+                    candidate = market_price_resolver(self.get(session_id), body)
+                    pipeline.adopt_market_price(body['revision'], candidate)
                     self._jobs[session_id].clear()
                 elif operation=='undo':
                     pipeline.undo(body['revision'])

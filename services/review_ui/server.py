@@ -24,6 +24,7 @@ DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
+MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 
 
@@ -212,6 +213,9 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'sales_timing_calculation_failed'})
 
     def do_POST(self):
+        if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
+            from services.market_intelligence.adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := P33_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.reverse_request(match)
         if urlsplit(self.path).path.startswith('/api/management/'):

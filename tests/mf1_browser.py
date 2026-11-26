@@ -147,11 +147,97 @@ def unavailable_workflow(page):
     print('Browser unconfigured storage: 503 and retained input PASS')
 
 
+def atlas_round_trip(page):
+    source_reply = page.request.get(ORIGIN + '/api/review/source?case=recorded')
+    assert source_reply.ok
+    source = source_reply.json()['response']
+    site = source['records'][0]
+    registration = {
+        'proposal_id': 'mf1-atlas-round-trip', 'site': {'id': site['site_id']},
+        'plan_ref': 'mf1-fixture-plan', 'scenario_ref': 'mf1-fixture-scenario',
+        'source_snapshot': {'source_version': source['source_version'], 'snapshot_id': source['snapshot_id']},
+        'provenance': {'judgment_evidence': {
+            'mode': 'recorded', 'siteId': site['site_id'], 'siteVersion': site['version'],
+            'sourceVersion': source['source_version'], 'snapshot': source['snapshot_id'],
+        }},
+        'management_start_date': '2026-11-26', 'baseline': {'purpose': 'browser route fixture'},
+    }
+    response = page.request.post(ORIGIN + BASE, data=registration)
+    assert response.status == 201, response.text()
+    project = response.json()
+    path = BASE + '/' + project['id']
+    version = project['forecast_version']
+    for index in range(1, 16):
+        milestone = page.request.post(ORIGIN + path + '/milestones', data={
+            'expected_version': version, 'name': f'검증 일정 {index:02d}', 'category': '검증',
+            'baseline_date': None, 'forecast_date': f'2026-12-{index:02d}', 'actual_date': None,
+            'owner': None, 'status': 'planned', 'evidence': None, 'predecessors': [], 'reason': '검증 일정',
+        })
+        assert milestone.ok, milestone.text()
+        version = milestone.json()['forecast_version']
+    management_url = ORIGIN + '/#/manage/' + project['id']
+    page.goto(management_url)
+    row = page.locator('.pm-gantt-row').filter(has_text='검증 일정 15')
+    row.click()
+    expect(row).to_have_attribute('aria-pressed', 'true')
+    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    saved_scroll = page.evaluate('window.scrollY')
+    assert saved_scroll > 0
+    atlas = page.get_by_role('link', name='사업지 지도 열기', exact=True)
+    # DOM click keeps the management scroll position before the hash navigation.
+    atlas.evaluate('link => link.click()')
+    expect(page.get_by_text('등록 당시 원천 확인 · 현재 지적 자료는 참고용입니다.', exact=True)).to_be_visible()
+    capture(page, '09-bound-atlas')
+    page.go_back()
+    expect(page).to_have_url(management_url)
+    expect(atlas).to_be_focused()
+    expect(row).to_have_attribute('aria-pressed', 'true')
+    assert abs(page.evaluate('window.scrollY') - saved_scroll) <= 1
+    capture(page, '10-atlas-return-row-scroll')
+    print('Browser recorded Atlas: source binding, selected row, focus and scroll PASS')
+
+
+def delayed_registration(page):
+    submit = proposal(page, '지연 응답 제안 A')
+    held = []
+
+    def hold_response(route):
+        if route.request.method == 'POST':
+            held.append((route, route.fetch()))
+        else:
+            route.continue_()
+
+    page.route('**' + BASE, hold_response)
+    with page.expect_request(lambda request: request.url.endswith(BASE) and request.method == 'POST'):
+        submit.click()
+    other_submit = proposal(page, '지연 응답 제안 B')
+    assert len(held) == 1
+    route, response = held[0]
+    assert response.status == 201
+    old_id = response.json()['id']
+    with page.expect_response(lambda reply: reply.url.endswith(BASE) and reply.request.method == 'POST'):
+        route.fulfill(response=response)
+    page.unroute('**' + BASE, hold_response)
+    expect(other_submit).to_be_enabled()
+    expect(page.locator('#register').get_by_role('link', name='정비 사업 관리 열기')).to_have_count(0)
+    expect(page.get_by_label('책임자 (선택)', exact=True)).to_have_value('지연 응답 제안 B 담당')
+    capture(page, '11-delayed-response-isolated')
+    with page.expect_response(lambda reply: reply.url.endswith(BASE) and reply.request.method == 'POST') as pending:
+        other_submit.click()
+    assert pending.value.status == 201 and pending.value.json()['id'] != old_id
+    expect(page.get_by_role('link', name='정비 사업 관리 열기', exact=True)).to_have_attribute(
+        'href', '#/manage/' + pending.value.json()['id'])
+    print('Browser delayed registration: previous project response isolated PASS')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel='chrome')
-        for memory, workflow in [(True, memory_workflow), (False, unavailable_workflow)]:
+        for memory, workflow in [
+            (True, memory_workflow), (True, atlas_round_trip),
+            (True, delayed_registration), (False, unavailable_workflow),
+        ]:
             with server(memory), browser.new_context(viewport={'width': 1440, 'height': 1100}) as context:
                 page = context.new_page()
                 try:

@@ -2,7 +2,7 @@
  "schema": "r10-a-validation-1",
  "generated_by": "a_pipeline.py",
  "parser_version": "r10-a-parse-1",
- "freeze_log": "2026-11-26T16:47:37",
+ "freeze_log": "2026-11-26T20:07:14",
  "api_access_evidence": {
   "requests": {
    "source_folder": "r10a_raw",
@@ -37,6 +37,9 @@
  "acquisition": {
   "documents_attempted": 33,
   "documents_retrieved": 33,
+  "opendart_document_retrieved": 31,
+  "kind_substitute_after_opendart_failure": 2,
+  "new_requests_this_task_ok": "7/7 공시서류 + 8/8 공시목록",
   "rate": 1.0,
   "fetched_this_task": 7,
   "cache_reused": 26,
@@ -47,7 +50,7 @@
   "companies": {
    "target": 10,
    "actual_in_named_10": 10,
-   "with_auto_records": [
+   "with_auto_pf_records": [
     "DL이앤씨",
     "GS건설",
     "HL D&I",
@@ -61,6 +64,7 @@
     "태영건설",
     "현대건설"
    ],
+   "named_10_with_auto_pf_records": 10,
    "all_filers_parsed": [
     "DL이앤씨",
     "GS건설",
@@ -85,11 +89,14 @@
    "target": 200,
    "records_current_raw": 1361,
    "records_dedup": 650,
-   "records_dedup_auto_use": 567,
-   "records_dedup_auto_use_A": 445,
+   "records_dedup_pf": 470,
+   "records_dedup_auto_use_pf": 403,
+   "records_dedup_auto_use_all_tables": 567,
+   "records_dedup_auto_use_A": 281,
+   "records_other_guarantee_tables_auto_use": 164,
    "records_dedup_auto_use_B": 122,
-   "facilities_seen_by_two_guarantors": 10,
-   "note": "원 레코드 = 당기 표 행·열 전부, 중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간) 1회. 서로 다른 보증 회사가 같은 사업장을 적은 경우(공동 시공)는 따로 센다."
+   "facilities_seen_by_two_guarantors": 0,
+   "note": "원 레코드 = 당기 표 행·열 전부, 중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간) 1회. 서로 다른 보증 회사가 같은 사업장을 적은 경우(공동 시공)는 따로 센다. PF 레코드 = 대출 칸(잔액·기간·PF종류·채권기관·유동화 만기)이 있는 보증 표 + 차주 차입금 표. 대출 칸이 없는 보증 표(채무보증 약정·수분양자 중도금 등)는 따로 센다. 중도금·SOC 행이 PF 표 안에 섞인 경우는 이 기준으로 다 가르지 못한다."
   }
  },
  "accuracy": {
@@ -855,7 +862,7 @@
    ],
    "coverage": "10/16",
    "ratio": 0.625,
-   "records": 445
+   "records": 281
   },
   "B_borrower_loans": {
    "supported": [

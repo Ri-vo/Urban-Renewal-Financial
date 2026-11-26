@@ -42,6 +42,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C3",
     "20261113001461.xml#L7779"
@@ -87,6 +88,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C4",
     "20261113001461.xml#L7782"
@@ -132,6 +134,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C5",
     "20261113001461.xml#L7785"
@@ -177,6 +180,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C6",
     "20261113001461.xml#L7788"
@@ -222,6 +226,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C7",
     "20261113001461.xml#L7797"
@@ -267,6 +272,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C8",
     "20261113001461.xml#L7812"
@@ -312,6 +318,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C9",
     "20261113001461.xml#L7791"
@@ -357,6 +364,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C10",
     "20261113001461.xml#L7794"
@@ -402,6 +410,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C11",
     "20261113001461.xml#L7800"
@@ -447,6 +456,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C12",
     "20261113001461.xml#L7803"
@@ -492,6 +502,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C13",
     "20261113001461.xml#L7806"
@@ -537,6 +548,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C14",
     "20261113001461.xml#L7809"
@@ -582,6 +594,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C15",
     "20261113001461.xml#L7816"
@@ -627,6 +640,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C16",
     "20261113001461.xml#L7819"
@@ -672,6 +686,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C17",
     "20261113001461.xml#L7822"
@@ -717,6 +732,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L3107:C2",
     "20261113001461.xml#L5240:C19",
@@ -765,6 +781,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L7842"
    ],
@@ -809,6 +826,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C21",
     "20261113001461.xml#L7845"
@@ -854,6 +872,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L3107:C3",
     "20261113001461.xml#L5240:C22",
@@ -902,6 +921,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C23",
     "20261113001461.xml#L7851"
@@ -947,6 +967,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C24",
     "20261113001461.xml#L7854"
@@ -992,6 +1013,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L3107:C4",
     "20261113001461.xml#L5240:C25",
@@ -1040,6 +1062,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C26",
     "20261113001461.xml#L7863"
@@ -1085,6 +1108,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C27",
     "20261113001461.xml#L7836"
@@ -1130,6 +1154,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C28",
     "20261113001461.xml#L7839"
@@ -1175,6 +1200,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C29",
     "20261113001461.xml#L7860"
@@ -1220,6 +1246,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L3107:C5",
     "20261113001461.xml#L5240:C30",
@@ -1268,6 +1295,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L3107:C6",
     "20261113001461.xml#L5240:C31",
@@ -1316,6 +1344,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C32",
     "20261113001461.xml#L7872"
@@ -1361,6 +1390,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C33",
     "20261113001461.xml#L7875"
@@ -1406,6 +1436,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L5240:C34",
     "20261113001461.xml#L7879"
@@ -1451,6 +1482,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5408",
     "20261113001461.xml#L7719"
@@ -1496,6 +1528,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5409",
     "20261113001461.xml#L7720"
@@ -1541,6 +1574,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5410",
     "20261113001461.xml#L7721"
@@ -1586,6 +1620,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5411",
     "20261113001461.xml#L7722"
@@ -1631,6 +1666,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5412",
     "20261113001461.xml#L7723"
@@ -1676,6 +1712,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5413",
     "20261113001461.xml#L7724"
@@ -1721,6 +1758,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L5414",
     "20261113001461.xml#L7725"
@@ -1766,6 +1804,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001461.xml#L7726"
    ],
@@ -1810,6 +1849,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001461.xml#L6125:C3"
    ],
@@ -1856,6 +1896,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5554:C2",
     "20261117000120.xml#L6978"
@@ -1901,6 +1942,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5554:C3",
     "20261117000120.xml#L6981"
@@ -1946,6 +1988,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5554:C4",
     "20261117000120.xml#L6984"
@@ -1993,6 +2036,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5600:C2",
     "20261117000120.xml#L6995"
@@ -2040,6 +2084,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5600:C3",
     "20261117000120.xml#L6998"
@@ -2085,6 +2130,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5600:C4",
     "20261117000120.xml#L7001"
@@ -2130,6 +2176,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5600:C5",
     "20261117000120.xml#L7004"
@@ -2175,6 +2222,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261117000120.xml#L5600:C6",
     "20261117000120.xml#L7007"
@@ -2220,6 +2268,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00049"
   },
@@ -2262,6 +2311,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5546",
     "20261113000557.xml#L8361"
@@ -2307,6 +2357,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5547",
     "20261113000557.xml#L8362"
@@ -2352,6 +2403,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5548",
     "20261113000557.xml#L8363"
@@ -2397,6 +2449,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5549",
     "20261113000557.xml#L8364"
@@ -2442,6 +2495,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5550",
     "20261113000557.xml#L8365"
@@ -2487,6 +2541,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5551",
     "20261113000557.xml#L8366"
@@ -2532,6 +2587,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5552",
     "20261113000557.xml#L8367"
@@ -2577,6 +2633,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5553",
     "20261113000557.xml#L8368"
@@ -2622,6 +2679,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5554",
     "20261113000557.xml#L8369"
@@ -2667,6 +2725,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5555",
     "20261113000557.xml#L8370"
@@ -2712,6 +2771,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5556",
     "20261113000557.xml#L8371"
@@ -2757,6 +2817,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5557",
     "20261113000557.xml#L8372"
@@ -2802,6 +2863,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5558",
     "20261113000557.xml#L8373"
@@ -2847,6 +2909,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5559",
     "20261113000557.xml#L8374"
@@ -2892,6 +2955,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5560",
     "20261113000557.xml#L8375"
@@ -2937,6 +3001,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5566",
     "20261113000557.xml#L8377"
@@ -2982,6 +3047,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5567",
     "20261113000557.xml#L8378"
@@ -3027,6 +3093,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5568",
     "20261113000557.xml#L8379"
@@ -3072,6 +3139,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5569",
     "20261113000557.xml#L8380"
@@ -3117,6 +3185,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5570",
     "20261113000557.xml#L8381"
@@ -3162,6 +3231,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5571",
     "20261113000557.xml#L8382"
@@ -3207,6 +3277,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5579",
     "20261113000557.xml#L8385"
@@ -3252,6 +3323,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5580",
     "20261113000557.xml#L8386"
@@ -3297,6 +3369,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5581",
     "20261113000557.xml#L8387"
@@ -3342,6 +3415,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5582",
     "20261113000557.xml#L8388"
@@ -3387,6 +3461,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5637",
     "20261113000557.xml#L8396"
@@ -3432,6 +3507,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5638",
     "20261113000557.xml#L8397"
@@ -3477,6 +3553,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5639",
     "20261113000557.xml#L8398"
@@ -3522,6 +3599,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5640",
     "20261113000557.xml#L8399"
@@ -3567,6 +3645,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5641",
     "20261113000557.xml#L8400"
@@ -3612,6 +3691,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5642",
     "20261113000557.xml#L8401"
@@ -3657,6 +3737,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L3025",
     "20261113000557.xml#L5643",
@@ -3705,6 +3786,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5645",
     "20261113000557.xml#L8404"
@@ -3750,6 +3832,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5646",
     "20261113000557.xml#L8405"
@@ -3795,6 +3878,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5647",
     "20261113000557.xml#L8406"
@@ -3840,6 +3924,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5648",
     "20261113000557.xml#L8407"
@@ -3885,6 +3970,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5649",
     "20261113000557.xml#L8408"
@@ -3930,6 +4016,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5650",
     "20261113000557.xml#L8409"
@@ -3975,6 +4062,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5651",
     "20261113000557.xml#L8410"
@@ -4020,6 +4108,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5652",
     "20261113000557.xml#L8411"
@@ -4065,6 +4154,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5653",
     "20261113000557.xml#L8412"
@@ -4110,6 +4200,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5664",
     "20261113000557.xml#L8414"
@@ -4155,6 +4246,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5665",
     "20261113000557.xml#L8415"
@@ -4200,6 +4292,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5666",
     "20261113000557.xml#L8416"
@@ -4245,6 +4338,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5667",
     "20261113000557.xml#L8417"
@@ -4290,6 +4384,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5668",
     "20261113000557.xml#L8418"
@@ -4335,6 +4430,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113000557.xml#L5676",
     "20261113000557.xml#L8421"
@@ -4380,6 +4476,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113000557.xml#L5783",
     "20261113000557.xml#L8453"
@@ -4425,6 +4522,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113000557.xml#L5784",
     "20261113000557.xml#L8384",
@@ -4475,6 +4573,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00099"
   },
@@ -4517,6 +4616,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00100"
   },
@@ -4559,6 +4659,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00101"
   },
@@ -4601,6 +4702,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113000557.xml#L8461"
    ],
@@ -4645,6 +4747,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113000557.xml#L8463",
     "20261113000557.xml#L8464"
@@ -4690,6 +4793,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00104"
   },
@@ -4732,6 +4836,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00105"
   },
@@ -4774,6 +4879,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00106"
   },
@@ -4816,6 +4922,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00107"
   },
@@ -4858,6 +4965,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00108"
   },
@@ -4900,6 +5008,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00109"
   },
@@ -4942,6 +5051,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00110"
   },
@@ -4984,6 +5094,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00111"
   },
@@ -5026,6 +5137,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00112"
   },
@@ -5068,6 +5180,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00113"
   },
@@ -5110,6 +5223,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00114"
   },
@@ -5152,6 +5266,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00115"
   },
@@ -5194,6 +5309,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C2"
    ],
@@ -5238,6 +5354,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C3"
    ],
@@ -5282,6 +5399,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C4"
    ],
@@ -5326,6 +5444,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C22",
     "20261116001348.xml#L6191:C5",
@@ -5372,6 +5491,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C14",
     "20261116001348.xml#L6191:C6",
@@ -5418,6 +5538,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C7"
    ],
@@ -5462,6 +5583,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C16",
     "20261116001348.xml#L6191:C8",
@@ -5508,6 +5630,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C20",
     "20261116001348.xml#L6191:C9",
@@ -5554,6 +5677,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C10"
    ],
@@ -5598,6 +5722,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C11"
    ],
@@ -5642,6 +5767,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C12"
    ],
@@ -5686,6 +5812,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C17",
     "20261116001348.xml#L6191:C13",
@@ -5732,6 +5859,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C15"
    ],
@@ -5776,6 +5904,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C18"
    ],
@@ -5820,6 +5949,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C19"
    ],
@@ -5864,6 +5994,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C21"
    ],
@@ -5908,6 +6039,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C23"
    ],
@@ -5952,6 +6084,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C24"
    ],
@@ -5996,6 +6129,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C25"
    ],
@@ -6040,6 +6174,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C26"
    ],
@@ -6084,6 +6219,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C27"
    ],
@@ -6128,6 +6264,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C29"
    ],
@@ -6172,6 +6309,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C31"
    ],
@@ -6216,6 +6354,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C32"
    ],
@@ -6260,6 +6399,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L6191:C33"
    ],
@@ -6304,6 +6444,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00141"
   },
@@ -6346,6 +6487,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C34",
     "20261116001348.xml#L3396:C35",
@@ -6438,6 +6580,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C59"
    ],
@@ -6482,6 +6625,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L8246",
     "20261116001348.xml#L8254"
@@ -6527,6 +6671,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001348.xml#L3396:C62",
     "20261116001348.xml#L6191:C28"
@@ -6572,6 +6717,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00146"
   },
@@ -6614,6 +6760,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6258:C2"
    ],
@@ -6658,6 +6805,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6258:C3",
     "20261116001348.xml#L8002"
@@ -6703,6 +6851,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6258:C4",
     "20261116001348.xml#L8003"
@@ -6748,6 +6897,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6258:C5",
     "20261116001348.xml#L8005"
@@ -6793,6 +6943,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6258:C6",
     "20261116001348.xml#L8006"
@@ -6838,6 +6989,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6305:C2",
     "20261116001348.xml#L8008"
@@ -6883,6 +7035,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C2"
    ],
@@ -6927,6 +7080,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C3",
     "20261116001348.xml#L8022"
@@ -6972,6 +7126,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C4"
    ],
@@ -7016,6 +7171,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C5"
    ],
@@ -7060,6 +7216,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C6"
    ],
@@ -7104,6 +7261,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C7"
    ],
@@ -7148,6 +7306,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C8",
     "20261116001348.xml#L8027"
@@ -7193,6 +7352,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C9"
    ],
@@ -7237,6 +7397,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C12"
    ],
@@ -7281,6 +7442,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C14",
     "20261116001348.xml#L8015"
@@ -7326,6 +7488,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C15"
    ],
@@ -7370,6 +7533,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C16"
    ],
@@ -7414,6 +7578,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C17"
    ],
@@ -7458,6 +7623,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C18",
     "20261116001348.xml#L8019"
@@ -7503,6 +7669,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C19",
     "20261116001348.xml#L8021"
@@ -7548,6 +7715,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C21"
    ],
@@ -7592,6 +7760,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C22",
     "20261116001348.xml#L8031"
@@ -7637,6 +7806,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6350:C23",
     "20261116001348.xml#L8032"
@@ -7682,6 +7852,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C2"
    ],
@@ -7726,6 +7897,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C4",
     "20261116001348.xml#L8038"
@@ -7771,6 +7943,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C5"
    ],
@@ -7815,6 +7988,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C6"
    ],
@@ -7859,6 +8033,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C7"
    ],
@@ -7903,6 +8078,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C8"
    ],
@@ -7947,6 +8123,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L6397:C9"
    ],
@@ -7991,6 +8168,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00178"
   },
@@ -8033,6 +8211,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00179"
   },
@@ -8075,6 +8254,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00180"
   },
@@ -8117,6 +8297,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00181"
   },
@@ -8159,6 +8340,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00182"
   },
@@ -8201,6 +8383,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00183"
   },
@@ -8243,6 +8426,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00184"
   },
@@ -8285,6 +8469,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00185"
   },
@@ -8327,6 +8512,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00186"
   },
@@ -8369,6 +8555,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00187"
   },
@@ -8411,6 +8598,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00188"
   },
@@ -8453,6 +8641,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00189"
   },
@@ -8495,6 +8684,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00190"
   },
@@ -8537,6 +8727,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00191"
   },
@@ -8579,6 +8770,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00192"
   },
@@ -8621,6 +8813,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00193"
   },
@@ -8665,6 +8858,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00194"
   },
@@ -8707,6 +8901,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00195"
   },
@@ -8749,6 +8944,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00196"
   },
@@ -8791,6 +8987,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00197"
   },
@@ -8833,6 +9030,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00198"
   },
@@ -8875,6 +9073,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00199"
   },
@@ -8917,6 +9116,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00200"
   },
@@ -8959,6 +9159,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00201"
   },
@@ -9001,6 +9202,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L8264"
    ],
@@ -9045,6 +9247,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L8266"
    ],
@@ -9089,6 +9292,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L8278"
    ],
@@ -9133,6 +9337,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00205"
   },
@@ -9175,6 +9380,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00206"
   },
@@ -9217,6 +9423,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00207"
   },
@@ -9259,6 +9466,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00208"
   },
@@ -9301,6 +9509,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00209"
   },
@@ -9343,6 +9552,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00210"
   },
@@ -9385,6 +9595,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00211"
   },
@@ -9427,6 +9638,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00212"
   },
@@ -9469,6 +9681,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00213"
   },
@@ -9511,6 +9724,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001348.xml#L8262"
    ],
@@ -9555,6 +9769,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00215"
   },
@@ -9597,6 +9812,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00216"
   },
@@ -9639,6 +9855,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00217"
   },
@@ -9681,6 +9898,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00218"
   },
@@ -9723,6 +9941,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00219"
   },
@@ -9765,6 +9984,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00220"
   },
@@ -9807,6 +10027,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00221"
   },
@@ -9851,6 +10072,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00222"
   },
@@ -9893,6 +10115,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00223"
   },
@@ -9935,6 +10158,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00224"
   },
@@ -9977,6 +10201,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00225"
   },
@@ -10019,6 +10244,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00226"
   },
@@ -10061,6 +10287,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00227"
   },
@@ -10105,6 +10332,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00228"
   },
@@ -10147,6 +10375,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00229"
   },
@@ -10189,6 +10418,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00230"
   },
@@ -10231,6 +10461,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00231"
   },
@@ -10273,6 +10504,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00232"
   },
@@ -10315,6 +10547,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00233"
   },
@@ -10357,6 +10590,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00234"
   },
@@ -10401,6 +10635,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20260319001104.xml#L3118",
     "20260319001104.xml#L4788"
@@ -10446,6 +10681,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20260319001104.xml#L3121",
     "20260319001104.xml#L4791"
@@ -10491,6 +10727,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260319001104.xml#L4740"
    ],
@@ -10535,6 +10772,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260319001104.xml#L4741"
    ],
@@ -10579,6 +10817,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260319001104.xml#L3139",
     "20260319001104.xml#L4747"
@@ -10626,6 +10865,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260319001104.xml#L4748"
    ],
@@ -10670,6 +10910,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00241"
   },
@@ -10712,6 +10953,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00242"
   },
@@ -10754,6 +10996,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00243"
   },
@@ -10798,6 +11041,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00244"
   },
@@ -10840,6 +11084,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4713"
    ],
@@ -10884,6 +11129,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4716"
    ],
@@ -10928,6 +11174,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L2427",
     "20261116001858.xml#L4718",
@@ -10974,6 +11221,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4720"
    ],
@@ -11018,6 +11266,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4724"
    ],
@@ -11062,6 +11311,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4726"
    ],
@@ -11106,6 +11356,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4727"
    ],
@@ -11150,6 +11401,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4729"
    ],
@@ -11194,6 +11446,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4731"
    ],
@@ -11238,6 +11491,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4733"
    ],
@@ -11282,6 +11536,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4735"
    ],
@@ -11326,6 +11581,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4737"
    ],
@@ -11370,6 +11626,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4777:C2"
    ],
@@ -11414,6 +11671,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4784"
    ],
@@ -11458,6 +11716,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4785"
    ],
@@ -11502,6 +11761,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4786"
    ],
@@ -11546,6 +11806,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4787"
    ],
@@ -11590,6 +11851,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4788"
    ],
@@ -11634,6 +11896,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4789"
    ],
@@ -11678,6 +11941,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4797"
    ],
@@ -11722,6 +11986,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4819"
    ],
@@ -11766,6 +12031,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4820"
    ],
@@ -11810,6 +12076,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4821"
    ],
@@ -11854,6 +12121,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4822"
    ],
@@ -11898,6 +12166,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4823"
    ],
@@ -11942,6 +12211,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4871",
     "20261116001858.xml#L6344"
@@ -11987,6 +12257,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L4872",
     "20261116001858.xml#L6345"
@@ -12032,6 +12303,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001858.xml#L4901:C2",
     "20261116001858.xml#L6351"
@@ -12079,6 +12351,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00273"
   },
@@ -12123,6 +12396,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00274"
   },
@@ -12167,6 +12441,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00275"
   },
@@ -12211,6 +12486,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00276"
   },
@@ -12255,6 +12531,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00277"
   },
@@ -12299,6 +12576,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00278"
   },
@@ -12343,6 +12621,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L6359"
    ],
@@ -12389,6 +12668,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001858.xml#L6360"
    ],
@@ -12435,6 +12715,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00281"
   },
@@ -12479,6 +12760,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00282"
   },
@@ -12521,6 +12803,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L6067",
     "20261113001569.xml#L7286"
@@ -12566,6 +12849,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L6068",
     "20261113001569.xml#L7289"
@@ -12611,6 +12895,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L7292"
    ],
@@ -12655,6 +12940,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L6070",
     "20261113001569.xml#L7295"
@@ -12700,6 +12986,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00287"
   },
@@ -12742,6 +13029,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00288"
   },
@@ -12787,6 +13075,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00289"
   },
@@ -12831,6 +13120,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00290"
   },
@@ -12876,6 +13166,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00291"
   },
@@ -12920,6 +13211,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00292"
   },
@@ -12964,6 +13256,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00293"
   },
@@ -13008,6 +13301,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00294"
   },
@@ -13052,6 +13346,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00295"
   },
@@ -13096,6 +13391,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00296"
   },
@@ -13140,6 +13436,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00297"
   },
@@ -13185,6 +13482,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00298"
   },
@@ -13229,6 +13527,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00299"
   },
@@ -13273,6 +13572,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00300"
   },
@@ -13317,6 +13617,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00301"
   },
@@ -13361,6 +13662,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00302"
   },
@@ -13405,6 +13707,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00303"
   },
@@ -13450,6 +13753,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L7255"
    ],
@@ -13497,6 +13801,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00305"
   },
@@ -13542,6 +13847,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00306"
   },
@@ -13586,6 +13892,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L7260"
    ],
@@ -13633,6 +13940,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00308"
   },
@@ -13678,6 +13986,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00309"
   },
@@ -13723,6 +14032,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001569.xml#L7262"
    ],
@@ -13770,6 +14080,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00311"
   },
@@ -13814,6 +14125,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00312"
   },
@@ -13858,6 +14170,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00313"
   },
@@ -17420,6 +17733,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C4"
    ],
@@ -17464,6 +17778,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C5"
    ],
@@ -17508,6 +17823,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C6"
    ],
@@ -17552,6 +17868,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C7"
    ],
@@ -17596,6 +17913,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C8"
    ],
@@ -17640,6 +17958,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C9"
    ],
@@ -17684,6 +18003,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C10"
    ],
@@ -17728,6 +18048,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C11"
    ],
@@ -17772,6 +18093,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C40"
    ],
@@ -17816,6 +18138,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C12"
    ],
@@ -17860,6 +18183,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C13"
    ],
@@ -17904,6 +18228,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C55"
    ],
@@ -17948,6 +18273,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C56"
    ],
@@ -17992,6 +18318,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C68"
    ],
@@ -18036,6 +18363,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C69"
    ],
@@ -18080,6 +18408,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C70"
    ],
@@ -18124,6 +18453,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C71"
    ],
@@ -18168,6 +18498,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C72"
    ],
@@ -18212,6 +18543,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C73"
    ],
@@ -18256,6 +18588,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C74"
    ],
@@ -18300,6 +18633,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C75"
    ],
@@ -18344,6 +18678,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C76"
    ],
@@ -18388,6 +18723,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C77"
    ],
@@ -18432,6 +18768,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L5100:C78"
    ],
@@ -18476,6 +18813,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00448"
   },
@@ -18520,6 +18858,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00449"
   },
@@ -18564,6 +18903,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00450"
   },
@@ -18608,6 +18948,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00451"
   },
@@ -18652,6 +18993,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00452"
   },
@@ -18696,6 +19038,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00453"
   },
@@ -18740,6 +19083,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00454"
   },
@@ -18784,6 +19128,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00455"
   },
@@ -18828,6 +19173,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00456"
   },
@@ -18872,6 +19218,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00457"
   },
@@ -18916,6 +19263,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00458"
   },
@@ -18960,6 +19308,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00459"
   },
@@ -19004,6 +19353,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261116001025.xml#L6597"
    ],
@@ -19050,6 +19400,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00461"
   },
@@ -19094,6 +19445,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00462"
   },
@@ -19138,6 +19490,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00463"
   },
@@ -19182,6 +19535,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00464"
   },
@@ -19226,6 +19580,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00465"
   },
@@ -19270,6 +19625,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00466"
   },
@@ -19314,6 +19670,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00467"
   },
@@ -19358,6 +19715,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00468"
   },
@@ -19402,6 +19760,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00469"
   },
@@ -19446,6 +19805,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00470"
   },
@@ -19490,6 +19850,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00471"
   },
@@ -19534,6 +19895,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00472"
   },
@@ -19578,6 +19940,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00473"
   },
@@ -19622,6 +19985,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00474"
   },
@@ -19666,6 +20030,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00475"
   },
@@ -19710,6 +20075,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261116001025.xml#L6649"
    ],
@@ -19754,6 +20120,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C2"
    ],
@@ -19798,6 +20165,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L2212:C15",
     "20261113001106.xml#L4784:C3",
@@ -19844,6 +20212,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L2212:C5",
     "20261113001106.xml#L4784:C4",
@@ -19890,6 +20259,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C15"
    ],
@@ -19934,6 +20304,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C6"
    ],
@@ -19978,6 +20349,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C7"
    ],
@@ -20022,6 +20394,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C8"
    ],
@@ -20066,6 +20439,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L2212:C11",
     "20261113001106.xml#L4784:C9",
@@ -20112,6 +20486,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C11"
    ],
@@ -20156,6 +20531,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C12"
    ],
@@ -20200,6 +20576,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C13"
    ],
@@ -20244,6 +20621,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C27"
    ],
@@ -20288,6 +20666,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4784:C28"
    ],
@@ -20332,6 +20711,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4813:C2"
    ],
@@ -20376,6 +20756,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00491"
   },
@@ -20418,6 +20799,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4813:C11"
    ],
@@ -20462,6 +20844,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4813:C15"
    ],
@@ -20506,6 +20889,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L4813:C16"
    ],
@@ -20550,6 +20934,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L2241:C18",
     "20261113001106.xml#L4813:C17",
@@ -20596,6 +20981,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L2241:C20",
     "20261113001106.xml#L2241:C22",
@@ -20644,6 +21030,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L2387:C3",
     "20261113001106.xml#L4944:C2",
@@ -20692,6 +21079,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L2387:C5",
     "20261113001106.xml#L4944:C4",
@@ -20740,6 +21128,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C3",
     "20261113001106.xml#L7289"
@@ -20785,6 +21174,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C5",
     "20261113001106.xml#L7290"
@@ -20830,6 +21220,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C6",
     "20261113001106.xml#L7291"
@@ -20875,6 +21266,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7292"
    ],
@@ -20919,6 +21311,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7293"
    ],
@@ -20963,6 +21356,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7294"
    ],
@@ -21007,6 +21401,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7295"
    ],
@@ -21051,6 +21446,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7296"
    ],
@@ -21095,6 +21491,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7297"
    ],
@@ -21139,6 +21536,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C9",
     "20261113001106.xml#L7298"
@@ -21184,6 +21582,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C10",
     "20261113001106.xml#L7299"
@@ -21229,6 +21628,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C11",
     "20261113001106.xml#L7300"
@@ -21274,6 +21674,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7301"
    ],
@@ -21318,6 +21719,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L2387:C20",
     "20261113001106.xml#L2387:C21",
@@ -21366,6 +21768,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C12",
     "20261113001106.xml#L7305"
@@ -21411,6 +21814,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C15",
     "20261113001106.xml#L7306"
@@ -21456,6 +21860,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7307"
    ],
@@ -21500,6 +21905,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7308"
    ],
@@ -21544,6 +21950,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00517"
   },
@@ -21586,6 +21993,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7277"
    ],
@@ -21630,6 +22038,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L7278"
    ],
@@ -21674,6 +22083,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001106.xml#L4944:C14",
     "20261113001106.xml#L4944:C16"
@@ -21719,6 +22129,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00521"
   },
@@ -21761,6 +22172,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00522"
   },
@@ -21803,6 +22215,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00523"
   },
@@ -21845,6 +22258,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7202"
    ],
@@ -21889,6 +22303,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7191"
    ],
@@ -21933,6 +22348,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00526"
   },
@@ -21975,6 +22391,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00527"
   },
@@ -22019,6 +22436,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00528"
   },
@@ -22061,6 +22479,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00529"
   },
@@ -22103,6 +22522,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7197"
    ],
@@ -22147,6 +22567,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7199"
    ],
@@ -22191,6 +22612,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00532"
   },
@@ -22235,6 +22657,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00533"
   },
@@ -22277,6 +22700,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00534"
   },
@@ -22319,6 +22743,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7217",
     "20261113001106.xml#L7218"
@@ -22364,6 +22789,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7220"
    ],
@@ -22408,6 +22834,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001106.xml#L7222",
     "20261113001106.xml#L7225"
@@ -22453,6 +22880,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00538"
   },
@@ -22495,6 +22923,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00539"
   },
@@ -22537,6 +22966,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00540"
   },
@@ -22579,6 +23009,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1680",
     "20261113001082.xml#L1687",
@@ -22629,6 +23060,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3635",
     "20261113001082.xml#L5031"
@@ -22674,6 +23106,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1682",
     "20261113001082.xml#L1686",
@@ -22724,6 +23157,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3637",
     "20261113001082.xml#L5033"
@@ -22771,6 +23205,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3638",
     "20261113001082.xml#L5034"
@@ -22816,6 +23251,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1685",
     "20261113001082.xml#L3639"
@@ -22863,6 +23299,7 @@
    "maturity_semantics": null,
    "total_check": "not_checked_multiple_totals",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3643",
     "20261113001082.xml#L5039"
@@ -22908,6 +23345,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1691",
     "20261113001082.xml#L3645"
@@ -22956,6 +23394,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3656",
     "20261113001082.xml#L5047"
@@ -23004,6 +23443,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3657",
     "20261113001082.xml#L5048"
@@ -23052,6 +23492,7 @@
    "maturity_semantics": null,
    "total_check": "mismatch",
    "header_rows": 1,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L3658",
     "20261113001082.xml#L5049"
@@ -23097,6 +23538,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1705",
     "20261113001082.xml#L1714",
@@ -23148,6 +23590,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1706",
     "20261113001082.xml#L1724",
@@ -23196,6 +23639,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L5063",
     "20261113001082.xml#L5076",
@@ -23259,6 +23703,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1711",
     "20261113001082.xml#L1712",
@@ -23310,6 +23755,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L5071",
     "20261113001082.xml#L1713",
@@ -23361,6 +23807,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1715",
     "20261113001082.xml#L1732",
@@ -23409,6 +23856,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L5066",
     "20261113001082.xml#L5073",
@@ -23460,6 +23908,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1719",
     "20261113001082.xml#L3673"
@@ -23505,6 +23954,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1722",
     "20261113001082.xml#L3676"
@@ -23550,6 +24000,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1725",
     "20261113001082.xml#L3679"
@@ -23595,6 +24046,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1727",
     "20261113001082.xml#L3681"
@@ -23640,6 +24092,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "not_checked_multiple_totals",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261113001082.xml#L1730",
     "20261113001082.xml#L3684"
@@ -23685,6 +24138,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3820"
    ],
@@ -23729,6 +24183,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3821"
    ],
@@ -23773,6 +24228,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3822"
    ],
@@ -23817,6 +24273,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3823"
    ],
@@ -23861,6 +24318,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3824"
    ],
@@ -23905,6 +24363,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3825"
    ],
@@ -23949,6 +24408,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3826"
    ],
@@ -23993,6 +24453,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3827"
    ],
@@ -24037,6 +24498,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3831"
    ],
@@ -24081,6 +24543,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3832"
    ],
@@ -24125,6 +24588,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3833"
    ],
@@ -24169,6 +24633,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3834"
    ],
@@ -24213,6 +24678,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L1894",
     "20261113001082.xml#L3835",
@@ -24259,6 +24725,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3836"
    ],
@@ -24303,6 +24770,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3837"
    ],
@@ -24347,6 +24815,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3838"
    ],
@@ -24391,6 +24860,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L1916",
     "20261113001082.xml#L3839",
@@ -24437,6 +24907,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3840"
    ],
@@ -24481,6 +24952,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L1892",
     "20261113001082.xml#L3841",
@@ -24527,6 +24999,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3842"
    ],
@@ -24571,6 +25044,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3843"
    ],
@@ -24615,6 +25089,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3844"
    ],
@@ -24659,6 +25134,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3845"
    ],
@@ -24703,6 +25179,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3847"
    ],
@@ -24747,6 +25224,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3849"
    ],
@@ -24791,6 +25269,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L1897",
     "20261113001082.xml#L1898",
@@ -24839,6 +25318,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3853"
    ],
@@ -24883,6 +25363,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3854"
    ],
@@ -24927,6 +25408,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3855"
    ],
@@ -24971,6 +25453,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3856"
    ],
@@ -25015,6 +25498,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3857"
    ],
@@ -25059,6 +25543,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3858"
    ],
@@ -25103,6 +25588,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3859"
    ],
@@ -25147,6 +25633,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3860"
    ],
@@ -25191,6 +25678,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3861"
    ],
@@ -25235,6 +25723,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3863"
    ],
@@ -25279,6 +25768,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3864"
    ],
@@ -25323,6 +25813,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3865"
    ],
@@ -25367,6 +25858,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3866"
    ],
@@ -25411,6 +25903,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3867"
    ],
@@ -25455,6 +25948,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3868"
    ],
@@ -25499,6 +25993,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3869"
    ],
@@ -25543,6 +26038,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3871"
    ],
@@ -25587,6 +26083,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3872"
    ],
@@ -25631,6 +26128,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3873"
    ],
@@ -25675,6 +26173,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3874"
    ],
@@ -25719,6 +26218,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3875"
    ],
@@ -25763,6 +26263,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261113001082.xml#L3876"
    ],
@@ -25807,6 +26308,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C2",
     "20261112000211.xml#L4788"
@@ -25852,6 +26354,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C3",
     "20261112000211.xml#L4789"
@@ -25897,6 +26400,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C4",
     "20261112000211.xml#L4790"
@@ -25942,6 +26446,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C5",
     "20261112000211.xml#L4791"
@@ -25987,6 +26492,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C6",
     "20261112000211.xml#L4792"
@@ -26032,6 +26538,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3945:C7",
     "20261112000211.xml#L4795"
@@ -26077,6 +26584,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3984:C2",
     "20261112000211.xml#L4804"
@@ -26122,6 +26630,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20261112000211.xml#L3984:C3",
     "20261112000211.xml#L4805"
@@ -26167,6 +26676,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261112000211.xml#L4067:C2",
     "20261112000211.xml#L4838",
@@ -26213,6 +26723,7 @@
    "maturity_semantics": null,
    "total_check": "no_total",
    "header_rows": null,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20261112000211.xml#L4067:C3",
     "20261112000211.xml#L4839"
@@ -26258,6 +26769,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00622"
   },
@@ -26300,6 +26812,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00623"
   },
@@ -26342,6 +26855,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00624"
   },
@@ -26384,6 +26898,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00625"
   },
@@ -26426,6 +26941,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00626"
   },
@@ -26468,6 +26984,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [],
    "obs_id": "O00627"
   },
@@ -26510,6 +27027,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20260316001043.xml#L2149",
     "20260316001043.xml#L4121",
@@ -26558,6 +27076,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [
     "20260316001043.xml#L4122"
    ],
@@ -26602,6 +27121,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260316001043.xml#L4144",
     "20260316001043.xml#L5872"
@@ -26647,6 +27167,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260316001043.xml#L4145",
     "20260316001043.xml#L5873"
@@ -26692,6 +27213,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260316001043.xml#L4150",
     "20260316001043.xml#L5878"
@@ -26737,6 +27259,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260316001043.xml#L4151",
     "20260316001043.xml#L5879"
@@ -26782,6 +27305,7 @@
    "maturity_semantics": null,
    "total_check": "ok",
    "header_rows": 1,
+   "table_kind": "guarantee_other",
    "duplicate_locations": [
     "20260316001043.xml#L4152",
     "20260316001043.xml#L5880"
@@ -26827,6 +27351,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00635"
   },
@@ -26869,6 +27394,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00636"
   },
@@ -26913,6 +27439,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00637"
   },
@@ -26955,6 +27482,7 @@
    "maturity_semantics": "unspecified_maturity_column",
    "total_check": "ok",
    "header_rows": 2,
+   "table_kind": "pf_detail",
    "duplicate_locations": [],
    "obs_id": "O00638"
   },

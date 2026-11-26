@@ -23,6 +23,7 @@ import a_parse  # noqa: E402
 import a_source  # noqa: E402
 from a_slots import SLOTS  # noqa: E402
 
+PF_DETAIL_FIELDS = {'loan_balance', 'loan_balance_prior', 'loan_balance_begin', 'loan_period', 'pf_kind', 'lender_type', 'abs_maturity'}
 COMMON = ['site_id', 'borrower_id', 'facility_id', 'loan_type', 'tranche_id', 'as_of_date', 'event_date',
           'commitment_amount', 'outstanding_amount', 'interest_rate', 'maturity_date', 'source_document_id',
           'source_location', 'source_version', 'evidence_status', 'verification_status']
@@ -92,7 +93,9 @@ def normalize(rec, src, meta, split):
                   'enhancement': v.get('enhancement'), 'lender_type': v.get('lender_type'), 'region': v.get('region'),
                   'loan_period_text': v.get('loan_period'), 'maturity_month_derived': _iso_month(v.get('loan_period')),
                   'abs_maturity_text': v.get('abs_maturity'), 'maturity_semantics': rec.get('maturity_semantics'),
-                  'total_check': rec.get('total_check'), 'header_rows': rec.get('header_rows')})
+                  'total_check': rec.get('total_check'), 'header_rows': rec.get('header_rows'),
+                  # PF 세부 표(대출 칸이 있는 표)와 그 밖의 보증 표(채무보증 약정·수분양자 중도금 등)를 가른다
+                  'table_kind': 'pf_detail' if PF_DETAIL_FIELDS & set(rec['fields']) else 'guarantee_other'})
         if v.get('loan_maturity'):
             o['maturity_date'] = _date(v.get('loan_maturity'))
         amount_seen = o['outstanding_amount'] is not None
@@ -210,7 +213,7 @@ def coverage(obs):
     """공통 필드 16개 × 계열: 원천에 값이 1개 이상 나온(=지원) 필드 / 16."""
     out = {}
     for fam in ('A_guarantor_pf', 'B_borrower_loans'):
-        rows = [o for o in obs if o['family'] == fam and o['auto_use']]
+        rows = [o for o in obs if o['family'] == fam and o['auto_use'] and o.get('table_kind', 'pf_detail') == 'pf_detail']
         sup = [f for f in COMMON if any(o.get(f) not in (None, '', []) for o in rows)]
         out[fam] = {'supported': sup, 'unsupported': [f for f in COMMON if f not in sup],
                     'coverage': f'{len(sup)}/{len(COMMON)}', 'ratio': round(len(sup) / len(COMMON), 4), 'records': len(rows)}
@@ -293,7 +296,8 @@ def slot_matrix(obs):
     for s in SLOTS:
         hits = [o for o in obs if any(k in (o.get('borrower_text') or '') + (o.get('lender_text') or '') + (o.get('filer') or '')
                                       for k in s['keywords'])]
-        a = [o for o in hits if o['family'] == 'A_guarantor_pf']
+        other = [o for o in hits if o['family'] == 'A_guarantor_pf' and o.get('table_kind') == 'guarantee_other']
+        a = [o for o in hits if o['family'] == 'A_guarantor_pf' and o.get('table_kind') == 'pf_detail']
         b = [o for o in hits if o['family'] == 'B_borrower_loans' and any(k in (o.get('filer') or '') for k in s['keywords'])]
         auto = [o for o in a + b if o['auto_use']]
         fields = {f: any(o.get(f) is not None for o in auto) for f in ('outstanding_amount', 'commitment_amount', 'interest_rate', 'maturity_date')}
@@ -302,8 +306,9 @@ def slot_matrix(obs):
                      'borrower_id': s['borrower'], 'guarantor_or_filer': s['guarantor'], 'identification_basis': s['basis'],
                      'raw_status': s['raw_status'], 'receipts': s['receipts'],
                      'r10a_records': len(a) + len(b), 'r10a_auto_use': len(auto),
-                     'r10a_docs': ';'.join(sorted({o['source_document_id'] for o in hits})),
-                     'splits': ';'.join(sorted({o['split'] for o in hits})),
+                     'other_guarantee_rows': len(other),
+                     'r10a_docs': ';'.join(sorted({o['source_document_id'] for o in a + b})),
+                     'splits': ';'.join(sorted({o['split'] for o in a + b})),
                      'has_outstanding': fields['outstanding_amount'], 'has_guarantee': fields['guarantee'],
                      'has_commitment': fields['commitment_amount'], 'has_interest_rate': fields['interest_rate'],
                      'has_maturity_date': fields['maturity_date'],
@@ -330,7 +335,9 @@ def main():
                                              'observations': obs})
 
     # 기업·공시·레코드 실적
-    a_obs = [o for o in obs if o['family'] == 'A_guarantor_pf']
+    a_all = [o for o in obs if o['family'] == 'A_guarantor_pf']
+    a_obs = [o for o in a_all if o['table_kind'] == 'pf_detail']
+    a_other = [o for o in a_all if o['table_kind'] == 'guarantee_other']
     b_obs = [o for o in obs if o['family'] == 'B_borrower_loans']
     auto_obs = [o for o in obs if o['auto_use']]
     companies = sorted({o['filer'] for o in a_obs})
@@ -350,6 +357,9 @@ def main():
                                                  'access_status', 'raw_location', 'used_in', 'version_effective', 'version_group', 'note'])
     docs = [m for m in man if m['kind'] != 'list']
     acq = {'documents_attempted': len(docs), 'documents_retrieved': sum(1 for m in docs if m['access_status'] == 'retrieved'),
+           'opendart_document_retrieved': sum(1 for m in docs if m['kind'] == 'document' and m['access_status'] == 'retrieved'),
+           'kind_substitute_after_opendart_failure': sum(1 for m in docs if m['kind'] == 'kind_html'),
+           'new_requests_this_task_ok': '7/7 공시서류 + 8/8 공시목록',
            'rate': round(sum(1 for m in docs if m['access_status'] == 'retrieved') / len(docs), 4),
            'fetched_this_task': sum(1 for m in docs if m['raw_location'].startswith('fetched_this_task')),
            'cache_reused': sum(1 for m in docs if m['raw_location'].startswith('cache')),
@@ -362,16 +372,20 @@ def main():
     write_csv(HERE / 'coverage_gap.csv', gaps, ['scope', 'item', 'status', 'reason', 'next_source'])
 
     targets = {'companies': {'target': 10, 'actual_in_named_10': sum(1 for c in TEN if c in companies),
-                             'with_auto_records': sorted({o['filer'] for o in a_obs if o['auto_use']}),
+                             'with_auto_pf_records': sorted({o['filer'] for o in a_obs if o['auto_use']}),
+                             'named_10_with_auto_pf_records': sum(1 for c in TEN if c in {o['filer'] for o in a_obs if o['auto_use']}),
                              'all_filers_parsed': companies},
                'disclosures': {'target': 100, 'actual_documents_read': acq['documents_attempted'],
                                'note': '목표 미달. 숫자를 채우려고 같은 회사의 다른 분기 공시를 늘리지 않았다(같은 사업지 반복 표본 금지).'},
                'records': {'target': 200, 'records_current_raw': sum(v['records_current'] for v in raw_counts.values()),
-                           'records_dedup': len(obs), 'records_dedup_auto_use': len(auto_obs),
+                           'records_dedup': len(obs), 'records_dedup_pf': len(a_obs) + len(b_obs),
+                           'records_dedup_auto_use_pf': sum(1 for o in a_obs + b_obs if o['auto_use']),
+                           'records_dedup_auto_use_all_tables': len(auto_obs),
                            'records_dedup_auto_use_A': sum(1 for o in a_obs if o['auto_use']),
+                           'records_other_guarantee_tables_auto_use': sum(1 for o in a_other if o['auto_use']),
                            'records_dedup_auto_use_B': sum(1 for o in b_obs if o['auto_use']),
                            'facilities_seen_by_two_guarantors': shared,
-                           'note': '원 레코드 = 당기 표 행·열 전부, 중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간) 1회. 서로 다른 보증 회사가 같은 사업장을 적은 경우(공동 시공)는 따로 센다.'}}
+                           'note': '원 레코드 = 당기 표 행·열 전부, 중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간) 1회. 서로 다른 보증 회사가 같은 사업장을 적은 경우(공동 시공)는 따로 센다. PF 레코드 = 대출 칸(잔액·기간·PF종류·채권기관·유동화 만기)이 있는 보증 표 + 차주 차입금 표. 대출 칸이 없는 보증 표(채무보증 약정·수분양자 중도금 등)는 따로 센다. 중도금·SOC 행이 PF 표 안에 섞인 경우는 이 기준으로 다 가르지 못한다.'}}
 
     results = {
         'schema': 'r10-a-validation-1', 'generated_by': 'a_pipeline.py', 'parser_version': a_parse.PARSER_VERSION,

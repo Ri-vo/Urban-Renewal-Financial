@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 ROOT = Path(__file__).resolve().parents[2]
 from services.market_intelligence.applyhome import (
-    COMPETITION_KEY,
+    APPLYHOME_KEY,
     GENERAL_COMPETITION,
     SPECIAL_COMPETITION,
     NOTICE,
@@ -63,19 +63,18 @@ def capture_plan(scope, env_file):
     sys.path.insert(0, str(ROOT))
     from tools.r3_validation.config.env import load_credentials
 
-    if scope == 'competition':
-        name = COMPETITION_KEY
-        configured = load_credentials(env_file, additional_service_keys=(name,))
-        cases = competition_cases()
-    else:
-        name = 'DATA_GO_KR_SERVICE_KEY'
-        configured = load_credentials(env_file)
-        cases = supply_cases() if scope == 'supply' else market_model_cases()
-    if not configured[name]:
-        raise ValueError(name + ' is missing')
-    key = os.environ[name]
+    configured = load_credentials(env_file, additional_service_keys=(APPLYHOME_KEY,))
+    if not configured[APPLYHOME_KEY]:
+        raise ValueError(APPLYHOME_KEY + ' is missing')
+    key = os.environ[APPLYHOME_KEY]
     if not re.fullmatch(r'[^\s]+', key):
-        raise ValueError(name + ' has invalid whitespace')
+        raise ValueError(APPLYHOME_KEY + ' has invalid whitespace')
+    if scope == 'competition':
+        cases = competition_cases()
+    elif scope == 'supply':
+        cases = supply_cases()
+    else:
+        cases = market_model_cases()
     return key, cases
 
 

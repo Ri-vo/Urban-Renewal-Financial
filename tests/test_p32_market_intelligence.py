@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 import base64
 import json
@@ -5,7 +6,10 @@ from urllib.parse import urlencode
 
 from services.market_intelligence import applyhome
 from services.market_intelligence.build import build
-from services.market_intelligence.market import candidate_index, match_complex, normalize_transaction, summary
+from services.market_intelligence.market import (
+    candidate_index, lot_pnu, match_complex, normalize_transaction, reb_address_lot, summary,
+)
+from services.market_intelligence.official import demand_capture
 from services.market_intelligence.snapshot import write_snapshot
 from tests.atlas_parcel_fixture import InProcessHandler, exchange
 
@@ -46,6 +50,7 @@ def test_site_supply_competition_occupancy_and_unavailable_resale_are_independen
         'site_ref': ['sample_source', '001'], 'names': ['sample'], 'addresses': [],
         'urls': ['https://example.org'], 'notice_keys': [PAIR, ('0001', '0003')],
         'move_month': '2029-08',
+        'target_area_evidence': {'state': 'published_models', 'models': {'059.9999A': '59.9999'}},
     }}, 'occupancy_source': {'coverage': ['2026-07', '2028-06']}}
     data = build(bindings, source, demand, {}, [], {})['sites']['sample']
     evidence = data['indicators']
@@ -67,6 +72,7 @@ def test_site_supply_competition_occupancy_and_unavailable_resale_are_independen
     assert notice['competition']['special']['state'] == 'partial'
     assert evidence['occupancy']['state'] == 'out_of_coverage'
     assert evidence['resale_market']['state'] == 'unavailable'
+    assert evidence['resale_market']['target_exclusive_area_evidence']['models'] == {'059.9999A': '59.9999'}
     assert not data['finance']['automatic_application']
     source['conflict'] = captured(applyhome.NOTICE, [{**bases, 'TOT_SUPLY_HSHLDCO': 999}])
     ambiguous = build(bindings, source, demand, {}, [], {})['sites']['sample']['indicators']['supply']
@@ -115,3 +121,53 @@ def test_http_reads_configured_snapshot_without_upstream_calls(monkeypatch, tmp_
     assert status == 200 and data['schema_version'] == 1
     assert data['indicators']['resale_market']['state'] == 'spatial_unavailable'
     assert data['indicators']['occupancy']['candidates'][0]['estimated_units'] == 1445
+    write_snapshot(path, {'schema_version': 1, 'sites': {'sample': ['corrupt']}})
+    assert get('site=sample')[0] == 503
+    write_snapshot(path, {'schema_version': 1, 'sites': {'sample': {
+        'schema_version': 9, 'indicators': {},
+    }}})
+    assert get('site=sample')[1]['schema_version'] == 1
+
+
+def test_reb_address_recovery_requires_matching_main_lot_and_land_kind():
+    source = '4121010100107880000'
+    assert reb_address_lot(source, '경기도 광명시 광명동 788-1') == '4121010100107880001'
+    assert reb_address_lot(source, '경기도 광명시 광명동 789-1') == source
+    assert reb_address_lot(source, '경기도 광명시 광명동 산 788-1') == source
+    assert reb_address_lot('4121010100107880002', '경기도 광명시 광명동 788-1') == '4121010100107880002'
+    assert lot_pnu({'sggCd': '4121', 'umdCd': '010101', 'landCd': '1',
+                    'bonbun': '0788', 'bubun': '0001'}) is None
+
+
+def test_official_history_keeps_location_and_date_constraints():
+    pnu = '4121010400113780000'
+    entry = {'pnu': pnu, 'reb_id': 'one', 'names': ['new'], 'roads': ['road 1'],
+             'approval_year': 2011, 'name_history': [(2026, 'old', 'new')]}
+    row = {'pnu': pnu, 'transaction_complex_id': 'separate', 'name': 'Old',
+           'road': 'road 1', 'year': 2011, 'date': date(2025, 1, 3)}
+    index = candidate_index([entry])
+    assert match_complex(row, index) == ('reb_historical_name_match', 'one')
+    assert match_complex({**row, 'road': 'road 2'}, index)[1] is None
+    assert match_complex({**row, 'date': date(2027, 1, 3)}, index)[1] is None
+    ambiguous = candidate_index([entry, {**entry, 'reb_id': 'two'}])
+    assert match_complex(row, ambiguous)[0] == 'ambiguous'
+
+
+def test_malformed_price_does_not_become_valid_won_amount():
+    raw = {'dealYear': '2026', 'dealMonth': '8', 'dealDay': '1', 'buildYear': '2015',
+           'excluUseAr': '80', 'dealAmount': '9,60,00'}
+    assert normalize_transaction(raw) is None
+    assert normalize_transaction({**raw, 'dealAmount': None}) is None
+    assert normalize_transaction({**raw, 'dealAmount': '96000'})['price_per_m2'] == Decimal('12000000')
+
+
+def test_recorded_competition_with_no_pages_is_unavailable():
+    endpoint = applyhome.GENERAL_COMPETITION
+    filters = applyhome.eq('HOUSE_MANAGE_NO', PAIR[0]) | applyhome.eq('PBLANC_NO', PAIR[1])
+    selected, history, failed = demand_capture(
+        {'attempt': {'endpoint': endpoint, 'filters': filters, 'complete': False, 'pages': []}},
+        endpoint, PAIR,
+    )
+    assert selected is None
+    assert history[0]['retrievals'] == []
+    assert failed is True

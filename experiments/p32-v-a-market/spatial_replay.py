@@ -3,6 +3,7 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from fractions import Fraction
 import hashlib
@@ -20,7 +21,9 @@ from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from services.market_intelligence.market import candidate_index, evaluate, match_complex, normalize_transaction
+from services.market_intelligence.market import (
+    candidate_index, distribution, evaluate, match_complex, normalize_transaction, reb_address_lot,
+)
 from services.market_intelligence.official import exact_json
 from services.market_intelligence.selection import distance_m
 from services.market_intelligence.snapshot import write_snapshot
@@ -57,9 +60,23 @@ def xml_rows(path):
             for item in ElementTree.parse(path).iter('item')]
 
 
-def reb_complexes(file, districts):
+def reb_name_history(path):
+    aliases = defaultdict(set)
+    if path:
+        with path.open(encoding='cp949', newline='') as stream:
+            for row in csv.DictReader(stream):
+                year = row['변경년도'].strip()
+                before = canonical_name(row['변경전단지명'])
+                after = canonical_name(row['변경후단지명'])
+                if year.isascii() and year.isdigit() and len(year) == 4 and before and after:
+                    aliases[row['단지고유번호'].strip()].add((int(year), before, after))
+    return aliases
+
+
+def reb_complexes(file, districts, *, recover_address_sublot=True, history=None):
     by_id = defaultdict(set)
     records = set()
+    history = reb_name_history(history)
     with file.open(encoding='cp949', newline='') as stream:
         for raw in csv.DictReader(stream):
             pnu, identifier = raw['필지고유번호'].strip(), raw['단지고유번호'].strip()
@@ -68,12 +85,15 @@ def reb_complexes(file, districts):
                 continue
             names = tuple(sorted({canonical_name(raw['단지명_' + field])
                                   for field in ('공시가격', '건축물대장', '도로명주소')} - {''}))
-            records.add((pnu, identifier, names, raw['도로명주소'].strip(),
-                         raw['사용승인일'][:4], raw['주소']))
-            by_id[identifier].add(pnu)
-    return candidate_index({'pnu': pnu, 'reb_id': identifier, 'names': names, 'roads': [road],
+            address = raw['주소']
+            resolved = reb_address_lot(pnu, address) if recover_address_sublot else pnu
+            records.add((resolved, pnu, identifier, names, raw['도로명주소'].strip(),
+                         raw['사용승인일'][:4], address))
+            by_id[identifier].add(resolved)
+    return candidate_index({'pnu': pnu, 'reb_source_pnu': source_pnu, 'reb_id': identifier,
+                            'names': names, 'roads': [road], 'name_history': sorted(history[identifier]),
                             'approval_year': int(year) if year.isdigit() else None, 'address': address}
-                           for pnu, identifier, names, road, year, address in sorted(records)), by_id
+                           for pnu, source_pnu, identifier, names, road, year, address in sorted(records)), by_id
 
 
 def vworld_features(pnu, folder, live):
@@ -152,14 +172,26 @@ def ingest(folder, by_lot):
     for group in manifest['groups']:
         if not group['complete']:
             continue
-        for page in group['pages']:
+        key = (group['district'], group['month'])
+        if key in received or not group['pages']:
+            raise ValueError('MOLIT complete district-month manifest is duplicated or empty')
+        received[key] = []
+        total = group['pages'][0]['total_count']
+        for page_number, page in enumerate(group['pages'], 1):
+            params = page['params']
+            if (params['LAWD_CD'], params['DEAL_YMD'], int(params['pageNo'])) != (*key, page_number):
+                raise ValueError('MOLIT manifest page scope mismatch')
+            if page['total_count'] != total:
+                raise ValueError('MOLIT district-month total changed across pages')
             path = folder / page['saved_path']
             if digest(path) != page['saved_sha256']:
                 raise ValueError('MOLIT saved response digest mismatch')
             items = xml_rows(path)
             if len(items) != page['record_count']:
                 raise ValueError('MOLIT row count mismatch')
-            received.setdefault((group['district'], group['month']), []).extend(items)
+            received[key].extend(items)
+        if len(received[key]) != total:
+            raise ValueError('MOLIT district-month capture is incomplete')
     rows = []
     by_identity = defaultdict(set)
     diagnostics = Counter()
@@ -227,7 +259,8 @@ def reconcile(basic_sources, rows):
     return audit
 
 
-def site_market(label, district, expected, site, rows, received, observed, complex_geometry):
+def site_market(label, district, expected, site, rows, received, observed, complex_geometry,
+                *, scope=None):
     center = site['point_lat_lon'] if site else None
     # The parcel used to locate the development is withheld from the comparison set.
     anchor = CENTERS[label][0]
@@ -245,32 +278,41 @@ def site_market(label, district, expected, site, rows, received, observed, compl
     windows = []
     end = date(2026, 10, 31)
     for months, start in [(6, date(2026, 5, 1)), (12, date(2025, 11, 1)), (24, date(2024, 11, 1))]:
-        coverage = {code: sum(code == code2 and f'{start:%Y%m}' <= month <= '202610'
-                              for code2, month in received) for code in expected}
         for name, criteria in [('all', (0, 10000, 1800, 2100)), ('59_to_85_from_2000', (59, 85, 2000, 2100))]:
             for radius, mode in [(None, 'district'), (500, 'radius'), (1000, 'radius'), (1500, 'radius')]:
                 if mode == 'radius' and center is None:
                     continue
-                result = evaluate(eligible, district=district, center=center, radius=radius, start=start,
+                required = ((district,) if mode == 'district' else
+                            scope['required_districts_by_radius_m'][str(radius)] if scope else expected)
+                coverage = {code: sum(code == code2 and f'{start:%Y%m}' <= month <= '202610'
+                                      for code2, month in received) for code in required}
+                window_rows = [row for row in eligible if row['district'] in required]
+                result = evaluate(window_rows, district=district, center=center, radius=radius, start=start,
                                   end=end, snapshot_date=observed, filters=criteria, mode=mode)
                 if mode == 'radius':
                     result['cross_district_transactions'] = sum(
                         row['district'] != district and row.get('coordinates') is not None
                         and distance_m(center, row['coordinates']) <= radius and start <= row['date'] <= end
                         and criteria[0] <= row['area'] <= criteria[1] and criteria[2] <= row['year'] <= criteria[3]
-                        for row in eligible)
-                    result['geometry_sensitive_complexes'] = sorted({row['reb_id'] for row in eligible
+                        for row in window_rows)
+                    result['geometry_sensitive_complexes'] = sorted({row['reb_id'] for row in window_rows
                         if row.get('coordinates') and start <= row['date'] <= end
                         and criteria[0] <= row['area'] <= criteria[1] and criteria[2] <= row['year'] <= criteria[3]
                         and abs(distance_m(center, row['coordinates']) - radius) <=
                         site['point_to_boundary_max_m'] + complex_geometry[row['reb_id']]['point_to_boundary_max_m']})
+                full_month_coverage = all(value == months for value in coverage.values())
+                unmatched = sum(row.get('coordinates') is None and start <= row['date'] <= end
+                                and criteria[0] <= row['area'] <= criteria[1]
+                                and criteria[2] <= row['year'] <= criteria[3] for row in window_rows)
                 state = ('insufficient' if result['complex_count'] < 3 else
-                         'partial_coverage' if any(value != months for value in coverage.values())
-                         and mode == 'radius' else
-                         'partial_coverage' if coverage[district] != months else 'observed')
+                         'partial_coverage' if not full_month_coverage or (mode == 'radius' and unmatched)
+                         else 'observed')
                 windows.append({'months': months, 'start': start.isoformat(), 'end': end.isoformat(),
                                 'spatial_scope': mode, 'radius_m': radius, 'filter': name, 'state': state,
-                                'included_district_months': coverage, **result})
+                                'included_district_months': coverage,
+                                'district_month_coverage': 'complete' if full_month_coverage else 'partial',
+                                'unlocated_transactions_in_required_districts': unmatched if radius else None,
+                                **result})
     comparable_ids = {entry['id'] for window in windows if window['spatial_scope'] == 'radius'
                       for entry in window['complexes']}
     composition = []
@@ -291,12 +333,14 @@ def site_market(label, district, expected, site, rows, received, observed, compl
         if key in comparable_ids and row.get('coordinates'):
             entry = comparables.setdefault(key, {
                 **complex_geometry[key], 'molit_apt_seq': row['transaction_complex_id'],
-                'names_observed': set(), 'construction_year': row['year'],
+                'names_observed': set(), 'reb_source_pnus': set(), 'construction_year': row['year'],
                 'distance_m': round(distance_m(center, row['coordinates']), 2),
             })
             entry['names_observed'].add(row['name'])
+            entry['reb_source_pnus'].update(row['reb_source_pnus'])
     for entry in comparables.values():
-        entry['names_observed'] = sorted(entry['names_observed'])
+        for field in ('names_observed', 'reb_source_pnus'):
+            entry[field] = sorted(entry[field])
     return {'state': 'partial_coverage' if center else 'spatial_unavailable',
             'policy': 'exploratory_explicit_filters', 'site_anchor': site,
             'observed_date': observed.isoformat(), 'historical_availability': 'unknown',
@@ -309,18 +353,28 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--detail', type=Path, required=True)
     parser.add_argument('--reb', type=Path, required=True)
+    parser.add_argument('--reb-history', type=Path)
     parser.add_argument('--atlas', type=Path, required=True)
     parser.add_argument('--vworld', type=Path, required=True)
     parser.add_argument('--basic', type=Path, required=True, action='append')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--env-file', type=Path)
+    parser.add_argument('--scope', type=Path, help='reviewed anchor district plan')
+    parser.add_argument('--strict-source-pnu', action='store_true', help='replay the pre-recovery join')
     args = parser.parse_args()
     args.vworld.mkdir(parents=True, exist_ok=True)
     if args.env_file:
         load_credentials(args.env_file)
     references = json.loads(REFERENCE.read_text(encoding='utf8'))['sites']
-    districts = {district for _, expected in CENTERS.values() for district in expected}
-    by_lot, by_id = reb_complexes(args.reb, districts)
+    scope_record = json.loads(args.scope.read_text(encoding='utf8')) if args.scope else {}
+    scopes = scope_record.get('sites', {})
+    expected_by_site = {
+        label: scopes[label]['required_districts_by_radius_m']['1500'] if label in scopes else prior
+        for label, (_, prior) in CENTERS.items()
+    }
+    districts = {district for expected in expected_by_site.values() for district in expected}
+    by_lot, by_id = reb_complexes(args.reb, districts, recover_address_sublot=not args.strict_source_pnu,
+                                  history=args.reb_history)
     rows, received, diagnostics, manifest = ingest(args.detail, by_lot)
     identifiers = {row['reb_id'] for row in rows if row['reb_id']}
     pnus = {pnu for identity in identifiers for pnu in by_id[identity]}
@@ -335,31 +389,70 @@ def main():
                         if record['reb_id'] == row['reb_id']}
             if cadastral_address(lot['address']) in official - {None}:
                 row['coordinates'] = place['point_lat_lon']
+                row['reb_source_pnus'] = sorted({
+                    record['reb_source_pnu'] for record in by_lot[row['pnu']]
+                    if record['reb_id'] == row['reb_id'] and cadastral_address(record['address']) ==
+                    cadastral_address(lot['address'])
+                })
                 continue
             row['match_state'] = 'cadastral_address_conflict'
         elif row['reb_id']:
             row['match_state'] = 'geometry_unavailable'
     results = {}
-    observed = max(datetime.fromisoformat(page['retrieved_at']).date() for group in manifest['groups']
+    observed = max(datetime.fromisoformat(page['retrieved_at']).astimezone(ZoneInfo('Asia/Seoul')).date() for group in manifest['groups']
                    if group['complete'] for page in group['pages'])
-    for label, (pnu, districts) in CENTERS.items():
+    for label, (pnu, _) in CENTERS.items():
         site = spatial({pnu}, features)
+        scope = scopes.get(label)
         if site:
             site['basis'] = 'official_notice_lot_anchor_only'
             site['official_site_sources'] = references[label]['urls']
-        results[label] = site_market(label, pnu[:5], districts, site, rows, received, observed, locations)
+            if scope and (pnu != scope['anchor_pnu'] or distance_m(
+                    site['point_lat_lon'], scope['center_lat_lon']) > 1):
+                raise ValueError('district scope does not match the captured Site anchor')
+        results[label] = site_market(label, pnu[:5], expected_by_site[label], site, rows,
+                                     received, observed, locations, scope=scope)
+        if scope:
+            results[label]['district_scope_provenance'] = {
+                'url': scope_record['source_url'], 'layer': scope_record['layer'],
+                'observed_date': scope_record['observed_date'], 'scope_sha256': digest(args.scope),
+                'basis': scope_record['basis'],
+            }
         results[label]['source'] = {'molit': '15126468', 'capture_manifest_sha256': digest(args.detail / 'manifest.json'),
                                     'reb': '15106861', 'reb_edition': '2026-08-31',
                                     'reb_sha256': digest(args.reb)}
+        if args.reb_history:
+            results[label]['source']['reb_name_history'] = {
+                'dataset': '15106867', 'edition': '2026-08-31',
+                'sha256': digest(args.reb_history),
+            }
     reconciliation = reconcile(args.basic, rows)
-    report = {'sites': results, 'diagnostics': dict(diagnostics),
+    selection_bias = {}
+    for district in sorted({row['district'] for row in rows}):
+        district_rows = [row for row in rows if row['district'] == district]
+        subsets = {
+            'all': district_rows,
+            '59_to_85_from_2000': [row for row in district_rows
+                                   if 59 <= row['area'] <= 85 and row['year'] >= 2000],
+        }
+        selection_bias[district] = {}
+        for label, subset in subsets.items():
+            groups = {'all': subset, 'located': [row for row in subset if row.get('coordinates')],
+                      'unlocated': [row for row in subset if not row.get('coordinates')]}
+            selection_bias[district][label] = {
+                name: {'count': len(group), 'prices': distribution([row['price_per_m2'] for row in group])}
+                for name, group in groups.items()
+            }
+    report = {'sites': results, 'selection_bias': selection_bias,
+              'address_sublot_spatial_rows': sum(any(pnu != row['pnu'] for pnu in row.get('reb_source_pnus', []))
+                                                 for row in rows), 'diagnostics': dict(diagnostics),
               'match_rows': dict(Counter(row['match_state'] for row in rows)),
               'spatially_linked_rows': sum('coordinates' in row for row in rows),
               'district_months': len(received), 'source_rows': sum(map(len, received.values())),
               'basic_reconciliation': reconciliation}
     write_snapshot(args.output, json.loads(json.dumps(report, default=exact_json)))
     print(json.dumps({key: value for key, value in report.items()
-                      if key not in ('sites', 'basic_reconciliation')}, ensure_ascii=False))
+                      if key not in ('sites', 'basic_reconciliation', 'selection_bias')}, ensure_ascii=False))
     print('Unique public signatures across MOLIT editions + official spatial joins:', len(reconciliation))
 
 

@@ -57,6 +57,10 @@ def main():
         'addresses': [], 'urls': [entry['url'] for entry in lh['editions']],
         'document_provider': 'lh', 'document_lineage': lh['editions'],
     }
+    spatial_validation = EXPERIMENT.parent / 'p32-v-a-market/site_validation.json'
+    validation = json.loads(spatial_validation.read_text(encoding='utf8'))
+    for label, site in sites.items():
+        site['target_area_evidence'] = validation[label]['target_areas']
     write_snapshot(args.directory / 'reference-bindings.json', {
         'sites': sites,
         'occupancy_source': {'source': '15111714', 'reference_date': '2026-06-30',

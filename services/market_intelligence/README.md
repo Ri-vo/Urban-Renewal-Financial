@@ -19,7 +19,11 @@ Review UI와 같은 origin에서 GET /api/p32/market-evidence?site=gocheok4 를 
 
 모든 요청은 같은 스키마를 사용한다. 원천 미설정·실패, 범위 밖, 미연결, 후보, 충돌, 표본 부족과 부분 범위 상태를 표시한다. 후속 공급 공고를 최초 공급에 합산하지 않는다. 발행기관이 직접 지목한 정정·취소 판본만 해당 회차에 적용한다. 수집 시각과 판본 해시를 함께 보관하고 서로 충돌하는 공급 공고 판본을 노출한다. 어떤 판본이 최신인지 증명하지 못한 충돌에 신규 공급 합계를 주지 않는다. 청약홈 과거 판본, 이전 반기 점 단위 입주 원본, 전국 매칭 정확도, 무순위·재공급 경쟁률은 기존 검증 범위 밖이다.
 
-## 2026-11-26 관측
+## 후속 검증
+
+현재 검증 상태와 재현 명령은 [P32 후속 검증](../../experiments/p32-v-a-market/FOLLOWUP_VALIDATION.md)에 있다. REB 단지·분양·경쟁률 수집은 `APPLYHOME_API_KEY`로 통합했다. 서울시 공개본 대조, 기준점별 최신 구-월 범위, 단지 연결 개선과 공개 주택형 근거를 아래 최초 관측 이후 추가했다. P32 원/세대와 Finance 자동 적용은 근거 준비 상태에서도 차단한다.
+
+## 최초 관측 · 2026-11-26
 
 MOLIT 상세 API 15126468은 HTTP 200 및 코드 000을 반환했다. 부산 동구 2026-10에서 페이지 1·2(페이지당 3, 전체 52)를 확인했다. 실제 캡처에는 aptSeq, PNU 구성 필드, 법정동·지번·도로명, 가격·전용면적·층·계약일·준공연도, 취소 등 필드가 있다. 원본 응답 자체에 유일한 거래 신고번호가 없다. 127/360 구-월을 완전 수집했다. 대상 5개 구는 각 24개월이며 금천구 7개월을 추가했다. 최초 233개 요청은 429/23이었다. 실패 구간만 350ms 간격으로 다시 시도했으나 429가 이어져 연속 3건에서 중단했다. 이전 부산 중구 일반 실거래는 #184의 holdout으로 유지했다. 초량3은 별도의 부산 동구 상세 표본이다.
 
@@ -55,6 +59,6 @@ REB 단지 조회 API 15106817의 전용 키는 query 및 Authorization 전달�
 4. python -m services.market_intelligence.build 에 --bindings, --supply, --competition, --market, --occupancy, --unsold, --output 경로를 준다. --supply와 --competition은 반복할 수 있다. 결과의 경로를 P32_MARKET_SNAPSHOT으로 설정한다.
 5. pytest의 tests/test_p32_market_intelligence.py 와 기존 Review UI/Atlas 테스트, 두 P32 experiment unittest suite를 실행한다. 기록 원천을 조립한 스냅샷으로 8개 Site의 Review UI Handler HTTP 응답을 대조했다. 라이브 호출은 CI에 추가하지 않았다.
 
-P32 프런트엔드는 원천별 날짜·공간 범위·상태와 표본 수를 함께 표시하고 Site에 검토된 키를 바인딩해야 한다. Finance에서 이 근거를 채택하는 일은 기존 승인 절차에 따른다. 미해결 항목은 REB API 인증·라이브 페이지 검증, 인접 구의 빠진 수집 월, 표본의 독립된 거래 원문 대사, Site 전체 범위와 대상 전용면적이다. 최소 후속은 포털에서 15106817 활성 권한을 확인하고 제한 해제 후 실패 구간을 재수집하는 것이다. 그 다음 Site 경계·별칭과 누락 연결을 문서로 확인하고 실제 목표 전용면적에 맞춰 비교 기준을 검토한다.
+P32 프런트엔드는 원천별 날짜·공간 범위·상태와 표본 수를 함께 표시하고 Site에 검토된 키를 바인딩해야 한다. Finance에서 이 근거를 채택하는 일은 기존 승인 절차에 따른다. 현재 남은 항목과 담당 인계는 [후속 검증의 종료 판정](../../experiments/p32-v-a-market/FOLLOWUP_VALIDATION.md)을 참조한다.
 
 공식 출처 [국토부 상세 거래](https://www.data.go.kr/data/15126468/openapi.do), [REB 단지 조회 API](https://www.data.go.kr/data/15106817/openapi.do), [REB 단지 CSV](https://www.data.go.kr/data/15106861/fileData.do), [일반·특별 청약 경쟁률](https://www.data.go.kr/data/15098905/openapi.do), [부산시 초량3 공식 위치](https://www.busan.go.kr/depart/weldisabled010105/1760869), [V-B 구현 인계](../../experiments/p32-v-b/IMPLEMENTATION_READINESS.md).

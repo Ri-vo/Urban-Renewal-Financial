@@ -5,21 +5,21 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
-from applyhome import (COMPETITION_KEY, GENERAL_COMPETITION, SPECIAL_COMPETITION,
+from applyhome import (APPLYHOME_KEY, GENERAL_COMPETITION, SPECIAL_COMPETITION,
                        capture_plan)
 from competition import (capture_rows, distinct_rows, normalize_general, normalize_special,
                          parse_rate)
 
 
 class CompetitionCredentialTests(unittest.TestCase):
-    def test_explicit_file_and_separate_routes(self):
+    def test_shared_key_and_separate_routes(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             env = Path(directory, 'test.env')
-            env.write_text('data_go_api=legacy%2Bkey\nREB_APPLYHOME_COMPETITION_API_KEY=new%2Bkey\n',
+            env.write_text('data_go_api=legacy%2Bkey\nAPPLYHOME_API_KEY=new%2Bkey\n',
                            encoding='utf-8')
             supply_key, supply = capture_plan('supply', env)
             competition_key, competition = capture_plan('competition', env)
-            self.assertEqual(supply_key, 'legacy+key')
+            self.assertEqual(supply_key, 'new+key')
             self.assertEqual(competition_key, 'new+key')
             self.assertTrue(all(not case[0].startswith('ApplyhomeInfoCmpetRtSvc/')
                                 for case in supply.values()))
@@ -29,9 +29,9 @@ class CompetitionCredentialTests(unittest.TestCase):
 
     def test_no_competition_fallback_and_process_environment(self):
         with patch.dict(os.environ, {'DATA_GO_KR_SERVICE_KEY': 'only-supply'}, clear=True):
-            with self.assertRaisesRegex(ValueError, 'REB_APPLYHOME_COMPETITION_API_KEY is missing'):
+            with self.assertRaisesRegex(ValueError, 'APPLYHOME_API_KEY is missing'):
                 capture_plan('competition', None)
-            os.environ[COMPETITION_KEY] = 'competition%2Fkey%3D'
+            os.environ[APPLYHOME_KEY] = 'competition%2Fkey%3D'
             self.assertEqual(capture_plan('competition', None)[0], 'competition/key=')
             self.assertEqual(os.environ['DATA_GO_KR_SERVICE_KEY'], 'only-supply')
 

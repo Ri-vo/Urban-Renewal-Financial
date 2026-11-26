@@ -6,19 +6,24 @@ import re
 from statistics import median
 
 from .selection import distance_m, select
-from .supply import canonical_name
+from .supply import canonical_name, normalize
 
 
 def lot_pnu(raw):
-    parts = [raw.get(key, '') for key in ('sggCd', 'umdCd', 'landCd', 'bonbun', 'bubun')]
-    pnu = ''.join(parts)
-    return pnu if re.fullmatch(r'\d{10}[12]\d{8}', pnu) and pnu[11:15] != '0000' else None
+    fields = ('sggCd', 'umdCd', 'landCd', 'bonbun', 'bubun')
+    patterns = (r'[0-9]{5}', r'[0-9]{5}', r'[12]', r'[0-9]{4}', r'[0-9]{4}')
+    parts = [raw.get(key) for key in fields]
+    if all(isinstance(value, str) and re.fullmatch(pattern, value)
+           for value, pattern in zip(parts, patterns)) and parts[3] != '0000':
+        return ''.join(parts)
+    return None
 
 
 def road_name(raw):
     road = raw.get('roadNm', '')
     main, sub = (raw.get(key, '') for key in ('roadNmBonbun', 'roadNmBubun'))
-    if not road or not re.fullmatch(r'[0-9]+', main) or not re.fullmatch(r'[0-9]+', sub):
+    if not isinstance(road, str) or not road or not all(
+            isinstance(value, str) and re.fullmatch(r'[0-9]+', value) for value in (main, sub)):
         return None
     if not int(main):
         return None
@@ -29,11 +34,15 @@ def normalize_transaction(raw):
     try:
         contracted = date(*(int(raw[key]) for key in ('dealYear', 'dealMonth', 'dealDay')))
         area = Decimal(raw['excluUseAr'])
-        amount = int(raw['dealAmount'].replace(',', '')) * 10_000
+        amount_text = raw['dealAmount']
+        if not isinstance(amount_text, str) or not re.fullmatch(
+                r'(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)', amount_text):
+            return None
+        amount = int(amount_text.replace(',', '')) * 10_000
         year = int(raw['buildYear'])
         if not area.is_finite() or area <= 0 or amount <= 0 or not 1800 <= year <= contracted.year:
             return None
-    except (KeyError, ValueError, InvalidOperation):
+    except (KeyError, TypeError, ValueError, InvalidOperation):
         return None
     return {'date': contracted, 'area': area, 'price_krw': amount, 'price_per_m2': amount / area,
             'year': year, 'cancelled': raw.get('cdealType', '') not in ('', '-') or
@@ -42,6 +51,18 @@ def normalize_transaction(raw):
             'district': raw.get('sggCd'), 'pnu': lot_pnu(raw), 'road': road_name(raw),
             'floor': raw.get('floor'), 'building': raw.get('aptDong'),
             'deal_type': raw.get('dealingGbn'), 'property_type': 'apartment'}
+
+
+def reb_address_lot(pnu, address):
+    """Recover the explicit sublot when REB's PNU omits it."""
+    if not isinstance(pnu, str) or not re.fullmatch(r'[0-9]{10}[12][0-9]{8}', pnu):
+        return pnu
+    lot = re.search(r'\s+(산\s*)?([0-9]{1,4})-([0-9]{1,4})$', normalize(address))
+    if lot and pnu[-4:] == '0000':
+        land_flag = '2' if lot[1] else '1'
+        if pnu[10] == land_flag and int(pnu[11:15]) == int(lot[2]) and int(lot[3]):
+            return pnu[:15] + lot[3].zfill(4)
+    return pnu
 
 
 def candidate_index(records):
@@ -57,7 +78,14 @@ def match_complex(row, by_lot):
     options = by_lot.get(row['pnu'], [])
     if not options:
         return 'pnu_unmatched', None
-    same_name = [item for item in options if canonical_name(row['name']) in item['names']]
+    name = canonical_name(row['name'])
+    direct = {item['reb_id'] for item in options if name in item['names']}
+    same_name = [
+        item for item in options if name in item['names'] or any(
+            after in item['names'] and before == name and row['date'].year <= change_year
+            for change_year, before, after in item.get('name_history', ())
+        )
+    ]
     if not same_name:
         return 'name_mismatch', None
     same_road = [item for item in same_name if row['road'] and row['road'] in item['roads']]
@@ -69,7 +97,8 @@ def match_complex(row, by_lot):
     ids = {item['reb_id'] for item in same_year}
     if len(ids) != 1:
         return 'ambiguous', None
-    return 'cross_source_match', ids.pop()
+    identifier = ids.pop()
+    return ('cross_source_match' if identifier in direct else 'reb_historical_name_match'), identifier
 
 
 def quantile(values, p):

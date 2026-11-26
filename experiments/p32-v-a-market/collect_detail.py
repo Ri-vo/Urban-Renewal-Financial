@@ -54,7 +54,13 @@ def main():
     parser.add_argument('--env-file', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--resume', type=Path, help='prior manifest; copy completed pages and retry gaps')
+    parser.add_argument('--scope', type=Path, help='reviewed anchor district plan')
     args = parser.parse_args()
+    districts = DISTRICTS
+    if args.scope:
+        scope = json.loads(args.scope.read_text(encoding='utf8'))
+        districts = sorted({code for site in scope['sites'].values()
+                            for code in site['required_districts_by_radius_m']['1500']})
     load_credentials(args.env_file, additional_service_keys=(KEY,))
     key = os.environ.get(KEY)
     if not key:
@@ -66,24 +72,24 @@ def main():
                  json.loads((args.resume / 'manifest.json').read_text(encoding='utf8'))['groups']
                  if g['complete']}
     groups = []
-    throttled = 0
-    for district in DISTRICTS:
+    circuit_reason = None
+    for district in districts:
         for month in MONTHS:
             group = prior.get((district, month))
             if group is not None:
                 for page in group['pages']:
                     name = page['saved_path']
                     (args.output / name).write_bytes((args.resume / name).read_bytes())
-            elif throttled >= 3:
+            elif circuit_reason:
                 group = {'district': district, 'month': month, 'complete': False, 'pages': [],
-                         'reason': 'rate_limit_circuit_open'}
+                         'reason': circuit_reason}
             else:
                 group = collect_month(args.output, district, month, key)
-                if group['pages'][-1].get('http_status') == 429:
-                    throttled += 1
-                    time.sleep(5)
-                else:
-                    throttled = 0
+                status = group['pages'][-1].get('http_status')
+                if status == 429:
+                    circuit_reason = 'rate_limit_circuit_open'
+                elif status in (401, 403):
+                    circuit_reason = 'authorization_circuit_open'
             groups.append(group)
     manifest = {'source': DATA_ID, 'completed_utc': datetime.now(timezone.utc).isoformat(),
                 'groups': groups}

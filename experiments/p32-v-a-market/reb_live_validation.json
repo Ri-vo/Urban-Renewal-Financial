@@ -1,0 +1,178 @@
+{
+  "csv": {
+    "getAptInfo": {
+      "catalog": "https://www.data.go.kr/data/15106861/fileData.do",
+      "sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+      "observation": "retained_csv"
+    },
+    "getDongInfo": {
+      "catalog": "https://www.data.go.kr/data/15106866/fileData.do",
+      "sha256": "4d9c71fe5525ad57d8aa38ca69d5de69b090f38504fe5adea629c1d2943a5cdf",
+      "observation": "retained_csv"
+    },
+    "getHistInfo": {
+      "catalog": "https://www.data.go.kr/data/15106867/fileData.do",
+      "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177",
+      "observation": "retained_csv"
+    }
+  },
+  "api": {
+    "getAptInfo": {
+      "url": "https://api.odcloud.kr/api/AptIdInfoSvc/v1/getAptInfo",
+      "filters": {
+        "cond[ADRES::LIKE]": "부산광역시 동구"
+      },
+      "pages": [
+        {
+          "page": 1,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 813,
+          "total_rows": 307834,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:14.593435+00:00",
+          "response_sha256": "f0ae3e8a11c9c49911571da348c3772c271a977a91a386b6eef078acb9890089",
+          "fields": [
+            "ADRES",
+            "COMPLEX_GB_CD",
+            "COMPLEX_NM1",
+            "COMPLEX_NM2",
+            "COMPLEX_NM3",
+            "COMPLEX_PK",
+            "DONG_CNT",
+            "PNU",
+            "ROAD_ADRES",
+            "UNIT_CNT",
+            "USEAPR_DT"
+          ]
+        },
+        {
+          "page": 2,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 813,
+          "total_rows": 307834,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:14.917483+00:00",
+          "response_sha256": "effd4f9fa26b5932fda843421c0057c63a998d24a34e514ecede753a14de23e8",
+          "fields": [
+            "ADRES",
+            "COMPLEX_GB_CD",
+            "COMPLEX_NM1",
+            "COMPLEX_NM2",
+            "COMPLEX_NM3",
+            "COMPLEX_PK",
+            "DONG_CNT",
+            "PNU",
+            "ROAD_ADRES",
+            "UNIT_CNT",
+            "USEAPR_DT"
+          ]
+        }
+      ],
+      "csv_parity": {
+        "rows_checked": 24,
+        "exact_csv_rows": 1,
+        "csv_row_count": 307834,
+        "csv_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "exact_csv_rows_after_address_sublot_recovery": 24
+      }
+    },
+    "getDongInfo": {
+      "url": "https://api.odcloud.kr/api/AptIdInfoSvc/v1/getDongInfo",
+      "filters": {},
+      "pages": [
+        {
+          "page": 1,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 467644,
+          "total_rows": 467644,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:18.772417+00:00",
+          "response_sha256": "f93900f43be5dae0ded05392ee590ad4edbd152b9c60958355b93309f972c285",
+          "fields": [
+            "COMPLEX_PK",
+            "DONG_NM1",
+            "DONG_NM2",
+            "DONG_NM3",
+            "GRND_FLR_CNT"
+          ]
+        },
+        {
+          "page": 2,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 467644,
+          "total_rows": 467644,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:18.989745+00:00",
+          "response_sha256": "bf0007890b75620b78d7a779240e5e9442216edcaf8812aeb3043bc250b571dc",
+          "fields": [
+            "COMPLEX_PK",
+            "DONG_NM1",
+            "DONG_NM2",
+            "DONG_NM3",
+            "GRND_FLR_CNT"
+          ]
+        }
+      ],
+      "csv_parity": {
+        "rows_checked": 24,
+        "exact_csv_rows": 24,
+        "csv_row_count": 467644,
+        "csv_sha256": "4d9c71fe5525ad57d8aa38ca69d5de69b090f38504fe5adea629c1d2943a5cdf"
+      }
+    },
+    "getHistInfo": {
+      "url": "https://api.odcloud.kr/api/AptIdInfoSvc/v1/getHistInfo",
+      "filters": {},
+      "pages": [
+        {
+          "page": 1,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 6336,
+          "total_rows": 6336,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:20.809378+00:00",
+          "response_sha256": "53e7e10527a694ab360c8821decfb2e7bc28d021287d711a928002eed40c1efd",
+          "fields": [
+            "COMPLEX_EX_NM",
+            "COMPLEX_PK",
+            "COMPLEX_PR_NM",
+            "NM_CHAN_YEAR"
+          ]
+        },
+        {
+          "page": 2,
+          "http_status": 200,
+          "state": "observed",
+          "provider_code": null,
+          "matched_rows": 6336,
+          "total_rows": 6336,
+          "current_rows": 12,
+          "observed_utc": "2026-11-26T02:10:20.896492+00:00",
+          "response_sha256": "469a2b1e509dac1184e1b0713e72e6cafc023f4fa8607db2cceaddf98047ff4c",
+          "fields": [
+            "COMPLEX_EX_NM",
+            "COMPLEX_PK",
+            "COMPLEX_PR_NM",
+            "NM_CHAN_YEAR"
+          ]
+        }
+      ],
+      "csv_parity": {
+        "rows_checked": 24,
+        "exact_csv_rows": 24,
+        "csv_row_count": 6336,
+        "csv_sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+      }
+    }
+  }
+}

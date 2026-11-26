@@ -114,8 +114,8 @@ def demand_capture(captures, endpoint, key):
     hits = [capture for capture in captures.values()
             if capture['endpoint'] == endpoint and capture['filters'] == filters]
     # Keep the complete observations ordered, even when an attempted refresh failed.
-    hits.sort(key=lambda capture: capture['pages'][-1]['retrieved_utc'])
-    selected = next((capture for capture in reversed(hits) if capture['complete']), None)
+    hits.sort(key=lambda capture: (capture['pages'][-1].get('retrieved_utc') or '') if capture['pages'] else '')
+    selected = next((capture for capture in reversed(hits) if capture['complete'] and capture['pages']), None)
     return selected, [provenance(capture) for capture in hits], bool(hits and hits[-1] is not selected)
 
 

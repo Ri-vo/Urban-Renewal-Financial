@@ -49,6 +49,10 @@ def build(bindings, supply, competition, market, occupancy_rows, unsold):
             if not site.get('notice_keys'):
                 indicators['supply']['state'] = indicators['supply']['document_lineage']['state']
         indicators['resale_market'] = market.get(label) or {'state': 'unavailable', 'windows': []}
+        if area_evidence := site.get('target_area_evidence'):
+            indicators['resale_market'] = {
+                **indicators['resale_market'], 'target_exclusive_area_evidence': area_evidence,
+            }
         area_key = site.get('unsold_region')
         indicators['regional_unsold'] = {
             **(unsold.get(area_key) or {'state': 'unavailable'}),

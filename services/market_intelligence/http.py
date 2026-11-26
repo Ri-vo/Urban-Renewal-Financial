@@ -22,7 +22,9 @@ def dispatch(handler, query):
     sites = read_snapshot(path) if path else None
     if sites is None:
         return handler.respond(503, {'error': 'market_snapshot_unavailable'})
-    entry = sites.get(values[0])
-    if entry is None:
+    if values[0] not in sites:
         return handler.respond(404, {'error': 'unknown_market_site'})
-    return handler.respond(200, {'schema_version': SCHEMA_VERSION, **entry})
+    entry = sites[values[0]]
+    if not isinstance(entry, dict) or not isinstance(entry.get('indicators'), dict):
+        return handler.respond(503, {'error': 'market_snapshot_unavailable'})
+    return handler.respond(200, {**entry, 'schema_version': SCHEMA_VERSION})

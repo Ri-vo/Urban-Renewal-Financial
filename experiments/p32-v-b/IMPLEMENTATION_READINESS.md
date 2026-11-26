@@ -7,7 +7,7 @@
 | 출처 | 실측 결과와 적용 범위 |
 | --- | --- |
 | [청약홈 분양정보 15098547](https://www.data.go.kr/data/15098547/openapi.do) | 기존 로컬 `DATA_GO_KR_SERVICE_KEY`로 인증 성공. 모집공고일 2025-11-28 이상 조건에서 APT 359건(200+159), 무순위·재공급 등 390건(200+190). 관측 공고일 상한은 각각 2026-11-20, 2026-11-25. 두 목록 모두 필수 ID 결측·복합키 중복 0건. 고척 주택형 7건을 4+3건 두 페이지에서 수집했고 초량 4건, 철산 재공급 2건을 별도 복합키로 검산했다. `totalCount`는 무필터 기준 집계이고 이 시험은 그 전체를 수집하지 않았다. |
-| [청약홈 경쟁률·특별공급 신청현황 15098905](https://www.data.go.kr/data/15098905/openapi.do) | 전용 `REB_APPLYHOME_COMPETITION_API_KEY`로 일반 `getAPTLttotPblancCmpet` 및 특별 `getAPTSpsplyReqstStus` 인증에 성공했다. 고척4·초량3에서 일반 44행, 특별 11행을 검증했다. 판본과 응답 해시는 [경쟁률 실측 결과](competition_results.json)에 기록했다. |
+| [청약홈 경쟁률·특별공급 신청현황 15098905](https://www.data.go.kr/data/15098905/openapi.do) | 최초 검증에서 전용 키로 일반 `getAPTLttotPblancCmpet` 및 특별 `getAPTSpsplyReqstStus` 인증에 성공했다. 고척4·초량3에서 일반 44행, 특별 11행을 검증했다. 후속 검증에서 `APPLYHOME_API_KEY`로 통합했다. 판본과 응답 해시는 [경쟁률 실측 결과](competition_results.json)에 기록했다. |
 | [입주예정물량 15111714](https://www.data.go.kr/data/15111714/fileData.do) | 요청 출처는 무인증 CSV 파일데이터다. 2026-06-30 기준, 2026-08-31 부동산원 발표, 범위 2026-07~2028-06의 30세대 이상 공동주택 추정치. 이전 실측의 포털 카탈로그, 파일 식별자 조회 및 직접 다운로드가 모두 HTTP 200이었다. 76,523바이트의 SHA-256 고정판 703건을 재사용했다. 이 식별자는 파일데이터로 등록되어 있으며 연결된 별도 실시간 REST 서비스는 확인되지 않았다. 월 미정 `2027-00` 2건은 `null`로 처리한다. 단지명 미정 4건은 자동 결합에서 제외한다. 포털의 현재 파일과 [2025-12 기준 발표](https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?mi=9565&nttSn=112306)를 확인했으나 이전 단지 단위 원본을 확보하지 못했다. |
 | [국토부 미분양 XLSX](https://stat.molit.go.kr/portal/cate/statMetaView.do?hAppr=1&hFormId=2086&hPoint=00&hRsId=32&hSelectId=2086) | 기존 2026-09 지역 재고의 집계 검산을 재현했다. P32에서는 기준월과 시도·시군구를 가진 선택적 지역 위험지표다. |
 

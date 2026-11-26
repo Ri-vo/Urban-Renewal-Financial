@@ -80,6 +80,32 @@ def records_for(docs, split):
     return obs, raw
 
 
+def unscored_auto(first2):
+    """holdout v2 공시에서 정답 키가 없는 당기 auto_use 레코드(정답 대조 없음 = 검증 안 됨). 표 종류별로 나눈다.
+    정답은 연결 주석만 적었으므로 별도 주석·본문 표의 같은 사업장 반복(duplicate_key)과 새 키(new_key)가 여기 든다."""
+    import csv
+    exp_keys = defaultdict(set)
+    with open(HERE / 'expected_holdout_v2.csv', encoding='utf-8', newline='') as fh:
+        for r in csv.DictReader(fh):
+            exp_keys[r['source_file']].add(r['match_on'])
+    out = Counter()
+    for src in sorted({r['source_file'] for r in first2['results']}):
+        meta = a_meta.doc_meta(src[:14])
+        parsed, _, _ = a_source.load(src)
+        res = P.parse_document(parsed, as_of=meta['as_of'], families=P.families_for(meta['report_nm']))
+        for rec in res['records']:
+            if not rec['auto_use'] or rec['family'] != 'A_guarantor_pf' or rec.get('period') != 'current':
+                continue
+            if P.match_on(rec['fields'].get('borrower'), rec['fields'].get('loan_period')) in exp_keys[src]:
+                continue
+            out['pf_detail' if PF_DETAIL_FIELDS & set(rec['fields']) else 'guarantee_other'] += 1
+    spur = first2['spurious']
+    return {'new_key_total(첫 실행 spurious)': sum(v['auto_records_with_new_key'] for v in spur.values()),
+            'duplicate_key_total(첫 실행 spurious)': sum(v['auto_records_duplicate_key'] for v in spur.values()),
+            'new_key_by_table_kind': dict(out),
+            'label': '정답 대조 없음(검증 안 됨). fail-open 2 는 정답 키가 있는 행에서만 잰 값이다.'}
+
+
 def main():
     reg = json.loads((HERE / 'holdout_registry_v2.json').read_text(encoding='utf-8'))
     first2 = json.loads((HERE / 'holdout_v2_first_run.json').read_text(encoding='utf-8'))
@@ -117,8 +143,11 @@ def main():
             'definition': '필드 정확도 = ok / 독립 정답 필드. blocked·wrong·row_not_found·parse_error 는 분자 밖. 합성 표 시험은 분모 밖',
             'holdout_v2_first_run_official': {'summary': first2['summary'], 'by_doc': first2['per_doc'],
                                               'by_family': {k: a_eval_v2.summarize(v) for k, v in by_family.items()},
-                                              'run_at': first2['run_at'], 'unseen': True},
-            'holdout_v1_first_run_for_comparison': {'summary': first1['summary'], 'parser': 'r10-a-parse-1', 'unseen': True},
+                                              'run_at': first2['run_at'], 'unseen': True,
+                                              'unscored_auto_use_records': unscored_auto(first2),
+                                              'concentration': '롯데건설 1 공시가 2,050 필드 중 1,005(49%)다. 0.6234 의 절반은 그 공시 한 건이다.'},
+            'holdout_v1_first_run_for_comparison': {'summary': first1['summary'], 'parser': 'r10-a-parse-1', 'unseen': True,
+                                                    'not_same_basis': '같은 기준의 비교가 아니다: 채점기가 바뀌었고(숫자 없는 글자 비교·정답 줄 우선), 정답 범위 규칙(연결 주석만)과 공시가 다르다. 첫 판 wrong_auto 30 가운데 8 은 채점기 결함이었다.'},
             'v2_on_v1_holdout_reference_not_unseen': {'summary': a_eval_v2.summarize(h1), 'by_doc': h1_doc,
                                                       'note': '첫 판 holdout 은 v2 규칙을 만든 dev 다. 미사용 측정이 아니다.'},
             'v2_on_v1_dev_reference': {'summary': a_eval_v2.summarize(dev1),

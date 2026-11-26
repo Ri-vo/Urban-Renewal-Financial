@@ -218,7 +218,17 @@
     }
    },
    "run_at": "2026-11-26T21:49:41",
-   "unseen": true
+   "unseen": true,
+   "unscored_auto_use_records": {
+    "new_key_total(첫 실행 spurious)": 289,
+    "duplicate_key_total(첫 실행 spurious)": 244,
+    "new_key_by_table_kind": {
+     "guarantee_other": 262,
+     "pf_detail": 27
+    },
+    "label": "정답 대조 없음(검증 안 됨). fail-open 2 는 정답 키가 있는 행에서만 잰 값이다."
+   },
+   "concentration": "롯데건설 1 공시가 2,050 필드 중 1,005(49%)다. 0.6234 의 절반은 그 공시 한 건이다."
   },
   "holdout_v1_first_run_for_comparison": {
    "summary": {
@@ -233,7 +243,8 @@
     "dash_zero_convention": 0
    },
    "parser": "r10-a-parse-1",
-   "unseen": true
+   "unseen": true,
+   "not_same_basis": "같은 기준의 비교가 아니다: 채점기가 바뀌었고(숫자 없는 글자 비교·정답 줄 우선), 정답 범위 규칙(연결 주석만)과 공시가 다르다. 첫 판 wrong_auto 30 가운데 8 은 채점기 결함이었다."
   },
   "v2_on_v1_holdout_reference_not_unseen": {
    "summary": {

@@ -25,7 +25,8 @@ const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
   reason: z.enum(['rate_limited', 'access_denied', 'provider_http_failure', 'transport_failure',
     'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
-  candidates: z.array(z.object({ road_address: z.string(), pnu: pnu.nullable(), different_road: z.boolean() })).default([]),
+  candidates: z.array(z.object({ road_address: z.string(), lot_address: z.string().default(''),
+    pnu: pnu.nullable().catch(null), different_road: z.boolean() })).default([]),
 });
 const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
 const membership = z.object({
@@ -49,6 +50,7 @@ const details = z.object({
 
 export type ParcelFeature = z.infer<typeof feature>;
 export type ParcelDetails = z.infer<typeof details>;
+export type AddressCandidate = z.infer<typeof search>['candidates'][number];
 type Bounds = [number, number, number, number];
 
 async function get<T>(route: string, params: Record<string, string>, schema: z.ZodType<T>, signal: AbortSignal) {
@@ -71,20 +73,23 @@ function loadParcels(bounds: Bounds, signal: AbortSignal) {
 const addressText = (value: string) => value.normalize('NFKC').split(' (', 1)[0].trim().replace(/\s+/g, ' ')
   .replace(/^(?:서울시?|경기) /, region => region.startsWith('서울') ? '서울특별시 ' : '경기도 ');
 
+export function isExactAddress(candidate: AddressCandidate, q: string) {
+  const address = addressText(candidate.road_address);
+  const query = addressText(q);
+  return !!query && !candidate.different_road && (address === query || address.endsWith(' ' + query));
+}
+
 export async function searchParcels(q: string, signal: AbortSignal) {
   if (pnu.safeParse(q).success) return resolvePnu(q, signal);
   const reply = await get('address-search', { q }, search, signal);
   if (reply.state !== 'candidates') return reply;
-  const query = addressText(q);
-  const exact = reply.candidates.filter(candidate => {
-    const address = addressText(candidate.road_address);
-    return !candidate.different_road && (address === query || address.endsWith(' ' + query));
-  });
+  const exact = reply.candidates.filter(candidate => isExactAddress(candidate, q));
   if (exact.length !== 1 || !exact[0].pnu) return reply;
   return resolvePnu(exact[0].pnu, signal);
 }
 
-async function resolvePnu(id: string, signal: AbortSignal) {
+export async function resolvePnu(id: string, signal: AbortSignal) {
+  pnu.parse(id);
   const resolved = await get('address-search', { pnu: id }, search, signal);
   if (resolved.features.some(feature => feature.properties.pnu !== id)) throw Error('atlas_address_identity_mismatch');
   return resolved;
@@ -114,6 +119,9 @@ export function parcelFailure(error: unknown) {
   const code = error instanceof Error ? error.message : '';
   if (code === 'inventory_unconfigured') return '지적 인벤토리 미설정 · 로컬 지적 공급 경로를 확인하세요';
   if (code === 'inventory_unavailable') return '지적 인벤토리 사용 불가 · 로컬 지적 파일과 설정을 확인하세요';
+  if (code === 'atlas_http_409' || code === 'atlas_identity_mismatch') return '지적 판본 불일치 · 다시 검색하세요';
+  if (code === 'atlas_address_identity_mismatch') return '주소·PNU 불일치 · 다시 검색하세요';
+  if (code === 'atlas_edition_missing') return '지적 판본 미확인 · 다시 검색하세요';
   return '필지 조회 실패 · 자료 또는 응답 상태를 확인하세요';
 }
 

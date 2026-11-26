@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, projectParcels, searchParcels, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, projectParcels, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
@@ -12,6 +12,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [selected, setSelected] = useState<Record<string, ParcelFeature>>({});
   const [details, setDetails] = useState<Record<string, ParcelDetails>>({});
   const [query, setQuery] = useState('');
+  const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
+  const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
@@ -45,6 +47,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
 
   useEffect(() => {
     if (!active) return;
+    setCandidates([]);
+    setSearching(false);
+    setSelected({});
+    setDetails({});
     setFeatures([]);
     setMessage('필지 자료 조회 중');
     void request.run(async signal => {
@@ -64,7 +70,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       setMessage(reply.value.message);
     });
     return () => request.invalidate();
-  }, [active, anchorSiteId, referenceSiteId, request, revision]);
+  }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, revision]);
 
   useEffect(() => {
     if (!active) return;
@@ -88,28 +94,55 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     });
   }
 
-  function find() {
+  function cancelSearch(message = '주소 검색 취소') {
+    request.invalidate();
+    setCandidates([]);
+    setSearching(false);
+    setFeatures([]);
+    setSelected({});
+    setDetails({});
+    setMessage(message);
+  }
+
+  function find(candidate?: AddressCandidate) {
     const value = query.trim();
     if (!value || referenceSiteId) return;
+    if (candidate && (!candidate.pnu || !isExactAddress(candidate, value) || !candidates.includes(candidate))) return;
     setFeatures([]);
+    setSelected({});
+    setDetails({});
+    if (!candidate) setCandidates([]);
+    setSearching(true);
     setMessage('주소·PNU 조회 중');
-    void request.run(async signal => {
-      const search = await searchParcels(value, signal);
-      if (search.state === 'candidates') return { features: [], message: '주소 후보를 하나로 확정할 수 없습니다 · 지번 또는 전체 도로명주소를 입력하세요' };
+    void request.run<{ features: ParcelFeature[]; message: string; candidates?: AddressCandidate[]; selected?: ParcelFeature[] }>(async signal => {
+      const search = candidate ? await resolvePnu(candidate.pnu!, signal) : await searchParcels(value, signal);
+      if (search.state === 'candidates') return { features: [], candidates: search.candidates,
+        message: search.candidates.some(row => isExactAddress(row, value) && row.pnu)
+          ? '정확한 주소 후보를 선택하세요 · 선택 전에는 필지를 확정하지 않습니다'
+          : '선택 가능한 정확 후보가 없습니다 · 지번 또는 전체 도로명주소로 다시 검색하세요' };
       if (search.reason === 'rate_limited') return { features: [], message: '도로명 주소 호출 제한 · 잠시 후 다시 시도하세요' };
       if (search.reason === 'access_denied') return { features: [], message: '도로명 주소 서비스 인증 실패 · 지번 또는 PNU로 조회하세요' };
+      if (search.reason === 'missing_credentials') return { features: [], message: '도로명 주소 인증 키 미설정 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_service_unavailable') return { features: [], message: '도로명 주소 서비스 사용 불가 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_retryable') return { features: [], message: '도로명 주소 조회 실패 · 재시도하거나 지번으로 조회하세요' };
       if (!search.features.length) return { features: [], message: '검색 결과 0건 · 조회 범위 미확인' };
+      // Validate identity and current edition before publishing a selected search result.
+      for (const feature of search.features) {
+        if (!feature.properties.source_edition) throw Error('atlas_edition_missing');
+        await loadParcelDetails(feature, signal);
+      }
       const view = await neighborhood(search.features, signal, true);
       const [first] = search.features;
       const label = search.features.length === 1 ? first.properties.address ?? first.properties.pnu
         : `검색 필지 ${search.features.length}건`;
-      return { ...view, message: [`지적 조회 기준 ${label}`, '등록 후보 선택 유지',
+      return { ...view, selected: search.features, message: [`지적 조회 기준 ${label}`, '등록 후보 선택 유지',
         search.state === 'partial' ? '일부 필지 조회' : '', view.message].filter(Boolean).join(' · ') };
     }, reply => {
+      setSearching(false);
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
+      setCandidates(reply.value.candidates ?? []);
       setFeatures(reply.value.features);
+      setSelected(Object.fromEntries((reply.value.selected ?? []).map(feature => [feature.properties.pnu, feature])));
       setMessage(reply.value.message);
     });
   }
@@ -119,10 +152,22 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       <button className="peak-button" aria-pressed={layer} disabled title="도시계획 범례에 대응하는 검증된 레이어 미연결">{layer ? '도시계획 레이어 끄기' : '도시계획 레이어 켜기'}</button></div>
     <div className="cv-surface cv-parcel-map">
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
-        <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => setQuery(event.target.value)} /></span>
+        <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
         <button type="submit" className="peak-button" disabled={!!referenceSiteId}>주소 검색</button>
       </form>
       {status && <p className="cv-parcel-message" role="status">{status}</p>}
+      {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-stack" style={{ listStyle: 'none', padding: 16, margin: 0, gap: 8 }}>
+        {candidates.map((candidate, index) => {
+          const exact = isExactAddress(candidate, query);
+          return <li key={index}><button type="button" className="peak-button" style={{ width: '100%', height: 'auto', minHeight: 40,
+            padding: '12px 16px', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}
+            disabled={busy || !exact || !candidate.pnu} onClick={() => find(candidate)}>
+            <span>{candidate.road_address}<br />지번 · {candidate.lot_address || '미제공'}<br />
+              {!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : `PNU ${candidate.pnu} · 이 주소 선택`}</span>
+          </button></li>;
+        })}
+      </ul>}
+      {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
       <div className="cv-parcel-canvas">
         <svg viewBox="0 0 640 380" role="img" aria-label="필지 지도 · 주황은 선택한 필지">
           {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
@@ -138,7 +183,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       <div className="cv-panel cv-parcel-summary">
         <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`], ['면적 반영', chosen.length ? `0 / ${chosen.length}건` : '–']].map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-        <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => setSelected({})}>선택 해제</button><button className="peak-button" onClick={() => { setSelected({}); setQuery(''); setFeatures([]); setMessage(''); setRevision(value => value + 1); }}>초기화</button></div>
+        <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => setSelected({})}>선택 해제</button><button className="peak-button" onClick={() => { cancelSearch(''); setQuery(''); setRevision(value => value + 1); }}>초기화</button></div>
       </div>
       {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>미매핑 필지 {unmapped}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p>}
     </div>

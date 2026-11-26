@@ -526,6 +526,44 @@
    "evidence": "F066·F067·F068"
   }
  ],
+ "criteria_consistency": [
+  {
+   "case_id": "C4-C02",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  },
+  {
+   "case_id": "C4-C05",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C4-C04",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  },
+  {
+   "case_id": "C4-C13",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C4-C15",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C4-C14",
+   "verdict": "unavailable",
+   "literal_criteria": "unavailable",
+   "consistent": true
+  }
+ ],
  "refinancing_counts": {
   "executed_observed": 1,
   "planned_observed": 3,
@@ -570,12 +608,12 @@
   "C4-C05": "conditional",
   "C4-C04": "supported",
   "C4-C13": "conditional",
-  "C4-C15": "supported",
+  "C4-C15": "conditional",
   "C4-C14": "unavailable"
  },
  "slot_verdict_count": {
-  "supported": 3,
-  "conditional": 2,
+  "supported": 2,
+  "conditional": 3,
   "not_supported": 0,
   "unavailable": 1
  },

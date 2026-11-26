@@ -1745,14 +1745,14 @@
    "source_document_id": "20261117000120",
    "source_location": "20261117000120.xml#L3310",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=ok",
    "obs_id": "H005",
    "case_id": "C4-HOLDOUT",
    "field": "guaranteed",
    "value": null,
    "unit": "백만원",
-   "note": "열 1"
+   "note": "열 1 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2105,14 +2105,14 @@
    "source_document_id": "20261117000120",
    "source_location": "20261117000120.xml#L3356",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H020",
    "case_id": "C4-HOLDOUT",
    "field": "guaranteed",
    "value": null,
    "unit": "백만원",
-   "note": "열 1"
+   "note": "열 1 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2225,14 +2225,14 @@
    "source_document_id": "20261117000120",
    "source_location": "20261117000120.xml#L3356",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H025",
    "case_id": "C4-HOLDOUT",
    "field": "guaranteed",
    "value": null,
    "unit": "백만원",
-   "note": "열 2"
+   "note": "열 2 원문 빈칸(null)"
   },
   {
    "site_id": null,

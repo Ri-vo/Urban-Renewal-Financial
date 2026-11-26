@@ -79,7 +79,10 @@ class Outputs(unittest.TestCase):
         self.assertEqual(h['field_accuracy_on_found_rows']['accuracy'], 1.0)
         self.assertFalse(h['rule_changed_after_holdout'])
         self.assertEqual(RESULT['refinancing_counts']['executed_observed'], 1)
-        self.assertEqual(RESULT['slot_verdict_count'], {'supported': 3, 'conditional': 2, 'not_supported': 0, 'unavailable': 1})
+        self.assertEqual(RESULT['slot_verdict_count'], {'supported': 2, 'conditional': 3, 'not_supported': 0, 'unavailable': 1})
+
+    def test_verdicts_follow_fixed_criteria(self):
+        self.assertTrue(all(r['consistent'] for r in RESULT['criteria_consistency']), RESULT['criteria_consistency'])
 
     def test_cases(self):
         cases = list(csv.DictReader(open(ROOT / 'case_matrix.csv', encoding='utf-8')))

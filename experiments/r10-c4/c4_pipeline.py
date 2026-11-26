@@ -72,13 +72,27 @@ def verdicts(chk):
         '2차 결정이 1차 종료 1일 전이다(derived). 독립 일치 검산이 없어 조건부. 대위변제 결정은 이행이 아니다.',
         '20220811800671;20220822800531;20220822800529;20221027800811')
     add('C4-C15', 'not_supported(송정역: 은행 Loan)', '송정역 유동화증권 만기일 2029-04-17 observed(대출 유형 Loan)', 'restructuring(유예·연장) observed',
-        'terms: 성북맨션 브릿지 "만기 경과·연장 약정 없음·보증 존속" observed', 'n/a', 'observed(상환유예 2027-05-30·이자 3% 상한·출자전환·신종자본증권)', 'supported', 'E4',
+        'terms: 성북맨션 브릿지 "만기 경과·연장 약정 없음·보증 존속" observed', 'n/a', 'observed(상환유예 2027-05-30·이자 3% 상한·출자전환·신종자본증권)', 'conditional', 'E4',
         '워크아웃 재구조화가 원문 문장·금액으로 있다: 무담보 금융채권 만기 2027-05-30 일률 연장·이자 3% 조정, 출자전환(2024-06-28), 신종자본증권 334,900,000천원. '
-        '상환유예 만기 = 관리기간 종료일(L17 일치). 송정역 대출은 유동화가 아니다. 회사 단위 보증채무 현실화(PF충당부채 차입금전환)는 C3 소유.',
+        '상환유예 만기 = 관리기간 종료일(L17 일치). 그러나 고정 기준의 지원 조건(유동화 결속 또는 차환 관계 observed)은 충족하지 않는다: 송정역 대출은 유동화가 아니고, '
+        '재구조화는 기준상 별도 차원(restructuring)이다 → 조건부. 재구조화 차원 자체는 observed로 남기고 R10-C 워크아웃/출자전환 Family에서 쓴다.',
         '20261116001348;20250217001661;20240530800642')
     add('C4-C14', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'E0',
         '후보표에 사업지·차주·식별자가 없다(C1도 미확보). DART 요청 0건.', '')
     return rows
+
+
+def criteria_consistency(cases):
+    """고정 기준 문자 그대로: supported ⇔ (유동화 결속 observed 또는 차환 executed observed) 그리고 일치 검산 ≥ 1.
+    결의 시점 용도(planned)와 재구조화는 '차환 관계 observed'로 치지 않는다(기준 dimensions.refinancing 정의)."""
+    out = []
+    for r in cases:
+        link_obs = r['securitization_link'].startswith('observed')
+        refi_obs = r['refinancing'].startswith('executed observed')
+        meets = (link_obs or refi_obs) and int(r['checks_match']) >= 1
+        expected = 'unavailable' if r['securitization_link'] == 'unavailable' else ('supported' if meets else 'conditional')
+        out.append({'case_id': r['case_id'], 'verdict': r['verdict'], 'literal_criteria': expected, 'consistent': expected == r['verdict']})
+    return out
 
 
 def coverage_gap():
@@ -143,6 +157,7 @@ def main():
     K.write_csv(HERE / 'source_manifest.csv', man)
     K.write_csv(HERE / 'case_matrix.csv', cases)
     K.write_csv(HERE / 'coverage_gap.csv', coverage_gap())
+    consistency = criteria_consistency(cases)
     sc = {}
     for c in chk:
         sc[c['status']] = sc.get(c['status'], 0) + 1
@@ -163,7 +178,7 @@ def main():
                                                '기타사업 표의 제목이 "우발부채에 대한 공시, 정비사업 외 PF보증"이라 가로형 규칙이 걸리지 않았다(5행 25필드 row_not_found).',
                                                'II장 세로형 표 2개는 두 줄 머리글이라 미파싱(fail-closed).'],
                               'rule_changed_after_holdout': False, 'first_run_at': first['run_at']},
-        'checks': chk, 'check_status_count': sc, 'refinancing_events': refi,
+        'checks': chk, 'check_status_count': sc, 'refinancing_events': refi, 'criteria_consistency': consistency,
         'refinancing_counts': {'executed_observed': sum(1 for e in refi if e['kind'].startswith('executed')),
                                'planned_observed': sum(1 for e in refi if 'planned_observed' in e['kind']),
                                'derived': sum(1 for e in refi if e['kind'] in ('derived', 'extension_derived')),

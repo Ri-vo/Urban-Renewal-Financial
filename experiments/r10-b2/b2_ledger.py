@@ -181,14 +181,14 @@ def event_ledger(obs):
         ev.append({'case_id': 'B2-05', 'facility_id': 'DI-BRIDGE', 'type': kind, 'notice': o['source_document_id'],
                    'event_date': start['value'] if start else (rep['event_date'] if rep and rep['event_date'] else None),
                    'amount_after_krw': krw(o), 'repaid_krw': krw(rep) if rep else None,
-                   'repayment_date': '2024-06-04' if (rep and o['as_of_date'] == '2024-06-04') else None,
+                   'repayment_date': '2024-06-04' if (rep and o['as_of_date'] == '2024-06-04') else None,  # 20240604800238 L24 "2024.06.04. 15억원을 추가 상환"
                    'repayment_timing_text': None if not rep or o['as_of_date'] == '2024-06-04' else '만기도래에 따라 일부 상환 후 연장(문장, 별도 상환일 없음)',
                    'maturity_after': mat['value'] if mat else None, 'evidence_status': 'observed'})
     for f, t in (('repayment_stated_amount', 'partial_repayment'), ('repayment_date', 'refinancing_bridge_to_bridge_repaid'),
                  ('drawdown_date', 'refinancing_bridge_to_bridge_drawn'), ('planned_pf_drawdown_date', 'conversion_planned')):
         for o in [x for x in obs if x['case_id'] == 'B2-08' and x['field'] == f and x['value'] is not None]:
             ev.append({'case_id': 'B2-08', 'facility_id': o['facility_id'], 'type': t, 'notice': o['source_document_id'],
-                       'event_date': None if t == 'conversion_planned' else (o['event_date'] or ('2025-09-11' if f == 'repayment_stated_amount' else None)),
+                       'event_date': None if t == 'conversion_planned' else (o['event_date'] or ('2025-09-11' if f == 'repayment_stated_amount' else None)),  # 20250911900381 L19 "변경일에 130억 원 상환", 효력발생일 2025-09-11
                        'planned_date': o['value'] if t == 'conversion_planned' else None,
                        'amount_krw': krw(o) if f == 'repayment_stated_amount' else None,
                        'evidence_status': 'observed' if t != 'conversion_planned' else 'observed_plan'})

@@ -1749,8 +1749,7 @@
    "conversion_failed": [],
    "eod_observed": [],
    "plan_change": [
-    "B2-05",
-    "B2-08"
+    "B2-05"
    ],
    "delay_stated": [
     "B2-05"
@@ -2048,8 +2047,8 @@
   }
  ],
  "request_stats": {
-  "requests_total": 58,
-  "dart_requests": 57,
+  "requests_total": 61,
+  "dart_requests": 60,
   "kind_requests": 1,
   "failed_http_or_connection": 0,
   "dart_status_not_000": [],

@@ -215,7 +215,7 @@ def request_stats():
 def write_case_tables(out_dir):
     cols = ['case_id', 'notion_slot', 'site_name', 'filer', 'corp_code', 'borrower', 'loan_type', 'verdict', 'evidence_level',
             'counts_as_case', 'caveat_flags', 'event_types_observed', 'event_types_derived', 'land_date', 'permit_date',
-            'construction_start', 'bridge_maturity_latest', 'pf_expected_date', 'mb1_flag', 'key_receipts', 'reason']
+            'construction_start', 'bridge_maturity_latest', 'pf_expected_date', 'mb1_flag', 'key_receipts', 'event_sources', 'reason']
     with open(out_dir / 'case_matrix.csv', 'w', encoding='utf-8', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
@@ -223,6 +223,7 @@ def write_case_tables(out_dir):
             row = {k: ('' if c.get(k) is None else c.get(k)) for k in cols}
             for k in ('caveat_flags', 'event_types_observed', 'event_types_derived'):
                 row[k] = ';'.join(c.get(k, []))
+            row['event_sources'] = '; '.join(f'{k}: {v}' for k, v in c.get('event_sources', {}).items())
             row['mb1_flag'] = b2_ledger.mb1_flag(c.get('bridge_maturity_latest'), c.get('pf_expected_date'))
             w.writerow(row)
     with open(out_dir / 'coverage_gap.csv', 'w', encoding='utf-8', newline='') as fh:

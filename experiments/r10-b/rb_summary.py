@@ -111,8 +111,10 @@ def mb1_rows(v1, b2):
         if m:
             days = m['days_conversion_minus_maturity']
             out.append({'case_id': c['case_id'], 'bridge_maturity': m['bridge_maturity'], 'pf_date': c['conversion_date'],
-                        'pf_date_kind': '실현 전환일(각주)', 'mb1_condition': 'review_risk' if days > 0 else 'no_flag',
-                        'outcome': '정상 전환', 'note': f'전환일 − 브릿지 만기 = {days}일'})
+                        'pf_date_kind': '실현 전환일(각주, 기표일 아님) — 사후 예시', 'mb1_condition': 'review_risk' if days > 0 else 'no_flag',
+                        'outcome': '정상 전환',
+                        'note': f'전환일 − 브릿지 만기 = {days}일. MB1 입력(본PF 최초 인출 예상일)이 아니라 사후 실현일로 대 본 예시'
+                                + (' (만기 2024-07-12 금요일 → 전환일 07-15 월요일, 주말 차이)' if c['case_id'] == 'B1-02' else '')})
     for cid in ('B2-05', 'B2-06', 'B2-08'):
         r = b2[cid]
         out.append({'case_id': cid, 'bridge_maturity': r['bridge_maturity_latest'] or None, 'pf_date': r['pf_expected_date'] or None,
@@ -135,7 +137,7 @@ COMMON_RULES = [
 ]
 COUNTEREXAMPLES = [
     '합정: 각주 전환액 76,800,000천원 ≠ 전환 직전 브릿지 잔액 84,400,000천원(B1)',
-    '합정: 전환일이 브릿지 만기보다 3일 늦어 MB1 조건을 충족했지만 정상 전환됨 → MB1 위험 검토는 실패 예측이 아니다',
+    '합정(사후 예시): 실현 전환일이 브릿지 만기보다 3일 늦음(금요일 만기 → 월요일 전환). MB1 입력은 예상 인출일이라 조건 충족 사례로 보지 않으며, 날짜 비교만으로 실패를 예측하면 안 된다는 예시로만 둔다',
     '에스칼라: 대출한도 소진인데 잔액 67,939 → 68,255 → 68,501 → 68,681백만원 증가(원인 미기재)',
     '양지5: 같은 보고서 안 두 표의 대출기간 시작일이 23.04.19와 23.07.19로 다름',
     '서희 holdout: 띄어쓰기(경기도 남양주시)로 고정 규칙이 같은 값의 뒤 행을 집음(값 일치, 위치 불일치 3건)',

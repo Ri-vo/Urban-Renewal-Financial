@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -254,6 +255,58 @@ def delayed_registration(page):
     print('Browser delayed registration: previous project response isolated PASS')
 
 
+def management_list_states(page):
+    held = []
+    endpoint = ORIGIN + BASE
+    loading = page.get_by_text('관리 사업을 불러오는 중입니다', exact=True)
+    empty = page.get_by_text('등록한 관리 사업이 없습니다', exact=True)
+    failed = page.get_by_text('관리 사업 목록 조회 실패', exact=True)
+
+    page.route(endpoint, lambda route: held.append(route))
+    page.goto(ORIGIN + '/#/home')
+    page.get_by_role('button', name='업무 시작', exact=True).click()
+    expect(loading).to_be_visible()
+    expect(empty).to_have_count(0)
+    expect(failed).to_have_count(0)
+    capture(page, '13-list-loading')
+    assert len(held) == 1
+    assert held[0].request.method == 'GET'
+    response = held[0].fetch()
+    assert response.status == 200 and response.json() == []
+    held[0].fulfill(response=response)
+    expect(empty).to_be_visible()
+    expect(loading).to_have_count(0)
+    expect(failed).to_have_count(0)
+    capture(page, '14-list-empty')
+
+    page.unroute(endpoint)
+    page.route(endpoint, lambda route: route.fulfill(status=500, json={'error': 'test_list_failure'}))
+    page.reload()
+    page.get_by_role('button', name='업무 시작', exact=True).click()
+    expect(failed).to_be_visible()
+    expect(loading).to_have_count(0)
+    expect(empty).to_have_count(0)
+    capture(page, '15-list-get-failure')
+    print('Browser management list: loading, HTTP 200 empty, HTTP 500 distinct PASS')
+
+
+def previous_session_result(page):
+    name = '이전 세션 수치 검증'
+    proposal(page, name)
+    results = page.get_by_role('table', name='기본 조건과 스트레스 조건 결과')
+    revenue_row = results.get_by_role('row').filter(
+        has=page.get_by_role('rowheader', name='가정 매출', exact=True))
+    revenue = revenue_row.get_by_role('cell').first
+    expect(revenue).to_have_text(re.compile(r'^\d[\d,]*원$'))
+    capture(page, '16-before-session-reload')
+    page.reload()
+    expect(page.get_by_text('현재 입력의 결과 미산정', exact=False)).to_be_visible()
+    expect(revenue).to_have_text('미산정')
+    expect(page.get_by_role('textbox', name='판단 메모', exact=True)).to_have_value(name + ' 검증 메모')
+    capture(page, '17-restored-inputs-without-prior-result')
+    print('Browser previous session: saved memo restored and previous result withheld before recalculation PASS')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
@@ -261,6 +314,7 @@ def main():
         for memory, workflow in [
             (True, memory_workflow), (True, atlas_round_trip),
             (True, delayed_registration), (False, unavailable_workflow),
+            (True, management_list_states), (True, previous_session_result),
         ]:
             with server(memory), browser.new_context(viewport={'width': 1440, 'height': 1100}) as context:
                 page = context.new_page()

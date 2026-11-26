@@ -1,0 +1,142 @@
+[
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "zoom": "17"
+    },
+    "status": 200,
+    "state": "ok",
+    "features": 1
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "layer": "LT_C_UQ111"
+    },
+    "status": 200,
+    "state": "partial",
+    "features": 1
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "layer": "LT_C_UQ121"
+    },
+    "status": 200,
+    "state": "no_result",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "layer": "LT_C_UQ123"
+    },
+    "status": 200,
+    "state": "unavailable",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "zoom": "17"
+    },
+    "status": 200,
+    "state": "unavailable",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "layer": "LT_C_UQ111"
+    },
+    "status": 200,
+    "state": "partial",
+    "features": 1
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.85763733333333,37.50317271336827,126.85964266666666,37.504117286631725",
+      "layer": "LT_C_UQ121"
+    },
+    "status": 200,
+    "state": "no_result",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.86936281970623,37.47308823529412,126.86983718029376,37.47331176470589",
+      "zoom": "19"
+    },
+    "status": 200,
+    "state": "ok",
+    "features": 1
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.86936281970623,37.47308823529412,126.86983718029376,37.47331176470589",
+      "layer": "LT_C_UQ121"
+    },
+    "status": 200,
+    "state": "no_result",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.865941971859,37.47832352941176,126.873058028141,37.48167647058823",
+      "zoom": "15"
+    },
+    "status": 200,
+    "state": "zoom_in_required",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.865941971859,37.47832352941176,126.873058028141,37.48167647058823",
+      "layer": "LT_C_UQ121"
+    },
+    "status": 200,
+    "state": "no_result",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.865941971859,37.47832352941176,126.873058028141,37.48167647058823",
+      "zoom": "16"
+    },
+    "status": 200,
+    "state": "ok",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/planning",
+    "params": {
+      "bbox": "126.865941971859,37.47832352941176,126.873058028141,37.48167647058823",
+      "layer": "LT_C_UQ121"
+    },
+    "status": 200,
+    "state": "no_result",
+    "features": 0
+  },
+  {
+    "path": "/api/atlas/buildings",
+    "params": {
+      "bbox": "126.86936281970623,37.47308823529412,126.86983718029376,37.47331176470589",
+      "zoom": "19"
+    },
+    "status": 200,
+    "state": "ok",
+    "features": 1
+  }
+]

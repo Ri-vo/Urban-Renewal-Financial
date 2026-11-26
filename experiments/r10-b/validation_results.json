@@ -1,0 +1,394 @@
+{
+ "schema": "r10-b-summary-1",
+ "counts": {
+  "denominator": "15개 R10-B 후보 슬롯, 슬롯당 상태 1개(같은 사업지 반복 공시는 사건으로만 셈)",
+  "by_primary_class": {
+   "delay_extension_derived": 1,
+   "delay_extension_explicit": 2,
+   "normal_conversion": 2,
+   "not_converted_in_window": 1,
+   "restructuring_non_bridge": 1,
+   "unavailable": 8
+  },
+  "normal_conversion_in_15_slots": 2,
+  "normal_conversion_incl_out_of_slot_fixed_criteria": 3,
+  "normal_conversion_incl_out_of_slot_conservative": 2,
+  "b1_reported": {
+   "fixed": 3,
+   "conservative": 2
+  },
+  "delay_extension_failure_in_15_slots": {
+   "explicit_bridge": 2,
+   "explicit_non_bridge_restructuring": 1,
+   "derived_extension": 1,
+   "not_converted_in_window_derived": 1,
+   "conversion_failed_explicit": 0
+  },
+  "unavailable_in_15_slots": 8,
+  "real_events_reproduced_sites": [
+   "B1-01",
+   "B1-02",
+   "B1-06b",
+   "B2-05",
+   "B2-08",
+   "B2-12"
+  ],
+  "target_real_reproductions_3_met": true,
+  "synthetic_cases": 0
+ },
+ "mb1_link": [
+  {
+   "case_id": "B1-01",
+   "bridge_maturity": "2024-04-15",
+   "pf_date": "2024-04-15",
+   "pf_date_kind": "실현 전환일(각주)",
+   "mb1_condition": "no_flag",
+   "outcome": "정상 전환",
+   "note": "전환일 − 브릿지 만기 = 0일"
+  },
+  {
+   "case_id": "B1-02",
+   "bridge_maturity": "2024-07-12",
+   "pf_date": "2024-07-15",
+   "pf_date_kind": "실현 전환일(각주)",
+   "mb1_condition": "review_risk",
+   "outcome": "정상 전환",
+   "note": "전환일 − 브릿지 만기 = 3일"
+  },
+  {
+   "case_id": "B2-05",
+   "bridge_maturity": "2028-05-17",
+   "pf_date": null,
+   "pf_date_kind": "원문 없음",
+   "mb1_condition": "not_evaluable_missing_date",
+   "outcome": "본PF 미실행(2026-11-26 기준)",
+   "note": ""
+  },
+  {
+   "case_id": "B2-06",
+   "bridge_maturity": "2027-07-19",
+   "pf_date": null,
+   "pf_date_kind": "원문 없음",
+   "mb1_condition": "not_evaluable_missing_date",
+   "outcome": "본PF 미실행(2026-11-26 기준)",
+   "note": ""
+  },
+  {
+   "case_id": "B2-08",
+   "bridge_maturity": "2027-11-19",
+   "pf_date": "2027-06-10",
+   "pf_date_kind": "본PF 목표일(계획값)",
+   "mb1_condition": "no_flag",
+   "outcome": "본PF 미실행(2026-11-26 기준)",
+   "note": ""
+  }
+ ],
+ "common_rules": [
+  {
+   "rule": "보증표·보증기간은 대출 원장·대출 만기가 아니다",
+   "normal": "HL D&I 보증한도는 채권최고액 반영(B1)",
+   "delay_failure": "태영 MOU는 보증 종료일만 2026-05-31→2027-05-30으로 바꿈, 둔촌은 보증 종료일만 있음(B2)"
+  },
+  {
+   "rule": "정정공시는 정정표 뒤 본문(마지막 블록)이 현행",
+   "normal": "-",
+   "delay_failure": "에이리츠 정정표의 정정전 칸에 이전 상환액이 있어 첫 일치를 쓰면 오답(B2 시험)"
+  },
+  {
+   "rule": "전환은 각주·본문의 명시 문장으로만, 스냅숏 변화는 조건부·파생",
+   "normal": "부발·합정 각주 전환문(B1), 양지7 1단지 스냅숏은 조건부",
+   "delay_failure": "양지5 만기 칸 이동 3회는 파생 연장(event_date=null)"
+  },
+  {
+   "rule": "브릿지→브릿지 리파이낸싱은 전환이 아니다",
+   "normal": "-",
+   "delay_failure": "에스칼라 2025-11-19 리파이낸싱(전액 변제·신규 69,000백만원)"
+  },
+  {
+   "rule": "원금 보존 검산은 공시 사슬이 연속일 때만",
+   "normal": "n=0(거래일 금액 없음, not_measured)",
+   "delay_failure": "동인동 자금차입 공시 사슬 5구간 모두 일치, 에스칼라 1구간 일치. 이자·수수료는 not_measured"
+  },
+  {
+   "rule": "날짜 상충은 양쪽을 기록하고 고르지 않는다",
+   "normal": "부발 보증시작일 2024-05-15 vs 전환일 2024-04-15",
+   "delay_failure": "동인동 실행일 05-26 vs 05-28, 5차 연장 05-15 vs 05-17; 에스칼라 2025 사업보고서가 리파이낸싱 뒤에도 옛 기간 표기"
+  }
+ ],
+ "counterexamples": [
+  "합정: 각주 전환액 76,800,000천원 ≠ 전환 직전 브릿지 잔액 84,400,000천원(B1)",
+  "합정: 전환일이 브릿지 만기보다 3일 늦어 MB1 조건을 충족했지만 정상 전환됨 → MB1 위험 검토는 실패 예측이 아니다",
+  "에스칼라: 대출한도 소진인데 잔액 67,939 → 68,255 → 68,501 → 68,681백만원 증가(원인 미기재)",
+  "양지5: 같은 보고서 안 두 표의 대출기간 시작일이 23.04.19와 23.07.19로 다름",
+  "서희 holdout: 띄어쓰기(경기도 남양주시)로 고정 규칙이 같은 값의 뒤 행을 집음(값 일치, 위치 불일치 3건)"
+ ],
+ "support_scope": {
+  "b1_field_accuracy": {
+   "n": 71,
+   "value_matches": 71,
+   "kind": "같은 원문으로 정답·규칙 작성(재현), 미열람 공시 전이 not_measured"
+  },
+  "b2_dev": {
+   "denominator_expected_fields": 97,
+   "value_matches": 97,
+   "locator_matches": 97,
+   "field_accuracy": 1.0,
+   "kind": "탐색 열람·규칙 작성에 쓴 공시(재현)"
+  },
+  "b2_holdout": {
+   "denominator_expected_fields": 18,
+   "value_matches": 18,
+   "locator_matches": 15,
+   "field_accuracy": 1.0,
+   "kind": "규칙 해시 고정 뒤 처음 받은 같은 사업지 공시 6건, 첫 실행(사업지 전이 E5 아님)"
+  },
+  "site_level_transfer_E5": "not_measured",
+  "supported_family": [
+   "상장 리츠 자금차입 공시(연장·상환 문장)",
+   "시공사 PF 보증 세부표(잔액·만기·한도)",
+   "타인에 대한 채무보증·채무인수 결정(연장·리파이낸싱·대위변제)",
+   "투자설명서 브릿지 약정 표"
+  ],
+  "not_supported": [
+   "비상장 PFV·펀드 사업(회현·이태원 등: 사업지 식별 실패)",
+   "이자·수수료 실제 지급액",
+   "대환 자금 배분",
+   "전환 실패의 원문 사실 확인(n=0)"
+  ]
+ },
+ "ledger_summary": {
+  "R10-B1": {
+   "B1-01": "not_measured",
+   "B1-02": "not_measured",
+   "B1-06b": "not_measured"
+  },
+  "R10-B2": {
+   "principal_conservation_real_n": 5,
+   "principal_conservation_pass": 5,
+   "table_vs_notice_n": 5,
+   "table_vs_notice_pass": 5,
+   "flow_checks_n": 4,
+   "flow_checks_pass": 4,
+   "interest_fee_conservation": "not_measured",
+   "interest_fee_reason": "연장 수수료·이자 지급액이 원문에 없음(금리만 있음)"
+  }
+ },
+ "timeline": [
+  {
+   "origin_task": "R10-B1",
+   "case_id": "B1-01",
+   "type": "conversion_executed",
+   "event_date": "2024-04-15",
+   "amount": 40000000,
+   "unit": "KRW_thousand",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B1",
+   "case_id": "B1-02",
+   "type": "conversion_executed",
+   "event_date": "2024-07-15",
+   "amount": 76800000,
+   "unit": "KRW_thousand",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "drawdown",
+   "event_date": "2021-05-28",
+   "amount": 40000000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "extension",
+   "event_date": "2022-05-26",
+   "amount": 40000000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "extension",
+   "event_date": "2023-05-24",
+   "amount": 6000000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "extension",
+   "event_date": "2024-05-21",
+   "amount": 3500000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "extension",
+   "event_date": "2025-05-19",
+   "amount": 440000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "extension",
+   "event_date": "2026-05-17",
+   "amount": 2030000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-05",
+   "type": "partial_repayment",
+   "event_date": null,
+   "amount": 1500000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-06",
+   "type": "extension",
+   "event_date": null,
+   "amount": null,
+   "unit": "",
+   "evidence_status": "derived"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-06",
+   "type": "extension",
+   "event_date": null,
+   "amount": null,
+   "unit": "",
+   "evidence_status": "derived"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-06",
+   "type": "extension",
+   "event_date": null,
+   "amount": null,
+   "unit": "",
+   "evidence_status": "derived"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-08",
+   "type": "partial_repayment",
+   "event_date": "2025-09-11",
+   "amount": 13000000000,
+   "unit": "KRW",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-08",
+   "type": "refinancing_bridge_to_bridge_repaid",
+   "event_date": "2025-11-19",
+   "amount": null,
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-08",
+   "type": "refinancing_bridge_to_bridge_drawn",
+   "event_date": "2025-11-19",
+   "amount": null,
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-08",
+   "type": "conversion_planned",
+   "event_date": "2027-06-10",
+   "amount": null,
+   "unit": "",
+   "evidence_status": "observed_plan"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:subrogation_amount_decided",
+   "event_date": "2022-08-11",
+   "amount": 164493000000,
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:subrogation_planned_date",
+   "event_date": "2022-08-11",
+   "amount": "2022-08-23",
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:extension_refused",
+   "event_date": "2022-08-11",
+   "amount": "true",
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:subrogation_cancelled",
+   "event_date": "2022-08-22",
+   "amount": "true",
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:guaranteed_debt_amount",
+   "event_date": "2022-08-22",
+   "amount": 164500000000,
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:guarantee_end_date",
+   "event_date": "2022-08-22",
+   "amount": "2022-10-28",
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:guaranteed_debt_amount",
+   "event_date": "2022-10-27",
+   "amount": 170800000000,
+   "unit": "",
+   "evidence_status": "observed"
+  },
+  {
+   "origin_task": "R10-B2",
+   "case_id": "B2-12",
+   "type": "restructuring:guarantee_end_date",
+   "event_date": "2022-10-27",
+   "amount": "2023-01-19",
+   "unit": "",
+   "evidence_status": "observed"
+  }
+ ]
+}

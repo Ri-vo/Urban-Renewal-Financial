@@ -210,3 +210,42 @@ def test_http_hypothetical_area_is_additive_and_does_not_touch_finance(monkeypat
     assert get('site=sample')[1]['indicators']['resale_market'] == market
     for bad in ('NaN', '0', '501', '59&area_m2=60'):
         assert get('site=sample&area_m2=' + bad)[0] == 400
+
+
+def test_range_diagnostics_age_boundaries_floor_matching_and_dominance():
+    from services.market_intelligence.housing_review import range_diagnostics
+
+    when = date(2026, 7, 1)
+    area = Decimal(60)
+
+    def rows(key, age, copies=1):
+        return [{'date': when, 'year': when.year - age, 'area': area, 'reb_id': key,
+                 'floor': str(floor), 'price_krw': price, 'price_per_m2': Decimal(price) / area}
+                for _ in range(2 * copies) for floor, price in ((2, 600000000), (12, 660000000))]
+
+    primary = rows('a', 5, 2) + rows('b', 6) + rows('c', 20)
+    age_scope = primary + rows('d', 21)
+    result = range_diagnostics(primary, age_scope, primary, primary, area)
+    bands = result['building_age_at_contract_years']
+    assert [bands[k]['transaction_count'] for k in ('0_5', '6_10', '11_20', '21_plus')] == [8, 4, 4, 4]
+    assert all(x['transaction_weighted_krw'] is None for x in bands.values())
+    assert result['floor']['complex_balanced_median_difference_pct'] == 10.0
+    # Moving a high-floor trade into a different quarter must not create a matched stratum.
+    split = [{**r, 'date': date(2026, 10, 1)} if r['floor'] == '12' else r for r in primary]
+    assert range_diagnostics(split, age_scope, [], [], area)['floor']['complex_count'] == 0
+    reduced = result['without_largest_complexes']
+    assert reduced['excluded_complex_ids'] == ['a']
+    assert reduced['complex_count'] == 2 and reduced['transaction_weighted_krw'] is None
+
+
+def test_sale_benchmark_keeps_notice_and_market_definitions_separate():
+    from services.market_intelligence.housing_review import sale_benchmark
+
+    sample = {'complex_count': 3, 'transaction_count': 8,
+              'normalized_price_distribution_krw': {'q1': 800, 'median': 1000, 'q3': 1100}}
+    comparison = sale_benchmark(sample, 1200, '2026-11-18', '2026-10-31', 6)
+    assert comparison['notice_relative_to_window'] == 'notice_after_window'
+    assert comparison['contract_window'] == ['2026-05-01', '2026-10-31']
+    assert comparison['announced_max_vs_resale_median_pct'] == 20
+    assert comparison['announced_max_vs_resale_iqr'] == 'above'
+    assert sale_benchmark({}, 1200, '2023-10-01', '2026-10-31', 24)['resale_normalized_krw'] is None

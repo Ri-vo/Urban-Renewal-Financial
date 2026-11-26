@@ -369,8 +369,11 @@ def main():
     parser.add_argument('--env-file', type=Path)
     parser.add_argument('--scope', type=Path, help='reviewed anchor district plan')
     parser.add_argument('--housing', type=Path, help='write exploratory site results and offline holdouts')
+    parser.add_argument('--housing-review-only', action='store_true', help='skip completed holdout comparisons')
     parser.add_argument('--strict-source-pnu', action='store_true', help='replay the pre-recovery join')
     args = parser.parse_args()
+    if args.housing_review_only and not args.housing:
+        parser.error('--housing-review-only requires --housing')
     args.vworld.mkdir(parents=True, exist_ok=True)
     if args.env_file:
         load_credentials(args.env_file)
@@ -379,7 +382,8 @@ def main():
     scopes = scope_record.get('sites', {})
     centers = dict(CENTERS)
     if args.housing:
-        from housing_holdout import evaluate_holdouts
+        if not args.housing_review_only:
+            from housing_holdout import evaluate_holdouts
 
         centers.update({label: (scope['anchor_pnu'], scope['required_districts_by_radius_m']['1500'])
                         for label, scope in scopes.items() if label not in centers})
@@ -456,7 +460,8 @@ def main():
                 site['point_lat_lon'] if site else None, pnu, date(2026, 10, 31),
             )
             results[label]['exploratory_housing_prices'] = evidence
-            validation[label] = evaluate_holdouts(spatial_rows)
+            if not args.housing_review_only:
+                validation[label] = evaluate_holdouts(spatial_rows)
     if args.housing:
         for label in area_reviews.keys() - results.keys():
             area = area_reviews[label]['target_areas']
@@ -465,6 +470,7 @@ def main():
                                               None, '', date(2026, 10, 31))
             results[label] = {'state': 'spatial_unavailable', 'windows': [],
                               'exploratory_housing_prices': unavailable}
+    if args.housing and not args.housing_review_only:
         write_snapshot(args.housing, {'train_through': '2026-07-31', 'test_through': '2026-10-31',
                                      'sites': validation})
     reconciliation = reconcile(args.basic, rows)

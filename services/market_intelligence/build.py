@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from .housing_review import sale_comparisons
 from .official import exact_json, official_evidence
 from .snapshot import SCHEMA_VERSION, write_snapshot
 from .supply import active_supply_events, supply_balance
@@ -52,6 +53,12 @@ def build(bindings, supply, competition, market, occupancy_rows, unsold):
         if area_evidence := site.get('target_area_evidence'):
             indicators['resale_market'] = {
                 **indicators['resale_market'], 'target_exclusive_area_evidence': area_evidence,
+            }
+        resale = indicators['resale_market']
+        if housing := resale.get('exploratory_housing_prices'):
+            indicators['resale_market'] = {
+                **resale, 'exploratory_housing_prices': {**housing, 'official_sale_comparison':
+                    sale_comparisons(housing, indicators['supply'], site.get('issuer_sale_notice'))},
             }
         area_key = site.get('unsold_region')
         indicators['regional_unsold'] = {

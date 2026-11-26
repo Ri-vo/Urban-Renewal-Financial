@@ -59,7 +59,10 @@ def main():
     }
     spatial_validation = EXPERIMENT.parent / 'p32-v-a-market/site_validation.json'
     validation = json.loads(spatial_validation.read_text(encoding='utf8'))
+    issuer_notices = json.loads(spatial_validation.with_name('official_sale_notices.json').read_text(encoding='utf8'))
     for label, site in sites.items():
+        if label in issuer_notices:
+            site['issuer_sale_notice'] = issuer_notices[label]
         site['target_area_evidence'] = validation[label]['target_areas']
     write_snapshot(args.directory / 'reference-bindings.json', {
         'sites': sites,

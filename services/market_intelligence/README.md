@@ -21,6 +21,8 @@ Review UI와 같은 origin에서 GET /api/p32/market-evidence?site=gocheok4 를 
 
 ## 주택형별 탐색 가격
 
+연식·층·기간·집중도 진단과 공고가 비교의 정의 및 FS 인계는 [최종 시장 범위 검증](../../experiments/p32-v-a-market/FINAL_RANGE_VALIDATION.md)을 참조한다.
+
 시장 응답의 `exploratory_housing_prices`와 선택적 쿼리 `area_m2`는 [주택형별 검증과 프런트엔드 인계](../../experiments/p32-v-a-market/HOUSING_PRICE_VALIDATION.md)를 참조한다. 기존 승인 가격과 Finance 계약을 사용한다.
 
 ## 후속 검증

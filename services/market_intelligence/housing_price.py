@@ -3,10 +3,10 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from statistics import median
 
+from .housing_review import MIN_COMPLEXES, range_diagnostics
 from .market import distribution
 from .selection import distance_m
 
-MIN_COMPLEXES = 3
 # Sensitivities change one primary input at a time. Relaxation is never silent.
 SCOPES = {
     'primary': (1000, 5, 24, 2000),
@@ -117,17 +117,24 @@ def housing_evidence(models, area_evidence, rows, site_market, center, anchor, e
     evidence = {}
     for model, value in models.items():
         area = Decimal(value)
-        comparisons = {}
+        comparisons, samples = {}, {}
         for label, scope in SCOPES.items():
             window = windows.get((scope[2], scope[0]), {})
-            sample = sample_stats(neighboring(spatial, area, end, scope), area, end, scope)
+            samples[label] = neighboring(spatial, area, end, scope)
+            sample = sample_stats(samples[label], area, end, scope)
             comparisons[label] = {
                 **sample, 'radius_m': scope[0], 'area_tolerance_m2': scope[1],
                 'months': scope[2], 'minimum_build_year': scope[3],
                 'district_month_coverage': window.get('district_month_coverage'),
             }
-        evidence[model] = {'target_exclusive_m2': value, 'comparisons': comparisons,
-                           'indicative': convert_indicative(basis, area)}
+        evidence[model] = {
+            'target_exclusive_m2': value, 'comparisons': comparisons,
+            'indicative': convert_indicative(basis, area),
+            'range_diagnostics': range_diagnostics(
+                samples['primary'], neighboring(spatial, area, end, (1000, 5, 24, 0)),
+                samples['recent_6m'], samples['recent_12m'], area,
+            ),
+        }
     return {'state': 'exploratory' if models and center else 'target_area_unavailable' if center else 'spatial_unavailable',
             'area_evidence': area_evidence, 'spatial_scope': 'official_notice_anchor' if center else 'unavailable',
             'observation_end': end.isoformat(), 'minimum_comparable_complexes': MIN_COMPLEXES,

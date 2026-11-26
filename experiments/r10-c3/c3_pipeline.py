@@ -93,15 +93,26 @@ def verdicts(checks, spec_ok):
         'PFV 감사보고서가 대우건설을 자금보충제공자 겸 조건부 채무인수인으로 적고 구상금 근질권 200,850,000천원을 적는다(노출액 아님). '
         '보증금액은 대우건설 2026.09 분기보고서(holdout)에만 있고 전기말 154,500백만원 = Tranch B+C(K22 일치). 발동·소멸 조건 문구 없음 → 조건부.',
         '20260409002263;20261113001461(holdout)')
-    add('C3-C15', 'observed', 'observed', 'term_change_observed(MOU 유예)', 'realized_company_level_observed; site_level not_measured', 'conditional', 'E4', True,
+    add('C3-C15', 'observed', 'observed', 'term_change_observed(MOU 유예)', 'realized_company_level_derived; site_level not_measured', 'conditional', 'E4', True,
         '송정역 보증(태영→광주은행 등 4곳) 175,000백만원이 2024 정정공시와 2026.09 표에서 같다(K18·K19). 워크아웃 MOU로 보증 종료일 연장(observed). '
-        '회사 단위로 보증채무 현실화가 실제로 일어났다: PF충당부채 차입금전환 202,138,225천원, 출자전환 = 50/100(K20 일치). '
-        '사업장별 발동 금액은 원문에 없다 → 사업장 단위 발동 n=0. 송정역 발동·소멸 조건 문구 없음 → 조건부.',
+        '회사 단위 비현금거래 PF충당부채 차입금전환 202,138,225천원과 출자전환 101,069,112천원(금액 observed)이 자구계획의 50/100과 수치로 맞는다(K20). '
+        '다만 이것이 보증채무 현실화라는 문장은 없어(자구계획은 "수행 예정") 발동 결속은 derived. 사업장별 발동 금액 없음 → 사업장 단위 발동 n=0. 송정역 발동·소멸 조건 문구 없음 → 조건부.',
         '20240530800642;20261116001348;20250217001661')
     add('C3-C06', 'observed', 'observed', 'observed', 'not_observed', 'supported', 'E3', False,
         '슬롯 밖(C06은 C2 배정). HL D&I 2026.09가 조건부 채무인수·자금보충 한도 200,000,000천원, 보증·실행 190,500,000천원, '
         '소멸 조건(53개월 내 사용승인+전액 상환)을 적는다. 보증=실행 일치(K16). 책임준공 260,000,000 = 한도 × 130%(역산).', '20261116001858')
     return rows
+
+
+def criteria_consistency(cases):
+    """고정 기준 문자 그대로: supported ⇔ parties·exposure·terms 가 observed 로 시작하고 일치 검산 ≥ 1. unavailable 은 따로."""
+    out = []
+    for r in cases:
+        meets = (r['parties'].startswith('observed') and r['exposure'].startswith('observed') and r['terms'].startswith('observed')
+                 and int(r['checks_match']) >= 1)
+        expected = 'unavailable' if r['parties'] == 'unavailable' else ('supported' if meets else 'conditional')
+        out.append({'case_id': r['case_id'], 'verdict': r['verdict'], 'literal_criteria': expected, 'consistent': expected == r['verdict']})
+    return out
 
 
 def coverage_gap():
@@ -178,6 +189,7 @@ def main():
     K.write_csv(HERE / 'case_matrix.csv', cases)
     K.write_csv(HERE / 'coverage_gap.csv', coverage_gap())
 
+    criteria_check = criteria_consistency(cases)
     status_count = {}
     for c in chk:
         status_count[c['status']] = status_count.get(c['status'], 0) + 1
@@ -199,9 +211,10 @@ def main():
                                   '표준 표가 가로형(첫 칸이 필드 이름)인데 제목이 "부동산 PF(대출) 보증에 대한 공시"뿐이라 가로형 규칙("세부 내역에 대한 공시" 제목)이 걸리지 않았다(186/186 row_not_found).',
                                   '같은 공시 II장의 세로형 표 3개(L7777·L7831·L7969)는 데이터 행이 머리글보다 한 칸 많아(채무자·특수관계 분리) 오른쪽 맞춤으로 한 칸씩 밀렸다. 칸 수 초과를 막는 규칙이 없어 미파싱으로 떨어지지 않았다(fail-open 반례).'],
                               'rule_changed_after_holdout': False, 'first_run_at': first['run_at']},
-        'checks': chk, 'check_status_count': status_count, 'events': ev,
+        'checks': chk, 'check_status_count': status_count, 'events': ev, 'criteria_consistency': criteria_check,
         'event_counts': {'observed': sum(1 for e in ev if e['evidence_status'] == 'observed'), 'derived': sum(1 for e in ev if e['evidence_status'] == 'derived'),
-                         'actual_guarantee_performance_site_level': 0, 'actual_guarantee_performance_company_level': 1,
+                         'actual_guarantee_performance_site_level': 0, 'actual_guarantee_performance_company_level_observed': 0,
+                         'actual_guarantee_performance_company_level_derived': 1,
                          'site_level_performance_accuracy': 'not_measured'},
         'holdout_derived_inputs': {'daewoo_jy5': dw_jy5, 'jy5_tranche_b_plus_c_kcw': jy5_bc},
         'cases': {r['case_id']: r['verdict'] for r in cases},

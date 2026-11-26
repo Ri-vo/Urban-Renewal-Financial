@@ -409,8 +409,8 @@
    "diff": 0,
    "tolerance": 0,
    "inputs": "E007,E008,E013,E015",
-   "status": "match",
-   "note": ""
+   "status": "inequality_ok",
+   "note": "부등식 점검(같은 양의 일치가 아님). 일치 건수에 넣지 않는다."
   },
   {
    "check_id": "K10",
@@ -469,8 +469,8 @@
    "diff": 0,
    "tolerance": 0,
    "inputs": "E026,E027,E029,E031,E033",
-   "status": "match",
-   "note": ""
+   "status": "inequality_ok",
+   "note": "부등식 점검. 일치 건수에 넣지 않는다."
   },
   {
    "check_id": "K15",
@@ -542,7 +542,7 @@
    "tolerance": 1,
    "inputs": "E060,E061,E065",
    "status": "match",
-   "note": "원문 자구계획의 출자전환 비율(50/100)과 비현금거래 금액. 0.5천원 단수."
+   "note": "금액은 원문(observed). 비현금거래 \"PF충당부채의 차입금전환\"이 자구계획의 \"보증채무 현실화\"라는 결속은 원문에 없고 50/100 수치 일치로 본 파생 해석이다. 0.5천원 단수."
   },
   {
    "check_id": "K21",
@@ -583,7 +583,8 @@
  ],
  "check_status_count": {
   "derived_match": 8,
-  "match": 12,
+  "match": 10,
+  "inequality_ok": 2,
   "mismatch": 1,
   "conflict": 1
  },
@@ -636,12 +637,12 @@
    "event_id": "EV05",
    "case_id": "C3-C15",
    "facility_id": "TY-CO",
-   "type": "guarantee_realized_company_level",
-   "evidence_status": "observed",
+   "type": "guarantee_realized_company_level_candidate",
+   "evidence_status": "derived",
    "event_date": null,
    "period": "2026-01-01~2026-09-30",
    "source": "20261116001348.xml#L3927·L3926 (E060·E061), #L4002 (E065)",
-   "text": "PF충당부채의 차입금전환 202,138,225천원과 출자전환 101,069,112천원(비현금거래). 사업장별 금액 없음"
+   "text": "PF충당부채의 차입금전환 202,138,225천원과 출자전환 101,069,112천원(비현금거래, 금액 observed). 이것이 보증채무 현실화라는 문장은 없고(자구계획 문단은 \"수행 예정\") 50/100 수치 일치로 본 결속이라 derived. 사업장별 금액 없음"
   },
   {
    "event_id": "EV06",
@@ -677,11 +678,56 @@
    "text": "대우건설 표: 신용보강 채무인수 → 이자지급보증/연대보증, 보증금액 154500 → 196973백만원, 대출잔액 154500 → 320000백만원, 대출기간 '25.06~'26.09 → '26.09~'28.03. 변경 사유 문장 없음"
   }
  ],
+ "criteria_consistency": [
+  {
+   "case_id": "C3-C03",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C04",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C08",
+   "verdict": "unavailable",
+   "literal_criteria": "unavailable",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C09",
+   "verdict": "unavailable",
+   "literal_criteria": "unavailable",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C10",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C15",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C06",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  }
+ ],
  "event_counts": {
-  "observed": 6,
-  "derived": 2,
+  "observed": 5,
+  "derived": 3,
   "actual_guarantee_performance_site_level": 0,
-  "actual_guarantee_performance_company_level": 1,
+  "actual_guarantee_performance_company_level_observed": 0,
+  "actual_guarantee_performance_company_level_derived": 1,
   "site_level_performance_accuracy": "not_measured"
  },
  "holdout_derived_inputs": {

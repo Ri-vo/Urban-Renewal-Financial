@@ -1697,14 +1697,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H005",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 2"
+   "note": "열 2 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -1841,14 +1841,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H011",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 3"
+   "note": "열 3 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -1985,14 +1985,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H017",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 4"
+   "note": "열 4 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2129,14 +2129,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H023",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 5"
+   "note": "열 5 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2273,14 +2273,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H029",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 6"
+   "note": "열 6 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2417,14 +2417,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H035",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 7"
+   "note": "열 7 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2561,14 +2561,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H041",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 8"
+   "note": "열 8 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2705,14 +2705,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H047",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 9"
+   "note": "열 9 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2849,14 +2849,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H053",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 10"
+   "note": "열 10 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -2993,14 +2993,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H059",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 11"
+   "note": "열 11 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -3137,14 +3137,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H065",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 12"
+   "note": "열 12 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -3281,14 +3281,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H071",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 13"
+   "note": "열 13 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -3425,14 +3425,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H077",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 14"
+   "note": "열 14 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -3569,14 +3569,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H083",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 15"
+   "note": "열 15 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -3713,14 +3713,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H089",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 16"
+   "note": "열 16 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4001,14 +4001,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H101",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 19"
+   "note": "열 19 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4145,14 +4145,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H107",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 20"
+   "note": "열 20 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4433,14 +4433,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H119",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 22"
+   "note": "열 22 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4577,14 +4577,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H125",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 23"
+   "note": "열 23 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4721,14 +4721,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H131",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 24"
+   "note": "열 24 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -4865,14 +4865,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H137",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 25"
+   "note": "열 25 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5009,14 +5009,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H143",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 26"
+   "note": "열 26 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5153,14 +5153,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H149",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 27"
+   "note": "열 27 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5297,14 +5297,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H155",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 28"
+   "note": "열 28 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5441,14 +5441,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H161",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 29"
+   "note": "열 29 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5585,14 +5585,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H167",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 30"
+   "note": "열 30 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5729,14 +5729,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H173",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 31"
+   "note": "열 31 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -5873,14 +5873,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H179",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 32"
+   "note": "열 32 원문 빈칸(null)"
   },
   {
    "site_id": null,
@@ -6017,14 +6017,14 @@
    "source_document_id": "20261113001461",
    "source_location": "20261113001461.xml#L2277",
    "source_version": null,
-   "evidence_status": "observed",
+   "evidence_status": "unknown",
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found",
    "obs_id": "H185",
    "case_id": "C3-HOLDOUT",
    "field": "maturity",
    "value": null,
    "unit": null,
-   "note": "열 33"
+   "note": "열 33 원문 빈칸(null)"
   },
   {
    "site_id": null,

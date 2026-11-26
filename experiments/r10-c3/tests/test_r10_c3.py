@@ -138,6 +138,7 @@ class Checks(unittest.TestCase):
         c = {x['check_id']: x for x in c3_checks.checks(self.SYNTH_V, 1545000, {'guaranteed': 1545})}
         self.assertEqual(c['K01']['status'], 'derived_match')   # 비율 역산은 derived
         self.assertEqual(c['K07']['status'], 'match')
+        self.assertEqual(c['K08']['status'], 'inequality_ok')     # 부등식은 일치로 세지 않는다
         self.assertEqual(c['K11']['status'], 'match')
         self.assertEqual(c['K13']['status'], 'conflict')
         self.assertEqual(c['K22']['status'], 'match')
@@ -165,6 +166,10 @@ class Outputs(unittest.TestCase):
         self.assertEqual(len(slot), 6)
         self.assertEqual(RESULT['slot_verdict_count'], {'supported': 1, 'conditional': 3, 'not_supported': 0, 'unavailable': 2})
         self.assertEqual(RESULT['event_counts']['site_level_performance_accuracy'], 'not_measured')
+
+    def test_verdicts_follow_fixed_criteria(self):
+        self.assertTrue(all(r['consistent'] for r in RESULT['criteria_consistency']), RESULT['criteria_consistency'])
+        self.assertEqual(RESULT['event_counts']['actual_guarantee_performance_company_level_observed'], 0)
 
     def test_observation_contract(self):
         for o in OBS:

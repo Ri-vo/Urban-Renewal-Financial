@@ -154,4 +154,8 @@ def observation(case, exp, value, lineno, status='observed', verification='spec_
     if field in ('guarantee_end', 'abs_maturity', 'maturity'):
         rec['maturity_date'] = value
     rec.update(kw)
+    if value is None and rec['evidence_status'] == 'observed':
+        # 원문 칸이 비었거나('-'·빈칸) 값을 못 읽은 경우: 공통 enum 의 unknown 으로 둔다
+        rec['evidence_status'] = 'unknown'
+        rec['note'] = ((rec.get('note') or '') + ' 원문 빈칸(null)').strip()
     return rec

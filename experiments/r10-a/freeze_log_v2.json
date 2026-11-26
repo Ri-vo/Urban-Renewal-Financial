@@ -33,6 +33,26 @@
     "전사자 보고는 경로·행 수·해시만 받았다(표 구조 힌트 없음). 전사자 노트 JSON(의문 칸)은 첫 실행 전까지 열지 않는다.",
     "품질 고지: 전사자 2는 두산건설·KCC건설 값 일부만 다시 대조했다고 보고했다. A 계열 필드 수가 borrower 213 < loan_balance 221 로 고르지 않다(정답 자체의 누락 가능성). 고치지 않고 고정한다."
    ]
+  },
+  {
+   "step": 7,
+   "what": "v2 파서·채점기·실행기 고정(dev 만으로 개발, holdout v2 원문·정답 미열람). 첫 실행 전",
+   "files": {
+    "a_parse_v2.py": "f0ccd8e6e47470f68e696b8f9ca15713d12b7bdccd0ff14abc816830039103d6",
+    "a_eval_v2.py": "47c744057cc7c968e82c8a5d0b7f1c19851d64bdff2c3efbecdc847cdaf6d9fc",
+    "a_holdout_v2_run.py": "bc4c4d014f3bc055141eb1aa9c32265c685ff90a25d7f20ac148f32186037601",
+    "a_devrun_v2.py": "65f2440fa3e16535c48b8a1f51612f9b14a96a0dd46d6ba77a0722107bc75c8f",
+    "tests/test_parser_v2_synthetic.py": "d610dac4f6e2d7c1f90702b5ced4b2cdca19e509e2f602804fbd1562b99e8a7b",
+    "a_grid.py": "cb2eff08b46283106ea17d9234a9a01881b8510ab7c5a6fa1cb7a8f1cf5dbd0b",
+    "a_source.py": "cb118cccab031b3edd067598c2bbe151f0b201202866da068ff7bb5531c7f63b",
+    "a_meta.py": "32df3b5e91e858b264a5f48887c1e6b2ae086a55eb529fa7dd2903452758a80c"
+   },
+   "at": "2026-11-26T21:49:09",
+   "notes": [
+    "dev 결과(고정 시점, a_devrun_v2.py): 첫 판 dev 422/469(첫 판과 같음, wrong_auto 25 는 전부 '-'=0 정답 규칙 차이), 첫 판 holdout(이제 dev, 참고값) 662/1022 = 0.6477, wrong_auto 0, row_not_found 0, 차단 360(IPARK 전부, total_mismatch). 첫 판 holdout 은 v2 규칙을 만든 공시라 미사용 측정이 아니다.",
+    "IPARK 차단 원인: 조기상환 접두어 중복은 풀었다. 남은 total_mismatch 는 원문 자체의 불일치다(연결 표 L1701: 행 '대출잔액' 칸 합 1,481,500 = 합계 행 '전기말 대출잔액' 칸, 행 '전기말' 칸 합 1,377,200 = 합계 행 '대출잔액' 칸). 어느 쪽이 맞는지 표 하나로 정할 수 없어 차단을 유지한다(검산을 느슨하게 하지 않음).",
+    "오염 고지: 6단계 뒤 정답 표본 감사자(opus, high) 보고에 값은 없으나 범위 관련 말이 섞였다('채무자 칸이 없는 표의 행', '특수관계자 보조표'). 이 말로 규칙을 더하지 않았다. 전사자 노트·감사 상세(audit.json)는 첫 실행 전까지 열지 않았다."
+   ]
   }
  ]
 }

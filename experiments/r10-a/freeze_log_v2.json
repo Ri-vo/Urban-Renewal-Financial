@@ -1,0 +1,23 @@
+{
+ "note": "두 번째 판 동결 순서(5단계부터). 첫 판 1~4단계는 freeze_log.json. 해시는 CRLF→LF 정규화 SHA256, 시각은 KST 로컬. git 커밋 시각이 순서의 둘째 증거다(단계마다 따로 커밋).",
+ "steps": [
+  {
+   "step": 5,
+   "what": "두 번째 판 등록: v2 판정·채점 기준(a_criteria_v2.json), 제외 목록 v2(첫 판 제외 규칙 + 첫 판 R10-A 공시 + r10a_raw + 메인 세션 5건, 회사 단위 제외 포함), holdout v2 등록(공시목록 16회만 봄, 원문 미수집·미열람)",
+   "files": {
+    "a_criteria_v2.json": "36d927b34ceea9dea42e8cfcc2ba4ef33a7f56a187eef609e4151bbc662bbb15",
+    "exclusion_list_v2.json": "8c3c39d61350d8913c3325f0d4865b97ff9b51bba69e5e2a84314e8f39562ee4",
+    "holdout_registry_v2.json": "1c817f2dd41d2115b2d884662d99c32f37bb209a676bc5817a4b520aca6a58c3",
+    "a_exclusion_v2.py": "c31ff80b8d3bc01f7ca7b071106f84ca47f163173f7965b3c1d562972c3f8547",
+    "a_register_v2.py": "c34eab64271bb078790a625aac8648631ac02525f0a73aff2ac675a624ef6208",
+    "a_freeze_v2.py": "eacf68be27ea11ba32735662c34d55c0c3cc34509e211ece6c24070a6de6d6ee"
+   },
+   "at": "2026-11-26T21:07:25",
+   "notes": [
+    "첫 판 holdout 7건은 첫 실행(holdout_first_run.json) 뒤라 v2 에서 dev 로 쓴다. 그 점수는 참고값이고 미사용 측정이 아니다.",
+    "VA05 쌍용건설은 2024-01~2026-11 정기보고서 0건이라 n=0(대체하지 않음).",
+    "requests_log.jsonl 2026-11-26T11:54:45Z~11:55:27Z 8건은 메인 세션 후속 확인 요청이라 v2 요청 집계에서 뺀다. v2 요청은 12:02:42Z 이후 줄(24번째 줄부터)만 센다."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "schema": "r10-a-criteria-2",
+ "fixed_before": "두 번째 판 holdout 원문 수집·정답 전사·v2 파서 작성 전(5단계)",
+ "inherits": "a_criteria.json(첫 판 1단계 고정) 의 families·fields·value_rules·auto_use_gate·scoring·denominators 를 그대로 쓴다. 아래만 바꾸거나 더한다.",
+ "changes": {
+  "scoring.text_when_no_digits": "abs_maturity·date 비교에서 정답과 파서 값 모두 숫자가 없으면(예: '기재사항없음') 공백 제거 글자 비교로 본다. 한쪽만 숫자가 있으면 불일치. 첫 판 채점기는 숫자만 비교해 같은 글자를 불일치로 셌다(첫 판 8행).",
+  "auto_use_gate.duplicate_field_rows": "가로형(첫 칸=필드 이름) 표에서 같은 표준 필드가 두 행 이상이면 행 이름의 기간 표시(기말·당기·당분기·당반기 / 기초·전기·전분기·전반기)로 당기 행을 하나로 정한다. 정하지 못하면 그 표의 레코드를 auto_use=false(duplicate_field_rows) 로 둔다(fail-closed). 세로형 중복 머리글 차단은 그대로.",
+  "auto_use_gate.cross_table_mismatch": "같은 공시 안 가로형 표와 세로형 표에 같은 (채무자, 대출기간) 키가 있고 당기 대출잔액이 서로 다르면 양쪽 레코드를 auto_use=false(cross_table_mismatch) 로 둔다.",
+  "auto_use_gate.cells_beyond_header_transposed": "가로형 표에서 머리글(필드 이름 행 위) 폭보다 오른쪽 칸에 값이 있으면 그 열은 레코드로 내지 않고 미파싱(fail-closed).",
+  "runner.parse_error": "holdout 실행 중 공시 하나에서 파서 예외가 나면 그 공시의 정답 행은 모두 parse_error 로 센다(정확도 분자 밖, row_not_found 와 따로 셈). 고쳐서 다시 돌리지 않는다.",
+  "first_run_once": "holdout_v2_first_run.json 은 한 번만 쓴다. 이미 있으면 거부. 첫 실행 결과는 고치지 않는다. 정답 오류가 뒤에 발견되면 별도 파일(holdout_v2_post_review.json)에 따로 적고 공식 수치는 바꾸지 않는다.",
+  "dev_split_v2": "v2 파서 개발용 dev = 첫 판 dev(expected_dev_import.csv·expected_dev_manual.csv) + 첫 판 holdout(expected_holdout.csv). 첫 판 holdout 은 첫 실행(holdout_first_run.json) 뒤 이제 dev 다. 그 점수는 참고값이며 '미사용 측정'이 아니다.",
+  "scoring.match_by_line_first": "A 계열에서 같은 (채무자, 대출기간) 키의 당기 레코드가 여럿이면(연결·별도·다른 장 표) 정답 행의 줄 번호(line)와 같은 줄에 그 필드가 있는 레코드를 먼저 고른다. 없으면 첫 판과 같이 표 안 순서로 고른다. 첫 판은 순서만 썼다."
+ },
+ "transcription_rules_v2": {
+  "scope_A": "'부동산 PF(대출) 보증' 성격의 표 가운데 당기(당분기말·당기말) 표. 연결 재무제표 주석에 있으면 연결만, 연결 주석이 없을 때만 별도 주석·II장 표를 적는다. 같은 사업장이 연결 주석 안 두 표(가로형 표준 표와 세로형 표)에 다 나오면 둘 다 적는다(표마다 note 에 구분).",
+  "scope_B": "차입금 주석의 차입처별 표 전부(당기·전기 칸).",
+  "match_on_A": "'row:' + 채무자명에서 공백·'(주)'·'㈜'·'주식회사' 를 지운 것 + '|' + 대출기간 원문에서 공백을 지운 것(대출기간 칸이 없거나 비었으면 빈 문자열).",
+  "match_on_B": "'L' + 행이 있는 줄 번호(B1 doc_text.to_lines 1부터).",
+  "balance_two_rows": "잔액 행·칸이 기초·기말 또는 전기·당기로 둘이면 기말·당기 값을 loan_balance 로 적는다.",
+  "guarantee_two_cols": "보증금액·보증한도 칸이 둘 이상이면 앞 칸(첫 판과 같은 규칙).",
+  "blank": "'-'·빈칸은 빈 값. 0 은 0.",
+  "r12": "R12 H01~H10 이름이 든 행은 적지 않고 개수만 센다.",
+  "line": "각 필드 값이 있는 줄 번호(B1 doc_text.to_lines 1부터)를 line 칸에 적는다."
+ }
+}

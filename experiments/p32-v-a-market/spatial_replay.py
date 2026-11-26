@@ -1,6 +1,7 @@
 """Replay local, hashed MOLIT/REB/cadastre observations for the five P32 sites."""
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -25,6 +26,7 @@ from services.market_intelligence.market import (
     candidate_index, distribution, evaluate, match_complex, normalize_transaction, reb_address_lot,
 )
 from services.market_intelligence.official import exact_json
+from services.market_intelligence.housing_price import housing_evidence
 from services.market_intelligence.selection import distance_m
 from services.market_intelligence.snapshot import write_snapshot
 from services.market_intelligence.supply import anchor_lot, canonical_name
@@ -110,7 +112,10 @@ def vworld_features(pnu, folder, live):
             path.with_suffix('.manifest').write_text(json.dumps(entry), encoding='utf8')
     if not path.exists():
         return []
-    response = json.loads(path.read_text(encoding='utf8')).get('response', {})
+    try:
+        response = json.loads(path.read_text(encoding='utf8')).get('response', {})
+    except (ValueError, AttributeError):
+        return []
     features = response.get('result', {}).get('featureCollection', {}).get('features', [])
     if response.get('status') != 'OK' or len(features) != 1:
         return []
@@ -134,9 +139,12 @@ def geometries(index, pnus, vworld, live):
             info['source'] = 'atlas_AL_D002'
             info['response_sha256'] = index.files[info['region']][2]
             result[info['pnu']] = feature
-    for pnu in sorted(pnus - set(local)):
-        if features := vworld_features(pnu, vworld, live):
-            result[pnu], = features
+    remote = sorted(pnus - set(local))
+    with ThreadPoolExecutor(max_workers=6 if live else 1) as executor:
+        captures = executor.map(lambda pnu: vworld_features(pnu, vworld, live), remote)
+        for pnu, features in zip(remote, captures):
+            if features:
+                result[pnu], = features
     return result
 
 
@@ -260,10 +268,10 @@ def reconcile(basic_sources, rows):
 
 
 def site_market(label, district, expected, site, rows, received, observed, complex_geometry,
-                *, scope=None):
+                *, scope=None, anchor=None):
     center = site['point_lat_lon'] if site else None
     # The parcel used to locate the development is withheld from the comparison set.
-    anchor = CENTERS[label][0]
+    anchor = anchor or CENTERS[label][0]
     eligible = [row for row in rows if row['district'] in expected and row['pnu'] != anchor
                 and not (row['reb_id'] and anchor in {p['pnu'] for p in
                          complex_geometry.get(row['reb_id'], {}).get('parcels', [])})]
@@ -360,6 +368,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--env-file', type=Path)
     parser.add_argument('--scope', type=Path, help='reviewed anchor district plan')
+    parser.add_argument('--housing', type=Path, help='write exploratory site results and offline holdouts')
     parser.add_argument('--strict-source-pnu', action='store_true', help='replay the pre-recovery join')
     args = parser.parse_args()
     args.vworld.mkdir(parents=True, exist_ok=True)
@@ -368,9 +377,16 @@ def main():
     references = json.loads(REFERENCE.read_text(encoding='utf8'))['sites']
     scope_record = json.loads(args.scope.read_text(encoding='utf8')) if args.scope else {}
     scopes = scope_record.get('sites', {})
+    centers = dict(CENTERS)
+    if args.housing:
+        from housing_holdout import evaluate_holdouts
+
+        centers.update({label: (scope['anchor_pnu'], scope['required_districts_by_radius_m']['1500'])
+                        for label, scope in scopes.items() if label not in centers})
+        area_reviews = json.loads(Path(__file__).with_name('site_validation.json').read_text(encoding='utf8'))
     expected_by_site = {
         label: scopes[label]['required_districts_by_radius_m']['1500'] if label in scopes else prior
-        for label, (_, prior) in CENTERS.items()
+        for label, (_, prior) in centers.items()
     }
     districts = {district for expected in expected_by_site.values() for district in expected}
     by_lot, by_id = reb_complexes(args.reb, districts, recover_address_sublot=not args.strict_source_pnu,
@@ -378,7 +394,7 @@ def main():
     rows, received, diagnostics, manifest = ingest(args.detail, by_lot)
     identifiers = {row['reb_id'] for row in rows if row['reb_id']}
     pnus = {pnu for identity in identifiers for pnu in by_id[identity]}
-    pnus.update(pnu for pnu, _ in CENTERS.values())
+    pnus.update(pnu for pnu, _ in centers.values())
     features = geometries(IndexedParcelInventory(args.atlas), pnus, args.vworld, bool(args.env_file))
     locations = {identifier: place for identifier in sorted(identifiers)
                  if (place := spatial(by_id[identifier], features))}
@@ -401,17 +417,23 @@ def main():
     results = {}
     observed = max(datetime.fromisoformat(page['retrieved_at']).astimezone(ZoneInfo('Asia/Seoul')).date() for group in manifest['groups']
                    if group['complete'] for page in group['pages'])
-    for label, (pnu, _) in CENTERS.items():
+    validation = {}
+    for label, (pnu, _) in centers.items():
         site = spatial({pnu}, features)
         scope = scopes.get(label)
         if site:
             site['basis'] = 'official_notice_lot_anchor_only'
-            site['official_site_sources'] = references[label]['urls']
+            site['official_site_sources'] = references.get(label, {}).get('urls', [])
+            if scope and scope.get('anchor_source_url'):
+                site['official_site_sources'] = [*site['official_site_sources'], scope['anchor_source_url']]
+            if scope and scope.get('verified_address') and cadastral_address(
+                    site['parcels'][0]['address']) != cadastral_address(scope['verified_address']):
+                raise ValueError('cadastral address conflicts with the official Site anchor')
             if scope and (pnu != scope['anchor_pnu'] or distance_m(
                     site['point_lat_lon'], scope['center_lat_lon']) > 1):
                 raise ValueError('district scope does not match the captured Site anchor')
         results[label] = site_market(label, pnu[:5], expected_by_site[label], site, rows,
-                                     received, observed, locations, scope=scope)
+                                     received, observed, locations, scope=scope, anchor=pnu)
         if scope:
             results[label]['district_scope_provenance'] = {
                 'url': scope_record['source_url'], 'layer': scope_record['layer'],
@@ -426,6 +448,25 @@ def main():
                 'dataset': '15106867', 'edition': '2026-08-31',
                 'sha256': digest(args.reb_history),
             }
+        if args.housing:
+            area_evidence = area_reviews[label]['target_areas']
+            scope_rows = [row for row in rows if row['district'] in expected_by_site[label]]
+            evidence, spatial_rows = housing_evidence(
+                area_evidence['models'] or {}, area_evidence, scope_rows, results[label],
+                site['point_lat_lon'] if site else None, pnu, date(2026, 10, 31),
+            )
+            results[label]['exploratory_housing_prices'] = evidence
+            validation[label] = evaluate_holdouts(spatial_rows)
+    if args.housing:
+        for label in area_reviews.keys() - results.keys():
+            area = area_reviews[label]['target_areas']
+            unavailable, _ = housing_evidence(area['models'] or {}, area, [],
+                                              {'windows': [], 'comparable_locations': {}},
+                                              None, '', date(2026, 10, 31))
+            results[label] = {'state': 'spatial_unavailable', 'windows': [],
+                              'exploratory_housing_prices': unavailable}
+        write_snapshot(args.housing, {'train_through': '2026-07-31', 'test_through': '2026-10-31',
+                                     'sites': validation})
     reconciliation = reconcile(args.basic, rows)
     selection_bias = {}
     for district in sorted({row['district'] for row in rows}):

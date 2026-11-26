@@ -171,3 +171,42 @@ def test_recorded_competition_with_no_pages_is_unavailable():
     assert selected is None
     assert history[0]['retrievals'] == []
     assert failed is True
+
+
+def test_exploratory_housing_prices_preserve_complex_gate_and_units():
+    from services.market_intelligence.housing_price import SCOPES, sample_stats
+
+    area = Decimal('60')
+    end = date(2026, 10, 31)
+    rows = [{'reb_id': key, 'area': Decimal('50'), 'distance_m': 200,
+             'date': date(2026, 10, 1), 'year': 2010, 'price_krw': 500_000_000,
+             'price_per_m2': Decimal('10000000')} for key in ('a', 'b', 'c')]
+    limited = sample_stats(rows[:2], area, end, SCOPES['relaxed'])
+    assert limited['state'] == 'insufficient_sample'
+    assert limited['normalized_price_distribution_krw'] is None
+    assert limited['observed_transaction_price_krw']['median'] == 500_000_000
+    result = sample_stats(rows, area, end, SCOPES['relaxed'])
+    assert result['normalized_price_distribution_krw']['median'] == 600_000_000
+    assert result['complex_balanced_distribution_krw']['median'] == 600_000_000
+    assert result['distance_area_age_recency_weighted_median_krw'] == 600_000_000
+
+
+def test_http_hypothetical_area_is_additive_and_does_not_touch_finance(monkeypatch, tmp_path):
+    path = tmp_path / 'market.json'
+    basis = {'distribution_krw_per_exclusive_m2': {'q1': 8000000, 'median': 10000000, 'q3': 11000000}}
+    market = {'windows': [{'krw_per_target_unit': None}],
+              'exploratory_housing_prices': {'indicative_basis': basis}}
+    finance = {'automatic_application': False, 'status': 'evidence_only'}
+    write_snapshot(path, {'schema_version': 1, 'sites': {'sample': {
+        'indicators': {'resale_market': market}, 'finance': finance,
+    }}})
+    monkeypatch.setenv('P32_MARKET_SNAPSHOT', str(path))
+    status, response = get('site=sample&area_m2=59.5')
+    assert status == 200
+    result = response['indicators']['resale_market']
+    assert result['hypothetical_housing_price']['state'] == 'hypothetical_scenario'
+    assert result['hypothetical_housing_price']['price_distribution_krw']['median'] == 595_000_000
+    assert result['windows'] == market['windows'] and response['finance'] == finance
+    assert get('site=sample')[1]['indicators']['resale_market'] == market
+    for bad in ('NaN', '0', '501', '59&area_m2=60'):
+        assert get('site=sample&area_m2=' + bad)[0] == 400

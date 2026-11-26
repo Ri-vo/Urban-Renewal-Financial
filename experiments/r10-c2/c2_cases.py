@@ -24,7 +24,7 @@ CASES = [
      'interest_reserve': '이자유보액 1,638백만원(2026.11.19~2027.02.18, 대주별 819,178천원)',
      'key_receipts': '20261029000433;20260331000251;20260319001104', 'checks': 'Q01·Q02·Q04 일치, Q03 파생 일치, Q05 범위 안, Q06~Q08 계획 재현, Q10 상충, Q11 미측정',
      'reason': '투자설명서가 트랜치별 고정금리·지급 방식, 선지급 이자 6,500백만원(2025.11.19~2026.11.18)과 이자유보액 1,638백만원(3개월)을 적고, 감사보고서가 이자예치금 근질권 819,178천원×2를 적는다. 선지급 3,250 = 25,000×13.0%가 맞고, 유보액은 act/365로만 맞는다. 계획 이자 4,210은 16개월차 이후 이자이며 7.5% 가정에서만 재현된다(실제 비용 아님). 2025 실제 이자비용과 약정 대조는 미측정.'},
-    {'case_id': 'C2-C07', 'verdict': 'supported', 'evidence_level': 'E4', 'counts_as_case': True, 'facility_ids': 'DI-BRIDGE;DI-DGB;DI-EDU',
+    {'case_id': 'C2-C07', 'verdict': 'conditional', 'evidence_level': 'E4', 'counts_as_case': True, 'facility_ids': 'DI-BRIDGE;DI-DGB;DI-EDU',
      'rate_type': 'unknown(원문에 고정·변동 표기 없음). 대구은행 금리는 4.93%(2025.06)→5.28%(2025.12)→5.69%·5.84%(2026.06)로 바뀜',
      'rates': '신협 10곳 6.50% / 플랜업동인 7.50% / 대구은행 5.28%→5.69·5.84% / 에이에듀플라츠 6.50%',
      'payment_timing': 'null(원문 없음)', 'day_count': 'null(act/365 계산이 현금 지급과 맞음 → derived)',
@@ -32,7 +32,7 @@ CASES = [
      'interest_reserve': '없음(원문에 이자유보 기재 없음). 에이에듀플라츠 차입 용도가 "금융비용 및 운전자금"',
      'key_receipts': '20260323000749;20260814000770;20261120000463;20250814002480;20260507800246(B2)',
      'checks': 'Q20 파생 일치(0.04%), Q22 일치, Q23·Q24 범위, Q21·Q24 불일치, Q25·Q26 상충, Q27 미측정',
-     'reason': '2026 상반기 약정 이자(잔액·금리·연장일 원문, act/365) 991,468천원이 현금흐름표 이자지급 991,841천원·반기 주석 차입원가와 0.04% 안에서 맞는다. 같은 기간 손익 이자비용 1,438,656천원은 약정 이자보다 45% 크고 원문에 차이 설명이 없다(불일치로 기록).'},
+     'reason': '금리·잔액·연장일은 원문에 있다. 고정 기준(c2_criteria cost_check: 이자비용+자본화 차입원가)으로는 2026 상반기 약정 이자 991,468천원이 손익 이자비용 1,438,656천원과 31% 불일치, 3분기도 불일치 → 기준대로 조건부. 규칙 고정 뒤 추가한 현금흐름표 이자지급(보충 S001) 기준으로는 991,841천원과 0.04% 차이(act/365 가정, derived)이나 판정 근거로 쓰지 않았다.'},
     {'case_id': 'C2-C04', 'verdict': 'conditional', 'evidence_level': 'E3', 'counts_as_case': True, 'facility_ids': 'BD-PF',
      'rate_type': 'unknown', 'rates': 'PF 8.50%(대주 10곳 합산 1행) / 특수관계자 4.6% / HL D&I 5.98~8.5%',
      'payment_timing': 'null', 'day_count': 'null', 'fees': '지급수수료 4,072,257천원(2025)·22,806,028천원(2024), 대출 수수료와 구분 안 됨',
@@ -99,8 +99,9 @@ def evidence_count(rows):
     return {'facilities_with_rate_terms': fac, 'n': len(fac), 'slot_denominator': 6, 'supported': sum(r['verdict'] == 'supported' for r in rows),
             'conditional': sum(r['verdict'] == 'conditional' for r in rows), 'unavailable': sum(r['verdict'] == 'unavailable' for r in rows),
             'shared_with_c1': ['ESC-BR2'],
-            'actual_cost_vs_contract_measured': 1,
-            'note': '실제 비용과 약정 이자를 맞춰 본 대조는 동인동 2026 상반기 1건(현금 이자지급 기준). ESC-BR2는 C1과 같은 대출.'}
+            'actual_cost_vs_contract': {'frozen_basis_measured': 3, 'frozen_basis_match': 0,
+                                        'cash_basis_post_freeze_derived_match': 1},
+            'note': '고정 기준(이자비용+자본화) 대조 3건(동인동 상반기·3분기, 합정) 모두 불일치. 보충(규칙 고정 뒤) 현금 이자지급 기준 동인동 상반기 1건만 0.04% 파생 일치. ESC-BR2는 C1과 같은 대출.'}
 
 
 def write_tables(folder, rows):

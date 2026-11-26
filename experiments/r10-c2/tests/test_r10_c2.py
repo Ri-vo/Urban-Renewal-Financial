@@ -141,8 +141,9 @@ class Results(unittest.TestCase):
         for row in RESULT['cases']:
             self.assertIn(row['verdict'], crit)
         ev = RESULT['real_agreement_evidence']
-        self.assertEqual((ev['supported'], ev['conditional'], ev['unavailable'], ev['slot_denominator']), (2, 2, 2, 6))
-        self.assertEqual(ev['actual_cost_vs_contract_measured'], 1)
+        self.assertEqual((ev['supported'], ev['conditional'], ev['unavailable'], ev['slot_denominator']), (1, 3, 2, 6))
+        self.assertEqual(ev['actual_cost_vs_contract'], {'frozen_basis_measured': 3, 'frozen_basis_match': 0,
+                                                         'cash_basis_post_freeze_derived_match': 1})
 
     def test_case_tables_regenerate(self):
         with tempfile.TemporaryDirectory() as tmp:

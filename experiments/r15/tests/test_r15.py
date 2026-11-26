@@ -126,6 +126,27 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(RESULT['verdicts']['sites'], {'ESC': '조건부', 'BUBAL': '조건부', 'HAPJ': '조건부', 'UJ': '미확보', 'YJ7': '미확보', 'DONGIN': '미지원'})
         self.assertTrue(all(r['contract_definition_found'] == 'none' for r in rows))
 
+    def test_criterion_b_explicit_text_only(self):
+        rows = {r['site_id']: r for r in read_csv('case_matrix.csv')}
+        self.assertEqual(rows['HAPJ']['ltv_verdict'], 'conditional')      # "대출약정금액의 130%" 원문 문구
+        for sid in ('BUBAL', 'UJ', 'YJ7', 'DONGIN'):                         # 산술 일치뿐인 배수는 (b)로 세지 않음
+            self.assertEqual(rows[sid]['ltv_verdict'], 'not_obtained', sid)
+
+    def test_supplementary_checks(self):
+        k = {c['check_id']: c for c in RESULT['checks']}
+        self.assertEqual(k['K14']['result'], 'conflict')
+        self.assertEqual(k['K14']['inputs']['L2524 보증한도·보증금액·실행금액'], [0, 0, 0])
+        self.assertEqual(k['K21']['result'], 'conflict')
+        self.assertEqual(k['K22']['result'], 'no_ratio_trigger')
+        self.assertEqual((k['K07']['result'], k['K23']['result'], k['K24']['result']), ('match', 'match', 'match'))
+        self.assertEqual(RESULT['supplementary']['value_match'], '11/11')
+
+    def test_supplementary_frozen_after_holdout_run(self):
+        steps = {s['step']: s for s in FREEZE}
+        self.assertIn('r15_specs_supp.py', steps[7]['files'])
+        self.assertLess(steps[5]['at'], steps[7]['at'])
+        self.assertEqual(sha(ROOT / 'r15_specs_supp.py'), steps[7]['files']['r15_specs_supp.py'])
+
     def test_no_threshold_or_approval_prediction(self):
         text = (ROOT / 'case_matrix.csv').read_text(encoding='utf-8') + json.dumps(RESULT['candidate_ratios'], ensure_ascii=False)
         for word in ['통과', '승인 예상', '승인 가능', 'pass', 'approved']:
@@ -178,6 +199,10 @@ class RawRerun(unittest.TestCase):
         self.assertTrue(all(c['value_match'] and c['location_match'] for c in comp))
         scored, _, _ = P.run_holdout()
         self.assertEqual(sum(s['value_match'] for s in scored), 249)
+        import r15_specs_supp as SS
+        supp_comp, supp, _ = P.run_dev('supplementary', SS.SUPP_SPECS)
+        self.assertTrue(all(c['value_match'] for c in supp_comp))
+        obs.update(supp)
         checks, _ = K.run(obs)
         self.assertEqual([c['result'] for c in checks], [c['result'] for c in RESULT['checks']])
 

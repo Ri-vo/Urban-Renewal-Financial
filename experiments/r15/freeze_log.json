@@ -52,6 +52,23 @@
     "validation_results.json": "c1b342ee90af864fedc3dda76ee9dedb1607ab2b33b8a316025cd92eaa978f8a"
    },
    "at": "2026-11-26T15:56:21"
+  },
+  {
+   "step": 7,
+   "what": "보충 정답 S001~S011과 보충 spec(r15_specs_supp.py): holdout 실행 뒤 R10-C3·C4 인계를 계기로 캐시의 수시공시 3건(20250825800403·20260730800715·20260521900678)을 읽어 추가. 검산 입력용(정확도 집계 제외). 고정 규칙 변경 없음",
+   "files": {
+    "expected_values.csv": "0fe475010318137adf9fc7a3561133e03b2dbf3c99203e3eeba421e0f9441d2f",
+    "r15_specs_supp.py": "d2762199ef77e0c87ddf0699b89b0d4efcef93d8bcc808f90b46ac979e01657d"
+   },
+   "at": "2026-11-26T16:12:00"
+  },
+  {
+   "step": 8,
+   "what": "EOD 전문 대조(K22)·부발 표 간 상충(K14)·합정 책임준공 기준(K21)·보충 검산(K07·K23·K24)·기준 (b) 운용 기록 반영 뒤 재실행. 추출 규칙·dev·holdout 정답 변경 없음",
+   "files": {
+    "validation_results.json": "46aea29cbded8eb7d97757df1b21db37f56c24903a4e5220ee219f37eb328963"
+   },
+   "at": "2026-11-26T16:15:09"
   }
  ]
 }

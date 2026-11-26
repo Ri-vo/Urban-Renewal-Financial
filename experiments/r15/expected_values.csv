@@ -315,3 +315,14 @@ H246,holdout,HL_TABLE,20240611000559#row26,units_total,340,세대,2024-03-31,202
 H247,holdout,HL_TABLE,20240611000559#row26,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1663,손 정답
 H248,holdout,HL_TABLE,20240611000559#row26,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1663,손 정답
 H249,holdout,HL_TABLE,20240611000559#row26,construction_progress,26,%,2024-03-31,20240611000559.xml,1663,손 정답
+S001,supplementary,UJ,UJ-PF2,commitment_amount,70000000,천원,2025-08-25,20250825800403.xml,7,HL D&I 채무보증결정 채무(차입)금액 700억원(holdout 실행 뒤 보충)
+S002,supplementary,UJ,UJ-PF2,guarantee_amount,84000000,천원,2025-08-25,20250825800403.xml,8,채무보증금액 840억원
+S003,supplementary,UJ,UJ-PF2,guarantee_ratio_text,채무(차입)금액의 120% 한도,text,,20250825800403.xml,20,보증 한도 비율 원문 문구(담보 설정비율 아님)
+S004,supplementary,UJ,UJ-PF2,use_of_proceeds_text,기존대출금 상환,text,,20250825800403.xml,20,자금 용도에 기존대출금 상환 포함(대환 예정 문구)
+S005,supplementary,HAPJ,DO-BUYER-MID,loan_amount,126000000,천원,2026-07-30,20260730800715.xml,7,오피스텔 수분양자 중도금대출 채무금액 1260억원
+S006,supplementary,HAPJ,DO-BUYER-MID,guarantee_amount,163800000,천원,2026-07-30,20260730800715.xml,8,채무보증금액 1638억원
+S007,supplementary,HAPJ,DO-BUYER-MID,guarantee_ratio_text,당사 연대보증 해당 채무금액의 130%,text,,20260730800715.xml,20,보증 비율 원문 문구
+S008,supplementary,HAPJ,DO-BUYER-MID,guarantee_start_date,2026-07-30,date,,20260730800715.xml,12,채무보증기간 시작일(대출실행 예정일)
+S009,supplementary,YJ7,YJ7-1-PF,loan_amount,90000000,천원,2026-05-21,20260521900678.xml,7,1단지 채무(차입)금액 900억원
+S010,supplementary,YJ7,YJ7-1-PF,guarantee_amount,108000000,천원,2026-05-21,20260521900678.xml,8,채무보증금액 1080억원
+S011,supplementary,YJ7,YJ7-1-PF,loan_type_text,중도금 유동화 대출,text,,20260521900678.xml,19,수시공시상 대출 성격(서희 3분기 보증표는 본PF로 분류)

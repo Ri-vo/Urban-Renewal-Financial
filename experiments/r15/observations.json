@@ -1,8 +1,8 @@
 {
- "note": "공통 필드 형식. dev 67(손 정답 대조) + holdout 249(일반 파서 출력) + 후보 정의 비율 11(derived). 합성 값 없음",
+ "note": "공통 필드 형식. dev 67(손 정답 대조) + 보충 11(holdout 뒤 추가, 정확도 집계 제외) + holdout 249(일반 파서 출력) + 후보 정의 비율 11(derived). 합성 값 없음",
  "observations": [
   {
-   "obs_id": "O001",
+   "obs_id": "OD001",
    "exp_id": "D001",
    "split": "dev",
    "site_id": "ESC",
@@ -26,7 +26,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O002",
+   "obs_id": "OD002",
    "exp_id": "D002",
    "split": "dev",
    "site_id": "ESC",
@@ -50,7 +50,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O003",
+   "obs_id": "OD003",
    "exp_id": "D003",
    "split": "dev",
    "site_id": "ESC",
@@ -74,7 +74,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O004",
+   "obs_id": "OD004",
    "exp_id": "D004",
    "split": "dev",
    "site_id": "ESC",
@@ -98,7 +98,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O005",
+   "obs_id": "OD005",
    "exp_id": "D005",
    "split": "dev",
    "site_id": "ESC",
@@ -122,7 +122,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O006",
+   "obs_id": "OD006",
    "exp_id": "D006",
    "split": "dev",
    "site_id": "ESC",
@@ -146,7 +146,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O007",
+   "obs_id": "OD007",
    "exp_id": "D007",
    "split": "dev",
    "site_id": "ESC",
@@ -170,7 +170,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O008",
+   "obs_id": "OD008",
    "exp_id": "D008",
    "split": "dev",
    "site_id": "ESC",
@@ -194,7 +194,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O009",
+   "obs_id": "OD009",
    "exp_id": "D009",
    "split": "dev",
    "site_id": "ESC",
@@ -218,7 +218,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O010",
+   "obs_id": "OD010",
    "exp_id": "D010",
    "split": "dev",
    "site_id": "ESC",
@@ -242,7 +242,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O011",
+   "obs_id": "OD011",
    "exp_id": "D011",
    "split": "dev",
    "site_id": "ESC",
@@ -266,7 +266,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O012",
+   "obs_id": "OD012",
    "exp_id": "D012",
    "split": "dev",
    "site_id": "ESC",
@@ -290,7 +290,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O013",
+   "obs_id": "OD013",
    "exp_id": "D013",
    "split": "dev",
    "site_id": "ESC",
@@ -314,7 +314,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O014",
+   "obs_id": "OD014",
    "exp_id": "D014",
    "split": "dev",
    "site_id": "BUBAL",
@@ -338,7 +338,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O015",
+   "obs_id": "OD015",
    "exp_id": "D015",
    "split": "dev",
    "site_id": "BUBAL",
@@ -362,7 +362,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O016",
+   "obs_id": "OD016",
    "exp_id": "D016",
    "split": "dev",
    "site_id": "BUBAL",
@@ -386,7 +386,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O017",
+   "obs_id": "OD017",
    "exp_id": "D017",
    "split": "dev",
    "site_id": "BUBAL",
@@ -410,7 +410,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O018",
+   "obs_id": "OD018",
    "exp_id": "D018",
    "split": "dev",
    "site_id": "BUBAL",
@@ -434,7 +434,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O019",
+   "obs_id": "OD019",
    "exp_id": "D019",
    "split": "dev",
    "site_id": "BUBAL",
@@ -458,7 +458,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O020",
+   "obs_id": "OD020",
    "exp_id": "D020",
    "split": "dev",
    "site_id": "BUBAL",
@@ -482,7 +482,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O021",
+   "obs_id": "OD021",
    "exp_id": "D021",
    "split": "dev",
    "site_id": "BUBAL",
@@ -506,7 +506,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O022",
+   "obs_id": "OD022",
    "exp_id": "D022",
    "split": "dev",
    "site_id": "BUBAL",
@@ -530,7 +530,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O023",
+   "obs_id": "OD023",
    "exp_id": "D023",
    "split": "dev",
    "site_id": "BUBAL",
@@ -554,7 +554,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O024",
+   "obs_id": "OD024",
    "exp_id": "D024",
    "split": "dev",
    "site_id": "BUBAL",
@@ -578,7 +578,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O025",
+   "obs_id": "OD025",
    "exp_id": "D025",
    "split": "dev",
    "site_id": "BUBAL",
@@ -602,7 +602,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O026",
+   "obs_id": "OD026",
    "exp_id": "D026",
    "split": "dev",
    "site_id": "BUBAL",
@@ -626,7 +626,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O027",
+   "obs_id": "OD027",
    "exp_id": "D027",
    "split": "dev",
    "site_id": "BUBAL",
@@ -650,7 +650,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O028",
+   "obs_id": "OD028",
    "exp_id": "D028",
    "split": "dev",
    "site_id": "BUBAL",
@@ -674,7 +674,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O029",
+   "obs_id": "OD029",
    "exp_id": "D029",
    "split": "dev",
    "site_id": "BUBAL",
@@ -698,7 +698,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O030",
+   "obs_id": "OD030",
    "exp_id": "D030",
    "split": "dev",
    "site_id": "BUBAL",
@@ -722,7 +722,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O031",
+   "obs_id": "OD031",
    "exp_id": "D031",
    "split": "dev",
    "site_id": "BUBAL",
@@ -746,7 +746,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O032",
+   "obs_id": "OD032",
    "exp_id": "D032",
    "split": "dev",
    "site_id": "HAPJ",
@@ -770,7 +770,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O033",
+   "obs_id": "OD033",
    "exp_id": "D033",
    "split": "dev",
    "site_id": "HAPJ",
@@ -794,7 +794,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O034",
+   "obs_id": "OD034",
    "exp_id": "D034",
    "split": "dev",
    "site_id": "HAPJ",
@@ -818,7 +818,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O035",
+   "obs_id": "OD035",
    "exp_id": "D035",
    "split": "dev",
    "site_id": "HAPJ",
@@ -842,7 +842,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O036",
+   "obs_id": "OD036",
    "exp_id": "D036",
    "split": "dev",
    "site_id": "HAPJ",
@@ -866,7 +866,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O037",
+   "obs_id": "OD037",
    "exp_id": "D037",
    "split": "dev",
    "site_id": "HAPJ",
@@ -890,7 +890,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O038",
+   "obs_id": "OD038",
    "exp_id": "D038",
    "split": "dev",
    "site_id": "HAPJ",
@@ -914,7 +914,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O039",
+   "obs_id": "OD039",
    "exp_id": "D039",
    "split": "dev",
    "site_id": "HAPJ",
@@ -938,7 +938,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O040",
+   "obs_id": "OD040",
    "exp_id": "D040",
    "split": "dev",
    "site_id": "HAPJ",
@@ -962,7 +962,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O041",
+   "obs_id": "OD041",
    "exp_id": "D041",
    "split": "dev",
    "site_id": "HAPJ",
@@ -986,7 +986,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O042",
+   "obs_id": "OD042",
    "exp_id": "D042",
    "split": "dev",
    "site_id": "HAPJ",
@@ -1010,7 +1010,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O043",
+   "obs_id": "OD043",
    "exp_id": "D043",
    "split": "dev",
    "site_id": "HAPJ",
@@ -1034,7 +1034,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O044",
+   "obs_id": "OD044",
    "exp_id": "D044",
    "split": "dev",
    "site_id": "HAPJ",
@@ -1058,7 +1058,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O045",
+   "obs_id": "OD045",
    "exp_id": "D045",
    "split": "dev",
    "site_id": "UJ",
@@ -1082,7 +1082,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O046",
+   "obs_id": "OD046",
    "exp_id": "D046",
    "split": "dev",
    "site_id": "UJ",
@@ -1106,7 +1106,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O047",
+   "obs_id": "OD047",
    "exp_id": "D047",
    "split": "dev",
    "site_id": "UJ",
@@ -1130,7 +1130,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O048",
+   "obs_id": "OD048",
    "exp_id": "D048",
    "split": "dev",
    "site_id": "UJ",
@@ -1154,7 +1154,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O049",
+   "obs_id": "OD049",
    "exp_id": "D049",
    "split": "dev",
    "site_id": "UJ",
@@ -1178,7 +1178,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O050",
+   "obs_id": "OD050",
    "exp_id": "D050",
    "split": "dev",
    "site_id": "UJ",
@@ -1202,7 +1202,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O051",
+   "obs_id": "OD051",
    "exp_id": "D051",
    "split": "dev",
    "site_id": "UJ",
@@ -1226,7 +1226,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O052",
+   "obs_id": "OD052",
    "exp_id": "D052",
    "split": "dev",
    "site_id": "UJ",
@@ -1250,7 +1250,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O053",
+   "obs_id": "OD053",
    "exp_id": "D053",
    "split": "dev",
    "site_id": "UJ",
@@ -1274,7 +1274,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O054",
+   "obs_id": "OD054",
    "exp_id": "D054",
    "split": "dev",
    "site_id": "YJ7",
@@ -1298,7 +1298,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O055",
+   "obs_id": "OD055",
    "exp_id": "D055",
    "split": "dev",
    "site_id": "YJ7",
@@ -1322,7 +1322,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O056",
+   "obs_id": "OD056",
    "exp_id": "D056",
    "split": "dev",
    "site_id": "YJ7",
@@ -1346,7 +1346,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O057",
+   "obs_id": "OD057",
    "exp_id": "D057",
    "split": "dev",
    "site_id": "YJ7",
@@ -1370,7 +1370,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O058",
+   "obs_id": "OD058",
    "exp_id": "D058",
    "split": "dev",
    "site_id": "YJ7",
@@ -1394,7 +1394,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O059",
+   "obs_id": "OD059",
    "exp_id": "D059",
    "split": "dev",
    "site_id": "DONGIN",
@@ -1418,7 +1418,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O060",
+   "obs_id": "OD060",
    "exp_id": "D060",
    "split": "dev",
    "site_id": "DONGIN",
@@ -1442,7 +1442,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O061",
+   "obs_id": "OD061",
    "exp_id": "D061",
    "split": "dev",
    "site_id": "DONGIN",
@@ -1466,7 +1466,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O062",
+   "obs_id": "OD062",
    "exp_id": "D062",
    "split": "dev",
    "site_id": "DONGIN",
@@ -1490,7 +1490,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O063",
+   "obs_id": "OD063",
    "exp_id": "D063",
    "split": "dev",
    "site_id": "FSC",
@@ -1514,7 +1514,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O064",
+   "obs_id": "OD064",
    "exp_id": "D064",
    "split": "dev",
    "site_id": "FSC",
@@ -1538,7 +1538,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O065",
+   "obs_id": "OD065",
    "exp_id": "D065",
    "split": "dev",
    "site_id": "FSC",
@@ -1562,7 +1562,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O066",
+   "obs_id": "OD066",
    "exp_id": "D066",
    "split": "dev",
    "site_id": "FSC",
@@ -1586,7 +1586,7 @@
    "verification_status": "matches_expected"
   },
   {
-   "obs_id": "O067",
+   "obs_id": "OD067",
    "exp_id": "D067",
    "split": "dev",
    "site_id": "FSC",
@@ -1606,6 +1606,270 @@
    "source_document_id": "fsc_82272_att6_pf_eval_criteria.pdf",
    "source_location": "fsc_82272_att6_pf_eval_criteria.pdf#L114 (p5)",
    "source_version": "sha256:00c8546f6bb5aede235e7b0b756eaade228ac0f39e61dbad47ce1c3e9e4d6cc0",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS001",
+   "exp_id": "S001",
+   "split": "supplementary",
+   "site_id": "UJ",
+   "borrower_id": "울산우정동지역주택조합",
+   "facility_id": "UJ-PF2",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "commitment_amount",
+   "value": 70000000,
+   "unit": "천원",
+   "as_of_date": "2025-08-25",
+   "event_date": null,
+   "commitment_amount": 70000000,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20250825800403",
+   "source_location": "20250825800403.xml#L7",
+   "source_version": "sha256:b12f3c5c092d07fa7f7c93650a3046cd6f1a959f0118bf251036955de19d336d",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS002",
+   "exp_id": "S002",
+   "split": "supplementary",
+   "site_id": "UJ",
+   "borrower_id": "울산우정동지역주택조합",
+   "facility_id": "UJ-PF2",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "guarantee_amount",
+   "value": 84000000,
+   "unit": "천원",
+   "as_of_date": "2025-08-25",
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20250825800403",
+   "source_location": "20250825800403.xml#L8",
+   "source_version": "sha256:b12f3c5c092d07fa7f7c93650a3046cd6f1a959f0118bf251036955de19d336d",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS003",
+   "exp_id": "S003",
+   "split": "supplementary",
+   "site_id": "UJ",
+   "borrower_id": "울산우정동지역주택조합",
+   "facility_id": "UJ-PF2",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "guarantee_ratio_text",
+   "value": "채무(차입)금액의 120% 한도",
+   "unit": "text",
+   "as_of_date": null,
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20250825800403",
+   "source_location": "20250825800403.xml#L20",
+   "source_version": "sha256:b12f3c5c092d07fa7f7c93650a3046cd6f1a959f0118bf251036955de19d336d",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS004",
+   "exp_id": "S004",
+   "split": "supplementary",
+   "site_id": "UJ",
+   "borrower_id": "울산우정동지역주택조합",
+   "facility_id": "UJ-PF2",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "use_of_proceeds_text",
+   "value": "기존대출금 상환",
+   "unit": "text",
+   "as_of_date": null,
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20250825800403",
+   "source_location": "20250825800403.xml#L20",
+   "source_version": "sha256:b12f3c5c092d07fa7f7c93650a3046cd6f1a959f0118bf251036955de19d336d",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS005",
+   "exp_id": "S005",
+   "split": "supplementary",
+   "site_id": "HAPJ",
+   "borrower_id": "합정7 오피스텔 수분양자(대출신청자)",
+   "facility_id": "DO-BUYER-MID",
+   "loan_type": "buyer_interim_payment_loan",
+   "tranche_id": null,
+   "field": "loan_amount",
+   "value": 126000000,
+   "unit": "천원",
+   "as_of_date": "2026-07-30",
+   "event_date": null,
+   "commitment_amount": 126000000,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260730800715",
+   "source_location": "20260730800715.xml#L7",
+   "source_version": "sha256:976ae6bb11526d017ba3a2bd5db46cebb545fe07a0e710be59121b20d9544bd5",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS006",
+   "exp_id": "S006",
+   "split": "supplementary",
+   "site_id": "HAPJ",
+   "borrower_id": "합정7 오피스텔 수분양자(대출신청자)",
+   "facility_id": "DO-BUYER-MID",
+   "loan_type": "buyer_interim_payment_loan",
+   "tranche_id": null,
+   "field": "guarantee_amount",
+   "value": 163800000,
+   "unit": "천원",
+   "as_of_date": "2026-07-30",
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260730800715",
+   "source_location": "20260730800715.xml#L8",
+   "source_version": "sha256:976ae6bb11526d017ba3a2bd5db46cebb545fe07a0e710be59121b20d9544bd5",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS007",
+   "exp_id": "S007",
+   "split": "supplementary",
+   "site_id": "HAPJ",
+   "borrower_id": "합정7 오피스텔 수분양자(대출신청자)",
+   "facility_id": "DO-BUYER-MID",
+   "loan_type": "buyer_interim_payment_loan",
+   "tranche_id": null,
+   "field": "guarantee_ratio_text",
+   "value": "당사 연대보증 해당 채무금액의 130%",
+   "unit": "text",
+   "as_of_date": null,
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260730800715",
+   "source_location": "20260730800715.xml#L20",
+   "source_version": "sha256:976ae6bb11526d017ba3a2bd5db46cebb545fe07a0e710be59121b20d9544bd5",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS008",
+   "exp_id": "S008",
+   "split": "supplementary",
+   "site_id": "HAPJ",
+   "borrower_id": "합정7 오피스텔 수분양자(대출신청자)",
+   "facility_id": "DO-BUYER-MID",
+   "loan_type": "buyer_interim_payment_loan",
+   "tranche_id": null,
+   "field": "guarantee_start_date",
+   "value": "2026-07-30",
+   "unit": "date",
+   "as_of_date": null,
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260730800715",
+   "source_location": "20260730800715.xml#L12",
+   "source_version": "sha256:976ae6bb11526d017ba3a2bd5db46cebb545fe07a0e710be59121b20d9544bd5",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS009",
+   "exp_id": "S009",
+   "split": "supplementary",
+   "site_id": "YJ7",
+   "borrower_id": "양지7지구 1단지 지역주택조합",
+   "facility_id": "YJ7-1-PF",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "loan_amount",
+   "value": 90000000,
+   "unit": "천원",
+   "as_of_date": "2026-05-21",
+   "event_date": null,
+   "commitment_amount": 90000000,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260521900678",
+   "source_location": "20260521900678.xml#L7",
+   "source_version": "sha256:49d34c3b0a8117189c9be3fd2f53437ae870dec6ef83679aee03cef154fae118",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS010",
+   "exp_id": "S010",
+   "split": "supplementary",
+   "site_id": "YJ7",
+   "borrower_id": "양지7지구 1단지 지역주택조합",
+   "facility_id": "YJ7-1-PF",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "guarantee_amount",
+   "value": 108000000,
+   "unit": "천원",
+   "as_of_date": "2026-05-21",
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260521900678",
+   "source_location": "20260521900678.xml#L8",
+   "source_version": "sha256:49d34c3b0a8117189c9be3fd2f53437ae870dec6ef83679aee03cef154fae118",
+   "evidence_status": "observed",
+   "verification_status": "matches_expected"
+  },
+  {
+   "obs_id": "OS011",
+   "exp_id": "S011",
+   "split": "supplementary",
+   "site_id": "YJ7",
+   "borrower_id": "양지7지구 1단지 지역주택조합",
+   "facility_id": "YJ7-1-PF",
+   "loan_type": "pf_loan",
+   "tranche_id": null,
+   "field": "loan_type_text",
+   "value": "중도금 유동화 대출",
+   "unit": "text",
+   "as_of_date": null,
+   "event_date": null,
+   "commitment_amount": null,
+   "outstanding_amount": null,
+   "interest_rate": null,
+   "maturity_date": null,
+   "source_document_id": "20260521900678",
+   "source_location": "20260521900678.xml#L19",
+   "source_version": "sha256:49d34c3b0a8117189c9be3fd2f53437ae870dec6ef83679aee03cef154fae118",
    "evidence_status": "observed",
    "verification_status": "matches_expected"
   },

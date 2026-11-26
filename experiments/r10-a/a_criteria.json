@@ -1,0 +1,62 @@
+{
+ "schema": "r10-a-criteria-1",
+ "fixed_before": "파서 코드 작성 전(holdout 원문 미수집·미열람 상태)",
+ "families": {
+  "A_guarantor_pf": "시공사(보증인) 정기보고서의 부동산 PF(대출) 보증 표. 금감원 표준 표(가로형, 첫 칸=필드 이름)와 회사 고유 세로형 표를 함께 다룬다.",
+  "B_borrower_loans": "차주(PFV·시행사) 감사보고서 주석의 차입금 표(차입처·이자율·당기·전기)."
+ },
+ "fields": {
+  "A_guarantor_pf": {
+   "borrower": "채무자명(text)",
+   "enhancement": "신용보강 종류(text)",
+   "guarantee_limit": "보증한도(int, 표 단위). commitment_amount 로 쓰지 않는다",
+   "guaranteed_amount": "보증금액(int). outstanding_amount 로 쓰지 않는다",
+   "loan_balance": "대출잔액·실행금액·차입금 기말(int). 공통 필드 outstanding_amount 로만 간다",
+   "loan_period": "대출기간 원문(text). 끝 연월은 maturity_month(derived)로만 쓰고 maturity_date(일자)를 만들지 않는다",
+   "abs_maturity": "표준 표 '만기일'(ENG: Securitized securities maturity date) = 유동화증권 만기. maturity_date 로 쓰지 않는다",
+   "loan_type": "유형·대출유형·PF종류(text)",
+   "completion_amount": "책임준공약정금액(int). 현금부채가 아니다",
+   "lender_type": "채권기관 종류(text)",
+   "early_redemption": "조기상환 조항 기재 여부(presence: present/none)"
+  },
+  "B_borrower_loans": {
+   "lender": "차입처·대주 칸 원문(text). 머리글 위치로 정한다",
+   "outstanding_current": "당기말 금액(int)",
+   "outstanding_prior": "전기말 금액(int)",
+   "interest_rate": "연이자율(%) 원문의 첫 수(text 비교: 숫자 문자열)"
+  }
+ },
+ "value_rules": {
+  "blank_dash": "'-'·빈칸은 0이 아니라 null(미기재). 정답도 빈 문자열로 적는다. 단 정답이 0 이면 0",
+  "parentheses": "괄호 금액은 음수",
+  "unit": "표 위 '(단위 : X)'를 레코드마다 들고 간다. 원 단위 환산값(amount_krw)은 derived. 단위를 못 찾으면 자동 사용 차단",
+  "unit_typo": "R15 K20처럼 원문 단위 표기가 틀린 경우(억 원↔십억원)는 표 하나만으로 감지할 수 없다. 표기 단위를 그대로 쓰고 교차 표 검산이 없으면 감지 불가로 기록한다",
+  "zero_balance": "잔액 0 은 observed 0 이다. '상환'이라는 사건으로 승격하지 않는다(R15 handoff 2번 반례)",
+  "commitment_vs_balance_vs_guarantee": "약정·잔액·보증을 서로 대체하지 않는다. 표에 약정 칸이 없으면 commitment_amount=null"
+ },
+ "auto_use_gate": {
+  "required": ["borrower(A) 또는 lender(B)", "unit", "기간(당기/전기)", "금액 필드 1개 이상 observed"],
+  "block_if": ["머리글 없는 칸에 값이 있음(칸 수 초과)", "머리글이 두 줄 이상인데 열 대응이 모호", "합계 열·행 검산 불일치", "필수 필드 누락"],
+  "blocked_records": "값을 내더라도 auto_use=false, verification_status=blocked 로 두고 관측값(observed)으로 승격하지 않는다"
+ },
+ "scoring": {
+  "match_A": "채무자명(공백·(주)·㈜·주식회사 제거) + 대출기간 원문(공백 제거). 같은 키가 둘 이상이면 표 안 순서. 당기 표만",
+  "match_B": "원문 줄 번호(B1 doc_text.to_lines 기준) + 필드",
+  "outcomes": {
+   "ok": "auto_use=true 이고 값 일치",
+   "blocked": "레코드가 차단(auto_use=false)되었거나 필드를 내지 않음(fail-closed). 정확도 분자에 넣지 않는다",
+   "wrong_auto": "auto_use=true 인데 값 불일치(fail-open). 가장 나쁜 결과로 따로 센다",
+   "wrong_blocked": "차단된 레코드의 값이 불일치(해는 없음, blocked 에 포함해 따로 표시)",
+   "row_not_found": "정답 행에 대응하는 레코드 없음"
+  },
+  "accuracy": "ok / 정답 필드 수. 분모 0 이면 not_measured",
+  "spurious": "정답 행에 없는 auto_use 레코드 수(holdout 표 안). 따로 보고",
+  "r12": "R12 H01~H10 이름(고덕·왕숙·거모·당왕·삼성6·용두·정비창·능곡·구월·신길우성·우창)이 든 행은 정답·채점·레코드 모두에서 뺀다. 걸러낸 수를 센다"
+ },
+ "denominators": {
+  "acquisition_rate": "확보 문서 / 시도 문서(이번 작업이 요청했거나 캐시에서 다시 쓴 공시서류, 중복 접수번호 1회)",
+  "field_accuracy": "정답 일치 / 독립 정답 필드(dev·holdout 분리, 실제 공시만)",
+  "coverage": "지원 필드 / 검토 대상 필드(공통 필드 16개 × 표 계열)",
+  "records": "원 레코드 수와 (회사, 채무자, 대출기간) 중복 제거 수를 함께. 같은 사업지의 분기 반복 행은 중복"
+ }
+}

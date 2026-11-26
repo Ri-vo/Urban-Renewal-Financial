@@ -1,0 +1,32 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화)과 기록 시각(KST, 로컬). 시험이 현재 파일과 대조한다(마지막으로 고정한 해시).",
+ "steps": [
+  {
+   "step": 1,
+   "what": "판정·채점 기준, 제외 목록(앞 작업 접수번호 101건), holdout 등록(공시목록 8회 요청으로 접수번호만 봄, 원문 미수집·미열람)",
+   "files": {
+    "a_criteria.json": "c5f997e249a312d39fd994fb04b030c1cdd3f5d569417ccf5b8a8239156cc6ed",
+    "holdout_registry.json": "4005190c67223d6a19092cb72a2ea790d819369249da260e1a396e3620470575",
+    "exclusion_list.json": "bd7bc97cb823248f4b6a049c7eb54aa5ef87599470f953d4a30e1d78c5fc7750"
+   },
+   "at": "2026-11-26T16:39:45",
+   "notes": [
+    "열람 순서 고지: 등록 전에 dev 공시 대우건설 20261113001461 원문 XML의 표준 표 구조(ENG 속성·병합 칸)를 직접 열었다. 이 공시와 코오롱글로벌 20261117000120은 R10-A에서 dev다.",
+    "holdout 7건의 접수번호는 제외 목록과 겹치지 않는다(a_exclusion.py 대조)."
+   ]
+  },
+  {
+   "step": 2,
+   "what": "dev 정답 고정(파서 코드 작성 전): 앞 작업 손 정답 가져오기(expected_dev_import.csv, 값 변경 없음) + R10-A 손 정답 40개(expected_dev_manual.csv: 태영 2026.09 표준 세부 표, GS 2026.09 세로형 표)",
+   "files": {
+    "expected_dev_import.csv": "0f4fbe4996baabb2fdaf620720946ca2dc654aa141997f169a75e81fb65982d7",
+    "expected_dev_manual.csv": "b2937dddd0b6568e1a3d7b149af9665a8588b4091bb75cb9426e060abdb5708e",
+    "a_answers_import.py": "263a6ee6b10ca5da54fa2eb95c67f6594eda2dfb2c0d273f2853b6d4c18ca6dd"
+   },
+   "at": "2026-11-26T16:39:45",
+   "notes": [
+    "손 정답은 B1 doc_text.to_lines 줄 출력을 눈으로 읽어 적었다(파서 미작성)."
+   ]
+  }
+ ]
+}

@@ -108,9 +108,9 @@
   },
   "F04_early_redemption_eod": {
    "supported": 0,
-   "conditional": 6,
+   "conditional": 4,
    "not_supported": 0,
-   "unavailable": 9,
+   "unavailable": 11,
    "facility_supported": 0,
    "facility_supported_ids": [],
    "slots": {
@@ -118,8 +118,6 @@
     "conditional": [
      "C02",
      "C04",
-     "C05",
-     "C06",
      "C13",
      "C15"
     ],
@@ -127,6 +125,8 @@
     "unavailable": [
      "C01",
      "C03",
+     "C05",
+     "C06",
      "C07",
      "C08",
      "C09",
@@ -170,9 +170,9 @@
   },
   "F06_completion_guarantee": {
    "supported": 2,
-   "conditional": 4,
+   "conditional": 2,
    "not_supported": 0,
-   "unavailable": 9,
+   "unavailable": 11,
    "facility_supported": 2,
    "facility_supported_ids": [
     "BD-PF",
@@ -184,14 +184,14 @@
      "C06"
     ],
     "conditional": [
-     "C02",
      "C03",
-     "C05",
      "C15"
     ],
     "not_supported": [],
     "unavailable": [
      "C01",
+     "C02",
+     "C05",
      "C07",
      "C08",
      "C09",
@@ -241,9 +241,9 @@
   },
   "F08_abcp_abstb": {
    "supported": 2,
-   "conditional": 4,
+   "conditional": 2,
    "not_supported": 2,
-   "unavailable": 7,
+   "unavailable": 9,
    "facility_supported": 2,
    "facility_supported_ids": [
     "BD-BR",
@@ -255,9 +255,7 @@
      "C04"
     ],
     "conditional": [
-     "C06",
      "C10",
-     "C11",
      "C13"
     ],
     "not_supported": [
@@ -267,9 +265,11 @@
     "unavailable": [
      "C01",
      "C03",
+     "C06",
      "C07",
      "C08",
      "C09",
+     "C11",
      "C12",
      "C14"
     ]
@@ -449,16 +449,16 @@
    "exp_id": "R013",
    "family": "F04_early_redemption_eod",
    "metric": "conditional",
-   "expected": 6,
-   "got": 6,
+   "expected": 4,
+   "got": 4,
    "status": "ok"
   },
   {
    "exp_id": "R014",
    "family": "F04_early_redemption_eod",
    "metric": "unavailable",
-   "expected": 9,
-   "got": 9,
+   "expected": 11,
+   "got": 11,
    "status": "ok"
   },
   {
@@ -489,16 +489,16 @@
    "exp_id": "R018",
    "family": "F06_completion_guarantee",
    "metric": "conditional",
-   "expected": 4,
-   "got": 4,
+   "expected": 2,
+   "got": 2,
    "status": "ok"
   },
   {
    "exp_id": "R019",
    "family": "F06_completion_guarantee",
    "metric": "unavailable",
-   "expected": 9,
-   "got": 9,
+   "expected": 11,
+   "got": 11,
    "status": "ok"
   },
   {
@@ -553,8 +553,8 @@
    "exp_id": "R026",
    "family": "F08_abcp_abstb",
    "metric": "conditional",
-   "expected": 4,
-   "got": 4,
+   "expected": 2,
+   "got": 2,
    "status": "ok"
   },
   {
@@ -569,8 +569,8 @@
    "exp_id": "R028",
    "family": "F08_abcp_abstb",
    "metric": "unavailable",
-   "expected": 7,
-   "got": 7,
+   "expected": 9,
+   "got": 9,
    "status": "ok"
   },
   {
@@ -665,8 +665,8 @@
  "expected_ok": 39,
  "expected_n": 39,
  "pointer_check": {
-  "n": 72,
-  "found": 72,
+  "n": 70,
+  "found": 70,
   "missing": []
  },
  "facilities_in_slots": [
@@ -772,9 +772,9 @@
   "r10-c2:observed+null→unknown": 8,
   "r10-c2:derived→derived": 3,
   "r10-c3:observed→observed": 223,
-  "r10-c3:observed+null→unknown": 29,
+  "r10-c3:unknown+null→unknown": 29,
   "r10-c4:observed→observed": 105,
-  "r10-c4:observed+null→unknown": 3
+  "r10-c4:unknown+null→unknown": 3
  },
  "child_accuracy": {
   "r10-c1": {

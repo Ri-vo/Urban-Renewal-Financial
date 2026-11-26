@@ -5383,8 +5383,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5473,8 +5473,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5563,8 +5563,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5653,8 +5653,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5743,8 +5743,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5833,8 +5833,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -5923,8 +5923,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6013,8 +6013,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6103,8 +6103,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6193,8 +6193,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6283,8 +6283,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6373,8 +6373,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6463,8 +6463,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6553,8 +6553,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6643,8 +6643,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6823,8 +6823,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -6913,8 +6913,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7093,8 +7093,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7183,8 +7183,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7273,8 +7273,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7363,8 +7363,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7453,8 +7453,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7543,8 +7543,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7633,8 +7633,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7723,8 +7723,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7813,8 +7813,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7903,8 +7903,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -7993,8 +7993,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -8083,8 +8083,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261113001461.xml#L2277",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -9193,8 +9193,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261117000120.xml#L3310",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=ok"
   },
   {
@@ -9418,8 +9418,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261117000120.xml#L3356",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {
@@ -9493,8 +9493,8 @@
    "as_of_date": "2026-09-30",
    "source_location": "20261117000120.xml#L3356",
    "evidence_status": "unknown",
-   "evidence_status_child": "observed",
-   "mapping_flag": "null_value(원문 빈칸 또는 holdout 미추출)",
+   "evidence_status_child": "unknown",
+   "mapping_flag": null,
    "verification_status": "manual_holdout_transcription; generic_rule=row_not_found"
   },
   {

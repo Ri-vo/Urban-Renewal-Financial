@@ -1,0 +1,148 @@
+"""Run with python -m tests.mf1_browser after building frontend/dist."""
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+
+BASE = '/api/management/projects'
+PORT = '18765'
+ORIGIN = f'http://127.0.0.1:{PORT}'
+OUT = Path('tmp/mf1-browser')
+
+
+@contextmanager
+def server(memory):
+    command = [sys.executable, '-m', 'services.review_ui.server', '--port', PORT]
+    if memory:
+        command.append('--management-memory')
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, encoding='utf-8') as process:
+        try:
+            assert process.stdout.readline().startswith('Review UI:')
+            yield
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def proposal(page, name):
+    page.goto(ORIGIN + '/#/home')
+    page.get_by_role('button', name='기존 제안 검토', exact=True).click()
+    page.get_by_role('textbox', name='제안 이름', exact=True).fill(name)
+    page.get_by_role('button', name='화면에 제안 추가', exact=True).click()
+    page.locator('.cv-review-row').filter(has_text=name).click()
+    page.get_by_role('button', name='이 제안으로 재개', exact=True).click()
+    page.get_by_text(name + ' · 독립 제안 검토', exact=True).click()
+    page.get_by_role('button', name='이 제안의 가정 Finance 시작', exact=True).click()
+    page.get_by_role('button', name='재계산', exact=True).click()
+    expect(page.locator('table.cv-ledger:visible').first).to_be_visible()
+    page.get_by_role('link', name='판단 보고서', exact=True).click()
+    page.get_by_role('radio', name='보류', exact=False).check()
+    page.get_by_role('textbox', name='판단 메모', exact=True).fill(name + ' 검증 메모')
+    page.get_by_role('button', name='판단 저장', exact=True).click()
+    page.get_by_role('button', name='관리 사업으로 등록', exact=True).click()
+    page.get_by_label('관리 시작일', exact=True).fill('2026-11-26')
+    page.get_by_label('책임자 (선택)', exact=True).fill(name + ' 담당')
+    return page.get_by_role('button', name='기준계획 v1로 등록', exact=True)
+
+
+def capture(page, name):
+    assert page.evaluate('window.innerWidth') == 1440
+    page.screenshot(path=OUT / f'{name}.png', full_page=True)
+
+
+def memory_workflow(page):
+    submit = proposal(page, '독립 제안 A')
+    capture(page, '01-registration-form')
+    page.locator('#register').get_by_role('button', name='취소', exact=True).click()
+    assert page.request.get(ORIGIN + BASE).json() == []
+    page.get_by_role('button', name='관리 사업으로 등록', exact=True).click()
+    expect(page.get_by_label('책임자 (선택)', exact=True)).to_have_value('독립 제안 A 담당')
+    capture(page, '02-cancel-and-input-retention')
+    with page.expect_response(lambda response: response.url.endswith(BASE) and response.request.method == 'POST') as pending:
+        submit.click()
+    assert pending.value.status == 201
+    first = pending.value.json()
+    assert first['baseline_version'] == 1
+    assert first['registration']['owner'] == '독립 제안 A 담당'
+    assert first['registration']['management_start_date'] == '2026-11-26'
+    management_link = page.get_by_role('link', name='정비 사업 관리 열기', exact=True)
+    expect(management_link).to_have_attribute('href', '#/manage/' + first['id'])
+    capture(page, '03-registration-success')
+    management_link.click()
+    expect(page.get_by_text('당시 판단 스냅샷 미지원', exact=True)).to_be_visible()
+    selected_tab = page.get_by_role('tab', name='위험·조치', exact=False)
+    selected_tab.click()
+    original = page.get_by_role('link', name='원래 제안 열기', exact=True)
+    original.click()
+    expect(page.get_by_role('heading', name='독립 제안 A', exact=True)).to_be_visible()
+    capture(page, '04-origin-proposal')
+    page.get_by_role('link', name='연결된 관리 사업 열기', exact=True).click()
+    expect(selected_tab).to_have_attribute('aria-selected', 'true')
+    expect(original).to_be_focused()
+    capture(page, '05-management-return')
+    page.goto(ORIGIN + '/#/home')
+    page.get_by_role('button', name='업무 시작', exact=True).click()
+    expect(page.get_by_role('link', name='관리 페이지', exact=True)).to_have_attribute('href', '#/manage/' + first['id'])
+    capture(page, '06-home-reentry')
+
+    submit = proposal(page, '독립 제안 B')
+    responses = []
+
+    def lose_acknowledgement(route):
+        if route.request.method != 'POST':
+            route.continue_()
+            return
+        actual = route.fetch()
+        responses.append((actual.status, actual.json()))
+        route.abort()
+
+    page.route('**' + BASE, lose_acknowledgement)
+    submit.click()
+    expect(page.get_by_role('link', name='정비 사업 관리 열기', exact=True)).to_be_visible()
+    page.unroute('**' + BASE, lose_acknowledgement)
+    status, second = responses[0]
+    assert status == 201 and second['id'] != first['id']
+    assert second['registration']['site'] == first['registration']['site']
+    assert page.request.get(ORIGIN + BASE + '/' + first['id']).json() == first
+    capture(page, '07-lost-response-recovered')
+    (OUT / 'registration-evidence.json').write_text(json.dumps({
+        'viewport_css_px': 1440,
+        'first': {'status': pending.value.status, 'id': first['id'], 'baseline_version': first['baseline_version']},
+        'lost_acknowledgement': {'status': status, 'id': second['id']},
+        'same_site': True,
+    }, indent=2), encoding='utf-8')
+    print('Browser memory: 201, cancel, baseline, home/origin reentry, focus/tab, A/B and lost response PASS')
+
+
+def unavailable_workflow(page):
+    submit = proposal(page, '저장소 미설정 검증')
+    with page.expect_response(lambda response: response.url.endswith(BASE) and response.request.method == 'POST') as pending:
+        submit.click()
+    assert pending.value.status == 503
+    expect(page.get_by_text('사업관리 저장소 미설정 · 등록할 수 없습니다', exact=True)).to_be_visible()
+    expect(page.get_by_label('책임자 (선택)', exact=True)).to_have_value('저장소 미설정 검증 담당')
+    capture(page, '08-storage-unconfigured')
+    print('Browser unconfigured storage: 503 and retained input PASS')
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel='chrome')
+        for memory, workflow in [(True, memory_workflow), (False, unavailable_workflow)]:
+            with server(memory), browser.new_context(viewport={'width': 1440, 'height': 1100}) as context:
+                page = context.new_page()
+                try:
+                    workflow(page)
+                except Exception:
+                    capture(page, 'last-state')
+                    raise
+        browser.close()
+
+
+if __name__ == '__main__':
+    main()

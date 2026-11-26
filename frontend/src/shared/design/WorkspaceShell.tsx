@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
-import { managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, type WorkspacePage } from './management-model';
+import { managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, proposalIdFromHash, type WorkspacePage } from './management-model';
 import { useManagementProjects, type ManagementState } from './management-projects';
 export { pages, pageFromHash } from './management-model';
 export type { WorkspacePage } from './management-model';
@@ -11,6 +11,7 @@ const WorkspaceContext = createContext<{
   management: ManagementState;
   managementProjectId: string | null;
   managementAtlasProjectId: string | null;
+  originProposalId: string | null;
   reloadManagement: () => void;
 } | null>(null);
 export function useWorkspace() {
@@ -26,6 +27,7 @@ export function WorkspaceShell({
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
   const [managementProjectId, setManagementProjectId] = useState(() => managementIdFromHash(location.hash));
   const [managementAtlasProjectId, setManagementAtlasProjectId] = useState(() => managementAtlasProjectIdFromHash(location.hash));
+  const [originProposalId, setOriginProposalId] = useState(() => proposalIdFromHash(location.hash));
   const { management, reloadManagement } = useManagementProjects();
   const [project, setProject] = useState('검토 대상 미선택');
   function navigate(next: WorkspacePage) {
@@ -33,6 +35,7 @@ export function WorkspaceShell({
     if (location.hash !== hash) location.hash = hash;
     setManagementProjectId(null);
     setManagementAtlasProjectId(null);
+    setOriginProposalId(null);
     setPage(next);
   }
   useEffect(() => {
@@ -42,6 +45,7 @@ export function WorkspaceShell({
         setPage(next);
         setManagementProjectId(managementIdFromHash(location.hash));
         setManagementAtlasProjectId(managementAtlasProjectIdFromHash(location.hash));
+        setOriginProposalId(proposalIdFromHash(location.hash));
       }
       // Existing evidence/finance anchors are handled by the browser within a page.
     }
@@ -73,7 +77,7 @@ export function WorkspaceShell({
   return <WorkspaceContext value={{
     page,
     navigate,
-    setProject, management, managementProjectId, managementAtlasProjectId, reloadManagement
+    setProject, management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');

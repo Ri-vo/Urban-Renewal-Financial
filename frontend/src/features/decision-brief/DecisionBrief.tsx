@@ -109,25 +109,28 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
   const [registeredId, setRegisteredId] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState('');
+  const [managementStart, setManagementStart] = useState(() => {
+    const today = new Date();
+    return new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  });
+  const [managementOwner, setManagementOwner] = useState('');
   const inFlight = useRef(false);
   const eligible = !!session && !!result && !!proposalId && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
   async function registerProject() {
-    if (!eligible || !session || !proposalId || inFlight.current) return;
+    if (!eligible || !session || !proposalId || !managementStart || inFlight.current) return;
     inFlight.current = true;
     setRegister('saving');
     setRegistrationError('');
     const { view } = session;
     const { plan, scenario } = view.request;
-    const today = new Date();
-    const start = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     try {
       const project = await registerManagement({
           proposal_id: proposalId, site: { id: plan.site_id },
           plan_ref: plan.plan_id, scenario_ref: scenario.scenario_id,
           source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
           provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence },
-          management_start_date: start, owner: null,
+          management_start_date: managementStart, owner: managementOwner.trim() || null,
           baseline: { request: view.request, finance_input: view.request, decision: review.decision,
             note: review.note, source_snapshot: view.snapshot_id },
       });
@@ -203,8 +206,15 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `Plan v${request.plan.version}` : '미확인', '선택한 안'], ['금융 조건', request?.scenario.scenario_id ?? '미확인', '가정'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],
+          ['원천 스냅샷', session?.view.snapshot_id ?? '미확인', session?.view.source.source_version ?? '미확인'],
         ].map(([label, value, tag], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><span>{value}</span><span><span className="cv-badge cv-b-neutral">{tag}</span></span></div>)}</div>
-        <div className="cv-register-actions"><span style={{ flex: 1 }} /><Button disabled={register === 'saving'} onClick={() => setRegister('idle')}>취소</Button><Button kind="primary" loading={register === 'saving'} loadingLabel="등록 중…" disabled={!eligible} onClick={() => void registerProject()}>기준계획 v1로 등록</Button></div>
+        <div className="fields">
+          <label>관리 시작일<input type="date" min="0001-01-01" max="9999-12-31" required value={managementStart} disabled={register === 'saving'}
+            onChange={event => setManagementStart(event.target.validity.valid ? event.target.value : '')} /></label>
+          <label>책임자 (선택)<input value={managementOwner} disabled={register === 'saving'}
+            onChange={event => setManagementOwner(event.target.value)} /></label>
+        </div>
+        <div className="cv-register-actions"><span style={{ flex: 1 }} /><Button disabled={register === 'saving'} onClick={() => setRegister('idle')}>취소</Button><Button kind="primary" loading={register === 'saving'} loadingLabel="등록 중…" disabled={!eligible || !managementStart} onClick={() => void registerProject()}>기준계획 v1로 등록</Button></div>
         <p className="cv-tech" role="status">{registrationError || <>필수 금융 조건이 미확정이어도 일정·위험 관리는 시작할 수 있습니다<br />해당 금액은 미산정으로 표시됩니다</>}</p>
       </>}
       {register === 'done' && <div className="cv-panel cv-register-done"><strong>{`등록됨 · ${siteLabel} · 기준계획 v1`}</strong><div><a className="peak-button peak-button--primary" href={registeredId ? `#/manage/${registeredId}` : undefined}>정비 사업 관리 열기</a></div><p className="cv-tech">같은 요청을 다시 보내도 기존 관리 사업을 엽니다<br />이후에는 업무 홈의 관리 중인 사업에서 다시 엽니다</p></div>}

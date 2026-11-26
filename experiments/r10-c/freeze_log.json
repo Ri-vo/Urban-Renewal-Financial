@@ -1,0 +1,21 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화)과 기록 시각(KST, 로컬). 시험이 현재 파일과 대조한다.",
+ "steps": [
+  {
+   "step": 1,
+   "what": "종합 정답(Family별 슬롯·facility 집계) 손으로 작성. 집계 코드 작성 전",
+   "files": {
+    "expected_values.csv": "93dba23d9fd4a9b207d482e706d25e97f762424cd237d73159d8b30ae6bee657"
+   },
+   "at": "2026-11-26T15:54:32"
+  },
+  {
+   "step": 2,
+   "what": "정정(집계 코드 작성 전): R037 정의를 슬롯 사례 facility_ids 합집합으로 명확히 하고 다시 세어 24→21, R038에 BD-BR(C3·C4) 누락을 더해 5→6",
+   "files": {
+    "expected_values.csv": "e5441defd4750d2ce00bffdcef56aa6360e1b917a8166264b2703c649f2ddc6e"
+   },
+   "at": "2026-11-26T15:54:55"
+  }
+ ]
+}

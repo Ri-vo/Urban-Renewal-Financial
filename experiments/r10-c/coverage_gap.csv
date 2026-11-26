@@ -1,0 +1,14 @@
+scope,key,family_ko,status,supported_slots,conditional_slots,reason
+family,F01_multi_tranche,복수 트랜치,supported_some,C01;C06;C10,,지원 3슬롯(4대출 중 1곳은 holdout 원문). 트랜치 라벨 일반 규칙 전이는 C2 holdout 0/2. 차주 지급 순서(waterfall)는 원문 없음
+family,F02_prepaid_interest_reserve,선취이자/유보,supported_some,C01,,에스칼라 1곳뿐. 다른 사업지는 이자유보·선취 원문 없음(시공사 보증표에 금리·수수료 칸 없음)
+family,F03_floating_rate,변동금리,conditional_only,,C07,변동금리 산식(기준금리+가산) 원문 0. 동인동 금리 변경 관측만. 일수 관행 원문 없음(act/365 가정)
+family,F04_early_redemption_eod,조기상환/기한이익상실,conditional_only,,C02;C04;C05;C06;C13;C15,"조항 문구 6곳, 실제 조기상환·기한이익상실 발생 0 → 오차율 not_measured"
+family,F05_sales_proceeds_link,분양수입 연계,conditional_only,,C02;C03,분양수입 충당 순서·상환 재원 문장 0. 중도금유동화 라벨만(조건부)
+family,F06_completion_guarantee,책임준공,supported_some,C04;C06,C02;C03;C05;C15,"지원 2(부발·합정, 모두 HL D&I 공시). 책임준공약정금액 산식 원문 없음(부발 비율 상충)"
+family,F07_debt_assumption_guarantee,채무인수/보증,supported_some,C04;C06,C01;C02;C03;C05;C10;C11;C12;C13;C15,"실제 이행(대위변제·채무인수 실행) 사업장 단위 0, 회사 단위 1(태영). 둔촌 대위변제는 결정 뒤 취소"
+family,F08_abcp_abstb,ABCP/ABSTB,supported_some,C02;C04,C06;C10;C11;C13,증권 회차·발행일·상환 이력은 보증인 공시에 거의 없다. SEIBro 미시도(API 키 신청 필요)
+family,F09_shareholder_loan_equity,주주대여금/자본투입,supported_some,C01,C04;C10;C12,에스칼라 Tranche B 계열 대여만 지원. 나머지는 관계·종류주식 기재뿐
+family,F10_workout_debt_equity_swap,워크아웃/출자전환,supported_some,C15,,태영 회사 단위만. 사업장별 출자전환·유예 금액 없음
+slot,C08,,unidentified,,,구미 정비사업 공시 사례: 후보표에 사업지·차주·접수번호가 없어 식별 불가(DART 요청 0)
+slot,C09,,unidentified,,,부산 정비사업 공시 사례: 후보표에 사업지·차주·접수번호가 없어 식별 불가(DART 요청 0)
+slot,C14,,unidentified,,,서울 주거용 오피스텔 부실 사례: 후보표에 사업지·차주·접수번호가 없어 식별 불가(DART 요청 0)

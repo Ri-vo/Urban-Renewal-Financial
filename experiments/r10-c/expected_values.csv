@@ -1,0 +1,40 @@
+exp_id,family,denominator,metric,value,note
+R001,F01_multi_tranche,slot15,supported,3,C01·C06(holdout 원문)·C10
+R002,F01_multi_tranche,slot15,conditional,0,
+R003,F01_multi_tranche,slot15,not_supported,0,
+R004,F01_multi_tranche,slot15,unavailable,12,
+R005,F01_multi_tranche,facility,supported,3,ESC-BR2·DO-PF·JY5-PF(슬롯 밖 JY5G-PF 제외)
+R006,F02_prepaid_interest_reserve,slot15,supported,1,C01
+R007,F02_prepaid_interest_reserve,slot15,unavailable,14,
+R008,F02_prepaid_interest_reserve,facility,supported,1,ESC-BR2
+R009,F03_floating_rate,slot15,conditional,1,C07(금리 변경 관측·유형 미기재)
+R010,F03_floating_rate,slot15,not_supported,1,C01(고정금리)
+R011,F03_floating_rate,slot15,unavailable,13,
+R012,F04_early_redemption_eod,slot15,supported,0,발생 사건 0
+R013,F04_early_redemption_eod,slot15,conditional,6,C02·C04·C05·C06·C13·C15
+R014,F04_early_redemption_eod,slot15,unavailable,9,
+R015,F05_sales_proceeds_link,slot15,conditional,2,C02·C03(중도금유동화 라벨)
+R016,F05_sales_proceeds_link,slot15,unavailable,13,
+R017,F06_completion_guarantee,slot15,supported,2,C04·C06
+R018,F06_completion_guarantee,slot15,conditional,4,C02·C03·C05·C15
+R019,F06_completion_guarantee,slot15,unavailable,9,
+R020,F06_completion_guarantee,facility,supported,2,BD-PF·DO-PF
+R021,F07_debt_assumption_guarantee,slot15,supported,2,C04·C06
+R022,F07_debt_assumption_guarantee,slot15,conditional,9,C01·C02·C03·C05·C10·C11·C12·C13·C15
+R023,F07_debt_assumption_guarantee,slot15,unavailable,4,C07·C08·C09·C14
+R024,F07_debt_assumption_guarantee,facility,supported,3,BD-BR·BD-PF·DO-PF
+R025,F08_abcp_abstb,slot15,supported,2,C02·C04
+R026,F08_abcp_abstb,slot15,conditional,4,C06·C10·C11·C13
+R027,F08_abcp_abstb,slot15,not_supported,2,C05·C15
+R028,F08_abcp_abstb,slot15,unavailable,7,
+R029,F08_abcp_abstb,facility,supported,2,YJ7-1-BR·BD-BR
+R030,F09_shareholder_loan_equity,slot15,supported,1,C01
+R031,F09_shareholder_loan_equity,slot15,conditional,3,C04·C10·C12
+R032,F09_shareholder_loan_equity,slot15,unavailable,11,
+R033,F10_workout_debt_equity_swap,slot15,supported,1,C15(회사 단위)
+R034,F10_workout_debt_equity_swap,slot15,unavailable,14,
+R035,ALL,slot15,slots_with_any_supported,6,C01·C02·C04·C06·C10·C15
+R036,ALL,slot15,slots_all_unavailable,3,C08·C09·C14
+R037,ALL,facility,distinct_facilities_in_slots,21,슬롯 사례 case_matrix facility_ids 합집합(별칭 UJ-PF→UJ-PF2·회사 단위 TY-CO 제외)
+R038,ALL,facility,shared_across_tasks,6,ESC-BR2(C1·C2)·JY5-PF(C1·C3)·DO-PF(C2·C3)·BD-PF(C2·C3·C4)·BD-BR(C3·C4)·TY-SJ(C3·C4)
+R039,ALL,conflict,escalante_conflicts,3,C1 K15·K16·C2 Q10

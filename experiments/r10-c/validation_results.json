@@ -1,0 +1,815 @@
+{
+ "schema": "r10-c-validation-1",
+ "denominators": {
+  "slot": "15개 배정 슬롯(C01~C15). 슬롯 밖 후보(양지5·자양5구역 등)는 넣지 않는다.",
+  "facility": "슬롯 사례의 대출(facility). 같은 대출을 여러 하위 작업이 보면 1건. 회사 단위(TY-CO)는 facility에서 뺀다.",
+  "synthetic": "합성·가정 계산(C1 RV5 waterfall 가정 회수액, C2 계획 이자)은 실증 분모에 넣지 않는다."
+ },
+ "family_aggregate": {
+  "F01_multi_tranche": {
+   "supported": 3,
+   "conditional": 0,
+   "not_supported": 0,
+   "unavailable": 12,
+   "facility_supported": 3,
+   "facility_supported_ids": [
+    "DO-PF",
+    "ESC-BR2",
+    "JY5-PF"
+   ],
+   "slots": {
+    "supported": [
+     "C01",
+     "C06",
+     "C10"
+    ],
+    "conditional": [],
+    "not_supported": [],
+    "unavailable": [
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C07",
+     "C08",
+     "C09",
+     "C11",
+     "C12",
+     "C13",
+     "C14",
+     "C15"
+    ]
+   }
+  },
+  "F02_prepaid_interest_reserve": {
+   "supported": 1,
+   "conditional": 0,
+   "not_supported": 0,
+   "unavailable": 14,
+   "facility_supported": 1,
+   "facility_supported_ids": [
+    "ESC-BR2"
+   ],
+   "slots": {
+    "supported": [
+     "C01"
+    ],
+    "conditional": [],
+    "not_supported": [],
+    "unavailable": [
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06",
+     "C07",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14",
+     "C15"
+    ]
+   }
+  },
+  "F03_floating_rate": {
+   "supported": 0,
+   "conditional": 1,
+   "not_supported": 1,
+   "unavailable": 13,
+   "facility_supported": 0,
+   "facility_supported_ids": [],
+   "slots": {
+    "supported": [],
+    "conditional": [
+     "C07"
+    ],
+    "not_supported": [
+     "C01"
+    ],
+    "unavailable": [
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14",
+     "C15"
+    ]
+   }
+  },
+  "F04_early_redemption_eod": {
+   "supported": 0,
+   "conditional": 6,
+   "not_supported": 0,
+   "unavailable": 9,
+   "facility_supported": 0,
+   "facility_supported_ids": [],
+   "slots": {
+    "supported": [],
+    "conditional": [
+     "C02",
+     "C04",
+     "C05",
+     "C06",
+     "C13",
+     "C15"
+    ],
+    "not_supported": [],
+    "unavailable": [
+     "C01",
+     "C03",
+     "C07",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C14"
+    ]
+   }
+  },
+  "F05_sales_proceeds_link": {
+   "supported": 0,
+   "conditional": 2,
+   "not_supported": 0,
+   "unavailable": 13,
+   "facility_supported": 0,
+   "facility_supported_ids": [],
+   "slots": {
+    "supported": [],
+    "conditional": [
+     "C02",
+     "C03"
+    ],
+    "not_supported": [],
+    "unavailable": [
+     "C01",
+     "C04",
+     "C05",
+     "C06",
+     "C07",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14",
+     "C15"
+    ]
+   }
+  },
+  "F06_completion_guarantee": {
+   "supported": 2,
+   "conditional": 4,
+   "not_supported": 0,
+   "unavailable": 9,
+   "facility_supported": 2,
+   "facility_supported_ids": [
+    "BD-PF",
+    "DO-PF"
+   ],
+   "slots": {
+    "supported": [
+     "C04",
+     "C06"
+    ],
+    "conditional": [
+     "C02",
+     "C03",
+     "C05",
+     "C15"
+    ],
+    "not_supported": [],
+    "unavailable": [
+     "C01",
+     "C07",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14"
+    ]
+   }
+  },
+  "F07_debt_assumption_guarantee": {
+   "supported": 2,
+   "conditional": 9,
+   "not_supported": 0,
+   "unavailable": 4,
+   "facility_supported": 3,
+   "facility_supported_ids": [
+    "BD-BR",
+    "BD-PF",
+    "DO-PF"
+   ],
+   "slots": {
+    "supported": [
+     "C04",
+     "C06"
+    ],
+    "conditional": [
+     "C01",
+     "C02",
+     "C03",
+     "C05",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C15"
+    ],
+    "not_supported": [],
+    "unavailable": [
+     "C07",
+     "C08",
+     "C09",
+     "C14"
+    ]
+   }
+  },
+  "F08_abcp_abstb": {
+   "supported": 2,
+   "conditional": 4,
+   "not_supported": 2,
+   "unavailable": 7,
+   "facility_supported": 2,
+   "facility_supported_ids": [
+    "BD-BR",
+    "YJ7-1-BR"
+   ],
+   "slots": {
+    "supported": [
+     "C02",
+     "C04"
+    ],
+    "conditional": [
+     "C06",
+     "C10",
+     "C11",
+     "C13"
+    ],
+    "not_supported": [
+     "C05",
+     "C15"
+    ],
+    "unavailable": [
+     "C01",
+     "C03",
+     "C07",
+     "C08",
+     "C09",
+     "C12",
+     "C14"
+    ]
+   }
+  },
+  "F09_shareholder_loan_equity": {
+   "supported": 1,
+   "conditional": 3,
+   "not_supported": 0,
+   "unavailable": 11,
+   "facility_supported": 1,
+   "facility_supported_ids": [
+    "ESC-BR2"
+   ],
+   "slots": {
+    "supported": [
+     "C01"
+    ],
+    "conditional": [
+     "C04",
+     "C10",
+     "C12"
+    ],
+    "not_supported": [],
+    "unavailable": [
+     "C02",
+     "C03",
+     "C05",
+     "C06",
+     "C07",
+     "C08",
+     "C09",
+     "C11",
+     "C13",
+     "C14",
+     "C15"
+    ]
+   }
+  },
+  "F10_workout_debt_equity_swap": {
+   "supported": 1,
+   "conditional": 0,
+   "not_supported": 0,
+   "unavailable": 14,
+   "facility_supported": 0,
+   "facility_supported_ids": [],
+   "slots": {
+    "supported": [
+     "C15"
+    ],
+    "conditional": [],
+    "not_supported": [],
+    "unavailable": [
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06",
+     "C07",
+     "C08",
+     "C09",
+     "C10",
+     "C11",
+     "C12",
+     "C13",
+     "C14"
+    ]
+   }
+  }
+ },
+ "extra": {
+  "slots_with_any_supported": 6,
+  "slots_all_unavailable": 3,
+  "distinct_facilities_in_slots": 21,
+  "shared_across_tasks": 6,
+  "escalante_conflicts": 3
+ },
+ "expected_comparison": [
+  {
+   "exp_id": "R001",
+   "family": "F01_multi_tranche",
+   "metric": "supported",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R002",
+   "family": "F01_multi_tranche",
+   "metric": "conditional",
+   "expected": 0,
+   "got": 0,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R003",
+   "family": "F01_multi_tranche",
+   "metric": "not_supported",
+   "expected": 0,
+   "got": 0,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R004",
+   "family": "F01_multi_tranche",
+   "metric": "unavailable",
+   "expected": 12,
+   "got": 12,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R005",
+   "family": "F01_multi_tranche",
+   "metric": "supported",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R006",
+   "family": "F02_prepaid_interest_reserve",
+   "metric": "supported",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R007",
+   "family": "F02_prepaid_interest_reserve",
+   "metric": "unavailable",
+   "expected": 14,
+   "got": 14,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R008",
+   "family": "F02_prepaid_interest_reserve",
+   "metric": "supported",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R009",
+   "family": "F03_floating_rate",
+   "metric": "conditional",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R010",
+   "family": "F03_floating_rate",
+   "metric": "not_supported",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R011",
+   "family": "F03_floating_rate",
+   "metric": "unavailable",
+   "expected": 13,
+   "got": 13,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R012",
+   "family": "F04_early_redemption_eod",
+   "metric": "supported",
+   "expected": 0,
+   "got": 0,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R013",
+   "family": "F04_early_redemption_eod",
+   "metric": "conditional",
+   "expected": 6,
+   "got": 6,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R014",
+   "family": "F04_early_redemption_eod",
+   "metric": "unavailable",
+   "expected": 9,
+   "got": 9,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R015",
+   "family": "F05_sales_proceeds_link",
+   "metric": "conditional",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R016",
+   "family": "F05_sales_proceeds_link",
+   "metric": "unavailable",
+   "expected": 13,
+   "got": 13,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R017",
+   "family": "F06_completion_guarantee",
+   "metric": "supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R018",
+   "family": "F06_completion_guarantee",
+   "metric": "conditional",
+   "expected": 4,
+   "got": 4,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R019",
+   "family": "F06_completion_guarantee",
+   "metric": "unavailable",
+   "expected": 9,
+   "got": 9,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R020",
+   "family": "F06_completion_guarantee",
+   "metric": "supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R021",
+   "family": "F07_debt_assumption_guarantee",
+   "metric": "supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R022",
+   "family": "F07_debt_assumption_guarantee",
+   "metric": "conditional",
+   "expected": 9,
+   "got": 9,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R023",
+   "family": "F07_debt_assumption_guarantee",
+   "metric": "unavailable",
+   "expected": 4,
+   "got": 4,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R024",
+   "family": "F07_debt_assumption_guarantee",
+   "metric": "supported",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R025",
+   "family": "F08_abcp_abstb",
+   "metric": "supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R026",
+   "family": "F08_abcp_abstb",
+   "metric": "conditional",
+   "expected": 4,
+   "got": 4,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R027",
+   "family": "F08_abcp_abstb",
+   "metric": "not_supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R028",
+   "family": "F08_abcp_abstb",
+   "metric": "unavailable",
+   "expected": 7,
+   "got": 7,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R029",
+   "family": "F08_abcp_abstb",
+   "metric": "supported",
+   "expected": 2,
+   "got": 2,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R030",
+   "family": "F09_shareholder_loan_equity",
+   "metric": "supported",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R031",
+   "family": "F09_shareholder_loan_equity",
+   "metric": "conditional",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R032",
+   "family": "F09_shareholder_loan_equity",
+   "metric": "unavailable",
+   "expected": 11,
+   "got": 11,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R033",
+   "family": "F10_workout_debt_equity_swap",
+   "metric": "supported",
+   "expected": 1,
+   "got": 1,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R034",
+   "family": "F10_workout_debt_equity_swap",
+   "metric": "unavailable",
+   "expected": 14,
+   "got": 14,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R035",
+   "family": "ALL",
+   "metric": "slots_with_any_supported",
+   "expected": 6,
+   "got": 6,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R036",
+   "family": "ALL",
+   "metric": "slots_all_unavailable",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R037",
+   "family": "ALL",
+   "metric": "distinct_facilities_in_slots",
+   "expected": 21,
+   "got": 21,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R038",
+   "family": "ALL",
+   "metric": "shared_across_tasks",
+   "expected": 6,
+   "got": 6,
+   "status": "ok"
+  },
+  {
+   "exp_id": "R039",
+   "family": "ALL",
+   "metric": "escalante_conflicts",
+   "expected": 3,
+   "got": 3,
+   "status": "ok"
+  }
+ ],
+ "expected_ok": 39,
+ "expected_n": 39,
+ "pointer_check": {
+  "n": 72,
+  "found": 72,
+  "missing": []
+ },
+ "facilities_in_slots": [
+  "BD-BR",
+  "BD-PF",
+  "DC-PF0",
+  "DC-REF1",
+  "DC-REF2",
+  "DI-BRIDGE",
+  "DI-DGB",
+  "DI-EDU",
+  "DO-PF",
+  "ESC-BR2",
+  "JY5-PF",
+  "SS-LOAN",
+  "TY-SB",
+  "TY-SJ",
+  "UJ-PF1",
+  "UJ-PF2",
+  "YJ-PF",
+  "YJ7-1-BR",
+  "YJ7-1-PF",
+  "YJ7-3-BR",
+  "YJ7-3-MID"
+ ],
+ "facilities_shared_across_tasks": {
+  "ESC-BR2": [
+   "r10-c1",
+   "r10-c2"
+  ],
+  "JY5-PF": [
+   "r10-c1",
+   "r10-c3"
+  ],
+  "BD-PF": [
+   "r10-c2",
+   "r10-c3",
+   "r10-c4"
+  ],
+  "DO-PF": [
+   "r10-c2",
+   "r10-c3"
+  ],
+  "BD-BR": [
+   "r10-c3",
+   "r10-c4"
+  ],
+  "TY-SJ": [
+   "r10-c3",
+   "r10-c4"
+  ]
+ },
+ "off_slot_candidates": [
+  {
+   "case_id": "C1-C10adj",
+   "what": "자양5구역PFV(C10 인접, 다른 차주)"
+  },
+  {
+   "case_id": "C2-YJ5",
+   "what": "남양주 양지5지구 2블럭(C2 페이지 배정, R10-C 15슬롯 밖)"
+  },
+  {
+   "case_id": "C3-C06",
+   "what": "마포 합정 보증 차원(C06 슬롯 사업지; C3에서는 슬롯 밖으로 기록, 종합에서는 C06 근거로 씀)"
+  }
+ ],
+ "yangji_scope": {
+  "decision": "R10-C 종합은 C02·C03(양지7 1·3단지)을 슬롯 안으로, C2 페이지의 \"양지5\"는 슬롯 밖 추가 후보로 센다(한 해석).",
+  "basis": "R10-A 후보표에 A05 남양주 양지5지구·A06 양지7지구 1단지·A07 양지7지구 3단지가 따로 있고, R10-C 15슬롯은 C02 양지7 1단지·C03 양지7 3단지(양지5 없음), R10-B는 B06 양지5 2블록(서희건설 보고서)이다. 이름 오류가 아니라 서로 다른 사업지다.",
+  "yangji5_off_slot": "C2-YJ5 미확보(금리 칸 없음), R10-B2 B06 조건부(만기 칸 이동 3회)."
+ },
+ "escalante_conflicts": [
+  {
+   "check_id": "K15",
+   "case_id": "C1-C01",
+   "what": "2026-06-30 잔액 − Tranche A 잔액 합(기준일 미기재) = 함의된 Tranche B 잔액 vs B 약정 9,000",
+   "status": "conflict",
+   "note": "함의된 B 잔액 9,246 > B 약정 9,000. A 잔액표의 기준일이 원문에 없어 기준일이 다를 수 있다. 원인 추정 안 함.",
+   "task": "r10-c1"
+  },
+  {
+   "check_id": "K16",
+   "case_id": "C1-C01",
+   "what": "대출약정금 − 2026-06-30 잔액 = 미인출 한도 vs 원문 \"잔여 대출한도는 소진\"",
+   "status": "conflict",
+   "note": "계산 미인출 499백만원. 원문은 한도 소진이라고 적음(L2576·L2595).",
+   "task": "r10-c1"
+  },
+  {
+   "check_id": "Q10",
+   "case_id": "C2-C01",
+   "what": "A-2·A-3 만기(감사보고서 2027-02-19) 뒤 연장 금리 13.0%를 넣은 2027Q2 계획 이자 vs 계획값",
+   "status": "conflict",
+   "note": "계획값은 A-2·A-3에 7.5%를 그대로 쓴 값과만 맞는다. 연장 여부·만기 상충은 원인 추정 안 함.",
+   "task": "r10-c2"
+  }
+ ],
+ "evidence_status_mapping": {
+  "r10-c1:observed→observed": 178,
+  "r10-c1:observed_undated→observed": 4,
+  "r10-c1:derived→derived": 3,
+  "r10-c2:observed→observed": 92,
+  "r10-c2:observed+null→unknown": 8,
+  "r10-c2:derived→derived": 3,
+  "r10-c3:observed→observed": 223,
+  "r10-c3:observed+null→unknown": 29,
+  "r10-c4:observed→observed": 105,
+  "r10-c4:observed+null→unknown": 3
+ },
+ "child_accuracy": {
+  "r10-c1": {
+   "dev_spec": "91/91",
+   "generic_dev": "28/28",
+   "holdout_first_run": "69/94",
+   "holdout_filer": "양주역세권개발PFV(20260401000309)"
+  },
+  "r10-c2": {
+   "dev_spec": "74/74",
+   "generic_dev": "34/39",
+   "holdout_first_run": "11/24",
+   "holdout_filer": "디오로디엔씨(20260408001333)"
+  },
+  "r10-c3": {
+   "dev_spec": "66/66",
+   "generic_dev": "15/15(표준 표 밖 18 미파싱)",
+   "holdout_first_run": "0/186",
+   "holdout_filer": "대우건설(20261113001461)"
+  },
+  "r10-c4": {
+   "dev_spec": "68/68",
+   "generic_dev": "21/21(표준 표 밖 5 미파싱)",
+   "holdout_first_run": "15/40",
+   "holdout_filer": "코오롱글로벌(20261117000120)"
+  },
+  "pooled_holdout_first_run": "95/344",
+  "note": "dev spec은 같은 원문으로 만든 재현이라 정확도 주장이 아니다. holdout은 각 작업이 미사용 회사 공시 1건에 고정 규칙을 1회 돌린 결과이고, 작업마다 규칙·필드가 달라 단순 합산은 참고용이다."
+ },
+ "source_documents": {
+  "manifest_rows": 74,
+  "distinct_rcept_no": 37
+ },
+ "r12_overlap": {
+  "h01_h10": "C01~C15 사업지(논현·양지7·부발·우정동·합정·동인동·자양·송산·양주역세권·둔촌·송정역 등)는 H01~H10(평택 고덕 A-63BL·왕숙2 A-1BL·시흥 거모 A-6BL·안성 당왕 6-2BL·대전 삼성6·용두동3·정비창전면 제1·능곡2·인천 구월3·신길우성2차·우창)과 겹치지 않는다. C3·C4 일반 규칙의 R12 이름 필터로 걸러낸 행 0.",
+  "h12": "H12(별도 신규 복수 트랜치 사례)는 이번에 트랜치 근거로 쓴 에스칼라(ESC-BR2)·자양파이브(JY5-PF)·자양5구역(JY5G-PF)·마포 합정(DO-PF)과 다른 곳이어야 한다."
+ }
+}

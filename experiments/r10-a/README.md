@@ -2,7 +2,8 @@
 
 - Notion 작업: https://app.notion.com/p/eb508021f0408393b527015d8a601f34 (D11·R12 페이지 2026-11-26 판본 대조)
 - 실행일: 2026-11-26. 브랜치 `experiment/r10-a-opendart-parsing`(R15 #198 head c90970c 위). 생산 코드·API·DB·UX 변경 없음. D11 `services/review_ui/opendart.py`는 읽기만 했다.
-- **주의: `a_parse.py`·`a_eval.py`는 커밋 비밀값 훅 오탐으로 커밋에서 빠졌다**(handoff.md 첫 절). 작업 폴더에는 있고 해시는 `freeze_log.json` 4단계에 있다.
+- **주의: `a_parse.py`·`a_eval.py`는 커밋 비밀값 훅 오탐으로 커밋에서 빠졌다**(handoff.md 첫 절). 작업 폴더에는 있고 해시는 `freeze_log.json` 4단계에 있다. (11-26 20:50 해결: 지역 변수 이름만 바꿔 커밋, `post_freeze_renames`)
+- **두 번째 판(v2)은 이 문서 끝 '두 번째 판' 절과 handoff.md '두 번째 판' 절.** 첫 판 파일·수치는 그대로 두었다.
 
 ## 결론
 
@@ -112,3 +113,37 @@ py -3.14 -I -X utf8 -m pytest experiments/r10-a -q                       # 원�
 | `validation_results.json` | API 증거, 확보율, dev/holdout 정확도(공시·계열·필드·배치별), 오류 분류, 커버리지, 교차 대조, 판본, 반례, 분모 |
 | `coverage_gap.csv` | 미지원 필드·슬롯·계열과 다음 원천 |
 | `a_*.py`, `tests/` | 재현 코드, 오프라인 시험 |
+
+## 두 번째 판 (v2, 2026-11-26)
+
+첫 판 측정(holdout 620/1022, 틀린 값 자동 사용 30행)을 바탕으로 파서·채점기를 고치고 **새 미사용 공시로 다시 쟀다.** 첫 판 파일(`a_parse.py`·`a_eval.py`·`holdout_first_run.json`·`freeze_log.json`)은 바꾸지 않았다.
+
+| 항목 | 결과 | 분모 |
+|---|---|---|
+| 새 holdout | 시공사 9곳 분기보고서(2026.09) + PFV 3곳 감사보고서. 쌍용건설은 정기보고서 0건이라 n=0(대체 안 함) | 공시 12, 독립 손 정답 2,050 필드(A 2,014 / B 36) |
+| **v2 첫 실행(고치지 않음)** | **1,278/2,050 = 0.6234**. 차단 693, 틀린 값 자동 사용 2, 차단된 틀린 값 3, 행 못 찾음 74, 파서 예외 0 | 위 2,050 |
+| 계열별 | 보증 표(A) 1,242/2,014 = 0.617, 차주 차입금 표(B) 36/36 = 1.0 | 같음 |
+| 첫 판 holdout 첫 실행(비교) | 620/1,022 = 0.6067, 틀린 값 자동 사용 30 | 첫 판 holdout(다른 공시라 직접 비교는 참고) |
+| v2 로 본 첫 판 holdout(참고, 미사용 아님) | 662/1,022 = 0.6477, 틀린 값 자동 사용 0, 행 못 찾음 0 | 규칙을 만든 dev |
+| OpenDART(v2) | 28회(공시목록 16, 공시서류 12), HTTP 200 28/28, 재시도 0, 간격 위반 0 | 메인 세션 후속 확인 8건은 뺐다 |
+| 탐색 목표(누적) | 공시 45/100(미달), PF 레코드 중복 제거 675 중 자동 사용 554(그중 새 holdout 150), 자동 PF 레코드가 있는 회사 32(시공사 20, 차주 12) | `validation_v2.json` → `targets_vs_actual` |
+
+- 공시별: 계룡·한신·아이에스동서·PFV 3곳 1.0, HJ중공업 0.889, 포스코이앤씨 0.821, 롯데건설 0.610, 두산건설 0.235, KCC건설 0.154, 동부건설 0(채무자 행 없는 표).
+- **틀린 값 자동 사용 2행은 사후 검토에서 둘 다 채점 짝 맞춤 오류였다**(파서 값은 제 줄 원문과 같음, `holdout_v2_post_review.json`). 공식 수치는 2 그대로 둔다.
+- 차단 693행 가운데 527은 기준대로 막은 것이다. 롯데 379·포스코 18은 당기 금액이 모두 '-'인 행이고, 두산 130은 원문 소계 불일치다(첫 판이면 검산 없이 통과했을 표). KCC 110 은 v2 설계 결함으로 막혔다(틀린 값은 내지 않음). 나머지 56은 파서가 그 필드를 내지 않은 것이다(만기 칸 이름 2종·짝 맞춤).
+- 동결 순서: `freeze_log_v2.json` 5단계(기준·제외·등록) → 6단계(정답) → 7단계(파서·채점기·실행기) → 첫 실행. 단계마다 따로 커밋했다(a010e7c → 66c55bd → cdc7b6b → 71f07f0).
+
+| v2 파일 | 내용 |
+|---|---|
+| `a_criteria_v2.json`, `exclusion_list_v2.json`, `holdout_registry_v2.json`, `freeze_log_v2.json` | v2 기준(첫 판 기준 상속 + 바뀐 점), 제외 목록(접수번호 283·회사), 등록, 동결 |
+| `a_exclusion_v2.py`, `a_register_v2.py`, `a_holdout_v2_prep.py`, `a_answers_v2_merge.py` | 제외 목록, 등록(공시목록만), 전사용 줄 파일, 정답 조각 합치기 |
+| `expected_holdout_v2.csv` | 새 holdout 독립 손 정답 2,050행 |
+| `a_parse_v2.py`, `a_eval_v2.py`, `a_devrun_v2.py`, `a_holdout_v2_run.py` | v2 파서·채점기·dev 실행·holdout 실행 |
+| `holdout_v2_first_run.json`, `holdout_v2_post_review.json`, `validation_v2.json`, `a_summary_v2.py` | 첫 실행 원본, 사후 검토(공식 수치 불변), 결과 묶음 |
+| `tests/test_parser_v2_synthetic.py`, `tests/test_outputs_v2.py` | 합성 표 시험(첫 판 합성 표 결과 동일 포함), 산출물 계약 |
+
+```
+py -3.14 -I -X utf8 experiments/r10-a/a_devrun_v2.py          # dev(첫 판 dev + 첫 판 holdout) v2 채점
+py -3.14 -I -X utf8 experiments/r10-a/a_holdout_v2_run.py     # holdout v2 재실행 = 첫 실행과 같은지
+py -3.14 -I -X utf8 experiments/r10-a/a_summary_v2.py         # validation_v2.json
+```

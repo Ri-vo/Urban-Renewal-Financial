@@ -1,0 +1,864 @@
+{
+ "denominators": {
+  "real_sites": 6,
+  "synthetic": 0,
+  "dev_values": 67,
+  "holdout_values": 249,
+  "note": "양지7 1·3단지는 한 사업지. 같은 사업지 반복 공시는 사업지 분모에 한 번만 센다"
+ },
+ "dev_spec": {
+  "value_match": "67/67",
+  "location_match": "67/67",
+  "note": "정답과 같은 원문으로 만든 재현. 정확도 주장이 아니다",
+  "mismatches": []
+ },
+ "holdout_first_run": {
+  "what": "일반 분양률 표 파서(사업명 미사용)의 미사용 판본 전이. 같은 발행사 양식이라 E5 사업지 전이가 아니다",
+  "total": "249/249",
+  "by_document": {
+   "20240216001387": {
+    "header": "구분 | 사업명 | 분양총액(도급금액,VAT별도) | 세대수 | 공정률 | 분양률 (23.09.30,세대기준) | 분양률 (신고서제출일 현재, 세대기준)",
+    "unit_text": "(기준일: 2023.09.30) | (단위: 십억원, 세대, %)",
+    "by_field": {
+     "row_count": "1/1",
+     "unit_text": "1/1",
+     "site_name": "23/23",
+     "units_total": "23/23",
+     "sales_rate_as_of": "23/23",
+     "sales_rate_filing": "23/23",
+     "construction_progress": "23/23"
+    },
+    "total": "117/117"
+   },
+   "20240611000559": {
+    "header": "구분 | 사업명 | 도급금액(분양총액,VAT별도) | 세대수 | 진행률 | 분양률 (24.03.31세대기준) | 분양률 (신고서제출일 현재, 세대기준)",
+    "unit_text": "(기준일: 2024.03.31) | (단위: 십억원, 세대, %)",
+    "by_field": {
+     "row_count": "1/1",
+     "unit_text": "1/1",
+     "site_name": "26/26",
+     "units_total": "26/26",
+     "sales_rate_as_of": "26/26",
+     "sales_rate_filing": "26/26",
+     "construction_progress": "26/26"
+    },
+    "total": "132/132"
+   }
+  },
+  "misses": []
+ },
+ "actual_lender_definition_accuracy": {
+  "n_true_definitions": 0,
+  "error_rate": "not_measured",
+  "note": "후보 6곳 원문에서 대주 약정상 LTV·LTC·DSCR·Exit 분양률·만기부족액 정의를 하나도 찾지 못해 정답 n=0"
+ },
+ "definition_scan": {
+  "terms": [
+   "LTV",
+   "LTC",
+   "DSCR",
+   "담보인정비율",
+   "분양률",
+   "분양율",
+   "부족액",
+   "상환재원",
+   "대출비율",
+   "담보비율",
+   "사업성 평가",
+   "사업성평가"
+  ],
+  "hits_by_doc": {
+   "20261029000433.xml": {
+    "LTV": [
+     563,
+     566,
+     704,
+     705,
+     706,
+     707,
+     723,
+     754,
+     3691,
+     3705,
+     3880
+    ],
+    "LTC": [
+     3691,
+     3705
+    ],
+    "DSCR": [
+     3880
+    ],
+    "분양률": [
+     248,
+     756,
+     757,
+     767,
+     768,
+     794,
+     3889,
+     7902,
+     7911,
+     7923
+    ],
+    "부족액": [
+     2640,
+     2691,
+     2694,
+     2801,
+     3685,
+     3701,
+     3880
+    ],
+    "상환재원": [
+     2527,
+     2642,
+     2680,
+     2683,
+     2693,
+     3821,
+     3986
+    ],
+    "대출비율": [
+     563
+    ],
+    "담보비율": [
+     4015
+    ],
+    "사업성 평가": [
+     1058,
+     2577,
+     2780,
+     2791,
+     3537,
+     3557,
+     3588,
+     3632,
+     3640,
+     3851,
+     3858,
+     3860,
+     3883,
+     3891,
+     3898,
+     3905,
+     3909,
+     3924,
+     4014,
+     4534
+    ],
+    "사업성평가": [
+     2642,
+     2785,
+     2799,
+     3697
+    ]
+   },
+   "20260408003071_00760.xml": {},
+   "20260408001333_00760.xml": {},
+   "20250114000499.xml": {
+    "LTV": [
+     756,
+     769,
+     835,
+     870,
+     919,
+     1005,
+     1009,
+     1033
+    ],
+    "분양률": [
+     31,
+     626,
+     640,
+     665,
+     666,
+     667,
+     1187,
+     1382,
+     1834,
+     1835,
+     1836,
+     1838,
+     1863,
+     1864,
+     1880,
+     1881,
+     1906,
+     1907,
+     1908,
+     1909,
+     1924,
+     1962,
+     2147,
+     2170,
+     2320,
+     2532,
+     4691,
+     6126,
+     7695
+    ],
+    "분양율": [
+     31,
+     666,
+     667,
+     1834,
+     1835,
+     1864,
+     1879,
+     1880,
+     1962,
+     1963,
+     1986,
+     2009,
+     2032,
+     2078,
+     2101,
+     2124,
+     2147
+    ],
+    "상환재원": [
+     31,
+     1908,
+     1909,
+     2320,
+     4691,
+     6126,
+     7695
+    ]
+   },
+   "20261116001858.xml": {
+    "분양률": [
+     2474,
+     4769,
+     6270
+    ]
+   },
+   "20241127900731.xml": {},
+   "20261113001569.xml": {},
+   "20260323000749.xml": {
+    "분양율": [
+     1470
+    ]
+   },
+   "fsc_82272_att6_pf_eval_criteria.pdf": {
+    "사업성 평가": [
+     6,
+     41,
+     75,
+     110,
+     117,
+     120,
+     121,
+     126,
+     243,
+     245,
+     269,
+     329,
+     330,
+     336
+    ],
+    "사업성평가": [
+     52,
+     62,
+     270
+    ]
+   },
+   "20260331000251_00760.xml": {}
+  },
+  "pf_relevant_hits_hand_classified": [
+   {
+    "doc": "20261029000433.xml",
+    "term": "LTV",
+    "line": 3691,
+    "classification": "최종 PF 조건이 LTV/LTC에 따라 변경(정의 없음)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "LTV",
+    "line": 3705,
+    "classification": "금융기관별 LTV·LTC 심사 결과에 따라 달라질 수 있음(정의 없음)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "LTV",
+    "line": 3880,
+    "classification": "자금보충: LTV 또는 DSCR 유지 등을 위해 보충 요구 가능, 대주단 조건 미확정"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "LTC",
+    "line": 3691,
+    "classification": "L3691과 같은 줄"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "LTC",
+    "line": 3705,
+    "classification": "L3705와 같은 줄"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "DSCR",
+    "line": 3880,
+    "classification": "L3880과 같은 줄"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 2640,
+    "classification": "담보 환가대금으로 충당 뒤 부족액은 연대보증 등과 병행 회수(회수 절차, 금액 없음)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 2691,
+    "classification": "담보 처분 뒤 미회수 부족액 계속 회수(회수 절차)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 2694,
+    "classification": "담보권 실행 뒤 미회수 부족액 보증채무 청구(회수 절차)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 2801,
+    "classification": "환가대금 충당 뒤 부족액은 보증 등으로 회수(회수 절차)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 3685,
+    "classification": "관광시설기금 미실행 부족액만큼 본PF 증액 계획(조달 부족, 만기부족액 아님)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 3701,
+    "classification": "L3685와 같은 계획(조달 부족, 만기부족액 아님)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "부족액",
+    "line": 3880,
+    "classification": "사업비계좌 부족액·원금 부족액 보충 가능성(정의·금액 없음)"
+   },
+   {
+    "doc": "20261029000433.xml",
+    "term": "담보비율",
+    "line": 4015,
+    "classification": "본PF 예상금액에 일정한 보증·담보비율을 적용한 회사 민감도(비율 값·정의 없음)"
+   },
+   {
+    "doc": "20261116001858.xml",
+    "term": "분양률",
+    "line": 2474,
+    "classification": "합정 책임분양 약정: 입주자모집공고일+1년 분양률 50% 미달 시 미분양분 분양계약(시공사 신용보강)"
+   }
+  ],
+  "contract_definitions_found": {
+   "LTV": 0,
+   "LTC": 0,
+   "DSCR": 0,
+   "EXIT_SALES_RATE": 0,
+   "MATURITY_SHORTFALL": 0
+  }
+ },
+ "checks": [
+  {
+   "check_id": "K01",
+   "site_id": "BUBAL",
+   "description": "1순위 우선수익권금액 = 2025-12-31 실행금액 합 × 130%",
+   "result": "match",
+   "inputs": {
+    "D019": 176891000,
+    "D015": 136070000,
+    "pct": 130
+   },
+   "computed": "176891000",
+   "note": "설정 기준이 약정한도가 아니라 실행금액이다(원문에 기준 문구 없음, 산술 일치만)"
+  },
+  {
+   "check_id": "K02",
+   "site_id": "BUBAL",
+   "description": "1순위 우선수익권금액 = 약정한도 합 × 130%",
+   "result": "mismatch",
+   "inputs": {
+    "D019": 176891000,
+    "D014": 150000000,
+    "pct": 130
+   },
+   "computed": "195000000",
+   "note": "K01과 대조용 반례"
+  },
+  {
+   "check_id": "K03",
+   "site_id": "HAPJ",
+   "description": "1순위 우선수익권 = Tranche A 약정 × 130%",
+   "result": "match",
+   "inputs": {
+    "D036": 234000000,
+    "D032": 180000000,
+    "pct": 130
+   },
+   "computed": "234000000",
+   "note": "원문 주석 \"대출약정금액의 130%\"(D038)과 일치"
+  },
+  {
+   "check_id": "K04",
+   "site_id": "HAPJ",
+   "description": "2순위 우선수익권 = Tranche B 약정 × 130%",
+   "result": "match",
+   "inputs": {
+    "D037": 26000000,
+    "D033": 20000000,
+    "pct": 130
+   },
+   "computed": "26000000",
+   "note": ""
+  },
+  {
+   "check_id": "K05",
+   "site_id": "HAPJ",
+   "description": "HL 책임준공약정금액 = PF 약정(A+B) × 130%",
+   "result": "match",
+   "inputs": {
+    "D041": 260000000,
+    "D032+D033": 200000000
+   },
+   "computed": "260000000",
+   "note": ""
+  },
+  {
+   "check_id": "K06",
+   "site_id": "UJ",
+   "description": "보증금액 = 2026-09-30 대출잔액 × 120%",
+   "result": "match",
+   "inputs": {
+    "D046": 67200000,
+    "D047": 56000000,
+    "pct": 120
+   },
+   "computed": "67200000",
+   "note": "보증금액이 잔액을 따라 움직인다(산술 일치)"
+  },
+  {
+   "check_id": "K07",
+   "site_id": "UJ",
+   "description": "보증한도 = 2025-12-31 대출잔액 × 120%",
+   "result": "match",
+   "inputs": {
+    "D045": 84000000,
+    "D048": 70000000,
+    "pct": 120
+   },
+   "computed": "84000000",
+   "note": "약정액은 공시되지 않았다. 한도가 전기말 잔액 기준인지 약정 기준인지 원문으로 확인할 수 없다"
+  },
+  {
+   "check_id": "K08",
+   "site_id": "YJ7",
+   "description": "3단지 채무보증금액 = 중도금 유동화 대출금 × 130%",
+   "result": "match",
+   "inputs": {
+    "D055": 65000000,
+    "D054": 50000000,
+    "pct": 130
+   },
+   "computed": "65000000",
+   "note": "중도금 유동화 대출(수분양자 대출 성격)"
+  },
+  {
+   "check_id": "K09",
+   "site_id": "YJ7",
+   "description": "1단지 본PF 보증한도 = 기말 차입금 × 120%",
+   "result": "match",
+   "inputs": {
+    "D057": 108000000,
+    "D058": 90000000,
+    "pct": 120
+   },
+   "computed": "108000000",
+   "note": ""
+  },
+  {
+   "check_id": "K10",
+   "site_id": "DONGIN",
+   "description": "우선수익한도금액 343억원 ÷ 차입 잔액(2025-12-31·2024-12-31)",
+   "result": "mismatch",
+   "inputs": {
+    "D061": 34300000,
+    "D059": 28560000,
+    "D060": 29000000
+   },
+   "computed": {
+    "vs_2025": "1.200980",
+    "vs_2024": "1.182759"
+   },
+   "note": "120%·130% 어느 정수 배수와도 맞지 않는다. 설정 기준(최초 약정액 등)은 원문에 없다 → 획일 담보비율 가정의 반례"
+  },
+  {
+   "check_id": "K11",
+   "site_id": "HAPJ",
+   "description": "2025-12-31 PF 잔액: 디오로디엔씨 감사(A+B) = HL D&I 보증표 전기말",
+   "result": "match",
+   "inputs": {
+    "D034+D035": 200000000,
+    "D040": 200000000
+   },
+   "computed": null,
+   "note": ""
+  },
+  {
+   "check_id": "K12",
+   "site_id": "BUBAL",
+   "description": "2025-12-31 PF 잔액: 빌더스개발원 감사 = HL D&I 보증표 전기말",
+   "result": "match",
+   "inputs": {
+    "D015": 136070000,
+    "D031": 136070000
+   },
+   "computed": null,
+   "note": ""
+  },
+  {
+   "check_id": "K13",
+   "site_id": "HAPJ",
+   "description": "PF 원금 감소 2025-12-31 → 2026-09-30",
+   "result": "derived",
+   "inputs": {
+    "D040": 200000000,
+    "D039": 190500000
+   },
+   "computed": 9500000,
+   "note": "상환일·재원(분양 수납 여부)은 원문에 없다. 감소액만 파생"
+  },
+  {
+   "check_id": "K14",
+   "site_id": "BUBAL",
+   "description": "2026-09-30 PF 잔액(R10-B1 인계 \"잔액 0\" 재확인)",
+   "result": "conflict",
+   "inputs": {
+    "D030": null,
+    "D031": 136070000
+   },
+   "computed": null,
+   "note": "HL 보증표 당분기말 칸은 \"-\"(숫자 0 아님)이고 같은 보고서 L6271은 변경계약으로 보증 의무가 면제됐다고 적는다. 대출 상환이 아니라 보증 범위 이탈이므로 잔액은 null(미공시). R10-B1 handoff 10번의 \"잔액 0\"은 보증 노출 0으로 읽어야 한다"
+  },
+  {
+   "check_id": "K15",
+   "site_id": "BUBAL",
+   "description": "HL D&I 표 세대수 703 = 감사보고서 아파트 세대 + 업무시설 실",
+   "result": "match",
+   "inputs": {
+    "L351_apt": 671,
+    "L351_office": 32,
+    "D028": 703
+   },
+   "computed": 703,
+   "note": "HL 표 \"세대수\"가 업무시설 실을 포함한다(산술 일치)"
+  },
+  {
+   "check_id": "K16",
+   "site_id": "ESC",
+   "description": "12개월 이자 민감도 = 본PF 계획 하한×8% / 상한×13%",
+   "result": "plan_match",
+   "inputs": {
+    "D008": 216000000,
+    "D009": 276000000,
+    "D010": 17280000,
+    "D011": 35880000
+   },
+   "computed": [
+    "17280000",
+    "35880000"
+   ],
+   "note": "회사 민감도(계획값) 재현. 대주 약정 조건이 아니다(원문 \"대주단 조건은 미확정\")"
+  },
+  {
+   "check_id": "K17",
+   "site_id": "BUBAL",
+   "description": "2025년 분양대금 현금 유입 대리값 = 분양수입금 + 분양미수금 증감 + 분양선수금 증감(현금흐름표, 원)",
+   "result": "derived",
+   "inputs": {
+    "L123": 53488079488,
+    "L192": -4735738258,
+    "L206": 12598519142
+   },
+   "computed": 61350860,
+   "note": "천원 내림. 신탁계좌 수납·중도금대출 직접 입금·VAT 경로가 빠진 회계 항등식 값이다. 대주 약정의 \"순수납\"이 아니다"
+  },
+  {
+   "check_id": "K18",
+   "site_id": "BUBAL",
+   "description": "누적분양수익 ÷ 총분양가액(진행기준 회계값)",
+   "result": "derived",
+   "inputs": {
+    "D021": 71473106,
+    "D020": 502588000
+   },
+   "computed": "0.142210",
+   "note": "진행기준 수익 비율로 분양률(세대기준 56.2%)과 다른 값이다. 분양률 대용으로 쓰지 않는다"
+  },
+  {
+   "check_id": "K19",
+   "site_id": "HAPJ",
+   "description": "합정 책임분양 발동 조건 vs 금융위·금감원 본PF 분양 평가 예시",
+   "result": "different_basis",
+   "inputs": {
+    "contract": "D043",
+    "fsc_caution": "D063",
+    "fsc_distress": "D064"
+   },
+   "computed": {
+    "contract": "입주자모집공고일+12개월, 분양률 50% 미달 → 시공사 미분양분 분양계약",
+    "fsc": "분양개시+18개월, 60% 미만(유의)·50% 미만(부실우려) 예시, 2개 이상 해당 시 등급"
+   },
+   "note": "기산일·기간·효과(시공사 의무 vs 감독 등급)가 다르다. 50%라는 숫자가 같아도 같은 기준이 아니다. 합정은 분양 개시 여부가 원문에 없어 어느 쪽도 적용하지 않았다"
+  },
+  {
+   "check_id": "K20",
+   "site_id": "BUBAL",
+   "description": "HL D&I 분양률 표 금액 단위: 2025-01 판본 \"억 원\" vs 2024 판본 \"십억원\"",
+   "result": "conflict",
+   "inputs": {
+    "tables": {
+     "20240216001387": {
+      "unit": "십억원",
+      "시흥 은행2지구 도급금액": 293
+     },
+     "20240611000559": {
+      "unit": "십억원",
+      "시흥 은행2지구 도급금액": 293
+     },
+     "20250114000499": {
+      "unit": "억 원",
+      "시흥 은행2지구 도급금액": 293
+     }
+    },
+    "20241114002216#L145 부발 도급금액(백만원)": 189231
+   },
+   "computed": null,
+   "note": "같은 사업(시흥 은행2지구 293)이 세 판본에서 같은 숫자다. 부발 189는 2024-09-30 수주표 189,231백만원과 십억원 단위로만 맞는다. 2025-01 판본의 \"억 원\" 표기가 틀린 것으로 보이며, 금액 열을 쓰려면 십억원으로 읽어야 한다(R15는 금액 열을 판정에 쓰지 않음)"
+  }
+ ],
+ "candidate_ratios": [
+  {
+   "metric": "LTV",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 68501000,
+   "denominator": 160030000,
+   "numerator_as_of": "2026-06-30",
+   "denominator_as_of": "2026-06-24",
+   "scope_note": "ESC: 브릿지 잔액(상지 보증표) ÷ 감정평가액(일단지, 시가참고 목적, 담보인정액 아님 L3680)",
+   "value": "0.428051",
+   "bps": 4280,
+   "result": "derived",
+   "evidence_status": "derived",
+   "reason": null
+  },
+  {
+   "metric": "LTV_commitment_basis",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 69000000,
+   "denominator": 160030000,
+   "numerator_as_of": "2025-11-19",
+   "denominator_as_of": "2026-06-24",
+   "scope_note": "ESC: 브릿지 약정 ÷ 감정평가액. 약정 기준일(기표 25.11.19)과 평가 기준일 차이로 null 예상",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "AS_OF_GAP>31d"
+  },
+  {
+   "metric": "LTC",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 216000000,
+   "denominator": 293547000,
+   "numerator_as_of": null,
+   "denominator_as_of": null,
+   "scope_note": "ESC: 본PF 계획은 변경안, 총지출 293,547백만원은 기존안(L3898 \"변경안 기준 최종 사업성 평가 미완료\")",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "SCOPE_MISMATCH"
+  },
+  {
+   "metric": "EXIT_SALES_RATE_lower_bound",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 136070000,
+   "denominator": 502588000,
+   "numerator_as_of": "2025-12-31",
+   "denominator_as_of": "2025-12-31",
+   "scope_note": "BUBAL: 1순위 PF 원금 잔액만(이자·HL 2순위 공사비 수익권 520,547,819천원·VAT 제외) ÷ 총분양가액. 하한 후보값",
+   "value": "0.270739",
+   "bps": 2707,
+   "result": "derived",
+   "evidence_status": "derived",
+   "reason": null
+  },
+  {
+   "metric": "EXIT_SALES_RATE_commitment_basis",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 150000000,
+   "denominator": 502588000,
+   "numerator_as_of": "2025-12-31",
+   "denominator_as_of": "2025-12-31",
+   "scope_note": "BUBAL: 1순위 PF 약정 ÷ 총분양가액",
+   "value": "0.298455",
+   "bps": 2984,
+   "result": "derived",
+   "evidence_status": "derived",
+   "reason": null
+  },
+  {
+   "metric": "LTV",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 136070000,
+   "denominator": null,
+   "numerator_as_of": "2025-12-31",
+   "denominator_as_of": null,
+   "scope_note": "BUBAL: 감정평가액 원문 없음(우선수익권금액은 담보가치가 아님)",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  },
+  {
+   "metric": "LTC",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 136070000,
+   "denominator": null,
+   "numerator_as_of": "2025-12-31",
+   "denominator_as_of": null,
+   "scope_note": "BUBAL: 총사업비 원문 없음(HL 도급금액 201,787백만원은 공사비)",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  },
+  {
+   "metric": "LTV",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 190500000,
+   "denominator": null,
+   "numerator_as_of": "2026-09-30",
+   "denominator_as_of": null,
+   "scope_note": "HAPJ: 감정평가액 원문 없음",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  },
+  {
+   "metric": "LTV",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": 28560000,
+   "denominator": null,
+   "numerator_as_of": "2025-12-31",
+   "denominator_as_of": null,
+   "scope_note": "DONGIN: 사업부지 감정평가액 원문 없음(L634 감정평가는 투자부동산 근린생활시설)",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  },
+  {
+   "metric": "MATURITY_SHORTFALL",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": null,
+   "denominator": null,
+   "numerator_as_of": null,
+   "denominator_as_of": null,
+   "scope_note": "모든 후보: 만기일 가용현금 원문 없음",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  },
+  {
+   "metric": "DSCR",
+   "definition_status": "candidate_only(lender_ratio_helper 교과서식)",
+   "numerator": null,
+   "denominator": null,
+   "numerator_as_of": null,
+   "denominator_as_of": null,
+   "scope_note": "모든 후보: 상환 가능 현금흐름·약정 원리금 일정 원문 없음",
+   "value": null,
+   "bps": null,
+   "result": "null",
+   "reason": "MISSING_INPUT"
+  }
+ ],
+ "verdicts": {
+  "site_counts": {
+   "조건부": 3,
+   "미확보": 2,
+   "미지원": 1
+  },
+  "metric_counts": {
+   "LTV": {
+    "conditional": 1,
+    "not_obtained": 5
+   },
+   "LTC": {
+    "unsupported": 1,
+    "not_obtained": 5
+   },
+   "DSCR": {
+    "unsupported": 1,
+    "not_obtained": 5
+   },
+   "EXIT_SALES_RATE": {
+    "unsupported": 2,
+    "conditional": 2,
+    "not_obtained": 2
+   },
+   "MATURITY_SHORTFALL": {
+    "not_obtained": 6
+   }
+  },
+  "sites": {
+   "ESC": "조건부",
+   "BUBAL": "조건부",
+   "HAPJ": "조건부",
+   "UJ": "미확보",
+   "YJ7": "미확보",
+   "DONGIN": "미지원"
+  }
+ },
+ "fsc_vs_contract": {
+  "fsc_source": "fsc_82272_att6_pf_eval_criteria.pdf (금융위 보도자료 2024-05-13 별첨2, 금융감독원 작성 2024.5.)",
+  "fsc_is": "금융회사가 분기마다 사업장을 양호·보통·유의·부실우려로 분류하는 감독 기준. 유의·부실우려는 평가기준 2개 이상 해당 시 부여, 수치는 \"예\" 표기",
+  "fsc_indicators": {
+   "bridge": "토지매입·인허가·본PF 미전환 기간·수익구조·만기연장 횟수·연체",
+   "main_pf": "공정·분양(18개월 60%/50% 예시)·준공 후 미매각·수익구조·시공사 구조조정",
+   "common": "만기연장 3회/4회·연체이자 납부 없는 연장·경공매 유찰·연체"
+  },
+  "fsc_not_defined": [
+   "LTV",
+   "LTC",
+   "DSCR",
+   "Exit 분양률",
+   "만기부족액"
+  ],
+  "fsc_land_loan_scope": "토지담보대출 평가대상 조건으로 유효담보가액 130% 초과가 나온다(L113~L114). 대주 LTV 정의가 아니다",
+  "contract_side_found": "합정 책임분양(공고+1년, 분양률 50%) 1건, 담보·보증 설정 배수(120%·130%·150%), EOD 목록(에스칼라 14개). 대주 상환능력 지표 정의는 0건",
+  "no_grade_assigned": true
+ },
+ "request_stats": {
+  "external_requests": 2,
+  "dart_requests": 0,
+  "failed": 0,
+  "retries": 0,
+  "min_gap_seconds": 25.4,
+  "gap_rule_violations": 0,
+  "hosts": [
+   "www.fsc.go.kr"
+  ]
+ },
+ "dart_calls_this_task": 0,
+ "dart_lock_note": "다른 에이전트(urban_r10c34)가 OpenDART를 쓰는 중이라 이번 작업은 DART를 부르지 않았다. 필요한 다음 원천은 coverage_gap.csv"
+}

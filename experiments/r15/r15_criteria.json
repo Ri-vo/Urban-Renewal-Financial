@@ -1,0 +1,35 @@
+{
+ "task": "R15 · PF 대주 관점 사업성 및 상환능력 검증",
+ "frozen_before": "dev 정답표 작성·추출 규칙 작성·holdout 열람 전",
+ "metrics": {
+  "LTV": {"candidate_definition": "대출금 / 담보가치", "numerator_scope": "같은 대출(facility)의 기준일 잔액(observed) — 약정한도가 아니라 잔액. 약정 기준은 별도 열(ltv_commitment_basis)", "denominator_scope": "감정평가액(평가기관·기준일·목적 명시). 장부가액·우선수익권금액·채권최고액·보증한도는 담보가치로 쓰지 않는다"},
+  "LTC": {"candidate_definition": "대출금 / 총사업비", "numerator_scope": "같은 사업안의 PF 약정 또는 잔액", "denominator_scope": "원문이 '총사업비' 또는 '총지출'로 적은 같은 사업안 금액. 도급금액(공사비)·총분양가액은 총사업비가 아니다"},
+  "DSCR": {"candidate_definition": "원리금 상환 가능 현금흐름 / 원리금", "numerator_scope": "같은 기간의 상환 가능 현금흐름(분양 순수납 또는 운영현금흐름)", "denominator_scope": "같은 기간 약정상 원금+이자"},
+  "EXIT_SALES_RATE": {"candidate_definition": "상환해야 할 대출 / 예상 분양수입 (교과서식 손익분기 분양률)", "numerator_scope": "상환 대상 대출(순위·원금/이자 포함 범위 명시)", "denominator_scope": "총분양가액(VAT 포함 여부 명시)", "note": "실제 분양률(세대기준·금액기준)과 회계상 진행기준 분양수익은 서로 다른 값이다. 공사 진행률은 분양률이 아니다"},
+  "MATURITY_SHORTFALL": {"candidate_definition": "max(0, 만기 잔액 − 만기 가용현금)", "numerator_scope": "만기일 기준 잔액(원금, 이자 포함 여부 명시)", "denominator_scope": "만기일 기준 상환 가용현금(순수납·계좌잔액)"}
+ },
+ "candidate_definition_source": "experiments/cross-night/lender_ratio_helper.py (브랜치 experiment/cross-night-calculators 커밋 78c02482). 교과서식 후보 정의일 뿐 R15 승인 정의가 아니다",
+ "metric_verdict": {
+  "supported": "원문에 대주 약정상 정의(산식 또는 판정 기준)가 있고, 분자·분모가 같은 기준일(31일 이내)·같은 범위로 observed",
+  "conditional": "(a) 분자·분모가 같은 기준일·범위로 observed지만 정의는 후보 정의뿐이거나, (b) 약정 정의에 가까운 원문 조항(신용보강 발동 조건·담보 설정비율 등)이 있으나 지표 자체의 정의는 아님",
+  "unsupported": "원문이 그 지표의 조건을 미확정·미정이라고 명시하거나, 원문 구조상 입력이 존재하지 않음을 원문이 보여 줌",
+  "not_obtained": "정의도 입력도 원문에서 확보하지 못함(원천 부족)"
+ },
+ "site_verdict": "지표 5개 중 supported가 하나라도 있으면 지원, 없고 conditional이 하나라도 있으면 조건부, 없고 unsupported가 하나라도 있으면 미지원, 나머지는 미확보",
+ "rules": [
+  "승인 결과나 약정 정의가 없으면 승인 예측·통과 여부·획일 임계값(예: LTV 70% 이하 통과)을 만들지 않는다",
+  "금융위·금감원 사업성 평가기준은 감독상 사업장 등급 분류 기준이다. 대주 약정 정의로 쓰지 않고, 후보 사업지에 등급을 매기지 않는다. 어떤 지표가 어느 단계에 있는지만 대조한다",
+  "후보 정의 비율은 evidence_status=derived, 분자·분모 기준일이 31일 넘게 다르거나 범위가 다르면 값은 null(사유 기록)",
+  "보증한도·채권최고액·우선수익권금액·근질권 설정액은 약정액·잔액·담보가치로 쓰지 않는다. 설정비율(배수)은 별도 검산으로만 다룬다",
+  "공시상 칸이 '-'이거나 비어 있으면 0이 아니라 null로 둔다(원문이 0을 숫자로 적은 경우만 0)",
+  "evidence_status는 observed/derived/assumed/unknown 네 값만 쓴다",
+  "같은 사업지의 반복 공시는 하나의 사업지 분모로 센다. 양지7 1단지·3단지는 한 후보(양지7)의 하위 단위다",
+  "R12 holdout(H01~H10, Notion R12 2026-11-26 05:26 UTC 판본) 사업지는 규칙 개발에 쓰지 않는다"
+ ],
+ "match_tolerance": {"value": "정답과 정확히 같은 수(단위 환산 후)", "ratio_check": "설정비율 검산은 정수 천원 단위 완전 일치만 match"},
+ "pre_freeze_disclosure": [
+  "기준 고정 전에 R10-B1·B2·C1·C2 README·handoff를 읽었다(후보 6곳의 대출 구조를 이미 앎)",
+  "기준 고정 전에 다음 원문의 해당 줄을 열람했다: 상지건설 투자설명서 20261029000433(L563~L4534 중 LTV·LTC·DSCR·감정평가·EOD 줄), 빌더스개발원 감사보고서 20260408003071_00760(L302~L507), 디오로디엔씨 감사보고서 20260408001333_00760(L95~L427), HL D&I 증권신고서 20250114000499(L1836~L1870 분양률 표), HL D&I 분기보고서 20241114002216(L1471~L1663)·20261116001858(L2474~L2525, L5800~L5877, L6246~L6303), 서희건설 20241127900731 전체·20261113001569(L330, L1877~L1931, L3183, L3230), 에이리츠 사업보고서 20260323000749(L764~L1470)",
+  "holdout 후보 문서 20240216001387·20240611000559에는 키워드 개수 집계(grep -c)만 했고 내용은 열지 않았다"
+ ]
+}

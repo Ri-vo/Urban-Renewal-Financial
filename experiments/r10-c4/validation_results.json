@@ -1,0 +1,605 @@
+{
+ "schema": "r10-c4-validation-1",
+ "dev_spec": {
+  "n": 68,
+  "ok": 68,
+  "accuracy": 1.0,
+  "line_match": 68,
+  "note": "같은 작업자가 같은 원문으로 정답과 spec을 만든 재현. 정확도 주장이 아니다.",
+  "diffs": []
+ },
+ "generic_dev": {
+  "n_expected_fields_in_pf_tables": 26,
+  "parsed": 21,
+  "parsed_correct": 21,
+  "not_parsed": 5,
+  "rows": [
+   {
+    "exp_id": "F001",
+    "status": "ok",
+    "field": "loan_type",
+    "got": "ABSTB",
+    "expected": "ABSTB"
+   },
+   {
+    "exp_id": "F002",
+    "status": "ok",
+    "field": "limit",
+    "got": 30000,
+    "expected": "30000"
+   },
+   {
+    "exp_id": "F003",
+    "status": "ok",
+    "field": "balance",
+    "got": 25000,
+    "expected": "25000"
+   },
+   {
+    "exp_id": "F004",
+    "status": "ok",
+    "field": "loan_period",
+    "got": "24.12.05 - 25.06.05",
+    "expected": "24.12.05 - 25.06.05"
+   },
+   {
+    "exp_id": "F005",
+    "status": "ok",
+    "field": "abs_maturity",
+    "got": "2025-06-05",
+    "expected": "2025-06-05"
+   },
+   {
+    "exp_id": "F006",
+    "status": "ok",
+    "field": "lender_type",
+    "got": "증권회사",
+    "expected": "증권회사"
+   },
+   {
+    "exp_id": "F007",
+    "status": "ok",
+    "field": "abs_maturity",
+    "got": "2025-12-05",
+    "expected": "2025-12-05"
+   },
+   {
+    "exp_id": "F008",
+    "status": "ok",
+    "field": "abs_maturity",
+    "got": "2026-05-04",
+    "expected": "2026-05-04"
+   },
+   {
+    "exp_id": "F009",
+    "status": "ok",
+    "field": "early_redemption",
+    "got": "대주가 대리금융기관인 디비금융투자의 유동화증권 총액인수확약서 미징구시 또는 인수계약서 미체결시 조기상환",
+    "expected": "대주가 대리금융기관인 디비금융투자의 유동화증권 총액인수확약서 미징구시 또는 인수계약서 미체결시 조기상환"
+   },
+   {
+    "exp_id": "F012",
+    "status": "not_parsed",
+    "field": "balance"
+   },
+   {
+    "exp_id": "F013",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "F015",
+    "status": "ok",
+    "field": "loan_period",
+    "got": "26.05.22 - 28.05.22",
+    "expected": "26.05.22 - 28.05.22"
+   },
+   {
+    "exp_id": "F016",
+    "status": "ok",
+    "field": "abs_maturity",
+    "got": "2028-05-04",
+    "expected": "2028-05-04"
+   },
+   {
+    "exp_id": "F017",
+    "status": "ok",
+    "field": "loan_type",
+    "got": "Loan",
+    "expected": "Loan"
+   },
+   {
+    "exp_id": "F018",
+    "status": "ok",
+    "field": "limit",
+    "got": 108000,
+    "expected": "108000"
+   },
+   {
+    "exp_id": "F019",
+    "status": "ok",
+    "field": "balance",
+    "got": 90000,
+    "expected": "90000"
+   },
+   {
+    "exp_id": "F023",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "F034",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "F035",
+    "status": "ok",
+    "field": "balance",
+    "got": 70000000,
+    "expected": "70000000"
+   },
+   {
+    "exp_id": "F037",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "F038",
+    "status": "ok",
+    "field": "balance",
+    "got": 56000000,
+    "expected": "56000000"
+   },
+   {
+    "exp_id": "F039",
+    "status": "ok",
+    "field": "loan_type",
+    "got": "PF Loan",
+    "expected": "PF Loan"
+   },
+   {
+    "exp_id": "F061",
+    "status": "ok",
+    "field": "lender_type",
+    "got": "은행",
+    "expected": "은행"
+   },
+   {
+    "exp_id": "F062",
+    "status": "ok",
+    "field": "loan_period",
+    "got": "23.05~29.04",
+    "expected": "23.05~29.04"
+   },
+   {
+    "exp_id": "F063",
+    "status": "ok",
+    "field": "abs_maturity",
+    "got": "2029-04-17",
+    "expected": "2029-04-17"
+   },
+   {
+    "exp_id": "F064",
+    "status": "ok",
+    "field": "loan_type",
+    "got": "Loan",
+    "expected": "Loan"
+   }
+  ]
+ },
+ "holdout_first_run": {
+  "source_file": "20261117000120.xml",
+  "source_sha256": "43fe171c359459c9836e90b9635be642e6c6d4f62cc803859dc5cdaa944126c3",
+  "n": 40,
+  "ok": 15,
+  "accuracy": 0.375,
+  "rows_registered": 8,
+  "rows_found": 3,
+  "field_accuracy_on_found_rows": {
+   "n": 15,
+   "ok": 15,
+   "accuracy": 1.0
+  },
+  "by_field": {
+   "abs_maturity": {
+    "n": 8,
+    "ok": 3,
+    "accuracy": 0.375
+   },
+   "early_redemption": {
+    "n": 8,
+    "ok": 3,
+    "accuracy": 0.375
+   },
+   "guaranteed": {
+    "n": 8,
+    "ok": 3,
+    "accuracy": 0.375
+   },
+   "lender_type": {
+    "n": 8,
+    "ok": 3,
+    "accuracy": 0.375
+   },
+   "loan_type": {
+    "n": 8,
+    "ok": 3,
+    "accuracy": 0.375
+   }
+  },
+  "unparsed": [
+   {
+    "line": 6976,
+    "reason": "multi_row_header",
+    "rows_skipped": 13
+   },
+   {
+    "line": 6993,
+    "reason": "multi_row_header",
+    "rows_skipped": 16
+   }
+  ],
+  "r12_filtered": 0,
+  "miss_reasons": [
+   "정비사업 표(제목 \"...세부 내역에 대한 공시\")는 읽었다(3행 15/15).",
+   "기타사업 표의 제목이 \"우발부채에 대한 공시, 정비사업 외 PF보증\"이라 가로형 규칙이 걸리지 않았다(5행 25필드 row_not_found).",
+   "II장 세로형 표 2개는 두 줄 머리글이라 미파싱(fail-closed)."
+  ],
+  "rule_changed_after_holdout": false,
+  "first_run_at": "2026-11-26T15:35:32"
+ },
+ "checks": [
+  {
+   "check_id": "L01",
+   "case_id": "C4-C02",
+   "what": "브릿지(ABSTB) 보증한도 = 차입금 × 120%",
+   "computed": 30000,
+   "observed": 30000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F002,F003",
+   "status": "derived_match",
+   "note": "120%는 역산 비율."
+  },
+  {
+   "check_id": "L02",
+   "case_id": "C4-C02",
+   "what": "새 대출(SPC 채권자) 보증 = 대출 × 120%",
+   "computed": 108000,
+   "observed": 108000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F012,F013",
+   "status": "derived_match",
+   "note": "120%는 역산 비율."
+  },
+  {
+   "check_id": "L03",
+   "case_id": "C4-C02",
+   "what": "같은 대출의 표 간 보증금액 일치: 지급보증 표(천원) = PF 표(백만원)×1,000 = 채무자-채권자 표×1,000",
+   "computed": 108000000,
+   "observed": 108000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F013,F018,F020",
+   "status": "match",
+   "note": "세 표에 나오는 같은 대출을 facility 1건으로 센다(중복 제거)."
+  },
+  {
+   "check_id": "L04",
+   "case_id": "C4-C02",
+   "what": "브릿지 유동화증권 만기일이 기준일마다 늦춰짐(연장 횟수)",
+   "computed": 2,
+   "observed": 2,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F005,F007,F008",
+   "status": "derived",
+   "note": "만기 2025-06-05 → 2025-12-05 → 2026-05-04. 연장 문구는 없다(스냅숏 비교, event_date=null)."
+  },
+  {
+   "check_id": "L05",
+   "case_id": "C4-C02",
+   "what": "2026 상반기 브릿지 감소액 = 2025-12-31 잔액(전액 상환)",
+   "computed": -25000,
+   "observed": -25000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F003,F010",
+   "status": "match",
+   "note": "증감 표 수치. 상환일·자금 원천은 원문에 없다."
+  },
+  {
+   "check_id": "L06",
+   "case_id": "C4-C02",
+   "what": "브릿지 만기일과 새 대출 시작일 사이 일수",
+   "computed": null,
+   "observed": 18,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F008,F015",
+   "status": "derived",
+   "note": "차환 결속은 원문에 없다(derived). 2026-04-29 이사회 안건은 토지담보추가대출 연장(F014)."
+  },
+  {
+   "check_id": "L07",
+   "case_id": "C4-C04",
+   "what": "ABSTB 미상환잔액(백만원)×1,000 = 브릿지 대출잔액(천원)",
+   "computed": 40000000,
+   "observed": 40000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F044,F046",
+   "status": "match",
+   "note": "같은 돈(증권-기초대출). facility 1건. SPC-차주 결속은 금액·신용보강 유형·약속어음 수취처로 본 derived."
+  },
+  {
+   "check_id": "L08",
+   "case_id": "C4-C04",
+   "what": "브릿지 만기일 = 본PF 전환일(원문 문장)",
+   "computed": "2024-04-15",
+   "observed": "2024-04-15",
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F047,F048",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "L09",
+   "case_id": "C4-C05",
+   "what": "수시공시 보증금액 = 차입금액 × 120%(원문 비율)",
+   "computed": 84000000000,
+   "observed": 84000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F022,F023,F027",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "L10",
+   "case_id": "C4-C05",
+   "what": "2026-09-30 보증금액 = 실행금액 × 120%(원문 비율)",
+   "computed": 67200000,
+   "observed": 67200000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F037,F038,F027",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "L11",
+   "case_id": "C4-C05",
+   "what": "2025-12-31 실행금액(천원)×1,000 = 수시공시 차입금액(원)",
+   "computed": 70000000000,
+   "observed": 70000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "F022,F035",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "L12",
+   "case_id": "C4-C05",
+   "what": "옛 약정(2023-05-26 시작, 한도 120,000,000)과 새 약정(2025-08-29 시작, 84,000,000)의 동일성",
+   "computed": null,
+   "observed": null,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F029~F037",
+   "status": "conflict",
+   "note": "2025-12-31 행은 시작일 2023-05-26(옛)에 금액 84,000,000(새)을 적고, 2026-09-30 행은 시작일 2025-08-29를 적는다. 차환인지 변경인지 원문에 없다."
+  },
+  {
+   "check_id": "L13",
+   "case_id": "C4-C05",
+   "what": "실행금액 감소(2025-12-31 → 2026-09-30)",
+   "computed": null,
+   "observed": -14000000,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F035,F038",
+   "status": "derived",
+   "note": "일부 상환으로 보이나 상환 문장 없음."
+  },
+  {
+   "check_id": "L14",
+   "case_id": "C4-C13",
+   "what": "1차 리파이낸싱 보증 종료일과 2차 리파이낸싱 결정일 간격(일)",
+   "computed": null,
+   "observed": -1,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F052, 20221027800811 이사회결의일",
+   "status": "derived",
+   "note": "2차 결정은 1차 종료 1일 전. 2차가 1차를 상환했다는 문장은 없다(derived)."
+  },
+  {
+   "check_id": "L15",
+   "case_id": "C4-C13",
+   "what": "2차 차입금액 − 1차 차입금액(원)",
+   "computed": null,
+   "observed": 6300000000,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F051,F055",
+   "status": "derived",
+   "note": "증액분 사용처 원문 없음."
+  },
+  {
+   "check_id": "L16",
+   "case_id": "C4-C13",
+   "what": "대위변제 결정 금액과 1차 리파이낸싱 금액 차이(원)",
+   "computed": null,
+   "observed": 7000000,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F051,F059",
+   "status": "derived",
+   "note": "대위변제 결정 1,644.93억원(원리금 기준 여부 미기재)과 리파이낸싱 1,645억원은 다른 양일 수 있어 일치 여부를 판정하지 않는다."
+  },
+  {
+   "check_id": "L17",
+   "case_id": "C4-C15",
+   "what": "무담보 금융채권 상환유예 만기 = 관리절차 관리기간 종료일",
+   "computed": "2027-05-30",
+   "observed": "2027-05-30",
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "F066, C3 E066",
+   "status": "match",
+   "note": ""
+  }
+ ],
+ "check_status_count": {
+  "derived_match": 2,
+  "match": 8,
+  "derived": 6,
+  "conflict": 1
+ },
+ "refinancing_events": [
+  {
+   "event_id": "RF01",
+   "case_id": "C4-C02",
+   "from": "YJ7-1-BR(ABSTB 브릿지 25,000백만원)",
+   "to": "YJ7-1-PF(케이에이치엘제이십오차㈜ 90,000백만원)",
+   "kind": "derived",
+   "event_date": null,
+   "evidence": "F010 브릿지 전액 감소(2026 상반기), F011·F012 SPC 채권자 신규 90,000, F015 대출기간 26.05.22~. 차환 문장 없음"
+  },
+  {
+   "event_id": "RF02",
+   "case_id": "C4-C02",
+   "from": "YJ7-1-BR",
+   "to": "YJ7-1-BR",
+   "kind": "extension_derived",
+   "event_date": null,
+   "evidence": "F005 → F007 → F008 유동화증권 만기 2025-06-05 → 2025-12-05 → 2026-05-04(2회). 연장 문장 없음"
+  },
+  {
+   "event_id": "RF03",
+   "case_id": "C4-C04",
+   "from": "BD-BR(이천아미제일차 ABSTB 40,000백만원)",
+   "to": "BD-PF(본PF)",
+   "kind": "executed_observed",
+   "event_date": "2024-04-15",
+   "evidence": "F048 \"전기말 대출잔액 40,000,000천원은 브릿지론 대출잔액으로 2024년 4월 15일 본PF로 전환\""
+  },
+  {
+   "event_id": "RF04",
+   "case_id": "C4-C05",
+   "from": "UJ-PF1(2023-05-26~, 한도 120,000,000천원)",
+   "to": "UJ-PF2(2025-08-29~, 70,000백만원)",
+   "kind": "planned_observed; execution_derived",
+   "event_date": null,
+   "evidence": "F026 결의 시점 용도 \"기존대출금 상환\". 2026-09-30 행 시작일이 새 공시 날짜(F036). 옛 대출 상환 문장 없음. L12 상충"
+  },
+  {
+   "event_id": "RF05",
+   "case_id": "C4-C13",
+   "from": "조합 사업비 PF 1,645억원",
+   "to": "DC-REF1(스토크제오차, 1,645억원, ~2022-10-28)",
+   "kind": "planned_observed",
+   "event_date": null,
+   "evidence": "F053 \"기존 PF대출에 대한 리파이낸싱 건\"(보증 결정). 대위변제 결정은 취소(F060)"
+  },
+  {
+   "event_id": "RF06",
+   "case_id": "C4-C13",
+   "from": "DC-REF1",
+   "to": "DC-REF2(오메가트러스트, 1,708억원, ~2023-01-19)",
+   "kind": "planned_observed",
+   "event_date": null,
+   "evidence": "F057 \"기존 PF대출에 대한 리파이낸싱 건\". 2023-01-19 이후 차환 공시는 조사하지 않음"
+  },
+  {
+   "event_id": "RF07",
+   "case_id": "C4-C15",
+   "from": "태영건설 무담보 금융채권",
+   "to": "만기 2027-05-30 일률 연장·이자 3% 상한, 출자전환, 신종자본증권 3,349억원",
+   "kind": "restructuring_observed",
+   "event_date": "2024-06-28(출자전환 납입일), 2024-06-26(신종자본증권 발행)",
+   "evidence": "F066·F067·F068"
+  }
+ ],
+ "refinancing_counts": {
+  "executed_observed": 1,
+  "planned_observed": 3,
+  "derived": 2,
+  "restructuring_observed": 1
+ },
+ "dedupe": [
+  {
+   "facility_id": "YJ7-1-PF",
+   "rows": [
+    "20261113001569 L3183(지급보증 표)",
+    "L3230(PF 표, 같은 공시 L6068 반복)",
+    "20260814002224 L8187(채무자-채권자 표)"
+   ],
+   "amount_basis": "보증 108,000백만원 / 대출 90,000백만원",
+   "counted_as": 1
+  },
+  {
+   "facility_id": "BD-BR",
+   "rows": [
+    "20240516001454 L4198(유동화 신용보강 표, ABSTB 40,000백만원)",
+    "L1594(PF 보증 표, 대출 40,000,000천원)",
+    "L1564(채무보증 약정, 자금보충 40,000,000천원)"
+   ],
+   "amount_basis": "증권 미상환잔액 = 대출잔액 = 보증금액(같은 돈)",
+   "counted_as": 1,
+   "double_count_if_summed_kcw": 80000000
+  },
+  {
+   "facility_id": "UJ-PF2",
+   "rows": [
+    "20250825800403(수시공시)",
+    "20260317000824 L3334·L3419",
+    "20261116001858 L2429·L2525"
+   ],
+   "amount_basis": "대출 70,000 → 56,000백만원, 보증 84,000 → 67,200백만원",
+   "counted_as": 1
+  }
+ ],
+ "cases": {
+  "C4-C02": "supported",
+  "C4-C05": "conditional",
+  "C4-C04": "supported",
+  "C4-C13": "conditional",
+  "C4-C15": "supported",
+  "C4-C14": "unavailable"
+ },
+ "slot_verdict_count": {
+  "supported": 3,
+  "conditional": 2,
+  "not_supported": 0,
+  "unavailable": 1
+ },
+ "request_stats": {
+  "requests": 8,
+  "by_source": {
+   "kind": 1,
+   "opendart": 7
+  },
+  "by_endpoint": {
+   "list.json": 2,
+   "document.xml": 5,
+   "kind.krx.co.kr": 1
+  },
+  "failures": 0,
+  "retries": 0,
+  "min_gap_seconds": 5.0,
+  "gap_rule_violations_5s": 0,
+  "gap_from_other_folders_last_request_seconds": 2151.0,
+  "other_folders_last_request_utc": {
+   "r10c_raw": "2026-11-26T05:40:13+00:00",
+   "r10b2_raw": "2026-11-26T04:57:31+00:00",
+   "r10b1_raw": "2026-11-26T03:47:27+00:00"
+  },
+  "note": "로그 시각은 초 단위(UTC). 수집기는 네 원문 폴더의 .last_request 중 최신 시각에서 5.2초를 기다린 뒤 요청한다."
+ }
+}

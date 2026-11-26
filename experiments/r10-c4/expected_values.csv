@@ -1,0 +1,109 @@
+exp_id,case_id,facility_id,field,value,value_type,unit,as_of_date,source_file,line,evidence_status,note,row_key
+F001,C4-C02,YJ7-1-BR,loan_type,ABSTB,text,,2024-12-31,20250321001971.xml,3781,observed,PF 보증 표준 표 대출 유형,
+F002,C4-C02,YJ7-1-BR,guarantee_limit,30000,int,백만원,2024-12-31,20250321001971.xml,3781,observed,,
+F003,C4-C02,YJ7-1-BR,loan_balance,25000,int,백만원,2024-12-31,20250321001971.xml,3781,observed,차입금 기말,
+F004,C4-C02,YJ7-1-BR,loan_period,24.12.05 - 25.06.05,text,,2024-12-31,20250321001971.xml,3781,observed,,
+F005,C4-C02,YJ7-1-BR,abs_maturity,2025-06-05,date,,2024-12-31,20250321001971.xml,3781,observed,유동화증권 만기일,
+F006,C4-C02,YJ7-1-BR,lender_type,증권회사,text,,2024-12-31,20250321001971.xml,3781,observed,채권기관 종류,
+F007,C4-C02,YJ7-1-BR,abs_maturity,2025-12-05,date,,2025-06-30,20250814003824.xml,3381,observed,,
+F008,C4-C02,YJ7-1-BR,abs_maturity,2026-05-04,date,,2025-12-31,20260324000013.xml,3764,observed,,
+F009,C4-C02,YJ7-1-BR,early_redemption,대주가 대리금융기관인 디비금융투자의 유동화증권 총액인수확약서 미징구시 또는 인수계약서 미체결시 조기상환,text,,2025-12-31,20260324000013.xml,3764,observed,조기상환 조항(문구),
+F010,C4-C02,YJ7-1-BR,loan_change,-25000,int,백만원,2026-06-30,20260814002224.xml,8184,observed,디비금융투자 브릿지대출 증감. 당기말 '-',
+F011,C4-C02,YJ7-1-PF,creditor,케이에이치엘제이십오차㈜,text,,2026-06-30,20260814002224.xml,8187,observed,SPC 채권자,
+F012,C4-C02,YJ7-1-PF,loan_balance,90000,int,백만원,2026-06-30,20260814002224.xml,8187,observed,,
+F013,C4-C02,YJ7-1-PF,guaranteed_amount,108000,int,백만원,2026-06-30,20260814002224.xml,8187,observed,,
+F014,C4-C02,YJ7-1-PF,board_resolution,양지7지구 1단지 지역주택조합 토지담보추가대출 연장 협약서 체결 및 연대보증 승인의 건,text,,2026-04-29,20260814002224.xml,7237,observed,이사회 안건(2026.04.29),
+F015,C4-C02,YJ7-1-PF,loan_period,26.05.22 - 28.05.22,text,,2026-09-30,20261113001569.xml,3230,observed,,
+F016,C4-C02,YJ7-1-PF,abs_maturity,2028-05-04,date,,2026-09-30,20261113001569.xml,3230,observed,유동화증권 만기일,
+F017,C4-C02,YJ7-1-PF,loan_type,Loan,text,,2026-09-30,20261113001569.xml,3230,observed,표의 대출 유형(채권자는 SPC),
+F018,C4-C02,YJ7-1-PF,guarantee_limit,108000,int,백만원,2026-09-30,20261113001569.xml,3230,observed,,
+F019,C4-C02,YJ7-1-PF,loan_balance,90000,int,백만원,2026-09-30,20261113001569.xml,3230,observed,차입금 기말,
+F020,C4-C02,YJ7-1-PF,guaranteed_amount_kcw,108000000,int,천원,2026-09-30,20261113001569.xml,3183,observed,지급보증 표(중도금유동화),
+F021,C4-C05,UJ-PF2,creditor,주식회사 우리은행(키움하모니일반사모투자신탁제1호),text,,2025-08-25,20250825800403.xml,6,observed,신탁업자 명의 사모펀드 대주,
+F022,C4-C05,UJ-PF2,loan_amount,70000000000,int,원,2025-08-25,20250825800403.xml,7,observed,,
+F023,C4-C05,UJ-PF2,guaranteed_amount,84000000000,int,원,2025-08-25,20250825800403.xml,8,observed,,
+F024,C4-C05,UJ-PF2,guarantee_start,2025-08-29,date,,2025-08-25,20250825800403.xml,12,observed,,
+F025,C4-C05,UJ-PF2,guarantee_end,2027-02-26,date,,2025-08-25,20250825800403.xml,13,observed,,
+F026,C4-C05,UJ-PF2,purpose,기존대출금 상환,text,,2025-08-25,20250825800403.xml,20,observed,결의 시점 용도(planned),
+F027,C4-C05,UJ-PF2,ratio_text,채무(차입)금액의 120% 한도,text,,2025-08-25,20250825800403.xml,20,observed,,
+F028,C4-C05,UJ-PF2,pf_type,기타 PF Loan,text,,2025-08-25,20250825800403.xml,29,observed,,
+F029,C4-C05,UJ-PF1,guarantee_start,2023-05-26,date,,2024-12-31,kind_20250317004677.htm,3819,observed,옛 약정(조건부 채무인수 및 자금보충),
+F030,C4-C05,UJ-PF1,guarantee_end,2026-12-30,date,,2024-12-31,kind_20250317004677.htm,3819,observed,,
+F031,C4-C05,UJ-PF1,guaranteed_amount,32800000,int,천원,2024-12-31,kind_20250317004677.htm,3819,observed,,
+F032,C4-C05,UJ-PF1,guarantee_limit,120000000,int,천원,2024-12-31,kind_20250317004677.htm,3819,observed,,
+F033,C4-C05,UJ-PF,guarantee_start,2023-05-26,date,,2025-12-31,20260317000824.xml,3334,observed,2025말 행: 시작일 옛 약정 그대로,
+F034,C4-C05,UJ-PF,guaranteed_amount,84000000,int,천원,2025-12-31,20260317000824.xml,3334,observed,,
+F035,C4-C05,UJ-PF,loan_balance,70000000,int,천원,2025-12-31,20260317000824.xml,3419,observed,실행금액,
+F036,C4-C05,UJ-PF2,guarantee_start,2025-08-29,date,,2026-09-30,20261116001858.xml,2429,observed,2026.09 행: 시작일이 새 공시 날짜,
+F037,C4-C05,UJ-PF2,guaranteed_amount,67200000,int,천원,2026-09-30,20261116001858.xml,2429,observed,,
+F038,C4-C05,UJ-PF2,loan_balance,56000000,int,천원,2026-09-30,20261116001858.xml,2525,observed,실행금액,
+F039,C4-C05,UJ-PF2,loan_type,PF Loan,text,,2026-09-30,20261116001858.xml,2525,observed,,
+F040,C4-C04,BD-BR,security_issuer,이천아미제일차㈜,text,,2024-03-31,20240516001454.xml,4198,observed,부동산PF 유동화 신용보강 표,
+F041,C4-C04,BD-BR,security_type,ABSTB,text,,2024-03-31,20240516001454.xml,4198,observed,,
+F042,C4-C04,BD-BR,issue_date,2023-09-15,date,,2024-03-31,20240516001454.xml,4198,observed,발행일자,
+F043,C4-C04,BD-BR,issue_amount,40000,int,백만원,2024-03-31,20240516001454.xml,4198,observed,발행금액,
+F044,C4-C04,BD-BR,outstanding_security,40000,int,백만원,2024-03-31,20240516001454.xml,4198,observed,미상환잔액,
+F045,C4-C04,BD-BR,loan_type,유동화 증권,text,,2024-03-31,20240516001454.xml,1594,observed,PF 보증 표 유형,
+F046,C4-C04,BD-BR,loan_balance,40000000,int,천원,2024-03-31,20240516001454.xml,1594,observed,대출잔액 당분기말,
+F047,C4-C04,BD-BR,maturity,24.04.15,text,,2024-03-31,20240516001454.xml,1594,observed,만기일,
+F048,C4-C04,BD-BR,conversion_text,전기말 대출잔액 40000000천원은 브릿지론 대출잔액으로 2024년 4월 15일 본PF로 전환,text,,2024-06-30,20240814003883.xml,1904,observed,차환(본PF 전환) 사실 문장(숫자 쉼표 제거 비교),
+F049,C4-C04,BD-PF,loan_type,PF Loan,text,,2024-06-30,20240814003883.xml,1889,observed,,
+F050,C4-C13,DC-REF1,creditor,스토크제오차(주),text,,2022-08-22,20220822800529.xml,6,observed,SPC 채권자,
+F051,C4-C13,DC-REF1,loan_amount,164500000000,int,원,2022-08-22,20220822800529.xml,7,observed,,
+F052,C4-C13,DC-REF1,guarantee_end,2022-10-28,date,,2022-08-22,20220822800529.xml,13,observed,,
+F053,C4-C13,DC-REF1,refinancing_text,기존 PF대출에 대한 리파이낸싱 건,text,,2022-08-22,20220822800529.xml,20,observed,,
+F054,C4-C13,DC-REF2,creditor,오메가트러스트(주),text,,2022-10-27,20221027800811.xml,6,observed,,
+F055,C4-C13,DC-REF2,loan_amount,170800000000,int,원,2022-10-27,20221027800811.xml,7,observed,,
+F056,C4-C13,DC-REF2,guarantee_end,2023-01-19,date,,2022-10-27,20221027800811.xml,13,observed,,
+F057,C4-C13,DC-REF2,refinancing_text,기존 PF대출에 대한 리파이낸싱 건,text,,2022-10-27,20221027800811.xml,20,observed,,
+F058,C4-C13,DC-REF2,pf_type,기타 PF Loan,text,,2022-10-27,20221027800811.xml,29,observed,,
+F059,C4-C13,DC-PF0,subrogation_amount,164493000000,int,원,2022-08-11,20220811800671.xml,6,observed,대위변제 결정 금액,
+F060,C4-C13,DC-PF0,subrogation_cancel,공사재개중재(안) 합의에 따른 대위변제 결정 취소,text,,2022-08-22,20220822800531.xml,7,observed,결정 취소(이행 아님),
+F061,C4-C15,TY-SJ,lender_type,은행,text,,2026-09-30,20261116001348.xml,3465,observed,가로형(전치) 세부 표 3번째 열,
+F062,C4-C15,TY-SJ,loan_period,23.05~29.04,text,,2026-09-30,20261116001348.xml,3467,observed,,
+F063,C4-C15,TY-SJ,abs_maturity,2029-04-17,date,,2026-09-30,20261116001348.xml,3468,observed,,
+F064,C4-C15,TY-SJ,loan_type,Loan,text,,2026-09-30,20261116001348.xml,3469,observed,,
+F065,C4-C15,TY-SB,maturity_passed_text,약정상 만기일이 경과하였으나 별도의 만기연장 약정은 체결되지 않았습니다,text,,2026-09-30,20261116001348.xml,3471,observed,성북맨션 재건축위원회 브릿지(유동화회사·Loan/사모사채),
+F066,C4-C15,TY-CO,deferral_text,만기가 2027년 5월 30일로 일률적으로 연장되었으며 이자율이 3%를 초과하는 차입금은 일률적으로 3%로 조정,text,,2026-09-30,20261116001348.xml,4002,observed,무담보 금융채권 상환유예(재구조화),
+F067,C4-C15,TY-CO,hybrid_bond_amount,334900000,int,천원,2026-09-30,20261116001348.xml,4007,observed,신종자본증권 전환 발행금액,
+F068,C4-C15,TY-CO,mou_text,체결일로부터 3년간 금융채권의 행사가 유예,text,,2025-02-17,20250217001661.xml,27,observed,,
+H001,C4-HOLDOUT,,loan_type,PF Loan,text,,2026-09-30,20261117000120.xml,3317,observed,열 1,용강동우석연립소규모재건축사업조합|22.05~26.07
+H002,C4-HOLDOUT,,abs_maturity,2026.07,text,,2026-09-30,20261117000120.xml,3316,observed,열 1,용강동우석연립소규모재건축사업조합|22.05~26.07
+H003,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3305,observed,열 1,용강동우석연립소규모재건축사업조합|22.05~26.07
+H004,C4-HOLDOUT,,lender_type,은행 등,text,,2026-09-30,20261117000120.xml,3313,observed,열 1,용강동우석연립소규모재건축사업조합|22.05~26.07
+H005,C4-HOLDOUT,,guaranteed,,int,백만원,2026-09-30,20261117000120.xml,3310,observed,열 1,용강동우석연립소규모재건축사업조합|22.05~26.07
+H006,C4-HOLDOUT,,loan_type,"PF Loan, ABSTB",text,,2026-09-30,20261117000120.xml,3317,observed,열 2,권선113의6구역주택재개발정비사업조합|24.06~26.12
+H007,C4-HOLDOUT,,abs_maturity,2026.12,text,,2026-09-30,20261117000120.xml,3316,observed,열 2,권선113의6구역주택재개발정비사업조합|24.06~26.12
+H008,C4-HOLDOUT,,early_redemption,present,presence,,2026-09-30,20261117000120.xml,3305,observed,열 2,권선113의6구역주택재개발정비사업조합|24.06~26.12
+H009,C4-HOLDOUT,,lender_type,대주단 등,text,,2026-09-30,20261117000120.xml,3313,observed,열 2,권선113의6구역주택재개발정비사업조합|24.06~26.12
+H010,C4-HOLDOUT,,guaranteed,180960,int,백만원,2026-09-30,20261117000120.xml,3310,observed,열 2,권선113의6구역주택재개발정비사업조합|24.06~26.12
+H011,C4-HOLDOUT,,loan_type,PF Loan,text,,2026-09-30,20261117000120.xml,3317,observed,열 3,엄궁1구역주택재개발정비사업조합|22.07~27.02
+H012,C4-HOLDOUT,,abs_maturity,2027.02,text,,2026-09-30,20261117000120.xml,3316,observed,열 3,엄궁1구역주택재개발정비사업조합|22.07~27.02
+H013,C4-HOLDOUT,,early_redemption,present,presence,,2026-09-30,20261117000120.xml,3305,observed,열 3,엄궁1구역주택재개발정비사업조합|22.07~27.02
+H014,C4-HOLDOUT,,lender_type,대주단 등,text,,2026-09-30,20261117000120.xml,3313,observed,열 3,엄궁1구역주택재개발정비사업조합|22.07~27.02
+H015,C4-HOLDOUT,,guaranteed,2400,int,백만원,2026-09-30,20261117000120.xml,3310,observed,열 3,엄궁1구역주택재개발정비사업조합|22.07~27.02
+H016,C4-HOLDOUT,,loan_type,ABSTB,text,,2026-09-30,20261117000120.xml,3363,observed,열 1,"더시티,더파트너스|25.11~27.02"
+H017,C4-HOLDOUT,,abs_maturity,2027.02,text,,2026-09-30,20261117000120.xml,3362,observed,열 1,"더시티,더파트너스|25.11~27.02"
+H018,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3351,observed,열 1,"더시티,더파트너스|25.11~27.02"
+H019,C4-HOLDOUT,,lender_type,대주단 등,text,,2026-09-30,20261117000120.xml,3359,observed,열 1,"더시티,더파트너스|25.11~27.02"
+H020,C4-HOLDOUT,,guaranteed,,int,백만원,2026-09-30,20261117000120.xml,3356,observed,열 1,"더시티,더파트너스|25.11~27.02"
+H021,C4-HOLDOUT,,loan_type,PF Loan,text,,2026-09-30,20261117000120.xml,3363,observed,열 2,디에이치알청담|22.05~26.03
+H022,C4-HOLDOUT,,abs_maturity,2026.03,text,,2026-09-30,20261117000120.xml,3362,observed,열 2,디에이치알청담|22.05~26.03
+H023,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3351,observed,열 2,디에이치알청담|22.05~26.03
+H024,C4-HOLDOUT,,lender_type,대주단 등,text,,2026-09-30,20261117000120.xml,3359,observed,열 2,디에이치알청담|22.05~26.03
+H025,C4-HOLDOUT,,guaranteed,,int,백만원,2026-09-30,20261117000120.xml,3356,observed,열 2,디에이치알청담|22.05~26.03
+H026,C4-HOLDOUT,,loan_type,PF Loan,text,,2026-09-30,20261117000120.xml,3363,observed,열 3,퍼스트원홀딩스|24.03~28.10
+H027,C4-HOLDOUT,,abs_maturity,2028.10,text,,2026-09-30,20261117000120.xml,3362,observed,열 3,퍼스트원홀딩스|24.03~28.10
+H028,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3351,observed,열 3,퍼스트원홀딩스|24.03~28.10
+H029,C4-HOLDOUT,,lender_type,은행 등,text,,2026-09-30,20261117000120.xml,3359,observed,열 3,퍼스트원홀딩스|24.03~28.10
+H030,C4-HOLDOUT,,guaranteed,209700,int,백만원,2026-09-30,20261117000120.xml,3356,observed,열 3,퍼스트원홀딩스|24.03~28.10
+H031,C4-HOLDOUT,,loan_type,"PF Loan, ABSTB 등",text,,2026-09-30,20261117000120.xml,3363,observed,열 4,성지디앤디|24.05~28.03
+H032,C4-HOLDOUT,,abs_maturity,2028.03,text,,2026-09-30,20261117000120.xml,3362,observed,열 4,성지디앤디|24.05~28.03
+H033,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3351,observed,열 4,성지디앤디|24.05~28.03
+H034,C4-HOLDOUT,,lender_type,은행 등,text,,2026-09-30,20261117000120.xml,3359,observed,열 4,성지디앤디|24.05~28.03
+H035,C4-HOLDOUT,,guaranteed,199600,int,백만원,2026-09-30,20261117000120.xml,3356,observed,열 4,성지디앤디|24.05~28.03
+H036,C4-HOLDOUT,,loan_type,ABSTB,text,,2026-09-30,20261117000120.xml,3363,observed,열 5,인텐션개발|24.03~29.11
+H037,C4-HOLDOUT,,abs_maturity,2029.11,text,,2026-09-30,20261117000120.xml,3362,observed,열 5,인텐션개발|24.03~29.11
+H038,C4-HOLDOUT,,early_redemption,none,presence,,2026-09-30,20261117000120.xml,3351,observed,열 5,인텐션개발|24.03~29.11
+H039,C4-HOLDOUT,,lender_type,대주단 등,text,,2026-09-30,20261117000120.xml,3359,observed,열 5,인텐션개발|24.03~29.11
+H040,C4-HOLDOUT,,guaranteed,200000,int,백만원,2026-09-30,20261117000120.xml,3356,observed,열 5,인텐션개발|24.03~29.11

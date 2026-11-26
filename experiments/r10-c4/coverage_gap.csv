@@ -1,0 +1,13 @@
+case_id,item,status,reason,next_source
+C4-C02,security:spc_name_issue_date,unknown,브릿지 ABSTB의 SPC명·발행일·회차가 서희건설 공시에 없다,"SEIBro 단기사채 발행정보(미시도, 아래 SEIBro 항목)"
+C4-C02,refinancing:binding,derived,브릿지 만기 2026-05-04와 새 대출 시작 2026-05-22 사이 18일. 차환 문장 없음,서희건설 수시공시(2026-05 채무보증결정)
+C4-C02,label_difference,recorded,"새 대출이 PF 표에는 ""Loan"", 채무자-채권자 표에는 ""중도금유동화·케이에이치엘제이십오차㈜""",-
+C4-C05,conflict:facility_identity,conflict,"L12: 2025-12-31 행 시작일 2023-05-26 + 금액 84,000,000, 2026-09-30 행 시작일 2025-08-29",HL D&I 2026 반기보고서
+C4-C04,security:spc_borrower_binding,derived,유동화 신용보강 표에 차주명이 없다. 금액·약속어음 수취처(이천아미제일차 주식회사 등)로 결속,"SEIBro, 증권 발행 공시"
+C4-C13,refinancing:after_2023_01_19,not_investigated,2023-01-19 이후 차환·장기 대출 전환 공시는 받지 않았다,대우건설 2023 수시공시 목록
+C4-C13,security:type,unknown,SPC 채권자(스토크제오차·오메가트러스트)의 증권 종류(ABSTB·ABCP) 미기재,SEIBro
+C4-C15,site_level_restructuring,unknown,사업장별 출자전환·유예 금액 없음(회사 단위),태영건설 사업보고서·채권단 자료
+C4-C14,identification,unavailable,서울 주거용 오피스텔 부실 사례 식별자 없음,보도 → 차주명 → DART
+ALL,seibro,not_attempted,SEIBro는 WebSquare 동적 화면이고 공개 정적 원문 URL이 없다. 공공데이터포털 예탁원 API는 별도 키 신청(계정 생성)이 필요해 이번에 시도하지 않음,SEIBro 단기사채·ABS 발행정보(사람 손: API 키 신청)
+ALL,credit_rating_reports,not_attempted,신평사(kisrating 등) 유동화 평가 보고서는 열지 않음,한국신용평가·NICE·한기평 유동화 평가서
+ALL,generic_parser_transfer,partial,"holdout(코오롱글로벌) 가로형 표 2개 중 ""세부 내역"" 제목 표만 읽음(15/15). ""정비사업 외 PF보증"" 제목 표(5행)는 못 찾음. 세로형 두 줄 머리글 표 2개는 미파싱(fail-closed)",규칙 수정 후 새 미사용 회사로 재시험

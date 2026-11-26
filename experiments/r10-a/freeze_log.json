@@ -40,6 +40,26 @@
     "오염 고지: 서브에이전트 보고에 값은 없으나 구조 힌트가 들어 있었다(HA3·HA5 대출기간 칸 없음, HA2 잔액 칸 이름 기말 차입금(사채 포함), HA4 대출잔액(전기)/(당기) 두 칸, HA3 차입금 만기 칸, HA5 PF종류 칸, 표 머리글 줄 번호). 파서 규칙은 dev 공시에서 본 이름만 쓰고, 위 힌트로 규칙을 더하지 않는다. 더한 이름은 a_parse.py 에 dev 근거 공시를 적는다.",
     "정답 품질 고지: 서브에이전트는 칸 위치 맞춤에 자체 보조 스크립트를 썼고 전수 대조는 하지 않았다고 보고했다."
    ]
+  },
+  {
+   "step": 4,
+   "what": "파서·채점 규칙 고정 기록(사후 기록). 원래 holdout 첫 실행 전(16:5x)에 이 기록과 커밋을 한 명령으로 보냈으나 커밋 비밀값 훅이 명령 전체를 막아 기록이 남지 않았다. 해시는 첫 실행(17:16:30)이 holdout_first_run.json 에 남긴 code_sha256 과 같다(대조함)",
+   "files": {
+    "a_grid.py": "cb2eff08b46283106ea17d9234a9a01881b8510ab7c5a6fa1cb7a8f1cf5dbd0b",
+    "a_parse.py": "1f139038ed44a067c912e55af28a84a8d15695971fb4fc1c1a64f4edbfba3b63",
+    "a_eval.py": "83c610c726aec79de1a2e4a81dd0e9f28abee25ac2f96b445b37546315b41ae1",
+    "a_source.py": "cb118cccab031b3edd067598c2bbe151f0b201202866da068ff7bb5531c7f63b",
+    "a_meta.py": "32df3b5e91e858b264a5f48887c1e6b2ae086a55eb529fa7dd2903452758a80c",
+    "a_devrun.py": "be8308dc44d507104b3deeb65808da6eaa881ab30da586ade94732f39805be87",
+    "a_holdout_run.py": "1cac173724def64141e7e565e425cdd9fb2f75c2635abbc6b2d76baff76080a7",
+    "tests/test_parser_synthetic.py": "478f37f3b396acdfbcc387f4b96077ac6e316e11249c2bcf2d094f2e065cc4a7"
+   },
+   "at": "2026-11-26T20:07:14",
+   "notes": [
+    "첫 실행 전 증거: 커밋 a57e460(첫 실행 전)에 a_grid·a_source·a_meta·a_devrun·a_holdout_run·합성 시험이 있다. a_parse·a_eval 은 훅 오탐으로 커밋되지 않아 첫 실행 전 해시 증거는 holdout_first_run.json 의 code_sha256(실행 시점 기록)뿐이다.",
+    "dev 결과(고정 시점): 422/469. 첫 실행 뒤 파서·채점 코드는 고치지 않았다.",
+    "holdout 원문·정답은 첫 실행 전까지 열지 않았다(서브에이전트 보고의 구조 힌트는 3단계 고지)."
+   ]
   }
  ]
 }

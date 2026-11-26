@@ -55,16 +55,26 @@ def capture(page, name):
 
 
 def memory_workflow(page):
+    registration_posts = []
+
+    def record_registration(request):
+        if request.url == ORIGIN + BASE and request.method == 'POST':
+            registration_posts.append(request.url)
+
+    page.on('request', record_registration)
     submit = proposal(page, '독립 제안 A')
     capture(page, '01-registration-form')
     page.locator('#register').get_by_role('button', name='취소', exact=True).click()
     assert page.request.get(ORIGIN + BASE).json() == []
+    assert not registration_posts, 'Opening or cancelling registration sent a POST'
     page.get_by_role('button', name='관리 사업으로 등록', exact=True).click()
     expect(page.get_by_label('책임자 (선택)', exact=True)).to_have_value('독립 제안 A 담당')
     capture(page, '02-cancel-and-input-retention')
     with page.expect_response(lambda response: response.url.endswith(BASE) and response.request.method == 'POST') as pending:
         submit.click()
     assert pending.value.status == 201
+    assert registration_posts == [ORIGIN + BASE]
+    page.remove_listener('request', record_registration)
     first = pending.value.json()
     assert first['baseline_version'] == 1
     assert first['registration']['owner'] == '독립 제안 A 담당'
@@ -103,8 +113,22 @@ def memory_workflow(page):
     capture(page, '05-management-return')
     page.goto(ORIGIN + '/#/home')
     page.get_by_role('button', name='업무 시작', exact=True).click()
-    expect(page.get_by_role('link', name='관리 페이지', exact=True)).to_have_attribute('href', '#/manage/' + first['id'])
+    management_path = '#/manage/' + first['id']
+    home_link = page.get_by_role('link', name='관리 페이지', exact=True)
+    expect(home_link).to_have_attribute('href', management_path)
     capture(page, '06-home-reentry')
+    home_link.click()
+    expect(page).to_have_url(ORIGIN + '/' + management_path)
+    expect(page.get_by_role('link', name='원래 제안 열기', exact=True)).to_be_visible()
+    page.get_by_role('link', name='원래 제안 열기', exact=True).click()
+    expect(page.get_by_role('heading', name='독립 제안 A', exact=True)).to_be_visible()
+    sidebar_link = page.get_by_role('navigation', name='peak 작업 흐름').locator(
+        f'a[href="{management_path}"]')
+    sidebar_link.click()
+    expect(page).to_have_url(ORIGIN + '/' + management_path)
+    expect(sidebar_link).to_have_attribute('aria-current', 'page')
+    expect(page.get_by_role('link', name='원래 제안 열기', exact=True)).to_be_visible()
+    capture(page, '12-sidebar-reentry')
 
     submit = proposal(page, '독립 제안 B')
     responses = []
@@ -133,7 +157,7 @@ def memory_workflow(page):
         'same_site': True,
         'retry': {'identical_status': retry['identical']['status'], 'conflict_status': retry['changed']['status']},
     }, indent=2), encoding='utf-8')
-    print('Browser memory: 201, cancel, baseline, home/origin reentry, focus/tab, A/B and lost response PASS')
+    print('Browser memory: 201, cancel without POST, baseline, home/origin/sidebar reentry, focus/tab, A/B and lost response PASS')
 
 
 def unavailable_workflow(page):

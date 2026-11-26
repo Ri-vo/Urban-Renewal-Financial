@@ -69,6 +69,23 @@ def memory_workflow(page):
     assert first['baseline_version'] == 1
     assert first['registration']['owner'] == '독립 제안 A 담당'
     assert first['registration']['management_start_date'] == '2026-11-26'
+    retry = page.evaluate("""async ({path, registration}) => {
+        const post = async body => {
+            const response = await fetch(path, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body),
+            });
+            return {status: response.status, payload: await response.json()};
+        };
+        return {
+            identical: await post(registration),
+            changed: await post({...registration, owner: '충돌 검증용 담당'}),
+        };
+    }""", {'path': BASE, 'registration': first['registration']})
+    assert retry['identical']['status'] == 200
+    assert retry['identical']['payload']['id'] == first['id']
+    assert retry['changed']['status'] == 409
     management_link = page.get_by_role('link', name='정비 사업 관리 열기', exact=True)
     expect(management_link).to_have_attribute('href', '#/manage/' + first['id'])
     capture(page, '03-registration-success')
@@ -114,6 +131,7 @@ def memory_workflow(page):
         'first': {'status': pending.value.status, 'id': first['id'], 'baseline_version': first['baseline_version']},
         'lost_acknowledgement': {'status': status, 'id': second['id']},
         'same_site': True,
+        'retry': {'identical_status': retry['identical']['status'], 'conflict_status': retry['changed']['status']},
     }, indent=2), encoding='utf-8')
     print('Browser memory: 201, cancel, baseline, home/origin reentry, focus/tab, A/B and lost response PASS')
 

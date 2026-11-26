@@ -1,0 +1,13 @@
+case_id,item,status,reason,next_source
+C1-C01,priority:borrower_payment_waterfall,unknown,"대출약정상 차주 지급 순서(이자·원금·수수료 충당 순서, 분양수입 연계)는 공시에 없다. 투자설명서는 보증·담보 단계 순서만 적음","대출약정서 원문(비공개), 본PF 전환 시 증권신고서"
+C1-C01,conflict:tranche_b_implied_balance,conflict,"K15: 2026-06-30 잔액 68,501 − A 잔액 합 59,255 = 9,246 > B 약정 9,000. A 잔액표 기준일 미기재",회사 문의 또는 2026 3분기 보고서 대주별 표
+C1-C01,conflict:limit_exhausted_vs_undrawn,conflict,"K16: 약정 69,000 − 잔액 68,501 = 499인데 원문은 ""한도 소진""",회사 문의
+C1-C01,conflict:a2_a3_maturity,conflict,"감사보고서는 조은·더블 행 만기 2027-02-19, 투자설명서는 대출기간 2025.11.19~2027.11.19(연장 시 A-2·A-3 13.0%)",C2와 함께 확인(연장 조건)
+C1-C01,item:jv_allocation_29785,unknown,"두산미래산업 배분 원금 29,785,048,173원의 산식(약정 69,000 × 45% = 31,050과 다름)은 원문에 없음",중간정산합의서(비공개)
+C1-C10,priority:tranche_c_rank,unknown,"Tranch C(자양파이브제사차 79,500,000천원)의 순위 라벨이 원문에 없다. 대우건설 구상금 근질권(200,850,000) = (B+C)×130%는 파생 해석",자양파이브제사차 유동화증권 공시(사모면 비공개)
+C1-C10,mismatch:beneficiary_limit,mismatch,"K26: 우선수익권 한도 143,760,500천원 ≠ A 잔액 × 130% 143,650,000천원(+110,500천원)",담보신탁계약 원문
+C1-C10,item:commitment_vs_drawn,observed,"원문 ""약정한도 및 실행금액은 동일""(L229). 약정액을 잔액과 같게 볼 수 있으나 기중 인출일은 없음",-
+C1-C10,identity:two_pfv_same_zone,observed,"자양파이브PFV(대우건설, 680-25 등)와 자양5구역PFV(호반건설, 680-81)는 같은 재정비촉진구역의 다른 차주. 후보 C10은 자양파이브PFV로 두었다",-
+C1-C11,history:earlier_structure,unknown,2019~2024 감사보고서(6건)를 열지 않아 과거 다중 트랜치 여부 미확인,DART 20200407000284 등
+C1-C12,transfer:tranche_label,not_measured,holdout 원문에 트랜치 표기 없음(정답 n=0),트랜치가 있는 다른 미사용 차주
+C1-C14,identity:site,unavailable,사업지·차주 미식별,후보 식별(보도→차주명) 후 DART

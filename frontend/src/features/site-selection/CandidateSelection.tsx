@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
+import { NationwideCatalog } from './NationwideCatalog';
 import type { createApiClient } from '../../api';
 import { syntheticPoint } from './atlas-geometry';
 import { atlasPosition } from './atlas-candidate';
@@ -279,6 +280,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details></>}
+    {active && !managementProjectId && <NationwideCatalog api={api} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}

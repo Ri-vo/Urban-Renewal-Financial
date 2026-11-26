@@ -1,0 +1,11 @@
+rcept_no,filer,report,as_of,url_without_key,retrieved_at_utc,http,cache,sha256,used_for
+20260813001577,HL D&I,반기보고서 (2026.06),2026-06-30,https://opendart.fss.or.kr/api/document.xml?rcept_no=20260813001577,2026-11-26T11:55:27+00:00,200,r10a_raw/doc_20260813001577.zip,62d44130d9f82d090142f691af1624cab0d9addc73ca8a458d4cd30ae7cfbebd,F01 F02
+20230306800845,대우건설,타인에대한채무보증결정,2023-03-06,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230306800845,2026-11-26T11:55:07+00:00,200,r10a_raw/doc_20230306800845.zip,a515a820eadf34861e9bdd1b0d8c3a690c6acedb34e1895dfb8cf3152b6cd484,F03
+20230320801125,대우건설,타인에대한채무보증결정,2023-03-20,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230320801125,2026-11-26T11:55:12+00:00,200,r10a_raw/doc_20230320801125.zip,3d9a31815d11c7f4d77ba1402d0b0c5ace31e6a416f5cd5742cc2cee0fe5a054,F03
+20230320801149,대우건설,타인에대한채무보증결정,2023-03-20,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230320801149,2026-11-26T11:55:17+00:00,200,r10a_raw/doc_20230320801149.zip,c9f2001aeb5583a09d2e37bd4753995c558e1f09ee39d8c238c6b62b5e8a5043,F03
+20230330802013,대우건설,타인에대한채무보증결정,2023-03-30,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230330802013,2026-11-26T11:55:22+00:00,200,r10a_raw/doc_20230330802013.zip,b34f46e11487a9fd4016fc8e016066c5c6a652b6ff821d9a7c0cff824ebefa2e,F03
+20230126800631,대우건설,타인에대한채무보증결정,2023-01-26,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230126800631,(R10-B2 캐시),200,r10b2_raw/doc_20230126800631.zip,720f7e409bb136f7d6fa25d70ff106a54df25a438da9e1a0c2b43202b0c5b499,F03
+20230127800852,대우건설,타인에대한채무보증결정,2023-01-27,https://opendart.fss.or.kr/api/document.xml?rcept_no=20230127800852,(R10-B2 캐시),200,r10b2_raw/doc_20230127800852.zip,1fb5b1273a4a192b08b76a46dec57463d966d8036786cb11db4213cbc73af61d,F03
+list:01459975,빌더스개발원,공시목록 2024-01-01~2026-11-26,,https://opendart.fss.or.kr/api/list.json?corp_code=01459975&bgn_de=20240101&end_de=20261126,2026-11-26T11:54:45+00:00,200,,,F01 (total 3: 감사보고서 2023·2024·2025.12만)
+list:01722738,오메가트러스트,공시목록 2022-01-01~2026-11-26,,https://opendart.fss.or.kr/api/list.json?corp_code=01722738&bgn_de=20220101&end_de=20261126,2026-11-26T11:54:50+00:00,200,,,F03 (total 0)
+list:00124540,대우건설,공시목록 2023-01-01~2023-03-31,,https://opendart.fss.or.kr/api/list.json?corp_code=00124540&bgn_de=20230101&end_de=20230331,2026-11-26T11:54:55+00:00,200,,,F03 (total 38 중 채무보증결정 7)

@@ -22,6 +22,10 @@ import c1_checks  # noqa: E402
 import c1_cases  # noqa: E402
 from c1_specs import SPECS  # noqa: E402
 
+def _lf(data):
+    """체크아웃 줄바꿈 설정(core.autocrlf)과 무관하게 비교하도록 CRLF를 LF로 맞춘다(11-26)."""
+    return data.replace(b'\r\n', b'\n')
+
 
 def sha(path, first_lines=None):
     data = Path(path).read_bytes().replace(b'\r\n', b'\n')
@@ -179,7 +183,7 @@ class Results(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             c1_cases.write_tables(Path(tmp), RESULT['cases'])
             for name in ('case_matrix.csv', 'coverage_gap.csv'):
-                self.assertEqual((Path(tmp) / name).read_bytes(), (ROOT / name).read_bytes(), name)
+                self.assertEqual(_lf((Path(tmp) / name).read_bytes()), _lf((ROOT / name).read_bytes()), name)
 
     def test_request_rule(self):
         st = RESULT['request_stats']

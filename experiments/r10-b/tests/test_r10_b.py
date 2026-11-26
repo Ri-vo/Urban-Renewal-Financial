@@ -12,6 +12,10 @@ import rb_summary  # noqa: E402
 
 RESULT = json.loads((ROOT / 'validation_results.json').read_text(encoding='utf-8'))
 
+def _lf(data):
+    """체크아웃 줄바꿈 설정(core.autocrlf)과 무관하게 비교하도록 CRLF를 LF로 맞춘다(11-26)."""
+    return data.replace(b'\r\n', b'\n')
+
 
 class Summary(unittest.TestCase):
     def setUp(self):
@@ -49,7 +53,7 @@ class Summary(unittest.TestCase):
     def test_outputs_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             rb_summary.write_csv(Path(tmp) / 'case_matrix.csv', self.slots + self.extra)
-            self.assertEqual((Path(tmp) / 'case_matrix.csv').read_bytes(), (ROOT / 'case_matrix.csv').read_bytes())
+            self.assertEqual(_lf((Path(tmp) / 'case_matrix.csv').read_bytes()), _lf((ROOT / 'case_matrix.csv').read_bytes()))
 
 
 if __name__ == '__main__':

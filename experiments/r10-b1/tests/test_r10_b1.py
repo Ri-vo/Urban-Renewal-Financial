@@ -31,6 +31,10 @@ SYNTH_XML = """<DOCUMENT><P>(단위: 천원)</P><TABLE><TR><TH>분류</TH><TH>�
 <TE>140,000</TE><TE>140,000</TE><TE>N ㈜합성시행</TE><TE>140,000</TE><TE>40,000</TE><TE>24.04~ 28.06</TE><TE>28.06.15</TE></TR>
 </TABLE><P>(*1) 전기말 대출잔액 40,000천원은 브릿지론 대출잔액으로 2024년 4월 15일 본PF로 전환되었습니다.</P></DOCUMENT>"""
 
+def _lf(data):
+    """체크아웃 줄바꿈 설정(core.autocrlf)과 무관하게 비교하도록 CRLF를 LF로 맞춘다(11-26)."""
+    return data.replace(b'\r\n', b'\n')
+
 
 class DocText(unittest.TestCase):
     def test_rows_become_pipe_lines(self):
@@ -152,7 +156,7 @@ class CommittedOutputs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pipeline.write_case_tables(Path(tmp))
             for name in ('case_matrix.csv', 'coverage_gap.csv'):
-                self.assertEqual((Path(tmp) / name).read_bytes(), (ROOT / name).read_bytes(), name)
+                self.assertEqual(_lf((Path(tmp) / name).read_bytes()), _lf((ROOT / name).read_bytes()), name)
 
     def test_verdict_values(self):
         allowed = {'supported', 'conditional', 'not_supported', 'unavailable'}

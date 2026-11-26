@@ -1,0 +1,18 @@
+case_id,item,status,reason,next_source
+C2-C01,day_count,unknown,일수 계산 관행이 원문에 없다. act/365로 이자유보액·계획 이자가 맞아 파생으로만 적음,대출약정서(비공개)
+C2-C01,fees:loan,unknown,대출 취급·주선 수수료 금액 없음. 투자설명서 모집주선수수료 198백만원은 유상증자 수수료라 대출 비용이 아님,대출약정서·감사보고서 금융수수료 주석
+C2-C01,conflict:a2_a3_extension_rate,conflict,Q10: A-2·A-3 만기 2027-02-19(감사)와 연장 금리 13.0%(투자설명서)를 넣으면 계획 이자가 맞지 않음,회사 문의
+C2-C01,actual_cost_2025,not_measured,"옛 브릿지 대주 금리 칸 병합 셀, 주주차입 기중 잔액 없음",2026 감사보고서(새 브릿지 1년치)
+C2-C01,item:dsmi_rate_11.85,unknown,"두산미래산업 배분 원금 29,785백만원 이자율 11.85%의 산식 없음(가중평균 약정금리 11.49%와 다름)",중간정산합의서
+C2-C07,mismatch:interest_expense_vs_contract,mismatch,"Q21·Q24: 이자비용이 약정 이자·현금 지급보다 큼(상반기 +447,188천원). 차이 항목 원문 없음","감사보고서 금융비용 주석, 회사 문의"
+C2-C07,conflict:q3_note_repeats_h1,conflict,"Q25: 3분기 주석 차입원가 991,841천원 = 반기 금액",-
+C2-C07,conflict:lt_total_typo,conflict,"Q26: 장기차입금 합계 칸 35,721,000 vs 행 합 35,721,500천원",-
+C2-C07,rate_before_2025_extension,unknown,2025-05-19 연장 전 신협 금리 미확보(2024 사업보고서 미수집) → 2025 대조 미측정,DART 에이리츠 2024 사업보고서
+C2-C07,edu_drawdown_date,unknown,"에이에듀플라츠 6,191,500천원 인출일 미기재(만기 2028-08-21만 있음) → 3분기는 범위 대조",자금차입 공시
+C2-C04,rate_path,unknown,PF 8.50%가 연중 고정인지 원문에 없음. 10개 대주 합산 1행,2024 감사보고서·대출약정
+C2-C04,fees_split,unknown,"지급수수료(2024 22,806,028천원)에 PF 취급수수료가 섞였는지 구분 없음",감사보고서 주석
+C2-C06,fees_in_capitalized,unknown,"자본화 20,910,001천원에 금융수수료 포함, 금액 미분리",감사보고서 주석·대출약정
+C2-C06,transfer:generic_rules,observed,holdout 첫 실행에서 대주 칸·트랜치 라벨·문장형 자본화·우선수익권(1순위) 표기를 못 읽음(validation_results),규칙 수정 후 새 미사용 차주
+C2-C05,rate,unavailable,"조합 차주, 시공사 공시에 금리 없음",조합 결산 공고(비공시)·대주 공시
+C2-YJ5,rate,unavailable,서희건설 보증표에 금리 칸 없음,조합 결산·대주 공시
+C2-YJ5,scope:yangji5_vs_yangji7,conflict,"C2 페이지 ""양지5"" vs R10-C 후보표 C02·C03 ""양지7 1·3단지""",책임자 결정

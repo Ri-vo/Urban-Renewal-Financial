@@ -1,0 +1,104 @@
+exp_id,case_id,facility_id,tranche_id,lender,field,as_of_date,source_file,locator,expected_value,unit,split,note
+F001,C2-C01,ESC-BR2,A-1,,interest_rate,,20261029000433.xml,L2609,13.0,percent,dev,이자율 세부 문장
+F002,C2-C01,ESC-BR2,A-1,,rate_type,,20261029000433.xml,L2609,고정금리,text,dev,
+F003,C2-C01,ESC-BR2,A-1,,payment_timing_period1_2,,20261029000433.xml,L2609,해당 이자기간의 초일에 선불로 지급,text,dev,1차(1년)·2차(3개월) 이자기간
+F004,C2-C01,ESC-BR2,A-1,,payment_timing_period3_on,,20261029000433.xml,L2609,해당 이자기간의 말일에 지급,text,dev,3차 이후(1개월 단위)
+F005,C2-C01,ESC-BR2,A-2/A-3,,interest_rate,,20261029000433.xml,L2609,7.5,percent,dev,
+F006,C2-C01,ESC-BR2,A-2/A-3,,extension_interest_rate,,20261029000433.xml,L2609,13.0,percent,dev,차주 요청으로 만기 연장 시 연장기간 이자율
+F007,C2-C01,ESC-BR2,A-2/A-3,,payment_timing,,20261029000433.xml,L2609,매 이자기간(1개월 단위)의 말일에 후불로 지급,text,dev,한도대출(종합통장대출)
+F008,C2-C01,ESC-BR2,B,,interest_rate,,20261029000433.xml,L2609,7.5,percent,dev,
+F009,C2-C01,ESC-BR2,B,,payment_timing,,20261029000433.xml,L2609,대출만기일에 이자를 일시에 지급,text,dev,
+F010,C2-C01,ESC-BR2,A-1,,prepaid_interest_total,,20261029000433.xml,L2757,6500,KRW_million,dev,선지급 이자(코리아6호·에스씨엘2호 각 3250)
+F011,C2-C01,ESC-BR2,A-1,,prepaid_interest_per_lender,,20261029000433.xml,L2757,3250,KRW_million,dev,
+F012,C2-C01,ESC-BR2,A-1,,prepaid_interest_period,,20261029000433.xml,L2757,2025.11.19~2026.11.18,text,dev,
+F013,C2-C01,ESC-BR2,A-1,,interest_reserve_total,,20261029000433.xml,L2758,1638,KRW_million,dev,SCL 이자유보액
+F014,C2-C01,ESC-BR2,A-1,,interest_reserve_period,,20261029000433.xml,L2758,2026.11.19~2027.02.18,text,dev,3개월치
+F015,C2-C01,ESC-BR2,A-1,(유)코리아6호투자목적회사,interest_reserve_pledged,2025-12-31,20260331000251_00760.xml,L310,819178,KRW_thousand,dev,예금 근질권(이자예치금)
+F016,C2-C01,ESC-BR2,A-1,(유)에스씨엘2호투자목적회사,interest_reserve_pledged,2025-12-31,20260331000251_00760.xml,L311,819178,KRW_thousand,dev,
+F017,C2-C01,ESC-BR2,A-1,,interest_reserve_pledged,2025-12-31,20260331000251_00760.xml,L312,1638356,KRW_thousand,dev,합계
+F018,C2-C01,ESC-BR2,A-1,,interest_reserve_pledged,2025-12-31,20260319001104.xml,L1701,1638356,KRW_thousand,dev,상지건설 연결 담보제공자산
+F019,C2-C01,ESC-BR2,ALL,,drawdown_date,,20261029000433.xml,L2584,2025-11-19,date,dev,최초 인출일
+F020,C2-C01,ESC-BR2,ALL,,planned_interest_2027Q1,,20261029000433.xml,L164,556,KRW_million,dev,운영자금 계획(계획값)
+F021,C2-C01,ESC-BR2,ALL,,planned_interest_2027Q2,,20261029000433.xml,L164,1827,KRW_million,dev,
+F022,C2-C01,ESC-BR2,ALL,,planned_interest_2027Q3,,20261029000433.xml,L164,1827,KRW_million,dev,
+F023,C2-C01,ESC-BR2,ALL,,planned_interest_total,,20261029000433.xml,L164,4210,KRW_million,dev,
+F024,C2-C01,ESC-BR2,ALL,,planned_interest_scope,,20261029000433.xml,L4009,㈜카일룸도산 브릿지론 16개월차 이후 이자비용 지급,text,dev,
+F025,C2-C01,ESC-BR2,ALL,,prepaid_expense_balance,2025-12-31,20260331000251_00760.xml,L76,5755597715,KRW,dev,카일룸도산 선급비용(구성 미기재)
+F026,C2-C01,ESC-BR2,ALL,,interest_expense,2025,20260331000251_00760.xml,L143,6024046520,KRW,dev,카일룸도산 이자비용(전 차입 합계)
+F027,C2-C01,ESC-BR2,ALL,,capitalized_borrowing_cost,2025,20260331000251_00760.xml,L275,323855,KRW_thousand,dev,
+F028,C2-C01,ESC-BR2,ALL,,capitalization_rate,2025,20260331000251_00760.xml,L276,9.09,percent,dev,
+G001,C2-C07,DI-BRIDGE,,청운신용협동조합,interest_rate,2025-12-31,20260323000749.xml,L816,6.50,percent,dev,에이리츠 사업보고서(2025.12)
+G002,C2-C07,DI-BRIDGE,,청운신용협동조합,outstanding_amount,2025-12-31,20260323000749.xml,L816,4500000,KRW_thousand,dev,
+G003,C2-C07,DI-BRIDGE,,플랜업동인 주식회사,interest_rate,2025-12-31,20260323000749.xml,L826,7.50,percent,dev,
+G004,C2-C07,DI-BRIDGE,,플랜업동인 주식회사,outstanding_amount,2025-12-31,20260323000749.xml,L826,2000000,KRW_thousand,dev,
+G005,C2-C07,DI-DGB,,대구은행,interest_rate,2025-12-31,20260323000749.xml,L836,5.28,percent,dev,장기차입금 행
+G006,C2-C07,DI-ALL,,,interest_expense,2025,20260323000749.xml,L588,1868803,KRW_thousand,dev,금융부채 이자비용(리스 제외)
+G007,C2-C07,DI-ALL,,,capitalized_borrowing_cost,2025,20260323000749.xml,L810,1187393,KRW_thousand,dev,미완성건물
+G008,C2-C07,DI-ALL,,,capitalization_rate,2025,20260323000749.xml,L811,5.5,percent,dev,대구은행 일반차입금 자본화율
+G009,C2-C07,DI-DGB,,대구은행,interest_rate,2025-06-30,20250814002480.xml,L737,4.93,percent,dev,에이리츠 반기보고서(2025.06)
+G010,C2-C07,DI-ALL,,,interest_expense,2025H1,20250814002480.xml,L513,418057,KRW_thousand,dev,
+G011,C2-C07,DI-ALL,,,capitalized_borrowing_cost,2025H1,20250814002480.xml,L720,1061729,KRW_thousand,dev,
+G012,C2-C07,DI-ALL,,,interest_expense,2026H1,20260814000770.xml,L553,1438656,KRW_thousand,dev,에이리츠 반기보고서(2026.06)
+G013,C2-C07,DI-BRIDGE,,청운신용협동조합(*),interest_rate,2026-06-30,20260814000770.xml,L767,6.50,percent,dev,
+G014,C2-C07,DI-BRIDGE,,청운신용협동조합(*),maturity_date,2026-06-30,20260814000770.xml,L767,2028-05-17,date,dev,
+G015,C2-C07,DI-DGB,,대구은행(*),interest_rate,2026-06-30,20260814000770.xml,L760,5.69,percent,dev,700000천원 행
+G016,C2-C07,DI-DGB,,대구은행(*),outstanding_amount,2026-06-30,20260814000770.xml,L760,700000,KRW_thousand,dev,
+G017,C2-C07,DI-DGB,,대구은행(*),interest_rate,2026-06-30,20260814000770.xml,L761,5.84,percent,dev,2300000천원 행
+G018,C2-C07,DI-DGB,,대구은행(*),outstanding_amount,2026-06-30,20260814000770.xml,L761,2300000,KRW_thousand,dev,
+G019,C2-C07,DI-ALL,,,interest_expense,2026Q3,20261120000463.xml,L955,756173,KRW_thousand,dev,3개월
+G020,C2-C07,DI-ALL,,,interest_expense,2026Q1-Q3,20261120000463.xml,L955,2196644,KRW_thousand,dev,누적
+G021,C2-C07,DI-ALL,,,borrowing_cost_expensed_stated,2026Q3,20261120000463.xml,L790,991841,KRW_thousand,dev,"주석 문장 ""당분기에 발생한 차입원가"""
+G022,C2-C07,DI-EDU,,에이에듀플라츠(*2),interest_rate,2026-09-30,20261120000463.xml,L822,6.50,percent,dev,금융비용 및 운전자금 용도 차입
+G023,C2-C07,DI-EDU,,에이에듀플라츠(*2),outstanding_amount,2026-09-30,20261120000463.xml,L822,6191500,KRW_thousand,dev,
+G024,C2-C07,DI-BRIDGE,,전주덕진신용협동조합(*1),outstanding_amount,2026-09-30,20261120000463.xml,L820,700000,KRW_thousand,dev,
+G025,C2-C07,DI-ALL,,,long_term_borrowing_total,2026-09-30,20261120000463.xml,L825,35721000,KRW_thousand,dev,원문 합계 칸
+G026,C2-C07,DI-ALL,,,loan_fee_paid,2025Q1-Q3,20261120000463.xml,L511,125664000,KRW,dev,현금흐름표 전기(2025 3분기 누적) 대출수수료의 지급
+G027,C2-C07,DI-ALL,,,capitalized_borrowing_cost,2026H1,20260814000770.xml,L743,-,text,dev,당반기 자본화 없음(착공 지연으로 중단)
+B001,C2-C04,BD-PF,,한국투자캐피탈(주)외 9개사 대주단,interest_rate,2025-12-31,20260408003071_00760.xml,L314,8.50,percent,dev,빌더스개발원 감사보고서(2025.12)
+B002,C2-C04,BD-PF,,한국투자캐피탈(주)외 9개사 대주단,outstanding_amount,2025-12-31,20260408003071_00760.xml,L314,136070000,KRW_thousand,dev,
+B003,C2-C04,BD-PF,,한국투자캐피탈(주)외 9개사 대주단,outstanding_amount,2024-12-31,20260408003071_00760.xml,L314,148510000,KRW_thousand,dev,
+B004,C2-C04,BD-PF,,한국투자캐피탈(주)외 9개사 대주단,maturity_date,2025-12-31,20260408003071_00760.xml,L314,2028-06-15,date,dev,
+B005,C2-C04,BD-PF,,,commitment_amount,2025-12-31,20260408003071_00760.xml,L450,150000000,KRW_thousand,dev,약정한도액 합계
+B006,C2-C04,BD-ALL,,,interest_expense,2025,20260408003071_00760.xml,L160,13683862241,KRW,dev,전 차입 합계
+B007,C2-C04,BD-ALL,,,interest_expense,2024,20260408003071_00760.xml,L160,12624689890,KRW,dev,
+B008,C2-C04,BD-ALL,,,fees_paid_total,2025,20260408003071_00760.xml,L150,4072256944,KRW,dev,지급수수료(대출 수수료와 구분 안 됨)
+B009,C2-C04,BD-ALL,,,fees_paid_total,2024,20260408003071_00760.xml,L150,22806027519,KRW,dev,
+B010,C2-C04,BD-SHL,,(주)빌더스씨앤디,interest_rate,2025-12-31,20260408003071_00760.xml,L315,4.6,percent,dev,특수관계자 장기
+B011,C2-C04,BD-SHL,,(주)빌더스씨앤디,outstanding_amount,2025-12-31,20260408003071_00760.xml,L315,20730000,KRW_thousand,dev,
+B012,C2-C04,BD-HL,,에이치엘디앤아이한라(주),interest_rate_range,2025-12-31,20260408003071_00760.xml,L316,5.98~8.5,text,dev,시공사 대여
+B013,C2-C04,BD-HL,,에이치엘디앤아이한라(주),outstanding_amount,2025-12-31,20260408003071_00760.xml,L316,4895160,KRW_thousand,dev,
+B014,C2-C04,BD-SHL,,두원이엔지(주),outstanding_amount,2025-12-31,20260408003071_00760.xml,L305,3500000,KRW_thousand,dev,특수관계자 단기
+B015,C2-C04,BD-SHL,,(주)빌더스개발,outstanding_amount,2025-12-31,20260408003071_00760.xml,L306,3035017,KRW_thousand,dev,
+B016,C2-C04,BD-SHL,,(주)빌더스개발,outstanding_amount,2024-12-31,20260408003071_00760.xml,L306,3303217,KRW_thousand,dev,
+B017,C2-C04,BD-SHL,,(주)빌더스씨앤디,outstanding_amount,2024-12-31,20260408003071_00760.xml,L307,20012052,KRW_thousand,dev,단기 전기
+B018,C2-C04,BD-SHL,,심태형,outstanding_amount,2025-12-31,20260408003071_00760.xml,L309,692444,KRW_thousand,dev,대표이사
+B019,C2-C04,BD-PF,,PF 대출기관 (한국투자캐피탈(주) 외 9개사),trust_rank_amount,2025-12-31,20260408003071_00760.xml,L459,176891000,KRW_thousand,dev,1순위 우선수익권
+H001,C2-C06,DO-ST,,(주)에이치케이디엔시,borrowing_row_lender,2025-12-31,20260408001333_00760.xml,L299,(주)에이치케이디엔시,text,holdout,일반 파서 대주 식별
+H002,C2-C06,DO-ST,,(주)에이치케이디엔시,outstanding_amount,2025-12-31,20260408001333_00760.xml,L299,300000000,KRW,holdout,
+H003,C2-C06,DO-ST,,(주)에이치케이디엔시,outstanding_amount,2024-12-31,20260408001333_00760.xml,L299,0,KRW,holdout,
+H004,C2-C06,DO-ST,,(주)에이치케이디엔시,interest_rate,2025-12-31,20260408001333_00760.xml,L299,4.6,percent,holdout,
+H005,C2-C06,DO-ST,,(주)인비에스티,borrowing_row_lender,2025-12-31,20260408001333_00760.xml,L300,(주)인비에스티,text,holdout,일반 파서 대주 식별
+H006,C2-C06,DO-ST,,(주)인비에스티,outstanding_amount,2025-12-31,20260408001333_00760.xml,L300,0,KRW,holdout,
+H007,C2-C06,DO-ST,,(주)인비에스티,outstanding_amount,2024-12-31,20260408001333_00760.xml,L300,4500000000,KRW,holdout,
+H008,C2-C06,DO-PF,A,엘로알파제일차(주) 외 6 (*),borrowing_row_lender,2025-12-31,20260408001333_00760.xml,L305,엘로알파제일차(주) 외 6 (*),text,holdout,일반 파서 대주 식별
+H009,C2-C06,DO-PF,A,엘로알파제일차(주) 외 6 (*),outstanding_amount,2025-12-31,20260408001333_00760.xml,L305,180000000000,KRW,holdout,
+H010,C2-C06,DO-PF,A,엘로알파제일차(주) 외 6 (*),outstanding_amount,2024-12-31,20260408001333_00760.xml,L305,178580000000,KRW,holdout,
+H011,C2-C06,DO-PF,A,엘로알파제일차(주) 외 6 (*),interest_rate,2025-12-31,20260408001333_00760.xml,L305,8.5,percent,holdout,
+H012,C2-C06,DO-PF,B,베이스알파제일차(주),borrowing_row_lender,2025-12-31,20260408001333_00760.xml,L306,베이스알파제일차(주),text,holdout,일반 파서 대주 식별
+H013,C2-C06,DO-PF,B,베이스알파제일차(주),outstanding_amount,2025-12-31,20260408001333_00760.xml,L306,20000000000,KRW,holdout,
+H014,C2-C06,DO-PF,B,베이스알파제일차(주),outstanding_amount,2024-12-31,20260408001333_00760.xml,L306,20000000000,KRW,holdout,
+H015,C2-C06,DO-PF,B,베이스알파제일차(주),interest_rate,2025-12-31,20260408001333_00760.xml,L306,9.0,percent,holdout,
+H016,C2-C06,DO-HL,,에이치엘디앤아이한라(주),borrowing_row_lender,2025-12-31,20260408001333_00760.xml,L307,에이치엘디앤아이한라(주),text,holdout,일반 파서 대주 식별
+H017,C2-C06,DO-HL,,에이치엘디앤아이한라(주),outstanding_amount,2025-12-31,20260408001333_00760.xml,L307,34613106510,KRW,holdout,
+H018,C2-C06,DO-HL,,에이치엘디앤아이한라(주),outstanding_amount,2024-12-31,20260408001333_00760.xml,L307,0,KRW,holdout,
+H019,C2-C06,DO-HL,,에이치엘디앤아이한라(주),interest_rate,2025-12-31,20260408001333_00760.xml,L307,4.25,percent,holdout,
+H020,C2-C06,DO-ALL,,,capitalized_borrowing_cost,2025,20260408001333_00760.xml,L276,20910001,KRW_thousand,holdout,이자비용 및 금융수수료 등 자본화(문장)
+H021,C2-C06,DO-ALL,,,fees_paid_total,2025,20260408001333_00760.xml,L139,649838099,KRW,holdout,지급수수료(판관비)
+H022,C2-C06,DO-ALL,,,interest_expense_line,2025,20260408001333_00760.xml,L1,absent,text,holdout,손익계산서에 이자비용 행 없음(전액 자본화)
+H023,C2-C06,DO-PF,,,generic_tranche_label_rows,2025-12-31,20260408001333_00760.xml,L304,2,count,holdout,PF차입금(Tranche A)·(Tranche B) 행
+H024,C2-C06,DO-PF,,,generic_trust_ranks,,20260408001333_00760.xml,L1,2,count,holdout,관리형토지신탁 우선수익권(1순위)·(2순위)
+S001,C2-C07,DI-ALL,,,interest_paid_cash,2026H1,20260814000770.xml,L460,991841418,KRW,dev_supp,현금흐름표 이자지급(영업) 당반기(규칙 고정 뒤 추가)
+S002,C2-C07,DI-ALL,,,interest_paid_cash,2025H1,20260814000770.xml,L460,1061728737,KRW,dev_supp,전반기
+S003,C2-C07,DI-ALL,,,interest_paid_cash,2026Q1-Q3,20261120000463.xml,L502,1529726920,KRW,dev_supp,누적 3분기
+S004,C2-C07,DI-ALL,,,interest_paid_cash,2025,20260323000749.xml,L447,2083003213,KRW,dev_supp,2025 사업보고서
+S005,C2-C07,DI-ALL,,,borrowing_cost_expensed_stated,2026H1,20260814000770.xml,L745,991841,KRW_thousand,dev_supp,"반기 주석 ""당반기에 발생한 차입원가"""

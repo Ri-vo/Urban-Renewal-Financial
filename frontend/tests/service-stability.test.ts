@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { registerManagement, saveAssignment, type Project } from '../src/features/project-management/live';
+import { registerManagement } from '../src/api';
+import { saveAssignment, type Project } from '../src/features/project-management/live';
 
 const registration = {
   proposal_id: 'proposal-A', site: { id: 'site-A' }, plan_ref: 'AB', scenario_ref: 'scenario-A',
+  source_snapshot: {}, provenance: {},
   management_start_date: '2026-11-25', baseline: { note: 'A' },
 };
 const id = 'a'.repeat(32);

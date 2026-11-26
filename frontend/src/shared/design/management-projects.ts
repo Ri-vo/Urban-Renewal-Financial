@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { parseProjects, type ManagementState } from './management-model';
-import { managementFetch } from '../../features/project-management/live';
+import type { ManagementState } from './management-model';
+import { listManagementProjects } from '../../api';
 export { parseProjects } from './management-model';
 export type { ManagementProject, ManagementState } from './management-model';
 
@@ -13,23 +13,13 @@ export function useManagementProjects() {
     setManagement({ status: 'loading', projects: [] });
     void (async () => {
       try {
-        const response = await managementFetch('/api/management/projects', {
-          method: 'GET',
-          signal: controller.signal,
-          headers: { Accept: 'application/json' },
-        });
-        if (response.status === 503) {
-          const payload = await response.json().catch(() => null);
-          if (!controller.signal.aborted) setManagement({
-            status: payload?.error === 'management_storage_unconfigured' ? 'unconfigured' : 'error', projects: [],
-          });
-          return;
-        }
-        if (!response.ok) throw new Error('management_request_failed');
-        const projects = parseProjects(await response.json() as unknown);
+        const projects = await listManagementProjects(controller.signal);
         if (!controller.signal.aborted) setManagement({ status: 'ready', projects });
-      } catch {
-        if (!controller.signal.aborted) setManagement({ status: 'error', projects: [] });
+      } catch (error) {
+        if (!controller.signal.aborted) setManagement({
+          status: error instanceof Error && error.message === 'management_unconfigured' ? 'unconfigured' : 'error',
+          projects: [],
+        });
       }
     })();
     return () => controller.abort();

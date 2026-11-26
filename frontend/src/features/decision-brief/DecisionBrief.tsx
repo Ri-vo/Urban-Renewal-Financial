@@ -1,4 +1,4 @@
-import { registerManagement } from '../project-management/live';
+import { registerManagement } from '../../api';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';

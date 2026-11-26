@@ -11,7 +11,7 @@ import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
-import { loadProject } from '../project-management/live';
+import { loadProject } from '../../api';
 import { managementAtlasReference } from '../../shared/design/management-model';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;

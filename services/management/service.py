@@ -9,6 +9,9 @@ import uuid
 from domain.finance import dev1_model
 from services.x1_consumer import session as x1_session
 from services.x1_consumer.finance_input import reason as semantic_reason
+from .comparison import ledger_index, monthly_comparison, valid_amount, valid_basis
+from .finance_comparison import finance_comparison
+from .pf_schedule import EVENTS, schedule_view
 
 
 class ManagementError(Exception):
@@ -72,6 +75,13 @@ def matches_registered_source(registration, plan, source_version):
     )
 
 
+def validate_monthly_ledger(snapshot):
+    try:
+        ledger_index(snapshot)
+    except ValueError as error:
+        raise ManagementError(str(error)) from None
+
+
 class ManagementService:
     def __init__(self, repository):
         self.repository = repository
@@ -85,10 +95,12 @@ class ManagementService:
 
     @staticmethod
     def change(project, entity, field, previous, new, reason, evidence=None, impacts=None):
-        project['changes'].append(dict(id=ident(), project_id=project['id'], entity=entity, field=field,
+        change_id = ident()
+        project['changes'].append(dict(id=change_id, project_id=project['id'], entity=entity, field=field,
             previous=deepcopy(previous), new=deepcopy(new), baseline_version=project['baseline_version'],
             forecast_version=project['forecast_version'], reason=reason, evidence=evidence,
             impacts=deepcopy(impacts or []), timestamp=now()))
+        return change_id
 
     @staticmethod
     def version(project, key, expected):
@@ -99,6 +111,10 @@ class ManagementService:
     def view(p):
         result = deepcopy(p)
         result.pop('changes')
+        result.pop('actual_comparison', None)
+        result.pop('forecast_baseline_version', None)
+        result.pop('pf_schedule', None)
+        result.pop('registration_decision', None)
         result['calculations'] = {key: {'id': key, 'binding': item['binding'],
             'status': 'current' if item['binding']['baseline_version'] == p['baseline_version'] and item['binding']['forecast_version'] == p['forecast_version'] else 'stale'}
             for key, item in p['calculations'].items()}
@@ -108,14 +124,15 @@ class ManagementService:
         with self.repository.transaction() as state:
             return deepcopy(self.project(state, project_id)['changes'])
 
-    def register(self, body):
+    def register(self, body, *, resolve_session=None):
         required = ('proposal_id','site','plan_ref','scenario_ref','source_snapshot','provenance','management_start_date','baseline')
-        fields(body, required, ('owner',))
+        fields(body, required, ('owner', 'decision_reference'))
         if not all(text(body[k]) for k in ('proposal_id','plan_ref','scenario_ref')) or not all(isinstance(body[k], dict) and body[k] for k in ('site','source_snapshot','provenance','baseline')):
             raise ManagementError('invalid_input')
         if body.get('owner') is not None and not text(body['owner']):
             raise ManagementError('invalid_input')
         day(body['management_start_date'])
+        validate_monthly_ledger(body['baseline'])
         with self.repository.transaction() as state:
             existing = state['proposals'].get(body['proposal_id'])
             if existing:
@@ -126,14 +143,120 @@ class ManagementService:
             p = dict(id=ident(), registration=deepcopy(body), baseline_version=1, forecast_version=1,
                      baselines=[dict(version=1, snapshot=deepcopy(body['baseline']), reason='registration', timestamp=now())],
                      forecast=deepcopy(body['baseline']), milestones={}, risks={}, actuals={}, calculations={}, changes=[])
+            if 'decision_reference' in body:
+                snapshot = self.capture_decision(p, body['decision_reference'], resolve_session)
+                reference = (snapshot['session_id'], snapshot['event_version'])
+                for project in state['projects'].values():
+                    prior = project.get('registration_decision')
+                    if prior and (prior['session_id'], prior['event_version']) == reference:
+                        raise ManagementError('decision_reference_conflict', 409)
+                p['registration_decision'] = snapshot
             state['projects'][p['id']] = p
             state['proposals'][body['proposal_id']] = p['id']
             self.change(p,'project','registration',None,body,'registration')
             return self.view(p), True
 
+    @staticmethod
+    def capture_decision(project, reference, resolve_session):
+        fields(reference, ('decision', 'note', 'session_id', 'event_version', 'input_hash'))
+        version = reference['event_version']
+        if (
+            not text(reference['decision']) or not text(reference['note'])
+            or type(version) is not int or not 0 <= version < 2**53
+            or not isinstance(reference['session_id'], str)
+            or not re.fullmatch(r'[a-f0-9]{32}', reference['session_id'])
+            or not isinstance(reference['input_hash'], str)
+            or not re.fullmatch(r'[a-f0-9]{64}', reference['input_hash'])
+        ):
+            raise ManagementError('invalid_decision_reference')
+        if resolve_session is None:
+            raise ManagementError('decision_session_unavailable', 503)
+        envelope = resolve_session(reference['session_id'])
+        view = envelope['view']
+        result = view.get('result') or {}
+        binding = result.get('binding') or {}
+        registration = project['registration']
+        source = registration['source_snapshot']
+        baseline = project['baselines'][0]
+        request = view.get('request')
+        if (
+            envelope['session_id'] != reference['session_id'] or envelope['event_version'] != version
+            or view.get('calculation_state') != 'current' or result.get('status') != 'calculated'
+            or binding.get('input_hash') != reference['input_hash']
+            or binding.get('site_id') != registration['site'].get('id')
+            or binding.get('plan_id') != registration['plan_ref']
+            or binding.get('scenario_id') != registration['scenario_ref']
+            or not text(source.get('snapshot_id')) or source['snapshot_id'] != view.get('snapshot_id')
+            or not text(source.get('source_version')) or source['source_version'] != view['source'].get('source_version')
+            or not isinstance(request, dict)
+            or json_value(request) != json_value(baseline['snapshot'].get('finance_input'))
+            or json_value(request) != json_value(result.get('input_snapshot'))
+            or any(key in baseline['snapshot'] and baseline['snapshot'][key] != reference[key]
+                   for key in ('decision', 'note'))
+        ):
+            raise ManagementError('decision_reference_conflict', 409)
+        return deepcopy(dict(
+            **reference, id=ident(), project_id=project['id'], baseline_version=1,
+            registered_at=baseline['timestamp'], site=registration['site'], plan_ref=registration['plan_ref'],
+            scenario_ref=registration['scenario_ref'], source_snapshot=source,
+            calculation_binding=binding, result=result,
+        ))
+
+    def registration_decision(self, project_id):
+        with self.repository.transaction() as state:
+            snapshot = self.project(state, project_id).get('registration_decision')
+            if snapshot is None:
+                return dict(status='unsupported', snapshot=None, reason='registration_decision_not_captured')
+            return dict(status='captured', snapshot=deepcopy(snapshot), reason=None)
+
     def get(self, project_id):
         with self.repository.transaction() as state:
             return self.view(self.project(state, project_id))
+
+    def financial_comparison(self, project_id):
+        with self.repository.transaction() as state:
+            project = self.project(state, project_id)
+            return dict(monthly_comparison(project), finance=finance_comparison(project, json_value))
+
+    def pf_schedule(self, project_id):
+        with self.repository.transaction() as state:
+            return schedule_view(self.project(state, project_id))
+
+    def revise_pf_schedule(self, project_id, body):
+        fields(body, ('expected_version', 'event', 'date', 'reason'))
+        event = body['event']
+        if event not in EVENTS or not text(body['reason']):
+            raise ManagementError('invalid_input')
+        day(body['date'], nullable=True)
+        with self.repository.transaction() as state:
+            project = self.project(state, project_id)
+            self.version(project, 'forecast_version', body['expected_version'])
+            schedule = project.get('pf_schedule', {})
+            previous = schedule.get(event)
+            if previous == body['date']:
+                return schedule_view(project)
+            project['pf_schedule'] = schedule
+            schedule[event] = body['date']
+            project['forecast_version'] += 1
+            diagnosis = schedule_view(project)
+            risk_id = schedule.get('risk_id')
+            create_risk = diagnosis['status'] == 'review_required' and risk_id is None
+            if create_risk:
+                risk_id = ident()
+                schedule['risk_id'] = risk_id
+            schedule['change_id'] = self.change(
+                project, 'pf_schedule', event, previous, body['date'], body['reason'],
+                impacts=[dict(type='risk', id=risk_id)] if risk_id else None,
+            )
+            if create_risk:
+                self.record_risk(project, risk_id, None, dict(
+                    cause='expected_draw_after_bridge_maturity',
+                    impact='Review bridge maturity and expected main PF funding dates',
+                    status='open', milestone_id=None, change_id=schedule['change_id'],
+                    finance_ref=None, owner=None, due_date=None, mitigation_action=None,
+                    action_status='open', resolution_evidence=None,
+                ), body['reason'])
+            return schedule_view(project)
 
     def listing(self, proposal_id=None):
         with self.repository.transaction() as state:
@@ -177,6 +300,7 @@ class ManagementService:
         fields(body, ('expected_version','snapshot','reason'), ('evidence','milestone_dates') if baseline else ('evidence',))
         if not isinstance(body['snapshot'], dict) or not text(body['reason']) or (body.get('evidence') is not None and not text(body['evidence'])):
             raise ManagementError('invalid_input')
+        validate_monthly_ledger(body['snapshot'])
         with self.repository.transaction() as state:
             p = self.project(state, project_id)
             key = 'baseline_version' if baseline else 'forecast_version'
@@ -194,6 +318,7 @@ class ManagementService:
                 p['baselines'].append(dict(version=p[key], snapshot=deepcopy(body['snapshot']), reason=body['reason'], timestamp=now()))
             else:
                 p['forecast'] = deepcopy(body['snapshot'])
+                p['forecast_baseline_version'] = p['baseline_version']
             self.change(p, 'baseline' if baseline else 'forecast','snapshot',previous,body['snapshot'],body['reason'],body.get('evidence'))
             all_impacts = set()
             if baseline:
@@ -274,14 +399,18 @@ class ManagementService:
                 raise ManagementError('invalid_reference')
             rid = risk_id or ident()
             item = {k:deepcopy(body[k]) for k in required if k not in ('expected_version','reason')}
-            item.update(id=rid, created_at=old['created_at'] if old else now(), updated_at=now())
-            p['risks'][rid] = item
             p['forecast_version'] += 1
-            self.change(p,'risk:'+rid,'record',old,item,body['reason'],body['resolution_evidence'])
-            return deepcopy(item)
+            return self.record_risk(p, rid, old, item, body['reason'])
+
+    def record_risk(self, project, risk_id, previous, item, reason):
+        timestamp = now()
+        item.update(id=risk_id, created_at=previous['created_at'] if previous else timestamp, updated_at=timestamp)
+        project['risks'][risk_id] = item
+        self.change(project, 'risk:' + risk_id, 'record', previous, item, reason, item['resolution_evidence'])
+        return deepcopy(item)
 
     def actual(self, project_id, body):
-        fields(body,('expected_version','month','values','reason'),('evidence',))
+        fields(body,('expected_version','month','values','reason'),('evidence','comparison_basis'))
         if not isinstance(body['month'],str) or not text(body['reason']) or not isinstance(body['values'],dict) or not body['values'] or (body.get('evidence') is not None and not text(body['evidence'])):
             raise ManagementError('invalid_input')
         try:
@@ -289,11 +418,17 @@ class ManagementService:
                 raise ValueError()
         except ValueError:
             raise ManagementError('invalid_month') from None
-        for value in body['values'].values():
+        basis = body.get('comparison_basis', {})
+        if not isinstance(basis, dict) or not basis.keys() <= body['values'].keys() or any(
+            not text(account) or not valid_basis(item) for account, item in basis.items()
+        ):
+            raise ManagementError('invalid_comparison_basis')
+        for account, value in body['values'].items():
             if not isinstance(value,dict) or set(value) != {'status','value'} or value['status'] not in ('missing','confirmed','unsupported'):
                 raise ManagementError('invalid_actual')
             if value['status'] == 'confirmed':
-                if type(value['value']) is not int or value['value'] < 0:
+                if (type(value['value']) is not int or value['value'] < 0
+                        or (account in basis and not valid_amount(value['value']))):
                     raise ManagementError('invalid_actual')
             elif value['value'] is not None:
                 raise ManagementError('invalid_actual')
@@ -303,6 +438,9 @@ class ManagementService:
             old = p['actuals'].get(body['month'])
             item = dict(month=body['month'],values=deepcopy(body['values']),evidence=body.get('evidence'))
             p['actuals'][body['month']] = item
+            p.setdefault('actual_comparison', {})[body['month']] = dict(
+                baseline_version=p['baseline_version'], basis=deepcopy(basis),
+            )
             p['forecast_version'] += 1
             self.change(p,'actual:'+body['month'],'record',old,item,body['reason'],body.get('evidence'))
             return deepcopy(item)
@@ -326,10 +464,14 @@ class ManagementService:
                     raise ManagementError(reason, 422)
                 token = x1_session.binding(request)
                 registration = p['registration']
+                captured = p.get('registration_decision')
+                source_matches = matches_registered_source(registration, request['plan'], token['source_version'])
+                if captured:
+                    source_matches = token['source_version'] == captured['calculation_binding']['source_version']
                 if (token['site_id'] != registration['site'].get('id') or
                     token['plan_id'] != registration['plan_ref'] or
                     token['scenario_id'] != registration['scenario_ref'] or
-                    not matches_registered_source(registration, request['plan'], token['source_version'])):
+                    not source_matches):
                     raise ManagementError('finance_binding_mismatch', 409)
                 result = x1_session.calculate(request, token)
             except ManagementError:

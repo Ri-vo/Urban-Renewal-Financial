@@ -29,6 +29,19 @@ All paths are under `/api/management/projects`; all mutation bodies are JSON.
 | POST `/{id}/actuals` | Store monthly actuals separately; confirmed zero, missing and unsupported are distinct. |
 | POST `/{id}/calculations`; GET `/{id}/calculations/{calculation_id}` | Run supported version-bound X1/DEV1 scenario or retrieve current result. `?historical=1` explicitly retrieves historical context. |
 | GET `/{id}/history` | Historical field changes, including calculation context; do not treat history as current output. |
+| GET `/{id}/financial-comparison` | Monthly baseline, actual and forecast comparison plus version-bound DEV1 metrics. |
+| GET/POST `/{id}/pf-schedule` | Read the two explicit PF dates or update one date atomically with the linked risk. |
+| GET `/{id}/registration-decision` | Read the immutable registration decision or an explicit unsupported state. |
+
+[MB1 contract](MB1_CONTRACT.md) defines the comparison rules, PF schedule and
+registration decision reference. POST registration accepts an optional
+`decision_reference` resolved by the server against a current X1 session.
+An unknown session returns 404 `session_not_found`. A mismatched or already
+claimed reference returns 409 `decision_reference_conflict`. A historical
+calculation remains available via `?historical=1` after the forecast changes.
+POST actuals accepts optional per-account `comparison_basis` without changing
+the original actual response. Invalid comparison basis and invalid planned
+ledger input return 400 `invalid_comparison_basis` and `invalid_monthly_ledger`.
 
 Registration example (all identifiers synthetic and caller asserted):
 

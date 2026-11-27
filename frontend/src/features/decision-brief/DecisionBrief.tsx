@@ -118,7 +118,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const eligible = !!session && !!result && !!proposalId && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
   async function registerProject() {
-    if (!eligible || !session || !proposalId || !managementStart || inFlight.current) return;
+    if (!eligible || !session || !result || !review.decision || !proposalId || !managementStart || inFlight.current) return;
     inFlight.current = true;
     setRegister('saving');
     setRegistrationError('');
@@ -131,6 +131,10 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
           source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
           provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence },
           management_start_date: managementStart, owner: managementOwner.trim() || null,
+          decision_reference: {
+            decision: review.decision, note: review.note, session_id: session.session_id,
+            event_version: session.event_version, input_hash: result.binding.input_hash,
+          },
           baseline: { request: view.request, finance_input: view.request, decision: review.decision,
             note: review.note, source_snapshot: view.snapshot_id },
       });

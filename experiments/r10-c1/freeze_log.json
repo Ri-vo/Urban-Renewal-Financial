@@ -1,0 +1,39 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화)과 기록 시각(KST, 로컬). 시험이 현재 파일과 대조한다.",
+ "steps": [
+  {
+   "step": 1,
+   "what": "판정 기준 + holdout 사전 등록(미수집)",
+   "files": {
+    "c1_criteria.json": "764b1a32128b4c018cb22778eb092d0258759cccad53f20c8d873315672c4ef5",
+    "holdout_registry.json": "d6b940a86bc73108d375151c15e33217627c979be06380b908416fa7cab49bbb"
+   },
+   "at": "2026-11-26T14:12:36"
+  },
+  {
+   "step": 2,
+   "what": "dev 정답표(E001~E091, 추출 규칙 작성 전, 손으로 작성)",
+   "files": {
+    "expected_values.csv": "dec859ed517ecba46c8ed5e57ef0149cdd4f92d5b91427d63eb24c8f3dd04b98"
+   },
+   "at": "2026-11-26T14:18:34"
+  },
+  {
+   "step": 3,
+   "what": "추출 규칙 고정(holdout 수집 전). dev spec 91/91 값·위치 일치 확인 뒤. 일반 표 파서(parse_borrowing_tables·priority_labels·trust_ranks) 포함",
+   "files": {
+    "c1_extract.py": "3f750df48c70fc8930aa05a74f03c89d3e0adbd2a2b4708f94afd256507c3c80",
+    "c1_specs.py": "39306739239fc6ed7390adc3c9d8b0651bca0398673ccb64da930f7dd0cb4a61"
+   },
+   "at": "2026-11-26T14:23:48"
+  },
+  {
+   "step": 4,
+   "what": "holdout 수집(20260401000309) 뒤 정답 손으로 작성(H001~H094), 추출기 실행 전",
+   "files": {
+    "expected_values.csv": "11c2d60595578ce387d91d958d10aa77b441d636aad81525f1ad58dd83a5b844"
+   },
+   "at": "2026-11-26T14:24:36"
+  }
+ ]
+}

@@ -38,6 +38,31 @@ class HttpTests(unittest.TestCase):
         schema = {'$ref':'#/components/schemas/'+name, 'components':doc['components']}
         Draft202012Validator(schema).validate(payload)
 
+    def test_registration_retry_and_same_site_proposal_isolation(self):
+        self.server.management_service = ManagementService(MemoryRepository())
+        path = '/api/management/projects'
+        entry = registration()
+        status, first = self.request('POST', path, entry)
+        self.assertEqual(status, 201)
+        first_path = f"{path}/{first['id']}"
+        baseline = self.request('GET', first_path + '/baselines/1')
+        self.assertEqual(baseline[0], 200)
+
+        # A client that lost the acknowledgement can recover by proposal,
+        # then safely retry with the exact same body.
+        lookup = self.request('GET', path + '?proposal_id=' + entry['proposal_id'])
+        self.assertEqual(lookup, (200, [first]))
+        self.assertEqual(self.request('POST', path, entry), (200, first))
+        self.assertEqual(self.request('POST', path, {**entry, 'owner': 'changed'})[0], 409)
+
+        other_entry = {**entry, 'proposal_id': 'independent-proposal', 'owner': 'other'}
+        status, other = self.request('POST', path, other_entry)
+        self.assertEqual(status, 201)
+        self.assertNotEqual(first['id'], other['id'])
+        self.assertEqual(other['registration']['site'], first['registration']['site'])
+        self.assertEqual(self.request('GET', first_path), (200, first))
+        self.assertEqual(self.request('GET', first_path + '/baselines/1'), baseline)
+
     def test_schema_contract(self):
         self.server.management_service = ManagementService(MemoryRepository())
         status, project = self.request('POST','/api/management/projects',registration())

@@ -1,0 +1,16 @@
+slot,candidate,grade,child_cases,F01_multi_tranche,F02_prepaid_interest_reserve,F03_floating_rate,F04_early_redemption_eod,F05_sales_proceeds_link,F06_completion_guarantee,F07_debt_assumption_guarantee,F08_abcp_abstb,F09_shareholder_loan_equity,F10_workout_debt_equity_swap,child_verdicts
+C01,상지카일룸 에스칼라,A,C1-C01;C2-C01,supported,supported,not_supported,unavailable,unavailable,unavailable,conditional,unavailable,supported,unavailable,C1-C01=supported; C2-C01=supported
+C02,남양주 양지7 1단지,B,C4-C02,unavailable,unavailable,unavailable,conditional,conditional,unavailable,conditional,supported,unavailable,unavailable,C4-C02=supported
+C03,남양주 양지7 3단지,B,C3-C03,unavailable,unavailable,unavailable,unavailable,conditional,conditional,conditional,unavailable,unavailable,unavailable,C3-C03=conditional
+C04,이천 부발,B,C2-C04;C3-C04;C4-C04,unavailable,unavailable,unavailable,conditional,unavailable,supported,supported,supported,conditional,unavailable,C2-C04=conditional; C3-C04=supported; C4-C04=supported
+C05,울산 우정동,A,C2-C05;C4-C05,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,conditional,not_supported,unavailable,unavailable,C2-C05=unavailable; C4-C05=conditional
+C06,마포 합정,A,C2-C06;C3-C06,supported(holdout 공시 근거),unavailable,unavailable,unavailable,unavailable,supported,supported,unavailable,unavailable,unavailable,C2-C06=conditional; C3-C06=supported
+C07,대구 동인동2가,A,C2-C07,unavailable,unavailable,conditional,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,C2-C07=conditional
+C08,구미 정비사업 공시 사례,A,C3-C08,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,C3-C08=unavailable
+C09,부산 정비사업 공시 사례,A,C3-C09,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,C3-C09=unavailable
+C10,자양파이브PFV,A,C1-C10;C3-C10,supported,unavailable,unavailable,unavailable,unavailable,unavailable,conditional(holdout 공시 근거),conditional(holdout 공시 근거),conditional,unavailable,C1-C10=supported; C3-C10=conditional
+C11,송산산업단지개발,A,C1-C11,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,conditional(holdout 공시 근거),unavailable,unavailable,unavailable,C1-C11=unavailable
+C12,양주역세권개발PFV,A,C1-C12,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,conditional(holdout 공시 근거),unavailable,conditional,unavailable,C1-C12=unavailable
+C13,둔촌주공,C,C4-C13,unavailable,unavailable,unavailable,conditional,unavailable,unavailable,conditional,conditional,unavailable,unavailable,C4-C13=conditional
+C14,서울 주거용 오피스텔 부실 사례,C,C1-C14;C4-C14,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,C1-C14=unavailable; C4-C14=unavailable
+C15,태영건설 워크아웃 사업장군,A,C3-C15;C4-C15,unavailable,unavailable,unavailable,conditional,unavailable,conditional,conditional,not_supported,unavailable,supported(회사 단위),C3-C15=conditional; C4-C15=conditional

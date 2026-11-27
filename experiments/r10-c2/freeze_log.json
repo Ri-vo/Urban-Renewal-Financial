@@ -1,0 +1,51 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화)과 기록 시각(KST, 로컬). 시험이 현재 파일과 대조한다.",
+ "steps": [
+  {
+   "step": 1,
+   "what": "판정 기준 + holdout 사전 등록(미수집)",
+   "files": {
+    "c2_criteria.json": "490398f463a44135ec5b2b4fcbd7cda34e6c05f9fdd8f9f2a9c4ac4ae08ab793",
+    "holdout_registry.json": "b792ff9350a184a1468db6e31a1613c257832ead7185abaa90fd603c6b33e3f2"
+   },
+   "at": "2026-11-26T14:12:37"
+  },
+  {
+   "step": 2,
+   "what": "dev 정답표(F001~F028, G001~G027, B001~B019, 추출 규칙 작성 전, 손으로 작성)",
+   "files": {
+    "expected_values.csv": "7d6bcf10a6759c43006aa2592c8b6160fcbd1109e424c5551170fb5cd753050b"
+   },
+   "at": "2026-11-26T14:37:20"
+  },
+  {
+   "step": 3,
+   "what": "추출 규칙 고정(holdout 수집 전). dev spec 74/74 값·위치 일치 확인 뒤. 일반 규칙(이자비용·자본화 차입원가·지급수수료·자본화율 + C1 표 파서 고정본)",
+   "files": {
+    "c2_extract.py": "21ab1a3d5c9b414b3845729386eeb6acd834a40ede48ee358d83cfa63b9b7d9b",
+    "c2_specs.py": "c31de77a9ae2da1f8c490e14ed6cace315058fc975d3ba432ad5126da8743d42"
+   },
+   "at": "2026-11-26T14:40:12"
+  },
+  {
+   "step": 4,
+   "what": "holdout 수집(20260408001333) 뒤 정답 손으로 작성(H001~H024), 추출기 실행 전",
+   "files": {
+    "expected_values.csv": "13366bf486be9836661509f05b912815fa67bc61f16d23d3eb79a35bd9875bde"
+   },
+   "at": "2026-11-26T14:40:54"
+  },
+  {
+   "step": 5,
+   "what": "보충 정답(S001~S005)과 보충 spec(c2_specs_supp.py) 추가: holdout 수집·정답 동결(4단계) 뒤, holdout 추출기 실행 전. 검산 입력용(정확도 집계 제외). 고정 규칙 변경 없음",
+   "files": {
+    "expected_values.csv": "ed6f81a4aa52a626ff9b4b65013f9d414b24867a561248e23e901595087feadf",
+    "c2_specs_supp.py": "b96767d13e8a1f70cf335684091f6cc620be26ccec27205174d5e2952c287544",
+    "c2_extract.py": "21ab1a3d5c9b414b3845729386eeb6acd834a40ede48ee358d83cfa63b9b7d9b",
+    "c2_specs.py": "c31de77a9ae2da1f8c490e14ed6cace315058fc975d3ba432ad5126da8743d42"
+   },
+   "at": "2026-11-26T14:42:15",
+   "correction": "14:42 기록 직후 설명 문구만 정정(처음 문구가 \"holdout 실행 뒤\"로 잘못 적힘). 해시·시각은 그대로."
+  }
+ ]
+}

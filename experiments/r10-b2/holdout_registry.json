@@ -1,0 +1,19 @@
+{
+ "schema": "r10-b2-holdout-1",
+ "registered_at": "2026-11-26",
+ "note": "아래 공시는 등록 시점에 받지도 열지도 않았다(공시목록 JSON의 접수번호만 봄). 규칙 해시를 고정한 뒤 받아서, 정답을 손으로 먼저 적고 추출기를 한 번만 돌린다. 같은 사업지의 다른 기준일 공시이므로 사업지 전이(E5)가 아니다.",
+ "filings": [
+  {"rcept_no": "20250814002480", "filer": "에이리츠", "report": "반기보고서 (2025.06)", "case_id": "B2-05", "as_of_date": "2025-06-30",
+   "fields": ["DI-BRIDGE lender_table_sum(당기말)", "DI-BRIDGE maturity_date(청운신용협동조합 행)", "DI-BRIDGE interest_rate(청운신용협동조합 행)"]},
+  {"rcept_no": "20260814000770", "filer": "에이리츠", "report": "반기보고서 (2026.06)", "case_id": "B2-05", "as_of_date": "2026-06-30",
+   "fields": ["DI-BRIDGE lender_table_sum(당기말)", "DI-BRIDGE maturity_date(청운신용협동조합 행)", "DI-BRIDGE interest_rate(청운신용협동조합 행)"]},
+  {"rcept_no": "20240814001586", "filer": "서희건설", "report": "반기보고서 (2024.06)", "case_id": "B2-06", "as_of_date": "2024-06-30",
+   "fields": ["YJ5-BRIDGE outstanding_amount(당기)", "YJ5-BRIDGE maturity_date", "YJ5-BRIDGE guarantee_limit"]},
+  {"rcept_no": "20250515001627", "filer": "서희건설", "report": "분기보고서 (2025.03)", "case_id": "B2-06", "as_of_date": "2025-03-31",
+   "fields": ["YJ5-BRIDGE outstanding_amount(당기)", "YJ5-BRIDGE maturity_date", "YJ5-BRIDGE guarantee_limit"]},
+  {"rcept_no": "20260319001104", "filer": "상지건설", "report": "사업보고서 (2025.12)", "case_id": "B2-08", "as_of_date": "2025-12-31",
+   "fields": ["ESC-BRIDGE2 outstanding_amount(당기)", "ESC-BRIDGE2 loan_period", "ESC-BRIDGE2 guarantee_limit"]},
+  {"rcept_no": "20260513000857", "filer": "상지건설", "report": "분기보고서 (2026.03)", "case_id": "B2-08", "as_of_date": "2026-03-31",
+   "fields": ["ESC-BRIDGE2 outstanding_amount(당기)", "ESC-BRIDGE2 loan_period", "ESC-BRIDGE2 guarantee_limit"]}
+ ]
+}

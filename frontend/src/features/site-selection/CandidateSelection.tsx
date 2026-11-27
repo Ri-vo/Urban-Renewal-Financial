@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
+import { NationwideCatalog } from './NationwideCatalog';
 import type { createApiClient } from '../../api';
 import { syntheticPoint } from './atlas-geometry';
 import { atlasPosition } from './atlas-candidate';
@@ -11,7 +12,7 @@ import { candidateEvidenceContext } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
-import { loadProject } from '../project-management/live';
+import { loadProject } from '../../api';
 import { managementAtlasReference } from '../../shared/design/management-model';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
@@ -279,6 +280,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details></>}
+    {active && !managementProjectId && <NationwideCatalog api={api} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}

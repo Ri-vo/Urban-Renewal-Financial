@@ -1,0 +1,26 @@
+{
+ "schema": "r10-c4-criteria-1",
+ "frozen_at": "2026-11-26",
+ "note": "유동화증권(ABCP·ABSTB·ABL)·차환·조기상환 판정 기준. 새 공시(dev·holdout)를 받기 전, 정답표와 추출 규칙을 만들기 전에 고정했다. 후보 식별 중 R10-B1·B2·C 캐시의 서희건설(양지7 1단지 ABSTB 행), HL D&I(이천아미제일차 ABSTB, 우정동 보증), 대우건설 둔촌 공시, 태영건설 채무보증 정정 공시의 관련 줄을 이미 열람했다(탐색 열람).",
+ "dimensions": {
+  "securitization_link": "기초대출·증권(또는 SPC 대주)·차주·발행기관 결속은 원문이 같은 행·문장에 적을 때 observed. SPC 이름만으로 사업지에 붙이면 derived.",
+  "issuance_maturity": "발행일·발행금액·유동화증권 만기일은 원문 값만 observed. 대출기간과 유동화증권 만기일은 다른 필드다.",
+  "refinancing": "실제 차환(executed)은 원문이 기존 대출 상환·차환 완료를 사실로 적을 때만 observed. 결의·결정 시점의 자금 용도('기존대출금 상환')는 planned. 스냅숏에서 옛 행이 사라지고 새 행이 생긴 것은 derived이고 event_date=null.",
+  "early_redemption": "조기상환·기한이익상실 조항 문구는 terms로 observed, 실제 조기상환·기한이익상실 발생은 원문이 사실로 적을 때만 event observed.",
+  "double_count": "유동화증권 발행잔액과 그 기초 대출은 같은 돈이다. 같은 facility로 묶어 한 번만 센다. 보증한도·보증금액은 차입금에 더하지 않는다.",
+  "restructuring": "재구조화·출자전환·채권 행사 유예는 원문 문장·금액만 observed. 계획·약정과 실행을 나눈다."
+ },
+ "case_verdicts": {
+  "supported": "securitization_link 또는 refinancing 관계가 원문에서 observed이고, 금액·만기 독립 검산(같은 facility의 표 간 일치 또는 원문 비율)이 1개 이상 일치한다.",
+  "conditional": "관련 필드는 있으나 결속·차환이 derived뿐이거나 검산이 derived뿐이다.",
+  "not_supported": "원문이 반대 사실을 보인다(예: 대출 유형이 일반 Loan이고 유동화 구조가 없음).",
+  "unavailable": "조사한 공식 원문에서 사업지·증권을 식별하지 못했다."
+ },
+ "counting_rules": [
+  "facility 단위로 센다. 같은 대출이 유동화증권 표·PF 보증표·지급보증표에 반복되면 1건.",
+  "차환은 실제(executed observed)·예정(planned)·파생(derived)을 나눠 센다. 연장을 차환 성공으로 세지 않는다.",
+  "R12 holdout(H01~H10) 사업지 행은 규칙 개발·채점에서 뺀다.",
+  "SEIBro·신평사 원천은 공식 원천만 쓰고, 로그인·CAPTCHA·403 우회를 하지 않는다. 시도하지 않았거나 실패하면 coverage_gap에 이유를 적는다."
+ ],
+ "generic_rule": "C3 일반 표 파서(머리글 이름 대응)에 대출 유형·유동화증권 만기일·조기상환 조항·채권기관 종류 필드를 더한다. dev 규칙 해시를 고정한 뒤 C4 holdout 공시에 1회 실행한다."
+}

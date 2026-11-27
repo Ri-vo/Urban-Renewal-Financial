@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { sameJson } from './finance-boundary';
 const textOrNull = z.string().nullable();
 const milestone = z.object({
   id:z.string(),name:z.string(),category:z.string(),baseline_date:textOrNull,forecast_date:textOrNull,
@@ -49,12 +48,6 @@ export async function read(url:string,signal:AbortSignal):Promise<unknown> {
   return result.json() as Promise<unknown>;
 }
 
-export async function loadProject(id: string, signal: AbortSignal): Promise<Project> {
-  const project = projectSchema.parse(await read('/api/management/projects/' + encodeURIComponent(id), signal));
-  if (project.id !== id) throw new Error('management_identity_mismatch');
-  return project;
-}
-
 export async function loadHistory(id: string, signal: AbortSignal): Promise<History> {
   return historySchema.parse(await read('/api/management/projects/' + encodeURIComponent(id) + '/history', signal));
 }
@@ -77,35 +70,6 @@ export async function saveAssignment(project: Project, riskId: string, owner: st
   const saved = risk.parse(await reply.json());
   if (saved.id !== riskId || saved.owner !== owner.trim() || saved.due_date !== (due || null)) {
     throw Error('management_assignment_mismatch');
-  }
-}
-
-export async function registerManagement(input: { proposal_id: string } & Record<string, unknown>) {
-  const endpoint = '/api/management/projects';
-  const body = JSON.stringify(input);
-  const submitted: unknown = JSON.parse(body);
-  const matches = (project: Project) => /^[a-f0-9]{32}$/.test(project.id) && sameJson(project.registration, submitted);
-  try {
-    const reply = await managementFetch(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body,
-    });
-    if (!reply.ok) {
-      const payload = await reply.json().catch(() => null);
-      throw Error(payload?.error === 'management_storage_unconfigured' ? 'management_unconfigured' : 'management_register_' + reply.status);
-    }
-    const project = projectSchema.parse(await reply.json());
-    if (!matches(project)) throw Error('management_registration_mismatch');
-    return project;
-  } catch (error) {
-    if (error instanceof Error && /^management_(unconfigured|register_4(?!09)\d\d)$/.test(error.message)) throw error;
-    // A timed-out or malformed acknowledgement can follow a committed write.
-    // Verify the exact registration before presenting the success state.
-    const reply = await managementFetch(endpoint + '?' + new URLSearchParams({ proposal_id: input.proposal_id }),
-      { headers: { Accept: 'application/json' }, cache: 'no-store' });
-    if (!reply.ok) throw error;
-    const projects = projectSchema.array().parse(await reply.json());
-    if (projects.length === 1 && matches(projects[0])) return projects[0];
-    throw error;
   }
 }
 

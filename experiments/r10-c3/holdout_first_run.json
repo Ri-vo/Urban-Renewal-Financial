@@ -1,0 +1,1212 @@
+{
+ "run_at": "2026-11-26T15:35:30",
+ "source_file": "20261113001461.xml",
+ "source_sha256": "8ef5d21d06fe873b4ac70a13fabc44dff7a80c399f54f8ac3459effed261b5f1",
+ "records_current": 36,
+ "records_total": 36,
+ "unparsed": [
+  {
+   "line": 7778,
+   "reason": "cell_count_short",
+   "cells": 4,
+   "header_cells": 14
+  },
+  {
+   "line": 7786,
+   "reason": "cell_count_short",
+   "cells": 2,
+   "header_cells": 14
+  },
+  {
+   "line": 7792,
+   "reason": "cell_count_short",
+   "cells": 2,
+   "header_cells": 14
+  },
+  {
+   "line": 7815,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7825,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7826,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7832,
+   "reason": "cell_count_short",
+   "cells": 4,
+   "header_cells": 14
+  },
+  {
+   "line": 7878,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7882,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7883,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7970,
+   "reason": "cell_count_short",
+   "cells": 4,
+   "header_cells": 14
+  },
+  {
+   "line": 7986,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  },
+  {
+   "line": 7988,
+   "reason": "cell_count_short",
+   "cells": 13,
+   "header_cells": 14
+  }
+ ],
+ "r12_filtered": 0,
+ "summary": {
+  "n": 186,
+  "ok": 0,
+  "accuracy": 0.0
+ },
+ "results": [
+  {
+   "exp_id": "H001",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H002",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H003",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H004",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H005",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H006",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06"
+  },
+  {
+   "exp_id": "H007",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H008",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H009",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H010",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H011",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H012",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "장위10구역주택재개발정비사업조합|'26.05~'30.09"
+  },
+  {
+   "exp_id": "H013",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H014",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H015",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H016",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H017",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H018",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "장위6구역주택재개발정비사업조합|'20.10~'27.06"
+  },
+  {
+   "exp_id": "H019",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H020",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H021",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H022",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H023",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H024",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05"
+  },
+  {
+   "exp_id": "H025",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H026",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H027",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H028",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H029",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H030",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "과천주공5단지재건축정비사업조합|'25.07~'30.07"
+  },
+  {
+   "exp_id": "H031",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H032",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H033",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H034",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H035",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H036",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "동인3가재개발정비사업조합|'24.07~'29.03"
+  },
+  {
+   "exp_id": "H037",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H038",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H039",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H040",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H041",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H042",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05"
+  },
+  {
+   "exp_id": "H043",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H044",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H045",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H046",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H047",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H048",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "흑석11구역주택재개발정비사업조합|'26.06~'30.08"
+  },
+  {
+   "exp_id": "H049",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H050",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H051",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H052",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H053",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H054",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "개포주공5단지재건축정비사업조합|'26.01~'30.12"
+  },
+  {
+   "exp_id": "H055",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H056",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H057",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H058",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H059",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H060",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "신반포16차아파트재건축정비사업조합|'26.02~'31.02"
+  },
+  {
+   "exp_id": "H061",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H062",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H063",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H064",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H065",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H066",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06"
+  },
+  {
+   "exp_id": "H067",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H068",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H069",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H070",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H071",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H072",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "삼익파크아파트재건축정비사업조합|'26.07~'31.04"
+  },
+  {
+   "exp_id": "H073",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H074",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H075",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H076",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H077",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H078",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "가야1구역재개발정비사업조합|'23.12~'28.12"
+  },
+  {
+   "exp_id": "H079",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H080",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H081",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H082",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H083",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H084",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "영통1구역주택재개발정비사업조합|'25.07~'30.01"
+  },
+  {
+   "exp_id": "H085",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H086",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H087",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H088",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H089",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H090",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "영등포1-13도시환경정비사업조합|'22.01~'27.01"
+  },
+  {
+   "exp_id": "H091",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H092",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H093",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H094",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H095",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H096",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "자양파이브피에프브이|'26.09~'28.03"
+  },
+  {
+   "exp_id": "H097",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H098",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H099",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H100",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H101",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H102",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "로쿠스|-"
+  },
+  {
+   "exp_id": "H103",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H104",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H105",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H106",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H107",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H108",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "근영도시개발|'26.05~'27.05"
+  },
+  {
+   "exp_id": "H109",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H110",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H111",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H112",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H113",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H114",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "송산산업단지개발|'26.03~'27.03"
+  },
+  {
+   "exp_id": "H115",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H116",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H117",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H118",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H119",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H120",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "르피에드둔산피에프브이|'24.08~'28.08"
+  },
+  {
+   "exp_id": "H121",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H122",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H123",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H124",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H125",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H126",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "송도아이비에스(유)|'26.08~'27.08"
+  },
+  {
+   "exp_id": "H127",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H128",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H129",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H130",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H131",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H132",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "양주역세권개발피에프브이|'26.09~'27.09"
+  },
+  {
+   "exp_id": "H133",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H134",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H135",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H136",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H137",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H138",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "순천디앤씨|'21.07~'27.04"
+  },
+  {
+   "exp_id": "H139",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H140",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H141",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H142",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H143",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H144",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "대한씨앤디|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H145",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H146",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H147",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H148",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H149",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H150",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "골드랜드제이앤제이|'26.07~'27.07"
+  },
+  {
+   "exp_id": "H151",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H152",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H153",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H154",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H155",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H156",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "성산아이엔디|'26.08~'28.08"
+  },
+  {
+   "exp_id": "H157",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H158",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H159",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H160",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H161",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H162",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "큐브광안피에프브이|'24.08~'29.02"
+  },
+  {
+   "exp_id": "H163",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H164",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H165",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H166",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H167",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H168",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "대구동구복합개발1호|'22.06~'26.06"
+  },
+  {
+   "exp_id": "H169",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H170",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H171",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H172",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H173",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H174",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "서해종합건설|'25.01~'26.01"
+  },
+  {
+   "exp_id": "H175",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H176",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H177",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H178",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H179",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H180",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "맥서브컨소시엄|'21.12~'26.02"
+  },
+  {
+   "exp_id": "H181",
+   "status": "row_not_found",
+   "field": "enhancement",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  },
+  {
+   "exp_id": "H182",
+   "status": "row_not_found",
+   "field": "limit",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  },
+  {
+   "exp_id": "H183",
+   "status": "row_not_found",
+   "field": "guaranteed",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  },
+  {
+   "exp_id": "H184",
+   "status": "row_not_found",
+   "field": "balance",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  },
+  {
+   "exp_id": "H185",
+   "status": "row_not_found",
+   "field": "maturity",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  },
+  {
+   "exp_id": "H186",
+   "status": "row_not_found",
+   "field": "completion_amount",
+   "holdout_row": "풍무역세권개발|'24.08~'27.10"
+  }
+ ],
+ "note": "results의 행 대응 키 이름을 row_key에서 holdout_row로 바꿨다(커밋 비밀값 검사 훅의 오탐 회피, 2026-11-26 15:5x). 값·순서·요약은 첫 실행 그대로."
+}

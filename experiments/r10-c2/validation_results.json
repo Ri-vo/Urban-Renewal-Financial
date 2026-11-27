@@ -1,0 +1,2923 @@
+{
+ "schema": "r10-c2-validation-1",
+ "dev_spec": {
+  "n": 74,
+  "match": 74,
+  "locator_match": 74,
+  "supp_n": 5,
+  "supp_match": 5,
+  "note": "같은 원문으로 정답과 규칙을 만든 재현. 정확도 주장 아님. supp는 규칙 고정 뒤 추가한 검산 입력."
+ },
+ "generic_rules": {
+  "dev": {
+   "n": 39,
+   "match": 34
+  },
+  "holdout": {
+   "n": 24,
+   "match": 11
+  },
+  "dev_misses": [
+   {
+    "exp_id": "G001",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G002",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G003",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G004",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G019",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 2194830,
+    "value_match": false
+   }
+  ],
+  "holdout_by_field": {
+   "borrowing_row_lender": {
+    "n": 5,
+    "match": 0
+   },
+   "capitalized_borrowing_cost": {
+    "n": 1,
+    "match": 0
+   },
+   "fees_paid_total": {
+    "n": 1,
+    "match": 1
+   },
+   "generic_tranche_label_rows": {
+    "n": 1,
+    "match": 0
+   },
+   "generic_trust_ranks": {
+    "n": 1,
+    "match": 0
+   },
+   "interest_expense_line": {
+    "n": 1,
+    "match": 1
+   },
+   "interest_rate": {
+    "n": 4,
+    "match": 3
+   },
+   "outstanding_amount": {
+    "n": 10,
+    "match": 6
+   }
+  }
+ },
+ "holdout_first_run": {
+  "run_at": "2026-11-26T14:45 (KST)",
+  "rules_frozen_step": 3,
+  "expected_frozen_step": 4,
+  "result": {
+   "n": 24,
+   "value_matches": 11,
+   "amounts": "6/10",
+   "rates": "3/4",
+   "lender_names": "0/5",
+   "capitalized": "0/1",
+   "fees": "1/1",
+   "interest_line_absent": "1/1",
+   "tranche_label_rows": "0/1",
+   "trust_ranks": "0/1"
+  },
+  "miss_reasons": {
+   "short_term_table": "머리글이 '구 분 | 내 역 | 연이자율'이라 표로 인식 못 함(단기차입 2행 누락)",
+   "lender": "'금융기관 | 내 역 | 연이자율' 순서라 대주 대신 내역 칸('PF차입금(Tranche A)')을 집음(C1 holdout과 같은 한계)",
+   "tranche": "트랜치 표기가 'PF차입금(Tranche A)'처럼 괄호 안이라 라벨 칸 규칙(^Tranch)에 안 걸림",
+   "capitalized": "'당기 및 전기 중 각각 N천원과 M천원을 자본화' 문장형을 못 읽음",
+   "trust": "'관리형토지신탁 우선수익권(1순위)' 표기를 '제N순위 우선수익권' 규칙이 못 읽음"
+  },
+  "after_first_run": "검산 코드만 고침(추출 규칙 아님): Q06~Q08·Q10 계획 이자를 천원 단위로 합산 뒤 반올림(트랜치별 반올림으로 1백만원 차이), Q40 holdout 손 읽음 값을 필드명으로 찾도록 수정(첫 실행은 H021=지급수수료를 잘못 집음).",
+  "note": "규칙 고정(3단계) → holdout 수집 → 정답 손 작성·동결(4단계) → 보충 정답(5단계, 검산용) → 일반 규칙 1회 실행."
+ },
+ "checks": [
+  {
+   "check_id": "Q01",
+   "case_id": "C2-C01",
+   "what": "A-1 대주별 1차 이자기간 선지급 이자 = 25,000 × 13.0% × 365/365",
+   "computed": 3250,
+   "observed": 3250,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "E004(C1) 25,000, F001, F012 365일",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "Q02",
+   "case_id": "C2-C01",
+   "what": "선지급 이자 합 = 대주별 × 2(코리아6호·에스씨엘2호)",
+   "computed": 6500,
+   "observed": 6500,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F011,F010",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "Q03",
+   "case_id": "C2-C01",
+   "what": "이자유보액(대주별) = 25,000,000천원 × 13.0% × 92/365",
+   "computed": 819178,
+   "observed": 819178,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F001, F014 기간, F015",
+   "status": "derived_match",
+   "note": "기간(2026.11.19~2027.02.18)은 원문 관측. 일수 계산 act/365는 원문에 없어 가정(act/360이면 830,556천원)."
+  },
+  {
+   "check_id": "Q04",
+   "case_id": "C2-C01",
+   "what": "이자유보액 대주별 합 = 근질권 합계 = 상지 연결 이자예치금",
+   "computed": [
+    1638356,
+    1638356
+   ],
+   "observed": 1638356,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "F015~F018",
+   "status": "match",
+   "note": "투자설명서 1,638백만원(F013)과도 반올림 일치."
+  },
+  {
+   "check_id": "Q05",
+   "case_id": "C2-C01",
+   "what": "2025-12-31 미경과 선지급 이자 = 6,500,000천원 × 322/365 vs 카일룸도산 선급비용",
+   "computed": 5734246,
+   "observed": 5755598,
+   "diff": -21352,
+   "rel_diff": 0.00371,
+   "inputs": "F010, F012, F025",
+   "status": "derived_consistent",
+   "note": "선급비용의 구성은 원문에 없다. 계산값이 선급비용 안에 들어가는지만 본다(차이 = 다른 선급 항목)."
+  },
+  {
+   "check_id": "Q06",
+   "case_id": "C2-C01",
+   "what": "계획 이자(F020) = (A-1 50,000×13.0% + A-2·A-3 10,000×7.5%) × 28/365",
+   "computed": 556,
+   "observed": 556,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F001,F005,F024(16개월차 이후),F020",
+   "status": "plan_match",
+   "note": "계획값 재현(실제 비용 아님). 가정: A-2·A-3 잔액=약정 10,000, 월 단위 19일 기산, Tranche B는 만기 일시납이라 제외, act/365."
+  },
+  {
+   "check_id": "Q07",
+   "case_id": "C2-C01",
+   "what": "계획 이자(F021) = (A-1 50,000×13.0% + A-2·A-3 10,000×7.5%) × 92/365",
+   "computed": 1827,
+   "observed": 1827,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F001,F005,F024(16개월차 이후),F021",
+   "status": "plan_match",
+   "note": "계획값 재현(실제 비용 아님). 가정: A-2·A-3 잔액=약정 10,000, 월 단위 19일 기산, Tranche B는 만기 일시납이라 제외, act/365."
+  },
+  {
+   "check_id": "Q08",
+   "case_id": "C2-C01",
+   "what": "계획 이자(F022) = (A-1 50,000×13.0% + A-2·A-3 10,000×7.5%) × 92/365",
+   "computed": 1827,
+   "observed": 1827,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F001,F005,F024(16개월차 이후),F022",
+   "status": "plan_match",
+   "note": "계획값 재현(실제 비용 아님). 가정: A-2·A-3 잔액=약정 10,000, 월 단위 19일 기산, Tranche B는 만기 일시납이라 제외, act/365."
+  },
+  {
+   "check_id": "Q09",
+   "case_id": "C2-C01",
+   "what": "계획 이자 분기 합 = 4,210",
+   "computed": 4210,
+   "observed": 4210,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "F020~F023",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "Q10",
+   "case_id": "C2-C01",
+   "what": "A-2·A-3 만기(감사보고서 2027-02-19) 뒤 연장 금리 13.0%를 넣은 2027Q2 계획 이자 vs 계획값",
+   "computed": 1966,
+   "observed": 1827,
+   "diff": 139,
+   "rel_diff": 0.076081,
+   "inputs": "C1 E043 2027-02-19, F006, F021",
+   "status": "conflict",
+   "note": "계획값은 A-2·A-3에 7.5%를 그대로 쓴 값과만 맞는다. 연장 여부·만기 상충은 원인 추정 안 함."
+  },
+  {
+   "check_id": "Q11",
+   "case_id": "C2-C01",
+   "what": "2025 카일룸도산 이자비용(전 차입) vs 약정 이자 합",
+   "computed": null,
+   "observed": 6024046520,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "F026",
+   "status": "not_measured",
+   "note": "옛 브릿지 대주 12곳의 금리 칸이 병합 셀로 비어 있고(감사 L327~L338), 주주차입 15행의 기중 잔액 경로가 없다."
+  },
+  {
+   "check_id": "Q20",
+   "case_id": "C2-C07",
+   "what": "2026 상반기 약정 이자(신협 10곳·플랜업·대구은행, 잔액·금리·기간 원문) vs 현금흐름표 이자지급",
+   "computed": 991468,
+   "observed": 991841,
+   "diff": -373,
+   "rel_diff": 0.000376,
+   "inputs": "신협 26560000→26530000천원 6.5%(파서 L816~L825·L767~L776), 플랜업 G003·G004, 대구 G005·G015~G018, S001, 연장일 2026-05-17(B2)",
+   "status": "derived_match",
+   "note": "현금 지급 기준 대조. act/365와 대구은행 새 대출 시작일 2026-06-04(옛 만기 다음 날)는 파생. 반기 주석의 \"당반기 차입원가 991,841천원\"(S005)도 같은 값."
+  },
+  {
+   "check_id": "Q21",
+   "case_id": "C2-C07",
+   "what": "같은 약정 이자 vs 2026 상반기 손익 이자비용",
+   "computed": 991468,
+   "observed": 1438656,
+   "diff": -447188,
+   "rel_diff": 0.310837,
+   "inputs": "Q20 계산, G012",
+   "status": "mismatch",
+   "note": "이자비용이 약정 이자·현금 지급보다 크다. 원문에 차이 항목(수수료 상각·미지급이자 등) 설명 없음. 원인 추정 안 함."
+  },
+  {
+   "check_id": "Q22",
+   "case_id": "C2-C07",
+   "what": "반기 주석 차입원가(천원) = 현금 이자지급(원)/1000",
+   "computed": 991841,
+   "observed": 991841,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "S005,S001",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "Q23",
+   "case_id": "C2-C07",
+   "what": "2026 3분기 약정 이자 범위(에이에듀플라츠 인출일 미기재: 0~92일) vs 3분기 현금 이자지급(누적−반기)",
+   "computed": [
+    478551,
+    579990
+   ],
+   "observed": 537886,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "cu_bal26, G015~G018, G022·G023, S003−S001",
+   "status": "derived_consistent",
+   "note": "범위 안이면 일치 판정 없이 consistent로만 적는다."
+  },
+  {
+   "check_id": "Q24",
+   "case_id": "C2-C07",
+   "what": "2026 3분기 약정 이자 상한 vs 3분기 손익 이자비용",
+   "computed": 579990,
+   "observed": 756173,
+   "diff": -176183,
+   "rel_diff": 0.232993,
+   "inputs": "Q23 상한, G019",
+   "status": "mismatch",
+   "note": "상반기와 같은 방향(이자비용 > 약정 이자)."
+  },
+  {
+   "check_id": "Q25",
+   "case_id": "C2-C07",
+   "what": "3분기 주석 \"당분기에 발생한 차입원가\" vs 반기 주석 금액",
+   "computed": 991841,
+   "observed": 991841,
+   "diff": 0,
+   "rel_diff": 0.0,
+   "inputs": "G021,S005",
+   "status": "conflict",
+   "note": "3분기 보고서가 반기 금액(991,841천원)을 그대로 적었다. 3분기 현금 이자지급은 약 537,886천원."
+  },
+  {
+   "check_id": "Q26",
+   "case_id": "C2-C07",
+   "what": "2026-09-30 장기차입금 행 합 vs 원문 합계 칸",
+   "computed": 35721500,
+   "observed": 35721000,
+   "diff": 500,
+   "rel_diff": 1.4e-05,
+   "inputs": "파서 L812~L824, G025",
+   "status": "conflict",
+   "note": "행 합 35,721,500천원, 합계 칸 35,721,000천원. 비유동성잔액 32,721,500천원(L827)은 행 합과 맞는다."
+  },
+  {
+   "check_id": "Q27",
+   "case_id": "C2-C07",
+   "what": "2025 약정 이자 vs 실제 비용(이자비용+자본화) ",
+   "computed": null,
+   "observed": 3056196,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "G006,G007,S004",
+   "status": "not_measured",
+   "note": "2025-05-19 연장 전 신협 금리가 원문(받은 공시)에 없다. 2025 현금 이자지급 2,083,003천원(S004)."
+  },
+  {
+   "check_id": "Q30",
+   "case_id": "C2-C04",
+   "what": "2025 약정 이자 범위(PF 8.50%·특수관계자 4.6%·HL 5.98~8.5% 상단, 기초·기말 잔액 사이) vs 이자비용",
+   "computed": [
+    11913596,
+    15259018
+   ],
+   "observed": 13683862,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "B001~B003, B010~B018, B006",
+   "status": "derived_consistent",
+   "note": "기중 잔액 경로·금리 변경이 원문에 없어 범위로만 본다(c2_criteria derived). 자본화 여부 미기재."
+  },
+  {
+   "check_id": "Q40",
+   "case_id": "C2-C06",
+   "what": "2025 약정 이자 범위(A 8.5%·B 9.0%·HL 4.25%·단기 4.6%, 인비에스티 금리 미기재 제외) vs 자본화 차입원가 (holdout 열람 뒤 정의)",
+   "computed": [
+    16979300,
+    18584857
+   ],
+   "observed": 20910001,
+   "diff": null,
+   "rel_diff": null,
+   "inputs": "손 읽음 L299~L307, H021(L276)",
+   "status": "mismatch",
+   "note": "원문은 자본화 차입원가가 \"이자비용 및 금융수수료 등\"이라고 적는다. 수수료 금액은 따로 없다. 원인 추정 안 함."
+  }
+ ],
+ "cases": [
+  {
+   "case_id": "C2-C01",
+   "verdict": "supported",
+   "evidence_level": "E4",
+   "counts_as_case": true,
+   "facility_ids": "ESC-BR2",
+   "rate_type": "fixed(원문)",
+   "rates": "A-1 13.0% / A-2·A-3 7.5%(연장 시 13.0%) / B 7.5%",
+   "payment_timing": "A-1 1·2차 이자기간 선불(1년+3개월), 3차부터 월 후불 / A-2·A-3 월 후불(한도대출) / B 만기 일시",
+   "day_count": "null(원문 없음; act/365로 계산이 맞음 → derived)",
+   "fees": "대출 수수료 금액 원문 없음(present_amount_unknown)",
+   "interest_reserve": "이자유보액 1,638백만원(2026.11.19~2027.02.18, 대주별 819,178천원)",
+   "key_receipts": "20261029000433;20260331000251;20260319001104",
+   "checks": "Q01·Q02·Q04 일치, Q03 파생 일치, Q05 범위 안, Q06~Q08 계획 재현, Q10 상충, Q11 미측정",
+   "reason": "투자설명서가 트랜치별 고정금리·지급 방식, 선지급 이자 6,500백만원(2025.11.19~2026.11.18)과 이자유보액 1,638백만원(3개월)을 적고, 감사보고서가 이자예치금 근질권 819,178천원×2를 적는다. 선지급 3,250 = 25,000×13.0%가 맞고, 유보액은 act/365로만 맞는다. 계획 이자 4,210은 16개월차 이후 이자이며 7.5% 가정에서만 재현된다(실제 비용 아님). 2025 실제 이자비용과 약정 대조는 미측정.",
+   "slot": "R10-C C01 / C2 배정",
+   "site_name": "서울 강남구 논현동 98 외 3필지(상지카일룸 에스칼라)",
+   "borrower": "㈜카일룸도산",
+   "filer": "상지건설·카일룸도산",
+   "checks_match": 7,
+   "checks_derived": 2,
+   "checks_mismatch": 0,
+   "checks_conflict": 1,
+   "checks_not_measured": 1
+  },
+  {
+   "case_id": "C2-C07",
+   "verdict": "conditional",
+   "evidence_level": "E4",
+   "counts_as_case": true,
+   "facility_ids": "DI-BRIDGE;DI-DGB;DI-EDU",
+   "rate_type": "unknown(원문에 고정·변동 표기 없음). 대구은행 금리는 4.93%(2025.06)→5.28%(2025.12)→5.69%·5.84%(2026.06)로 바뀜",
+   "rates": "신협 10곳 6.50% / 플랜업동인 7.50% / 대구은행 5.28%→5.69·5.84% / 에이에듀플라츠 6.50%",
+   "payment_timing": "null(원문 없음)",
+   "day_count": "null(act/365 계산이 현금 지급과 맞음 → derived)",
+   "fees": "대출수수료의 지급 125,664천원(2025 1~3분기 현금흐름표). 2026은 없음",
+   "interest_reserve": "없음(원문에 이자유보 기재 없음). 에이에듀플라츠 차입 용도가 \"금융비용 및 운전자금\"",
+   "key_receipts": "20260323000749;20260814000770;20261120000463;20250814002480;20260507800246(B2)",
+   "checks": "Q20 파생 일치(0.04%), Q22 일치, Q23·Q24 범위, Q21·Q24 불일치, Q25·Q26 상충, Q27 미측정",
+   "reason": "금리·잔액·연장일은 원문에 있다. 고정 기준(c2_criteria cost_check: 이자비용+자본화 차입원가)으로는 2026 상반기 약정 이자 991,468천원이 손익 이자비용 1,438,656천원과 31% 불일치, 3분기도 불일치 → 기준대로 조건부. 규칙 고정 뒤 추가한 현금흐름표 이자지급(보충 S001) 기준으로는 991,841천원과 0.04% 차이(act/365 가정, derived)이나 판정 근거로 쓰지 않았다.",
+   "slot": "R10-C C07 / C2 배정",
+   "site_name": "대구 중구 동인동2가 12번지 일원(시니어레지던스)",
+   "borrower": "에이자기관리부동산투자회사",
+   "filer": "에이리츠",
+   "checks_match": 1,
+   "checks_derived": 2,
+   "checks_mismatch": 2,
+   "checks_conflict": 2,
+   "checks_not_measured": 1
+  },
+  {
+   "case_id": "C2-C04",
+   "verdict": "conditional",
+   "evidence_level": "E3",
+   "counts_as_case": true,
+   "facility_ids": "BD-PF",
+   "rate_type": "unknown",
+   "rates": "PF 8.50%(대주 10곳 합산 1행) / 특수관계자 4.6% / HL D&I 5.98~8.5%",
+   "payment_timing": "null",
+   "day_count": "null",
+   "fees": "지급수수료 4,072,257천원(2025)·22,806,028천원(2024), 대출 수수료와 구분 안 됨",
+   "interest_reserve": "없음(기재 없음)",
+   "key_receipts": "20260408003071",
+   "checks": "Q30 범위 안(파생)",
+   "reason": "빌더스개발원 감사보고서가 본PF(약정 150,000,000천원, 8.50%, 2028-06-15 일시상환)와 2025 이자비용 13,683,862천원을 적는다. 기중 잔액 경로·금리 변경이 없어 범위 대조만 가능(derived) → 조건부. 시공사 보증표(HL D&I)에는 금리 칸이 없다.",
+   "slot": "R10-C C04 / C2 배정",
+   "site_name": "경기 이천시 부발읍 아미리 737-6 일원(이천 부발역 에피트)",
+   "borrower": "㈜빌더스개발원",
+   "filer": "빌더스개발원",
+   "checks_match": 0,
+   "checks_derived": 1,
+   "checks_mismatch": 0,
+   "checks_conflict": 0,
+   "checks_not_measured": 0
+  },
+  {
+   "case_id": "C2-C06",
+   "verdict": "conditional",
+   "evidence_level": "E5_attempted",
+   "counts_as_case": true,
+   "facility_ids": "DO-PF",
+   "rate_type": "unknown",
+   "rates": "Tranche A 8.5% / Tranche B 9.0% / HL D&I 일반차입 4.25%",
+   "payment_timing": "null",
+   "day_count": "null",
+   "fees": "자본화 차입원가에 \"금융수수료 등\" 포함(금액 미분리). 판관비 지급수수료 649,838천원",
+   "interest_reserve": "없음(기재 없음)",
+   "key_receipts": "20260408001333(holdout)",
+   "checks": "Q40 불일치(자본화액 > 약정 이자 상한)",
+   "reason": "holdout 차주. 감사보고서가 Tranche A(엘로알파제일차 외 6, 180,000,000천원, 8.5%)·B(베이스알파제일차, 20,000,000천원, 9.0%)를 적는다. 이자는 전액 자본화(20,910,001천원, 이자비용 및 금융수수료 등)라 약정 이자 상한보다 크고 수수료 금액이 없어 대조가 불일치로 남는다.",
+   "slot": "R10-C C06 / C2 배정(holdout)",
+   "site_name": "서울 마포구 합정동 381-25 외(마포합정7구역 복합건물)",
+   "borrower": "㈜디오로디엔씨",
+   "filer": "디오로디엔씨",
+   "checks_match": 0,
+   "checks_derived": 0,
+   "checks_mismatch": 1,
+   "checks_conflict": 0,
+   "checks_not_measured": 0
+  },
+  {
+   "case_id": "C2-C05",
+   "verdict": "unavailable",
+   "evidence_level": "E1",
+   "counts_as_case": true,
+   "facility_ids": "",
+   "rate_type": "null",
+   "rates": "null",
+   "payment_timing": "null",
+   "day_count": "null",
+   "fees": "null",
+   "interest_reserve": "null",
+   "key_receipts": "20250825800403;20241114002216(B1 캐시)",
+   "checks": "-",
+   "reason": "차주가 지역주택조합이라 외감 공시가 없고, 시공사 HL D&I 공시는 PF 대출 70,000백만원·보증 120% 한도만 적고 금리·수수료가 없다. 분기보고서 % 칸(2.36%·12.08% 등)은 공사 진행률이라 금리로 읽지 않았다.",
+   "slot": "R10-C C05 / C2 배정",
+   "site_name": "울산 중구 우정동 지역주택조합 공동주택",
+   "borrower": "울산우정동지역주택조합",
+   "filer": "HL D&I(시공사)",
+   "checks_match": 0,
+   "checks_derived": 0,
+   "checks_mismatch": 0,
+   "checks_conflict": 0,
+   "checks_not_measured": 0
+  },
+  {
+   "case_id": "C2-YJ5",
+   "verdict": "unavailable",
+   "evidence_level": "E1",
+   "counts_as_case": true,
+   "facility_ids": "",
+   "rate_type": "null",
+   "rates": "null",
+   "payment_timing": "null",
+   "day_count": "null",
+   "fees": "null",
+   "interest_reserve": "null",
+   "key_receipts": "20260324000013(B2 캐시)",
+   "checks": "-",
+   "reason": "서희건설 PF 보증표의 양지5 2블럭 브릿지 행(자금보충 5,000백만원, 잔액 4,939백만원)에 금리 칸이 없다. C2 페이지는 \"양지5\", R10-C 후보표는 C02·C03 \"양지7\"이라 범위가 상충한다(양지7도 같은 보증표라 금리 없음은 같을 것으로 보이나 확인하지 않음).",
+   "slot": "C2 배정(\"남양주 양지5\"; R10-C 후보표는 C02·C03 양지7)",
+   "site_name": "남양주 양지5지구 2블럭 지역주택조합",
+   "borrower": "양지5지구 2블럭 지역주택조합",
+   "filer": "서희건설(시공사)",
+   "checks_match": 0,
+   "checks_derived": 0,
+   "checks_mismatch": 0,
+   "checks_conflict": 0,
+   "checks_not_measured": 0
+  }
+ ],
+ "real_agreement_evidence": {
+  "facilities_with_rate_terms": [
+   "BD-PF",
+   "DI-BRIDGE;DI-DGB;DI-EDU",
+   "DO-PF",
+   "ESC-BR2"
+  ],
+  "n": 4,
+  "slot_denominator": 6,
+  "supported": 1,
+  "conditional": 3,
+  "unavailable": 2,
+  "shared_with_c1": [
+   "ESC-BR2"
+  ],
+  "actual_cost_vs_contract": {
+   "frozen_basis_measured": 3,
+   "frozen_basis_match": 0,
+   "cash_basis_post_freeze_derived_match": 1
+  },
+  "note": "고정 기준(이자비용+자본화) 대조 3건(동인동 상반기·3분기, 합정) 모두 불일치. 보충(규칙 고정 뒤) 현금 이자지급 기준 동인동 상반기 1건만 0.04% 파생 일치. ESC-BR2는 C1과 같은 대출."
+ },
+ "request_stats_c2": {
+  "total": 1,
+  "document_calls": 1,
+  "list_calls": 0,
+  "failed": 0,
+  "retries": 0,
+  "at": [
+   "2026-11-26T05:40:13+00:00"
+  ]
+ },
+ "request_stats_c1_c2": {
+  "total": 14,
+  "dart": 14,
+  "kind": 0,
+  "list_calls": 7,
+  "document_calls": 7,
+  "failed": 0,
+  "retries": 0,
+  "dart_status_abnormal": 0,
+  "min_gap_seconds_log": 5.0,
+  "gap_rule_violations": 0,
+  "note": "간격은 로그 시각(1초 단위) 기준 요청 시작~다음 요청 시작. 코드 최소 간격 5.2초(r10b1·r10b2·r10c 스탬프 중 최신 기준)."
+ },
+ "rows": {
+  "spec": [
+   {
+    "exp_id": "F001",
+    "split": "dev",
+    "value": 13.0,
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F002",
+    "split": "dev",
+    "value": "고정금리",
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F003",
+    "split": "dev",
+    "value": "해당 이자기간의 초일에 선불로 지급",
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F004",
+    "split": "dev",
+    "value": "해당 이자기간의 말일에 지급",
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F005",
+    "split": "dev",
+    "value": 7.5,
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F006",
+    "split": "dev",
+    "value": 13.0,
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F007",
+    "split": "dev",
+    "value": "매 이자기간(1개월 단위)의 말일에 후불로 지급",
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F008",
+    "split": "dev",
+    "value": 7.5,
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F009",
+    "split": "dev",
+    "value": "대출만기일에 이자를 일시에 지급",
+    "line": 2609,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F010",
+    "split": "dev",
+    "value": 6500,
+    "line": 2757,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F011",
+    "split": "dev",
+    "value": 3250,
+    "line": 2757,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F012",
+    "split": "dev",
+    "value": "2025.11.19~2026.11.18",
+    "line": 2757,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F013",
+    "split": "dev",
+    "value": 1638,
+    "line": 2758,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F014",
+    "split": "dev",
+    "value": "2026.11.19~2027.02.18",
+    "line": 2758,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F015",
+    "split": "dev",
+    "value": 819178,
+    "line": 310,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F016",
+    "split": "dev",
+    "value": 819178,
+    "line": 311,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F017",
+    "split": "dev",
+    "value": 1638356,
+    "line": 312,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F018",
+    "split": "dev",
+    "value": 1638356,
+    "line": 1701,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F019",
+    "split": "dev",
+    "value": "2025-11-19",
+    "line": 2584,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F020",
+    "split": "dev",
+    "value": 556,
+    "line": 164,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F021",
+    "split": "dev",
+    "value": 1827,
+    "line": 164,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F022",
+    "split": "dev",
+    "value": 1827,
+    "line": 164,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F023",
+    "split": "dev",
+    "value": 4210,
+    "line": 164,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F024",
+    "split": "dev",
+    "value": "㈜카일룸도산 브릿지론 16개월차 이후 이자비용 지급",
+    "line": 4009,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F025",
+    "split": "dev",
+    "value": 5755597715,
+    "line": 76,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F026",
+    "split": "dev",
+    "value": 6024046520,
+    "line": 143,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F027",
+    "split": "dev",
+    "value": 323855,
+    "line": 275,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "F028",
+    "split": "dev",
+    "value": 9.09,
+    "line": 276,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G001",
+    "split": "dev",
+    "value": 6.5,
+    "line": 816,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G002",
+    "split": "dev",
+    "value": 4500000,
+    "line": 816,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G003",
+    "split": "dev",
+    "value": 7.5,
+    "line": 826,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G004",
+    "split": "dev",
+    "value": 2000000,
+    "line": 826,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G005",
+    "split": "dev",
+    "value": 5.28,
+    "line": 836,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G006",
+    "split": "dev",
+    "value": 1868803,
+    "line": 588,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G007",
+    "split": "dev",
+    "value": 1187393,
+    "line": 810,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G008",
+    "split": "dev",
+    "value": 5.5,
+    "line": 811,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G009",
+    "split": "dev",
+    "value": 4.93,
+    "line": 737,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G010",
+    "split": "dev",
+    "value": 418057,
+    "line": 513,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G011",
+    "split": "dev",
+    "value": 1061729,
+    "line": 720,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G012",
+    "split": "dev",
+    "value": 1438656,
+    "line": 553,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G013",
+    "split": "dev",
+    "value": 6.5,
+    "line": 767,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G014",
+    "split": "dev",
+    "value": "2028-05-17",
+    "line": 767,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G015",
+    "split": "dev",
+    "value": 5.69,
+    "line": 760,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G016",
+    "split": "dev",
+    "value": 700000,
+    "line": 760,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G017",
+    "split": "dev",
+    "value": 5.84,
+    "line": 761,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G018",
+    "split": "dev",
+    "value": 2300000,
+    "line": 761,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G019",
+    "split": "dev",
+    "value": 756173,
+    "line": 955,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G020",
+    "split": "dev",
+    "value": 2196644,
+    "line": 955,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G021",
+    "split": "dev",
+    "value": 991841,
+    "line": 790,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G022",
+    "split": "dev",
+    "value": 6.5,
+    "line": 822,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G023",
+    "split": "dev",
+    "value": 6191500,
+    "line": 822,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G024",
+    "split": "dev",
+    "value": 700000,
+    "line": 820,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G025",
+    "split": "dev",
+    "value": 35721000,
+    "line": 825,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G026",
+    "split": "dev",
+    "value": 125664000,
+    "line": 511,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "G027",
+    "split": "dev",
+    "value": "-",
+    "line": 743,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B001",
+    "split": "dev",
+    "value": 8.5,
+    "line": 314,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B002",
+    "split": "dev",
+    "value": 136070000,
+    "line": 314,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B003",
+    "split": "dev",
+    "value": 148510000,
+    "line": 314,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B004",
+    "split": "dev",
+    "value": "2028-06-15",
+    "line": 314,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B005",
+    "split": "dev",
+    "value": 150000000,
+    "line": 450,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B006",
+    "split": "dev",
+    "value": 13683862241,
+    "line": 160,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B007",
+    "split": "dev",
+    "value": 12624689890,
+    "line": 160,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B008",
+    "split": "dev",
+    "value": 4072256944,
+    "line": 150,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B009",
+    "split": "dev",
+    "value": 22806027519,
+    "line": 150,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B010",
+    "split": "dev",
+    "value": 4.6,
+    "line": 315,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B011",
+    "split": "dev",
+    "value": 20730000,
+    "line": 315,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B012",
+    "split": "dev",
+    "value": "5.98~8.5",
+    "line": 316,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B013",
+    "split": "dev",
+    "value": 4895160,
+    "line": 316,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B014",
+    "split": "dev",
+    "value": 3500000,
+    "line": 305,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B015",
+    "split": "dev",
+    "value": 3035017,
+    "line": 306,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B016",
+    "split": "dev",
+    "value": 3303217,
+    "line": 306,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B017",
+    "split": "dev",
+    "value": 20012052,
+    "line": 307,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B018",
+    "split": "dev",
+    "value": 692444,
+    "line": 309,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "B019",
+    "split": "dev",
+    "value": 176891000,
+    "line": 459,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "S001",
+    "split": "dev_supp",
+    "value": 991841418,
+    "line": 460,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "S002",
+    "split": "dev_supp",
+    "value": 1061728737,
+    "line": 460,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "S003",
+    "split": "dev_supp",
+    "value": 1529726920,
+    "line": 502,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "S004",
+    "split": "dev_supp",
+    "value": 2083003213,
+    "line": 447,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "S005",
+    "split": "dev_supp",
+    "value": 991841,
+    "line": 745,
+    "value_match": true,
+    "locator_match": true
+   }
+  ],
+  "generic": [
+   {
+    "exp_id": "F026",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 6024046520,
+    "value_match": true
+   },
+   {
+    "exp_id": "F027",
+    "split": "dev",
+    "field": "capitalized_borrowing_cost",
+    "value": 323855,
+    "value_match": true
+   },
+   {
+    "exp_id": "F028",
+    "split": "dev",
+    "field": "capitalization_rate",
+    "value": 9.09,
+    "value_match": true
+   },
+   {
+    "exp_id": "G001",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G002",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G003",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G004",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "G005",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 5.28,
+    "value_match": true
+   },
+   {
+    "exp_id": "G006",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 1868803,
+    "value_match": true
+   },
+   {
+    "exp_id": "G007",
+    "split": "dev",
+    "field": "capitalized_borrowing_cost",
+    "value": 1187393,
+    "value_match": true
+   },
+   {
+    "exp_id": "G008",
+    "split": "dev",
+    "field": "capitalization_rate",
+    "value": 5.5,
+    "value_match": true
+   },
+   {
+    "exp_id": "G009",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 4.93,
+    "value_match": true
+   },
+   {
+    "exp_id": "G010",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 418057,
+    "value_match": true
+   },
+   {
+    "exp_id": "G011",
+    "split": "dev",
+    "field": "capitalized_borrowing_cost",
+    "value": 1061729,
+    "value_match": true
+   },
+   {
+    "exp_id": "G012",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 1438656,
+    "value_match": true
+   },
+   {
+    "exp_id": "G013",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 6.5,
+    "value_match": true
+   },
+   {
+    "exp_id": "G015",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 5.69,
+    "value_match": true
+   },
+   {
+    "exp_id": "G016",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 700000,
+    "value_match": true
+   },
+   {
+    "exp_id": "G017",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 5.84,
+    "value_match": true
+   },
+   {
+    "exp_id": "G018",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 2300000,
+    "value_match": true
+   },
+   {
+    "exp_id": "G019",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 2194830,
+    "value_match": false
+   },
+   {
+    "exp_id": "G022",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 6.5,
+    "value_match": true
+   },
+   {
+    "exp_id": "G023",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 6191500,
+    "value_match": true
+   },
+   {
+    "exp_id": "G024",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 700000,
+    "value_match": true
+   },
+   {
+    "exp_id": "G027",
+    "split": "dev",
+    "field": "capitalized_borrowing_cost",
+    "value": "-",
+    "value_match": true
+   },
+   {
+    "exp_id": "B001",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 8.5,
+    "value_match": true
+   },
+   {
+    "exp_id": "B002",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 136070000,
+    "value_match": true
+   },
+   {
+    "exp_id": "B003",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 148510000,
+    "value_match": true
+   },
+   {
+    "exp_id": "B006",
+    "split": "dev",
+    "field": "interest_expense",
+    "value": 13683862241,
+    "value_match": true
+   },
+   {
+    "exp_id": "B008",
+    "split": "dev",
+    "field": "fees_paid_total",
+    "value": 4072256944,
+    "value_match": true
+   },
+   {
+    "exp_id": "B010",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 4.6,
+    "value_match": true
+   },
+   {
+    "exp_id": "B011",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 20730000,
+    "value_match": true
+   },
+   {
+    "exp_id": "B012",
+    "split": "dev",
+    "field": "interest_rate_range",
+    "value": "5.98~8.5",
+    "value_match": true
+   },
+   {
+    "exp_id": "B013",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 4895160,
+    "value_match": true
+   },
+   {
+    "exp_id": "B014",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 3500000,
+    "value_match": true
+   },
+   {
+    "exp_id": "B015",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 3035017,
+    "value_match": true
+   },
+   {
+    "exp_id": "B016",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 3303217,
+    "value_match": true
+   },
+   {
+    "exp_id": "B017",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 20012052,
+    "value_match": true
+   },
+   {
+    "exp_id": "B018",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 692444,
+    "value_match": true
+   },
+   {
+    "exp_id": "H001",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H002",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H003",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H004",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H005",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H006",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H007",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H008",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF차입금(Tranche A)",
+    "value_match": false
+   },
+   {
+    "exp_id": "H009",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 180000000000,
+    "value_match": true
+   },
+   {
+    "exp_id": "H010",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 178580000000,
+    "value_match": true
+   },
+   {
+    "exp_id": "H011",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 8.5,
+    "value_match": true
+   },
+   {
+    "exp_id": "H012",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF차입금(Tranche B)",
+    "value_match": false
+   },
+   {
+    "exp_id": "H013",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 20000000000,
+    "value_match": true
+   },
+   {
+    "exp_id": "H014",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 20000000000,
+    "value_match": true
+   },
+   {
+    "exp_id": "H015",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 9.0,
+    "value_match": true
+   },
+   {
+    "exp_id": "H016",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "일반차입금",
+    "value_match": false
+   },
+   {
+    "exp_id": "H017",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 34613106510,
+    "value_match": true
+   },
+   {
+    "exp_id": "H018",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "value_match": true
+   },
+   {
+    "exp_id": "H019",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 4.25,
+    "value_match": true
+   },
+   {
+    "exp_id": "H020",
+    "split": "holdout",
+    "field": "capitalized_borrowing_cost",
+    "value": null,
+    "value_match": false
+   },
+   {
+    "exp_id": "H021",
+    "split": "holdout",
+    "field": "fees_paid_total",
+    "value": 649838099,
+    "value_match": true
+   },
+   {
+    "exp_id": "H022",
+    "split": "holdout",
+    "field": "interest_expense_line",
+    "value": "absent",
+    "value_match": true
+   },
+   {
+    "exp_id": "H023",
+    "split": "holdout",
+    "field": "generic_tranche_label_rows",
+    "value": 0,
+    "value_match": false
+   },
+   {
+    "exp_id": "H024",
+    "split": "holdout",
+    "field": "generic_trust_ranks",
+    "value": 0,
+    "value_match": false
+   }
+  ]
+ },
+ "parsed_tables": {
+  "20260331000251_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 3350000,
+     "line": 317
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 114367,
+     "line": 318
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 2020000,
+     "line": 319
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "15.00",
+     "current": 0,
+     "prior": 3500000,
+     "line": 320
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 100000,
+     "line": 321
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.45",
+     "current": 0,
+     "prior": 2000000,
+     "line": 322
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 0,
+     "prior": 3000000,
+     "line": 323
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 0,
+     "prior": 1580000,
+     "line": 324
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "4.60",
+     "current": 0,
+     "prior": 4090000,
+     "line": 325
+    },
+    {
+     "tranche": null,
+     "lender": "한국투자저축은행",
+     "rate_text": "7.50",
+     "current": 0,
+     "prior": 10538901,
+     "line": 326
+    },
+    {
+     "tranche": null,
+     "lender": "바로저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 327,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜중앙첨단소재",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 328,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "푸른상호저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 329,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "모아저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 330,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "웰컴저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 331,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "디비저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 332,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "제이티친애저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 333,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "안양저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 334,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "오투저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 335,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "융창저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 336,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "스카이저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 337,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 338,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 0,
+     "prior": 18500000,
+     "line": 339
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "15.00",
+     "current": 3500000,
+     "prior": 0,
+     "line": 344
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 18500000,
+     "prior": 0,
+     "line": 345
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 3350000,
+     "prior": null,
+     "line": 346
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 114367,
+     "prior": 0,
+     "line": 347
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 2020000,
+     "prior": 0,
+     "line": 348
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 100000,
+     "prior": 0,
+     "line": 349
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.45",
+     "current": 2000000,
+     "prior": 0,
+     "line": 350
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 3000000,
+     "prior": 0,
+     "line": 351
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 3000000,
+     "prior": 0,
+     "line": 352
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 3000000,
+     "prior": 0,
+     "line": 353
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 15500000,
+     "prior": 0,
+     "line": 354
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.36",
+     "current": 2490000,
+     "prior": 0,
+     "line": 355
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "4.60",
+     "current": 5439000,
+     "prior": 0,
+     "line": 356
+    },
+    {
+     "tranche": null,
+     "lender": "조은저축은행",
+     "rate_text": "7.50",
+     "current": 4568111,
+     "prior": 0,
+     "line": 357
+    },
+    {
+     "tranche": null,
+     "lender": "더블저축은행",
+     "rate_text": "7.50",
+     "current": 4371175,
+     "prior": 0,
+     "line": 358
+    },
+    {
+     "tranche": null,
+     "lender": "(유)코리아6호투자목적회사",
+     "rate_text": "13.00",
+     "current": 25000000,
+     "prior": 0,
+     "line": 359
+    },
+    {
+     "tranche": null,
+     "lender": "(유)에스씨엘2호투자목적회사",
+     "rate_text": "13.00",
+     "current": 25000000,
+     "prior": 0,
+     "line": 360
+    },
+    {
+     "tranche": null,
+     "lender": "㈜중앙첨단소재",
+     "rate_text": "7.50",
+     "current": 8000000,
+     "prior": 0,
+     "line": 361
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "7.50",
+     "current": 1000000,
+     "prior": 0,
+     "line": 362
+    }
+   ]
+  },
+  "20260408003071_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "두원이엔지(주)",
+     "rate_text": "4.6",
+     "current": 3500000,
+     "prior": 3500000,
+     "line": 305
+    },
+    {
+     "tranche": null,
+     "lender": "(주)빌더스개발",
+     "rate_text": "4.6",
+     "current": 3035017,
+     "prior": 3303217,
+     "line": 306
+    },
+    {
+     "tranche": null,
+     "lender": "(주)빌더스씨앤디",
+     "rate_text": "4.6",
+     "current": 380052,
+     "prior": 20012052,
+     "line": 307
+    },
+    {
+     "tranche": null,
+     "lender": "(주)빌더스건설",
+     "rate_text": "4.6",
+     "current": 0,
+     "prior": 14000,
+     "line": 308
+    },
+    {
+     "tranche": null,
+     "lender": "심태형",
+     "rate_text": "4.6",
+     "current": 692444,
+     "prior": 642444,
+     "line": 309
+    },
+    {
+     "tranche": null,
+     "lender": "한국투자캐피탈(주)외 9개사 대주단",
+     "rate_text": "8.50",
+     "current": 136070000,
+     "prior": 148510000,
+     "line": 314
+    },
+    {
+     "tranche": null,
+     "lender": "(주)빌더스씨앤디",
+     "rate_text": "4.6",
+     "current": 20730000,
+     "prior": 0,
+     "line": 315
+    },
+    {
+     "tranche": null,
+     "lender": "에이치엘디앤아이한라(주)",
+     "rate_text": "5.98~8.5",
+     "current": 4895160,
+     "prior": 0,
+     "line": 316
+    }
+   ]
+  },
+  "20260323000749.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 4500000,
+     "line": 816
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 4500000,
+     "line": 817
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 2700000,
+     "line": 818
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3600000,
+     "prior": 3600000,
+     "line": 819
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3150000,
+     "prior": 3150000,
+     "line": 820
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 2700000,
+     "line": 821
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 1800000,
+     "prior": 1800000,
+     "line": 822
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2340000,
+     "prior": 2340000,
+     "line": 823
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 730000,
+     "prior": 1170000,
+     "line": 824
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 540000,
+     "prior": 540000,
+     "line": 825
+    },
+    {
+     "tranche": null,
+     "lender": "플랜업동인 주식회사(*1)(*2)",
+     "rate_text": "7.50%",
+     "current": 2000000,
+     "prior": 2000000,
+     "line": 826
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.28%",
+     "current": 3000000,
+     "prior": 0,
+     "line": 827
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.28%",
+     "current": 3000000,
+     "prior": 3000000,
+     "line": 836
+    }
+   ]
+  },
+  "20250814002480.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 4500000,
+     "line": 726
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 4500000,
+     "line": 727
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 2700000,
+     "line": 728
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3600000,
+     "prior": 3600000,
+     "line": 729
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3150000,
+     "prior": 3150000,
+     "line": 730
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 2700000,
+     "line": 731
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 1800000,
+     "prior": 1800000,
+     "line": 732
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2340000,
+     "prior": 2340000,
+     "line": 733
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 730000,
+     "prior": 1170000,
+     "line": 734
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 540000,
+     "prior": 540000,
+     "line": 735
+    },
+    {
+     "tranche": null,
+     "lender": "플랜업동인 주식회사(*1)(*2)",
+     "rate_text": "7.50%",
+     "current": 2000000,
+     "prior": 2000000,
+     "line": 736
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "4.93%",
+     "current": 3000000,
+     "prior": 0,
+     "line": 737
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "4.93%",
+     "current": 3000000,
+     "prior": 3000000,
+     "line": 745
+    }
+   ]
+  },
+  "20260814000770.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 749
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 750
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 751
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 752
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 753
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 754
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 755
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 756
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 757
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 758
+    },
+    {
+     "tranche": null,
+     "lender": "플랜업동인 주식회사",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 759
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행(*)",
+     "rate_text": "5.69%",
+     "current": 700000,
+     "prior": 700000,
+     "line": 760
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행(*)",
+     "rate_text": "5.84%",
+     "current": 2300000,
+     "prior": 2300000,
+     "line": 761
+    },
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 0,
+     "line": 767
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 0,
+     "line": 768
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 0,
+     "line": 769
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 3600000,
+     "prior": 0,
+     "line": 770
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 3150000,
+     "prior": 0,
+     "line": 771
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 0,
+     "line": 772
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 1800000,
+     "prior": 0,
+     "line": 773
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 2340000,
+     "prior": 0,
+     "line": 774
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 700000,
+     "prior": 0,
+     "line": 775
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합(*)",
+     "rate_text": "6.50%",
+     "current": 540000,
+     "prior": 0,
+     "line": 776
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.69%",
+     "current": 700000,
+     "prior": 700000,
+     "line": 777
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.84%",
+     "current": 2300000,
+     "prior": 2300000,
+     "line": 778
+    }
+   ]
+  },
+  "20261120000463.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 794
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 795
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 796
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 797
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 798
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 799
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 800
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 801
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 802
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 803
+    },
+    {
+     "tranche": null,
+     "lender": "플랜업동인 주식회사",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 0,
+     "line": 804
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행(*)",
+     "rate_text": "5.69%",
+     "current": 700000,
+     "prior": 700000,
+     "line": 805
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행(*)",
+     "rate_text": "5.84%",
+     "current": 2300000,
+     "prior": 2300000,
+     "line": 806
+    },
+    {
+     "tranche": null,
+     "lender": "청운신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 0,
+     "line": 812
+    },
+    {
+     "tranche": null,
+     "lender": "서울약사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 4500000,
+     "prior": 0,
+     "line": 813
+    },
+    {
+     "tranche": null,
+     "lender": "광안신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 0,
+     "line": 814
+    },
+    {
+     "tranche": null,
+     "lender": "북동신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3600000,
+     "prior": 0,
+     "line": 815
+    },
+    {
+     "tranche": null,
+     "lender": "이천신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 3150000,
+     "prior": 0,
+     "line": 816
+    },
+    {
+     "tranche": null,
+     "lender": "삼익신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2700000,
+     "prior": 0,
+     "line": 817
+    },
+    {
+     "tranche": null,
+     "lender": "북성신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 1800000,
+     "prior": 0,
+     "line": 818
+    },
+    {
+     "tranche": null,
+     "lender": "대구한의사신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 2340000,
+     "prior": 0,
+     "line": 819
+    },
+    {
+     "tranche": null,
+     "lender": "전주덕진신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 700000,
+     "prior": 0,
+     "line": 820
+    },
+    {
+     "tranche": null,
+     "lender": "대구한마음신용협동조합(*1)",
+     "rate_text": "6.50%",
+     "current": 540000,
+     "prior": 0,
+     "line": 821
+    },
+    {
+     "tranche": null,
+     "lender": "에이에듀플라츠(*2)",
+     "rate_text": "6.50%",
+     "current": 6191500,
+     "prior": null,
+     "line": 822
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.69%",
+     "current": 700000,
+     "prior": 700000,
+     "line": 823
+    },
+    {
+     "tranche": null,
+     "lender": "대구은행",
+     "rate_text": "5.84%",
+     "current": 2300000,
+     "prior": 2300000,
+     "line": 824
+    }
+   ]
+  },
+  "20260408001333_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "PF차입금(Tranche A)",
+     "rate_text": "8.5%",
+     "current": 180000000000,
+     "prior": 178580000000,
+     "line": 305
+    },
+    {
+     "tranche": null,
+     "lender": "PF차입금(Tranche B)",
+     "rate_text": "9.0%",
+     "current": 20000000000,
+     "prior": 20000000000,
+     "line": 306
+    },
+    {
+     "tranche": null,
+     "lender": "일반차입금",
+     "rate_text": "4.25%",
+     "current": 34613106510,
+     "prior": 0,
+     "line": 307
+    }
+   ]
+  }
+ },
+ "generic_doc_outputs": {
+  "20260331000251_00760.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": {
+    "value": 6024046520,
+    "unit": "원",
+    "krw": 6024046520,
+    "line": 143
+   },
+   "capitalized": {
+    "value": 323855,
+    "unit": "천원",
+    "line": 275
+   },
+   "cap_rate": {
+    "value": 9.09,
+    "line": 276
+   },
+   "fees": {
+    "value": 2406642084,
+    "unit": "원",
+    "krw": 2406642084,
+    "line": 132
+   }
+  },
+  "20260408003071_00760.xml": {
+   "priority": [],
+   "trust": [
+    {
+     "rank": 1,
+     "holder": "PF 대출기관 (한국투자캐피탈(주) 외 9개사)",
+     "amount": 176891000,
+     "line": 459
+    },
+    {
+     "rank": 2,
+     "holder": "에이치엘디앤아이한라(주)",
+     "amount": 520547819,
+     "line": 460
+    }
+   ],
+   "interest_expense": {
+    "value": 13683862241,
+    "unit": "원",
+    "krw": 13683862241,
+    "line": 160
+   },
+   "capitalized": null,
+   "cap_rate": null,
+   "fees": {
+    "value": 4072256944,
+    "unit": "원",
+    "krw": 4072256944,
+    "line": 150
+   }
+  },
+  "20260323000749.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": {
+    "value": 1868803,
+    "unit": "천원",
+    "krw": 1868803000,
+    "line": 588
+   },
+   "capitalized": {
+    "value": 1187393,
+    "unit": "천원",
+    "line": 810,
+    "rows": [
+     809,
+     810
+    ]
+   },
+   "cap_rate": {
+    "value": 5.5,
+    "line": 811
+   },
+   "fees": {
+    "value": 1040403,
+    "unit": "천원",
+    "krw": 1040403000,
+    "line": 1002
+   }
+  },
+  "20250814002480.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": {
+    "value": 418057,
+    "unit": "천원",
+    "krw": 418057000,
+    "line": 513
+   },
+   "capitalized": {
+    "value": 1061729,
+    "unit": "천원",
+    "line": 720,
+    "rows": [
+     719,
+     720
+    ]
+   },
+   "cap_rate": {
+    "value": 5.5,
+    "line": 721
+   },
+   "fees": {
+    "value": 210221,
+    "unit": "천원",
+    "krw": 210221000,
+    "line": 861
+   }
+  },
+  "20260814000770.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": {
+    "value": 1438656,
+    "unit": "천원",
+    "krw": 1438656000,
+    "line": 553
+   },
+   "capitalized": {
+    "value": 0,
+    "unit": "천원",
+    "line": 743,
+    "rows": [
+     742,
+     743
+    ]
+   },
+   "cap_rate": null,
+   "fees": {
+    "value": 284309,
+    "unit": "천원",
+    "krw": 284309000,
+    "line": 877
+   }
+  },
+  "20261120000463.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": {
+    "value": 2194830,
+    "unit": "천원",
+    "krw": 2194830000,
+    "line": 596
+   },
+   "capitalized": {
+    "value": 0,
+    "unit": "천원",
+    "line": 788,
+    "rows": [
+     787,
+     788
+    ]
+   },
+   "cap_rate": null,
+   "fees": {
+    "value": 576084,
+    "unit": null,
+    "krw": null,
+    "line": 16
+   }
+  },
+  "20260408001333_00760.xml": {
+   "priority": [],
+   "trust": [],
+   "interest_expense": null,
+   "capitalized": null,
+   "cap_rate": null,
+   "fees": {
+    "value": 649838099,
+    "unit": "원",
+    "krw": 649838099,
+    "line": 139
+   }
+  }
+ }
+}

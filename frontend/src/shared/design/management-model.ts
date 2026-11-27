@@ -24,11 +24,16 @@ export function managementAtlasReference(project: unknown, expectedId: string) {
 }
 
 export function pageFromHash(hash: string): WorkspacePage | null {
+  if (proposalIdFromHash(hash)) return 'home';
   if (managementAtlasProjectIdFromHash(hash)) return 'atlas';
   if (managementIdFromHash(hash) || hash === '#/management') return 'manage';
   if (!hash || hash === '#/') return 'landing';
   const candidate = hash.replace(/^#\//, '');
   return pages.find(page => page === candidate) ?? null;
+}
+
+export function proposalIdFromHash(hash: string): string | null {
+  return /^#\/home\/proposal\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;
 }
 
 export interface ManagementProject {

@@ -1,0 +1,3347 @@
+{
+ "schema": "r10-c1-validation-1",
+ "dev_spec": {
+  "n": 91,
+  "match": 91,
+  "locator_match": 91,
+  "note": "같은 원문으로 정답과 규칙을 만든 재현. 정확도 주장 아님."
+ },
+ "generic_parser": {
+  "dev": {
+   "n": 28,
+   "match": 28
+  },
+  "holdout": {
+   "n": 94,
+   "match": 69
+  },
+  "holdout_by_field": {
+   "borrowing_row_lender": {
+    "n": 25,
+    "match": 0
+   },
+   "generic_priority_labels": {
+    "n": 1,
+    "match": 1
+   },
+   "generic_tranche_label_rows": {
+    "n": 1,
+    "match": 1
+   },
+   "generic_trust_ranks": {
+    "n": 1,
+    "match": 1
+   },
+   "interest_rate": {
+    "n": 16,
+    "match": 16
+   },
+   "outstanding_amount": {
+    "n": 50,
+    "match": 50
+   }
+  },
+  "holdout_lender_rows": 25
+ },
+ "holdout_first_run": {
+  "run_at": "2026-11-26T14:28 (KST)",
+  "rules_frozen_step": 3,
+  "expected_frozen_step": 4,
+  "result": {
+   "n": 94,
+   "value_matches": 69,
+   "amounts": "50/50",
+   "rates": "16/16",
+   "lender_names": "0/25",
+   "counts": "3/3"
+  },
+  "lender_miss_reason": "holdout 표는 '차입처 | 내 역 | 이자율' 순서라 일반 파서가 대주 칸 대신 마지막 이름 칸('PF 대출(주1,2)')을 대주로 집었다. 금액·금리는 같은 행에서 맞았다. 규칙은 고치지 않았다.",
+  "note": "규칙 고정(3단계) → holdout 수집 → 정답 손 작성·동결(4단계) → 일반 파서 1회 실행. 규칙은 이후 바꾸지 않았다."
+ },
+ "tranche_label_transfer": {
+  "holdout_true_tranche_rows": 0,
+  "accuracy": "not_measured",
+  "reason": "holdout 차주(양주역세권개발PFV) 원문에 트랜치·순위 표기가 없어 실제 정답 n=0"
+ },
+ "checks": [
+  {
+   "check_id": "K01",
+   "case_id": "C1-C01",
+   "what": "Tranche A 대주별 약정금 합 = Tranche A 약정금",
+   "computed": 60000,
+   "observed": 60000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E004~E007,E002",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K02",
+   "case_id": "C1-C01",
+   "what": "Tranche B 대주별 약정금 합 = Tranche B 약정금",
+   "computed": 9000,
+   "observed": 9000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E008,E009,E003",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K03",
+   "case_id": "C1-C01",
+   "what": "Tranche A + B = 대출약정금",
+   "computed": 69000,
+   "observed": 69000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E002,E003,E001",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04a",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 150% (원문 책임범위)",
+   "computed": 37500,
+   "observed": 37500,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E004,E016",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04b",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 150% (원문 책임범위)",
+   "computed": 37500,
+   "observed": 37500,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E005,E017",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04c",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 150% (원문 책임범위)",
+   "computed": 7500,
+   "observed": 7500,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E006,E018",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04d",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 150% (원문 책임범위)",
+   "computed": 7500,
+   "observed": 7500,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E007,E019",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04e",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 120% (원문 책임범위)",
+   "computed": 9600,
+   "observed": 9600,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E008,E020",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K04f",
+   "case_id": "C1-C01",
+   "what": "채권최고액 = 약정금 × 120% (원문 책임범위)",
+   "computed": 1200,
+   "observed": 1200,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E009,E021",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K05",
+   "case_id": "C1-C01",
+   "what": "채권최고액 합 = 보증한도 100,800",
+   "computed": 100800,
+   "observed": 100800,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E016~E022",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K06",
+   "case_id": "C1-C01",
+   "what": "주식근질권 담보설정액 = Tranche A 약정금 × 150%",
+   "computed": 90000,
+   "observed": 90000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E002,E023",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K07",
+   "case_id": "C1-C01",
+   "what": "SC Lowy 3개 대주 약정 비중(%) 반올림",
+   "computed": 91.7,
+   "observed": 91.7,
+   "diff": 0.0,
+   "tolerance": 1e-09,
+   "inputs": "E004~E006,E002,E031",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K08",
+   "case_id": "C1-C01",
+   "what": "SC Lowy 3개 대주 잔액 비중(%) 반올림",
+   "computed": 92.8,
+   "observed": 92.8,
+   "diff": 0.0,
+   "tolerance": 1e-09,
+   "inputs": "E024~E026,E033,E032",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K09",
+   "case_id": "C1-C01",
+   "what": "Tranche A 대주별 잔액 합 = 원문 Tranche A 잔액 합(기준일 미기재)",
+   "computed": 59255,
+   "observed": 59255,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E024~E027,E033",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K10",
+   "case_id": "C1-C01",
+   "what": "2025-12-31 대주별 잔액 합(감사보고서) = 담보신탁 관련 채무 합계",
+   "computed": 67939286,
+   "observed": 67939286,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E034~E039,E049",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K11",
+   "case_id": "C1-C01",
+   "what": "Tranche A 대주 잔액 합 = 1순위 우선수익권 관련 채무",
+   "computed": 58939286,
+   "observed": 58939286,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E034~E037,E046",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K12",
+   "case_id": "C1-C01",
+   "what": "Tranche B 대주 잔액 합 = 2순위 우선수익권 관련 채무",
+   "computed": 9000000,
+   "observed": 9000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E038,E039,E048",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K13",
+   "case_id": "C1-C01",
+   "what": "감사보고서 잔액 합(천원→백만원 반올림) = 상지건설 PF 보증표 대출잔액",
+   "computed": 67939,
+   "observed": 67939,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E034~E039,E052",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K14",
+   "case_id": "C1-C01",
+   "what": "상지건설 연결 장기차입금 = 대주별 잔액 합 − ㈜오르개발(연결 종속회사, 내부거래) 1,000,000천원",
+   "computed": 66939286,
+   "observed": 66939285,
+   "diff": 1,
+   "tolerance": 1,
+   "inputs": "E034~E039,E050",
+   "status": "derived_match",
+   "note": "오르개발 제거는 파생 해석(원문이 제거를 명시하지 않음). 차이 1천원은 단수 차이로 본다."
+  },
+  {
+   "check_id": "K15",
+   "case_id": "C1-C01",
+   "what": "2026-06-30 잔액 − Tranche A 잔액 합(기준일 미기재) = 함의된 Tranche B 잔액 vs B 약정 9,000",
+   "computed": 9246,
+   "observed": 9000,
+   "diff": 246,
+   "tolerance": 0,
+   "inputs": "E028,E033,E003",
+   "status": "conflict",
+   "note": "함의된 B 잔액 9,246 > B 약정 9,000. A 잔액표의 기준일이 원문에 없어 기준일이 다를 수 있다. 원인 추정 안 함."
+  },
+  {
+   "check_id": "K16",
+   "case_id": "C1-C01",
+   "what": "대출약정금 − 2026-06-30 잔액 = 미인출 한도 vs 원문 \"잔여 대출한도는 소진\"",
+   "computed": 499,
+   "observed": 0,
+   "diff": 499,
+   "tolerance": 0,
+   "inputs": "E001,E028",
+   "status": "conflict",
+   "note": "계산 미인출 499백만원. 원문은 한도 소진이라고 적음(L2576·L2595)."
+  },
+  {
+   "check_id": "K17",
+   "case_id": "C1-C01",
+   "what": "2025-09-11 일부상환 13,000백만원 × 두산미래산업 지분 45% = 두산 부담 원금",
+   "computed": 5850000000,
+   "observed": 5850000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "B2:20250911900381 L19,E054,E053",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K20",
+   "case_id": "C1-C10",
+   "what": "Tranch A+B+C 당기 잔액 합 = PF차입금 합계",
+   "computed": 265000000,
+   "observed": 265000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L214~L227,E063",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K21",
+   "case_id": "C1-C10",
+   "what": "Tranch A+B+C 전기 잔액 합 = PF차입금 전기 합계",
+   "computed": 216000000,
+   "observed": 216000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L214~L227,E064",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K22",
+   "case_id": "C1-C10",
+   "what": "선순위(A) 주식근질권 채권최고액 = A 잔액 × 130%",
+   "computed": 143650000,
+   "observed": 143650000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "Tranch A 합,E071",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K23",
+   "case_id": "C1-C10",
+   "what": "중순위(B) 근질권 채권최고액 = B 잔액 × 130%",
+   "computed": 97500000,
+   "observed": 97500000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "Tranch B 합,E068",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K24",
+   "case_id": "C1-C10",
+   "what": "대우건설 구상금 근질권 채권최고액 = (B + C) × 130%",
+   "computed": 200850000,
+   "observed": 200850000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "Tranch B·C 합,E069",
+   "status": "derived_match",
+   "note": "B+C 결속은 파생 해석(원문은 구상금채무라고만 적음)."
+  },
+  {
+   "check_id": "K25",
+   "case_id": "C1-C10",
+   "what": "주주 연대보증 한도 = 총 PF차입금 × 130%",
+   "computed": 344500000,
+   "observed": 344500000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E063,E070",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K26",
+   "case_id": "C1-C10",
+   "what": "선순위 우선수익권 한도금액 = A 잔액 × 130%",
+   "computed": 143650000,
+   "observed": 143760500,
+   "diff": -110500,
+   "tolerance": 0,
+   "inputs": "Tranch A 합,E067",
+   "status": "mismatch",
+   "note": "원문 143,760,500천원은 130%(143,650,000천원)와 110,500천원 다르다. 원인 추정 안 함."
+  },
+  {
+   "check_id": "K30",
+   "case_id": "C1-C10adj",
+   "what": "제1순위 우선수익권 = Tranch A 잔액 × 130%",
+   "computed": 351000000,
+   "observed": 351000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E075,E083",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K31",
+   "case_id": "C1-C10adj",
+   "what": "제2순위 우선수익권 = Tranch B 잔액 × 130%",
+   "computed": 195000000,
+   "observed": 195000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E077,E084",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K32",
+   "case_id": "C1-C10adj",
+   "what": "제3순위 우선수익권 = 별건 잔액 × 130%",
+   "computed": 78000000,
+   "observed": 78000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E078,E085",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K33",
+   "case_id": "C1-C10adj",
+   "what": "예금 근질권 = (A + B) × 130%",
+   "computed": 546000000,
+   "observed": 546000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E075,E077,E086",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K34",
+   "case_id": "C1-C10adj",
+   "what": "개별대주 약정금 합 = 약정 합계",
+   "computed": 480000000,
+   "observed": 480000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E087,E077,E078,E088",
+   "status": "match",
+   "note": "B·별건 약정금은 잔액과 같다고 원문 표(L270~L271)에 적힘. 여기서는 잔액 관측값으로 대신했다."
+  },
+  {
+   "check_id": "K35",
+   "case_id": "C1-C10adj",
+   "what": "차입금 행 합 = 차입금 합계(502,100,000천원)",
+   "computed": 502100000,
+   "observed": 502100000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L212~L224,E082",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K36",
+   "case_id": "C1-C10adj",
+   "what": "전기 Tranch A 7개 대주 잔액 합 = 당기 Tranch A(브라이트자양제일차) 잔액 (원금 보존 대환)",
+   "computed": 270000000,
+   "observed": 270000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L212~L219 전기,E075",
+   "status": "derived_match",
+   "note": "대환 여부는 원문에 문장이 없다(대주 교체·같은 금액에서 파생)."
+  },
+  {
+   "check_id": "K40",
+   "case_id": "C1-C12",
+   "what": "PF 대출 행 당기 합 = 단기차입금 합계 124,141,670천원 (holdout 열람 뒤 정의)",
+   "computed": 124141670,
+   "observed": 124141670,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L301~L325, 원문 L326",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K41",
+   "case_id": "C1-C12",
+   "what": "PF 대출 행 전기 합 = 136,300,000천원 (holdout 열람 뒤 정의)",
+   "computed": 136300000,
+   "observed": 136300000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "일반 파서 L301~L325, 원문 L326",
+   "status": "match",
+   "note": ""
+  }
+ ],
+ "synthetic_scenarios": [
+  {
+   "scenario": "SYNTH_recovery_30000",
+   "evidence_status": "assumed",
+   "assumed_available_krw_million": 30000,
+   "dues_source": "약정금(E004~E009)",
+   "priority_source": "연대보증 이행 순서(E029)·동순위 안분(E030). 차주 지급 순서가 아님",
+   "allocations": [
+    {
+     "id": "A-1a",
+     "level": 0,
+     "due": 25000,
+     "paid": 12500,
+     "shortfall": 12500
+    },
+    {
+     "id": "A-1b",
+     "level": 0,
+     "due": 25000,
+     "paid": 12500,
+     "shortfall": 12500
+    },
+    {
+     "id": "A-2",
+     "level": 0,
+     "due": 5000,
+     "paid": 2500,
+     "shortfall": 2500
+    },
+    {
+     "id": "A-3",
+     "level": 0,
+     "due": 5000,
+     "paid": 2500,
+     "shortfall": 2500
+    },
+    {
+     "id": "B-1",
+     "level": 1,
+     "due": 8000,
+     "paid": 0,
+     "shortfall": 8000
+    },
+    {
+     "id": "B-2",
+     "level": 1,
+     "due": 1000,
+     "paid": 0,
+     "shortfall": 1000
+    }
+   ],
+   "residual": 0
+  },
+  {
+   "scenario": "SYNTH_recovery_64500",
+   "evidence_status": "assumed",
+   "assumed_available_krw_million": 64500,
+   "dues_source": "약정금(E004~E009)",
+   "priority_source": "연대보증 이행 순서(E029)·동순위 안분(E030). 차주 지급 순서가 아님",
+   "allocations": [
+    {
+     "id": "A-1a",
+     "level": 0,
+     "due": 25000,
+     "paid": 25000,
+     "shortfall": 0
+    },
+    {
+     "id": "A-1b",
+     "level": 0,
+     "due": 25000,
+     "paid": 25000,
+     "shortfall": 0
+    },
+    {
+     "id": "A-2",
+     "level": 0,
+     "due": 5000,
+     "paid": 5000,
+     "shortfall": 0
+    },
+    {
+     "id": "A-3",
+     "level": 0,
+     "due": 5000,
+     "paid": 5000,
+     "shortfall": 0
+    },
+    {
+     "id": "B-1",
+     "level": 1,
+     "due": 8000,
+     "paid": 4000,
+     "shortfall": 4000
+    },
+    {
+     "id": "B-2",
+     "level": 1,
+     "due": 1000,
+     "paid": 500,
+     "shortfall": 500
+    }
+   ],
+   "residual": 0
+  }
+ ],
+ "cases": [
+  {
+   "case_id": "C1-C01",
+   "tranche_structure": "supported",
+   "priority": "conditional",
+   "repayment_check": "not_measured",
+   "evidence_level": "E4",
+   "counts_as_case": true,
+   "facility_ids": "ESC-BR2",
+   "key_receipts": "20261029000433;20260331000251;20260319001104;20261116001914(B2)",
+   "checks": "K01~K14,K17 일치; K15·K16 상충",
+   "shareholder_vs_equity": "Tranche B 대주가 최대주주(중앙첨단소재)·종속회사(오르개발)=계열 대여(shareholder_loan, 같은 대출 안의 후순위 트랜치). 별도로 상지건설 주주차입금(감사 L344~L355). 두산미래산업 29,785·6,507백만원은 공동사업 배분·정산 채권(joint_venture_allocation). 상지건설 유상증자 11,000백만원은 모회사 자본 조달 뒤 카일룸도산 대여 계획(SPV 자본투입 아님).",
+   "reason": "투자설명서가 Tranche A-1·A-2·A-3·B 대주별 약정금·금리·채권최고액을, 카일룸도산 감사보고서가 2025-12-31 대주별 잔액·금리·만기와 담보신탁 1순위(A)·2순위(B)를 적는다. 순위는 연대보증 이행(A 전부 이행 뒤 B, 동순위 안분)과 담보권(근질권·우선수익권)에서만 명시되고, 차주의 원리금 지급 순서·분양수입 충당 순서는 원문에 없다 → 순위는 조건부.",
+   "slot": "R10-C C01",
+   "site_name": "서울 강남구 논현동 98 외 3필지(상지카일룸 에스칼라)",
+   "borrower": "㈜카일룸도산",
+   "filer": "상지건설·카일룸도산",
+   "checks_match": 19,
+   "checks_derived_match": 1,
+   "checks_mismatch": 0,
+   "checks_conflict": 2
+  },
+  {
+   "case_id": "C1-C10",
+   "tranche_structure": "supported",
+   "priority": "conditional",
+   "repayment_check": "not_measured",
+   "evidence_level": "E3",
+   "counts_as_case": true,
+   "facility_ids": "JY5-PF",
+   "key_receipts": "20260409002263",
+   "checks": "K20~K25 일치(K24 파생), K26 불일치",
+   "shareholder_vs_equity": "주주 양양홀딩스(50%)가 PF 총차입금 연대보증(344,500,000천원), 대우건설(45%, 제1종 종류주식)은 자금보충·조건부 채무인수. 설악플러스 일반자금대출 2,000,000천원은 관계 미기재. 자본금 5,000백만원.",
+   "reason": "감사보고서 단기차입금 표가 Tranch A(10개 대주)·B(3개)·C(자양파이브제사차, 유동화 ABL)별 잔액·금리를 적고, 담보 주석이 A=선순위(공동1순위 우선수익자·주식근질권), B=중순위(2순위 근질권), 대우건설 구상금=3순위를 명시. 차주 지급 순서는 원문에 없고 Tranch C 순위 라벨도 없다 → 순위 조건부. 원금 검산은 당기·전기 합계 대조만(E3).",
+   "slot": "R10-C C10",
+   "site_name": "서울 광진구 자양동 680-81 일대 자양5구역(자양파이브PFV 사업부지 680-25 등)",
+   "borrower": "자양파이브피에프브이㈜",
+   "filer": "자양파이브피에프브이",
+   "checks_match": 5,
+   "checks_derived_match": 1,
+   "checks_mismatch": 1,
+   "checks_conflict": 0
+  },
+  {
+   "case_id": "C1-C10adj",
+   "tranche_structure": "supported",
+   "priority": "conditional",
+   "repayment_check": "derived",
+   "evidence_level": "E3",
+   "counts_as_case": false,
+   "facility_ids": "JY5G-PF",
+   "key_receipts": "20260406003199",
+   "checks": "K30~K35 일치, K36 파생 일치",
+   "shareholder_vs_equity": "주주 호반건설·에이치원에스디아이·하림지주 일반자금대출 4.60%(shareholder_loan). 부국증권 제1종 종류주식(연 7% 누적 우선배당)=equity_injection(우선주).",
+   "reason": "같은 자양5 재정비촉진구역의 인접 PFV(호반건설 주주). Tranch A(270,000,000)·B(150,000,000)·별건(60,000,000)과 제1·2·3순위 우선수익권·주식근질권이 원문에 있다. C10 슬롯(자양파이브PFV)과 다른 차주이므로 사례 수에서 빼고 슬롯 밖으로 둔다. 원문은 2025년 중 공동개발에서 단독개발로 바꿨다고 적는다(L399).",
+   "slot": "슬롯 밖(C10 인접 PFV)",
+   "site_name": "서울 광진구 자양동 680-81 부지(자양5구역피에프브이)",
+   "borrower": "자양5구역피에프브이㈜",
+   "filer": "자양5구역피에프브이",
+   "checks_match": 6,
+   "checks_derived_match": 1,
+   "checks_mismatch": 0,
+   "checks_conflict": 0
+  },
+  {
+   "case_id": "C1-C11",
+   "tranche_structure": "unavailable",
+   "priority": "unavailable",
+   "repayment_check": "not_measured",
+   "evidence_level": "E2",
+   "counts_as_case": true,
+   "facility_ids": "SS-LOAN",
+   "key_receipts": "20260407000982",
+   "checks": "-",
+   "shareholder_vs_equity": "해당 원문에 주주대여금 없음. 자본금 1,680백만원.",
+   "reason": "2025 감사보고서의 차입은 케이아이에스제이차 단일 17,700,000천원(금리 7.2%→4.6%)뿐이고 트랜치·순위 구분이 없다. 2019~2024 감사보고서 6건은 열지 않았다(이전 구조 미확인).",
+   "slot": "R10-C C11",
+   "site_name": "충남 당진 송산면 가곡리 송산2일반산업단지 2지구",
+   "borrower": "송산산업단지개발㈜",
+   "filer": "송산산업단지개발",
+   "checks_match": 0,
+   "checks_derived_match": 0,
+   "checks_mismatch": 0,
+   "checks_conflict": 0
+  },
+  {
+   "case_id": "C1-C12",
+   "tranche_structure": "unavailable",
+   "priority": "unavailable",
+   "repayment_check": "not_measured",
+   "evidence_level": "E5_attempted",
+   "counts_as_case": true,
+   "facility_ids": "YJ-PF",
+   "key_receipts": "20260401000309(holdout)",
+   "checks": "K40·K41(holdout 뒤 정의)",
+   "shareholder_vs_equity": "주주 6개사가 보통주를 담보로 제공. 1종·2종 우선주(2종 연 7% 누적 우선배당)=equity. 주주대여금 행 없음.",
+   "reason": "holdout 차주. 감사보고서 단기차입금 표는 25개 대주의 \"PF 대출\" 행뿐이고 트랜치·순위 표기가 없다 → 트랜치 라벨 전이 정확도는 실제 정답 n=0으로 not_measured. 일반 파서의 금액·금리 전이는 validation_results.json → generic_parser.holdout.",
+   "slot": "R10-C C12",
+   "site_name": "경기 양주시 남방동 일원 양주역세권 개발사업",
+   "borrower": "양주역세권개발피에프브이㈜",
+   "filer": "양주역세권개발피에프브이",
+   "checks_match": 2,
+   "checks_derived_match": 0,
+   "checks_mismatch": 0,
+   "checks_conflict": 0
+  },
+  {
+   "case_id": "C1-C14",
+   "tranche_structure": "unavailable",
+   "priority": "unavailable",
+   "repayment_check": "not_measured",
+   "evidence_level": "E0",
+   "counts_as_case": true,
+   "facility_ids": "",
+   "key_receipts": "",
+   "checks": "-",
+   "shareholder_vs_equity": "-",
+   "reason": "후보표에 사업지·차주·식별자가 없어 공시 검색어를 만들 수 없었다(DART 요청 0건). 식별 후 승격 대상.",
+   "slot": "R10-C C14",
+   "site_name": null,
+   "borrower": null,
+   "filer": null,
+   "checks_match": 0,
+   "checks_derived_match": 0,
+   "checks_mismatch": 0,
+   "checks_conflict": 0
+  }
+ ],
+ "real_agreement_evidence": {
+  "facilities_in_slots": [
+   "ESC-BR2",
+   "JY5-PF"
+  ],
+  "n_in_slots": 2,
+  "facilities_outside_slots": [
+   "JY5G-PF"
+  ],
+  "n_outside_slots": 1,
+  "slot_denominator": 5,
+  "shared_with_c2": [
+   "ESC-BR2"
+  ],
+  "note": "슬롯 분모 5 = C01·C10·C11·C12·C14(C1 페이지 배정). ESC-BR2는 C2와 같은 대출이라 상위 R10-C 분모에서 1건."
+ },
+ "request_stats": {
+  "total": 13,
+  "dart": 13,
+  "kind": 0,
+  "list_calls": 7,
+  "document_calls": 6,
+  "failed": 0,
+  "retries": 0,
+  "dart_status_abnormal": 0,
+  "min_gap_seconds_log": 5.0,
+  "gap_rule_violations": 0,
+  "note": "간격은 로그 시각(1초 단위) 기준 요청 시작~다음 요청 시작. 코드 최소 간격 5.2초(r10b1·r10b2·r10c 스탬프 중 최신 기준)."
+ },
+ "rows": {
+  "spec": [
+   {
+    "exp_id": "E001",
+    "value": 69000,
+    "line": 2586,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E002",
+    "value": 60000,
+    "line": 2586,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E003",
+    "value": 9000,
+    "line": 2586,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E004",
+    "value": 25000,
+    "line": 2600,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E005",
+    "value": 25000,
+    "line": 2601,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E006",
+    "value": 5000,
+    "line": 2602,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E007",
+    "value": 5000,
+    "line": 2603,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E008",
+    "value": 8000,
+    "line": 2604,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E009",
+    "value": 1000,
+    "line": 2605,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E010",
+    "value": 13.0,
+    "line": 2600,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E011",
+    "value": 13.0,
+    "line": 2601,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E012",
+    "value": 7.5,
+    "line": 2602,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E013",
+    "value": 7.5,
+    "line": 2603,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E014",
+    "value": 7.5,
+    "line": 2604,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E015",
+    "value": 7.5,
+    "line": 2605,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E016",
+    "value": 37500,
+    "line": 2600,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E017",
+    "value": 37500,
+    "line": 2601,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E018",
+    "value": 7500,
+    "line": 2602,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E019",
+    "value": 7500,
+    "line": 2603,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E020",
+    "value": 9600,
+    "line": 2604,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E021",
+    "value": 1200,
+    "line": 2605,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E022",
+    "value": 100800,
+    "line": 2606,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E023",
+    "value": 90000,
+    "line": 2629,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E024",
+    "value": 25000,
+    "line": 2613,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E025",
+    "value": 25000,
+    "line": 2614,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E026",
+    "value": 5000,
+    "line": 2615,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E027",
+    "value": 4255,
+    "line": 2616,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E028",
+    "value": 68501,
+    "line": 2588,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E029",
+    "value": "Tranche A 대주에 대한 채무를 모두 이행한 후 Tranche B 대주에 대한 채무를 이행하는 구조",
+    "line": 2597,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E030",
+    "value": "동일 순위 채권자 사이에서는 대출참가비율에 따라 안분",
+    "line": 2597,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E031",
+    "value": 91.7,
+    "line": 2618,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E032",
+    "value": 92.8,
+    "line": 2618,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E033",
+    "value": 59255,
+    "line": 2618,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E034",
+    "value": 4568111,
+    "line": 357,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E035",
+    "value": 4371175,
+    "line": 358,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E036",
+    "value": 25000000,
+    "line": 359,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E037",
+    "value": 25000000,
+    "line": 360,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E038",
+    "value": 8000000,
+    "line": 361,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E039",
+    "value": 1000000,
+    "line": 362,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E040",
+    "value": 7.5,
+    "line": 357,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E041",
+    "value": 13.0,
+    "line": 359,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E042",
+    "value": 7.5,
+    "line": 361,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E043",
+    "value": "2027-02-19",
+    "line": 357,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E044",
+    "value": "2027-11-19",
+    "line": 359,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E045",
+    "value": "1순위",
+    "line": 300,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E046",
+    "value": 58939286,
+    "line": 300,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E047",
+    "value": "2순위",
+    "line": 304,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E048",
+    "value": 9000000,
+    "line": 304,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E049",
+    "value": 67939286,
+    "line": 306,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E050",
+    "value": 66939285,
+    "line": 1323,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E051",
+    "value": "7.50~13.00",
+    "line": 1323,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E052",
+    "value": 67939,
+    "line": 1737,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E053",
+    "value": 5850000000,
+    "line": 2338,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E054",
+    "value": "55:45",
+    "line": 2334,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E055",
+    "value": 15000000,
+    "line": 214,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E056",
+    "value": "5.5~8.0%",
+    "line": 214,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E057",
+    "value": 20000000,
+    "line": 222,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E058",
+    "value": 30000000,
+    "line": 224,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E059",
+    "value": 20000000,
+    "line": 224,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E060",
+    "value": 15000000,
+    "line": 226,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E061",
+    "value": 79500000,
+    "line": 227,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E062",
+    "value": 55500000,
+    "line": 227,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E063",
+    "value": 265000000,
+    "line": 228,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E064",
+    "value": 216000000,
+    "line": 228,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E065",
+    "value": "Tranch A(선순위)",
+    "line": 258,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E066",
+    "value": "Tranch B(중순위)",
+    "line": 258,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E067",
+    "value": 143760500,
+    "line": 261,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E068",
+    "value": 97500000,
+    "line": 262,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E069",
+    "value": 200850000,
+    "line": 262,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E070",
+    "value": 344500000,
+    "line": 265,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E071",
+    "value": 143650000,
+    "line": 269,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E072",
+    "value": "2순위 근질권자",
+    "line": 270,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E073",
+    "value": "3순위 근질권자",
+    "line": 271,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E074",
+    "value": 2000000,
+    "line": 232,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E075",
+    "value": 270000000,
+    "line": 219,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E076",
+    "value": 120000000,
+    "line": 212,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E077",
+    "value": 150000000,
+    "line": 220,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E078",
+    "value": 60000000,
+    "line": 221,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E079",
+    "value": 7.0,
+    "line": 219,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E080",
+    "value": 20235829,
+    "line": 222,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E081",
+    "value": 4.6,
+    "line": 222,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E082",
+    "value": 502100000,
+    "line": 225,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E083",
+    "value": 351000000,
+    "line": 246,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E084",
+    "value": 195000000,
+    "line": 247,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E085",
+    "value": 78000000,
+    "line": 248,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E086",
+    "value": 546000000,
+    "line": 254,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E087",
+    "value": 270000000,
+    "line": 269,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E088",
+    "value": 480000000,
+    "line": 272,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E089",
+    "value": 17700000,
+    "line": 359,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E090",
+    "value": 4.6,
+    "line": 359,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   },
+   {
+    "exp_id": "E091",
+    "value": 7.2,
+    "line": 363,
+    "error": null,
+    "value_match": true,
+    "locator_match": true
+   }
+  ],
+  "generic": [
+   {
+    "exp_id": "E034",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 4568111,
+    "line": 357,
+    "value_match": true
+   },
+   {
+    "exp_id": "E035",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 4371175,
+    "line": 358,
+    "value_match": true
+   },
+   {
+    "exp_id": "E036",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 25000000,
+    "line": 359,
+    "value_match": true
+   },
+   {
+    "exp_id": "E037",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 25000000,
+    "line": 360,
+    "value_match": true
+   },
+   {
+    "exp_id": "E038",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 8000000,
+    "line": 361,
+    "value_match": true
+   },
+   {
+    "exp_id": "E039",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 1000000,
+    "line": 362,
+    "value_match": true
+   },
+   {
+    "exp_id": "E040",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 7.5,
+    "line": 357,
+    "value_match": true
+   },
+   {
+    "exp_id": "E041",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 13.0,
+    "line": 359,
+    "value_match": true
+   },
+   {
+    "exp_id": "E042",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 7.5,
+    "line": 361,
+    "value_match": true
+   },
+   {
+    "exp_id": "E055",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 15000000,
+    "line": 214,
+    "value_match": true
+   },
+   {
+    "exp_id": "E056",
+    "split": "dev",
+    "field": "interest_rate_range",
+    "value": "5.5~8.0%",
+    "line": 214,
+    "value_match": true
+   },
+   {
+    "exp_id": "E057",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 20000000,
+    "line": 222,
+    "value_match": true
+   },
+   {
+    "exp_id": "E058",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 30000000,
+    "line": 224,
+    "value_match": true
+   },
+   {
+    "exp_id": "E059",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 20000000,
+    "line": 224,
+    "value_match": true
+   },
+   {
+    "exp_id": "E060",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 15000000,
+    "line": 226,
+    "value_match": true
+   },
+   {
+    "exp_id": "E061",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 79500000,
+    "line": 227,
+    "value_match": true
+   },
+   {
+    "exp_id": "E062",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 55500000,
+    "line": 227,
+    "value_match": true
+   },
+   {
+    "exp_id": "E074",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 2000000,
+    "line": 232,
+    "value_match": true
+   },
+   {
+    "exp_id": "E075",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 270000000,
+    "line": 219,
+    "value_match": true
+   },
+   {
+    "exp_id": "E076",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 120000000,
+    "line": 212,
+    "value_match": true
+   },
+   {
+    "exp_id": "E077",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 150000000,
+    "line": 220,
+    "value_match": true
+   },
+   {
+    "exp_id": "E078",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 60000000,
+    "line": 221,
+    "value_match": true
+   },
+   {
+    "exp_id": "E079",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 219,
+    "value_match": true
+   },
+   {
+    "exp_id": "E080",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 20235829,
+    "line": 222,
+    "value_match": true
+   },
+   {
+    "exp_id": "E081",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 4.6,
+    "line": 222,
+    "value_match": true
+   },
+   {
+    "exp_id": "E089",
+    "split": "dev",
+    "field": "outstanding_amount",
+    "value": 17700000,
+    "line": 359,
+    "value_match": true
+   },
+   {
+    "exp_id": "E090",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 4.6,
+    "line": 359,
+    "value_match": true
+   },
+   {
+    "exp_id": "E091",
+    "split": "dev",
+    "field": "interest_rate",
+    "value": 7.2,
+    "line": 363,
+    "value_match": true
+   },
+   {
+    "exp_id": "H001",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 301,
+    "value_match": false
+   },
+   {
+    "exp_id": "H002",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 301,
+    "value_match": true
+   },
+   {
+    "exp_id": "H003",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 7000000,
+    "line": 301,
+    "value_match": true
+   },
+   {
+    "exp_id": "H004",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 302,
+    "value_match": false
+   },
+   {
+    "exp_id": "H005",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1895970,
+    "line": 302,
+    "value_match": true
+   },
+   {
+    "exp_id": "H006",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 7500000,
+    "line": 302,
+    "value_match": true
+   },
+   {
+    "exp_id": "H007",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 302,
+    "value_match": true
+   },
+   {
+    "exp_id": "H008",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 303,
+    "value_match": false
+   },
+   {
+    "exp_id": "H009",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 303,
+    "value_match": true
+   },
+   {
+    "exp_id": "H010",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 19000000,
+    "line": 303,
+    "value_match": true
+   },
+   {
+    "exp_id": "H011",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 304,
+    "value_match": false
+   },
+   {
+    "exp_id": "H012",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 304,
+    "value_match": true
+   },
+   {
+    "exp_id": "H013",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 7000000,
+    "line": 304,
+    "value_match": true
+   },
+   {
+    "exp_id": "H014",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 305,
+    "value_match": false
+   },
+   {
+    "exp_id": "H015",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 305,
+    "value_match": true
+   },
+   {
+    "exp_id": "H016",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 7000000,
+    "line": 305,
+    "value_match": true
+   },
+   {
+    "exp_id": "H017",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 306,
+    "value_match": false
+   },
+   {
+    "exp_id": "H018",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 65000000,
+    "line": 306,
+    "value_match": true
+   },
+   {
+    "exp_id": "H019",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 40000000,
+    "line": 306,
+    "value_match": true
+   },
+   {
+    "exp_id": "H020",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 3.9,
+    "line": 306,
+    "value_match": true
+   },
+   {
+    "exp_id": "H021",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 307,
+    "value_match": false
+   },
+   {
+    "exp_id": "H022",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 307,
+    "value_match": true
+   },
+   {
+    "exp_id": "H023",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 18800000,
+    "line": 307,
+    "value_match": true
+   },
+   {
+    "exp_id": "H024",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 308,
+    "value_match": false
+   },
+   {
+    "exp_id": "H025",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 308,
+    "value_match": true
+   },
+   {
+    "exp_id": "H026",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 17300000,
+    "line": 308,
+    "value_match": true
+   },
+   {
+    "exp_id": "H027",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 309,
+    "value_match": false
+   },
+   {
+    "exp_id": "H028",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 309,
+    "value_match": true
+   },
+   {
+    "exp_id": "H029",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 4700000,
+    "line": 309,
+    "value_match": true
+   },
+   {
+    "exp_id": "H030",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 310,
+    "value_match": false
+   },
+   {
+    "exp_id": "H031",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 310,
+    "value_match": true
+   },
+   {
+    "exp_id": "H032",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1400000,
+    "line": 310,
+    "value_match": true
+   },
+   {
+    "exp_id": "H033",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 311,
+    "value_match": false
+   },
+   {
+    "exp_id": "H034",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1432159,
+    "line": 311,
+    "value_match": true
+   },
+   {
+    "exp_id": "H035",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1900000,
+    "line": 311,
+    "value_match": true
+   },
+   {
+    "exp_id": "H036",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 311,
+    "value_match": true
+   },
+   {
+    "exp_id": "H037",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 312,
+    "value_match": false
+   },
+   {
+    "exp_id": "H038",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 312,
+    "value_match": true
+   },
+   {
+    "exp_id": "H039",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 4700000,
+    "line": 312,
+    "value_match": true
+   },
+   {
+    "exp_id": "H040",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 313,
+    "value_match": false
+   },
+   {
+    "exp_id": "H041",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 5000000,
+    "line": 313,
+    "value_match": true
+   },
+   {
+    "exp_id": "H042",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 313,
+    "value_match": true
+   },
+   {
+    "exp_id": "H043",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 313,
+    "value_match": true
+   },
+   {
+    "exp_id": "H044",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 314,
+    "value_match": false
+   },
+   {
+    "exp_id": "H045",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 7000000,
+    "line": 314,
+    "value_match": true
+   },
+   {
+    "exp_id": "H046",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 314,
+    "value_match": true
+   },
+   {
+    "exp_id": "H047",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 314,
+    "value_match": true
+   },
+   {
+    "exp_id": "H048",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 315,
+    "value_match": false
+   },
+   {
+    "exp_id": "H049",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 10000000,
+    "line": 315,
+    "value_match": true
+   },
+   {
+    "exp_id": "H050",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 315,
+    "value_match": true
+   },
+   {
+    "exp_id": "H051",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 315,
+    "value_match": true
+   },
+   {
+    "exp_id": "H052",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 316,
+    "value_match": false
+   },
+   {
+    "exp_id": "H053",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1911748,
+    "line": 316,
+    "value_match": true
+   },
+   {
+    "exp_id": "H054",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 316,
+    "value_match": true
+   },
+   {
+    "exp_id": "H055",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 316,
+    "value_match": true
+   },
+   {
+    "exp_id": "H056",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 317,
+    "value_match": false
+   },
+   {
+    "exp_id": "H057",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 3000000,
+    "line": 317,
+    "value_match": true
+   },
+   {
+    "exp_id": "H058",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 317,
+    "value_match": true
+   },
+   {
+    "exp_id": "H059",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 317,
+    "value_match": true
+   },
+   {
+    "exp_id": "H060",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 318,
+    "value_match": false
+   },
+   {
+    "exp_id": "H061",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1500000,
+    "line": 318,
+    "value_match": true
+   },
+   {
+    "exp_id": "H062",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 318,
+    "value_match": true
+   },
+   {
+    "exp_id": "H063",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 318,
+    "value_match": true
+   },
+   {
+    "exp_id": "H064",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 319,
+    "value_match": false
+   },
+   {
+    "exp_id": "H065",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 3000000,
+    "line": 319,
+    "value_match": true
+   },
+   {
+    "exp_id": "H066",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 319,
+    "value_match": true
+   },
+   {
+    "exp_id": "H067",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 319,
+    "value_match": true
+   },
+   {
+    "exp_id": "H068",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 320,
+    "value_match": false
+   },
+   {
+    "exp_id": "H069",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 5728664,
+    "line": 320,
+    "value_match": true
+   },
+   {
+    "exp_id": "H070",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 320,
+    "value_match": true
+   },
+   {
+    "exp_id": "H071",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 320,
+    "value_match": true
+   },
+   {
+    "exp_id": "H072",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 321,
+    "value_match": false
+   },
+   {
+    "exp_id": "H073",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 2000000,
+    "line": 321,
+    "value_match": true
+   },
+   {
+    "exp_id": "H074",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 321,
+    "value_match": true
+   },
+   {
+    "exp_id": "H075",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 321,
+    "value_match": true
+   },
+   {
+    "exp_id": "H076",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 322,
+    "value_match": false
+   },
+   {
+    "exp_id": "H077",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 5000000,
+    "line": 322,
+    "value_match": true
+   },
+   {
+    "exp_id": "H078",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 322,
+    "value_match": true
+   },
+   {
+    "exp_id": "H079",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 7.0,
+    "line": 322,
+    "value_match": true
+   },
+   {
+    "exp_id": "H080",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 323,
+    "value_match": false
+   },
+   {
+    "exp_id": "H081",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 1911747,
+    "line": 323,
+    "value_match": true
+   },
+   {
+    "exp_id": "H082",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 323,
+    "value_match": true
+   },
+   {
+    "exp_id": "H083",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 323,
+    "value_match": true
+   },
+   {
+    "exp_id": "H084",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 324,
+    "value_match": false
+   },
+   {
+    "exp_id": "H085",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 4761382,
+    "line": 324,
+    "value_match": true
+   },
+   {
+    "exp_id": "H086",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 324,
+    "value_match": true
+   },
+   {
+    "exp_id": "H087",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 324,
+    "value_match": true
+   },
+   {
+    "exp_id": "H088",
+    "split": "holdout",
+    "field": "borrowing_row_lender",
+    "value": "PF 대출(주1,2)",
+    "line": 325,
+    "value_match": false
+   },
+   {
+    "exp_id": "H089",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 5000000,
+    "line": 325,
+    "value_match": true
+   },
+   {
+    "exp_id": "H090",
+    "split": "holdout",
+    "field": "outstanding_amount",
+    "value": 0,
+    "line": 325,
+    "value_match": true
+   },
+   {
+    "exp_id": "H091",
+    "split": "holdout",
+    "field": "interest_rate",
+    "value": 6.0,
+    "line": 325,
+    "value_match": true
+   },
+   {
+    "exp_id": "H092",
+    "split": "holdout",
+    "field": "generic_tranche_label_rows",
+    "value": 0,
+    "line": null,
+    "value_match": true
+   },
+   {
+    "exp_id": "H093",
+    "split": "holdout",
+    "field": "generic_priority_labels",
+    "value": 0,
+    "line": null,
+    "value_match": true
+   },
+   {
+    "exp_id": "H094",
+    "split": "holdout",
+    "field": "generic_trust_ranks",
+    "value": 0,
+    "line": null,
+    "value_match": true
+   }
+  ]
+ },
+ "parsed_tables": {
+  "20260409002263_00760.xml": {
+   "tables": [
+    {
+     "tranche": "Tranch A",
+     "lender": "자양리파제일차(주)",
+     "rate_text": "5.5~8.0%",
+     "current": 15000000,
+     "prior": 15000000,
+     "line": 214
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "오스피셔스제삼차(주)",
+     "rate_text": "8.0%",
+     "current": 32700000,
+     "prior": 32700000,
+     "line": 215
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "유안타저축은행",
+     "rate_text": "8.0%",
+     "current": 3800000,
+     "prior": 3800000,
+     "line": 216
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "바로저축은행",
+     "rate_text": "8.0%",
+     "current": 8000000,
+     "prior": 8000000,
+     "line": 217
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "오케이저축은행",
+     "rate_text": "8.0%",
+     "current": 12000000,
+     "prior": 12000000,
+     "line": 218
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "애큐온캐피탈",
+     "rate_text": "8.0%",
+     "current": 5000000,
+     "prior": 5000000,
+     "line": 219
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "KDB캐피탈",
+     "rate_text": "8.0%",
+     "current": 10000000,
+     "prior": 10000000,
+     "line": 220
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "진주저축은행",
+     "rate_text": "8.0%",
+     "current": 2000000,
+     "prior": 2000000,
+     "line": 221
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "하나캐피탈",
+     "rate_text": "8.0%",
+     "current": 20000000,
+     "prior": 20000000,
+     "line": 222
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "청주저축은행",
+     "rate_text": "8.0%",
+     "current": 2000000,
+     "prior": 2000000,
+     "line": 223
+    },
+    {
+     "tranche": "Tranch B",
+     "lender": "송도지오제육차",
+     "rate_text": "5.8~7.0%",
+     "current": 30000000,
+     "prior": 20000000,
+     "line": 224
+    },
+    {
+     "tranche": "Tranch B",
+     "lender": "아이비케이캐피탈",
+     "rate_text": "5.8~7.0%",
+     "current": 30000000,
+     "prior": 30000000,
+     "line": 225
+    },
+    {
+     "tranche": "Tranch B",
+     "lender": "자양파이브제오차",
+     "rate_text": "5.9%",
+     "current": 15000000,
+     "prior": 0,
+     "line": 226
+    },
+    {
+     "tranche": "Tranch C",
+     "lender": "자양파이브제사차",
+     "rate_text": "4.6~7.5%",
+     "current": 79500000,
+     "prior": 55500000,
+     "line": 227
+    },
+    {
+     "tranche": null,
+     "lender": "설악플러스(주)",
+     "rate_text": "4.6%",
+     "current": 2000000,
+     "prior": 4000000,
+     "line": 232
+    }
+   ],
+   "priority": [
+    {
+     "tranche": "Tranch A",
+     "label": "선순위",
+     "line": 258
+    },
+    {
+     "tranche": "Tranch B",
+     "label": "중순위",
+     "line": 258
+    }
+   ],
+   "trust": []
+  },
+  "20260406003199_00760.xml": {
+   "tables": [
+    {
+     "tranche": "Tranch A",
+     "lender": "(주)하나은행",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 120000000,
+     "line": 212
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "하나캐피탈(주)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 40000000,
+     "line": 213
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "케이비캐피탈㈜",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 30000000,
+     "line": 214
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "(주)아이비케이캐피탈",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 20000000,
+     "line": 215
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "그라하제이차(주)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 20000000,
+     "line": 216
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "디비손해보험(주)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 30000000,
+     "line": 217
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "라라로로제일차(주)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 10000000,
+     "line": 218
+    },
+    {
+     "tranche": "Tranch A",
+     "lender": "브라이트자양제일차(주)",
+     "rate_text": "7.00",
+     "current": 270000000,
+     "prior": 0,
+     "line": 219
+    },
+    {
+     "tranche": "Tranch B",
+     "lender": "자양디에스원(주)",
+     "rate_text": "7.00",
+     "current": 150000000,
+     "prior": 150000000,
+     "line": 220
+    },
+    {
+     "tranche": "별건",
+     "lender": "씨오와이에스자양(주)",
+     "rate_text": "7.00",
+     "current": 60000000,
+     "prior": 60000000,
+     "line": 221
+    },
+    {
+     "tranche": null,
+     "lender": "(주)호반건설",
+     "rate_text": "4.60",
+     "current": 20235829,
+     "prior": 4135829,
+     "line": 222
+    },
+    {
+     "tranche": null,
+     "lender": "(주)에이치원에스디아이",
+     "rate_text": "4.60",
+     "current": 64171,
+     "prior": 64171,
+     "line": 223
+    },
+    {
+     "tranche": null,
+     "lender": "(주)하림지주",
+     "rate_text": "4.60",
+     "current": 1800000,
+     "prior": 1800000,
+     "line": 224
+    }
+   ],
+   "priority": [],
+   "trust": [
+    {
+     "rank": 1,
+     "holder": "브라이트자양제일차 주식회사",
+     "amount": 351000000,
+     "line": 246
+    },
+    {
+     "rank": 2,
+     "holder": "자양디에스원(주)",
+     "amount": 195000000,
+     "line": 247
+    },
+    {
+     "rank": 3,
+     "holder": "씨오와이에스자양(주)",
+     "amount": 78000000,
+     "line": 248
+    }
+   ]
+  },
+  "20260331000251_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 3350000,
+     "line": 317
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 114367,
+     "line": 318
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 2020000,
+     "line": 319
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "15.00",
+     "current": 0,
+     "prior": 3500000,
+     "line": 320
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 0,
+     "prior": 100000,
+     "line": 321
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.45",
+     "current": 0,
+     "prior": 2000000,
+     "line": 322
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 0,
+     "prior": 3000000,
+     "line": 323
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 0,
+     "prior": 1580000,
+     "line": 324
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "4.60",
+     "current": 0,
+     "prior": 4090000,
+     "line": 325
+    },
+    {
+     "tranche": null,
+     "lender": "한국투자저축은행",
+     "rate_text": "7.50",
+     "current": 0,
+     "prior": 10538901,
+     "line": 326
+    },
+    {
+     "tranche": null,
+     "lender": "바로저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 327,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜중앙첨단소재",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 328,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "푸른상호저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 329,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "모아저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 330,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "웰컴저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 331,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "디비저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 332,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "제이티친애저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 333,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "안양저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 334,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "오투저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 335,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "융창저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 336,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "스카이저축은행",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 337,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": null,
+     "current": null,
+     "prior": null,
+     "line": 338,
+     "ambiguous": true
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 0,
+     "prior": 18500000,
+     "line": 339
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "15.00",
+     "current": 3500000,
+     "prior": 0,
+     "line": 344
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 18500000,
+     "prior": 0,
+     "line": 345
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 3350000,
+     "prior": null,
+     "line": 346
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 114367,
+     "prior": 0,
+     "line": 347
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 2020000,
+     "prior": 0,
+     "line": 348
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.00",
+     "current": 100000,
+     "prior": 0,
+     "line": 349
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "5.45",
+     "current": 2000000,
+     "prior": 0,
+     "line": 350
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 3000000,
+     "prior": 0,
+     "line": 351
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.00",
+     "current": 3000000,
+     "prior": 0,
+     "line": 352
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 3000000,
+     "prior": 0,
+     "line": 353
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "4.60",
+     "current": 15500000,
+     "prior": 0,
+     "line": 354
+    },
+    {
+     "tranche": null,
+     "lender": "㈜상지건설",
+     "rate_text": "6.36",
+     "current": 2490000,
+     "prior": 0,
+     "line": 355
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "4.60",
+     "current": 5439000,
+     "prior": 0,
+     "line": 356
+    },
+    {
+     "tranche": null,
+     "lender": "조은저축은행",
+     "rate_text": "7.50",
+     "current": 4568111,
+     "prior": 0,
+     "line": 357
+    },
+    {
+     "tranche": null,
+     "lender": "더블저축은행",
+     "rate_text": "7.50",
+     "current": 4371175,
+     "prior": 0,
+     "line": 358
+    },
+    {
+     "tranche": null,
+     "lender": "(유)코리아6호투자목적회사",
+     "rate_text": "13.00",
+     "current": 25000000,
+     "prior": 0,
+     "line": 359
+    },
+    {
+     "tranche": null,
+     "lender": "(유)에스씨엘2호투자목적회사",
+     "rate_text": "13.00",
+     "current": 25000000,
+     "prior": 0,
+     "line": 360
+    },
+    {
+     "tranche": null,
+     "lender": "㈜중앙첨단소재",
+     "rate_text": "7.50",
+     "current": 8000000,
+     "prior": 0,
+     "line": 361
+    },
+    {
+     "tranche": null,
+     "lender": "㈜오르개발[구, ㈜카일룸디앤디]",
+     "rate_text": "7.50",
+     "current": 1000000,
+     "prior": 0,
+     "line": 362
+    }
+   ],
+   "priority": [],
+   "trust": []
+  },
+  "20260407000982_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "케이아이에스제이차",
+     "rate_text": "4.6",
+     "current": 17700000,
+     "prior": null,
+     "line": 359
+    },
+    {
+     "tranche": null,
+     "lender": "케이아이에스제이차",
+     "rate_text": "7.2",
+     "current": 17700000,
+     "prior": null,
+     "line": 363
+    }
+   ],
+   "priority": [],
+   "trust": []
+  },
+  "20260401000309_00760.xml": {
+   "tables": [
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 7000000,
+     "line": 301
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "7.0",
+     "current": 1895970,
+     "prior": 7500000,
+     "line": 302
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 19000000,
+     "line": 303
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 7000000,
+     "line": 304
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 7000000,
+     "line": 305
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "3.9",
+     "current": 65000000,
+     "prior": 40000000,
+     "line": 306
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 18800000,
+     "line": 307
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 17300000,
+     "line": 308
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 4700000,
+     "line": 309
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 1400000,
+     "line": 310
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 1432159,
+     "prior": 1900000,
+     "line": 311
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "-",
+     "current": 0,
+     "prior": 4700000,
+     "line": 312
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 5000000,
+     "prior": 0,
+     "line": 313
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 7000000,
+     "prior": 0,
+     "line": 314
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 10000000,
+     "prior": 0,
+     "line": 315
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 1911748,
+     "prior": 0,
+     "line": 316
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "7.0",
+     "current": 3000000,
+     "prior": 0,
+     "line": 317
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "7.0",
+     "current": 1500000,
+     "prior": 0,
+     "line": 318
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 3000000,
+     "prior": 0,
+     "line": 319
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 5728664,
+     "prior": 0,
+     "line": 320
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "7.0",
+     "current": 2000000,
+     "prior": 0,
+     "line": 321
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "7.0",
+     "current": 5000000,
+     "prior": 0,
+     "line": 322
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 1911747,
+     "prior": 0,
+     "line": 323
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 4761382,
+     "prior": 0,
+     "line": 324
+    },
+    {
+     "tranche": null,
+     "lender": "PF 대출(주1,2)",
+     "rate_text": "6.0",
+     "current": 5000000,
+     "prior": 0,
+     "line": 325
+    }
+   ],
+   "priority": [],
+   "trust": []
+  }
+ }
+}

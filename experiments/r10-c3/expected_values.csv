@@ -1,0 +1,253 @@
+exp_id,case_id,facility_id,field,value,value_type,unit,as_of_date,source_file,line,evidence_status,note,row_key
+E001,C3-C03,YJ7-3-MID,creditor,케이비캐피탈 주식회사,text,,2024-11-27,20241127900731.xml,6,observed,수시공시 채권자,
+E002,C3-C03,YJ7-3-MID,loan_amount,50000000000,int,원,2024-11-27,20241127900731.xml,7,observed,채무(차입)금액,
+E003,C3-C03,YJ7-3-MID,guaranteed_amount,65000000000,int,원,2024-11-27,20241127900731.xml,8,observed,채무보증금액,
+E004,C3-C03,YJ7-3-MID,guarantee_start,2024-11-29,date,,2024-11-27,20241127900731.xml,12,observed,채무보증기간 시작일,
+E005,C3-C03,YJ7-3-MID,guarantee_end,2026-05-29,date,,2024-11-27,20241127900731.xml,13,observed,채무보증기간 종료일(대출기간과 다른 필드),
+E006,C3-C03,YJ7-3-MID,loan_type_text,중도금 유동화 대출,text,,2024-11-27,20241127900731.xml,19,observed,보증 대상 대출의 성격(수시공시 문구),
+E007,C3-C03,YJ7-3-MID,guarantee_limit,65000,int,백만원,2024-12-31,20250321001971.xml,3782,observed,PF 보증 표준 표,
+E008,C3-C03,YJ7-3-MID,guaranteed_amount,65000,int,백만원,2024-12-31,20250321001971.xml,3782,observed,,
+E009,C3-C03,YJ7-3-MID,loan_balance,50000,int,백만원,2024-12-31,20250321001971.xml,3782,observed,차입금 기말,
+E010,C3-C03,YJ7-3-MID,enhancement_type,연대보증,text,,2024-12-31,20250321001971.xml,3782,observed,,
+E011,C3-C03,YJ7-3-MID,completion_amount,65000,int,백만원,2024-12-31,20250321001971.xml,3782,observed,책임준공약정금액,
+E012,C3-C03,YJ7-3-MID,guaranteed_amount_kcw,65000000,int,천원,2024-12-31,20250321001971.xml,3739,observed,타인을 위하여 제공한 지급보증 표(같은 보증),
+E013,C3-C03,YJ7-3-MID,guaranteed_amount,39000,int,백만원,2025-06-30,20250814003824.xml,3382,observed,,
+E014,C3-C03,YJ7-3-MID,loan_balance,30000,int,백만원,2025-06-30,20250814003824.xml,3382,observed,차입금 기말,
+E015,C3-C03,YJ7-3-MID,guaranteed_amount,13000,int,백만원,2025-12-31,20260324000013.xml,3765,observed,,
+E016,C3-C03,YJ7-3-MID,loan_balance,10000,int,백만원,2025-12-31,20260324000013.xml,3765,observed,차입금 기말,
+E017,C3-C03,YJ7-3-MID,loan_change,-10000,int,백만원,2026-06-30,20260814002224.xml,8188,observed,채무자-채권자 표 증감(대출금액). 당기말 '-',
+E018,C3-C03,YJ7-3-MID,guarantee_change,-13000,int,백만원,2026-06-30,20260814002224.xml,8188,observed,증감(보증금액),
+E019,C3-C03,YJ7-3-BR,extinction_text,"양지7지구3단지지역주택조합 20,000백만원은 당기 중 상환",text,,2024-12-31,20250321001971.xml,8665,observed,브릿지 보증의 소멸(상환) 문장,
+E020,C3-C03,YJ7-3-BR,guarantee_change,-24000,int,백만원,2024-12-31,20250321001971.xml,8611,observed,디비금융투자 브릿지 보증 증감,
+E021,C3-C04,BD-BR,guaranteed_amount,40000000,int,천원,2024-03-31,20240516001454.xml,1564,observed,자금보충 약정 당분기말,
+E022,C3-C04,BD-BR,guarantee_start,2022-02-16,date,,2024-03-31,20240516001454.xml,1564,observed,,
+E023,C3-C04,BD-BR,guarantee_end,2024-04-15,date,,2024-03-31,20240516001454.xml,1564,observed,,
+E024,C3-C04,BD-BR,extinction_terms,대출약정상의 대출원리금 전액이 상환되고 대주가 발행한 유동화증권 발행가액 전액이 상환되는 경우 소멸,text,,2024-03-31,20240516001454.xml,1576,observed,소멸 조건(문구 요약 키워드로 대조),
+E025,C3-C04,BD-BR,extinction_event,대출원리금이 전부 상환되어 해제,text,,2024-06-30,20240814003883.xml,1871,observed,소멸 사건(당반기말 현재),
+E026,C3-C04,BD-PF,guarantee_limit,150000000,int,천원,2024-06-30,20240814003883.xml,1889,observed,,
+E027,C3-C04,BD-PF,guaranteed_amount,140000000,int,천원,2024-06-30,20240814003883.xml,1889,observed,보증금액(연결),
+E028,C3-C04,BD-PF,completion_amount,182000000,int,천원,2024-06-30,20240814003883.xml,1889,observed,,
+E029,C3-C04,BD-PF,guaranteed_amount,147500000,int,천원,2024-09-30,20241114002216.xml,1659,observed,,
+E030,C3-C04,BD-PF,completion_amount,177000000,int,천원,2024-09-30,20241114002216.xml,1659,observed,,
+E031,C3-C04,BD-PF,guaranteed_amount,148640000,int,천원,2024-12-31,kind_20250317004677.htm,3899,observed,KIND 판본 사업보고서,
+E032,C3-C04,BD-PF,completion_amount,178368000,int,천원,2024-12-31,kind_20250317004677.htm,3899,observed,,
+E033,C3-C04,BD-PF,guaranteed_amount,136070000,int,천원,2025-12-31,20260317000824.xml,3417,observed,,
+E034,C3-C04,BD-PF,loan_balance,136070000,int,천원,2025-12-31,20260317000824.xml,3417,observed,실행금액,
+E035,C3-C04,BD-PF,completion_amount,180000000,int,천원,2025-12-31,20260317000824.xml,3417,observed,,
+E036,C3-C04,BD-PF,trigger_terms,차주가 지급기일이 도래한 이자를 해당 지급기일에 지급하지 아니한 때,text,,2025-12-31,20260317000824.xml,3417,observed,조기상환 조항(발동 사유),
+E037,C3-C04,BD-PF,extinction_terms,최초보증일로부터 48개월이 경과한 날까지 본건 건물을 완성하여 사용승인을 득하고 대출약정상의 대출원리금액이 전액 상환되는 경우 소멸,text,,2025-12-31,20260317000824.xml,3381,observed,조건부 채무인수 소멸 조건,
+E038,C3-C04,BD-PF,borrower_loan_balance,136070000,int,천원,2025-12-31,20260408003071_00760.xml,314,observed,차주(빌더스개발원) 감사보고서 프로젝트대출 당기말,
+E039,C3-C04,BD-PF,borrower_loan_balance_prior,148510000,int,천원,2024-12-31,20260408003071_00760.xml,314,observed,같은 행 전기말,
+E040,C3-C04,BD-PF,guaranteed_amount,0,int,천원,2026-09-30,20261116001858.xml,2421,observed,제공한 채무보증 약정내역,
+E041,C3-C04,BD-PF,guarantee_limit,0,int,천원,2026-09-30,20261116001858.xml,2421,observed,,
+E042,C3-C04,BD-PF,extinction_event,변경계약 체결에 따라 연결실체의 책임준공 미이행시 조건부 채무인수 약정을 제외한 모든 의무가 면제,text,,2026-09-30,20261116001858.xml,2474,observed,부분 소멸(당분기 중; 날짜 없음),
+E043,C3-C06,DO-PF,guaranteed_amount,190500000,int,천원,2026-09-30,20261116001858.xml,2418,observed,합정(C2 슬롯) 보증 차원,
+E044,C3-C06,DO-PF,guarantee_limit,200000000,int,천원,2026-09-30,20261116001858.xml,2418,observed,,
+E045,C3-C06,DO-PF,loan_balance,190500000,int,천원,2026-09-30,20261116001858.xml,2502,observed,실행금액,
+E046,C3-C06,DO-PF,completion_amount,260000000,int,천원,2026-09-30,20261116001858.xml,2502,observed,,
+E047,C3-C06,DO-PF,extinction_terms,최초보증일로부터 53개월이 경과한 날까지 본건 건물을 완성하여 사용승인을 득하고 대출약정상의 대출원리금액이 전액 상환되는 경우 소멸,text,,2026-09-30,20261116001858.xml,2474,observed,,
+E048,C3-C10,JY5-PF,guarantor_role,자금보충제공자 겸 조건부 채무인수인인 (주)대우건설,text,,2025-12-31,20260409002263_00760.xml,262,observed,,
+E049,C3-C10,JY5-PF,recourse_pledge_max,200850000,int,천원,2025-12-31,20260409002263_00760.xml,262,observed,대우건설 구상금채무 담보 근질권 채권최고액(보증 노출액 아님),
+E050,C3-C15,TY-SJ,creditor,광주은행 전북은행 부산은행 경남은행,text,,2024-05-30,20240530800642.xml,17,observed,쉼표 제거 비교,
+E051,C3-C15,TY-SJ,loan_amount,175000000000,int,원,2024-05-30,20240530800642.xml,18,observed,,
+E052,C3-C15,TY-SJ,guaranteed_amount,175000000000,int,원,2024-05-30,20240530800642.xml,19,observed,,
+E053,C3-C15,TY-SJ,guarantee_end,2027-05-30,date,,2024-05-30,20240530800642.xml,24,observed,정정 후 종료일(MOU로 3년 유예),
+E054,C3-C15,TY-SJ,guarantee_end_before,2026-05-31,date,,2024-05-30,20240530800642.xml,10,observed,정정 전 종료일,
+E055,C3-C15,TY-SJ,guarantee_limit,210000,int,백만원,2026-09-30,20261116001348.xml,8003,observed,,
+E056,C3-C15,TY-SJ,guaranteed_amount,175000,int,백만원,2026-09-30,20261116001348.xml,8003,observed,,
+E057,C3-C15,TY-SJ,loan_balance,175000,int,백만원,2026-09-30,20261116001348.xml,8003,observed,차입금 기말,
+E058,C3-C15,TY-SJ,enhancement_type,자금보충,text,,2026-09-30,20261116001348.xml,8003,observed,,
+E059,C3-C15,TY-SJ,completion_amount,175000,int,백만원,2026-09-30,20261116001348.xml,8003,observed,,
+E060,C3-C15,TY-CO,pf_provision_to_borrowings,202138225,int,천원,2026-09-30,20261116001348.xml,3927,observed,PF충당부채의 차입금전환(2026 1~9월 비현금거래; 회사 단위),
+E061,C3-C15,TY-CO,debt_equity_swap,101069112,int,천원,2026-09-30,20261116001348.xml,3926,observed,차입금및사채의 출자전환(2026 1~9월),
+E062,C3-C15,TY-CO,pf_provision_to_borrowings_prior,14293621,int,천원,2025-09-30,20261116001348.xml,3955,observed,전분기(2025 1~9월),
+E063,C3-C15,TY-CO,other_provision_to_borrowings_prior,1760576,int,천원,2025-09-30,20261116001348.xml,3956,observed,,
+E064,C3-C15,TY-CO,debt_equity_swap_prior,8027099,int,천원,2025-09-30,20261116001348.xml,3954,observed,,
+E065,C3-C15,TY-CO,realization_swap_ratio,보증채무 현실화금액의 50/100,text,,2026-09-30,20261116001348.xml,4002,observed,자구계획 문구,
+E066,C3-C15,TY-CO,workout_period_end,2027-05-30,date,,2025-02-17,20250217001661.xml,22,observed,관리기간 종료,
+H001,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H002,C3-HOLDOUT,,limit,42000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H003,C3-HOLDOUT,,guaranteed,30264,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H004,C3-HOLDOUT,,balance,25220,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H005,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H006,C3-HOLDOUT,,completion_amount,52500,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 2,마포로3구역제3지구도시환경정비사업조합|'25.05~'27.06
+H007,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H008,C3-HOLDOUT,,limit,40800,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H009,C3-HOLDOUT,,guaranteed,33600,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H010,C3-HOLDOUT,,balance,28000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H011,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H012,C3-HOLDOUT,,completion_amount,792700,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 3,장위10구역주택재개발정비사업조합|'26.05~'30.09
+H013,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H014,C3-HOLDOUT,,limit,66000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H015,C3-HOLDOUT,,guaranteed,66000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H016,C3-HOLDOUT,,balance,55000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H017,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H018,C3-HOLDOUT,,completion_amount,475000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 4,장위6구역주택재개발정비사업조합|'20.10~'27.06
+H019,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H020,C3-HOLDOUT,,limit,2400,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H021,C3-HOLDOUT,,guaranteed,371,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H022,C3-HOLDOUT,,balance,310,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H023,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H024,C3-HOLDOUT,,completion_amount,281700,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 5,노량진5재정비촉진구역주택재개발정비사업조합|'24.05~'27.05
+H025,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H026,C3-HOLDOUT,,limit,19710,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H027,C3-HOLDOUT,,guaranteed,17706,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H028,C3-HOLDOUT,,balance,69561,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H029,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H030,C3-HOLDOUT,,completion_amount,450000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 6,과천주공5단지재건축정비사업조합|'25.07~'30.07
+H031,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H032,C3-HOLDOUT,,limit,19807,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H033,C3-HOLDOUT,,guaranteed,19807,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H034,C3-HOLDOUT,,balance,69644,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H035,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H036,C3-HOLDOUT,,completion_amount,150000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 7,동인3가재개발정비사업조합|'24.07~'29.03
+H037,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H038,C3-HOLDOUT,,limit,698400,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H039,C3-HOLDOUT,,guaranteed,553080,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H040,C3-HOLDOUT,,balance,460900,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H041,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H042,C3-HOLDOUT,,completion_amount,802500,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 8,한남2재정비촉진구역주택재개발정비사업조합|'26.03~'31.05
+H043,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H044,C3-HOLDOUT,,limit,20520,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H045,C3-HOLDOUT,,guaranteed,15969,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H046,C3-HOLDOUT,,balance,13308,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H047,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H048,C3-HOLDOUT,,completion_amount,344000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 9,흑석11구역주택재개발정비사업조합|'26.06~'30.08
+H049,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H050,C3-HOLDOUT,,limit,282000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H051,C3-HOLDOUT,,guaranteed,231360,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H052,C3-HOLDOUT,,balance,192801,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H053,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H054,C3-HOLDOUT,,completion_amount,450000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 10,개포주공5단지재건축정비사업조합|'26.01~'30.12
+H055,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H056,C3-HOLDOUT,,limit,47040,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H057,C3-HOLDOUT,,guaranteed,36912,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H058,C3-HOLDOUT,,balance,30760,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H059,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H060,C3-HOLDOUT,,completion_amount,257000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 11,신반포16차아파트재건축정비사업조합|'26.02~'31.02
+H061,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H062,C3-HOLDOUT,,limit,49200,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H063,C3-HOLDOUT,,guaranteed,39558,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H064,C3-HOLDOUT,,balance,32965,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H065,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H066,C3-HOLDOUT,,completion_amount,483000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 12,신정4재정비촉진구역재건축정비사업조합|'26.03~'31.06
+H067,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H068,C3-HOLDOUT,,limit,89000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H069,C3-HOLDOUT,,guaranteed,43468,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H070,C3-HOLDOUT,,balance,38577,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H071,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H072,C3-HOLDOUT,,completion_amount,446600,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 13,삼익파크아파트재건축정비사업조합|'26.07~'31.04
+H073,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H074,C3-HOLDOUT,,limit,10800,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H075,C3-HOLDOUT,,guaranteed,5119,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H076,C3-HOLDOUT,,balance,4265,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H077,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H078,C3-HOLDOUT,,completion_amount,330000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 14,가야1구역재개발정비사업조합|'23.12~'28.12
+H079,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H080,C3-HOLDOUT,,limit,4998,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H081,C3-HOLDOUT,,guaranteed,4998,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H082,C3-HOLDOUT,,balance,39887,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H083,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H084,C3-HOLDOUT,,completion_amount,197000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 15,영통1구역주택재개발정비사업조합|'25.07~'30.01
+H085,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H086,C3-HOLDOUT,,limit,6000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H087,C3-HOLDOUT,,guaranteed,6000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H088,C3-HOLDOUT,,balance,5000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H089,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H090,C3-HOLDOUT,,completion_amount,103700,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 16,영등포1-13도시환경정비사업조합|'22.01~'27.01
+H091,C3-HOLDOUT,,enhancement,이자지급보증/연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H092,C3-HOLDOUT,,limit,196973,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H093,C3-HOLDOUT,,guaranteed,196973,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H094,C3-HOLDOUT,,balance,320000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H095,C3-HOLDOUT,,maturity,2028-03-17,text,,2026-09-30,20261113001461.xml,2277,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H096,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 18,자양파이브피에프브이|'26.09~'28.03
+H097,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 19,로쿠스|-
+H098,C3-HOLDOUT,,limit,0,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 19,로쿠스|-
+H099,C3-HOLDOUT,,guaranteed,0,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 19,로쿠스|-
+H100,C3-HOLDOUT,,balance,0,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 19,로쿠스|-
+H101,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 19,로쿠스|-
+H102,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 19,로쿠스|-
+H103,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 20,근영도시개발|'26.05~'27.05
+H104,C3-HOLDOUT,,limit,15000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 20,근영도시개발|'26.05~'27.05
+H105,C3-HOLDOUT,,guaranteed,15000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 20,근영도시개발|'26.05~'27.05
+H106,C3-HOLDOUT,,balance,15000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 20,근영도시개발|'26.05~'27.05
+H107,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 20,근영도시개발|'26.05~'27.05
+H108,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 20,근영도시개발|'26.05~'27.05
+H109,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 21,송산산업단지개발|'26.03~'27.03
+H110,C3-HOLDOUT,,limit,4886,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 21,송산산업단지개발|'26.03~'27.03
+H111,C3-HOLDOUT,,guaranteed,4886,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 21,송산산업단지개발|'26.03~'27.03
+H112,C3-HOLDOUT,,balance,17700,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 21,송산산업단지개발|'26.03~'27.03
+H113,C3-HOLDOUT,,maturity,2026-12-11,text,,2026-09-30,20261113001461.xml,2277,observed,열 21,송산산업단지개발|'26.03~'27.03
+H114,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 21,송산산업단지개발|'26.03~'27.03
+H115,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H116,C3-HOLDOUT,,limit,60000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H117,C3-HOLDOUT,,guaranteed,60000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H118,C3-HOLDOUT,,balance,60000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H119,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H120,C3-HOLDOUT,,completion_amount,326580,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 22,르피에드둔산피에프브이|'24.08~'28.08
+H121,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H122,C3-HOLDOUT,,limit,170000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H123,C3-HOLDOUT,,guaranteed,170000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H124,C3-HOLDOUT,,balance,170000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H125,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H126,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 23,송도아이비에스(유)|'26.08~'27.08
+H127,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H128,C3-HOLDOUT,,limit,75000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H129,C3-HOLDOUT,,guaranteed,75000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H130,C3-HOLDOUT,,balance,75000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H131,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H132,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 24,양주역세권개발피에프브이|'26.09~'27.09
+H133,C3-HOLDOUT,,enhancement,이자지급보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 25,순천디앤씨|'21.07~'27.04
+H134,C3-HOLDOUT,,limit,7300,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 25,순천디앤씨|'21.07~'27.04
+H135,C3-HOLDOUT,,guaranteed,7300,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 25,순천디앤씨|'21.07~'27.04
+H136,C3-HOLDOUT,,balance,105600,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 25,순천디앤씨|'21.07~'27.04
+H137,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 25,순천디앤씨|'21.07~'27.04
+H138,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 25,순천디앤씨|'21.07~'27.04
+H139,C3-HOLDOUT,,enhancement,이자지급보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 26,대한씨앤디|'26.07~'27.07
+H140,C3-HOLDOUT,,limit,3957,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 26,대한씨앤디|'26.07~'27.07
+H141,C3-HOLDOUT,,guaranteed,3957,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 26,대한씨앤디|'26.07~'27.07
+H142,C3-HOLDOUT,,balance,100000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 26,대한씨앤디|'26.07~'27.07
+H143,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 26,대한씨앤디|'26.07~'27.07
+H144,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 26,대한씨앤디|'26.07~'27.07
+H145,C3-HOLDOUT,,enhancement,이자지급보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H146,C3-HOLDOUT,,limit,2375,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H147,C3-HOLDOUT,,guaranteed,2375,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H148,C3-HOLDOUT,,balance,59800,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H149,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H150,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 27,골드랜드제이앤제이|'26.07~'27.07
+H151,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 28,성산아이엔디|'26.08~'28.08
+H152,C3-HOLDOUT,,limit,170000,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 28,성산아이엔디|'26.08~'28.08
+H153,C3-HOLDOUT,,guaranteed,170000,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 28,성산아이엔디|'26.08~'28.08
+H154,C3-HOLDOUT,,balance,170000,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 28,성산아이엔디|'26.08~'28.08
+H155,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 28,성산아이엔디|'26.08~'28.08
+H156,C3-HOLDOUT,,completion_amount,423000,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 28,성산아이엔디|'26.08~'28.08
+H157,C3-HOLDOUT,,enhancement,연대보증,text,,2026-09-30,20261113001461.xml,2268,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H158,C3-HOLDOUT,,limit,0,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H159,C3-HOLDOUT,,guaranteed,0,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H160,C3-HOLDOUT,,balance,0,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H161,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H162,C3-HOLDOUT,,completion_amount,725300,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 29,큐브광안피에프브이|'24.08~'29.02
+H163,C3-HOLDOUT,,enhancement,자금보충,text,,2026-09-30,20261113001461.xml,2268,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H164,C3-HOLDOUT,,limit,0,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H165,C3-HOLDOUT,,guaranteed,0,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H166,C3-HOLDOUT,,balance,0,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H167,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H168,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 30,대구동구복합개발1호|'22.06~'26.06
+H169,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 31,서해종합건설|'25.01~'26.01
+H170,C3-HOLDOUT,,limit,0,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 31,서해종합건설|'25.01~'26.01
+H171,C3-HOLDOUT,,guaranteed,0,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 31,서해종합건설|'25.01~'26.01
+H172,C3-HOLDOUT,,balance,0,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 31,서해종합건설|'25.01~'26.01
+H173,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 31,서해종합건설|'25.01~'26.01
+H174,C3-HOLDOUT,,completion_amount,347500,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 31,서해종합건설|'25.01~'26.01
+H175,C3-HOLDOUT,,enhancement,자금보충,text,,2026-09-30,20261113001461.xml,2268,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H176,C3-HOLDOUT,,limit,0,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H177,C3-HOLDOUT,,guaranteed,0,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H178,C3-HOLDOUT,,balance,0,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H179,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H180,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 32,맥서브컨소시엄|'21.12~'26.02
+H181,C3-HOLDOUT,,enhancement,채무인수,text,,2026-09-30,20261113001461.xml,2268,observed,열 33,풍무역세권개발|'24.08~'27.10
+H182,C3-HOLDOUT,,limit,2600,int,백만원,2026-09-30,20261113001461.xml,2269,observed,열 33,풍무역세권개발|'24.08~'27.10
+H183,C3-HOLDOUT,,guaranteed,2600,int,백만원,2026-09-30,20261113001461.xml,2271,observed,열 33,풍무역세권개발|'24.08~'27.10
+H184,C3-HOLDOUT,,balance,2600,int,백만원,2026-09-30,20261113001461.xml,2275,observed,열 33,풍무역세권개발|'24.08~'27.10
+H185,C3-HOLDOUT,,maturity,,text,,2026-09-30,20261113001461.xml,2277,observed,열 33,풍무역세권개발|'24.08~'27.10
+H186,C3-HOLDOUT,,completion_amount,0,int,백만원,2026-09-30,20261113001461.xml,2279,observed,열 33,풍무역세권개발|'24.08~'27.10

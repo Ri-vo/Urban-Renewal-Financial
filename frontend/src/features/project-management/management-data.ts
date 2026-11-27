@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { actualLabel, loadHistory, loadProject, timeline, type History, type Project } from './live';
+import { loadProject } from '../../api';
+import { actualLabel, loadHistory, timeline, type History, type Project } from './live';
 import type { MonthState } from './model';
 import { loadBaselineCalculation, loadCurrentCalculation, type ManagementCalculation } from './finance-api';
 import { amountDelta, asRecord } from './finance-boundary';

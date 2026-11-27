@@ -15,5 +15,12 @@ export const catalogSchema = z.object({
   total_snapshot_records: z.literal(1566), total: z.number().int().nonnegative(),
   page: z.number().int().positive(), page_size: z.number().int().min(1).max(100),
   records: z.array(recordSchema), limitations: z.array(z.string()),
-});
+}).refine(reply => {
+  const ids = new Set(reply.records.map(row => row.catalog_id));
+  return ids.size === reply.records.length && reply.records.every(row =>
+    row.source_snapshot.sha256 === reply.source.sha256 &&
+    row.catalog_id === `molit:15160169:${reply.source.sha256}:${row.source_row}`);
+}, 'Invalid catalog row identity');
+
+export type CatalogRecord = z.infer<typeof recordSchema>;
 export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number };

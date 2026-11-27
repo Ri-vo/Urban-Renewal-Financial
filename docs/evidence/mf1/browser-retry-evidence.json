@@ -1,0 +1,17 @@
+{
+  "viewport_css_px": 1440,
+  "first": {
+    "status": 201,
+    "id": "ac252e19af4b47419577d77ad0d7de0a",
+    "baseline_version": 1
+  },
+  "lost_acknowledgement": {
+    "status": 201,
+    "id": "ae44719c70524a27b741f69f4ff7fabb"
+  },
+  "same_site": true,
+  "retry": {
+    "identical_status": 200,
+    "conflict_status": 409
+  }
+}

@@ -1,0 +1,49 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화)과 기록 시각(KST, 로컬). 시험이 현재 파일과 대조한다.",
+ "steps": [
+  {
+   "step": 1,
+   "what": "판정 기준 + holdout 사전 등록(미수집). C3 holdout과 같은 시점",
+   "files": {
+    "c4_criteria.json": "af958c3b1bbd2fad7c9d9f683ec977517ad0f853b5a8f995b9348dc738eaf953",
+    "holdout_registry.json": "59f11f33bd9d0e60bd1689f1509dc0b2daa2e12ad81499d9be26ee2104cf0c43"
+   },
+   "at": "2026-11-26T15:18:04"
+  },
+  {
+   "step": 2,
+   "what": "dev 정답표(F001~F068) 손으로 작성. 추출 규칙 작성 전",
+   "files": {
+    "expected_values.csv": "7dc54d49658fb36386423d0fe994f226564620386810b69506e79c4b9df897b7"
+   },
+   "at": "2026-11-26T15:24:21"
+  },
+  {
+   "step": 3,
+   "what": "추출 규칙 고정(holdout 수집 전). C3 일반 표 파서 공용",
+   "files": {
+    "c3_extract.py": "6ed49d41f774fe2de570b8ef1c34dbcb5e216f7869a76f4dd3764b5826be7304",
+    "c3_eval.py": "6811160f318dd346c8d512a267fedda3de5c386d3f19b1595b8cb46011e6202d",
+    "c4_specs.py": "ab39b94ae0f94b6b5bfc69f921e9a3b4a0ab6fbd336e31959ac193b951ffacaf"
+   },
+   "at": "2026-11-26T15:32:49"
+  },
+  {
+   "step": 4,
+   "what": "holdout(코오롱글로벌 20261117000120) 수집 뒤 정답 H001~H040 작성(열 나누기 보조 출력에서 옮김, 일반 규칙 실행 전). row_key 열 추가",
+   "files": {
+    "expected_values.csv": "a175893c280530664068c933da02fc06e02ed2e6afc5cd051878fbf3aac4a86c",
+    "c3_holdout_transcribe.py": "858ca0ae3e2d1e99d776814c23221a57cc8da4df6378d2e64972e3285818bad0"
+   },
+   "at": "2026-11-26T15:35:13"
+  },
+  {
+   "step": 5,
+   "what": "정정: holdout_registry.json의 키 이름 row_key → match_rule(훅 오탐 회피). 내용 변경 없음",
+   "files": {
+    "holdout_registry.json": "dd928d2b05d1fd38ec47c5ad0c9208265f92eeb0c2f874b3bcd03c983123cfee"
+   },
+   "at": "2026-11-26T15:50:20"
+  }
+ ]
+}

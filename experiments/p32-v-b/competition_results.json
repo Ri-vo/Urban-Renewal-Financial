@@ -1,0 +1,2145 @@
+{
+  "captures": {
+    "gocheok_general": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2025000164",
+        "cond[PBLANC_NO::EQ]": "2025000164"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:43:20.258637+00:00",
+          "http_status": 200,
+          "bytes": 4482,
+          "sha256": "43f234b1245c95ebef874375fa2bcd3a2c220b341bd483c1c9cba104892e7cac",
+          "seconds": 0.141,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 20,
+          "matchCount": 28,
+          "totalCount": 56346,
+          "status": "observed",
+          "fields": [
+            "CMPET_RATE",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "MODEL_NO",
+            "PBLANC_NO",
+            "REQ_CNT",
+            "RESIDE_SECD",
+            "RESIDE_SENM",
+            "SUBSCRPT_RANK_CODE",
+            "SUPLY_HSHLDCO"
+          ]
+        },
+        {
+          "requested_page": 2,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:43:20.392450+00:00",
+          "http_status": 200,
+          "bytes": 1837,
+          "sha256": "62d5f4e4fee94b9c7949962c5ba3d69b56786e5a3897f5f487a6ea007928bfb4",
+          "seconds": 0.078,
+          "page": 2,
+          "perPage": 20,
+          "currentCount": 8,
+          "matchCount": 28,
+          "totalCount": 56346,
+          "status": "observed",
+          "fields": [
+            "CMPET_RATE",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "MODEL_NO",
+            "PBLANC_NO",
+            "REQ_CNT",
+            "RESIDE_SECD",
+            "RESIDE_SENM",
+            "SUBSCRPT_RANK_CODE",
+            "SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "state": "observed"
+    },
+    "gocheok_special": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTSpsplyReqstStus",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2025000164",
+        "cond[PBLANC_NO::EQ]": "2025000164"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:43:20.478959+00:00",
+          "http_status": 200,
+          "bytes": 3542,
+          "sha256": "3273e3dfe3e118913d06be2098b6e0a3e7d6964941eb25182c8cfef245ae6e95",
+          "seconds": 0.062,
+          "page": 1,
+          "perPage": 4,
+          "currentCount": 4,
+          "matchCount": 7,
+          "totalCount": 12658,
+          "status": "observed",
+          "fields": [
+            "CRSPAREA_LFE_FRST_CNT",
+            "CRSPAREA_MNYCH_CNT",
+            "CRSPAREA_NWBB_NWBBSHR_CNT",
+            "CRSPAREA_NWWDS_NMTW_CNT",
+            "CRSPAREA_OPS_CNT",
+            "CRSPAREA_YGMN_CNT",
+            "CTPRVN_LFE_FRST_CNT",
+            "CTPRVN_MNYCH_CNT",
+            "CTPRVN_NWBB_NWBBSHR_CNT",
+            "CTPRVN_NWWDS_NMTW_CNT",
+            "CTPRVN_OPS_CNT",
+            "CTPRVN_YGMN_CNT",
+            "ETC_AREA_LFE_FRST_CNT",
+            "ETC_AREA_MNYCH_CNT",
+            "ETC_AREA_NWBB_NWBBSHR_CNT",
+            "ETC_AREA_NWWDS_NMTW_CNT",
+            "ETC_AREA_OPS_CNT",
+            "ETC_AREA_YGMN_CNT",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_DCSN_CNT",
+            "INSTT_RECOMEND_HSHLDCO",
+            "INSTT_RECOMEND_PREPAR_CNT",
+            "LFE_FRST_HSHLDCO",
+            "MNYCH_HSHLDCO",
+            "NWBB_NWBBSHR_HSHLDCO",
+            "NWWDS_NMTW_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUBSCRPT_RESULT_NM",
+            "TRANSR_INSTT_ENFSN_CNT",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        },
+        {
+          "requested_page": 2,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:43:20.533465+00:00",
+          "http_status": 200,
+          "bytes": 2669,
+          "sha256": "3c9c921653ee446dfcf6d84e80688fba6d55e0cd78caeb1745ee6e03997bf4d0",
+          "seconds": 0.063,
+          "page": 2,
+          "perPage": 4,
+          "currentCount": 3,
+          "matchCount": 7,
+          "totalCount": 12658,
+          "status": "observed",
+          "fields": [
+            "CRSPAREA_LFE_FRST_CNT",
+            "CRSPAREA_MNYCH_CNT",
+            "CRSPAREA_NWBB_NWBBSHR_CNT",
+            "CRSPAREA_NWWDS_NMTW_CNT",
+            "CRSPAREA_OPS_CNT",
+            "CRSPAREA_YGMN_CNT",
+            "CTPRVN_LFE_FRST_CNT",
+            "CTPRVN_MNYCH_CNT",
+            "CTPRVN_NWBB_NWBBSHR_CNT",
+            "CTPRVN_NWWDS_NMTW_CNT",
+            "CTPRVN_OPS_CNT",
+            "CTPRVN_YGMN_CNT",
+            "ETC_AREA_LFE_FRST_CNT",
+            "ETC_AREA_MNYCH_CNT",
+            "ETC_AREA_NWBB_NWBBSHR_CNT",
+            "ETC_AREA_NWWDS_NMTW_CNT",
+            "ETC_AREA_OPS_CNT",
+            "ETC_AREA_YGMN_CNT",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_DCSN_CNT",
+            "INSTT_RECOMEND_HSHLDCO",
+            "INSTT_RECOMEND_PREPAR_CNT",
+            "LFE_FRST_HSHLDCO",
+            "MNYCH_HSHLDCO",
+            "NWBB_NWBBSHR_HSHLDCO",
+            "NWWDS_NMTW_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUBSCRPT_RESULT_NM",
+            "TRANSR_INSTT_ENFSN_CNT",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        }
+      ],
+      "state": "observed"
+    },
+    "choryang_general": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2026000566",
+        "cond[PBLANC_NO::EQ]": "2026000566"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:43:20.593979+00:00",
+          "http_status": 200,
+          "bytes": 3653,
+          "sha256": "3048a2f806c5f3e26855211fb4fe951523e9e0f796f6c975be2a80f901074f18",
+          "seconds": 0.078,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 16,
+          "matchCount": 16,
+          "totalCount": 56346,
+          "status": "observed",
+          "fields": [
+            "CMPET_RATE",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "MODEL_NO",
+            "PBLANC_NO",
+            "REQ_CNT",
+            "RESIDE_SECD",
+            "RESIDE_SENM",
+            "SUBSCRPT_RANK_CODE",
+            "SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "state": "observed"
+    },
+    "choryang_special": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTSpsplyReqstStus",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2026000566",
+        "cond[PBLANC_NO::EQ]": "2026000566"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:43:20.681223+00:00",
+          "http_status": 200,
+          "bytes": 3525,
+          "sha256": "60cb4bf3898a75389dd006838e39b03903b658b7f12abfd7eb2afc516830c12f",
+          "seconds": 0.062,
+          "page": 1,
+          "perPage": 4,
+          "currentCount": 4,
+          "matchCount": 4,
+          "totalCount": 12658,
+          "status": "observed",
+          "fields": [
+            "CRSPAREA_LFE_FRST_CNT",
+            "CRSPAREA_MNYCH_CNT",
+            "CRSPAREA_NWBB_NWBBSHR_CNT",
+            "CRSPAREA_NWWDS_NMTW_CNT",
+            "CRSPAREA_OPS_CNT",
+            "CRSPAREA_YGMN_CNT",
+            "CTPRVN_LFE_FRST_CNT",
+            "CTPRVN_MNYCH_CNT",
+            "CTPRVN_NWBB_NWBBSHR_CNT",
+            "CTPRVN_NWWDS_NMTW_CNT",
+            "CTPRVN_OPS_CNT",
+            "CTPRVN_YGMN_CNT",
+            "ETC_AREA_LFE_FRST_CNT",
+            "ETC_AREA_MNYCH_CNT",
+            "ETC_AREA_NWBB_NWBBSHR_CNT",
+            "ETC_AREA_NWWDS_NMTW_CNT",
+            "ETC_AREA_OPS_CNT",
+            "ETC_AREA_YGMN_CNT",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_DCSN_CNT",
+            "INSTT_RECOMEND_HSHLDCO",
+            "INSTT_RECOMEND_PREPAR_CNT",
+            "LFE_FRST_HSHLDCO",
+            "MNYCH_HSHLDCO",
+            "NWBB_NWBBSHR_HSHLDCO",
+            "NWWDS_NMTW_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUBSCRPT_RESULT_NM",
+            "TRANSR_INSTT_ENFSN_CNT",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        }
+      ],
+      "state": "observed"
+    },
+    "absent_general": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "0000000000",
+        "cond[PBLANC_NO::EQ]": "0000000000"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:43:20.734460+00:00",
+          "http_status": 200,
+          "bytes": 85,
+          "sha256": "7f2aef185ef9490c86f3915d2e7f1ca136875377c4576dc31f1f4e96d859eff8",
+          "seconds": 0.078,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 0,
+          "matchCount": 0,
+          "totalCount": 56346,
+          "status": "observed",
+          "fields": []
+        }
+      ],
+      "state": "no_rows"
+    },
+    "absent_special": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTSpsplyReqstStus",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "0000000000",
+        "cond[PBLANC_NO::EQ]": "0000000000"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:43:20.819635+00:00",
+          "http_status": 200,
+          "bytes": 84,
+          "sha256": "02d373eac8ddcfb849c7bf0b540d80cd3d95f56dab75a2630fe686c3cf4c0b31",
+          "seconds": 0.063,
+          "page": 1,
+          "perPage": 4,
+          "currentCount": 0,
+          "matchCount": 0,
+          "totalCount": 12658,
+          "status": "observed",
+          "fields": []
+        }
+      ],
+      "state": "no_rows"
+    },
+    "gocheok_general_residence": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2025000164",
+        "cond[PBLANC_NO::EQ]": "2025000164",
+        "cond[RESIDE_SECD::EQ]": "01"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:43:20.879634+00:00",
+          "http_status": 200,
+          "bytes": 3174,
+          "sha256": "c8abbccb830f8e07c27d91deba8c5b477ed02d5c82ca8bfa341f17a59d615369",
+          "seconds": 0.094,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 14,
+          "matchCount": 14,
+          "totalCount": 56346,
+          "status": "observed",
+          "fields": [
+            "CMPET_RATE",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "MODEL_NO",
+            "PBLANC_NO",
+            "REQ_CNT",
+            "RESIDE_SECD",
+            "RESIDE_SENM",
+            "SUBSCRPT_RANK_CODE",
+            "SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "state": "observed"
+    }
+  },
+  "sites": {
+    "gocheok": {
+      "models": [
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "01"
+          ],
+          "house_type": "059.9816A",
+          "announced_general_units": 12,
+          "competition_general_units": 12,
+          "announced_special_units": 13,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "01",
+                1,
+                "01"
+              ],
+              "house_type": "059.9816A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 12,
+              "applications": 319,
+              "rate": {
+                "raw": "26.58",
+                "state": "ratio",
+                "ratio": "26.58",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "01",
+                1,
+                "02"
+              ],
+              "house_type": "059.9816A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 12,
+              "applications": 129,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "01",
+                2,
+                "01"
+              ],
+              "house_type": "059.9816A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 12,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "01",
+                2,
+                "02"
+              ],
+              "house_type": "059.9816A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 12,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "059.9816A"
+            ],
+            "special_supply_units": 13,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 10,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 4
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 41,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 15
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 147,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 45
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 2,
+                "applications_by_region": {
+                  "CRSPAREA": 2,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 1,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 1,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 448,
+          "special_regional_application_count_sum": 264
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "02"
+          ],
+          "house_type": "059.9969B",
+          "announced_general_units": 142,
+          "competition_general_units": 142,
+          "announced_special_units": 193,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "02",
+                1,
+                "01"
+              ],
+              "house_type": "059.9969B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 142,
+              "applications": 1012,
+              "rate": {
+                "raw": "7.13",
+                "state": "ratio",
+                "ratio": "7.13",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "02",
+                1,
+                "02"
+              ],
+              "house_type": "059.9969B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 142,
+              "applications": 365,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "02",
+                2,
+                "01"
+              ],
+              "house_type": "059.9969B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 142,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "02",
+                2,
+                "02"
+              ],
+              "house_type": "059.9969B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 142,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "059.9969B"
+            ],
+            "special_supply_units": 193,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 27,
+                "applications_by_region": {
+                  "CRSPAREA": 9,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 5
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 89,
+                "applications_by_region": {
+                  "CRSPAREA": 207,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 50
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 31,
+                "applications_by_region": {
+                  "CRSPAREA": 496,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 133
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 1,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 45,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 9,
+              "INSTT_RECOMEND_PREPAR_CNT": 3,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 1377,
+          "special_regional_application_count_sum": 901
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "03"
+          ],
+          "house_type": "059.9509C",
+          "announced_general_units": 47,
+          "competition_general_units": 47,
+          "announced_special_units": 41,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "03",
+                1,
+                "01"
+              ],
+              "house_type": "059.9509C",
+              "residence_name": "해당지역",
+              "competition_supply_units": 47,
+              "applications": 254,
+              "rate": {
+                "raw": "5.40",
+                "state": "ratio",
+                "ratio": "5.40",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "03",
+                1,
+                "02"
+              ],
+              "house_type": "059.9509C",
+              "residence_name": "기타지역",
+              "competition_supply_units": 47,
+              "applications": 78,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "03",
+                2,
+                "01"
+              ],
+              "house_type": "059.9509C",
+              "residence_name": "해당지역",
+              "competition_supply_units": 47,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "03",
+                2,
+                "02"
+              ],
+              "house_type": "059.9509C",
+              "residence_name": "기타지역",
+              "competition_supply_units": 47,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "059.9509C"
+            ],
+            "special_supply_units": 41,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 2,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 18,
+                "applications_by_region": {
+                  "CRSPAREA": 25,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 3
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 14,
+                "applications_by_region": {
+                  "CRSPAREA": 117,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 17
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 1,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 1,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 332,
+          "special_regional_application_count_sum": 165
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "04"
+          ],
+          "house_type": "059.9689D",
+          "announced_general_units": 4,
+          "competition_general_units": 4,
+          "announced_special_units": 0,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "04",
+                1,
+                "01"
+              ],
+              "house_type": "059.9689D",
+              "residence_name": "해당지역",
+              "competition_supply_units": 4,
+              "applications": 63,
+              "rate": {
+                "raw": "15.75",
+                "state": "ratio",
+                "ratio": "15.75",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "04",
+                1,
+                "02"
+              ],
+              "house_type": "059.9689D",
+              "residence_name": "기타지역",
+              "competition_supply_units": 4,
+              "applications": 23,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "04",
+                2,
+                "01"
+              ],
+              "house_type": "059.9689D",
+              "residence_name": "해당지역",
+              "competition_supply_units": 4,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "04",
+                2,
+                "02"
+              ],
+              "house_type": "059.9689D",
+              "residence_name": "기타지역",
+              "competition_supply_units": 4,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "059.9689D"
+            ],
+            "special_supply_units": 0,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 0,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 86,
+          "special_regional_application_count_sum": 0
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "05"
+          ],
+          "house_type": "084.9349A",
+          "announced_general_units": 43,
+          "competition_general_units": 43,
+          "announced_special_units": 67,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "05",
+                1,
+                "01"
+              ],
+              "house_type": "084.9349A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 43,
+              "applications": 773,
+              "rate": {
+                "raw": "17.98",
+                "state": "ratio",
+                "ratio": "17.98",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "05",
+                1,
+                "02"
+              ],
+              "house_type": "084.9349A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 43,
+              "applications": 316,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "05",
+                2,
+                "01"
+              ],
+              "house_type": "084.9349A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 43,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "05",
+                2,
+                "02"
+              ],
+              "house_type": "084.9349A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 43,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "084.9349A"
+            ],
+            "special_supply_units": 67,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 22,
+                "applications_by_region": {
+                  "CRSPAREA": 51,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 13
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 22,
+                "applications_by_region": {
+                  "CRSPAREA": 153,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 39
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 60,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 23
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 10,
+                "applications_by_region": {
+                  "CRSPAREA": 3,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 1
+                }
+              }
+            },
+            "institution_supply_units": 10,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 3,
+              "INSTT_RECOMEND_PREPAR_CNT": 1,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 1089,
+          "special_regional_application_count_sum": 343
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "06"
+          ],
+          "house_type": "084.9471B",
+          "announced_general_units": 10,
+          "competition_general_units": 10,
+          "announced_special_units": 0,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "06",
+                1,
+                "01"
+              ],
+              "house_type": "084.9471B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 10,
+              "applications": 101,
+              "rate": {
+                "raw": "10.10",
+                "state": "ratio",
+                "ratio": "10.10",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "06",
+                1,
+                "02"
+              ],
+              "house_type": "084.9471B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 10,
+              "applications": 41,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "06",
+                2,
+                "01"
+              ],
+              "house_type": "084.9471B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 10,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "06",
+                2,
+                "02"
+              ],
+              "house_type": "084.9471B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 10,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "084.9471B"
+            ],
+            "special_supply_units": 0,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 0,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 142,
+          "special_regional_application_count_sum": 0
+        },
+        {
+          "model_key": [
+            "2025000164",
+            "2025000164",
+            "07"
+          ],
+          "house_type": "084.8751C",
+          "announced_general_units": 4,
+          "competition_general_units": 4,
+          "announced_special_units": 0,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "07",
+                1,
+                "01"
+              ],
+              "house_type": "084.8751C",
+              "residence_name": "해당지역",
+              "competition_supply_units": 4,
+              "applications": 37,
+              "rate": {
+                "raw": "9.25",
+                "state": "ratio",
+                "ratio": "9.25",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "07",
+                1,
+                "02"
+              ],
+              "house_type": "084.8751C",
+              "residence_name": "기타지역",
+              "competition_supply_units": 4,
+              "applications": 32,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "07",
+                2,
+                "01"
+              ],
+              "house_type": "084.8751C",
+              "residence_name": "해당지역",
+              "competition_supply_units": 4,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2025000164",
+                "2025000164",
+                "07",
+                2,
+                "02"
+              ],
+              "house_type": "084.8751C",
+              "residence_name": "기타지역",
+              "competition_supply_units": 4,
+              "applications": 0,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2025000164",
+              "2025000164",
+              "084.8751C"
+            ],
+            "special_supply_units": 0,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 0,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 69,
+          "special_regional_application_count_sum": 0
+        }
+      ],
+      "general_rows": 28,
+      "special_rows": 7,
+      "rate_states": {
+        "ratio": 7,
+        "not_published": 21
+      },
+      "general_zero_application_rows": 14,
+      "positive_application_rows_with_unpublished_rate": 7,
+      "special_zero_supply_rows": 3,
+      "totals": {
+        "announced_general_units": 262,
+        "competition_general_units": 262,
+        "announced_special_units": 314,
+        "general_application_count_sum": 3543,
+        "special_regional_application_count_sum": 1673
+      }
+    },
+    "choryang": {
+      "models": [
+        {
+          "model_key": [
+            "2026000566",
+            "2026000566",
+            "01"
+          ],
+          "house_type": "059.9445A",
+          "announced_general_units": 24,
+          "competition_general_units": 37,
+          "announced_special_units": 35,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "01",
+                1,
+                "01"
+              ],
+              "house_type": "059.9445A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 37,
+              "applications": 47,
+              "rate": {
+                "raw": "1.27",
+                "state": "ratio",
+                "ratio": "1.27",
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "01",
+                1,
+                "02"
+              ],
+              "house_type": "059.9445A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 37,
+              "applications": 5,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "01",
+                2,
+                "01"
+              ],
+              "house_type": "059.9445A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 37,
+              "applications": 19,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "01",
+                2,
+                "02"
+              ],
+              "house_type": "059.9445A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 37,
+              "applications": 2,
+              "rate": {
+                "raw": "-",
+                "state": "not_published",
+                "ratio": null,
+                "shortfall_units": null
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2026000566",
+              "2026000566",
+              "059.9445A"
+            ],
+            "special_supply_units": 35,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 6,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 12,
+                "applications_by_region": {
+                  "CRSPAREA": 2,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 18,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 6,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 1,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 6,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 73,
+          "special_regional_application_count_sum": 22
+        },
+        {
+          "model_key": [
+            "2026000566",
+            "2026000566",
+            "02"
+          ],
+          "house_type": "059.9942B",
+          "announced_general_units": 18,
+          "competition_general_units": 36,
+          "announced_special_units": 24,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "02",
+                1,
+                "01"
+              ],
+              "house_type": "059.9942B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 36,
+              "applications": 11,
+              "rate": {
+                "raw": "(△25)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 25
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "02",
+                1,
+                "02"
+              ],
+              "house_type": "059.9942B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 36,
+              "applications": 2,
+              "rate": {
+                "raw": "(△23)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 23
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "02",
+                2,
+                "01"
+              ],
+              "house_type": "059.9942B",
+              "residence_name": "해당지역",
+              "competition_supply_units": 36,
+              "applications": 5,
+              "rate": {
+                "raw": "(△18)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 18
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "02",
+                2,
+                "02"
+              ],
+              "house_type": "059.9942B",
+              "residence_name": "기타지역",
+              "competition_supply_units": 36,
+              "applications": 0,
+              "rate": {
+                "raw": "(△18)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 18
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2026000566",
+              "2026000566",
+              "059.9942B"
+            ],
+            "special_supply_units": 24,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 8,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 5,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 4,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 1,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 4,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 18,
+          "special_regional_application_count_sum": 6
+        },
+        {
+          "model_key": [
+            "2026000566",
+            "2026000566",
+            "03"
+          ],
+          "house_type": "070.9993A",
+          "announced_general_units": 17,
+          "competition_general_units": 32,
+          "announced_special_units": 18,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "03",
+                1,
+                "01"
+              ],
+              "house_type": "070.9993A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 32,
+              "applications": 19,
+              "rate": {
+                "raw": "(△13)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 13
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "03",
+                1,
+                "02"
+              ],
+              "house_type": "070.9993A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 32,
+              "applications": 1,
+              "rate": {
+                "raw": "(△12)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 12
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "03",
+                2,
+                "01"
+              ],
+              "house_type": "070.9993A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 32,
+              "applications": 3,
+              "rate": {
+                "raw": "(△9)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 9
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "03",
+                2,
+                "02"
+              ],
+              "house_type": "070.9993A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 32,
+              "applications": 1,
+              "rate": {
+                "raw": "(△8)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 8
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2026000566",
+              "2026000566",
+              "070.9993A"
+            ],
+            "special_supply_units": 18,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 6,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 2,
+                "applications_by_region": {
+                  "CRSPAREA": 1,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 1,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 3,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 24,
+          "special_regional_application_count_sum": 3
+        },
+        {
+          "model_key": [
+            "2026000566",
+            "2026000566",
+            "04"
+          ],
+          "house_type": "084.9763A",
+          "announced_general_units": 40,
+          "competition_general_units": 90,
+          "announced_special_units": 60,
+          "general_residence_rank_rows": [
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "04",
+                1,
+                "01"
+              ],
+              "house_type": "084.9763A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 90,
+              "applications": 50,
+              "rate": {
+                "raw": "(△40)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 40
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "04",
+                1,
+                "02"
+              ],
+              "house_type": "084.9763A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 90,
+              "applications": 2,
+              "rate": {
+                "raw": "(△38)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 38
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "04",
+                2,
+                "01"
+              ],
+              "house_type": "084.9763A",
+              "residence_name": "해당지역",
+              "competition_supply_units": 90,
+              "applications": 13,
+              "rate": {
+                "raw": "(△25)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 25
+              }
+            },
+            {
+              "key": [
+                "2026000566",
+                "2026000566",
+                "04",
+                2,
+                "02"
+              ],
+              "house_type": "084.9763A",
+              "residence_name": "기타지역",
+              "competition_supply_units": 90,
+              "applications": 1,
+              "rate": {
+                "raw": "(△24)",
+                "state": "shortfall",
+                "ratio": null,
+                "shortfall_units": 24
+              }
+            }
+          ],
+          "special_row": {
+            "key": [
+              "2026000566",
+              "2026000566",
+              "084.9763A"
+            ],
+            "special_supply_units": 60,
+            "categories": {
+              "MNYCH": {
+                "supply_units": 10,
+                "applications_by_region": {
+                  "CRSPAREA": 2,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWWDS_NMTW": {
+                "supply_units": 20,
+                "applications_by_region": {
+                  "CRSPAREA": 4,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "LFE_FRST": {
+                "supply_units": 7,
+                "applications_by_region": {
+                  "CRSPAREA": 4,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "YGMN": {
+                "supply_units": 0,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "NWBB_NWBBSHR": {
+                "supply_units": 10,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              },
+              "OPS": {
+                "supply_units": 3,
+                "applications_by_region": {
+                  "CRSPAREA": 0,
+                  "CTPRVN": 0,
+                  "ETC_AREA": 0
+                }
+              }
+            },
+            "institution_supply_units": 10,
+            "transfer_supply_units": 0,
+            "non_regional_counts": {
+              "INSTT_RECOMEND_DCSN_CNT": 0,
+              "INSTT_RECOMEND_PREPAR_CNT": 0,
+              "TRANSR_INSTT_ENFSN_CNT": 0
+            },
+            "result_status": "청약접수 종료"
+          },
+          "general_application_count_sum": 66,
+          "special_regional_application_count_sum": 10
+        }
+      ],
+      "general_rows": 16,
+      "special_rows": 4,
+      "rate_states": {
+        "ratio": 1,
+        "not_published": 3,
+        "shortfall": 12
+      },
+      "general_zero_application_rows": 1,
+      "positive_application_rows_with_unpublished_rate": 3,
+      "special_zero_supply_rows": 0,
+      "totals": {
+        "announced_general_units": 99,
+        "competition_general_units": 195,
+        "announced_special_units": 137,
+        "general_application_count_sum": 181,
+        "special_regional_application_count_sum": 41
+      }
+    }
+  }
+}

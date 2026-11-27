@@ -132,10 +132,23 @@ def react_workflow(page, origin, evidence):
     price = page.locator('input[name=price]')
     rate = page.locator('input[name=rate]')
     old_price, old_rate = price.input_value(), rate.input_value()
+    invalid_edit_requests = []
+
+    def record_invalid_edit(request):
+        if request.method == 'POST' and request.url.endswith('/commands'):
+            invalid_edit_requests.append(request.url)
+
+    page.on('request', record_invalid_edit)
     price.fill('-1')
     assert price.evaluate('(input) => input.validity.rangeUnderflow')
+    expect(finance).to_have_count(0)
     edit.click()
+    expect(price).to_have_value('-1')
+    expect(finance).to_have_count(0)
+    price.fill(old_price)
     expect(finance).to_be_visible()
+    page.remove_listener('request', record_invalid_edit)
+    assert not invalid_edit_requests, invalid_edit_requests
     price.fill('9')
     rate.fill('0')
 
@@ -261,7 +274,7 @@ def react_workflow(page, origin, evidence):
         JSON.stringify({ ...draft, sourceSnapshot: 'f'.repeat(64) }))""", draft)
     page.reload()
     restore.click()
-    expect(status).to_contain_text('작업 실패')
+    expect(status).to_have_text('원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.')
     expect(finance).to_have_count(0)
     expect(note).to_have_value('persisted fallback note')
     page.evaluate("""draft => {
@@ -361,9 +374,13 @@ def review_state_workflow(page, origin, evidence):
     expect(finance_cost.nth(1)).to_have_text('미산정')
     footprint.locator('xpath=ancestor::form').screenshot(path=evidence / 'ux-02-negative-footprint.png')
     footprint.fill('0')
+    expect(footprint).to_have_attribute('aria-invalid', 'true')
+    expect(footprint).to_have_accessible_description('건축면적을 0㎡보다 크게 입력하세요.')
+    assert footprint.evaluate('(input) => input.validity.rangeUnderflow')
+    expect(ledger).to_have_count(0)
+    footprint.fill(original_footprint)
     expect(footprint).not_to_have_attribute('aria-invalid', 'true')
     assert footprint.evaluate('(input) => input.validity.valid')
-    footprint.fill(original_footprint)
     expect(ledger).to_be_visible()
 
     original_a = finance_cost.first.inner_text()
@@ -409,15 +426,34 @@ def review_state_workflow(page, origin, evidence):
         assert data['operation'] == 'edit'
         plan = data['request']['plan']
         plan.update(construction_basis='explicit', construction_basis_area_m2='28000')
-        route.fallback(post_data=data)
+        route.fulfill(response=route.fetch(post_data=data))
 
     page.route(COMMANDS, other_basis, times=1)
-    edit.click()
+    with page.expect_response(lambda response: response.url.endswith('/commands')
+                              and response.request.method == 'POST') as edit_reply:
+        edit.click()
+    assert edit_reply.value.ok, edit_reply.value.status
+    saved_plan = edit_reply.value.json()['view']['request']['plan']
+    assert saved_plan['construction_basis'] == 'explicit', saved_plan['construction_basis']
+    assert saved_plan['construction_basis_area_m2'] == '28000', saved_plan['construction_basis_area_m2']
     expect(status).to_contain_text('조건 적용 완료')
     with page.expect_response(COMPARE) as blocked:
         calculate.click()
-    actual = blocked.value.json()['comparison']
-    assert actual['reason'] == 'incompatible_definition_unit_or_horizon'
+    blocked_reply = blocked.value.json()
+    actual = blocked_reply['comparison']
+    if actual['reason'] != 'incompatible_definition_unit_or_horizon':
+        observed = {'state': actual['state'], 'reason': actual['reason'], 'runs': {}}
+        for side in ('baseline', 'alternative'):
+            session_id = blocked_reply[side]['session_id']
+            view = page.request.get(f'{origin}/api/x1/sessions/{session_id}').json()['view']
+            plan = view['request']['plan']
+            observed['runs'][side] = {
+                'calculation_state': view['calculation_state'],
+                'result_status': (view.get('result') or {}).get('status'),
+                'construction_basis': plan.get('construction_basis'),
+                'construction_basis_area_m2': plan.get('construction_basis_area_m2'),
+            }
+        assert actual['reason'] == 'incompatible_definition_unit_or_horizon', observed
     assert actual['metrics'] is None
     cost = pair.get_by_role('row').filter(has=page.get_by_role('rowheader', name='금융 전 비용', exact=True))
     expect(cost.locator('td').last).to_have_text('공사비 기준면적이 다릅니다.')

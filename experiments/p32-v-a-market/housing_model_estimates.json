@@ -1,0 +1,2236 @@
+{
+  "market_source_rows": 75703,
+  "spatially_linked_rows": 66887,
+  "excluded_rows": {
+    "cancelled": 4895,
+    "indistinguishable": 1213
+  },
+  "covered_district_months": 432,
+  "reused_district_months": 336,
+  "new_district_months": 96,
+  "new_pages": 96,
+  "sites": {
+    "gocheok4": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "059.9816A": {
+          "exclusive_m2": "59.9816",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 168,
+            "complex_count": 17,
+            "largest_complex_share": 0.2083,
+            "normalized_price_distribution_krw": {
+              "q1": 555338756,
+              "median": 679764168,
+              "q3": 850868511
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 546483280,
+              "median": 643261347,
+              "q3": 778377629
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1220,
+            "complex_count": 65,
+            "largest_complex_share": 0.0959,
+            "normalized_price_distribution_krw": {
+              "q1": 555292544,
+              "median": 698747169,
+              "q3": 901263663
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 464012377,
+              "median": 569394902,
+              "q3": 758526073
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 508912386,
+            "median": 619816805,
+            "q3": 762535884
+          }
+        },
+        "059.9969B": {
+          "exclusive_m2": "59.9969",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 168,
+            "complex_count": 17,
+            "largest_complex_share": 0.2083,
+            "normalized_price_distribution_krw": {
+              "q1": 555480411,
+              "median": 679937561,
+              "q3": 851085549
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 546622676,
+              "median": 643425429,
+              "q3": 778576176
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1169,
+            "complex_count": 65,
+            "largest_complex_share": 0.1001,
+            "normalized_price_distribution_krw": {
+              "q1": 551718693,
+              "median": 703599095,
+              "q3": 911167874
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 464130737,
+              "median": 569540142,
+              "q3": 758719556
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 509042198,
+            "median": 619974906,
+            "q3": 762730390
+          }
+        },
+        "059.9509C": {
+          "exclusive_m2": "59.9509",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 168,
+            "complex_count": 17,
+            "largest_complex_share": 0.2083,
+            "normalized_price_distribution_krw": {
+              "q1": 555054521,
+              "median": 679416249,
+              "q3": 850433016
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 546203577,
+              "median": 642932111,
+              "q3": 777979237
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1237,
+            "complex_count": 65,
+            "largest_complex_share": 0.0946,
+            "normalized_price_distribution_krw": {
+              "q1": 555100926,
+              "median": 697126748,
+              "q3": 900163664
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 463774885,
+              "median": 569103472,
+              "q3": 758137841
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 508651912,
+            "median": 619499568,
+            "q3": 762145600
+          }
+        },
+        "059.9689D": {
+          "exclusive_m2": "59.9689",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 168,
+            "complex_count": 17,
+            "largest_complex_share": 0.2083,
+            "normalized_price_distribution_krw": {
+              "q1": 555221173,
+              "median": 679620240,
+              "q3": 850688355
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 546367572,
+              "median": 643125148,
+              "q3": 778212822
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1237,
+            "complex_count": 65,
+            "largest_complex_share": 0.0946,
+            "normalized_price_distribution_krw": {
+              "q1": 555267593,
+              "median": 697336058,
+              "q3": 900433934
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 463914131,
+              "median": 569274343,
+              "q3": 758365469
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 508804633,
+            "median": 619685570,
+            "q3": 762374431
+          }
+        },
+        "084.9349A": {
+          "exclusive_m2": "84.9349",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 20,
+            "largest_complex_share": 0.2618,
+            "normalized_price_distribution_krw": {
+              "q1": 790138613,
+              "median": 899734110,
+              "q3": 1024456019
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 614735945,
+              "median": 783173040,
+              "q3": 885650657
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 970,
+            "complex_count": 66,
+            "largest_complex_share": 0.0907,
+            "normalized_price_distribution_krw": {
+              "q1": 689917959,
+              "median": 849323950,
+              "q3": 977196703
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 605820128,
+              "median": 680808338,
+              "q3": 852647540
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 720628036,
+            "median": 877670457,
+            "q3": 1079762945
+          }
+        },
+        "084.9471B": {
+          "exclusive_m2": "84.9471",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 20,
+            "largest_complex_share": 0.2618,
+            "normalized_price_distribution_krw": {
+              "q1": 790252108,
+              "median": 899863347,
+              "q3": 1024603171
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 614824245,
+              "median": 783285534,
+              "q3": 885777872
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 970,
+            "complex_count": 66,
+            "largest_complex_share": 0.0907,
+            "normalized_price_distribution_krw": {
+              "q1": 690017058,
+              "median": 849445946,
+              "q3": 977337067
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 605907148,
+              "median": 680906129,
+              "q3": 852770014
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 720731546,
+            "median": 877796526,
+            "q3": 1079918041
+          }
+        },
+        "084.8751C": {
+          "exclusive_m2": "84.8751",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 20,
+            "largest_complex_share": 0.2618,
+            "normalized_price_distribution_krw": {
+              "q1": 789582301,
+              "median": 899100636,
+              "q3": 1023734732
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 614303128,
+              "median": 782621632,
+              "q3": 885027099
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 970,
+            "complex_count": 66,
+            "largest_complex_share": 0.0907,
+            "normalized_price_distribution_krw": {
+              "q1": 689432209,
+              "median": 848725968,
+              "q3": 976508690
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 605393589,
+              "median": 680329002,
+              "q3": 852047217
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 720120664,
+            "median": 877052517,
+            "q3": 1079002718
+          }
+        }
+      },
+      "models_with_primary": 7,
+      "models_with_relaxed": 7
+    },
+    "sindang10": {
+      "state": "target_area_unavailable",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {},
+      "models_with_primary": 0,
+      "models_with_relaxed": 0,
+      "hypothetical_examples": {
+        "59": {
+          "state": "hypothetical_scenario",
+          "target_exclusive_m2": "59",
+          "area_provenance": "user_defined",
+          "method": "district_resale_price_per_exclusive_m2_times_area",
+          "price_distribution_krw": {
+            "q1": 746734090,
+            "median": 937948724,
+            "q3": 1147218125
+          },
+          "basis": {
+            "state": "indicative_basis",
+            "scope": "anchor_administrative_district",
+            "transaction_count": 1599,
+            "complex_count": 91,
+            "largest_complex_share": 0.1995,
+            "distribution_krw_per_exclusive_m2": {
+              "q1": 12656510,
+              "median": 15897436,
+              "q3": 19444375
+            }
+          }
+        },
+        "84": {
+          "state": "hypothetical_scenario",
+          "target_exclusive_m2": "84",
+          "area_provenance": "user_defined",
+          "method": "district_resale_price_per_exclusive_m2_times_area",
+          "price_distribution_krw": {
+            "q1": 1063146840,
+            "median": 1335384624,
+            "q3": 1633327500
+          },
+          "basis": {
+            "state": "indicative_basis",
+            "scope": "anchor_administrative_district",
+            "transaction_count": 1599,
+            "complex_count": 91,
+            "largest_complex_share": 0.1995,
+            "distribution_krw_per_exclusive_m2": {
+              "q1": 12656510,
+              "median": 15897436,
+              "q3": 19444375
+            }
+          }
+        }
+      }
+    },
+    "cheolsan10_11": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "059.9979A": {
+          "exclusive_m2": "59.9979",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 7,
+            "largest_complex_share": 0.3249,
+            "normalized_price_distribution_krw": {
+              "q1": 642010634,
+              "median": 780753453,
+              "q3": 1050313354
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 603207494,
+              "median": 642010634,
+              "q3": 756999322
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1001,
+            "complex_count": 35,
+            "largest_complex_share": 0.1169,
+            "normalized_price_distribution_krw": {
+              "q1": 588472000,
+              "median": 714689700,
+              "q3": 907683812
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 518879088,
+              "median": 596171518,
+              "q3": 766208276
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 575011414,
+            "median": 741580884,
+            "q3": 903710449
+          }
+        },
+        "059.9960B": {
+          "exclusive_m2": "59.9960",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 7,
+            "largest_complex_share": 0.3249,
+            "normalized_price_distribution_krw": {
+              "q1": 641990303,
+              "median": 780728729,
+              "q3": 1050280093
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 603188392,
+              "median": 641990303,
+              "q3": 756975350
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1001,
+            "complex_count": 35,
+            "largest_complex_share": 0.1169,
+            "normalized_price_distribution_krw": {
+              "q1": 588453365,
+              "median": 714667067,
+              "q3": 907655068
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 518862656,
+              "median": 596152639,
+              "q3": 766184012
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 574993205,
+            "median": 741557400,
+            "q3": 903681831
+          }
+        },
+        "059.9467C": {
+          "exclusive_m2": "59.9467",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 7,
+            "largest_complex_share": 0.3249,
+            "normalized_price_distribution_krw": {
+              "q1": 641462765,
+              "median": 780087187,
+              "q3": 1049417056
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 602692739,
+              "median": 641462765,
+              "q3": 756353327
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1001,
+            "complex_count": 35,
+            "largest_complex_share": 0.1169,
+            "normalized_price_distribution_krw": {
+              "q1": 587969820,
+              "median": 714079810,
+              "q3": 906909228
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 518436295,
+              "median": 595662767,
+              "q3": 765554422
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 574520720,
+            "median": 740948046,
+            "q3": 902939256
+          }
+        },
+        "059.9155D": {
+          "exclusive_m2": "59.9155",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 7,
+            "largest_complex_share": 0.3249,
+            "normalized_price_distribution_krw": {
+              "q1": 641128908,
+              "median": 779681181,
+              "q3": 1048870874
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 602379060,
+              "median": 641128908,
+              "q3": 755959673
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1006,
+            "complex_count": 35,
+            "largest_complex_share": 0.1163,
+            "normalized_price_distribution_krw": {
+              "q1": 588576462,
+              "median": 714117375,
+              "q3": 909923095
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 518166469,
+              "median": 595352747,
+              "q3": 765155980
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 574221704,
+            "median": 740562410,
+            "q3": 902469310
+          }
+        },
+        "059.5081E": {
+          "exclusive_m2": "59.5081",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 317,
+            "complex_count": 7,
+            "largest_complex_share": 0.3249,
+            "normalized_price_distribution_krw": {
+              "q1": 636769503,
+              "median": 774379680,
+              "q3": 1041738996
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 598283138,
+              "median": 636769503,
+              "q3": 750819468
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1063,
+            "complex_count": 36,
+            "largest_complex_share": 0.1101,
+            "normalized_price_distribution_krw": {
+              "q1": 569566676,
+              "median": 699272620,
+              "q3": 890965052
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 507208421,
+              "median": 574411073,
+              "q3": 756245722
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 570317240,
+            "median": 735526900,
+            "q3": 896332901
+          }
+        }
+      },
+      "models_with_primary": 5,
+      "models_with_relaxed": 5
+    },
+    "yeouido_sibeom": {
+      "state": "target_area_unavailable",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {},
+      "models_with_primary": 0,
+      "models_with_relaxed": 0,
+      "hypothetical_examples": {
+        "59": {
+          "state": "hypothetical_scenario",
+          "target_exclusive_m2": "59",
+          "area_provenance": "user_defined",
+          "method": "district_resale_price_per_exclusive_m2_times_area",
+          "price_distribution_krw": {
+            "q1": 774285379,
+            "median": 990423383,
+            "q3": 1220015157
+          },
+          "basis": {
+            "state": "indicative_basis",
+            "scope": "anchor_administrative_district",
+            "transaction_count": 3710,
+            "complex_count": 150,
+            "largest_complex_share": 0.0558,
+            "distribution_krw_per_exclusive_m2": {
+              "q1": 13123481,
+              "median": 16786837,
+              "q3": 20678223
+            }
+          }
+        },
+        "84": {
+          "state": "hypothetical_scenario",
+          "target_exclusive_m2": "84",
+          "area_provenance": "user_defined",
+          "method": "district_resale_price_per_exclusive_m2_times_area",
+          "price_distribution_krw": {
+            "q1": 1102372404,
+            "median": 1410094308,
+            "q3": 1736970732
+          },
+          "basis": {
+            "state": "indicative_basis",
+            "scope": "anchor_administrative_district",
+            "transaction_count": 3710,
+            "complex_count": 150,
+            "largest_complex_share": 0.0558,
+            "distribution_krw_per_exclusive_m2": {
+              "q1": 13123481,
+              "median": 16786837,
+              "q3": 20678223
+            }
+          }
+        }
+      }
+    },
+    "choryang3": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "059.9445A": {
+          "exclusive_m2": "59.9445",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 64,
+            "complex_count": 8,
+            "largest_complex_share": 0.3594,
+            "normalized_price_distribution_krw": {
+              "q1": 186333604,
+              "median": 395801552,
+              "q3": 482720962
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 187866295,
+              "median": 212200820,
+              "q3": 284482102
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 187,
+            "complex_count": 26,
+            "largest_complex_share": 0.2674,
+            "normalized_price_distribution_krw": {
+              "q1": 173528859,
+              "median": 389754227,
+              "q3": 466955507
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 121309107,
+              "median": 174041433,
+              "q3": 230642696
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 247427038,
+            "median": 358169706,
+            "q3": 437814067
+          }
+        },
+        "059.9942B": {
+          "exclusive_m2": "59.9942",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 64,
+            "complex_count": 8,
+            "largest_complex_share": 0.3594,
+            "normalized_price_distribution_krw": {
+              "q1": 186488093,
+              "median": 396129711,
+              "q3": 483121186
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 188022055,
+              "median": 212376755,
+              "q3": 284717966
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 186,
+            "complex_count": 25,
+            "largest_complex_share": 0.2688,
+            "normalized_price_distribution_krw": {
+              "q1": 173575804,
+              "median": 393549795,
+              "q3": 467423545
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 118507062,
+              "median": 174214123,
+              "q3": 232928190
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 247632180,
+            "median": 358466665,
+            "q3": 438177059
+          }
+        },
+        "070.9993A": {
+          "exclusive_m2": "70.9993",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 159,
+            "complex_count": 16,
+            "largest_complex_share": 0.3208,
+            "normalized_price_distribution_krw": {
+              "q1": 434879512,
+              "median": 484288959,
+              "q3": 534820255
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 215388324,
+              "median": 275943968,
+              "q3": 379848061
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 191,
+            "complex_count": 29,
+            "largest_complex_share": 0.267,
+            "normalized_price_distribution_krw": {
+              "q1": 287362061,
+              "median": 470766671,
+              "q3": 524806243
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 171116822,
+              "median": 215897089,
+              "q3": 285086823
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 293056853,
+            "median": 424222379,
+            "q3": 518554534
+          }
+        },
+        "084.9763A": {
+          "exclusive_m2": "84.9763",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 193,
+            "complex_count": 20,
+            "largest_complex_share": 0.2539,
+            "normalized_price_distribution_krw": {
+              "q1": 400009885,
+              "median": 530180936,
+              "q3": 594733918
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 219763515,
+              "median": 261491888,
+              "q3": 454727049
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 241,
+            "complex_count": 38,
+            "largest_complex_share": 0.2033,
+            "normalized_price_distribution_krw": {
+              "q1": 261280014,
+              "median": 471740932,
+              "q3": 582004709
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 202224309,
+              "median": 234172647,
+              "q3": 323771190
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 350748346,
+            "median": 507735262,
+            "q3": 620637748
+          }
+        }
+      },
+      "models_with_primary": 4,
+      "models_with_relaxed": 4
+    },
+    "gwacheon4": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "049.9972A": {
+          "exclusive_m2": "49.9972",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 5,
+            "complex_count": 1,
+            "largest_complex_share": 1.0,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 321,
+            "complex_count": 8,
+            "largest_complex_share": 0.3115,
+            "normalized_price_distribution_krw": {
+              "q1": 1333925629,
+              "median": 1468542590,
+              "q3": 1628437281
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1318936318,
+              "median": 1442790066,
+              "q3": 1575241545
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1130066463,
+            "median": 1295111720,
+            "q3": 1458438823
+          }
+        },
+        "049.9899B": {
+          "exclusive_m2": "49.9899",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 5,
+            "complex_count": 1,
+            "largest_complex_share": 1.0,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 304,
+            "complex_count": 7,
+            "largest_complex_share": 0.3289,
+            "normalized_price_distribution_krw": {
+              "q1": 1334175813,
+              "median": 1478139760,
+              "q3": 1643746295
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1332205565,
+              "median": 1496064027,
+              "q3": 1575288400
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1129901464,
+            "median": 1294922623,
+            "q3": 1458225879
+          }
+        },
+        "049.9972T": {
+          "exclusive_m2": "49.9972",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 5,
+            "complex_count": 1,
+            "largest_complex_share": 1.0,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 321,
+            "complex_count": 8,
+            "largest_complex_share": 0.3115,
+            "normalized_price_distribution_krw": {
+              "q1": 1333925629,
+              "median": 1468542590,
+              "q3": 1628437281
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1318936318,
+              "median": 1442790066,
+              "q3": 1575241545
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1130066463,
+            "median": 1295111720,
+            "q3": 1458438823
+          }
+        },
+        "049.9899T": {
+          "exclusive_m2": "49.9899",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 5,
+            "complex_count": 1,
+            "largest_complex_share": 1.0,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 304,
+            "complex_count": 7,
+            "largest_complex_share": 0.3289,
+            "normalized_price_distribution_krw": {
+              "q1": 1334175813,
+              "median": 1478139760,
+              "q3": 1643746295
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1332205565,
+              "median": 1496064027,
+              "q3": 1575288400
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1129901464,
+            "median": 1294922623,
+            "q3": 1458225879
+          }
+        },
+        "059.9608A": {
+          "exclusive_m2": "59.9608",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 296,
+            "complex_count": 7,
+            "largest_complex_share": 0.3378,
+            "normalized_price_distribution_krw": {
+              "q1": 1589544066,
+              "median": 1740124922,
+              "q3": 1916411097
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1564414997,
+              "median": 1666161259,
+              "q3": 1840060260
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 305,
+            "complex_count": 8,
+            "largest_complex_share": 0.3279,
+            "normalized_price_distribution_krw": {
+              "q1": 1592411425,
+              "median": 1749060724,
+              "q3": 1915344987
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1581778115,
+              "median": 1730313829,
+              "q3": 1870553894
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1355269678,
+            "median": 1553205676,
+            "q3": 1749081120
+          }
+        },
+        "059.9933B": {
+          "exclusive_m2": "59.9933",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 296,
+            "complex_count": 7,
+            "largest_complex_share": 0.3378,
+            "normalized_price_distribution_krw": {
+              "q1": 1590405632,
+              "median": 1741068106,
+              "q3": 1917449831
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1565262942,
+              "median": 1667064353,
+              "q3": 1841057611
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 305,
+            "complex_count": 8,
+            "largest_complex_share": 0.3279,
+            "normalized_price_distribution_krw": {
+              "q1": 1593274545,
+              "median": 1750008751,
+              "q3": 1916383144
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1582635471,
+              "median": 1731251695,
+              "q3": 1871567773
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1356004263,
+            "median": 1554047545,
+            "q3": 1750029158
+          }
+        },
+        "059.9913C": {
+          "exclusive_m2": "59.9913",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 296,
+            "complex_count": 7,
+            "largest_complex_share": 0.3378,
+            "normalized_price_distribution_krw": {
+              "q1": 1590352612,
+              "median": 1741010064,
+              "q3": 1917385909
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1565210761,
+              "median": 1667008778,
+              "q3": 1840996236
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 305,
+            "complex_count": 8,
+            "largest_complex_share": 0.3279,
+            "normalized_price_distribution_krw": {
+              "q1": 1593221430,
+              "median": 1749950411,
+              "q3": 1916319258
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1582582711,
+              "median": 1731193981,
+              "q3": 1871505380
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1355959057,
+            "median": 1553995738,
+            "q3": 1749970817
+          }
+        },
+        "059.9933T": {
+          "exclusive_m2": "59.9933",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 296,
+            "complex_count": 7,
+            "largest_complex_share": 0.3378,
+            "normalized_price_distribution_krw": {
+              "q1": 1590405632,
+              "median": 1741068106,
+              "q3": 1917449831
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1565262942,
+              "median": 1667064353,
+              "q3": 1841057611
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 305,
+            "complex_count": 8,
+            "largest_complex_share": 0.3279,
+            "normalized_price_distribution_krw": {
+              "q1": 1593274545,
+              "median": 1750008751,
+              "q3": 1916383144
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1582635471,
+              "median": 1731251695,
+              "q3": 1871567773
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1356004263,
+            "median": 1554047545,
+            "q3": 1750029158
+          }
+        },
+        "074.9852A": {
+          "exclusive_m2": "74.9852",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 11,
+            "complex_count": 2,
+            "largest_complex_share": 0.8182,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 368,
+            "complex_count": 13,
+            "largest_complex_share": 0.3016,
+            "normalized_price_distribution_krw": {
+              "q1": 1588847160,
+              "median": 1809959721,
+              "q3": 2030336987
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1588650793,
+              "median": 1721322001,
+              "q3": 1972598061
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1694860107,
+            "median": 1942393000,
+            "q3": 2187349028
+          }
+        },
+        "074.9942B": {
+          "exclusive_m2": "74.9942",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 11,
+            "complex_count": 2,
+            "largest_complex_share": 0.8182,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 421,
+            "complex_count": 13,
+            "largest_complex_share": 0.2637,
+            "normalized_price_distribution_krw": {
+              "q1": 1628850081,
+              "median": 1835368114,
+              "q3": 2054072857
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1588841468,
+              "median": 1721528600,
+              "q3": 1961108477
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1695063530,
+            "median": 1942626134,
+            "q3": 2187611562
+          }
+        },
+        "074.9947C": {
+          "exclusive_m2": "74.9947",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 11,
+            "complex_count": 2,
+            "largest_complex_share": 0.8182,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 421,
+            "complex_count": 13,
+            "largest_complex_share": 0.2637,
+            "normalized_price_distribution_krw": {
+              "q1": 1628860941,
+              "median": 1835380351,
+              "q3": 2054086552
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1588852062,
+              "median": 1721540078,
+              "q3": 1961121553
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1695074831,
+            "median": 1942639085,
+            "q3": 2187626147
+          }
+        },
+        "074.8487T": {
+          "exclusive_m2": "74.8487",
+          "primary": {
+            "state": "insufficient_sample",
+            "transaction_count": 11,
+            "complex_count": 2,
+            "largest_complex_share": 0.8182,
+            "normalized_price_distribution_krw": null,
+            "complex_balanced_distribution_krw": null
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 86,
+            "complex_count": 9,
+            "largest_complex_share": 0.3837,
+            "normalized_price_distribution_krw": {
+              "q1": 1647392984,
+              "median": 1831881717,
+              "q3": 2047525038
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1647752326,
+              "median": 1807007812,
+              "q3": 1979172356
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1691774852,
+            "median": 1938857147,
+            "q3": 2183367267
+          }
+        },
+        "084.9966A": {
+          "exclusive_m2": "84.9966",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816065067,
+              "median": 2075892384,
+              "q3": 2322680357
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800754228,
+              "median": 1951138592,
+              "q3": 2222672591
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811067448,
+              "median": 2071623243,
+              "q3": 2315995804
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800754228,
+              "median": 1938100744,
+              "q3": 2196426562
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921143726,
+            "median": 2201725152,
+            "q3": 2479385671
+          }
+        },
+        "084.9973B": {
+          "exclusive_m2": "84.9973",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816080024,
+              "median": 2075909480,
+              "q3": 2322699485
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800769059,
+              "median": 1951154661,
+              "q3": 2222690896
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811082364,
+              "median": 2071640304,
+              "q3": 2316014877
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800769059,
+              "median": 1938116705,
+              "q3": 2196444651
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921159548,
+            "median": 2201743285,
+            "q3": 2479406090
+          }
+        },
+        "084.9939C": {
+          "exclusive_m2": "84.9939",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816007378,
+              "median": 2075826441,
+              "q3": 2322606574
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800697026,
+              "median": 1951076612,
+              "q3": 2222601986
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811009918,
+              "median": 2071557436,
+              "q3": 2315922234
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800697026,
+              "median": 1938039178,
+              "q3": 2196356791
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921082699,
+            "median": 2201655213,
+            "q3": 2479306910
+          }
+        },
+        "084.9493D": {
+          "exclusive_m2": "84.9493",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1815054440,
+              "median": 2074737165,
+              "q3": 2321387802
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1799752122,
+              "median": 1950052798,
+              "q3": 2221435689
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 388,
+            "complex_count": 13,
+            "largest_complex_share": 0.2861,
+            "normalized_price_distribution_krw": {
+              "q1": 1810098495,
+              "median": 2049367995,
+              "q3": 2299277341
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1799752122,
+              "median": 1937022205,
+              "q3": 2195204267
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1920074623,
+            "median": 2200499908,
+            "q3": 2478005910
+          }
+        },
+        "084.9990F": {
+          "exclusive_m2": "84.9990",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816116346,
+              "median": 2075951000,
+              "q3": 2322745941
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800805075,
+              "median": 1951193685,
+              "q3": 2222735351
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811118586,
+              "median": 2071681738,
+              "q3": 2316061199
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800805075,
+              "median": 1938155469,
+              "q3": 2196488582
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921197972,
+            "median": 2201787321,
+            "q3": 2479455680
+          }
+        },
+        "084.9953G": {
+          "exclusive_m2": "84.9953",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816037291,
+              "median": 2075860634,
+              "q3": 2322644832
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800726686,
+              "median": 1951108750,
+              "q3": 2222638596
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811039749,
+              "median": 2071591558,
+              "q3": 2315960381
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800726686,
+              "median": 1938071101,
+              "q3": 2196392969
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921114343,
+            "median": 2201691478,
+            "q3": 2479347749
+          }
+        },
+        "084.9955H": {
+          "exclusive_m2": "84.9955",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816041564,
+              "median": 2075865518,
+              "q3": 2322650297
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800730924,
+              "median": 1951113341,
+              "q3": 2222643826
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811044010,
+              "median": 2071596432,
+              "q3": 2315965831
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800730924,
+              "median": 1938075662,
+              "q3": 2196398137
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921118863,
+            "median": 2201696658,
+            "q3": 2479353583
+          }
+        },
+        "084.9962T": {
+          "exclusive_m2": "84.9962",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 340,
+            "complex_count": 9,
+            "largest_complex_share": 0.3265,
+            "normalized_price_distribution_krw": {
+              "q1": 1816056521,
+              "median": 2075882614,
+              "q3": 2322669426
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800745754,
+              "median": 1951129410,
+              "q3": 2222662131
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 367,
+            "complex_count": 13,
+            "largest_complex_share": 0.3025,
+            "normalized_price_distribution_krw": {
+              "q1": 1811058925,
+              "median": 2071613493,
+              "q3": 2315984904
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 1800745754,
+              "median": 1938091623,
+              "q3": 2196416226
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 1921134685,
+            "median": 2201714791,
+            "q3": 2479374002
+          }
+        },
+        "099.9251A": {
+          "exclusive_m2": "99.9251",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 27,
+            "complex_count": 3,
+            "largest_complex_share": 0.5556,
+            "normalized_price_distribution_krw": {
+              "q1": 2478390319,
+              "median": 2578325413,
+              "q3": 2682606224
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 2472911929,
+              "median": 2578325413,
+              "q3": 2614572036
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 51,
+            "complex_count": 5,
+            "largest_complex_share": 0.3333,
+            "normalized_price_distribution_krw": {
+              "q1": 2374233489,
+              "median": 2548673824,
+              "q3": 2658054194
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 2367498445,
+              "median": 2578325413,
+              "q3": 2650818660
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 2258566566,
+            "median": 2588428314,
+            "q3": 2914856136
+          }
+        }
+      },
+      "models_with_primary": 13,
+      "models_with_relaxed": 21
+    },
+    "daeyeon3": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "059.9530A": {
+          "exclusive_m2": "59.9530",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 258,
+            "complex_count": 9,
+            "largest_complex_share": 0.4225,
+            "normalized_price_distribution_krw": {
+              "q1": 520196351,
+              "median": 577167697,
+              "q3": 617102978
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 242111863,
+              "median": 324797926,
+              "q3": 579838485
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 688,
+            "complex_count": 54,
+            "largest_complex_share": 0.1584,
+            "normalized_price_distribution_krw": {
+              "q1": 230615706,
+              "median": 475186760,
+              "q3": 573829445
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 159553222,
+              "median": 187322207,
+              "q3": 261081867
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 289308957,
+            "median": 394756392,
+            "q3": 548158972
+          }
+        },
+        "059.7650B": {
+          "exclusive_m2": "59.7650",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 257,
+            "complex_count": 8,
+            "largest_complex_share": 0.4241,
+            "normalized_price_distribution_krw": {
+              "q1": 518815055,
+              "median": 575685166,
+              "q3": 615890525
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 258954899,
+              "median": 411740050,
+              "q3": 582454457
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 697,
+            "complex_count": 58,
+            "largest_complex_share": 0.1564,
+            "normalized_price_distribution_krw": {
+              "q1": 225131843,
+              "median": 473233441,
+              "q3": 570329997
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 159890027,
+              "median": 189799920,
+              "q3": 260263169
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 288401745,
+            "median": 393518519,
+            "q3": 546440061
+          }
+        },
+        "084.9812A": {
+          "exclusive_m2": "84.9812",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 488,
+            "complex_count": 26,
+            "largest_complex_share": 0.4508,
+            "normalized_price_distribution_krw": {
+              "q1": 575086620,
+              "median": 690009743,
+              "q3": 740190753
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 241725743,
+              "median": 297650600,
+              "q3": 441199106
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1025,
+            "complex_count": 82,
+            "largest_complex_share": 0.2146,
+            "normalized_price_distribution_krw": {
+              "q1": 365058422,
+              "median": 571373617,
+              "q3": 715262602
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 225994531,
+              "median": 264197667,
+              "q3": 370581898
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 410084939,
+            "median": 559552848,
+            "q3": 776995434
+          }
+        },
+        "084.8319B": {
+          "exclusive_m2": "84.8319",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 502,
+            "complex_count": 26,
+            "largest_complex_share": 0.4382,
+            "normalized_price_distribution_krw": {
+              "q1": 560348363,
+              "median": 683307079,
+              "q3": 738710355
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 241301065,
+              "median": 297127670,
+              "q3": 432910226
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 1151,
+            "complex_count": 83,
+            "largest_complex_share": 0.1911,
+            "normalized_price_distribution_krw": {
+              "q1": 377652505,
+              "median": 579334835,
+              "q3": 713365052
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 226295988,
+              "median": 264220626,
+              "q3": 369956608
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 409364477,
+            "median": 558569792,
+            "q3": 775630362
+          }
+        },
+        "099.9118A": {
+          "exclusive_m2": "99.9118",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 61,
+            "complex_count": 3,
+            "largest_complex_share": 0.8525,
+            "normalized_price_distribution_krw": {
+              "q1": 811566875,
+              "median": 829381757,
+              "q3": 861052660
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 542140022,
+              "median": 724184945,
+              "q3": 782721645
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 100,
+            "complex_count": 9,
+            "largest_complex_share": 0.52,
+            "normalized_price_distribution_krw": {
+              "q1": 412156282,
+              "median": 803154291,
+              "q3": 845464637
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 402309396,
+              "median": 435658799,
+              "q3": 724184945
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 482133982,
+            "median": 657862353,
+            "q3": 913508075
+          }
+        },
+        "099.7311B": {
+          "exclusive_m2": "99.7311",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 61,
+            "complex_count": 3,
+            "largest_complex_share": 0.8525,
+            "normalized_price_distribution_krw": {
+              "q1": 810099079,
+              "median": 827881741,
+              "q3": 859495364
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 541159510,
+              "median": 722875188,
+              "q3": 781306019
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 94,
+            "complex_count": 8,
+            "largest_complex_share": 0.5532,
+            "normalized_price_distribution_krw": {
+              "q1": 434067536,
+              "median": 815038707,
+              "q3": 844676478
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 389875328,
+              "median": 566719223,
+              "q3": 752090603
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 481261997,
+            "median": 656672547,
+            "q3": 911855908
+          }
+        }
+      },
+      "models_with_primary": 6,
+      "models_with_relaxed": 6
+    },
+    "lh_daejeon_daedong_2_1bl": {
+      "state": "exploratory",
+      "source": {
+        "molit": "15126468",
+        "capture_manifest_sha256": "9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f",
+        "reb": "15106861",
+        "reb_edition": "2026-08-31",
+        "reb_sha256": "87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+        "reb_name_history": {
+          "dataset": "15106867",
+          "edition": "2026-08-31",
+          "sha256": "ddea1d3199be8828cb4424fe9f5efd134a77cbf77b5089a52288252532258177"
+        }
+      },
+      "models": {
+        "059.8900A": {
+          "exclusive_m2": "59.89",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 320,
+            "complex_count": 8,
+            "largest_complex_share": 0.4781,
+            "normalized_price_distribution_krw": {
+              "q1": 236304915,
+              "median": 368518815,
+              "q3": 394490338
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 217837387,
+              "median": 277251443,
+              "q3": 333710142
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 695,
+            "complex_count": 26,
+            "largest_complex_share": 0.2201,
+            "normalized_price_distribution_krw": {
+              "q1": 195918667,
+              "median": 300037574,
+              "q3": 353601644
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 135436076,
+              "median": 177754295,
+              "q3": 282704102
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 208238249,
+            "median": 260757287,
+            "q3": 310355131
+          }
+        },
+        "059.9100B": {
+          "exclusive_m2": "59.91",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 320,
+            "complex_count": 8,
+            "largest_complex_share": 0.4781,
+            "normalized_price_distribution_krw": {
+              "q1": 236383827,
+              "median": 368641880,
+              "q3": 394622076
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 217910133,
+              "median": 277344030,
+              "q3": 333821583
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 695,
+            "complex_count": 26,
+            "largest_complex_share": 0.2201,
+            "normalized_price_distribution_krw": {
+              "q1": 195984094,
+              "median": 300137770,
+              "q3": 353719728
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 135481304,
+              "median": 177813655,
+              "q3": 282798510
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 208307789,
+            "median": 260844366,
+            "q3": 310458772
+          }
+        },
+        "059.6800C": {
+          "exclusive_m2": "59.68",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 320,
+            "complex_count": 8,
+            "largest_complex_share": 0.4781,
+            "normalized_price_distribution_krw": {
+              "q1": 235476328,
+              "median": 367226630,
+              "q3": 393107086
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 217073556,
+              "median": 276279281,
+              "q3": 332540011
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 702,
+            "complex_count": 26,
+            "largest_complex_share": 0.2179,
+            "normalized_price_distribution_krw": {
+              "q1": 194061658,
+              "median": 298985513,
+              "q3": 348675439
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 134961179,
+              "median": 177131012,
+              "q3": 281712820
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 207508076,
+            "median": 259842960,
+            "q3": 309266892
+          }
+        },
+        "059.8000D": {
+          "exclusive_m2": "59.80",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 320,
+            "complex_count": 8,
+            "largest_complex_share": 0.4781,
+            "normalized_price_distribution_krw": {
+              "q1": 235949806,
+              "median": 367965021,
+              "q3": 393897515
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 217510031,
+              "median": 276834802,
+              "q3": 333208657
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 695,
+            "complex_count": 26,
+            "largest_complex_share": 0.2201,
+            "normalized_price_distribution_krw": {
+              "q1": 195624250,
+              "median": 299586691,
+              "q3": 353070267
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 135232549,
+              "median": 177487174,
+              "q3": 282279267
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 207925318,
+            "median": 260365433,
+            "q3": 309888743
+          }
+        },
+        "084.6600A": {
+          "exclusive_m2": "84.66",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 336,
+            "complex_count": 8,
+            "largest_complex_share": 0.2262,
+            "normalized_price_distribution_krw": {
+              "q1": 280241869,
+              "median": 394498080,
+              "q3": 542947752
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 263407510,
+              "median": 327029622,
+              "q3": 424039725
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 804,
+            "complex_count": 24,
+            "largest_complex_share": 0.1592,
+            "normalized_price_distribution_krw": {
+              "q1": 269331919,
+              "median": 385926841,
+              "q3": 479803974
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 215326172,
+              "median": 261363093,
+              "q3": 372375090
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 294363836,
+            "median": 368604306,
+            "q3": 438715401
+          }
+        },
+        "084.9700B": {
+          "exclusive_m2": "84.97",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 336,
+            "complex_count": 8,
+            "largest_complex_share": 0.2262,
+            "normalized_price_distribution_krw": {
+              "q1": 281268032,
+              "median": 395942616,
+              "q3": 544935867
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 264372031,
+              "median": 328227108,
+              "q3": 425592434
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 735,
+            "complex_count": 24,
+            "largest_complex_share": 0.1401,
+            "normalized_price_distribution_krw": {
+              "q1": 266915866,
+              "median": 369885077,
+              "q3": 444861782
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 216114633,
+              "median": 262320128,
+              "q3": 373619472
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 295441710,
+            "median": 369954027,
+            "q3": 440321847
+          }
+        },
+        "084.9300C": {
+          "exclusive_m2": "84.93",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 336,
+            "complex_count": 8,
+            "largest_complex_share": 0.2262,
+            "normalized_price_distribution_krw": {
+              "q1": 281135624,
+              "median": 395756224,
+              "q3": 544679336
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 264247576,
+              "median": 328072594,
+              "q3": 425392084
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 804,
+            "complex_count": 24,
+            "largest_complex_share": 0.1592,
+            "normalized_price_distribution_krw": {
+              "q1": 270190880,
+              "median": 387157649,
+              "q3": 481334178
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 216012896,
+              "median": 262196639,
+              "q3": 373562679
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 295302629,
+            "median": 369779869,
+            "q3": 440114564
+          }
+        },
+        "084.8600D": {
+          "exclusive_m2": "84.86",
+          "primary": {
+            "state": "housing_type_estimate",
+            "transaction_count": 336,
+            "complex_count": 8,
+            "largest_complex_share": 0.2262,
+            "normalized_price_distribution_krw": {
+              "q1": 280903909,
+              "median": 395430039,
+              "q3": 544230407
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 264029781,
+              "median": 327802193,
+              "q3": 425041472
+            }
+          },
+          "relaxed": {
+            "state": "housing_type_estimate",
+            "transaction_count": 804,
+            "complex_count": 24,
+            "largest_complex_share": 0.1592,
+            "normalized_price_distribution_krw": {
+              "q1": 269968187,
+              "median": 386838551,
+              "q3": 480937458
+            },
+            "complex_balanced_distribution_krw": {
+              "q1": 215834856,
+              "median": 261980535,
+              "q3": 373254786
+            }
+          },
+          "indicative_price_distribution_krw": {
+            "q1": 295059238,
+            "median": 369475094,
+            "q3": 439751818
+          }
+        }
+      },
+      "models_with_primary": 8,
+      "models_with_relaxed": 8
+    }
+  }
+}

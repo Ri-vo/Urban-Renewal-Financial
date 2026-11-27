@@ -96,25 +96,60 @@ class Session:
             raise ValueError('plan_identity_not_editable')
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
-        binding(replacement)
-        self.history.append(deepcopy(self.request))
-        self.request = replacement
+        # Only the server-owned adoption command can introduce provenance.
+        replacement.pop('p32_price_adoption', None)
+        provenance = self.request.get('p32_price_adoption')
+        if provenance:
+            row_id = provenance['row_id']
+            def target(request):
+                return [row for row in request['scenario']['price_rows'] or [] if row['row_id'] == row_id]
+
+            if (replacement['scenario']['scenario_id'] == self.request['scenario']['scenario_id']
+                    and replacement['plan'].get('products') == self.request['plan'].get('products')
+                    and target(replacement) == target(self.request)):
+                replacement['p32_price_adoption'] = deepcopy(provenance)
+        self._record_edit(replacement, scenario_only=False)
+
+    def adopt_market_price(self, expected_revision, candidate):
+        """Replace exactly one Scenario row with a server-verified market price."""
+        self._check(expected_revision)
+        replacement = deepcopy(self.request)
+        row, = [row for row in replacement['scenario']['price_rows']
+                if row['row_id'] == candidate['row_id']]
+        row['price_krw'] = candidate['price_krw']
+        replacement['scenario']['version'] += 1
+        replacement['p32_price_adoption'] = deepcopy(candidate)
+        self._record_edit(replacement, scenario_only=True)
+
+    def _invalidate_calculation(self):
         self.revision += 1
         self.pending = self.current = None
         self.calculation_error = None
+
+    def _record_edit(self, replacement, *, scenario_only):
+        binding(replacement)
+        self.history.append((deepcopy(self.request), scenario_only))
+        self.request = replacement
+        self._invalidate_calculation()
 
     def undo(self, expected_revision):
         self._check(expected_revision)
         if not self.history:
             raise ValueError('no_undo_history')
-        previous = self.history.pop()
-        previous['plan']['version'] = self.request['plan']['version'] + 1
-        previous['scenario']['plan_version'] = previous['plan']['version']
+        previous, scenario_only = deepcopy(self.history[-1])
+        if scenario_only:
+            # A subsequent ordinary edit and Undo may have reissued the Plan version.
+            previous['plan'] = deepcopy(self.request['plan'])
+            previous['scenario']['plan_version'] = previous['plan']['version']
+            previous['scenario']['version'] = self.request['scenario']['version'] + 1
+        else:
+            previous['plan']['version'] = self.request['plan']['version'] + 1
+            previous['scenario']['plan_version'] = previous['plan']['version']
         binding(previous)
+        self.history.pop()
         self.request = previous
-        self.revision += 1
-        self.pending = self.current = None
-        self.calculation_error = None
+        self._invalidate_calculation()
+        return scenario_only
 
     def begin(self):
         if self.response['state'] not in ('ready','missing_fields','partial'):

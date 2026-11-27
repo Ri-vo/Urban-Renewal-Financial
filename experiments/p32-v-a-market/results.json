@@ -1,0 +1,710 @@
+{
+  "scope": "district snapshot; not site comparables; no historical availability guarantee",
+  "periods": [
+    "202411",
+    "202610"
+  ],
+  "requests": 120,
+  "audit": {
+    "raw": 25483,
+    "cancelled": 1610
+  },
+  "latency_seconds": {
+    "median": 0.126434,
+    "max": 0.318126
+  },
+  "results": [
+    {
+      "case": "gocheok4",
+      "months": 6,
+      "filter": "all_apartments",
+      "transactions": 1993,
+      "complex_keys": 249,
+      "transaction_median_krw_m2": 10750297,
+      "complex_median_krw_m2": 8248792,
+      "q1_krw_m2": 8505670,
+      "q3_krw_m2": 14134490,
+      "identical_row_excess": 166
+    },
+    {
+      "case": "gocheok4",
+      "months": 6,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 711,
+      "complex_keys": 110,
+      "transaction_median_krw_m2": 10599458,
+      "complex_median_krw_m2": 9386856,
+      "q1_krw_m2": 9046018,
+      "q3_krw_m2": 13372459,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "gocheok4",
+      "months": 12,
+      "filter": "all_apartments",
+      "transactions": 3949,
+      "complex_keys": 303,
+      "transaction_median_krw_m2": 10233290,
+      "complex_median_krw_m2": 7428492,
+      "q1_krw_m2": 8246743,
+      "q3_krw_m2": 13481174,
+      "identical_row_excess": 166
+    },
+    {
+      "case": "gocheok4",
+      "months": 12,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 1499,
+      "complex_keys": 132,
+      "transaction_median_krw_m2": 10510511,
+      "complex_median_krw_m2": 8811055,
+      "q1_krw_m2": 8943807,
+      "q3_krw_m2": 12712598,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "gocheok4",
+      "months": 24,
+      "filter": "all_apartments",
+      "transactions": 7149,
+      "complex_keys": 380,
+      "transaction_median_krw_m2": 10050845,
+      "complex_median_krw_m2": 6540267,
+      "q1_krw_m2": 8169250,
+      "q3_krw_m2": 12485395,
+      "identical_row_excess": 299
+    },
+    {
+      "case": "gocheok4",
+      "months": 24,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 2647,
+      "complex_keys": 141,
+      "transaction_median_krw_m2": 10500066,
+      "complex_median_krw_m2": 8448707,
+      "q1_krw_m2": 8861750,
+      "q3_krw_m2": 12613539,
+      "identical_row_excess": 7
+    },
+    {
+      "case": "sindang10",
+      "months": 6,
+      "filter": "all_apartments",
+      "transactions": 369,
+      "complex_keys": 67,
+      "transaction_median_krw_m2": 17539931,
+      "complex_median_krw_m2": 12195122,
+      "q1_krw_m2": 13377267,
+      "q3_krw_m2": 21703177,
+      "identical_row_excess": 1
+    },
+    {
+      "case": "sindang10",
+      "months": 6,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 167,
+      "complex_keys": 26,
+      "transaction_median_krw_m2": 20346371,
+      "complex_median_krw_m2": 16586371,
+      "q1_krw_m2": 15895445,
+      "q3_krw_m2": 24774775,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "sindang10",
+      "months": 12,
+      "filter": "all_apartments",
+      "transactions": 828,
+      "complex_keys": 90,
+      "transaction_median_krw_m2": 16393919,
+      "complex_median_krw_m2": 10897201,
+      "q1_krw_m2": 12453038,
+      "q3_krw_m2": 21016692,
+      "identical_row_excess": 1
+    },
+    {
+      "case": "sindang10",
+      "months": 12,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 390,
+      "complex_keys": 37,
+      "transaction_median_krw_m2": 19253662,
+      "complex_median_krw_m2": 12965429,
+      "q1_krw_m2": 15005009,
+      "q3_krw_m2": 24074695,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "sindang10",
+      "months": 24,
+      "filter": "all_apartments",
+      "transactions": 2066,
+      "complex_keys": 107,
+      "transaction_median_krw_m2": 15677176,
+      "complex_median_krw_m2": 10793238,
+      "q1_krw_m2": 12392811,
+      "q3_krw_m2": 19110201,
+      "identical_row_excess": 3
+    },
+    {
+      "case": "sindang10",
+      "months": 24,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 963,
+      "complex_keys": 45,
+      "transaction_median_krw_m2": 17717718,
+      "complex_median_krw_m2": 10793238,
+      "q1_krw_m2": 14678358,
+      "q3_krw_m2": 21014937,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "cheolsan",
+      "months": 6,
+      "filter": "all_apartments",
+      "transactions": 1429,
+      "complex_keys": 99,
+      "transaction_median_krw_m2": 12807333,
+      "complex_median_krw_m2": 9952462,
+      "q1_krw_m2": 9843177,
+      "q3_krw_m2": 15796683,
+      "identical_row_excess": 1
+    },
+    {
+      "case": "cheolsan",
+      "months": 6,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 604,
+      "complex_keys": 51,
+      "transaction_median_krw_m2": 14100854,
+      "complex_median_krw_m2": 10137923,
+      "q1_krw_m2": 10020040,
+      "q3_krw_m2": 17556065,
+      "identical_row_excess": 1
+    },
+    {
+      "case": "cheolsan",
+      "months": 12,
+      "filter": "all_apartments",
+      "transactions": 3333,
+      "complex_keys": 103,
+      "transaction_median_krw_m2": 11786496,
+      "complex_median_krw_m2": 9402507,
+      "q1_krw_m2": 9356081,
+      "q3_krw_m2": 15067811,
+      "identical_row_excess": 2
+    },
+    {
+      "case": "cheolsan",
+      "months": 12,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 1439,
+      "complex_keys": 53,
+      "transaction_median_krw_m2": 12941938,
+      "complex_median_krw_m2": 9754804,
+      "q1_krw_m2": 9655579,
+      "q3_krw_m2": 16594381,
+      "identical_row_excess": 2
+    },
+    {
+      "case": "cheolsan",
+      "months": 24,
+      "filter": "all_apartments",
+      "transactions": 7346,
+      "complex_keys": 108,
+      "transaction_median_krw_m2": 10884914,
+      "complex_median_krw_m2": 8325554,
+      "q1_krw_m2": 8887995,
+      "q3_krw_m2": 14067322,
+      "identical_row_excess": 23
+    },
+    {
+      "case": "cheolsan",
+      "months": 24,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 3187,
+      "complex_keys": 58,
+      "transaction_median_krw_m2": 13001842,
+      "complex_median_krw_m2": 9328491,
+      "q1_krw_m2": 9905983,
+      "q3_krw_m2": 15446740,
+      "identical_row_excess": 15
+    },
+    {
+      "case": "yeouido",
+      "months": 6,
+      "filter": "all_apartments",
+      "transactions": 1238,
+      "complex_keys": 213,
+      "transaction_median_krw_m2": 17992253,
+      "complex_median_krw_m2": 16110472,
+      "q1_krw_m2": 12868142,
+      "q3_krw_m2": 22168934,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "yeouido",
+      "months": 6,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 405,
+      "complex_keys": 79,
+      "transaction_median_krw_m2": 19964547,
+      "complex_median_krw_m2": 16791980,
+      "q1_krw_m2": 15777699,
+      "q3_krw_m2": 23674558,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "yeouido",
+      "months": 12,
+      "filter": "all_apartments",
+      "transactions": 2814,
+      "complex_keys": 235,
+      "transaction_median_krw_m2": 16914916,
+      "complex_median_krw_m2": 14105288,
+      "q1_krw_m2": 12139213,
+      "q3_krw_m2": 21221872,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "yeouido",
+      "months": 12,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 923,
+      "complex_keys": 95,
+      "transaction_median_krw_m2": 19041952,
+      "complex_median_krw_m2": 14390818,
+      "q1_krw_m2": 14486781,
+      "q3_krw_m2": 22989869,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "yeouido",
+      "months": 24,
+      "filter": "all_apartments",
+      "transactions": 7071,
+      "complex_keys": 255,
+      "transaction_median_krw_m2": 15543767,
+      "complex_median_krw_m2": 13006924,
+      "q1_krw_m2": 12304145,
+      "q3_krw_m2": 19624799,
+      "identical_row_excess": 1
+    },
+    {
+      "case": "yeouido",
+      "months": 24,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 2568,
+      "complex_keys": 106,
+      "transaction_median_krw_m2": 17860512,
+      "complex_median_krw_m2": 12883562,
+      "q1_krw_m2": 14432483,
+      "q3_krw_m2": 21533939,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 6,
+      "filter": "all_apartments",
+      "transactions": 65,
+      "complex_keys": 35,
+      "transaction_median_krw_m2": 2837215,
+      "complex_median_krw_m2": 2733864,
+      "q1_krw_m2": 2065628,
+      "q3_krw_m2": 3647416,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 6,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 11,
+      "complex_keys": 11,
+      "transaction_median_krw_m2": 3628251,
+      "complex_median_krw_m2": 3628251,
+      "q1_krw_m2": 3155403,
+      "q3_krw_m2": 4389626,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 12,
+      "filter": "all_apartments",
+      "transactions": 123,
+      "complex_keys": 50,
+      "transaction_median_krw_m2": 3000000,
+      "complex_median_krw_m2": 2844295,
+      "q1_krw_m2": 2160246,
+      "q3_krw_m2": 3719474,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 12,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 28,
+      "complex_keys": 18,
+      "transaction_median_krw_m2": 3486503,
+      "complex_median_krw_m2": 3486503,
+      "q1_krw_m2": 3087377,
+      "q3_krw_m2": 4469193,
+      "identical_row_excess": 0
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 24,
+      "filter": "all_apartments",
+      "transactions": 241,
+      "complex_keys": 61,
+      "transaction_median_krw_m2": 2825393,
+      "complex_median_krw_m2": 2733864,
+      "q1_krw_m2": 2124646,
+      "q3_krw_m2": 3632718,
+      "identical_row_excess": 2
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "months": 24,
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "transactions": 58,
+      "complex_keys": 23,
+      "transaction_median_krw_m2": 3301883,
+      "complex_median_krw_m2": 3296833,
+      "q1_krw_m2": 3015994,
+      "q3_krw_m2": 4145881,
+      "identical_row_excess": 0
+    }
+  ],
+  "stability": [
+    {
+      "case": "gocheok4",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 249,
+      "union": 303,
+      "complex_key_jaccard": 0.8218
+    },
+    {
+      "case": "gocheok4",
+      "filter": "all_apartments",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 303,
+      "union": 380,
+      "complex_key_jaccard": 0.7974
+    },
+    {
+      "case": "gocheok4",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 249,
+      "union": 380,
+      "complex_key_jaccard": 0.6553
+    },
+    {
+      "case": "gocheok4",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 110,
+      "union": 132,
+      "complex_key_jaccard": 0.8333
+    },
+    {
+      "case": "gocheok4",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 132,
+      "union": 141,
+      "complex_key_jaccard": 0.9362
+    },
+    {
+      "case": "gocheok4",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 110,
+      "union": 141,
+      "complex_key_jaccard": 0.7801
+    },
+    {
+      "case": "sindang10",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 67,
+      "union": 90,
+      "complex_key_jaccard": 0.7444
+    },
+    {
+      "case": "sindang10",
+      "filter": "all_apartments",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 90,
+      "union": 107,
+      "complex_key_jaccard": 0.8411
+    },
+    {
+      "case": "sindang10",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 67,
+      "union": 107,
+      "complex_key_jaccard": 0.6262
+    },
+    {
+      "case": "sindang10",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 26,
+      "union": 37,
+      "complex_key_jaccard": 0.7027
+    },
+    {
+      "case": "sindang10",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 37,
+      "union": 45,
+      "complex_key_jaccard": 0.8222
+    },
+    {
+      "case": "sindang10",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 26,
+      "union": 45,
+      "complex_key_jaccard": 0.5778
+    },
+    {
+      "case": "cheolsan",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 99,
+      "union": 103,
+      "complex_key_jaccard": 0.9612
+    },
+    {
+      "case": "cheolsan",
+      "filter": "all_apartments",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 103,
+      "union": 108,
+      "complex_key_jaccard": 0.9537
+    },
+    {
+      "case": "cheolsan",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 99,
+      "union": 108,
+      "complex_key_jaccard": 0.9167
+    },
+    {
+      "case": "cheolsan",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 51,
+      "union": 53,
+      "complex_key_jaccard": 0.9623
+    },
+    {
+      "case": "cheolsan",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 53,
+      "union": 58,
+      "complex_key_jaccard": 0.9138
+    },
+    {
+      "case": "cheolsan",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 51,
+      "union": 58,
+      "complex_key_jaccard": 0.8793
+    },
+    {
+      "case": "yeouido",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 213,
+      "union": 235,
+      "complex_key_jaccard": 0.9064
+    },
+    {
+      "case": "yeouido",
+      "filter": "all_apartments",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 235,
+      "union": 255,
+      "complex_key_jaccard": 0.9216
+    },
+    {
+      "case": "yeouido",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 213,
+      "union": 255,
+      "complex_key_jaccard": 0.8353
+    },
+    {
+      "case": "yeouido",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 79,
+      "union": 95,
+      "complex_key_jaccard": 0.8316
+    },
+    {
+      "case": "yeouido",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 95,
+      "union": 106,
+      "complex_key_jaccard": 0.8962
+    },
+    {
+      "case": "yeouido",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 79,
+      "union": 106,
+      "complex_key_jaccard": 0.7453
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 35,
+      "union": 50,
+      "complex_key_jaccard": 0.7
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "all_apartments",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 50,
+      "union": 61,
+      "complex_key_jaccard": 0.8197
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "all_apartments",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 35,
+      "union": 61,
+      "complex_key_jaccard": 0.5738
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        12
+      ],
+      "intersection": 11,
+      "union": 18,
+      "complex_key_jaccard": 0.6111
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        12,
+        24
+      ],
+      "intersection": 18,
+      "union": 23,
+      "complex_key_jaccard": 0.7826
+    },
+    {
+      "case": "busan_junggu_holdout",
+      "filter": "sensitivity_59_to_85_year_2000_plus",
+      "windows": [
+        6,
+        24
+      ],
+      "intersection": 11,
+      "union": 23,
+      "complex_key_jaccard": 0.4783
+    }
+  ]
+}

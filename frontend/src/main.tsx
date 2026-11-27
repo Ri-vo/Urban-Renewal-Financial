@@ -1,3 +1,4 @@
+import { MarketDialog } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
@@ -52,6 +53,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, setProject, managementAtlasProjectId, reloadManagement } = useWorkspace();
+  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -394,25 +396,41 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
     <div className="intro"><PageHeading title={heading[0]}>{heading[1]}</PageHeading></div>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
+    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
+      candidateLabel={market.label}
+      session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
+        session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
+      adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
+      onAdopted={(next, previous) => {
+        publish(next, previous);
+        setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
+        setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+        setMarket(null);
+      }}
+      onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
-      {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
-      <div hidden={!!caseLabel && !managementAtlasProjectId}><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
+      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
         managementProjectId={managementAtlasProjectId}
-        onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
-        onSource={(selection, source, original) => void task(async () => {
+        connectLock={caseLabel && !managementAtlasProjectId ? '독립 제안 검토 중에는 다른 사업지를 연결할 수 없습니다.' : undefined}
+        onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label })}
+        onExample={example => { if (caseLabel || managementAtlasProjectId) return; void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); }); }}
+        onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId) return; void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
           await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
           setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
-        })} /></div>
+        }); }} /></div>
     </div>
     <div className="peak-stack" hidden={page !== 'screening'}>
       <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>
       <CandidateSummary session={session} />
+      {session && <button type="button" data-testid="market-open-screening" onClick={event =>
+        setMarket({ entry: 'Screening', opener: event.currentTarget })}>시장 근거</button>}
       {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
@@ -424,6 +442,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     <div className="cv-stack-32 peak-stack" hidden={page !== 'finance'}>
       {session && <nav className="cv-finance-modes" aria-label="분석 모드"><a href="#/atlas" aria-current={entryMode !== 'assumed' ? 'page' : undefined}>{entryMode !== 'assumed' && typeof selectedName === 'string' ? `사업지 연결 · ${selectedName}` : '사업지 연결'}</a><a href="#/finance" aria-current={entryMode === 'assumed' ? 'page' : undefined}>가정 분석 · 사업지 없음</a></nav>}
+      <button type="button" data-testid="market-open-finance" onClick={event =>
+        setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
       {entryMode === 'assumed' && session && <section aria-label="사업지 연결" className="cv-panel cv-unlinked"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다<br />사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다</p>
         {session.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}</section>}
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">

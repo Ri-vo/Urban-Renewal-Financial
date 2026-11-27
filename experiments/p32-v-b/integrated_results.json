@@ -1,0 +1,1655 @@
+{
+  "applyhome": {
+    "apt_recent": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[RCRIT_PBLANC_DE::GTE]": "2025-11-28"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 200,
+          "retrieved_utc": "2026-11-25T16:27:34.048460+00:00",
+          "http_status": 200,
+          "bytes": 344044,
+          "sha256": "131c0dc84a92ae5e97077f4f200b3d4b9aa1643decb1b94df013ace77bb7225c",
+          "seconds": 0.25,
+          "page": 1,
+          "perPage": 200,
+          "currentCount": 200,
+          "matchCount": 359,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        },
+        {
+          "requested_page": 2,
+          "requested_size": 200,
+          "retrieved_utc": "2026-11-25T16:27:34.309609+00:00",
+          "http_status": 200,
+          "bytes": 272748,
+          "sha256": "6b48d23ab922ea865d7c654e13c3741803c55474f5fabc108b8e098597f3b0d8",
+          "seconds": 0.11,
+          "page": 2,
+          "perPage": 200,
+          "currentCount": 159,
+          "matchCount": 359,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 359,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0,
+      "notice_date_range": [
+        "2025-11-28",
+        "2026-11-20"
+      ],
+      "missing": {
+        "HOUSE_NM": 0,
+        "HSSPLY_ADRES": 0,
+        "BSNS_MBY_NM": 0,
+        "MVN_PREARNGE_YM": 0,
+        "TOT_SUPLY_HSHLDCO": 0,
+        "RCEPT_BGNDE": 0,
+        "SUBSCRPT_RCEPT_BGNDE": 359,
+        "CNTRCT_CNCLS_BGNDE": 0
+      }
+    },
+    "remaining_recent": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+      "filters": {
+        "cond[RCRIT_PBLANC_DE::GTE]": "2025-11-28"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 200,
+          "retrieved_utc": "2026-11-25T16:27:34.425953+00:00",
+          "http_status": 200,
+          "bytes": 191549,
+          "sha256": "c7ace0475b39c8fae9d3a38ace3d315e12e4c55fc4a3dbb7f72d8ee36b002f0e",
+          "seconds": 0.109,
+          "page": 1,
+          "perPage": 200,
+          "currentCount": 200,
+          "matchCount": 390,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RCEPT_BGNDE",
+            "GNRL_RCEPT_ENDDE",
+            "HMPG_ADRES",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NSPRC_NM",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "RCRIT_PBLANC_DE",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "SUBSCRPT_RCEPT_BGNDE",
+            "SUBSCRPT_RCEPT_ENDDE",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        },
+        {
+          "requested_page": 2,
+          "requested_size": 200,
+          "retrieved_utc": "2026-11-25T16:27:34.538641+00:00",
+          "http_status": 200,
+          "bytes": 182310,
+          "sha256": "0e2ac302b479d4b6e8fe477aa47894863eec13ee398e38cf2960677919bf5867",
+          "seconds": 0.094,
+          "page": 2,
+          "perPage": 200,
+          "currentCount": 190,
+          "matchCount": 390,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RCEPT_BGNDE",
+            "GNRL_RCEPT_ENDDE",
+            "HMPG_ADRES",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NSPRC_NM",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "RCRIT_PBLANC_DE",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "SUBSCRPT_RCEPT_BGNDE",
+            "SUBSCRPT_RCEPT_ENDDE",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 390,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0,
+      "notice_date_range": [
+        "2025-11-28",
+        "2026-11-25"
+      ],
+      "missing": {
+        "HOUSE_NM": 0,
+        "HSSPLY_ADRES": 0,
+        "BSNS_MBY_NM": 0,
+        "MVN_PREARNGE_YM": 0,
+        "TOT_SUPLY_HSHLDCO": 0,
+        "RCEPT_BGNDE": 390,
+        "SUBSCRPT_RCEPT_BGNDE": 0,
+        "CNTRCT_CNCLS_BGNDE": 0
+      }
+    },
+    "gocheok_notice": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:34.623800+00:00",
+          "http_status": 200,
+          "bytes": 1797,
+          "sha256": "d15eef2473fa6b81f565aad6baf0a58ae14cbddfc0d8f082ba772a00137eafbc",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "gocheok_type": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancMdl",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "2025000164"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:27:34.672513+00:00",
+          "http_status": 200,
+          "bytes": 1606,
+          "sha256": "ebb05e9c43188c621ef90c9cb1ccaf51b3136b1f966866afccbdd8a1b7e2b615",
+          "seconds": 0.062,
+          "page": 1,
+          "perPage": 4,
+          "currentCount": 4,
+          "matchCount": 7,
+          "totalCount": 15094,
+          "status": "observed",
+          "fields": [
+            "ETC_HSHLDCO",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_HSHLDCO",
+            "LFE_FRST_HSHLDCO",
+            "LTTOT_TOP_AMOUNT",
+            "MNYCH_HSHLDCO",
+            "MODEL_NO",
+            "NWBB_HSHLDCO",
+            "NWWDS_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUPLY_AR",
+            "SUPLY_HSHLDCO",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        },
+        {
+          "requested_page": 2,
+          "requested_size": 4,
+          "retrieved_utc": "2026-11-25T16:27:34.732649+00:00",
+          "http_status": 200,
+          "bytes": 1227,
+          "sha256": "55029397140411ee3c908667603e513080303456cecf9bec7e4eadc77cfffe28",
+          "seconds": 0.047,
+          "page": 2,
+          "perPage": 4,
+          "currentCount": 3,
+          "matchCount": 7,
+          "totalCount": 15094,
+          "status": "observed",
+          "fields": [
+            "ETC_HSHLDCO",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_HSHLDCO",
+            "LFE_FRST_HSHLDCO",
+            "LTTOT_TOP_AMOUNT",
+            "MNYCH_HSHLDCO",
+            "MODEL_NO",
+            "NWBB_HSHLDCO",
+            "NWWDS_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUPLY_AR",
+            "SUPLY_HSHLDCO",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 7,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "gocheok_remaining": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "2025910101"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:34.790591+00:00",
+          "http_status": 200,
+          "bytes": 1025,
+          "sha256": "183becb8d95688a3d25d0cf2fdc4a77ebb1635fd97fa08e66255a9bbce541e01",
+          "seconds": 0.078,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RCEPT_BGNDE",
+            "GNRL_RCEPT_ENDDE",
+            "HMPG_ADRES",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NSPRC_NM",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "RCRIT_PBLANC_DE",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "SUBSCRPT_RCEPT_BGNDE",
+            "SUBSCRPT_RCEPT_ENDDE",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "choryang_type": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancMdl",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2026000566",
+        "cond[PBLANC_NO::EQ]": "2026000566"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:34.857651+00:00",
+          "http_status": 200,
+          "bytes": 1606,
+          "sha256": "05f2604156358148287511b6eff63511161d1c8eb2b62fd6707a254e3ea6b6f7",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 4,
+          "matchCount": 4,
+          "totalCount": 15094,
+          "status": "observed",
+          "fields": [
+            "ETC_HSHLDCO",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "INSTT_RECOMEND_HSHLDCO",
+            "LFE_FRST_HSHLDCO",
+            "LTTOT_TOP_AMOUNT",
+            "MNYCH_HSHLDCO",
+            "MODEL_NO",
+            "NWBB_HSHLDCO",
+            "NWWDS_HSHLDCO",
+            "OLD_PARNTS_SUPORT_HSHLDCO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUPLY_AR",
+            "SUPLY_HSHLDCO",
+            "TRANSR_INSTT_ENFSN_HSHLDCO",
+            "YGMN_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 4,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "cheolsan_remaining": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "2026930031"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:34.912046+00:00",
+          "http_status": 200,
+          "bytes": 1069,
+          "sha256": "ce431d179ef0482fcb7b105a77ff295d4798550d3c1df4b4c4a449f6216ef428",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RCEPT_BGNDE",
+            "GNRL_RCEPT_ENDDE",
+            "HMPG_ADRES",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NSPRC_NM",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "RCRIT_PBLANC_DE",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "SUBSCRPT_RCEPT_BGNDE",
+            "SUBSCRPT_RCEPT_ENDDE",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "cheolsan_remaining_type": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancMdl",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "2026930031"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:34.956281+00:00",
+          "http_status": 200,
+          "bytes": 447,
+          "sha256": "26df4802450feda1430a003022dbef3a785f6cad89b8f5aee0140109e5ccc5a9",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 2,
+          "matchCount": 2,
+          "totalCount": 4901,
+          "status": "observed",
+          "fields": [
+            "HOUSE_MANAGE_NO",
+            "HOUSE_TY",
+            "LTTOT_TOP_AMOUNT",
+            "MODEL_NO",
+            "PBLANC_NO",
+            "SPSPLY_HSHLDCO",
+            "SUPLY_AR",
+            "SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 2,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "name_like": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "초량"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:27:35.002746+00:00",
+          "http_status": 200,
+          "bytes": 1761,
+          "sha256": "23053fac972c8664d0a858843d9509da0930531199a14ab8447666f2b85bbd8d",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "address_like": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HSSPLY_ADRES::LIKE]": "초량3동"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:27:35.056960+00:00",
+          "http_status": 200,
+          "bytes": 1761,
+          "sha256": "23053fac972c8664d0a858843d9509da0930531199a14ab8447666f2b85bbd8d",
+          "seconds": 0.062,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "absent_key": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "0000000000"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:35.107707+00:00",
+          "http_status": 200,
+          "bytes": 84,
+          "sha256": "417715315cf342dbeb0c3e64cb16b19312fe9a11ffec3165cfba4a4f9907c416",
+          "seconds": 0.11,
+          "page": 1,
+          "perPage": 10,
+          "currentCount": 0,
+          "matchCount": 0,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": []
+        }
+      ],
+      "rows": 0,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "competition_general": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTLttotPblancCmpet",
+      "filters": {
+        "cond[HOUSE_MANAGE_NO::EQ]": "2025000164"
+      },
+      "complete": false,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:35.220558+00:00",
+          "http_status": 401,
+          "bytes": 63,
+          "sha256": "072c2fcc9421a6c7b4e9c92bd660a695b547dc7cc1245b7dce167bc4354dae6c",
+          "seconds": 0.015,
+          "status": "unavailable",
+          "provider_code": -401
+        }
+      ]
+    },
+    "competition_special": {
+      "endpoint": "ApplyhomeInfoCmpetRtSvc/v1/getAPTSpsplyReqstStus",
+      "filters": {
+        "cond[PBLANC_NO::EQ]": "2025000164"
+      },
+      "complete": false,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 10,
+          "retrieved_utc": "2026-11-25T16:27:35.237659+00:00",
+          "http_status": 401,
+          "bytes": 63,
+          "sha256": "072c2fcc9421a6c7b4e9c92bd660a695b547dc7cc1245b7dce167bc4354dae6c",
+          "seconds": 0.016,
+          "status": "unavailable",
+          "provider_code": -401
+        }
+      ]
+    },
+    "cheolsan_initial": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "브리에르"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:28:50.164197+00:00",
+          "http_status": 200,
+          "bytes": 1763,
+          "sha256": "3df84db88e59669fc78168a747279b9e5278809f9a9f3315f9adecfdf5da7334",
+          "seconds": 0.125,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "prestier_initial": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "프레스티어"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 20,
+          "retrieved_utc": "2026-11-25T16:28:50.284785+00:00",
+          "http_status": 200,
+          "bytes": 1762,
+          "sha256": "864310d7ac6d439716ee985a384940ae8f94c59e81afc38cbf21f4eb4a0f0aa0",
+          "seconds": 0.094,
+          "page": 1,
+          "perPage": 20,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "sindang_apt_search": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "신당"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 100,
+          "retrieved_utc": "2026-11-25T16:34:24.463777+00:00",
+          "http_status": 200,
+          "bytes": 85,
+          "sha256": "9ffc3300a024bd6c1bc3d417df1db5e915c1b705b49c4ac13715d466b395734b",
+          "seconds": 0.109,
+          "page": 1,
+          "perPage": 100,
+          "currentCount": 0,
+          "matchCount": 0,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": []
+        }
+      ],
+      "rows": 0,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "sindang_remaining_search": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "신당"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 100,
+          "retrieved_utc": "2026-11-25T16:34:24.565077+00:00",
+          "http_status": 200,
+          "bytes": 85,
+          "sha256": "1c40df0b1597c21799dcdcbc2213fd276d90d9c41ed0a85158a7d12d4108edb1",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 100,
+          "currentCount": 0,
+          "matchCount": 0,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": []
+        }
+      ],
+      "rows": 0,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "yeouido_apt_search": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getAPTLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "여의도"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 100,
+          "retrieved_utc": "2026-11-25T16:34:24.611585+00:00",
+          "http_status": 200,
+          "bytes": 1761,
+          "sha256": "9ea492107095ad9a1fe5abee2145e37e2b1c23a7d89bebc4bce9713e39d6752c",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 100,
+          "currentCount": 1,
+          "matchCount": 1,
+          "totalCount": 2954,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNSTRCT_ENTRPS_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RNK1_CRSPAREA_ENDDE",
+            "GNRL_RNK1_CRSPAREA_RCPTDE",
+            "GNRL_RNK1_ETC_AREA_ENDDE",
+            "GNRL_RNK1_ETC_AREA_RCPTDE",
+            "GNRL_RNK1_ETC_GG_ENDDE",
+            "GNRL_RNK1_ETC_GG_RCPTDE",
+            "GNRL_RNK2_CRSPAREA_ENDDE",
+            "GNRL_RNK2_CRSPAREA_RCPTDE",
+            "GNRL_RNK2_ETC_AREA_ENDDE",
+            "GNRL_RNK2_ETC_AREA_RCPTDE",
+            "GNRL_RNK2_ETC_GG_ENDDE",
+            "GNRL_RNK2_ETC_GG_RCPTDE",
+            "HMPG_ADRES",
+            "HOUSE_DTL_SECD",
+            "HOUSE_DTL_SECD_NM",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "IMPRMN_BSNS_AT",
+            "LRSCL_BLDLND_AT",
+            "MDAT_TRGET_AREA_SECD",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NPLN_PRVOPR_PUBLIC_HOUSE_AT",
+            "NSPRC_NM",
+            "PARCPRC_ULS_AT",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "PUBLIC_HOUSE_EARTH_AT",
+            "PUBLIC_HOUSE_SPCLW_APPLC_AT",
+            "RCEPT_BGNDE",
+            "RCEPT_ENDDE",
+            "RCRIT_PBLANC_DE",
+            "RENT_SECD",
+            "RENT_SECD_NM",
+            "SPECLT_RDN_EARTH_AT",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 1,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    },
+    "yeouido_remaining_search": {
+      "endpoint": "ApplyhomeInfoDetailSvc/v1/getRemndrLttotPblancDetail",
+      "filters": {
+        "cond[HOUSE_NM::LIKE]": "여의도"
+      },
+      "complete": true,
+      "pages": [
+        {
+          "requested_page": 1,
+          "requested_size": 100,
+          "retrieved_utc": "2026-11-25T16:34:24.663606+00:00",
+          "http_status": 200,
+          "bytes": 4729,
+          "sha256": "1bd83200004dde66696bd90f99c9b42902d7273deb86ef24ff0603e8f6f7f739",
+          "seconds": 0.047,
+          "page": 1,
+          "perPage": 100,
+          "currentCount": 5,
+          "matchCount": 5,
+          "totalCount": 1768,
+          "status": "observed",
+          "fields": [
+            "BSNS_MBY_NM",
+            "CNTRCT_CNCLS_BGNDE",
+            "CNTRCT_CNCLS_ENDDE",
+            "GNRL_RCEPT_BGNDE",
+            "GNRL_RCEPT_ENDDE",
+            "HMPG_ADRES",
+            "HOUSE_MANAGE_NO",
+            "HOUSE_NM",
+            "HOUSE_SECD",
+            "HOUSE_SECD_NM",
+            "HSSPLY_ADRES",
+            "HSSPLY_ZIP",
+            "MDHS_TELNO",
+            "MVN_PREARNGE_YM",
+            "NSPRC_NM",
+            "PBLANC_NO",
+            "PBLANC_URL",
+            "PRZWNER_PRESNATN_DE",
+            "RCRIT_PBLANC_DE",
+            "SPSPLY_RCEPT_BGNDE",
+            "SPSPLY_RCEPT_ENDDE",
+            "SUBSCRPT_AREA_CODE",
+            "SUBSCRPT_AREA_CODE_NM",
+            "SUBSCRPT_RCEPT_BGNDE",
+            "SUBSCRPT_RCEPT_ENDDE",
+            "TOT_SUPLY_HSHLDCO"
+          ]
+        }
+      ],
+      "rows": 5,
+      "missing_keys": 0,
+      "duplicate_key_groups": 0
+    }
+  },
+  "sites": {
+    "gocheok4": {
+      "strong_notice_candidates": [
+        {
+          "BSNS_MBY_NM": "고척제4주택재개발정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2025-06-09",
+          "CNTRCT_CNCLS_ENDDE": "2025-06-11",
+          "HOUSE_DTL_SECD_NM": "민영",
+          "HOUSE_MANAGE_NO": "2025000164",
+          "HOUSE_NM": "고척 푸르지오 힐스테이트",
+          "HOUSE_SECD": "01",
+          "HOUSE_SECD_NM": "APT",
+          "HSSPLY_ADRES": "서울특별시 구로구 고척동 148-1",
+          "MVN_PREARNGE_YM": "202808",
+          "PBLANC_NO": "2025000164",
+          "PRZWNER_PRESNATN_DE": "2025-05-27",
+          "RCEPT_BGNDE": "2025-05-19",
+          "RCEPT_ENDDE": "2025-05-21",
+          "RCRIT_PBLANC_DE": "2025-05-08",
+          "SPSPLY_RCEPT_BGNDE": "2025-05-19",
+          "SPSPLY_RCEPT_ENDDE": "2025-05-19",
+          "SUBSCRPT_AREA_CODE": "100",
+          "TOT_SUPLY_HSHLDCO": 576
+        },
+        {
+          "BSNS_MBY_NM": "고척제4주택재개발정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2025-07-17",
+          "CNTRCT_CNCLS_ENDDE": "2025-07-17",
+          "HOUSE_MANAGE_NO": "2025910101",
+          "HOUSE_NM": "고척 푸르지오 힐스테이트",
+          "HOUSE_SECD": "04",
+          "HOUSE_SECD_NM": "무순위",
+          "HSSPLY_ADRES": "서울특별시 구로구 고척동 148-1",
+          "MVN_PREARNGE_YM": "202808",
+          "PBLANC_NO": "2025910101",
+          "PRZWNER_PRESNATN_DE": "2025-07-11",
+          "RCRIT_PBLANC_DE": "2025-07-01",
+          "SPSPLY_RCEPT_BGNDE": null,
+          "SPSPLY_RCEPT_ENDDE": null,
+          "SUBSCRPT_AREA_CODE": "100",
+          "SUBSCRPT_RCEPT_BGNDE": "2025-07-08",
+          "SUBSCRPT_RCEPT_ENDDE": "2025-07-08",
+          "TOT_SUPLY_HSHLDCO": 39
+        }
+      ],
+      "partial_notice_candidates": [],
+      "occupancy_state": "out_of_coverage",
+      "occupancy_rows": []
+    },
+    "cheolsan10_11": {
+      "strong_notice_candidates": [
+        {
+          "BSNS_MBY_NM": "철산주공10과11단지 주택재건축정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2026-10-07",
+          "CNTRCT_CNCLS_ENDDE": "2026-10-07",
+          "HOUSE_MANAGE_NO": "2026930031",
+          "HOUSE_NM": "철산자이 브리에르",
+          "HOUSE_SECD": "06",
+          "HOUSE_SECD_NM": "불법행위 재공급",
+          "HSSPLY_ADRES": "경기도 광명시 철산동 105번지 일원",
+          "MVN_PREARNGE_YM": "202610",
+          "PBLANC_NO": "2026930031",
+          "PRZWNER_PRESNATN_DE": "2026-09-30",
+          "RCRIT_PBLANC_DE": "2026-09-17",
+          "SPSPLY_RCEPT_BGNDE": "2026-09-22",
+          "SPSPLY_RCEPT_ENDDE": "2026-09-22",
+          "SUBSCRPT_AREA_CODE": "410",
+          "SUBSCRPT_RCEPT_BGNDE": "2026-09-22",
+          "SUBSCRPT_RCEPT_ENDDE": "2026-09-23",
+          "TOT_SUPLY_HSHLDCO": 2
+        },
+        {
+          "BSNS_MBY_NM": "철산주공10과11단지 주택재건축정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2023-11-21",
+          "CNTRCT_CNCLS_ENDDE": "2023-11-23",
+          "HOUSE_DTL_SECD_NM": "민영",
+          "HOUSE_MANAGE_NO": "2023000540",
+          "HOUSE_NM": "철산자이 브리에르",
+          "HOUSE_SECD": "01",
+          "HOUSE_SECD_NM": "APT",
+          "HSSPLY_ADRES": "경기도 광명시 철산동 105번지 일원",
+          "MVN_PREARNGE_YM": "202601",
+          "PBLANC_NO": "2023000540",
+          "PRZWNER_PRESNATN_DE": "2023-11-07",
+          "RCEPT_BGNDE": "2023-10-30",
+          "RCEPT_ENDDE": "2023-11-01",
+          "RCRIT_PBLANC_DE": "2023-10-20",
+          "SPSPLY_RCEPT_BGNDE": "2023-10-30",
+          "SPSPLY_RCEPT_ENDDE": "2023-10-30",
+          "SUBSCRPT_AREA_CODE": "410",
+          "TOT_SUPLY_HSHLDCO": 393
+        }
+      ],
+      "partial_notice_candidates": [],
+      "occupancy_state": "unmatched",
+      "occupancy_rows": []
+    },
+    "choryang3": {
+      "strong_notice_candidates": [
+        {
+          "BSNS_MBY_NM": "초량3구역주택재개발정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2026-12-14",
+          "CNTRCT_CNCLS_ENDDE": "2026-12-16",
+          "HOUSE_DTL_SECD_NM": "민영",
+          "HOUSE_MANAGE_NO": "2026000566",
+          "HOUSE_NM": "호반써밋 초량",
+          "HOUSE_SECD": "01",
+          "HOUSE_SECD_NM": "APT",
+          "HSSPLY_ADRES": "부산광역시 동구 초량3동 659번지 일원",
+          "MVN_PREARNGE_YM": "202908",
+          "PBLANC_NO": "2026000566",
+          "PRZWNER_PRESNATN_DE": "2026-12-01",
+          "RCEPT_BGNDE": "2026-11-23",
+          "RCEPT_ENDDE": "2026-11-25",
+          "RCRIT_PBLANC_DE": "2026-11-13",
+          "SPSPLY_RCEPT_BGNDE": "2026-11-23",
+          "SPSPLY_RCEPT_ENDDE": "2026-11-23",
+          "SUBSCRPT_AREA_CODE": "600",
+          "TOT_SUPLY_HSHLDCO": 236
+        }
+      ],
+      "partial_notice_candidates": [],
+      "occupancy_state": "out_of_coverage",
+      "occupancy_rows": []
+    },
+    "sindang10": {
+      "strong_notice_candidates": [],
+      "partial_notice_candidates": [],
+      "occupancy_state": "unmatched",
+      "occupancy_rows": []
+    },
+    "yeouido_sibeom": {
+      "strong_notice_candidates": [],
+      "partial_notice_candidates": [],
+      "occupancy_state": "unmatched",
+      "occupancy_rows": []
+    },
+    "gwacheon4": {
+      "strong_notice_candidates": [
+        {
+          "BSNS_MBY_NM": "과천주공4단지주택재건축정비사업조합",
+          "CNTRCT_CNCLS_BGNDE": "2024-10-28",
+          "CNTRCT_CNCLS_ENDDE": "2024-10-30",
+          "HOUSE_DTL_SECD_NM": "민영",
+          "HOUSE_MANAGE_NO": "2024000502",
+          "HOUSE_NM": "프레스티어자이",
+          "HOUSE_SECD": "01",
+          "HOUSE_SECD_NM": "APT",
+          "HSSPLY_ADRES": "경기도 과천시 별양동 7번지 일원",
+          "MVN_PREARNGE_YM": "202710",
+          "PBLANC_NO": "2024000502",
+          "PRZWNER_PRESNATN_DE": "2024-10-16",
+          "RCEPT_BGNDE": "2024-10-07",
+          "RCEPT_ENDDE": "2024-10-10",
+          "RCRIT_PBLANC_DE": "2024-09-27",
+          "SPSPLY_RCEPT_BGNDE": "2024-10-07",
+          "SPSPLY_RCEPT_ENDDE": "2024-10-07",
+          "SUBSCRPT_AREA_CODE": "410",
+          "TOT_SUPLY_HSHLDCO": 287
+        }
+      ],
+      "partial_notice_candidates": [],
+      "occupancy_state": "candidate",
+      "occupancy_rows": [
+        {
+          "입주예정월": "2027-10",
+          "지역": "경기",
+          "사업유형": "분양",
+          "주소": "경기도 과천시 별양동 7-0",
+          "아파트명": "프레스티어자이",
+          "세대수": "1445"
+        }
+      ]
+    },
+    "daeyeon3": {
+      "strong_notice_candidates": [],
+      "partial_notice_candidates": [],
+      "occupancy_state": "ambiguous",
+      "occupancy_rows": [
+        {
+          "입주예정월": "2027-04",
+          "지역": "부산",
+          "사업유형": "분양",
+          "주소": "부산광역시 남구 대연동 1619-0",
+          "아파트명": "대연 디아이엘(1단지)",
+          "세대수": "1351"
+        },
+        {
+          "입주예정월": "2027-04",
+          "지역": "부산",
+          "사업유형": "분양",
+          "주소": "부산광역시 남구 대연동 1619-0",
+          "아파트명": "대연 디아이엘(2단지)+3단지(공공임대)",
+          "세대수": "3137"
+        }
+      ]
+    }
+  },
+  "labeled_notice_pairs": {
+    "tp": 3,
+    "fn": 0,
+    "fp_on_reviewed_positive_sites": 0
+  },
+  "models": {
+    "gocheok4": [
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "01"
+        ],
+        "general_units": 12,
+        "special_units": 13,
+        "exclusive_m2": "59.9816",
+        "supply_m2": "83.1365",
+        "max_advertised_price_krw": 998000000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "02"
+        ],
+        "general_units": 142,
+        "special_units": 193,
+        "exclusive_m2": "59.9969",
+        "supply_m2": "82.6638",
+        "max_advertised_price_krw": 971100000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "03"
+        ],
+        "general_units": 47,
+        "special_units": 41,
+        "exclusive_m2": "59.9509",
+        "supply_m2": "83.2920",
+        "max_advertised_price_krw": 968600000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "04"
+        ],
+        "general_units": 4,
+        "special_units": 0,
+        "exclusive_m2": "59.9689",
+        "supply_m2": "82.9465",
+        "max_advertised_price_krw": 1002400000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "05"
+        ],
+        "general_units": 43,
+        "special_units": 67,
+        "exclusive_m2": "84.9349",
+        "supply_m2": "110.7225",
+        "max_advertised_price_krw": 1240600000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "06"
+        ],
+        "general_units": 10,
+        "special_units": 0,
+        "exclusive_m2": "84.9471",
+        "supply_m2": "110.5943",
+        "max_advertised_price_krw": 1214600000
+      },
+      {
+        "key": [
+          "2025000164",
+          "2025000164",
+          "07"
+        ],
+        "general_units": 4,
+        "special_units": 0,
+        "exclusive_m2": "84.8751",
+        "supply_m2": "110.6743",
+        "max_advertised_price_krw": 1203200000
+      }
+    ],
+    "choryang3": [
+      {
+        "key": [
+          "2026000566",
+          "2026000566",
+          "01"
+        ],
+        "general_units": 24,
+        "special_units": 35,
+        "exclusive_m2": "59.9445",
+        "supply_m2": "82.4368",
+        "max_advertised_price_krw": 563200000
+      },
+      {
+        "key": [
+          "2026000566",
+          "2026000566",
+          "02"
+        ],
+        "general_units": 18,
+        "special_units": 24,
+        "exclusive_m2": "59.9942",
+        "supply_m2": "82.2479",
+        "max_advertised_price_krw": 548200000
+      },
+      {
+        "key": [
+          "2026000566",
+          "2026000566",
+          "03"
+        ],
+        "general_units": 17,
+        "special_units": 18,
+        "exclusive_m2": "70.9993",
+        "supply_m2": "96.6802",
+        "max_advertised_price_krw": 628300000
+      },
+      {
+        "key": [
+          "2026000566",
+          "2026000566",
+          "04"
+        ],
+        "general_units": 40,
+        "special_units": 60,
+        "exclusive_m2": "84.9763",
+        "supply_m2": "110.2579",
+        "max_advertised_price_krw": 746800000
+      }
+    ],
+    "cheolsan_resupply": [
+      {
+        "key": [
+          "2026930031",
+          "2026930031",
+          "01"
+        ],
+        "general_units": 0,
+        "special_units": 1,
+        "exclusive_m2": "59.9979",
+        "supply_m2": "81.3053",
+        "max_advertised_price_krw": 801700000
+      },
+      {
+        "key": [
+          "2026930031",
+          "2026930031",
+          "02"
+        ],
+        "general_units": 1,
+        "special_units": 0,
+        "exclusive_m2": "59.9960",
+        "supply_m2": "80.9982",
+        "max_advertised_price_krw": 866700000
+      }
+    ]
+  },
+  "negative_yeouido_distractors": [
+    [
+      "2026910221",
+      "2026910221"
+    ],
+    [
+      "2026910166",
+      "2026910166"
+    ],
+    [
+      "2026910108",
+      "2026910108"
+    ],
+    [
+      "2026910079",
+      "2026910079"
+    ],
+    [
+      "2025000399",
+      "2025000399"
+    ],
+    [
+      "2025910241",
+      "2025910241"
+    ]
+  ],
+  "occupancy": {
+    "coverage": [
+      "2026-07",
+      "2028-06"
+    ],
+    "rows": 703,
+    "unknown_months": 2
+  },
+  "temporal": {
+    "gocheok_initial_supply": 576,
+    "lh_active_editions": {
+      "0000061216": [
+        "remaining",
+        687
+      ]
+    },
+    "lh_remaining_units": [
+      705,
+      687
+    ],
+    "lh_contract_start": [
+      "2026-09-15",
+      "2026-11-30"
+    ],
+    "cheolsan_initial": {
+      "key": [
+        "2023000540",
+        "2023000540"
+      ],
+      "notice_supply_units": 393,
+      "published_date": "2023-10-20",
+      "subscription_start": "2023-10-30",
+      "subscription_end": "2023-11-01",
+      "contract_start": "2023-11-21",
+      "contract_end": "2023-11-23",
+      "expected_move_month": "2026-01",
+      "provider_event_label": "APT"
+    },
+    "cheolsan_resupply": {
+      "key": [
+        "2026930031",
+        "2026930031"
+      ],
+      "notice_supply_units": 2,
+      "published_date": "2026-09-17",
+      "subscription_start": "2026-09-22",
+      "subscription_end": "2026-09-23",
+      "contract_start": "2026-10-07",
+      "contract_end": "2026-10-07",
+      "expected_move_month": "2026-10",
+      "provider_event_label": "불법행위 재공급"
+    },
+    "gocheok_remaining": {
+      "key": [
+        "2025910101",
+        "2025910101"
+      ],
+      "notice_supply_units": 39,
+      "published_date": "2025-07-01",
+      "subscription_start": "2025-07-08",
+      "subscription_end": "2025-07-08",
+      "contract_start": "2025-07-17",
+      "contract_end": "2025-07-17",
+      "expected_move_month": "2028-08",
+      "provider_event_label": "무순위"
+    }
+  }
+}

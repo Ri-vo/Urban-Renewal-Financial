@@ -46,9 +46,15 @@ class Pipeline(Session):
         super().edit(expected_revision, replacement)
         self._clear_screening()
 
+    def adopt_market_price(self, expected_revision, candidate):
+        super().adopt_market_price(expected_revision, candidate)
+        self.screening_result = self.flow_pending = None
+
     def undo(self, expected_revision):
-        super().undo(expected_revision)
-        self._clear_screening()
+        if super().undo(expected_revision):
+            self.screening_result = self.flow_pending = None
+        else:
+            self._clear_screening()
 
     def begin(self):
         if self.screening_input is None:

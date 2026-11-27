@@ -24,6 +24,7 @@ DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
+MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -252,6 +253,9 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'export_generation_failed'})
 
     def do_POST(self):
+        if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
+            from services.market_intelligence.adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := EXPORT_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.investment_export_request(*match.groups())
         if match := P33_ROUTE.fullmatch(urlsplit(self.path).path):
@@ -288,6 +292,9 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/p32/market-evidence':
+            from services.market_intelligence.http import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')

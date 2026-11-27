@@ -53,6 +53,8 @@ export function ProjectManagement() {
   const [panel, setPanel] = useState<{ kind: 'evidence'; key: string } | { kind: 'decision' } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const riskReturn = useRef<{ projectId: string; riskId: string; target: string } | null>(null);
+  const riskDetail = useRef<HTMLDivElement>(null);
   const writing = useRef(new Set<string>());
   const previousProject = useRef<string | null>(null);
   const returnContext = useRef<{ id: string; opener: HTMLElement; x: number; y: number } | null>(null);
@@ -60,6 +62,7 @@ export function ProjectManagement() {
     if (!activeId || previousProject.current === activeId) return;
     previousProject.current = activeId;
     returnContext.current = null;
+    riskReturn.current = null;
     setPanel(null); setEditor(null);
   }, [activeId]);
   useEffect(() => {
@@ -252,6 +255,13 @@ export function ProjectManagement() {
             return result;
           })}
         />}
+        {tab !== 1 && activeId && riskReturn.current?.projectId === activeId && <Button onClick={() => {
+          const target = riskReturn.current;
+          if (!target) return;
+          riskReturn.current = null;
+          select({ tab: 1, riskId: target.riskId });
+          requestAnimationFrame(() => riskDetail.current?.querySelector<HTMLElement>(target.target)?.focus());
+        }}>위험 상세로 돌아가기</Button>}
         {tab === 0 && <section role="tabpanel" id="pm-panel-0" aria-labelledby="pm-tab-0" className="pm-section">
           {record && <div className="pm-edit-actions">
             <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'milestone', project: record })}>일정 등록</Button>
@@ -332,7 +342,7 @@ export function ProjectManagement() {
               <span className="pm-risk-top"><strong>{item.title}</strong><Badge tone={item.tone}>{item.status}</Badge></span>
               <span className="muted">{`${item.source} · 담당 ${item.owner ?? '미지정'} · 기한 ${item.due ?? '미지정'}`}</span>
             </button></li>)}</ul>
-          {risk && <div className="pm-surface pm-risk-detail">
+          {risk && <div ref={riskDetail} className="pm-surface pm-risk-detail">
             <div><small className="muted">{risk.source}</small><h3>{risk.title}</h3><Badge tone={risk.tone}>{risk.status}</Badge></div>
             <dl>
               <dt>원인 일정</dt><dd>{risk.cause}</dd><dt>연결 자금</dt><dd>{risk.fund}</dd><dt>영향</dt><dd>{risk.impact}</dd>
@@ -345,8 +355,12 @@ export function ProjectManagement() {
             </form>}
             <div className="actions">
               {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'risk', project: record, riskId: risk.id })}>위험 조치 수정</Button>}
-              <Button disabled={risk.schedule < 0} onClick={() => { setSelectedSchedule(risk.milestone_id); setTab(0); }}>원인 일정 열기</Button>
-              <Button onClick={() => {
+              <Button id="pm-risk-origin" disabled={risk.schedule < 0} onClick={() => {
+                if (activeId) riskReturn.current = { projectId: activeId, riskId: risk.id, target: '#pm-risk-origin' };
+                select({ scheduleId: risk.milestone_id, tab: 0 });
+              }}>원인 일정 열기</Button>
+              <Button id="pm-risk-finance" onClick={() => {
+                if (activeId) riskReturn.current = { projectId: activeId, riskId: risk.id, target: '#pm-risk-finance' };
                 const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1.pf.first_pf_expected_draw
                   : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
                 if (linkedDate) {
@@ -356,6 +370,10 @@ export function ProjectManagement() {
                 setTab(2);
               }}>최신 경제성 보기</Button>
               {risk.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: risk.id }, event.currentTarget)}>근거 보기</Button>}
+              {changes.some(change => change.entity === 'risk:' + risk.id) && <Button onClick={event => {
+                const change = [...changes].reverse().find(item => item.entity === 'risk:' + risk.id);
+                if (change) openPanel({ kind: 'evidence', key: change.id }, event.currentTarget);
+              }}>위험 변경 이력 열기</Button>}
             </div>
           </div>}
         </section>}

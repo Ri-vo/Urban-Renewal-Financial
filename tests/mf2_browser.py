@@ -193,6 +193,39 @@ def workflow(page, output):
     page.keyboard.press('Escape')
     expect(judgment).to_be_focused()
     expect(table).to_be_visible()
+    linked_project = page.request.get(url).json()
+    fixture = page.request.post(url + '/risks', headers={'Origin': ORIGIN}, data={
+        'expected_version': linked_project['forecast_version'],
+        'cause': '일정과 자금 연결 검증 위험', 'impact': '연결 일정과 자금 검토', 'status': 'open',
+        'milestone_id': created['id'], 'change_id': None, 'finance_ref': None,
+        'owner': None, 'due_date': None, 'mitigation_action': None, 'action_status': 'pending',
+        'resolution_evidence': None, 'reason': '위험 상세 복귀 검증',
+    })
+    assert fixture.status == 200, fixture.text()
+    page.reload()
+    page.get_by_role('tab', name='위험·조치', exact=False).click()
+    risk_row = page.locator('.pm-risk-list button').filter(has_text='일정과 자금 연결 검증 위험')
+    risk_row.click()
+    origin = page.get_by_role('button', name='원인 일정 열기')
+    origin.click()
+    expect(page.locator('.pm-gantt-row').filter(has_text='MF2 새 일정')).to_have_attribute('aria-pressed', 'true')
+    back = page.get_by_role('button', name='위험 상세로 돌아가기')
+    back.click()
+    expect(origin).to_be_focused()
+    expect(risk_row).to_have_attribute('aria-pressed', 'true')
+    finance_link = page.get_by_role('button', name='최신 경제성 보기')
+    finance_link.click()
+    expect(page.get_by_role('button', name='2027-02', exact=True)).to_have_attribute('aria-pressed', 'true')
+    back.click()
+    expect(finance_link).to_be_focused()
+    history = page.get_by_role('button', name='위험 변경 이력 열기')
+    history.click()
+    expect(page.get_by_role('region', name='근거', exact=True).get_by_text('위험 상세 복귀 검증', exact=True)).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(history).to_be_focused()
+    expect(risk_row).to_have_attribute('aria-pressed', 'true')
+    capture(page, output, '13-risk-detail-return')
+    page.get_by_role('tab', name='경제성·자금', exact=False).click()
     for label in ('기준계획', '확인 실적', '최신 전망'):
         page.get_by_text(f'{label} 월·계정별 원장', exact=True).click()
         expect(page.get_by_role('table', name=f'{label} 월·계정별 금액 (원)')).to_be_visible()

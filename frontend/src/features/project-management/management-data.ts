@@ -40,8 +40,14 @@ export function useManagementDetail(id: string | null, revision: number) {
           status: [history, current, baseline].some(reply => reply.status === 'rejected') ? '일부 기록 조회 실패' : '',
         });
       } catch (error) {
-        publish({ ...blank, status: error instanceof Error && error.message === 'management_unconfigured'
-          ? '사업관리 저장소 미설정' : '관리 사업 조회 실패' });
+        const code = error instanceof Error ? error.message : '';
+        const status = ({
+          management_unconfigured: '사업관리 저장소 미설정',
+          management_http_404: '등록된 관리 사업을 찾을 수 없습니다 (404)',
+          management_http_403: '이 사업에 접근할 수 없습니다 (403)',
+          management_http_503: '관리 서비스에서 요청을 처리할 수 없습니다 (503)',
+        } as Record<string, string>)[code] ?? '관리 사업 조회 실패';
+        publish({ ...blank, status });
       }
     })();
     return () => controller.abort();
@@ -51,10 +57,10 @@ export function useManagementDetail(id: string | null, revision: number) {
 }
 
 const names = (ids: readonly string[], rows: Project['milestones']) => ids.map(id => rows[id]?.name ?? id).join(' · ');
-export function scheduleData(project: Project | null) {
+export function scheduleData(project: Project | null, maturity: string | null = null) {
   const milestones = project?.milestones ?? {};
   const items = Object.values(milestones);
-  const days = timeline(items.flatMap(item => [item.baseline_date, item.forecast_date, item.actual_date]));
+  const days = timeline([maturity, ...items.flatMap(item => [item.baseline_date, item.forecast_date, item.actual_date])]);
   const axis = days.map((day, index) => ({ index, year: day.slice(0, 4), label: Number(day.slice(5)) + '월' }));
   const position = (date: string | null) => {
     const index = date ? days.indexOf(date.slice(0, 7)) : -1;
@@ -71,12 +77,13 @@ export function scheduleData(project: Project | null) {
       precondition: names(item.predecessors, milestones) || null, links: names(relations, milestones) || null,
       relations, evidence: item.evidence, geometry: {
         baseline: position(item.baseline_date), forecast: position(item.forecast_date),
-        gap: undefined, milestone: undefined, unconfirmed: undefined, tag: undefined as { text: string; tone: string; left: string } | undefined,
+        unconfirmed: item.forecast_date || item.actual_date ? undefined
+          : position(item.baseline_date) ?? { left: '0%', width: '100%' },
         today: todayIndex < 0 ? undefined : (todayIndex * 100 / days.length) + '%',
       },
     };
   });
-  return { axis, yearGroups: [...new Set(axis.map(month => month.year))], schedule };
+  return { axis, yearGroups: [...new Set(axis.map(month => month.year))], schedule, maturityPosition: position(maturity) };
 }
 
 export function decisionData(project: Project | null) {
@@ -123,8 +130,11 @@ export function financeData(detail: Detail) {
   });
   return { forecast, months, recalculated: latest !== null,
     costs: [
-      { label: '금융비용 전 사업비', value: money(latest?.economics.cost_before_finance), note: '최신 전망' },
-      { label: '금융비용', value: money(latest?.economics.finance_cost), note: '최신 전망' },
+      { label: '총 사업비', value: unset, note: '승인 총사업비 집계 근거 미확인' },
+      { label: '계약 확정액', value: unset, note: '계약 확정액 집계 미지원' },
+      { label: '실지급액', value: unset, note: '지급 계정 범위와 집계 기간 미확인' },
+      { label: '앞으로 예상 비용', value: unset, note: '확인 실적과 전망의 잔여 비용 집계 미지원' },
+      { label: '완료 예상 총사업비', value: unset, note: '실적과 전망의 합산 근거 미확인' },
     ],
   };
 }

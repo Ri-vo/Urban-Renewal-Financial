@@ -52,6 +52,13 @@ export async function loadCurrentCalculation(project: Project, signal: AbortSign
   const id = ids[ids.length - 1];
   return checkedCalculation(project, await read('/api/management/projects/' + encodeURIComponent(project.id) + '/calculations/' + id, signal), id);
 }
+export async function loadReferencedCalculation(projectId: string, calculationId: string, signal: AbortSignal) {
+  if (!/^[a-f0-9]{32}$/.test(calculationId)) throw Error('invalid_calculation_reference');
+  const raw = await read('/api/management/projects/' + encodeURIComponent(projectId) + '/calculations/' + calculationId + '?historical=1', signal);
+  const row = asRecord(raw);
+  if (row?.id !== calculationId || asRecord(row.binding)?.project_id !== projectId) throw Error('management_calculation_binding_mismatch');
+  return parsedCalculation(raw);
+}
 export async function requestCalculation(project: Project) {
   const input = financeInput(project);
   if (!input) throw Error('management_finance_input_unavailable');

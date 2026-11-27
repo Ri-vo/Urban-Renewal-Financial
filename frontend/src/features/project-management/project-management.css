@@ -144,3 +144,21 @@
 
 .peak-app .pm .pm-sched { table-layout:fixed; }
 .peak-app .pm .pm-sched :is(th,td) { padding:8px 14px; word-break:keep-all; white-space:normal; overflow-wrap:normal; }
+.pm .pm-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.pm .pm-editor fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: .75rem;
+  padding: .75rem;
+  border: 0;
+}
+
+.pm .pm-editor label {
+  display: grid;
+  gap: .25rem;
+}

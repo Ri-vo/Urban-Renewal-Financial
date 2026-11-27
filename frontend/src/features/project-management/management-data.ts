@@ -129,8 +129,11 @@ export function financeData(detail: Detail) {
   });
   return { forecast, months, recalculated: latest !== null,
     costs: [
-      { label: '금융비용 전 사업비', value: money(latest?.economics.cost_before_finance), note: '최신 전망' },
-      { label: '금융비용', value: money(latest?.economics.finance_cost), note: '최신 전망' },
+      { label: '총 사업비', value: unset, note: '승인 총사업비 집계 근거 미확인' },
+      { label: '계약 확정액', value: unset, note: '계약 확정액 집계 미지원' },
+      { label: '실지급액', value: unset, note: '지급 계정 범위와 집계 기간 미확인' },
+      { label: '앞으로 예상 비용', value: unset, note: '확인 실적과 전망의 잔여 비용 집계 미지원' },
+      { label: '완료 예상 총사업비', value: unset, note: '실적과 전망의 합산 근거 미확인' },
     ],
   };
 }

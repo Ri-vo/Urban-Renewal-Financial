@@ -163,6 +163,54 @@ def workflow(page, output):
     page.keyboard.press('Escape')
     expect(judgment).to_be_focused()
     expect(table).to_be_visible()
+    for label in ('기준계획', '확인 실적', '최신 전망'):
+        page.get_by_text(f'{label} 월·계정별 원장', exact=True).click()
+        expect(page.get_by_role('table', name=f'{label} 월·계정별 금액 (원)')).to_be_visible()
+
+    page.get_by_role('tab', name='일정·선행조건', exact=False).click()
+    page.locator('.pm-gantt-row').filter(has_text='MF2 새 일정').click()
+    page.get_by_role('button', name='2027-02 자금 행 열기').click()
+    expect(page.get_by_role('button', name='2027-02', exact=True)).to_have_attribute('aria-pressed', 'true')
+
+    pending_write = []
+    forecast_url = url + '/forecast'
+    saved_before_outage = page.request.get(url).json()['forecast']
+    def hold_write(route):
+        if route.request.method == 'POST':
+            pending_write.append(route)
+        else:
+            route.continue_()
+
+    page.route(forecast_url, hold_write)
+    page.get_by_role('button', name='전망 수정', exact=True).click()
+    editor.get_by_label('변경할 판본 필드').fill('{"mf2_validation":"interrupted"}')
+    editor.get_by_label('변경 사유').fill('저장 연결 장애 검증')
+    with page.expect_request(lambda request: request.url == forecast_url and request.method == 'POST'):
+        editor.get_by_role('button', name='저장', exact=True).click()
+    expect(editor.get_by_role('button', name='저장', exact=True)).to_be_disabled()
+    pending_write.pop().fulfill(status=503, json={'error': 'management_storage_unconfigured'})
+    rail = page.get_by_role('complementary', name='변경 기록과 근거')
+    expect(rail.get_by_role('status').filter(has_text='503')).to_be_visible()
+    expect(editor.get_by_label('변경 사유')).to_have_value('저장 연결 장애 검증')
+    assert page.request.get(url).json()['forecast'] == saved_before_outage
+    expect(editor.get_by_role('button', name='취소', exact=True)).to_be_enabled()
+    editor.get_by_role('button', name='취소', exact=True).click()
+    capture(page, output, '08-save-unavailable')
+
+    page.get_by_role('button', name='전망 수정', exact=True).click()
+    editor.get_by_label('변경할 판본 필드').fill('{"mf2_validation":"late"}')
+    editor.get_by_label('변경 사유').fill('이전 사업의 늦은 쓰기 응답')
+    with page.expect_request(lambda request: request.url == forecast_url and request.method == 'POST'):
+        editor.get_by_role('button', name='저장', exact=True).click()
+    expect(editor.get_by_role('button', name='저장', exact=True)).to_be_disabled()
+    page.evaluate('(id) => { location.hash = "#/manage/" + id; }', second)
+    expect(page.get_by_role('button', name='일정 등록', exact=True)).to_be_enabled()
+    late = pending_write.pop()
+    late.fulfill(response=late.fetch())
+    assert page.request.get(url).json()['forecast']['mf2_validation'] == 'late'
+    expect(editor).to_have_count(0)
+    expect(rail.get_by_text('저장 완료', exact=False)).to_have_count(0)
+    page.unroute(forecast_url, hold_write)
     page.goto(f'{ORIGIN}/#/manage/{second}')
     expect(page.get_by_role('button', name='일정 등록', exact=True)).to_be_enabled()
     assert created['id'] not in page.request.get(f'{ORIGIN}{BASE}/{second}').json()['milestones']

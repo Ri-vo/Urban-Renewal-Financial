@@ -28,6 +28,7 @@ export function ProjectManagement() {
   const detail = useManagementDetail(activeId, operation?.revision ?? 0);
   const record = detail.project;
   const mb1 = useManagementComparison(record, operation?.revision ?? 0);
+  const comparisonRows = mb1?.comparison?.rows;
   const [editor, setEditor] = useState<{ kind: EditorKind; project: Project; milestoneId?: string; riskId?: string } | null>(null);
   const activeEditor = editor?.project.id === activeId ? editor : null;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
@@ -91,6 +92,8 @@ export function ProjectManagement() {
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
   const month = months[selectedMonth] ?? months[0];
+  const scheduleMonth = row && record?.milestones[row.id]?.forecast_date?.slice(0, 7);
+  const linkedScheduleMonth = months.findIndex(item => item.month === scheduleMonth);
   const counts = [String(schedule.filter(item => item.changed).length || ''),
     String(unassigned || ''), record && !recalculated ? '1' : ''];
   const decisionAtRegistration = mb1?.decision?.status === 'captured' ? {
@@ -204,6 +207,7 @@ export function ProjectManagement() {
         <h1 tabIndex={-1}>{typeof record?.registration.site.name === 'string' ? record.registration.site.name : '정비 사업 관리'}</h1>
         <div className="pm-badges">
           <Badge tone="brown">{`${project.baselineVersion} · ${project.registeredAt}`}</Badge>
+          <Badge tone="neutral">{record ? `전망 v${record.forecast_version}` : '전망 판본 미확인'}</Badge>
           <Badge tone="neutral">{`관리 시작 ${project.registeredAt}`}</Badge>
           <Badge tone="neutral">{`책임 · ${project.owner}`}</Badge>
           <Badge tone="muted">{`원래 제안 · ${project.originProposal}`}</Badge>
@@ -299,6 +303,9 @@ export function ProjectManagement() {
           </div>
           {row && <div className="pm-panel pm-detail-grid">
             <div><small>선택한 일정</small><strong className="pm-detail-title">{row.name}</strong><span><Badge tone={row.changed ? 'brown' : 'neutral'}>{row.status}</Badge></span></div>
+            {linkedScheduleMonth >= 0 && <Button onClick={() => { setSelectedMonth(linkedScheduleMonth); setTab(2); }}>
+              {scheduleMonth} 자금 행 열기
+            </Button>}
             <div><small>선행조건</small><span>{row.precondition ?? '없음'}</span></div>
             <div><small>연결된 일정·자금</small><span>{row.links ?? '연결 일정 없음'}</span></div>
             <div><small>{`담당 · ${row.owner}`}</small>{row.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: row.id }, event.currentTarget)}>근거 보기</Button>}</div>
@@ -358,6 +365,20 @@ export function ProjectManagement() {
             </table>
             {!mb1.comparison.rows.length && <p>월별 재무 자료 없음</p>}
           </div>}
+          {comparisonRows && !saving && !calculating && ([
+            ['baseline', '기준계획'], ['actual', '확인 실적'], ['forecast', '최신 전망'],
+          ] as const).map(([field, label]) => <details key={field} className="pm-panel">
+            <summary>{label} 월·계정별 원장</summary>
+            <div className="pm-table-scroll"><table className="pm-table">
+              <caption>{label} 월·계정별 금액 (원)</caption>
+              <thead><tr><th scope="col">월</th><th scope="col">계정</th><th scope="col">금액</th><th scope="col">상태 사유</th></tr></thead>
+              <tbody>{comparisonRows.map(item => <tr key={JSON.stringify([item.month, item.account])}>
+                <td>{item.month}</td><th scope="row">{item.account}</th>
+                <td>{comparisonLabel(item[field])}</td><td>{item[field].reason ?? '—'}</td>
+              </tr>)}</tbody>
+            </table></div>
+            {!comparisonRows.length && <p>월별 재무 자료 없음</p>}
+          </details>)}
           {mb1?.comparison && !saving && !calculating && (() => {
             const { baseline, current, actuals_integration, unsupported } = mb1.comparison.finance;
             return <div className="pm-surface pm-table-scroll">

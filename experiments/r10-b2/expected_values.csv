@@ -1,0 +1,116 @@
+value_id,split,case_id,facility_id,field,as_of_date,event_date,value,unit,source_document_id,source_file,locator,evidence_status,note
+E001,dev,B2-05,DI-PLAN,planned_limit,2020-09-28,,100000000000,KRW,20200928800355,20200928800355.xml,L4,observed,차입한도 공시(차입일·상환일 '-'). 대출 약정액·잔액 아님
+E002,dev,B2-05,DI-PLAN,borrowing_start_date,2020-09-28,,null,date,20200928800355,20200928800355.xml,L7,unknown,차입일 '-' → null (fail-closed 반례)
+E003,dev,B2-05,DI-BRIDGE,borrowing_amount,2021-05-28,,40000000000,KRW,20210528800398,20210528800398.xml,L14,observed,최초 브릿지 실행 금액(정정 후 본문)
+E004,dev,B2-05,DI-BRIDGE,borrowing_start_date,2021-05-28,2021-05-28,2021-05-28,date,20210528800398,20210528800398.xml,L17,observed,차입일
+E005,dev,B2-05,DI-BRIDGE,maturity_date,2021-05-28,,2022-05-27,date,20210528800398,20210528800398.xml,L18,observed,본문 상환일. 30,000백만원은 2022-05-26 만기(L24 기타 5항)
+E006,dev,B2-05,DI-BRIDGE,board_resolution_date,2021-05-28,2021-05-14,2021-05-14,date,20210528800398,20210528800398.xml,L20,observed,
+E007,dev,B2-05,DI-BRIDGE,borrowing_amount,2022-05-16,,40000000000,KRW,20220516800527,20220516800527.xml,L14,observed,1차 연장(금액 변동 없음)
+E008,dev,B2-05,DI-BRIDGE,borrowing_start_date,2022-05-16,2022-05-26,2022-05-26,date,20220516800527,20220516800527.xml,L17,observed,연장 차입일
+E009,dev,B2-05,DI-BRIDGE,maturity_date,2022-05-16,,2023-05-25,date,20220516800527,20220516800527.xml,L18,observed,
+E010,dev,B2-05,DI-BRIDGE,extension_months_stated,2022-05-16,,12,months,20220516800527,20220516800527.xml,L24,observed,"""차입기간 연장(12개월)"""
+E011,dev,B2-05,DI-BRIDGE,borrowing_amount,2023-05-22,,34000000000,KRW,20230522800223,20230522800223.xml,L15,observed,2차 연장 후 금액
+E012,dev,B2-05,DI-BRIDGE,borrowing_start_date,2023-05-22,2023-05-24,2023-05-24,date,20230522800223,20230522800223.xml,L18,observed,
+E013,dev,B2-05,DI-BRIDGE,maturity_date,2023-05-22,,2024-05-21,date,20230522800223,20230522800223.xml,L19,observed,4,000백만원은 2024-05-22 만기(기타 6항)
+E014,dev,B2-05,DI-BRIDGE,repayment_stated_amount,2023-05-22,,6000000000,KRW,20230522800223,20230522800223.xml,L25,observed,"""일부(6,000백만원) 상환 후"". 상환일은 문장상 만기도래일(2023.05.24) 연장 시점"
+E015,dev,B2-05,DI-BRIDGE,extension_months_stated,2023-05-22,,12,months,20230522800223,20230522800223.xml,L25,observed,
+E016,dev,B2-05,DI-BRIDGE,borrowing_amount,2024-05-17,,30500000000,KRW,20240517800213,20240517800213.xml,L15,observed,3차 연장 후 금액
+E017,dev,B2-05,DI-BRIDGE,borrowing_start_date,2024-05-17,2024-05-21,2024-05-21,date,20240517800213,20240517800213.xml,L18,observed,
+E018,dev,B2-05,DI-BRIDGE,maturity_date,2024-05-17,,2025-05-19,date,20240517800213,20240517800213.xml,L19,observed,
+E019,dev,B2-05,DI-BRIDGE,repayment_stated_amount,2024-05-17,,3500000000,KRW,20240517800213,20240517800213.xml,L25,observed,"""일부(3,500백만원) 상환 후"""
+E020,dev,B2-05,DI-BRIDGE,borrowing_amount,2024-06-04,,29000000000,KRW,20240604800238,20240604800238.xml,L14,observed,추가 상환 후 금액
+E021,dev,B2-05,DI-BRIDGE,repayment_stated_amount,2024-06-04,2024-06-04,1500000000,KRW,20240604800238,20240604800238.xml,L24,observed,"""2024.06.04. 15억원을 추가 상환"""
+E022,dev,B2-05,DI-BRIDGE,borrowing_amount,2025-05-14,,28560000000,KRW,20250514800354,20250514800354.xml,L16,observed,4차 연장 후 금액. KIND 판본 20250513000280과 본문 동일
+E023,dev,B2-05,DI-BRIDGE,borrowing_start_date,2025-05-14,2025-05-19,2025-05-19,date,20250514800354,20250514800354.xml,L19,observed,
+E024,dev,B2-05,DI-BRIDGE,maturity_date,2025-05-14,,2026-05-17,date,20250514800354,20250514800354.xml,L20,observed,
+E025,dev,B2-05,DI-BRIDGE,repayment_stated_amount,2025-05-14,,440000000,KRW,20250514800354,20250514800354.xml,L26,observed,"""일부(4.4억) 상환 후"""
+E026,dev,B2-05,DI-BRIDGE,borrowing_amount,2026-05-07,,26530000000,KRW,20260507800246,20260507800246.xml,L4,observed,5차 연장 후 금액
+E027,dev,B2-05,DI-BRIDGE,borrowing_start_date,2026-05-07,2026-05-17,2026-05-17,date,20260507800246,20260507800246.xml,L7,observed,
+E028,dev,B2-05,DI-BRIDGE,maturity_date,2026-05-07,,2028-05-17,date,20260507800246,20260507800246.xml,L8,observed,
+E029,dev,B2-05,DI-BRIDGE,repayment_stated_amount,2026-05-07,,2030000000,KRW,20260507800246,20260507800246.xml,L14,observed,"""일부(20.3억원) 상환 후"""
+E030,dev,B2-05,DI-BRIDGE,extension_months_stated,2026-05-07,,24,months,20260507800246,20260507800246.xml,L14,observed,"""차입기간을 연장(24개월)"""
+E031,dev,B2-05,DI-DGB,borrowing_amount,2024-05-17,,3000000000,KRW,20240517800215,20240517800215.xml,L4,observed,별도 대출(대구은행). 목적: 부동산담보부대출 일부 조기상환 및 금융비용
+E032,dev,B2-05,DI-DGB,borrowing_start_date,2024-05-17,2024-06-04,2024-06-04,date,20240517800215,20240517800215.xml,L7,observed,
+E033,dev,B2-05,DI-DGB,maturity_date,2024-05-17,,2026-06-03,date,20240517800215,20240517800215.xml,L8,observed,
+E034,dev,B2-05,DI-DGB,maturity_date,2026-06-04,,2027-06-04,date,20260604800251,20260604800251.xml,L18,observed,정정(차입기간 연장). 상장폐지 정리매매로 이사회 선처리
+E035,dev,B2-05,DI-BRIDGE,lender_table_sum,2025-12-31,,28560000,KRW_thousand,20260323000749,20260323000749.xml,L816,derived,청운신협 외 9개 신협+플랜업동인 11행 당기말 합(L816~L826)
+E036,dev,B2-05,DI-BRIDGE,lender_table_sum,2024-12-31,,29000000,KRW_thousand,20260323000749,20260323000749.xml,L816,derived,같은 11행 전기말 합
+E037,dev,B2-05,DI-BRIDGE,maturity_date,2025-12-31,,2026-05-17,date,20260323000749,20260323000749.xml,L816,observed,청운신용협동조합 행
+E038,dev,B2-05,DI-BRIDGE,interest_rate,2025-12-31,,6.50%,percent,20260323000749,20260323000749.xml,L816,observed,청운신용협동조합 행 연이자율
+E039,dev,B2-05,DI-BRIDGE,extension_count_stated,2025-12-31,,4,count,20260323000749,20260323000749.xml,L1427,observed,"""브릿지론을 4회(2022.05.26, 2023.05.24, 2024.05.21, 2025.05.19.) 연장"""
+E040,dev,B2-05,DI-BRIDGE,bridge_start_date_stated,2025-12-31,,2021-05-26,date,20260323000749,20260323000749.xml,L1427,observed,"""2021.05.26. ... 브릿지론(단기차입금)을 실행"". 자금차입 공시 차입일 2021-05-28과 상충"
+E041,dev,B2-05,DI-BRIDGE,lender_table_sum,2026-09-30,,26530000,KRW_thousand,20261120000463,20261120000463.xml,L812,derived,장기차입금 표 10개 신협 행 당분기말 합(L812~L821). 단기 표(L794~)는 당분기말 '-'
+E042,dev,B2-05,DI-BRIDGE,maturity_date,2026-09-30,,2028-05-17,date,20261120000463,20261120000463.xml,L812,observed,청운신용협동조합 행
+E043,dev,B2-05,DI-BRIDGE,interest_rate,2026-09-30,,6.50%,percent,20261120000463,20261120000463.xml,L812,observed,
+E044,dev,B2-05,DI-BRIDGE,repayment_flow_amount,2026-09-30,,2030000,KRW_thousand,20261120000463,20261120000463.xml,L1026,observed,재무활동 부채 변동표 단기차입금 재무활동감소
+E045,dev,B2-05,DI-BRIDGE,extension_count_stated,2026-09-30,,5,count,20261120000463,20261120000463.xml,L1299,observed,"5회(... 2026.05.15.) 연장. 자금차입 공시 차입일 2026-05-17과 상충"
+E046,dev,B2-05,DI-SITE,delay_stated,2026-09-30,,착공 지연,text,20261120000463,20261120000463.xml,L790,observed,"""착공 지연으로 ... 차입원가 자본화를 중단"""
+E047,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2023-12-31,,4943,KRW_million,20240516000947,20240516000947.xml,L3096,observed,연결 PF 보증표 대출잔액 당기
+E048,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2022-12-31,,4790,KRW_million,20240516000947,20240516000947.xml,L3096,observed,같은 행 전기
+E049,dev,B2-06,YJ5-BRIDGE,maturity_date,2023-12-31,,2024-07-19,date,20240516000947,20240516000947.xml,L3096,observed,
+E050,dev,B2-06,YJ5-BRIDGE,guarantee_limit,2023-12-31,,5000,KRW_million,20240516000947,20240516000947.xml,L3096,observed,자금보충 한도. 대출 약정액 아님
+E051,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2024-09-30,,4921,KRW_million,20241114000924,20241114000924.xml,L2973,observed,
+E052,dev,B2-06,YJ5-BRIDGE,maturity_date,2024-09-30,,2025-07-19,date,20241114000924,20241114000924.xml,L2973,observed,만기 칸이 2024-07-19 → 2025-07-19로 바뀜(연장 사건일 미기재)
+E053,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2024-12-31,,4918,KRW_million,20250321001971,20250321001971.xml,L8638,observed,
+E054,dev,B2-06,YJ5-BRIDGE,maturity_date,2024-12-31,,2025-07-19,date,20250321001971,20250321001971.xml,L8638,observed,대출기간 시작이 23.04.19로 적힘(L3096·L2973은 23.07.19)
+E055,dev,B2-06,YJ5-BRIDGE,flow_change,2024-12-31,,-25,KRW_million,20250321001971,20250321001971.xml,L8609,observed,"채무보증 변동표 4,943 → (25) → 4,918"
+E056,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2025-06-30,,4939,KRW_million,20250814003824,20250814003824.xml,L7600,observed,
+E057,dev,B2-06,YJ5-BRIDGE,maturity_date,2025-06-30,,2025-07-19,date,20250814003824,20250814003824.xml,L7600,observed,
+E058,dev,B2-06,YJ5-BRIDGE,flow_change,2025-06-30,,21,KRW_million,20250814003824,20250814003824.xml,L7567,observed,"4,918 → 21 → 4,939"
+E059,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2025-09-30,,4939,KRW_million,20251114001233,20251114001233.xml,L6947,observed,
+E060,dev,B2-06,YJ5-BRIDGE,maturity_date,2025-09-30,,2026-07-19,date,20251114001233,20251114001233.xml,L6947,observed,만기 칸 2025-07-19 → 2026-07-19
+E061,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2025-12-31,,4939,KRW_million,20260324000013,20260324000013.xml,L8572,observed,
+E062,dev,B2-06,YJ5-BRIDGE,maturity_date,2025-12-31,,2026-07-19,date,20260324000013,20260324000013.xml,L8572,observed,
+E063,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2026-03-31,,4939,KRW_million,20260515001955,20260515001955.xml,L7229,observed,
+E064,dev,B2-06,YJ5-BRIDGE,maturity_date,2026-03-31,,2026-07-19,date,20260515001955,20260515001955.xml,L7229,observed,
+E065,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2026-06-30,,4939,KRW_million,20260814002224,20260814002224.xml,L8218,observed,R10-B1 원문 캐시
+E066,dev,B2-06,YJ5-BRIDGE,maturity_date,2026-06-30,,2026-07-19,date,20260814002224,20260814002224.xml,L8218,observed,
+E067,dev,B2-06,YJ5-BRIDGE,outstanding_amount,2026-09-30,,4939,KRW_million,20261113001569,20261113001569.xml,L7286,observed,R10-B1 원문 캐시
+E068,dev,B2-06,YJ5-BRIDGE,maturity_date,2026-09-30,,2027-07-19,date,20261113001569,20261113001569.xml,L7286,observed,만기 칸 2026-07-19 → 2027-07-19. 대출기간 26.07.19~
+E069,dev,B2-08,ESC-BRIDGE1,initial_amount,2025-09-11,2024-09-30,68000000000,KRW,20250911900381,20250911900381.xml,L19,observed,"""최초(2024-09-30) : 금 680억 원"""
+E070,dev,B2-08,ESC-BRIDGE1,initial_maturity_date,2025-09-11,,2025-09-30,date,20250911900381,20250911900381.xml,L19,observed,"최초 차입기간 2024-09-30 ~ 2025-09-30"
+E071,dev,B2-08,ESC-BRIDGE1,repayment_stated_amount,2025-09-11,2025-09-11,13000000000,KRW,20250911900381,20250911900381.xml,L19,observed,"""변경일에 130억 원 상환"". 변경 약정 효력발생일 2025-09-11"
+E072,dev,B2-08,ESC-BRIDGE1,borrowing_amount,2025-09-11,,55000000000,KRW,20250911900381,20250911900381.xml,L7,observed,변경 후 채무(차입)금액
+E073,dev,B2-08,ESC-BRIDGE1,maturity_date,2025-09-11,,2026-09-30,date,20250911900381,20250911900381.xml,L19,observed,"변경 차입기간 2024-09-30 ~ 2026-09-30"
+E074,dev,B2-08,ESC-BRIDGE1,guarantee_limit,2025-09-11,,66000000000,KRW,20250911900381,20250911900381.xml,L8,observed,연대보증한도(차입금 120%). 대출 약정액 아님
+E075,dev,B2-08,ESC-BRIDGE1,repayment_date,2025-11-19,2025-11-19,2025-11-19,date,20251119900562,20251119900562.xml,L11,observed,"""실제 상환일 : 2025-11-19(리파이낸싱을 통한 만기 전 전액 변제)"""
+E076,dev,B2-08,ESC-BRIDGE2,agreement_date,2026-06-30,2025-11-18,2025-11-18,date,20261029000433,20261029000433.xml,L2584,observed,대출약정 체결일
+E077,dev,B2-08,ESC-BRIDGE2,drawdown_date,2026-06-30,2025-11-19,2025-11-19,date,20261029000433,20261029000433.xml,L2584,observed,최초 인출일
+E078,dev,B2-08,ESC-BRIDGE2,maturity_date,2026-06-30,,2027-11-19,date,20261029000433,20261029000433.xml,L2585,observed,대출기간 2025.11.19 ~ 2027.11.19
+E079,dev,B2-08,ESC-BRIDGE2,commitment_amount,2026-06-30,,69000,KRW_million,20261029000433,20261029000433.xml,L2586,observed,대출약정금(Tranche A 60,000 / B 9,000)
+E080,dev,B2-08,ESC-BRIDGE2,outstanding_amount,2026-06-30,,68501,KRW_million,20261029000433,20261029000433.xml,L2588,observed,2026년 반기말 대출잔액
+E081,dev,B2-08,ESC-BRIDGE2,guarantee_limit,2026-06-30,,100800,KRW_million,20261029000433,20261029000433.xml,L2589,observed,보증한도/채권최고액. 대출 약정액 아님
+E082,dev,B2-08,ESC-PF,planned_pf_drawdown_date,2026-10-29,,2027-06-10,date,20261029000433,20261029000433.xml,L3864,observed,"""BL대출 상환 및 PF 기표 | 2027.06.10 목표"" (계획값, 실행 아님)"
+E083,dev,B2-08,ESC-BRIDGE2,outstanding_amount,2026-09-30,,68681,KRW_million,20261116001914,20261116001914.xml,L1480,observed,보증 세부표 대출잔액 당기
+E084,dev,B2-08,ESC-BRIDGE2,outstanding_amount,2025-12-31,,67939,KRW_million,20261116001914,20261116001914.xml,L1480,observed,같은 행 전기
+E085,dev,B2-08,ESC-BRIDGE2,loan_period,2026-09-30,,2025-11-19~2027-11-19,text,20261116001914,20261116001914.xml,L1480,observed,25.11.19~27.11.19
+E086,dev,B2-08,ESC-BRIDGE2,guarantee_limit,2026-09-30,,100800,KRW_million,20261116001914,20261116001914.xml,L1480,observed,
+E087,dev,B2-12,DC-PF-DAEWOO,subrogation_amount_decided,2022-08-11,,164493000000,KRW,20220811800671,20220811800671.xml,L6,observed,대우건설 보증분 대위변제(채무인수) 결정액. 조합 사업비 PF(브릿지 아님)
+E088,dev,B2-12,DC-PF-DAEWOO,subrogation_planned_date,2022-08-11,,2022-08-23,date,20220811800671,20220811800671.xml,L12,observed,채무인수일자(예정)
+E089,dev,B2-12,DC-PF-DAEWOO,extension_refused,2022-08-11,,true,flag,20220811800671,20220811800671.xml,L18,observed,"""대주단의 PF 만기연장 불가 및 대출금 상환 통보"""
+E090,dev,B2-12,DC-PF-DAEWOO,subrogation_cancelled,2022-08-22,2022-08-22,true,flag,20220822800531,20220822800531.xml,L7,observed,"""공사재개중재(안) 합의에 따른 대위변제 결정 취소"""
+E091,dev,B2-12,DC-REFI1-DAEWOO,guaranteed_debt_amount,2022-08-22,,164500000000,KRW,20220822800529,20220822800529.xml,L7,observed,리파이낸싱 채권자 스토크제오차(주). 대우 보증분
+E092,dev,B2-12,DC-REFI1-DAEWOO,guarantee_end_date,2022-08-22,,2022-10-28,date,20220822800529,20220822800529.xml,L13,observed,보증 종료일(대출 만기와 같다고 가정하지 않음)
+E093,dev,B2-12,DC-REFI2-DAEWOO,guaranteed_debt_amount,2022-10-27,,170800000000,KRW,20221027800811,20221027800811.xml,L7,observed,리파이낸싱 채권자 오메가트러스트(주)
+E094,dev,B2-12,DC-REFI2-DAEWOO,guarantee_end_date,2022-10-27,,2023-01-19,date,20221027800811,20221027800811.xml,L13,observed,
+E095,dev,B2-TY,TY-SONGJEONG,guaranteed_debt_amount,2024-05-30,,175000000000,KRW,20240530800642,20240530800642.xml,L18,observed,서울 송정역 지역주택조합 사업비 대출 자금보충(미이행시 채무인수). 브릿지 여부 미확인
+E096,dev,B2-TY,TY-SONGJEONG,guarantee_end_date_before,2024-05-30,,2026-05-31,date,20240530800642,20240530800642.xml,L10,observed,정정 전 보증 종료일
+E097,dev,B2-TY,TY-SONGJEONG,guarantee_end_date,2024-05-30,,2027-05-30,date,20240530800642,20240530800642.xml,L10,observed,"정정 후. 기업개선계획 MOU(2024-05-30)에 따른 3년 금융채권 행사 유예. 보증기간 변경이지 대출 만기 변경이 아님"
+H001,holdout,B2-05,DI-BRIDGE,lender_table_sum,2025-06-30,,28560000,KRW_thousand,20250814002480,20250814002480.xml,L726,derived,10개 신협+플랜업동인 11행 당반기말 합(L726~L736). 전주덕진 행 1170000→730000(전기말→당반기말)
+H002,holdout,B2-05,DI-BRIDGE,maturity_date,2025-06-30,,2026-05-17,date,20250814002480,20250814002480.xml,L726,observed,청운신용협동조합 행
+H003,holdout,B2-05,DI-BRIDGE,interest_rate,2025-06-30,,6.50%,percent,20250814002480,20250814002480.xml,L726,observed,
+H004,holdout,B2-05,DI-BRIDGE,lender_table_sum,2026-06-30,,26530000,KRW_thousand,20260814000770,20260814000770.xml,L767,derived,장기차입금 표 10개 신협 행 합(L767~L776). 단기 표(L749~)는 당반기말 '-'
+H005,holdout,B2-05,DI-BRIDGE,maturity_date,2026-06-30,,2028-05-17,date,20260814000770,20260814000770.xml,L767,observed,
+H006,holdout,B2-05,DI-BRIDGE,interest_rate,2026-06-30,,6.50%,percent,20260814000770,20260814000770.xml,L767,observed,
+H007,holdout,B2-06,YJ5-BRIDGE,outstanding_amount,2024-06-30,,4921,KRW_million,20240814001586,20240814001586.xml,L2927,observed,주석형 보증 행 첫 출현('경기도 남양주시' 띄어쓰기 있음). 같은 값 행 L5017·L6427
+H008,holdout,B2-06,YJ5-BRIDGE,maturity_date,2024-06-30,,2024-07-19,date,20240814001586,20240814001586.xml,L2927,observed,
+H009,holdout,B2-06,YJ5-BRIDGE,guarantee_limit,2024-06-30,,5000,KRW_million,20240814001586,20240814001586.xml,L2927,observed,
+H010,holdout,B2-06,YJ5-BRIDGE,outstanding_amount,2025-03-31,,4936,KRW_million,20250515001627,20250515001627.xml,L7042,observed,변동표 L7010: 4918 + 18 = 4936
+H011,holdout,B2-06,YJ5-BRIDGE,maturity_date,2025-03-31,,2025-07-19,date,20250515001627,20250515001627.xml,L7042,observed,
+H012,holdout,B2-06,YJ5-BRIDGE,guarantee_limit,2025-03-31,,5000,KRW_million,20250515001627,20250515001627.xml,L7042,observed,
+H013,holdout,B2-08,ESC-BRIDGE2,outstanding_amount,2025-12-31,,67939,KRW_million,20260319001104,20260319001104.xml,L1737,observed,보증 세부표 대출잔액 당기. 같은 행 전기 68000
+H014,holdout,B2-08,ESC-BRIDGE2,loan_period,2025-12-31,,2024-09-30~2026-09-30,text,20260319001104,20260319001104.xml,L1737,observed,"상충: 2025-11-19 리파이낸싱 뒤인데 기존 브릿지 기간(24.09.30~26.09.30)이 적혀 있음"
+H015,holdout,B2-08,ESC-BRIDGE2,guarantee_limit,2025-12-31,,100800,KRW_million,20260319001104,20260319001104.xml,L1737,observed,
+H016,holdout,B2-08,ESC-BRIDGE2,outstanding_amount,2026-03-31,,68255,KRW_million,20260513000857,20260513000857.xml,L1368,observed,
+H017,holdout,B2-08,ESC-BRIDGE2,loan_period,2026-03-31,,2025-11-19~2027-11-19,text,20260513000857,20260513000857.xml,L1368,observed,
+H018,holdout,B2-08,ESC-BRIDGE2,guarantee_limit,2026-03-31,,100800,KRW_million,20260513000857,20260513000857.xml,L1368,observed,

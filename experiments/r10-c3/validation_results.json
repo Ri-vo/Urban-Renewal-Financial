@@ -1,0 +1,817 @@
+{
+ "schema": "r10-c3-validation-1",
+ "dev_spec": {
+  "n": 66,
+  "ok": 66,
+  "accuracy": 1.0,
+  "line_match": 66,
+  "note": "같은 작업자가 같은 원문으로 정답과 spec을 만든 재현. 정확도 주장이 아니다.",
+  "diffs": []
+ },
+ "generic_dev": {
+  "n_expected_fields_in_pf_tables": 33,
+  "parsed": 15,
+  "parsed_correct": 15,
+  "not_parsed": 18,
+  "note": "not_parsed는 설계상 표준 표 밖(수시공시·약정내역 표·두 줄 머리글 표)이라 미파싱으로 떨어진 것.",
+  "rows": [
+   {
+    "exp_id": "E003",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E007",
+    "status": "ok",
+    "field": "limit",
+    "got": 65000,
+    "expected": "65000"
+   },
+   {
+    "exp_id": "E008",
+    "status": "ok",
+    "field": "guaranteed",
+    "got": 65000,
+    "expected": "65000"
+   },
+   {
+    "exp_id": "E009",
+    "status": "ok",
+    "field": "balance",
+    "got": 50000,
+    "expected": "50000"
+   },
+   {
+    "exp_id": "E010",
+    "status": "ok",
+    "field": "enhancement",
+    "got": "연대보증",
+    "expected": "연대보증"
+   },
+   {
+    "exp_id": "E011",
+    "status": "ok",
+    "field": "completion_amount",
+    "got": 65000,
+    "expected": "65000"
+   },
+   {
+    "exp_id": "E013",
+    "status": "ok",
+    "field": "guaranteed",
+    "got": 39000,
+    "expected": "39000"
+   },
+   {
+    "exp_id": "E014",
+    "status": "ok",
+    "field": "balance",
+    "got": 30000,
+    "expected": "30000"
+   },
+   {
+    "exp_id": "E015",
+    "status": "ok",
+    "field": "guaranteed",
+    "got": 13000,
+    "expected": "13000"
+   },
+   {
+    "exp_id": "E016",
+    "status": "ok",
+    "field": "balance",
+    "got": 10000,
+    "expected": "10000"
+   },
+   {
+    "exp_id": "E026",
+    "status": "not_parsed",
+    "field": "limit"
+   },
+   {
+    "exp_id": "E027",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E028",
+    "status": "not_parsed",
+    "field": "completion_amount"
+   },
+   {
+    "exp_id": "E029",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E030",
+    "status": "not_parsed",
+    "field": "completion_amount"
+   },
+   {
+    "exp_id": "E031",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E032",
+    "status": "not_parsed",
+    "field": "completion_amount"
+   },
+   {
+    "exp_id": "E033",
+    "status": "ok",
+    "field": "guaranteed",
+    "got": 136070000,
+    "expected": "136070000"
+   },
+   {
+    "exp_id": "E034",
+    "status": "ok",
+    "field": "balance",
+    "got": 136070000,
+    "expected": "136070000"
+   },
+   {
+    "exp_id": "E035",
+    "status": "ok",
+    "field": "completion_amount",
+    "got": 180000000,
+    "expected": "180000000"
+   },
+   {
+    "exp_id": "E036",
+    "status": "ok",
+    "field": "early_redemption",
+    "got": "차주가 지급기일이 도래한 이자를 해당 지급기일에 지급하지 아니한 때, 차주가 지급기일이 도래한 대출원금을 해당 지급기일에 지급하지 아니한 때, 차주 등에게 부도사유가 발생한 때, 차주 등이 대주에게 제시하거나 제출한 서류가 허위일 때",
+    "expected": "차주가 지급기일이 도래한 이자를 해당 지급기일에 지급하지 아니한 때"
+   },
+   {
+    "exp_id": "E040",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E041",
+    "status": "not_parsed",
+    "field": "limit"
+   },
+   {
+    "exp_id": "E043",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E044",
+    "status": "not_parsed",
+    "field": "limit"
+   },
+   {
+    "exp_id": "E045",
+    "status": "ok",
+    "field": "balance",
+    "got": 190500000,
+    "expected": "190500000"
+   },
+   {
+    "exp_id": "E046",
+    "status": "ok",
+    "field": "completion_amount",
+    "got": 260000000,
+    "expected": "260000000"
+   },
+   {
+    "exp_id": "E052",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E055",
+    "status": "not_parsed",
+    "field": "limit"
+   },
+   {
+    "exp_id": "E056",
+    "status": "not_parsed",
+    "field": "guaranteed"
+   },
+   {
+    "exp_id": "E057",
+    "status": "not_parsed",
+    "field": "balance"
+   },
+   {
+    "exp_id": "E058",
+    "status": "not_parsed",
+    "field": "enhancement"
+   },
+   {
+    "exp_id": "E059",
+    "status": "not_parsed",
+    "field": "completion_amount"
+   }
+  ]
+ },
+ "holdout_first_run": {
+  "source_file": "20261113001461.xml",
+  "source_sha256": "8ef5d21d06fe873b4ac70a13fabc44dff7a80c399f54f8ac3459effed261b5f1",
+  "n": 186,
+  "ok": 0,
+  "accuracy": 0.0,
+  "rows_registered": 31,
+  "rows_found": 0,
+  "records_current": 36,
+  "misaligned_records": 36,
+  "misaligned_header_lines": [
+   7777,
+   7831,
+   7969
+  ],
+  "unparsed": [
+   {
+    "line": 7778,
+    "reason": "cell_count_short",
+    "cells": 4,
+    "header_cells": 14
+   },
+   {
+    "line": 7786,
+    "reason": "cell_count_short",
+    "cells": 2,
+    "header_cells": 14
+   },
+   {
+    "line": 7792,
+    "reason": "cell_count_short",
+    "cells": 2,
+    "header_cells": 14
+   },
+   {
+    "line": 7815,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7825,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7826,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7832,
+    "reason": "cell_count_short",
+    "cells": 4,
+    "header_cells": 14
+   },
+   {
+    "line": 7878,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7882,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7883,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7970,
+    "reason": "cell_count_short",
+    "cells": 4,
+    "header_cells": 14
+   },
+   {
+    "line": 7986,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   },
+   {
+    "line": 7988,
+    "reason": "cell_count_short",
+    "cells": 13,
+    "header_cells": 14
+   }
+  ],
+  "r12_filtered": 0,
+  "miss_reasons": [
+   "표준 표가 가로형(첫 칸이 필드 이름)인데 제목이 \"부동산 PF(대출) 보증에 대한 공시\"뿐이라 가로형 규칙(\"세부 내역에 대한 공시\" 제목)이 걸리지 않았다(186/186 row_not_found).",
+   "같은 공시 II장의 세로형 표 3개(L7777·L7831·L7969)는 데이터 행이 머리글보다 한 칸 많아(채무자·특수관계 분리) 오른쪽 맞춤으로 한 칸씩 밀렸다. 칸 수 초과를 막는 규칙이 없어 미파싱으로 떨어지지 않았다(fail-open 반례)."
+  ],
+  "rule_changed_after_holdout": false,
+  "first_run_at": "2026-11-26T15:35:30"
+ },
+ "checks": [
+  {
+   "check_id": "K01",
+   "case_id": "C3-C03",
+   "what": "수시공시 보증금액 = 차입금액 × 130%",
+   "computed": 65000000000,
+   "observed": 65000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E002,E003",
+   "status": "derived_match",
+   "note": "130%는 역산 비율(원문에 비율 없음)."
+  },
+  {
+   "check_id": "K02",
+   "case_id": "C3-C03",
+   "what": "2024-12-31 보증금액 = 차입금 기말 × 130%",
+   "computed": 65000,
+   "observed": 65000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E009,E008",
+   "status": "derived_match",
+   "note": "세 기준일 모두 같은 비율이면 일관(역산)."
+  },
+  {
+   "check_id": "K03",
+   "case_id": "C3-C03",
+   "what": "2025-06-30 보증금액 = 차입금 기말 × 130%",
+   "computed": 39000,
+   "observed": 39000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E014,E013",
+   "status": "derived_match",
+   "note": "세 기준일 모두 같은 비율이면 일관(역산)."
+  },
+  {
+   "check_id": "K04",
+   "case_id": "C3-C03",
+   "what": "2025-12-31 보증금액 = 차입금 기말 × 130%",
+   "computed": 13000,
+   "observed": 13000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E016,E015",
+   "status": "derived_match",
+   "note": "세 기준일 모두 같은 비율이면 일관(역산)."
+  },
+  {
+   "check_id": "K05",
+   "case_id": "C3-C03",
+   "what": "지급보증 표(천원) = PF 보증 표(백만원) × 1,000 (2024-12-31 같은 보증)",
+   "computed": 65000000,
+   "observed": 65000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E008,E012",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K06",
+   "case_id": "C3-C03",
+   "what": "수시공시 보증금액(원) = 2024-12-31 PF 표 보증금액(백만원) × 10^6",
+   "computed": 65000000000,
+   "observed": 65000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E003,E008",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K07",
+   "case_id": "C3-C03",
+   "what": "2026-06-30 보증 잔액 = 2025-12-31 보증금액 + 증감 = 0",
+   "computed": 0,
+   "observed": 0,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E015,E018",
+   "status": "match",
+   "note": "보증금액 0은 스냅숏 결과(소멸 사건은 derived, event_date=null)."
+  },
+  {
+   "check_id": "K08",
+   "case_id": "C3-C03",
+   "what": "보증금액 ≤ 보증한도(세 기준일)",
+   "computed": 1,
+   "observed": 1,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E007,E008,E013,E015",
+   "status": "inequality_ok",
+   "note": "부등식 점검(같은 양의 일치가 아님). 일치 건수에 넣지 않는다."
+  },
+  {
+   "check_id": "K10",
+   "case_id": "C3-C04",
+   "what": "HL D&I 2025-12-31 실행금액 = 차주 감사보고서 프로젝트대출 당기말",
+   "computed": 136070000,
+   "observed": 136070000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E034,E038",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K11",
+   "case_id": "C3-C04",
+   "what": "HL D&I 2024-12-31 보증금액(=실행) = 차주 감사보고서 프로젝트대출 전기말",
+   "computed": 148640000,
+   "observed": 148510000,
+   "diff": -130000,
+   "tolerance": 0,
+   "inputs": "E031,E039",
+   "status": "mismatch",
+   "note": "차이는 원문에 설명 없음(원인 추정 안 함)."
+  },
+  {
+   "check_id": "K12",
+   "case_id": "C3-C04",
+   "what": "2025-12-31 보증금액 = 실행금액(부담률 1.0)",
+   "computed": 136070000,
+   "observed": 136070000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E033,E034",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K13",
+   "case_id": "C3-C04",
+   "what": "책임준공약정금액 ÷ 보증금액 비율이 기준일마다 같은가",
+   "computed": null,
+   "observed": null,
+   "diff": null,
+   "tolerance": 0,
+   "inputs": "E027~E035",
+   "status": "conflict",
+   "note": "비율 1.3000, 1.2000, 1.2000, 1.3228 (2024-06·2024-09·2024-12·2025-12). 원문에 산식 없음."
+  },
+  {
+   "check_id": "K14",
+   "case_id": "C3-C04",
+   "what": "보증금액 ≤ 보증한도 150,000,000(네 기준일)",
+   "computed": 1,
+   "observed": 1,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E026,E027,E029,E031,E033",
+   "status": "inequality_ok",
+   "note": "부등식 점검. 일치 건수에 넣지 않는다."
+  },
+  {
+   "check_id": "K15",
+   "case_id": "C3-C06",
+   "what": "책임준공약정금액 = 보증한도 × 130%",
+   "computed": 260000000,
+   "observed": 260000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E044,E046",
+   "status": "derived_match",
+   "note": "130%는 역산 비율."
+  },
+  {
+   "check_id": "K16",
+   "case_id": "C3-C06",
+   "what": "보증금액(약정내역 표) = 실행금액(PF 표)",
+   "computed": 190500000,
+   "observed": 190500000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E043,E045",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K17",
+   "case_id": "C3-C15",
+   "what": "송정역 보증한도 = 보증금액 × 120%",
+   "computed": 210000,
+   "observed": 210000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E055,E056",
+   "status": "derived_match",
+   "note": "120%는 역산 비율."
+  },
+  {
+   "check_id": "K18",
+   "case_id": "C3-C15",
+   "what": "2024 정정공시 보증금액(원) = 2026-09-30 PF 표 보증금액(백만원) × 10^6",
+   "computed": 175000000000,
+   "observed": 175000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E052,E056",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K19",
+   "case_id": "C3-C15",
+   "what": "2024 정정공시 차입금액(원) = 2026-09-30 대출잔액(백만원) × 10^6",
+   "computed": 175000000000,
+   "observed": 175000000000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "E051,E057",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "check_id": "K20",
+   "case_id": "C3-C15",
+   "what": "출자전환액 = PF충당부채 차입금전환액 × 50/100 (2026 1~9월)",
+   "computed": 101069112.5,
+   "observed": 101069112,
+   "diff": -0.5,
+   "tolerance": 1,
+   "inputs": "E060,E061,E065",
+   "status": "match",
+   "note": "금액은 원문(observed). 비현금거래 \"PF충당부채의 차입금전환\"이 자구계획의 \"보증채무 현실화\"라는 결속은 원문에 없고 50/100 수치 일치로 본 파생 해석이다. 0.5천원 단수."
+  },
+  {
+   "check_id": "K21",
+   "case_id": "C3-C15",
+   "what": "전기 출자전환액 = (PF충당부채 + 기타충당부채 차입금전환액) × 50/100 (2025 1~9월)",
+   "computed": 8027098.5,
+   "observed": 8027099,
+   "diff": 0.5,
+   "tolerance": 1,
+   "inputs": "E062,E063,E064",
+   "status": "derived_match",
+   "note": "기타충당부채를 포함해야 맞는다(해석). PF충당부채만이면 7,146,810.5."
+  },
+  {
+   "check_id": "K22",
+   "case_id": "C3-C10",
+   "what": "대우건설 2025-12-31 자양파이브 보증한도·보증금액(백만원) = PFV 감사보고서 Tranch B+C 잔액(천원) ÷ 1,000",
+   "computed": 154500,
+   "observed": 154500,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "C1 parse_borrowing_tables(L214~L227) B·C 합, holdout 20261113001461 L2297",
+   "status": "match",
+   "note": "보증 대상 = 중순위 B + 유동화 C(같은 값). 대우건설 표는 holdout 공시(채점 뒤 검산에만 사용)."
+  },
+  {
+   "check_id": "K23",
+   "case_id": "C3-C10",
+   "what": "대우건설 구상금 근질권 채권최고액 = 보증금액 × 130%",
+   "computed": 200850000,
+   "observed": 200850000,
+   "diff": 0,
+   "tolerance": 0,
+   "inputs": "holdout L2297, E049",
+   "status": "derived_match",
+   "note": "C1 K24((B+C)×130%)와 같은 양. R10-C 종합에서 1회로 센다."
+  }
+ ],
+ "check_status_count": {
+  "derived_match": 8,
+  "match": 10,
+  "inequality_ok": 2,
+  "mismatch": 1,
+  "conflict": 1
+ },
+ "events": [
+  {
+   "event_id": "EV01",
+   "case_id": "C3-C03",
+   "facility_id": "YJ7-3-BR",
+   "type": "extinction_repaid",
+   "evidence_status": "observed",
+   "event_date": null,
+   "period": "2024 회계연도",
+   "source": "20250321001971.xml#L8665 (E019), #L8611 (E020)",
+   "text": "디비금융투자 브릿지 20,000백만원 당기 중 상환 → 보증 24,000백만원 감소"
+  },
+  {
+   "event_id": "EV02",
+   "case_id": "C3-C03",
+   "facility_id": "YJ7-3-MID",
+   "type": "extinction_snapshot",
+   "evidence_status": "derived",
+   "event_date": null,
+   "period": "2026-01-01~2026-06-30",
+   "source": "20260814002224.xml#L8188 (E017·E018)",
+   "text": "케이비캐피탈 중도금유동화 대출 10,000 → 0, 보증 13,000 → 0(증감 표). 상환·해제 문장 없음"
+  },
+  {
+   "event_id": "EV03",
+   "case_id": "C3-C04",
+   "facility_id": "BD-BR",
+   "type": "extinction_released",
+   "evidence_status": "observed",
+   "event_date": null,
+   "period": "2024-04-01~2024-06-30",
+   "source": "20240814003883.xml#L1871 (E025)",
+   "text": "자금보충 의무: 대출원리금이 전부 상환되어 해제(당반기말 현재). 전환일 2024-04-15는 C4·B1 관측"
+  },
+  {
+   "event_id": "EV04",
+   "case_id": "C3-C04",
+   "facility_id": "BD-PF",
+   "type": "partial_release_amendment",
+   "evidence_status": "observed",
+   "event_date": null,
+   "period": "2026-07-01~2026-09-30",
+   "source": "20261116001858.xml#L2474 (E042), #L2421 (E040·E041)",
+   "text": "변경계약으로 책임준공 미이행시 조건부 채무인수를 뺀 모든 의무 면제. 보증금액·한도 0"
+  },
+  {
+   "event_id": "EV05",
+   "case_id": "C3-C15",
+   "facility_id": "TY-CO",
+   "type": "guarantee_realized_company_level_candidate",
+   "evidence_status": "derived",
+   "event_date": null,
+   "period": "2026-01-01~2026-09-30",
+   "source": "20261116001348.xml#L3927·L3926 (E060·E061), #L4002 (E065)",
+   "text": "PF충당부채의 차입금전환 202,138,225천원과 출자전환 101,069,112천원(비현금거래, 금액 observed). 이것이 보증채무 현실화라는 문장은 없고(자구계획 문단은 \"수행 예정\") 50/100 수치 일치로 본 결속이라 derived. 사업장별 금액 없음"
+  },
+  {
+   "event_id": "EV06",
+   "case_id": "C3-C15",
+   "facility_id": "TY-SJ",
+   "type": "term_change_standstill",
+   "evidence_status": "observed",
+   "event_date": "2024-05-30",
+   "period": null,
+   "source": "20240530800642.xml#L10·L24 (E053·E054)",
+   "text": "기업개선계획 MOU로 보증 종료일 2026-05-31 → 2027-05-30(금융채권 행사 3년 유예)"
+  },
+  {
+   "event_id": "EV07",
+   "case_id": "C3-C13(교차)",
+   "facility_id": "DC-PF0",
+   "type": "subrogation_decided_then_cancelled",
+   "evidence_status": "observed",
+   "event_date": "2022-08-22",
+   "period": null,
+   "source": "20220811800671.xml#L6, 20220822800531.xml#L7 (C4 F059·F060)",
+   "text": "둔촌 조합 PF 1,645억원 대위변제 결정(2022-08-11) 뒤 취소(2022-08-22). 이행으로 세지 않음"
+  },
+  {
+   "event_id": "EV08",
+   "case_id": "C3-C10",
+   "facility_id": "JY5-PF",
+   "type": "enhancement_change_snapshot",
+   "evidence_status": "derived",
+   "event_date": null,
+   "period": "2026-01-01~2026-09-30",
+   "source": "holdout 20261113001461.xml#L2268~L2278(당기)·L2294~L2304(전기)",
+   "text": "대우건설 표: 신용보강 채무인수 → 이자지급보증/연대보증, 보증금액 154500 → 196973백만원, 대출잔액 154500 → 320000백만원, 대출기간 '25.06~'26.09 → '26.09~'28.03. 변경 사유 문장 없음"
+  }
+ ],
+ "criteria_consistency": [
+  {
+   "case_id": "C3-C03",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C04",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C08",
+   "verdict": "unavailable",
+   "literal_criteria": "unavailable",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C09",
+   "verdict": "unavailable",
+   "literal_criteria": "unavailable",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C10",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C15",
+   "verdict": "conditional",
+   "literal_criteria": "conditional",
+   "consistent": true
+  },
+  {
+   "case_id": "C3-C06",
+   "verdict": "supported",
+   "literal_criteria": "supported",
+   "consistent": true
+  }
+ ],
+ "event_counts": {
+  "observed": 5,
+  "derived": 3,
+  "actual_guarantee_performance_site_level": 0,
+  "actual_guarantee_performance_company_level_observed": 0,
+  "actual_guarantee_performance_company_level_derived": 1,
+  "site_level_performance_accuracy": "not_measured"
+ },
+ "holdout_derived_inputs": {
+  "daewoo_jy5": {
+   "current": {
+    "enhancement": "이자지급보증/연대보증",
+    "limit": 196973,
+    "guaranteed": 196973,
+    "balance": 320000,
+    "loan_period": "'26.09~'28.03",
+    "maturity": "2028-03-17",
+    "loan_type": "Loan/ABCP/ABSTB",
+    "note": "-",
+    "lines": {
+     "enhancement": 2268,
+     "limit": 2269,
+     "guaranteed": 2271,
+     "balance": 2275,
+     "loan_period": 2276,
+     "maturity": 2277,
+     "loan_type": 2278,
+     "note": 2281
+    }
+   },
+   "prior": {
+    "enhancement": "채무인수",
+    "limit": 154500,
+    "guaranteed": 154500,
+    "balance": 154500,
+    "loan_period": "'25.06~'26.09",
+    "maturity": "2026-04-10",
+    "loan_type": "Loan/ABCP/ABSTB",
+    "note": "-",
+    "lines": {
+     "enhancement": 2294,
+     "limit": 2295,
+     "guaranteed": 2297,
+     "balance": 2301,
+     "loan_period": 2302,
+     "maturity": 2303,
+     "loan_type": 2304,
+     "note": 2307
+    }
+   }
+  },
+  "jy5_tranche_b_plus_c_kcw": 154500000
+ },
+ "cases": {
+  "C3-C03": "conditional",
+  "C3-C04": "supported",
+  "C3-C08": "unavailable",
+  "C3-C09": "unavailable",
+  "C3-C10": "conditional",
+  "C3-C15": "conditional",
+  "C3-C06": "supported"
+ },
+ "slot_verdict_count": {
+  "supported": 1,
+  "conditional": 3,
+  "not_supported": 0,
+  "unavailable": 2
+ },
+ "request_stats": {
+  "requests": 8,
+  "by_source": {
+   "opendart": 7,
+   "kind": 1
+  },
+  "by_endpoint": {
+   "list.json": 2,
+   "document.xml": 5,
+   "kind.krx.co.kr": 1
+  },
+  "failures": 0,
+  "retries": 0,
+  "min_gap_seconds": 5.0,
+  "gap_rule_violations_5s": 0,
+  "gap_from_other_folders_last_request_seconds": 2151.0,
+  "other_folders_last_request_utc": {
+   "r10c_raw": "2026-11-26T05:40:13+00:00",
+   "r10b2_raw": "2026-11-26T04:57:31+00:00",
+   "r10b1_raw": "2026-11-26T03:47:27+00:00"
+  },
+  "note": "로그 시각은 초 단위(UTC). 수집기는 네 원문 폴더의 .last_request 중 최신 시각에서 5.2초를 기다린 뒤 요청한다."
+ },
+ "exposure_rule": "보증한도·보증금액·책임준공약정금액은 노출액(exposure)으로만 보고하고 차입금(outstanding_amount)에 더하지 않는다."
+}

@@ -1,0 +1,328 @@
+exp_id,split,site_id,facility_id,field,value,unit,as_of_date,source_file,line,note
+D001,dev,ESC,ESC-BR2,commitment_amount,69000000,천원,2025-11-19,20261029000433.xml,2606,브릿지 대출약정금 합계 69000백만원(기준일=약정 기표 25.11.19)
+D002,dev,ESC,ESC-BR2,outstanding_amount,68501000,천원,2026-06-30,20261029000433.xml,2542,상지 PF 보증표 대출잔액 당기 68501백만원
+D003,dev,ESC,ESC-BR2,outstanding_amount,67939000,천원,2025-12-31,20261029000433.xml,2542,같은 행 전기 67939백만원
+D004,dev,ESC,ESC-SITE,appraisal_value,160030000,천원,2026-06-24,20261029000433.xml,3667,제일감정평가법인 4필지 일단지 감정평가액 합계
+D005,dev,ESC,ESC-SITE,appraisal_date,2026-06-24,date,,20261029000433.xml,3669,감정평가 기준일
+D006,dev,ESC,ESC-SITE,appraisal_purpose_text,"필지별 독립 평가액, 담보인정액, 강제처분가액 아님",text,,20261029000433.xml,3680,감정평가 사용 한계 문구
+D007,dev,ESC,ESC-PLAN,total_cost_plan,293547000,천원,,20261029000433.xml,3898,기존안 사업성 검토자료 총지출 예상액(변경안 아님)
+D008,dev,ESC,ESC-PF-PLAN,commitment_plan_low,216000000,천원,,20261029000433.xml,3880,변경안 본PF 계획 하한
+D009,dev,ESC,ESC-PF-PLAN,commitment_plan_high,276000000,천원,,20261029000433.xml,3880,변경안 본PF 계획 상한
+D010,dev,ESC,ESC-PF-PLAN,interest_12m_low,17280000,천원,,20261029000433.xml,3880,회사 민감도 12개월 이자 상당액 하한
+D011,dev,ESC,ESC-PF-PLAN,interest_12m_high,35880000,천원,,20261029000433.xml,3880,회사 민감도 12개월 이자 상당액 상한
+D012,dev,ESC,ESC-PF-PLAN,ltv_dscr_condition_text,대주단 조건은 미확정,text,,20261029000433.xml,3880,LTV·DSCR 유지 보충 요구 가능성과 미확정 문구
+D013,dev,ESC,ESC-BR2,eod_clause_count,14,count,,20261029000433.xml,2786,브릿지론 약정 채무불이행·기한이익상실 사유 개수
+D014,dev,BUBAL,BD-PF,commitment_amount,150000000,천원,2025-12-31,20260408003071_00760.xml,450,대주 10곳 약정한도 합계
+D015,dev,BUBAL,BD-PF,outstanding_amount,136070000,천원,2025-12-31,20260408003071_00760.xml,450,대주 10곳 실행금액 합계
+D016,dev,BUBAL,BD-PF,outstanding_amount,148510000,천원,2024-12-31,20260408003071_00760.xml,314,프로젝트대출 전기말
+D017,dev,BUBAL,BD-PF,interest_rate,8.50,%,2025-12-31,20260408003071_00760.xml,314,프로젝트대출 이자율
+D018,dev,BUBAL,BD-PF,maturity_date,2028-06-15,date,,20260408003071_00760.xml,314,프로젝트대출 만기일
+D019,dev,BUBAL,BD-PF,senior_beneficiary_amount,176891000,천원,2025-12-31,20260408003071_00760.xml,459,1순위 우선수익권금액(PF 대출기관)
+D020,dev,BUBAL,BD-SITE,total_sales_value,502588000,천원,2025-12-31,20260408003071_00760.xml,352,총분양가액 502588백만원
+D021,dev,BUBAL,BD-SITE,cumulative_sales_revenue,71473106,천원,2025-12-31,20260408003071_00760.xml,356,누적분양수익(진행기준 회계값)
+D022,dev,BUBAL,BD-SITE,sales_receivable,13040410,천원,2025-12-31,20260408003071_00760.xml,360,분양미수금 당기
+D023,dev,BUBAL,BD-SITE,sales_receivable,8304672,천원,2024-12-31,20260408003071_00760.xml,360,분양미수금 전기
+D024,dev,BUBAL,BD-SITE,sales_advance,12598519,천원,2025-12-31,20260408003071_00760.xml,361,분양선수금 당기(전기 '-')
+D025,dev,BUBAL,BD-SITE,sales_revenue_period,53488079,천원,2025-12-31,20260408003071_00760.xml,356,당기분양수익(2025년)
+D026,dev,BUBAL,BD-SITE,sales_rate_units,38.8,%,2024-09-30,20250114000499.xml,1855,HL D&I 분양률(24.09.30 세대기준)
+D027,dev,BUBAL,BD-SITE,sales_rate_units,56.2,%,2025-01-14,20250114000499.xml,1855,HL D&I 분양률(신고서 제출일 현재 세대기준)
+D028,dev,BUBAL,BD-SITE,units_total,703,세대,2024-09-30,20250114000499.xml,1855,HL D&I 표 세대수
+D029,dev,BUBAL,BD-SITE,construction_progress,42.51,%,2026-09-30,20261116001858.xml,5820,HL D&I 공사 진행률(분양률 아님)
+D030,dev,BUBAL,BD-PF,outstanding_amount,,천원,2026-09-30,20261116001858.xml,6301,HL PF 보증표 대출잔액 당분기말 '-'(보증 의무 면제로 미공시) → null
+D031,dev,BUBAL,BD-PF,outstanding_amount,136070000,천원,2025-12-31,20261116001858.xml,6301,같은 행 전기말
+D032,dev,HAPJ,DO-PF,commitment_amount,180000000,천원,2025-12-31,20260408001333_00760.xml,331,Tranche A 한도(원 단위 180000000000)
+D033,dev,HAPJ,DO-PF,commitment_amount,20000000,천원,2025-12-31,20260408001333_00760.xml,332,Tranche B 한도
+D034,dev,HAPJ,DO-PF,outstanding_amount,180000000,천원,2025-12-31,20260408001333_00760.xml,305,Tranche A 당기말
+D035,dev,HAPJ,DO-PF,outstanding_amount,20000000,천원,2025-12-31,20260408001333_00760.xml,306,Tranche B 당기말
+D036,dev,HAPJ,DO-PF,senior_beneficiary_amount,234000000,천원,2025-12-31,20260408001333_00760.xml,319,1순위 우선수익권 설정금액
+D037,dev,HAPJ,DO-PF,junior_beneficiary_amount,26000000,천원,2025-12-31,20260408001333_00760.xml,322,2순위 우선수익권 설정금액
+D038,dev,HAPJ,DO-PF,setting_ratio_text,대출약정금액의 130%,text,,20260408001333_00760.xml,326,설정금액 주석
+D039,dev,HAPJ,DO-PF,outstanding_amount,190500000,천원,2026-09-30,20261116001858.xml,6294,HL PF 보증표 대출잔액 당분기말
+D040,dev,HAPJ,DO-PF,outstanding_amount,200000000,천원,2025-12-31,20261116001858.xml,6294,같은 행 전기말
+D041,dev,HAPJ,DO-PF,completion_guarantee_amount,260000000,천원,2026-09-30,20261116001858.xml,6294,책임준공약정금액
+D042,dev,HAPJ,DO-PF,maturity_date,2029-01-15,date,,20261116001858.xml,6294,만기일 29.01.15
+D043,dev,HAPJ,DO-PF,sales_guarantee_trigger_rate,50,%,2026-09-30,20261116001858.xml,2474,책임분양 약정: 입주자모집공고일로부터 1년 경과 시점 분양률 50% 미달 시
+D044,dev,HAPJ,DO-SITE,construction_progress,18.16,%,2026-09-30,20261116001858.xml,5812,HL D&I 공사 진행률
+D045,dev,UJ,UJ-PF2,guarantee_limit,84000000,천원,2026-09-30,20261116001858.xml,6303,보증한도(전체)
+D046,dev,UJ,UJ-PF2,guarantee_amount,67200000,천원,2026-09-30,20261116001858.xml,6303,보증금액
+D047,dev,UJ,UJ-PF2,outstanding_amount,56000000,천원,2026-09-30,20261116001858.xml,6303,대출잔액 당분기말
+D048,dev,UJ,UJ-PF2,outstanding_amount,70000000,천원,2025-12-31,20261116001858.xml,6303,대출잔액 전기말
+D049,dev,UJ,UJ-PF2,maturity_date,2027-02-26,date,,20261116001858.xml,6303,만기일 27.02.26
+D050,dev,UJ,UJ-SITE,sales_rate_units,85.0,%,2024-09-30,20250114000499.xml,1853,HL D&I 분양률(24.09.30 세대기준)
+D051,dev,UJ,UJ-SITE,sales_rate_units,87.2,%,2025-01-14,20250114000499.xml,1853,신고서 제출일 현재
+D052,dev,UJ,UJ-SITE,units_total,533,세대,2024-09-30,20250114000499.xml,1853,HL D&I 표 세대수
+D053,dev,UJ,UJ-SITE,construction_progress,93.18,%,2026-09-30,20261116001858.xml,5824,HL D&I 공사 진행률
+D054,dev,YJ7,YJ7-3-MID,loan_amount,50000000,천원,2024-11-27,20241127900731.xml,7,3단지 중도금 유동화 대출 채무(차입)금액 500억원
+D055,dev,YJ7,YJ7-3-MID,guarantee_amount,65000000,천원,2024-11-27,20241127900731.xml,8,채무보증금액 650억원
+D056,dev,YJ7,YJ7-3-MID,maturity_date,2026-05-29,date,,20241127900731.xml,13,채무보증기간 종료일
+D057,dev,YJ7,YJ7-1-PF,guarantee_limit,108000000,천원,2026-09-30,20261113001569.xml,6068,1단지 본PF 일반보증 보증한도 108000백만원
+D058,dev,YJ7,YJ7-1-PF,outstanding_amount,90000000,천원,2026-09-30,20261113001569.xml,6068,차입금 기말 90000백만원(기초 공란)
+D059,dev,DONGIN,DI-LAND,outstanding_amount,28560000,천원,2025-12-31,20260323000749.xml,816,신협 10곳+플랜업동인 당기말 합(L816~L826 손 합산)
+D060,dev,DONGIN,DI-LAND,outstanding_amount,29000000,천원,2024-12-31,20260323000749.xml,816,같은 묶음 전기말 합(L816~L826 손 합산)
+D061,dev,DONGIN,DI-LAND,senior_beneficiary_amount,34300000,천원,2025-12-31,20260323000749.xml,1215,부동산담보신탁 우선수익한도금액 343억원
+D062,dev,DONGIN,DI-LAND,maturity_date,2026-05-17,date,,20260323000749.xml,816,신협 차입 만기일
+D063,dev,FSC,FSC-2024-05,sales_example_caution,60,%,,fsc_82272_att6_pf_eval_criteria.pdf,207,본PF 유의 예시: 분양개시 이후 18개월 경과시 60% 미만
+D064,dev,FSC,FSC-2024-05,sales_example_distress,50,%,,fsc_82272_att6_pf_eval_criteria.pdf,224,본PF 부실우려 예시: 18개월 경과시 50% 미만
+D065,dev,FSC,FSC-2024-05,extension_count_caution,3,count,,fsc_82272_att6_pf_eval_criteria.pdf,212,공통 유의: 여신만기 3회 연장
+D066,dev,FSC,FSC-2024-05,extension_count_distress,4,count,,fsc_82272_att6_pf_eval_criteria.pdf,228,공통 부실우려: 4회 이상 연장
+D067,dev,FSC,FSC-2024-05,land_loan_collateral_condition,130,%,,fsc_82272_att6_pf_eval_criteria.pdf,114,토지담보대출 평가대상: 유효담보가액 130% 초과 조건
+H001,holdout,HL_TABLE,20240216001387,row_count,23,count,2023-09-30,20240216001387.xml,1663,분양률 표 행 수
+H002,holdout,HL_TABLE,20240216001387,unit_text,십억원,text,,20240216001387.xml,1664,금액 단위 표기
+H003,holdout,HL_TABLE,20240216001387#row1,site_name,계룡대실지구 아파트,text,,20240216001387.xml,1666,손 정답
+H004,holdout,HL_TABLE,20240216001387#row1,units_total,905,세대,2023-09-30,20240216001387.xml,1666,손 정답
+H005,holdout,HL_TABLE,20240216001387#row1,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1666,손 정답
+H006,holdout,HL_TABLE,20240216001387#row1,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1666,손 정답
+H007,holdout,HL_TABLE,20240216001387#row1,construction_progress,100,%,2023-09-30,20240216001387.xml,1666,손 정답
+H008,holdout,HL_TABLE,20240216001387#row2,site_name,광주초월읍 아파트,text,,20240216001387.xml,1667,손 정답
+H009,holdout,HL_TABLE,20240216001387#row2,units_total,1108,세대,2023-09-30,20240216001387.xml,1667,손 정답
+H010,holdout,HL_TABLE,20240216001387#row2,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1667,손 정답
+H011,holdout,HL_TABLE,20240216001387#row2,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1667,손 정답
+H012,holdout,HL_TABLE,20240216001387#row2,construction_progress,100,%,2023-09-30,20240216001387.xml,1667,손 정답
+H013,holdout,HL_TABLE,20240216001387#row3,site_name,부평목련 재개발,text,,20240216001387.xml,1668,손 정답
+H014,holdout,HL_TABLE,20240216001387#row3,units_total,319,세대,2023-09-30,20240216001387.xml,1668,손 정답
+H015,holdout,HL_TABLE,20240216001387#row3,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1668,손 정답
+H016,holdout,HL_TABLE,20240216001387#row3,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1668,손 정답
+H017,holdout,HL_TABLE,20240216001387#row3,construction_progress,100,%,2023-09-30,20240216001387.xml,1668,손 정답
+H018,holdout,HL_TABLE,20240216001387#row4,site_name,광양광영동 아파트,text,,20240216001387.xml,1669,손 정답
+H019,holdout,HL_TABLE,20240216001387#row4,units_total,332,세대,2023-09-30,20240216001387.xml,1669,손 정답
+H020,holdout,HL_TABLE,20240216001387#row4,sales_rate_as_of,22.6,%,2023-09-30,20240216001387.xml,1669,손 정답
+H021,holdout,HL_TABLE,20240216001387#row4,sales_rate_filing,22.6,%,2024-02-16,20240216001387.xml,1669,손 정답
+H022,holdout,HL_TABLE,20240216001387#row4,construction_progress,100,%,2023-09-30,20240216001387.xml,1669,손 정답
+H023,holdout,HL_TABLE,20240216001387#row5,site_name,아산스마트밸리 아파트,text,,20240216001387.xml,1670,손 정답
+H024,holdout,HL_TABLE,20240216001387#row5,units_total,998,세대,2023-09-30,20240216001387.xml,1670,손 정답
+H025,holdout,HL_TABLE,20240216001387#row5,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1670,손 정답
+H026,holdout,HL_TABLE,20240216001387#row5,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1670,손 정답
+H027,holdout,HL_TABLE,20240216001387#row5,construction_progress,92,%,2023-09-30,20240216001387.xml,1670,손 정답
+H028,holdout,HL_TABLE,20240216001387#row6,site_name,광양황금 지역주택조합,text,,20240216001387.xml,1671,손 정답
+H029,holdout,HL_TABLE,20240216001387#row6,units_total,772,세대,2023-09-30,20240216001387.xml,1671,손 정답
+H030,holdout,HL_TABLE,20240216001387#row6,sales_rate_as_of,88,%,2023-09-30,20240216001387.xml,1671,손 정답
+H031,holdout,HL_TABLE,20240216001387#row6,sales_rate_filing,88,%,2024-02-16,20240216001387.xml,1671,손 정답
+H032,holdout,HL_TABLE,20240216001387#row6,construction_progress,88,%,2023-09-30,20240216001387.xml,1671,손 정답
+H033,holdout,HL_TABLE,20240216001387#row7,site_name,시흥 은행2지구 아파트,text,,20240216001387.xml,1672,손 정답
+H034,holdout,HL_TABLE,20240216001387#row7,units_total,1297,세대,2023-09-30,20240216001387.xml,1672,손 정답
+H035,holdout,HL_TABLE,20240216001387#row7,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1672,손 정답
+H036,holdout,HL_TABLE,20240216001387#row7,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1672,손 정답
+H037,holdout,HL_TABLE,20240216001387#row7,construction_progress,32,%,2023-09-30,20240216001387.xml,1672,손 정답
+H038,holdout,HL_TABLE,20240216001387#row8,site_name,"양평역 한라비발디1,2단지",text,,20240216001387.xml,1673,손 정답
+H039,holdout,HL_TABLE,20240216001387#row8,units_total,1602,세대,2023-09-30,20240216001387.xml,1673,손 정답
+H040,holdout,HL_TABLE,20240216001387#row8,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1673,손 정답
+H041,holdout,HL_TABLE,20240216001387#row8,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1673,손 정답
+H042,holdout,HL_TABLE,20240216001387#row8,construction_progress,100,%,2023-09-30,20240216001387.xml,1673,손 정답
+H043,holdout,HL_TABLE,20240216001387#row9,site_name,김해 내덕지구 공동주택,text,,20240216001387.xml,1674,손 정답
+H044,holdout,HL_TABLE,20240216001387#row9,units_total,442,세대,2023-09-30,20240216001387.xml,1674,손 정답
+H045,holdout,HL_TABLE,20240216001387#row9,sales_rate_as_of,99,%,2023-09-30,20240216001387.xml,1674,손 정답
+H046,holdout,HL_TABLE,20240216001387#row9,sales_rate_filing,99,%,2024-02-16,20240216001387.xml,1674,손 정답
+H047,holdout,HL_TABLE,20240216001387#row9,construction_progress,69,%,2023-09-30,20240216001387.xml,1674,손 정답
+H048,holdout,HL_TABLE,20240216001387#row10,site_name,송도 F6-1 BL 업무시설,text,,20240216001387.xml,1675,손 정답
+H049,holdout,HL_TABLE,20240216001387#row10,units_total,967,세대,2023-09-30,20240216001387.xml,1675,손 정답
+H050,holdout,HL_TABLE,20240216001387#row10,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1675,손 정답
+H051,holdout,HL_TABLE,20240216001387#row10,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1675,손 정답
+H052,holdout,HL_TABLE,20240216001387#row10,construction_progress,27,%,2023-09-30,20240216001387.xml,1675,손 정답
+H053,holdout,HL_TABLE,20240216001387#row11,site_name,군산 신역세권 공동주택,text,,20240216001387.xml,1676,손 정답
+H054,holdout,HL_TABLE,20240216001387#row11,units_total,878,세대,2023-09-30,20240216001387.xml,1676,손 정답
+H055,holdout,HL_TABLE,20240216001387#row11,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1676,손 정답
+H056,holdout,HL_TABLE,20240216001387#row11,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1676,손 정답
+H057,holdout,HL_TABLE,20240216001387#row11,construction_progress,51,%,2023-09-30,20240216001387.xml,1676,손 정답
+H058,holdout,HL_TABLE,20240216001387#row12,site_name,천안 부성지구 공동주택,text,,20240216001387.xml,1677,손 정답
+H059,holdout,HL_TABLE,20240216001387#row12,units_total,654,세대,2023-09-30,20240216001387.xml,1677,손 정답
+H060,holdout,HL_TABLE,20240216001387#row12,sales_rate_as_of,88,%,2023-09-30,20240216001387.xml,1677,손 정답
+H061,holdout,HL_TABLE,20240216001387#row12,sales_rate_filing,93,%,2024-02-16,20240216001387.xml,1677,손 정답
+H062,holdout,HL_TABLE,20240216001387#row12,construction_progress,54,%,2023-09-30,20240216001387.xml,1677,손 정답
+H063,holdout,HL_TABLE,20240216001387#row13,site_name,시흥 장현 업무시설,text,,20240216001387.xml,1678,손 정답
+H064,holdout,HL_TABLE,20240216001387#row13,units_total,350,세대,2023-09-30,20240216001387.xml,1678,손 정답
+H065,holdout,HL_TABLE,20240216001387#row13,sales_rate_as_of,81,%,2023-09-30,20240216001387.xml,1678,손 정답
+H066,holdout,HL_TABLE,20240216001387#row13,sales_rate_filing,83,%,2024-02-16,20240216001387.xml,1678,손 정답
+H067,holdout,HL_TABLE,20240216001387#row13,construction_progress,24,%,2023-09-30,20240216001387.xml,1678,손 정답
+H068,holdout,HL_TABLE,20240216001387#row14,site_name,부산 해운대 오피스텔,text,,20240216001387.xml,1679,손 정답
+H069,holdout,HL_TABLE,20240216001387#row14,units_total,120,세대,2023-09-30,20240216001387.xml,1679,손 정답
+H070,holdout,HL_TABLE,20240216001387#row14,sales_rate_as_of,57,%,2023-09-30,20240216001387.xml,1679,손 정답
+H071,holdout,HL_TABLE,20240216001387#row14,sales_rate_filing,89,%,2024-02-16,20240216001387.xml,1679,손 정답
+H072,holdout,HL_TABLE,20240216001387#row14,construction_progress,19,%,2023-09-30,20240216001387.xml,1679,손 정답
+H073,holdout,HL_TABLE,20240216001387#row15,site_name,양주 회정동 공동주택,text,,20240216001387.xml,1680,손 정답
+H074,holdout,HL_TABLE,20240216001387#row15,units_total,427,세대,2023-09-30,20240216001387.xml,1680,손 정답
+H075,holdout,HL_TABLE,20240216001387#row15,sales_rate_as_of,분양전,text,2023-09-30,20240216001387.xml,1680,손 정답
+H076,holdout,HL_TABLE,20240216001387#row15,sales_rate_filing,분양전,text,2024-02-16,20240216001387.xml,1680,손 정답
+H077,holdout,HL_TABLE,20240216001387#row15,construction_progress,8,%,2023-09-30,20240216001387.xml,1680,손 정답
+H078,holdout,HL_TABLE,20240216001387#row16,site_name,청주월명공원APT,text,,20240216001387.xml,1681,손 정답
+H079,holdout,HL_TABLE,20240216001387#row16,units_total,827,세대,2023-09-30,20240216001387.xml,1681,손 정답
+H080,holdout,HL_TABLE,20240216001387#row16,sales_rate_as_of,73,%,2023-09-30,20240216001387.xml,1681,손 정답
+H081,holdout,HL_TABLE,20240216001387#row16,sales_rate_filing,94,%,2024-02-16,20240216001387.xml,1681,손 정답
+H082,holdout,HL_TABLE,20240216001387#row16,construction_progress,3,%,2023-09-30,20240216001387.xml,1681,손 정답
+H083,holdout,HL_TABLE,20240216001387#row17,site_name,군산지곡동APT,text,,20240216001387.xml,1682,손 정답
+H084,holdout,HL_TABLE,20240216001387#row17,units_total,438,세대,2023-09-30,20240216001387.xml,1682,손 정답
+H085,holdout,HL_TABLE,20240216001387#row17,sales_rate_as_of,62,%,2023-09-30,20240216001387.xml,1682,손 정답
+H086,holdout,HL_TABLE,20240216001387#row17,sales_rate_filing,69,%,2024-02-16,20240216001387.xml,1682,손 정답
+H087,holdout,HL_TABLE,20240216001387#row17,construction_progress,7,%,2023-09-30,20240216001387.xml,1682,손 정답
+H088,holdout,HL_TABLE,20240216001387#row18,site_name,군산지곡동APT 2,text,,20240216001387.xml,1683,손 정답
+H089,holdout,HL_TABLE,20240216001387#row18,units_total,264,세대,2023-09-30,20240216001387.xml,1683,손 정답
+H090,holdout,HL_TABLE,20240216001387#row18,sales_rate_as_of,81,%,2023-09-30,20240216001387.xml,1683,손 정답
+H091,holdout,HL_TABLE,20240216001387#row18,sales_rate_filing,91,%,2024-02-16,20240216001387.xml,1683,손 정답
+H092,holdout,HL_TABLE,20240216001387#row18,construction_progress,2,%,2023-09-30,20240216001387.xml,1683,손 정답
+H093,holdout,HL_TABLE,20240216001387#row19,site_name,울산역세권 오피스텔,text,,20240216001387.xml,1684,손 정답
+H094,holdout,HL_TABLE,20240216001387#row19,units_total,602,세대,2023-09-30,20240216001387.xml,1684,손 정답
+H095,holdout,HL_TABLE,20240216001387#row19,sales_rate_as_of,분양전,text,2023-09-30,20240216001387.xml,1684,손 정답
+H096,holdout,HL_TABLE,20240216001387#row19,sales_rate_filing,분양전,text,2024-02-16,20240216001387.xml,1684,손 정답
+H097,holdout,HL_TABLE,20240216001387#row19,construction_progress,0,%,2023-09-30,20240216001387.xml,1684,손 정답
+H098,holdout,HL_TABLE,20240216001387#row20,site_name,김해장유지역주택,text,,20240216001387.xml,1685,손 정답
+H099,holdout,HL_TABLE,20240216001387#row20,units_total,423,세대,2023-09-30,20240216001387.xml,1685,손 정답
+H100,holdout,HL_TABLE,20240216001387#row20,sales_rate_as_of,72,%,2023-09-30,20240216001387.xml,1685,손 정답
+H101,holdout,HL_TABLE,20240216001387#row20,sales_rate_filing,72,%,2024-02-16,20240216001387.xml,1685,손 정답
+H102,holdout,HL_TABLE,20240216001387#row20,construction_progress,1,%,2023-09-30,20240216001387.xml,1685,손 정답
+H103,holdout,HL_TABLE,20240216001387#row21,site_name,"양평역 한라비발디1,2단지",text,,20240216001387.xml,1686,손 정답
+H104,holdout,HL_TABLE,20240216001387#row21,units_total,1602,세대,2023-09-30,20240216001387.xml,1686,손 정답
+H105,holdout,HL_TABLE,20240216001387#row21,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1686,손 정답
+H106,holdout,HL_TABLE,20240216001387#row21,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1686,손 정답
+H107,holdout,HL_TABLE,20240216001387#row21,construction_progress,100,%,2023-09-30,20240216001387.xml,1686,손 정답
+H108,holdout,HL_TABLE,20240216001387#row22,site_name,부천소사 주상복합,text,,20240216001387.xml,1687,손 정답
+H109,holdout,HL_TABLE,20240216001387#row22,units_total,166,세대,2023-09-30,20240216001387.xml,1687,손 정답
+H110,holdout,HL_TABLE,20240216001387#row22,sales_rate_as_of,79,%,2023-09-30,20240216001387.xml,1687,손 정답
+H111,holdout,HL_TABLE,20240216001387#row22,sales_rate_filing,79,%,2024-02-16,20240216001387.xml,1687,손 정답
+H112,holdout,HL_TABLE,20240216001387#row22,construction_progress,72,%,2023-09-30,20240216001387.xml,1687,손 정답
+H113,holdout,HL_TABLE,20240216001387#row23,site_name,인천작전 공동주택,text,,20240216001387.xml,1688,손 정답
+H114,holdout,HL_TABLE,20240216001387#row23,units_total,340,세대,2023-09-30,20240216001387.xml,1688,손 정답
+H115,holdout,HL_TABLE,20240216001387#row23,sales_rate_as_of,100,%,2023-09-30,20240216001387.xml,1688,손 정답
+H116,holdout,HL_TABLE,20240216001387#row23,sales_rate_filing,100,%,2024-02-16,20240216001387.xml,1688,손 정답
+H117,holdout,HL_TABLE,20240216001387#row23,construction_progress,14,%,2023-09-30,20240216001387.xml,1688,손 정답
+H118,holdout,HL_TABLE,20240611000559,row_count,26,count,2024-03-31,20240611000559.xml,1635,분양률 표 행 수
+H119,holdout,HL_TABLE,20240611000559,unit_text,십억원,text,,20240611000559.xml,1636,금액 단위 표기
+H120,holdout,HL_TABLE,20240611000559#row1,site_name,계룡대실지구 아파트,text,,20240611000559.xml,1638,손 정답
+H121,holdout,HL_TABLE,20240611000559#row1,units_total,905,세대,2024-03-31,20240611000559.xml,1638,손 정답
+H122,holdout,HL_TABLE,20240611000559#row1,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1638,손 정답
+H123,holdout,HL_TABLE,20240611000559#row1,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1638,손 정답
+H124,holdout,HL_TABLE,20240611000559#row1,construction_progress,100,%,2024-03-31,20240611000559.xml,1638,손 정답
+H125,holdout,HL_TABLE,20240611000559#row2,site_name,광주초월읍 아파트,text,,20240611000559.xml,1639,손 정답
+H126,holdout,HL_TABLE,20240611000559#row2,units_total,1108,세대,2024-03-31,20240611000559.xml,1639,손 정답
+H127,holdout,HL_TABLE,20240611000559#row2,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1639,손 정답
+H128,holdout,HL_TABLE,20240611000559#row2,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1639,손 정답
+H129,holdout,HL_TABLE,20240611000559#row2,construction_progress,100,%,2024-03-31,20240611000559.xml,1639,손 정답
+H130,holdout,HL_TABLE,20240611000559#row3,site_name,부평목련 재개발,text,,20240611000559.xml,1640,손 정답
+H131,holdout,HL_TABLE,20240611000559#row3,units_total,319,세대,2024-03-31,20240611000559.xml,1640,손 정답
+H132,holdout,HL_TABLE,20240611000559#row3,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1640,손 정답
+H133,holdout,HL_TABLE,20240611000559#row3,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1640,손 정답
+H134,holdout,HL_TABLE,20240611000559#row3,construction_progress,100,%,2024-03-31,20240611000559.xml,1640,손 정답
+H135,holdout,HL_TABLE,20240611000559#row4,site_name,광양광영동 아파트,text,,20240611000559.xml,1641,손 정답
+H136,holdout,HL_TABLE,20240611000559#row4,units_total,332,세대,2024-03-31,20240611000559.xml,1641,손 정답
+H137,holdout,HL_TABLE,20240611000559#row4,sales_rate_as_of,22,%,2024-03-31,20240611000559.xml,1641,손 정답
+H138,holdout,HL_TABLE,20240611000559#row4,sales_rate_filing,22,%,2024-06-11,20240611000559.xml,1641,손 정답
+H139,holdout,HL_TABLE,20240611000559#row4,construction_progress,100,%,2024-03-31,20240611000559.xml,1641,손 정답
+H140,holdout,HL_TABLE,20240611000559#row5,site_name,아산스마트밸리 아파트,text,,20240611000559.xml,1642,손 정답
+H141,holdout,HL_TABLE,20240611000559#row5,units_total,998,세대,2024-03-31,20240611000559.xml,1642,손 정답
+H142,holdout,HL_TABLE,20240611000559#row5,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1642,손 정답
+H143,holdout,HL_TABLE,20240611000559#row5,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1642,손 정답
+H144,holdout,HL_TABLE,20240611000559#row5,construction_progress,100,%,2024-03-31,20240611000559.xml,1642,손 정답
+H145,holdout,HL_TABLE,20240611000559#row6,site_name,광양황금 지역주택조합,text,,20240611000559.xml,1643,손 정답
+H146,holdout,HL_TABLE,20240611000559#row6,units_total,772,세대,2024-03-31,20240611000559.xml,1643,손 정답
+H147,holdout,HL_TABLE,20240611000559#row6,sales_rate_as_of,87,%,2024-03-31,20240611000559.xml,1643,손 정답
+H148,holdout,HL_TABLE,20240611000559#row6,sales_rate_filing,87,%,2024-06-11,20240611000559.xml,1643,손 정답
+H149,holdout,HL_TABLE,20240611000559#row6,construction_progress,100,%,2024-03-31,20240611000559.xml,1643,손 정답
+H150,holdout,HL_TABLE,20240611000559#row7,site_name,시흥 은행2지구 아파트,text,,20240611000559.xml,1644,손 정답
+H151,holdout,HL_TABLE,20240611000559#row7,units_total,1297,세대,2024-03-31,20240611000559.xml,1644,손 정답
+H152,holdout,HL_TABLE,20240611000559#row7,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1644,손 정답
+H153,holdout,HL_TABLE,20240611000559#row7,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1644,손 정답
+H154,holdout,HL_TABLE,20240611000559#row7,construction_progress,51,%,2024-03-31,20240611000559.xml,1644,손 정답
+H155,holdout,HL_TABLE,20240611000559#row8,site_name,"양평역 한라비발디1,2단지",text,,20240611000559.xml,1645,손 정답
+H156,holdout,HL_TABLE,20240611000559#row8,units_total,1602,세대,2024-03-31,20240611000559.xml,1645,손 정답
+H157,holdout,HL_TABLE,20240611000559#row8,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1645,손 정답
+H158,holdout,HL_TABLE,20240611000559#row8,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1645,손 정답
+H159,holdout,HL_TABLE,20240611000559#row8,construction_progress,100,%,2024-03-31,20240611000559.xml,1645,손 정답
+H160,holdout,HL_TABLE,20240611000559#row9,site_name,김해 내덕지구 공동주택,text,,20240611000559.xml,1646,손 정답
+H161,holdout,HL_TABLE,20240611000559#row9,units_total,442,세대,2024-03-31,20240611000559.xml,1646,손 정답
+H162,holdout,HL_TABLE,20240611000559#row9,sales_rate_as_of,99,%,2024-03-31,20240611000559.xml,1646,손 정답
+H163,holdout,HL_TABLE,20240611000559#row9,sales_rate_filing,99,%,2024-06-11,20240611000559.xml,1646,손 정답
+H164,holdout,HL_TABLE,20240611000559#row9,construction_progress,89,%,2024-03-31,20240611000559.xml,1646,손 정답
+H165,holdout,HL_TABLE,20240611000559#row10,site_name,송도 F6-1 BL 업무시설,text,,20240611000559.xml,1647,손 정답
+H166,holdout,HL_TABLE,20240611000559#row10,units_total,967,세대,2024-03-31,20240611000559.xml,1647,손 정답
+H167,holdout,HL_TABLE,20240611000559#row10,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1647,손 정답
+H168,holdout,HL_TABLE,20240611000559#row10,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1647,손 정답
+H169,holdout,HL_TABLE,20240611000559#row10,construction_progress,39,%,2024-03-31,20240611000559.xml,1647,손 정답
+H170,holdout,HL_TABLE,20240611000559#row11,site_name,군산 신역세권 공동주택,text,,20240611000559.xml,1648,손 정답
+H171,holdout,HL_TABLE,20240611000559#row11,units_total,878,세대,2024-03-31,20240611000559.xml,1648,손 정답
+H172,holdout,HL_TABLE,20240611000559#row11,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1648,손 정답
+H173,holdout,HL_TABLE,20240611000559#row11,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1648,손 정답
+H174,holdout,HL_TABLE,20240611000559#row11,construction_progress,72,%,2024-03-31,20240611000559.xml,1648,손 정답
+H175,holdout,HL_TABLE,20240611000559#row12,site_name,천안 부성지구 공동주택,text,,20240611000559.xml,1649,손 정답
+H176,holdout,HL_TABLE,20240611000559#row12,units_total,654,세대,2024-03-31,20240611000559.xml,1649,손 정답
+H177,holdout,HL_TABLE,20240611000559#row12,sales_rate_as_of,93,%,2024-03-31,20240611000559.xml,1649,손 정답
+H178,holdout,HL_TABLE,20240611000559#row12,sales_rate_filing,94,%,2024-06-11,20240611000559.xml,1649,손 정답
+H179,holdout,HL_TABLE,20240611000559#row12,construction_progress,76,%,2024-03-31,20240611000559.xml,1649,손 정답
+H180,holdout,HL_TABLE,20240611000559#row13,site_name,시흥 장현 업무시설,text,,20240611000559.xml,1650,손 정답
+H181,holdout,HL_TABLE,20240611000559#row13,units_total,350,세대,2024-03-31,20240611000559.xml,1650,손 정답
+H182,holdout,HL_TABLE,20240611000559#row13,sales_rate_as_of,81,%,2024-03-31,20240611000559.xml,1650,손 정답
+H183,holdout,HL_TABLE,20240611000559#row13,sales_rate_filing,83,%,2024-06-11,20240611000559.xml,1650,손 정답
+H184,holdout,HL_TABLE,20240611000559#row13,construction_progress,43,%,2024-03-31,20240611000559.xml,1650,손 정답
+H185,holdout,HL_TABLE,20240611000559#row14,site_name,부산 해운대 오피스텔,text,,20240611000559.xml,1651,손 정답
+H186,holdout,HL_TABLE,20240611000559#row14,units_total,120,세대,2024-03-31,20240611000559.xml,1651,손 정답
+H187,holdout,HL_TABLE,20240611000559#row14,sales_rate_as_of,90,%,2024-03-31,20240611000559.xml,1651,손 정답
+H188,holdout,HL_TABLE,20240611000559#row14,sales_rate_filing,90,%,2024-06-11,20240611000559.xml,1651,손 정답
+H189,holdout,HL_TABLE,20240611000559#row14,construction_progress,32,%,2024-03-31,20240611000559.xml,1651,손 정답
+H190,holdout,HL_TABLE,20240611000559#row15,site_name,양주 회정동 공동주택,text,,20240611000559.xml,1652,손 정답
+H191,holdout,HL_TABLE,20240611000559#row15,units_total,427,세대,2024-03-31,20240611000559.xml,1652,손 정답
+H192,holdout,HL_TABLE,20240611000559#row15,sales_rate_as_of,분양전,text,2024-03-31,20240611000559.xml,1652,손 정답
+H193,holdout,HL_TABLE,20240611000559#row15,sales_rate_filing,분양전,text,2024-06-11,20240611000559.xml,1652,손 정답
+H194,holdout,HL_TABLE,20240611000559#row15,construction_progress,8,%,2024-03-31,20240611000559.xml,1652,손 정답
+H195,holdout,HL_TABLE,20240611000559#row16,site_name,청주월명공원APT,text,,20240611000559.xml,1653,손 정답
+H196,holdout,HL_TABLE,20240611000559#row16,units_total,827,세대,2024-03-31,20240611000559.xml,1653,손 정답
+H197,holdout,HL_TABLE,20240611000559#row16,sales_rate_as_of,99,%,2024-03-31,20240611000559.xml,1653,손 정답
+H198,holdout,HL_TABLE,20240611000559#row16,sales_rate_filing,99,%,2024-06-11,20240611000559.xml,1653,손 정답
+H199,holdout,HL_TABLE,20240611000559#row16,construction_progress,15,%,2024-03-31,20240611000559.xml,1653,손 정답
+H200,holdout,HL_TABLE,20240611000559#row17,site_name,군산지곡동APT,text,,20240611000559.xml,1654,손 정답
+H201,holdout,HL_TABLE,20240611000559#row17,units_total,438,세대,2024-03-31,20240611000559.xml,1654,손 정답
+H202,holdout,HL_TABLE,20240611000559#row17,sales_rate_as_of,71,%,2024-03-31,20240611000559.xml,1654,손 정답
+H203,holdout,HL_TABLE,20240611000559#row17,sales_rate_filing,75,%,2024-06-11,20240611000559.xml,1654,손 정답
+H204,holdout,HL_TABLE,20240611000559#row17,construction_progress,17,%,2024-03-31,20240611000559.xml,1654,손 정답
+H205,holdout,HL_TABLE,20240611000559#row18,site_name,군산지곡동APT 2,text,,20240611000559.xml,1655,손 정답
+H206,holdout,HL_TABLE,20240611000559#row18,units_total,264,세대,2024-03-31,20240611000559.xml,1655,손 정답
+H207,holdout,HL_TABLE,20240611000559#row18,sales_rate_as_of,90,%,2024-03-31,20240611000559.xml,1655,손 정답
+H208,holdout,HL_TABLE,20240611000559#row18,sales_rate_filing,90,%,2024-06-11,20240611000559.xml,1655,손 정답
+H209,holdout,HL_TABLE,20240611000559#row18,construction_progress,13,%,2024-03-31,20240611000559.xml,1655,손 정답
+H210,holdout,HL_TABLE,20240611000559#row19,site_name,울산역세권 오피스텔,text,,20240611000559.xml,1656,손 정답
+H211,holdout,HL_TABLE,20240611000559#row19,units_total,602,세대,2024-03-31,20240611000559.xml,1656,손 정답
+H212,holdout,HL_TABLE,20240611000559#row19,sales_rate_as_of,분양전,text,2024-03-31,20240611000559.xml,1656,손 정답
+H213,holdout,HL_TABLE,20240611000559#row19,sales_rate_filing,분양전,text,2024-06-11,20240611000559.xml,1656,손 정답
+H214,holdout,HL_TABLE,20240611000559#row19,construction_progress,2,%,2024-03-31,20240611000559.xml,1656,손 정답
+H215,holdout,HL_TABLE,20240611000559#row20,site_name,김해장유지역주택,text,,20240611000559.xml,1657,손 정답
+H216,holdout,HL_TABLE,20240611000559#row20,units_total,423,세대,2024-03-31,20240611000559.xml,1657,손 정답
+H217,holdout,HL_TABLE,20240611000559#row20,sales_rate_as_of,72,%,2024-03-31,20240611000559.xml,1657,손 정답
+H218,holdout,HL_TABLE,20240611000559#row20,sales_rate_filing,72,%,2024-06-11,20240611000559.xml,1657,손 정답
+H219,holdout,HL_TABLE,20240611000559#row20,construction_progress,11,%,2024-03-31,20240611000559.xml,1657,손 정답
+H220,holdout,HL_TABLE,20240611000559#row21,site_name,서신동감나무골재개발,text,,20240611000559.xml,1658,손 정답
+H221,holdout,HL_TABLE,20240611000559#row21,units_total,1914,세대,2024-03-31,20240611000559.xml,1658,손 정답
+H222,holdout,HL_TABLE,20240611000559#row21,sales_rate_as_of,99,%,2024-03-31,20240611000559.xml,1658,손 정답
+H223,holdout,HL_TABLE,20240611000559#row21,sales_rate_filing,99,%,2024-06-11,20240611000559.xml,1658,손 정답
+H224,holdout,HL_TABLE,20240611000559#row21,construction_progress,6,%,2024-03-31,20240611000559.xml,1658,손 정답
+H225,holdout,HL_TABLE,20240611000559#row22,site_name,수원연무동주상복합,text,,20240611000559.xml,1659,손 정답
+H226,holdout,HL_TABLE,20240611000559#row22,units_total,285,세대,2024-03-31,20240611000559.xml,1659,손 정답
+H227,holdout,HL_TABLE,20240611000559#row22,sales_rate_as_of,12,%,2024-03-31,20240611000559.xml,1659,손 정답
+H228,holdout,HL_TABLE,20240611000559#row22,sales_rate_filing,98,%,2024-06-11,20240611000559.xml,1659,손 정답
+H229,holdout,HL_TABLE,20240611000559#row22,construction_progress,2,%,2024-03-31,20240611000559.xml,1659,손 정답
+H230,holdout,HL_TABLE,20240611000559#row23,site_name,울산우정동APT,text,,20240611000559.xml,1660,손 정답
+H231,holdout,HL_TABLE,20240611000559#row23,units_total,533,세대,2024-03-31,20240611000559.xml,1660,손 정답
+H232,holdout,HL_TABLE,20240611000559#row23,sales_rate_as_of,63,%,2024-03-31,20240611000559.xml,1660,손 정답
+H233,holdout,HL_TABLE,20240611000559#row23,sales_rate_filing,63,%,2024-06-11,20240611000559.xml,1660,손 정답
+H234,holdout,HL_TABLE,20240611000559#row23,construction_progress,1,%,2024-03-31,20240611000559.xml,1660,손 정답
+H235,holdout,HL_TABLE,20240611000559#row24,site_name,"양평역 한라비발디1,2단지",text,,20240611000559.xml,1661,손 정답
+H236,holdout,HL_TABLE,20240611000559#row24,units_total,1602,세대,2024-03-31,20240611000559.xml,1661,손 정답
+H237,holdout,HL_TABLE,20240611000559#row24,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1661,손 정답
+H238,holdout,HL_TABLE,20240611000559#row24,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1661,손 정답
+H239,holdout,HL_TABLE,20240611000559#row24,construction_progress,100,%,2024-03-31,20240611000559.xml,1661,손 정답
+H240,holdout,HL_TABLE,20240611000559#row25,site_name,부천소사 주상복합,text,,20240611000559.xml,1662,손 정답
+H241,holdout,HL_TABLE,20240611000559#row25,units_total,166,세대,2024-03-31,20240611000559.xml,1662,손 정답
+H242,holdout,HL_TABLE,20240611000559#row25,sales_rate_as_of,79,%,2024-03-31,20240611000559.xml,1662,손 정답
+H243,holdout,HL_TABLE,20240611000559#row25,sales_rate_filing,79,%,2024-06-11,20240611000559.xml,1662,손 정답
+H244,holdout,HL_TABLE,20240611000559#row25,construction_progress,100,%,2024-03-31,20240611000559.xml,1662,손 정답
+H245,holdout,HL_TABLE,20240611000559#row26,site_name,인천작전 공동주택,text,,20240611000559.xml,1663,손 정답
+H246,holdout,HL_TABLE,20240611000559#row26,units_total,340,세대,2024-03-31,20240611000559.xml,1663,손 정답
+H247,holdout,HL_TABLE,20240611000559#row26,sales_rate_as_of,100,%,2024-03-31,20240611000559.xml,1663,손 정답
+H248,holdout,HL_TABLE,20240611000559#row26,sales_rate_filing,100,%,2024-06-11,20240611000559.xml,1663,손 정답
+H249,holdout,HL_TABLE,20240611000559#row26,construction_progress,26,%,2024-03-31,20240611000559.xml,1663,손 정답
+S001,supplementary,UJ,UJ-PF2,commitment_amount,70000000,천원,2025-08-25,20250825800403.xml,7,HL D&I 채무보증결정 채무(차입)금액 700억원(holdout 실행 뒤 보충)
+S002,supplementary,UJ,UJ-PF2,guarantee_amount,84000000,천원,2025-08-25,20250825800403.xml,8,채무보증금액 840억원
+S003,supplementary,UJ,UJ-PF2,guarantee_ratio_text,채무(차입)금액의 120% 한도,text,,20250825800403.xml,20,보증 한도 비율 원문 문구(담보 설정비율 아님)
+S004,supplementary,UJ,UJ-PF2,use_of_proceeds_text,기존대출금 상환,text,,20250825800403.xml,20,자금 용도에 기존대출금 상환 포함(대환 예정 문구)
+S005,supplementary,HAPJ,DO-BUYER-MID,loan_amount,126000000,천원,2026-07-30,20260730800715.xml,7,오피스텔 수분양자 중도금대출 채무금액 1260억원
+S006,supplementary,HAPJ,DO-BUYER-MID,guarantee_amount,163800000,천원,2026-07-30,20260730800715.xml,8,채무보증금액 1638억원
+S007,supplementary,HAPJ,DO-BUYER-MID,guarantee_ratio_text,당사 연대보증 해당 채무금액의 130%,text,,20260730800715.xml,20,보증 비율 원문 문구
+S008,supplementary,HAPJ,DO-BUYER-MID,guarantee_start_date,2026-07-30,date,,20260730800715.xml,12,채무보증기간 시작일(대출실행 예정일)
+S009,supplementary,YJ7,YJ7-1-PF,loan_amount,90000000,천원,2026-05-21,20260521900678.xml,7,1단지 채무(차입)금액 900억원
+S010,supplementary,YJ7,YJ7-1-PF,guarantee_amount,108000000,천원,2026-05-21,20260521900678.xml,8,채무보증금액 1080억원
+S011,supplementary,YJ7,YJ7-1-PF,loan_type_text,중도금 유동화 대출,text,,20260521900678.xml,19,수시공시상 대출 성격(서희 3분기 보증표는 본PF로 분류)

@@ -1,0 +1,44 @@
+{
+ "note": "동결 순서 기록. 각 단계의 SHA256(CRLF→LF 정규화). 시험이 현재 파일과 대조한다.",
+ "steps": [
+  {
+   "step": 1,
+   "what": "판정 기준",
+   "file": "b2_criteria.json",
+   "sha256": "9a5d8d5c8e483414e8b4ab111e48cacb84ddacb9a73bd668347579e44847ef57",
+   "at": "2026-11-26T13:35:40"
+  },
+  {
+   "step": 2,
+   "what": "holdout 사전 등록(미수집)",
+   "file": "holdout_registry.json",
+   "sha256": "ebcef776df8cb8207555cbee4228ccddc736e933ae6fb3a968f14799771ef788",
+   "at": "2026-11-26T13:35:40"
+  },
+  {
+   "step": 3,
+   "what": "dev 정답표(E001~E097, 추출 규칙 작성 전)",
+   "file": "expected_values.csv",
+   "sha256": "03ab8bcb9f91ec4bcbf59db1b41f1f6da1d5cc734259c1754cfa1a4276556a8b",
+   "at": "2026-11-26T13:35:40"
+  },
+  {
+   "step": 4,
+   "what": "추출 규칙 고정(holdout 수집 전). dev 97/97 일치 확인 뒤",
+   "files": {
+    "b2_specs.py": "7cc1e2a02d5ec3cc952177c9c38f5bd519cb24a8de1b95bcfaeb8fedbfacf29a",
+    "b2_extract.py": "aacc7f2aa75ec8e3d6fb282f92047aa370010352102a70c7f1eca48a37780a4c",
+    "../r10-b1/extract.py": "315e1c3e0c4859d315d83b876c7088007cd1c7949fe79bd023f207a43f9c0e35",
+    "../r10-b1/doc_text.py": "3940edd70301d91e7e2fe50ae29590f24d93a75045a51cbf4e8accc02b62a1c8"
+   },
+   "at": "2026-11-26T13:42:29"
+  },
+  {
+   "step": 5,
+   "what": "holdout 정답 H001~H018 손 기록(추출기 미실행) 후 정답표 전체 동결",
+   "file": "expected_values.csv",
+   "sha256": "622f685683a14b504b0496907019d4a9017d4e73c33b7a71c506ee91c7542de1",
+   "at": "2026-11-26T13:43:57"
+  }
+ ]
+}

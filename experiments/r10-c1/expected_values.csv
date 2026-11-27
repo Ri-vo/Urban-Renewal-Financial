@@ -1,0 +1,186 @@
+exp_id,case_id,facility_id,tranche_id,lender,field,as_of_date,source_file,locator,expected_value,unit,split,note
+E001,C1-C01,ESC-BR2,ALL,,commitment_amount,,20261029000433.xml,L2586,69000,KRW_million,dev,대출약정금 합계
+E002,C1-C01,ESC-BR2,A,,commitment_amount,,20261029000433.xml,L2586,60000,KRW_million,dev,Tranche A 합계
+E003,C1-C01,ESC-BR2,B,,commitment_amount,,20261029000433.xml,L2586,9000,KRW_million,dev,Tranche B 합계
+E004,C1-C01,ESC-BR2,A-1,유한회사코리아6호투자목적회사,commitment_amount,,20261029000433.xml,L2600,25000,KRW_million,dev,
+E005,C1-C01,ESC-BR2,A-1,유한회사에스씨엘2호투자목적회사,commitment_amount,,20261029000433.xml,L2601,25000,KRW_million,dev,
+E006,C1-C01,ESC-BR2,A-2,㈜조은저축은행,commitment_amount,,20261029000433.xml,L2602,5000,KRW_million,dev,
+E007,C1-C01,ESC-BR2,A-3,㈜더블저축은행,commitment_amount,,20261029000433.xml,L2603,5000,KRW_million,dev,
+E008,C1-C01,ESC-BR2,B,㈜중앙첨단소재,commitment_amount,,20261029000433.xml,L2604,8000,KRW_million,dev,
+E009,C1-C01,ESC-BR2,B,㈜오르개발,commitment_amount,,20261029000433.xml,L2605,1000,KRW_million,dev,
+E010,C1-C01,ESC-BR2,A-1,유한회사코리아6호투자목적회사,interest_rate,,20261029000433.xml,L2600,13.0,percent,dev,고정
+E011,C1-C01,ESC-BR2,A-1,유한회사에스씨엘2호투자목적회사,interest_rate,,20261029000433.xml,L2601,13.0,percent,dev,고정
+E012,C1-C01,ESC-BR2,A-2,㈜조은저축은행,interest_rate,,20261029000433.xml,L2602,7.5,percent,dev,고정
+E013,C1-C01,ESC-BR2,A-3,㈜더블저축은행,interest_rate,,20261029000433.xml,L2603,7.5,percent,dev,고정
+E014,C1-C01,ESC-BR2,B,㈜중앙첨단소재,interest_rate,,20261029000433.xml,L2604,7.5,percent,dev,고정
+E015,C1-C01,ESC-BR2,B,㈜오르개발,interest_rate,,20261029000433.xml,L2605,7.5,percent,dev,고정
+E016,C1-C01,ESC-BR2,A-1,유한회사코리아6호투자목적회사,max_claim_amount,,20261029000433.xml,L2600,37500,KRW_million,dev,보증 채권최고액(약정액 아님)
+E017,C1-C01,ESC-BR2,A-1,유한회사에스씨엘2호투자목적회사,max_claim_amount,,20261029000433.xml,L2601,37500,KRW_million,dev,
+E018,C1-C01,ESC-BR2,A-2,㈜조은저축은행,max_claim_amount,,20261029000433.xml,L2602,7500,KRW_million,dev,
+E019,C1-C01,ESC-BR2,A-3,㈜더블저축은행,max_claim_amount,,20261029000433.xml,L2603,7500,KRW_million,dev,
+E020,C1-C01,ESC-BR2,B,㈜중앙첨단소재,max_claim_amount,,20261029000433.xml,L2604,9600,KRW_million,dev,
+E021,C1-C01,ESC-BR2,B,㈜오르개발,max_claim_amount,,20261029000433.xml,L2605,1200,KRW_million,dev,
+E022,C1-C01,ESC-BR2,ALL,,max_claim_amount,,20261029000433.xml,L2606,100800,KRW_million,dev,합계
+E023,C1-C01,ESC-BR2,A,,share_pledge_amount,,20261029000433.xml,L2629,90000,KRW_million,dev,주식근질권 담보설정금액
+E024,C1-C01,ESC-BR2,A-1,코리아6호투자목적회사,outstanding_amount,,20261029000433.xml,L2613,25000,KRW_million,dev,기준일 원문에 없음
+E025,C1-C01,ESC-BR2,A-1,에스씨엘2호투자목적회사,outstanding_amount,,20261029000433.xml,L2614,25000,KRW_million,dev,기준일 원문에 없음
+E026,C1-C01,ESC-BR2,A-2,㈜조은저축은행,outstanding_amount,,20261029000433.xml,L2615,5000,KRW_million,dev,기준일 원문에 없음
+E027,C1-C01,ESC-BR2,A-3,㈜더블저축은행,outstanding_amount,,20261029000433.xml,L2616,4255,KRW_million,dev,기준일 원문에 없음
+E028,C1-C01,ESC-BR2,ALL,,outstanding_amount,2026-06-30,20261029000433.xml,L2588,68501,KRW_million,dev,2026년 반기말
+E029,C1-C01,ESC-BR2,A>B,,guarantee_priority_rule,,20261029000433.xml,L2597,Tranche A 대주에 대한 채무를 모두 이행한 후 Tranche B 대주에 대한 채무를 이행하는 구조,text,dev,보증채무 이행 순서
+E030,C1-C01,ESC-BR2,same_rank,,same_rank_allocation_rule,,20261029000433.xml,L2597,동일 순위 채권자 사이에서는 대출참가비율에 따라 안분,text,dev,
+E031,C1-C01,ESC-BR2,A,,lender_group_share_commitment_pct,,20261029000433.xml,L2618,91.7,percent,dev,SC Lowy 3개 대주 약정 비중
+E032,C1-C01,ESC-BR2,A,,lender_group_share_balance_pct,,20261029000433.xml,L2618,92.8,percent,dev,SC Lowy 3개 대주 잔액 비중
+E033,C1-C01,ESC-BR2,A,,lender_group_balance_amount,,20261029000433.xml,L2618,59255,KRW_million,dev,Tranche A 잔액 합계(기준일 원문에 없음)
+E034,C1-C01,ESC-BR2,A-2,조은저축은행,outstanding_amount,2025-12-31,20260331000251_00760.xml,L357,4568111,KRW_thousand,dev,카일룸도산 감사보고서
+E035,C1-C01,ESC-BR2,A-3,더블저축은행,outstanding_amount,2025-12-31,20260331000251_00760.xml,L358,4371175,KRW_thousand,dev,
+E036,C1-C01,ESC-BR2,A-1,(유)코리아6호투자목적회사,outstanding_amount,2025-12-31,20260331000251_00760.xml,L359,25000000,KRW_thousand,dev,
+E037,C1-C01,ESC-BR2,A-1,(유)에스씨엘2호투자목적회사,outstanding_amount,2025-12-31,20260331000251_00760.xml,L360,25000000,KRW_thousand,dev,
+E038,C1-C01,ESC-BR2,B,㈜중앙첨단소재,outstanding_amount,2025-12-31,20260331000251_00760.xml,L361,8000000,KRW_thousand,dev,
+E039,C1-C01,ESC-BR2,B,㈜오르개발[구 ㈜카일룸디앤디],outstanding_amount,2025-12-31,20260331000251_00760.xml,L362,1000000,KRW_thousand,dev,
+E040,C1-C01,ESC-BR2,A-2,조은저축은행,interest_rate,2025-12-31,20260331000251_00760.xml,L357,7.50,percent,dev,
+E041,C1-C01,ESC-BR2,A-1,(유)코리아6호투자목적회사,interest_rate,2025-12-31,20260331000251_00760.xml,L359,13.00,percent,dev,
+E042,C1-C01,ESC-BR2,B,㈜중앙첨단소재,interest_rate,2025-12-31,20260331000251_00760.xml,L361,7.50,percent,dev,
+E043,C1-C01,ESC-BR2,A-2,조은저축은행,maturity_date,2025-12-31,20260331000251_00760.xml,L357,2027-02-19,date,dev,A-2·A-3 행 만기
+E044,C1-C01,ESC-BR2,A-1,(유)코리아6호투자목적회사,maturity_date,2025-12-31,20260331000251_00760.xml,L359,2027-11-19,date,dev,A-1·B 행 만기
+E045,C1-C01,ESC-BR2,A,,trust_rank,2025-12-31,20260331000251_00760.xml,L300,1순위,text,dev,담보신탁 우선수익권 순위(조은 행)
+E046,C1-C01,ESC-BR2,A,,trust_rank_secured_amount,2025-12-31,20260331000251_00760.xml,L300,58939286,KRW_thousand,dev,1순위 관련 채무금액
+E047,C1-C01,ESC-BR2,B,,trust_rank,2025-12-31,20260331000251_00760.xml,L304,2순위,text,dev,담보신탁 우선수익권 순위(중앙첨단소재 행)
+E048,C1-C01,ESC-BR2,B,,trust_rank_secured_amount,2025-12-31,20260331000251_00760.xml,L304,9000000,KRW_thousand,dev,2순위 관련 채무금액
+E049,C1-C01,ESC-BR2,ALL,,trust_rank_secured_amount,2025-12-31,20260331000251_00760.xml,L306,67939286,KRW_thousand,dev,합계
+E050,C1-C01,ESC-BR2,ALL,,consolidated_borrowing_amount,2025-12-31,20260319001104.xml,L1323,66939285,KRW_thousand,dev,상지건설 연결 장기차입금(조은저축은행 외 4개사)
+E051,C1-C01,ESC-BR2,ALL,,interest_rate_range,2025-12-31,20260319001104.xml,L1323,7.50~13.00,text,dev,연결 주석 이자율 범위
+E052,C1-C01,ESC-BR2,ALL,,outstanding_amount,2025-12-31,20260319001104.xml,L1737,67939,KRW_million,dev,PF 보증표 대출잔액
+E053,C1-C01,ESC-JV,,두산미래산업㈜,jv_allocation_principal,,20261029000433.xml,L2338,5850000000,KRW,dev,2025-09 일부상환 13000백만원 중 두산미래산업 부담 원금
+E054,C1-C01,ESC-JV,,두산미래산업㈜,jv_share_ratio,,20261029000433.xml,L2334,55:45,text,dev,공동사업약정 사업지분·수익배분 비율
+E055,C1-C10,JY5-PF,A,자양리파제일차(주),outstanding_amount,2025-12-31,20260409002263_00760.xml,L214,15000000,KRW_thousand,dev,자양파이브피에프브이 Tranch A 첫 행
+E056,C1-C10,JY5-PF,A,자양리파제일차(주),interest_rate_range,2025-12-31,20260409002263_00760.xml,L214,5.5~8.0%,text,dev,
+E057,C1-C10,JY5-PF,A,하나캐피탈,outstanding_amount,2025-12-31,20260409002263_00760.xml,L222,20000000,KRW_thousand,dev,
+E058,C1-C10,JY5-PF,B,송도지오제육차,outstanding_amount,2025-12-31,20260409002263_00760.xml,L224,30000000,KRW_thousand,dev,Tranch B 첫 행
+E059,C1-C10,JY5-PF,B,송도지오제육차,outstanding_amount,2024-12-31,20260409002263_00760.xml,L224,20000000,KRW_thousand,dev,전기
+E060,C1-C10,JY5-PF,B,자양파이브제오차,outstanding_amount,2025-12-31,20260409002263_00760.xml,L226,15000000,KRW_thousand,dev,
+E061,C1-C10,JY5-PF,C,자양파이브제사차,outstanding_amount,2025-12-31,20260409002263_00760.xml,L227,79500000,KRW_thousand,dev,Tranch C
+E062,C1-C10,JY5-PF,C,자양파이브제사차,outstanding_amount,2024-12-31,20260409002263_00760.xml,L227,55500000,KRW_thousand,dev,
+E063,C1-C10,JY5-PF,ALL,,outstanding_amount,2025-12-31,20260409002263_00760.xml,L228,265000000,KRW_thousand,dev,합계
+E064,C1-C10,JY5-PF,ALL,,outstanding_amount,2024-12-31,20260409002263_00760.xml,L228,216000000,KRW_thousand,dev,
+E065,C1-C10,JY5-PF,A,,priority_label,,20260409002263_00760.xml,L258,Tranch A(선순위),text,dev,
+E066,C1-C10,JY5-PF,B,,priority_label,,20260409002263_00760.xml,L258,Tranch B(중순위),text,dev,
+E067,C1-C10,JY5-PF,A,(주)오케이저축은행 등 10개사,trust_beneficiary_limit,2025-12-31,20260409002263_00760.xml,L261,143760500,KRW_thousand,dev,우선수익권 한도금액
+E068,C1-C10,JY5-PF,B,송도지오제육차(주) 등 3개사,pledge_max_claim,2025-12-31,20260409002263_00760.xml,L262,97500000,KRW_thousand,dev,중순위대주 근질권 채권최고액
+E069,C1-C10,JY5-PF,contractor,(주)대우건설,pledge_max_claim,2025-12-31,20260409002263_00760.xml,L262,200850000,KRW_thousand,dev,구상금채무 2순위 근질권
+E070,C1-C10,JY5-PF,ALL,양양홀딩스(주),guarantee_limit,2025-12-31,20260409002263_00760.xml,L265,344500000,KRW_thousand,dev,주주 연대보증
+E071,C1-C10,JY5-PF,A,(주)오케이저축은행 등 10개사,share_pledge_max_claim,2025-12-31,20260409002263_00760.xml,L269,143650000,KRW_thousand,dev,공동1순위 주식근질권
+E072,C1-C10,JY5-PF,B,송도지오제육차 등 3개사,share_pledge_rank,2025-12-31,20260409002263_00760.xml,L270,2순위 근질권자,text,dev,
+E073,C1-C10,JY5-PF,contractor,대우건설(주),share_pledge_rank,2025-12-31,20260409002263_00760.xml,L271,3순위 근질권자,text,dev,
+E074,C1-C10,JY5-GEN,,설악플러스(주),outstanding_amount,2025-12-31,20260409002263_00760.xml,L232,2000000,KRW_thousand,dev,일반자금대출(관계 미기재)
+E075,C1-C10adj,JY5G-PF,A,브라이트자양제일차(주),outstanding_amount,2025-12-31,20260406003199_00760.xml,L219,270000000,KRW_thousand,dev,자양5구역피에프브이(슬롯 밖 인접 PFV)
+E076,C1-C10adj,JY5G-PF,A,(주)하나은행,outstanding_amount,2024-12-31,20260406003199_00760.xml,L212,120000000,KRW_thousand,dev,전기 Tranch A 첫 행
+E077,C1-C10adj,JY5G-PF,B,자양디에스원(주),outstanding_amount,2025-12-31,20260406003199_00760.xml,L220,150000000,KRW_thousand,dev,
+E078,C1-C10adj,JY5G-PF,separate,씨오와이에스자양(주),outstanding_amount,2025-12-31,20260406003199_00760.xml,L221,60000000,KRW_thousand,dev,별건
+E079,C1-C10adj,JY5G-PF,A,브라이트자양제일차(주),interest_rate,2025-12-31,20260406003199_00760.xml,L219,7.00,percent,dev,
+E080,C1-C10adj,JY5G-SHL,,(주)호반건설,outstanding_amount,2025-12-31,20260406003199_00760.xml,L222,20235829,KRW_thousand,dev,주주 일반자금대출
+E081,C1-C10adj,JY5G-SHL,,(주)호반건설,interest_rate,2025-12-31,20260406003199_00760.xml,L222,4.60,percent,dev,
+E082,C1-C10adj,JY5G-PF,ALL,,outstanding_amount,2025-12-31,20260406003199_00760.xml,L225,502100000,KRW_thousand,dev,차입금 합계
+E083,C1-C10adj,JY5G-PF,A,브라이트자양제일차 주식회사,trust_rank_amount,2025-12-31,20260406003199_00760.xml,L246,351000000,KRW_thousand,dev,제1순위 우선수익권증서
+E084,C1-C10adj,JY5G-PF,B,자양디에스원(주),trust_rank_amount,2025-12-31,20260406003199_00760.xml,L247,195000000,KRW_thousand,dev,제2순위
+E085,C1-C10adj,JY5G-PF,separate,씨오와이에스자양(주),trust_rank_amount,2025-12-31,20260406003199_00760.xml,L248,78000000,KRW_thousand,dev,제3순위
+E086,C1-C10adj,JY5G-PF,A+B,부국증권(주),account_pledge_amount,2025-12-31,20260406003199_00760.xml,L254,546000000,KRW_thousand,dev,예금채권 근질권
+E087,C1-C10adj,JY5G-PF,A,브라이트자양제일차 주식회사,commitment_amount,2025-12-31,20260406003199_00760.xml,L269,270000000,KRW_thousand,dev,개별대주 대출약정금
+E088,C1-C10adj,JY5G-PF,ALL,,commitment_amount,2025-12-31,20260406003199_00760.xml,L272,480000000,KRW_thousand,dev,
+E089,C1-C11,SS-LOAN,single,케이아이에스제이차,outstanding_amount,2025-12-31,20260407000982_00760.xml,L359,17700000,KRW_thousand,dev,송산산업단지개발 단일 차입
+E090,C1-C11,SS-LOAN,single,케이아이에스제이차,interest_rate,2025-12-31,20260407000982_00760.xml,L359,4.6,percent,dev,
+E091,C1-C11,SS-LOAN,single,케이아이에스제이차,interest_rate,2024-12-31,20260407000982_00760.xml,L363,7.2,percent,dev,
+H001,C1-C12,YJ-PF,,애큐온저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L301,애큐온저축은행,text,holdout,일반 파서 대주 식별
+H002,C1-C12,YJ-PF,,애큐온저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L301,0,KRW_thousand,holdout,
+H003,C1-C12,YJ-PF,,애큐온저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L301,7000000,KRW_thousand,holdout,
+H004,C1-C12,YJ-PF,,한국투자저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L302,한국투자저축은행,text,holdout,일반 파서 대주 식별
+H005,C1-C12,YJ-PF,,한국투자저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L302,1895970,KRW_thousand,holdout,
+H006,C1-C12,YJ-PF,,한국투자저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L302,7500000,KRW_thousand,holdout,
+H007,C1-C12,YJ-PF,,한국투자저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L302,7.0,percent,holdout,
+H008,C1-C12,YJ-PF,,IBK캐피탈,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L303,IBK캐피탈,text,holdout,일반 파서 대주 식별
+H009,C1-C12,YJ-PF,,IBK캐피탈,outstanding_amount,2025-12-31,20260401000309_00760.xml,L303,0,KRW_thousand,holdout,
+H010,C1-C12,YJ-PF,,IBK캐피탈,outstanding_amount,2024-12-31,20260401000309_00760.xml,L303,19000000,KRW_thousand,holdout,
+H011,C1-C12,YJ-PF,,하나캐피탈,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L304,하나캐피탈,text,holdout,일반 파서 대주 식별
+H012,C1-C12,YJ-PF,,하나캐피탈,outstanding_amount,2025-12-31,20260401000309_00760.xml,L304,0,KRW_thousand,holdout,
+H013,C1-C12,YJ-PF,,하나캐피탈,outstanding_amount,2024-12-31,20260401000309_00760.xml,L304,7000000,KRW_thousand,holdout,
+H014,C1-C12,YJ-PF,,엔에이치캐피탈,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L305,엔에이치캐피탈,text,holdout,일반 파서 대주 식별
+H015,C1-C12,YJ-PF,,엔에이치캐피탈,outstanding_amount,2025-12-31,20260401000309_00760.xml,L305,0,KRW_thousand,holdout,
+H016,C1-C12,YJ-PF,,엔에이치캐피탈,outstanding_amount,2024-12-31,20260401000309_00760.xml,L305,7000000,KRW_thousand,holdout,
+H017,C1-C12,YJ-PF,,디더블유양주제오차,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L306,디더블유양주제오차,text,holdout,일반 파서 대주 식별
+H018,C1-C12,YJ-PF,,디더블유양주제오차,outstanding_amount,2025-12-31,20260401000309_00760.xml,L306,65000000,KRW_thousand,holdout,
+H019,C1-C12,YJ-PF,,디더블유양주제오차,outstanding_amount,2024-12-31,20260401000309_00760.xml,L306,40000000,KRW_thousand,holdout,
+H020,C1-C12,YJ-PF,,디더블유양주제오차,interest_rate,2025-12-31,20260401000309_00760.xml,L306,3.9,percent,holdout,
+H021,C1-C12,YJ-PF,,트루남방제일차,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L307,트루남방제일차,text,holdout,일반 파서 대주 식별
+H022,C1-C12,YJ-PF,,트루남방제일차,outstanding_amount,2025-12-31,20260401000309_00760.xml,L307,0,KRW_thousand,holdout,
+H023,C1-C12,YJ-PF,,트루남방제일차,outstanding_amount,2024-12-31,20260401000309_00760.xml,L307,18800000,KRW_thousand,holdout,
+H024,C1-C12,YJ-PF,,에이치비엔원제사차,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L308,에이치비엔원제사차,text,holdout,일반 파서 대주 식별
+H025,C1-C12,YJ-PF,,에이치비엔원제사차,outstanding_amount,2025-12-31,20260401000309_00760.xml,L308,0,KRW_thousand,holdout,
+H026,C1-C12,YJ-PF,,에이치비엔원제사차,outstanding_amount,2024-12-31,20260401000309_00760.xml,L308,17300000,KRW_thousand,holdout,
+H027,C1-C12,YJ-PF,,안양저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L309,안양저축은행,text,holdout,일반 파서 대주 식별
+H028,C1-C12,YJ-PF,,안양저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L309,0,KRW_thousand,holdout,
+H029,C1-C12,YJ-PF,,안양저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L309,4700000,KRW_thousand,holdout,
+H030,C1-C12,YJ-PF,,아산저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L310,아산저축은행,text,holdout,일반 파서 대주 식별
+H031,C1-C12,YJ-PF,,아산저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L310,0,KRW_thousand,holdout,
+H032,C1-C12,YJ-PF,,아산저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L310,1400000,KRW_thousand,holdout,
+H033,C1-C12,YJ-PF,,세람저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L311,세람저축은행,text,holdout,일반 파서 대주 식별
+H034,C1-C12,YJ-PF,,세람저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L311,1432159,KRW_thousand,holdout,
+H035,C1-C12,YJ-PF,,세람저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L311,1900000,KRW_thousand,holdout,
+H036,C1-C12,YJ-PF,,세람저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L311,6.0,percent,holdout,
+H037,C1-C12,YJ-PF,,키움저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L312,키움저축은행,text,holdout,일반 파서 대주 식별
+H038,C1-C12,YJ-PF,,키움저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L312,0,KRW_thousand,holdout,
+H039,C1-C12,YJ-PF,,키움저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L312,4700000,KRW_thousand,holdout,
+H040,C1-C12,YJ-PF,,제이티저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L313,제이티저축은행,text,holdout,일반 파서 대주 식별
+H041,C1-C12,YJ-PF,,제이티저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L313,5000000,KRW_thousand,holdout,
+H042,C1-C12,YJ-PF,,제이티저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L313,0,KRW_thousand,holdout,
+H043,C1-C12,YJ-PF,,제이티저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L313,6.0,percent,holdout,
+H044,C1-C12,YJ-PF,,웰컴저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L314,웰컴저축은행,text,holdout,일반 파서 대주 식별
+H045,C1-C12,YJ-PF,,웰컴저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L314,7000000,KRW_thousand,holdout,
+H046,C1-C12,YJ-PF,,웰컴저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L314,0,KRW_thousand,holdout,
+H047,C1-C12,YJ-PF,,웰컴저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L314,6.0,percent,holdout,
+H048,C1-C12,YJ-PF,,디더블유양주제육차,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L315,디더블유양주제육차,text,holdout,일반 파서 대주 식별
+H049,C1-C12,YJ-PF,,디더블유양주제육차,outstanding_amount,2025-12-31,20260401000309_00760.xml,L315,10000000,KRW_thousand,holdout,
+H050,C1-C12,YJ-PF,,디더블유양주제육차,outstanding_amount,2024-12-31,20260401000309_00760.xml,L315,0,KRW_thousand,holdout,
+H051,C1-C12,YJ-PF,,디더블유양주제육차,interest_rate,2025-12-31,20260401000309_00760.xml,L315,6.0,percent,holdout,
+H052,C1-C12,YJ-PF,,민국저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L316,민국저축은행,text,holdout,일반 파서 대주 식별
+H053,C1-C12,YJ-PF,,민국저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L316,1911748,KRW_thousand,holdout,
+H054,C1-C12,YJ-PF,,민국저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L316,0,KRW_thousand,holdout,
+H055,C1-C12,YJ-PF,,민국저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L316,6.0,percent,holdout,
+H056,C1-C12,YJ-PF,,더케이저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L317,더케이저축은행,text,holdout,일반 파서 대주 식별
+H057,C1-C12,YJ-PF,,더케이저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L317,3000000,KRW_thousand,holdout,
+H058,C1-C12,YJ-PF,,더케이저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L317,0,KRW_thousand,holdout,
+H059,C1-C12,YJ-PF,,더케이저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L317,7.0,percent,holdout,
+H060,C1-C12,YJ-PF,,센트럴저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L318,센트럴저축은행,text,holdout,일반 파서 대주 식별
+H061,C1-C12,YJ-PF,,센트럴저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L318,1500000,KRW_thousand,holdout,
+H062,C1-C12,YJ-PF,,센트럴저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L318,0,KRW_thousand,holdout,
+H063,C1-C12,YJ-PF,,센트럴저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L318,7.0,percent,holdout,
+H064,C1-C12,YJ-PF,,동작새마을금고,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L319,동작새마을금고,text,holdout,일반 파서 대주 식별
+H065,C1-C12,YJ-PF,,동작새마을금고,outstanding_amount,2025-12-31,20260401000309_00760.xml,L319,3000000,KRW_thousand,holdout,
+H066,C1-C12,YJ-PF,,동작새마을금고,outstanding_amount,2024-12-31,20260401000309_00760.xml,L319,0,KRW_thousand,holdout,
+H067,C1-C12,YJ-PF,,동작새마을금고,interest_rate,2025-12-31,20260401000309_00760.xml,L319,6.0,percent,holdout,
+H068,C1-C12,YJ-PF,,푸른저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L320,푸른저축은행,text,holdout,일반 파서 대주 식별
+H069,C1-C12,YJ-PF,,푸른저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L320,5728664,KRW_thousand,holdout,
+H070,C1-C12,YJ-PF,,푸른저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L320,0,KRW_thousand,holdout,
+H071,C1-C12,YJ-PF,,푸른저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L320,6.0,percent,holdout,
+H072,C1-C12,YJ-PF,,키움예스저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L321,키움예스저축은행,text,holdout,일반 파서 대주 식별
+H073,C1-C12,YJ-PF,,키움예스저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L321,2000000,KRW_thousand,holdout,
+H074,C1-C12,YJ-PF,,키움예스저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L321,0,KRW_thousand,holdout,
+H075,C1-C12,YJ-PF,,키움예스저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L321,7.0,percent,holdout,
+H076,C1-C12,YJ-PF,,JT친애저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L322,JT친애저축은행,text,holdout,일반 파서 대주 식별
+H077,C1-C12,YJ-PF,,JT친애저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L322,5000000,KRW_thousand,holdout,
+H078,C1-C12,YJ-PF,,JT친애저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L322,0,KRW_thousand,holdout,
+H079,C1-C12,YJ-PF,,JT친애저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L322,7.0,percent,holdout,
+H080,C1-C12,YJ-PF,,진주저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L323,진주저축은행,text,holdout,일반 파서 대주 식별
+H081,C1-C12,YJ-PF,,진주저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L323,1911747,KRW_thousand,holdout,
+H082,C1-C12,YJ-PF,,진주저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L323,0,KRW_thousand,holdout,
+H083,C1-C12,YJ-PF,,진주저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L323,6.0,percent,holdout,
+H084,C1-C12,YJ-PF,,모아저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L324,모아저축은행,text,holdout,일반 파서 대주 식별
+H085,C1-C12,YJ-PF,,모아저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L324,4761382,KRW_thousand,holdout,
+H086,C1-C12,YJ-PF,,모아저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L324,0,KRW_thousand,holdout,
+H087,C1-C12,YJ-PF,,모아저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L324,6.0,percent,holdout,
+H088,C1-C12,YJ-PF,,NH저축은행,borrowing_row_lender,2025-12-31,20260401000309_00760.xml,L325,NH저축은행,text,holdout,일반 파서 대주 식별
+H089,C1-C12,YJ-PF,,NH저축은행,outstanding_amount,2025-12-31,20260401000309_00760.xml,L325,5000000,KRW_thousand,holdout,
+H090,C1-C12,YJ-PF,,NH저축은행,outstanding_amount,2024-12-31,20260401000309_00760.xml,L325,0,KRW_thousand,holdout,
+H091,C1-C12,YJ-PF,,NH저축은행,interest_rate,2025-12-31,20260401000309_00760.xml,L325,6.0,percent,holdout,
+H092,C1-C12,YJ-PF,,,generic_tranche_label_rows,2025-12-31,20260401000309_00760.xml,L300,0,count,holdout,트랜치 라벨 붙은 행 수(원문에 Tranch 표기 없음)
+H093,C1-C12,YJ-PF,,,generic_priority_labels,,20260401000309_00760.xml,L1,0,count,holdout,Tranch X(N순위) 라벨 수
+H094,C1-C12,YJ-PF,,,generic_trust_ranks,,20260401000309_00760.xml,L1,0,count,holdout,제N순위 우선수익권 행 수

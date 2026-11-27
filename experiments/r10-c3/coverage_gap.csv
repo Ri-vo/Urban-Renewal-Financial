@@ -1,0 +1,14 @@
+case_id,item,status,reason,next_source
+C3-C03,terms:trigger_extinction_text,unknown,"서희건설 PF 표의 조기상환 조항 칸이 비어 있고, 발동·소멸 조건 문장이 없다","대출약정서(비공개), 조합 감사보고서"
+C3-C03,event:mid_loan_extinction,derived,"중도금유동화 대출 10,000 → 0은 증감 표뿐, 상환일·해제 문장 없음",서희건설 2026 사업보고서 주석
+C3-C04,conflict:hl_vs_borrower_2024,mismatch,"K11: HL D&I 2024-12-31 148,640,000 vs 빌더스개발원 감사보고서 전기말 148,510,000(차 130,000천원)",빌더스개발원 2024 감사보고서
+C3-C04,conflict:completion_amount_ratio,conflict,K13: 책임준공약정금액 ÷ 보증금액이 1.30·1.20·1.20·1.32로 바뀜. 산식 원문 없음,HL D&I 주석 문의
+C3-C04,event:2026q3_amendment_date,unknown,변경계약 체결일이 원문에 없다(당분기 중). 2026-06-30 판본(반기보고서)은 받지 않음,HL D&I 반기보고서 2026.06(20260813001577)
+C3-C08,identification,unavailable,구미 정비사업 후보의 사업지·차주·접수번호 미기재. DART 요청 0건,후보를 등록한 담당자 확인
+C3-C09,identification,unavailable,"부산 정비사업 후보 식별자 없음. 슬롯 밖 관측(GS 파크시티, 태영 메디컬카운티)만 있음",후보를 등록한 담당자 확인
+C3-C10,exposure:source_is_holdout,limitation,보증금액은 holdout 공시(대우건설)에서만 관측. 대우건설 2025 사업보고서는 받지 않음,대우건설 사업보고서 2025.12
+C3-C10,terms:trigger_extinction_text,unknown,"PFV 감사보고서·대우건설 표 모두 발동·소멸 조건 문장 없음(조기상환 조항 ""-"")",대우건설 채무보증·채무인수 수시공시
+C3-C15,event:site_level_realization,not_measured,보증채무 현실화는 회사 단위 합계만 있다. 사업장별 금액·날짜 없음 → 사업장 단위 발동 n=0,"태영건설 사업보고서 주석, 채권단 공시"
+C3-C15,event:guarantee_realization_ratio_prior,derived,K21: 전기 출자전환은 기타충당부채를 포함해야 50/100이 맞는다(해석),태영건설 2025 사업보고서
+ALL,legal_effect,needs_expert,보증·채무인수·자금보충의 법적 효력·우선순위·구상권 판단은 하지 않았다,법률 전문가
+ALL,generic_parser_transfer,failed,"holdout(대우건설)의 표준 표가 가로형이고 제목에 ""세부 내역""이 없어 0/186. 같은 공시의 세로형 표 3개는 칸이 한 칸 밀려 36행이 잘못 대응(채무자 칸에 대주 종류)",규칙 수정 후 새 미사용 회사로 재시험

@@ -1,5 +1,5 @@
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
   comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
@@ -13,6 +13,9 @@ import { timingReplySchema } from './features/scenario-comparison/sales-timing-c
 import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
 import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
 import type { ReverseQuery } from './features/risk/reverse-contract';
+import { managementFetch, projectSchema, read as readManagement, type Project } from './features/project-management/live';
+import { sameJson } from './features/project-management/finance-boundary';
+import { parseProjects } from './shared/design/management-model';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -295,6 +298,58 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
 type Outcome<T> = { value: T } | { error: unknown };
 
 // One instance per UI slot. The synchronous publish closes the check/commit race.
+const managementRegistrationSchema = z.strictObject({
+  proposal_id: z.string().min(1),
+  site: z.record(z.string(), z.unknown()),
+  plan_ref: z.string().min(1),
+  scenario_ref: z.string().min(1),
+  source_snapshot: z.record(z.string(), z.unknown()),
+  provenance: z.record(z.string(), z.unknown()),
+  management_start_date: z.iso.date(),
+  baseline: z.record(z.string(), z.unknown()),
+  owner: z.string().nullable().optional(),
+});
+export type ManagementRegistration = z.input<typeof managementRegistrationSchema>;
+
+export async function listManagementProjects(signal: AbortSignal) {
+  return parseProjects(await readManagement('/api/management/projects', signal));
+}
+
+export async function loadProject(id: string, signal: AbortSignal): Promise<Project> {
+  const project = projectSchema.parse(await readManagement('/api/management/projects/' + encodeURIComponent(id), signal));
+  if (project.id !== id) throw new Error('management_identity_mismatch');
+  return project;
+}
+
+export async function registerManagement(input: ManagementRegistration): Promise<Project> {
+  const endpoint = '/api/management/projects';
+  const body = JSON.stringify(managementRegistrationSchema.parse(input));
+  const submitted: unknown = JSON.parse(body);
+  const matches = (project: Project) => /^[a-f0-9]{32}$/.test(project.id) && sameJson(project.registration, submitted);
+  try {
+    const reply = await managementFetch(endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body,
+    });
+    if (!reply.ok) {
+      const payload = await reply.json().catch(() => null);
+      throw Error(payload?.error === 'management_storage_unconfigured' ? 'management_unconfigured' : 'management_register_' + reply.status);
+    }
+    const project = projectSchema.parse(await reply.json());
+    if (!matches(project)) throw Error('management_registration_mismatch');
+    return project;
+  } catch (error) {
+    if (error instanceof Error && /^management_(unconfigured|register_4(?!09)\d\d)$/.test(error.message)) throw error;
+    // A timed-out or malformed acknowledgement can follow a committed write.
+    // Verify the exact registration before presenting the success state.
+    const reply = await managementFetch(endpoint + '?' + new URLSearchParams({ proposal_id: input.proposal_id }),
+      { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!reply.ok) throw error;
+    const projects = projectSchema.array().parse(await reply.json());
+    if (projects.length === 1 && matches(projects[0])) return projects[0];
+    throw error;
+  }
+}
+
 export class LatestRequest {
   private pending?: AbortController;
 

@@ -37,7 +37,7 @@ export interface ReviewWorkspaceProps {
 }
 const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
-  const { page, navigate , management } = useWorkspace();
+  const { page, navigate, management, originProposalId } = useWorkspace();
   const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
   const [search, setSearch] = useState('');
   const [loaded] = useState(() => {
@@ -180,6 +180,17 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
   }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
+  useEffect(() => {
+    if (!originProposalId) return;
+    setHomeTab('existing');
+    const origin = cases.find(deal => deal.local_deal_id === originProposalId);
+    if (origin) {
+      setShowArchived(origin.lifecycle === 'archived');
+      openDeal(origin);
+    } else {
+      setMessage('이 탭에서 원래 제안을 찾을 수 없습니다');
+    }
+  }, [originProposalId]);
   const activeId = active?.local_deal_id;
   const needle = search.trim().normalize('NFKC').toLocaleLowerCase();
   const visibleCases = referenceCases.filter(deal => (showArchived || deal.lifecycle === 'active') &&
@@ -214,8 +225,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
-      {homeTab === 'start' && management.projects.length > 0 && <section className="peak-managed" aria-labelledby="managed-heading">
+      {homeTab === 'start' && <section className="peak-managed" aria-labelledby="managed-heading">
         <h2 id="managed-heading">관리 중인 사업</h2>
+        {management.status === 'loading' && <p role="status">관리 사업을 불러오는 중입니다</p>}
+        {management.status === 'ready' && management.projects.length === 0 && <p>등록한 관리 사업이 없습니다</p>}
         {management.projects.map(project => <div className="peak-managed-row" key={project.id}><strong>{project.name}</strong>
           <span className="peak-managed-badges"><span>{`기준계획 v${project.baselineVersion}`}</span>{project.pendingChanges !== null && project.pendingChanges > 0 && <span>{`영향 검토 ${project.pendingChanges}건`}</span>}</span>
           <a className="peak-button" href={`#/manage/${project.id}`}>관리 페이지</a></div>)}
@@ -268,6 +281,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <span className="cv-sub">{activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : '사업지 미연결 · 사용자 제안'}</span>
             </div>
             <div className="cv-review-note"><strong>현재 계산 결과 없음 · 입력과 메모만 검토</strong><span>과거 판단은 현재 결과가 아닙니다<br />같은 사업지의 다른 제안과 자동으로 합치지 않습니다</span></div>
+            {management.projects.filter(project => project.proposalId === active.local_deal_id).map(project =>
+              <a className="peak-button" key={project.id} href={`#/manage/${project.id}`}>연결된 관리 사업 열기</a>)}
             <form className="cv-stack" onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); saveMemo(active.local_deal_id, String(form.get('details') ?? '')); }} key={active.local_deal_id + ':memo'}>
               <fieldset disabled={busy || !!loaded.warning} className="cv-stack">
                 <legend className="peak-sr-only">검토 메모</legend>

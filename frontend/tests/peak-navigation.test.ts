@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pageFromHash, pages } from '../src/shared/design/WorkspaceShell';
+import { proposalIdFromHash } from '../src/shared/design/management-model';
+
+test('a management origin route resolves exactly one proposal without accepting path fragments', () => {
+  assert.equal(pageFromHash('#/home/proposal/proposal-2'), 'home');
+  assert.equal(proposalIdFromHash('#/home/proposal/proposal-2'), 'proposal-2');
+  assert.equal(proposalIdFromHash('#/home/proposal/proposal-2/extra'), null);
+  assert.equal(proposalIdFromHash('#/home/proposal/%2Fother'), null);
+});
 
 test('approved screens, including project management, have stable refreshable locations', () => {
   assert.equal(pageFromHash(''), 'landing');

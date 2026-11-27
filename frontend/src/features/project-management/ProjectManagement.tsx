@@ -36,9 +36,29 @@ export function ProjectManagement() {
   const opener = useRef<HTMLElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const writing = useRef(new Set<string>());
+  const previousProject = useRef<string | null>(null);
+  const returnContext = useRef<{ id: string; opener: HTMLElement; x: number; y: number } | null>(null);
   useEffect(() => {
+    if (!activeId || previousProject.current === activeId) return;
+    previousProject.current = activeId;
+    returnContext.current = null;
+    setTab(0);
     setPanel(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0);
   }, [activeId]);
+  useEffect(() => {
+    const returning = returnContext.current;
+    if (!returning || activeId !== returning.id || record?.id !== returning.id) return;
+    returnContext.current = null;
+    returning.opener.focus({ preventScroll: true });
+    window.scrollTo(returning.x, returning.y);
+  }, [activeId, record?.id]);
+
+  function rememberReturn(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!activeId || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    returnContext.current = { id: activeId, opener: event.currentTarget, x: window.scrollX, y: window.scrollY };
+  }
+  const proposalId = record?.registration.proposal_id;
+  const proposalHref = proposalId && /^[A-Za-z0-9-]{1,128}$/.test(proposalId) ? `#/home/proposal/${proposalId}` : undefined;
 
   const { axis, yearGroups, schedule } = scheduleData(record);
   const row = schedule[selectedSchedule] ?? schedule[0];
@@ -160,7 +180,13 @@ export function ProjectManagement() {
           <Badge tone="muted">{`원래 제안 · ${project.originProposal}`}</Badge>
         </div>
       </div>
-      <div className="actions"><a className="peak-button" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a><Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>당시 판단 다시 열기</Button></div>
+      <div className="actions">
+        <a className="peak-button" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
+        <a className="peak-button" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
+        <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
+        <Button disabled>당시 판단 다시 열기</Button>
+        <small>당시 판단 스냅샷 미지원</small>
+      </div>
     </header>
 
     <div role="tablist" aria-label="관리 영역" className="pm-tabs" onKeyDown={onTabKey}>
@@ -290,7 +316,7 @@ export function ProjectManagement() {
           <dl>{([['출처', 'source'], ['기준일', 'date'], ['판본', 'version'], ['사유', 'reason'], ['기록', 'record'], ['연결', 'links']] as const).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{evidence[key]}</dd></div>)}</dl>
           <Button onClick={closePanel}>닫고 돌아가기</Button>
         </section>}
-        {panel?.kind === 'decision' && <section className="pm-surface pm-focus" aria-label="당시 판단">
+        {panel?.kind === 'decision' && <section className="pm-surface pm-focus" aria-label="등록 당시 근거">
           <small className="pm-rail-label">{`당시 판단 · ${decisionAtRegistration.date}`}</small><h3>{decisionAtRegistration.title}</h3>
           <dl>{decisionAtRegistration.rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <Button onClick={closePanel}>닫고 돌아가기</Button>

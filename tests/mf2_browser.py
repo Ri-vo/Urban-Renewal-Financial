@@ -3,7 +3,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from .mf1_browser import BASE, ORIGIN, proposal, server
+from .mf1_browser import BASE, ORIGIN, OUT as MF1_OUTPUT, atlas_round_trip, proposal, server
 
 
 def register(page, name):
@@ -28,6 +28,44 @@ def save(page, editor, suffix, status=200):
 def capture(page, output, name):
     assert page.evaluate('window.innerWidth') == 1440
     page.screenshot(path=output / f'{name}.png', full_page=True)
+
+
+def verify_schedule_dependency(page, output, url, editor, created):
+    edit = page.get_by_role('button', name='선택 일정 수정', exact=True)
+    parent_row = page.locator('.pm-gantt-row').filter(has_text='MF2 새 일정')
+    page.get_by_role('button', name='일정 등록', exact=True).click()
+    editor.get_by_label('일정명').fill('연결 후속 일정')
+    editor.get_by_label('분류').fill('review')
+    editor.get_by_label('예상일').fill('2027-03-11')
+    editor.get_by_label('선행조건').select_option(created['id'])
+    editor.get_by_label('변경 사유').fill('선행 영향과 순환 검증용')
+    child = save(page, editor, '/milestones')['milestone']
+    parent_row.click()
+    edit.click()
+    editor.get_by_label('예상일').fill('2027-02-12')
+    editor.get_by_label('근거 참조').fill('MF2 일정 변경 근거')
+    editor.get_by_label('변경 사유').fill('선행 일정 변경')
+    result = save(page, editor, '/milestones/' + created['id'])
+    assert result['review_required'] and any(item['id'] == child['id'] for item in result['impacts'])
+    notice = page.get_by_role('complementary', name='변경 기록과 근거')
+    expect(notice.get_by_role('status').filter(has_text='연결된 일정과 위험 검토 필요')).to_be_visible()
+    expect(parent_row).to_have_attribute('aria-pressed', 'true')
+    evidence = page.get_by_role('button', name='근거 보기', exact=True)
+    evidence.click()
+    expect(notice.get_by_role('region', name='근거', exact=True).get_by_text('MF2 일정 변경 근거', exact=True)).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(evidence).to_be_focused()
+    expect(parent_row).to_have_attribute('aria-pressed', 'true')
+    before = page.request.get(url).json()
+    edit.click()
+    editor.get_by_label('선행조건').select_option(child['id'])
+    editor.get_by_label('변경 사유').fill('순환 연결 반례')
+    save(page, editor, '/milestones/' + created['id'], 400)
+    expect(notice.get_by_role('status').filter(has_text='순환 선행조건')).to_be_visible()
+    assert page.request.get(url).json() == before
+    capture(page, output, '06-cycle-rejected')
+    expect(editor.get_by_role('button', name='취소', exact=True)).to_be_enabled()
+    editor.get_by_role('button', name='취소', exact=True).click()
 
 
 def workflow(page, output):
@@ -57,6 +95,7 @@ def workflow(page, output):
     save(page, editor, '/milestones/' + created['id'])
     expect(page.get_by_text('2027-02-11', exact=True).first).to_be_visible()
     capture(page, output, '01-schedule')
+    verify_schedule_dependency(page, output, url, editor, created)
 
     for event, day in [('bridge_maturity', '2027-02-15'), ('first_pf_expected_draw', '2027-03-15')]:
         page.get_by_role('button', name='PF 일정 수정', exact=True).click()
@@ -128,6 +167,13 @@ def workflow(page, output):
     expect(page.get_by_role('button', name='일정 등록', exact=True)).to_be_enabled()
     assert created['id'] not in page.request.get(f'{ORIGIN}{BASE}/{second}').json()['milestones']
     expect(page.get_by_text('MF2 새 일정', exact=True)).to_have_count(0)
+    missing_id = 'f' * 32
+    assert page.request.get(f'{ORIGIN}{BASE}/{missing_id}').status == 404
+    page.goto(f'{ORIGIN}/#/manage/{missing_id}')
+    history_rail = page.get_by_role('complementary', name='변경 기록과 근거')
+    expect(history_rail.get_by_role('status')).to_contain_text('404')
+    capture(page, output, '07-project-not-found')
+    page.goto(f'{ORIGIN}/#/manage/{second}')
 
 
 def main():
@@ -139,6 +185,8 @@ def main():
             page = context.new_page()
             with server(True):
                 workflow(page, output)
+                MF1_OUTPUT.mkdir(parents=True, exist_ok=True)
+                atlas_round_trip(page)
             with server(False):
                 response = page.request.get(ORIGIN + BASE)
                 assert response.status == 503, response.text()

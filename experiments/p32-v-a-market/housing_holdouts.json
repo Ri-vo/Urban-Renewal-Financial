@@ -1,0 +1,876 @@
+{
+  "train_through": "2026-07-31",
+  "test_through": "2026-10-31",
+  "sites": {
+    "gocheok4": {
+      "temporal": {
+        "eligible_holdout_transactions": 68,
+        "tested_transactions": 68,
+        "paired_supported_transactions": 60,
+        "normalized_iqr_realized_coverage_pct": 20.0,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 68,
+            "mae_krw": 244843583,
+            "median_absolute_pct_error": 22.97,
+            "mean_signed_pct_error": -5.5
+          },
+          "broad_baseline_paired": {
+            "n": 60,
+            "mae_krw": 241731061,
+            "median_absolute_pct_error": 21.66,
+            "mean_signed_pct_error": -5.89
+          },
+          "similar_area_observed_median": {
+            "n": 60,
+            "mae_krw": 239883333,
+            "median_absolute_pct_error": 22.25,
+            "mean_signed_pct_error": -6.02
+          },
+          "area_normalized_median": {
+            "n": 60,
+            "mae_krw": 237689642,
+            "median_absolute_pct_error": 22.05,
+            "mean_signed_pct_error": -5.8
+          },
+          "complex_balanced_median": {
+            "n": 60,
+            "mae_krw": 271217991,
+            "median_absolute_pct_error": 30.05,
+            "mean_signed_pct_error": -16.49
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 60,
+            "mae_krw": 250944395,
+            "median_absolute_pct_error": 27.31,
+            "mean_signed_pct_error": -12.65
+          },
+          "hedonic_age_known": {
+            "n": 60,
+            "mae_krw": 262256319,
+            "median_absolute_pct_error": 27.34,
+            "mean_signed_pct_error": -15.27
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 60,
+            "mae_krw": 241731061,
+            "median_absolute_pct_error": 21.66,
+            "mean_signed_pct_error": -5.89
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 68,
+        "tested_transactions": 68,
+        "paired_supported_transactions": 58,
+        "normalized_iqr_realized_coverage_pct": 22.41,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 68,
+            "mae_krw": 239225036,
+            "median_absolute_pct_error": 22.03,
+            "mean_signed_pct_error": -4.78
+          },
+          "broad_baseline_paired": {
+            "n": 58,
+            "mae_krw": 238974437,
+            "median_absolute_pct_error": 22.7,
+            "mean_signed_pct_error": -5.82
+          },
+          "similar_area_observed_median": {
+            "n": 58,
+            "mae_krw": 273806034,
+            "median_absolute_pct_error": 24.2,
+            "mean_signed_pct_error": -7.66
+          },
+          "area_normalized_median": {
+            "n": 58,
+            "mae_krw": 274987582,
+            "median_absolute_pct_error": 24.12,
+            "mean_signed_pct_error": -7.81
+          },
+          "complex_balanced_median": {
+            "n": 58,
+            "mae_krw": 301428315,
+            "median_absolute_pct_error": 34.98,
+            "mean_signed_pct_error": -17.47
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 58,
+            "mae_krw": 281065295,
+            "median_absolute_pct_error": 26.14,
+            "mean_signed_pct_error": -14.07
+          },
+          "hedonic_age_known": {
+            "n": 58,
+            "mae_krw": 288219668,
+            "median_absolute_pct_error": 30.73,
+            "mean_signed_pct_error": -16.47
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 58,
+            "mae_krw": 238974437,
+            "median_absolute_pct_error": 22.7,
+            "mean_signed_pct_error": -5.82
+          }
+        }
+      }
+    },
+    "sindang10": {
+      "temporal": {
+        "eligible_holdout_transactions": 18,
+        "tested_transactions": 18,
+        "paired_supported_transactions": 17,
+        "normalized_iqr_realized_coverage_pct": 41.18,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 18,
+            "mae_krw": 254165532,
+            "median_absolute_pct_error": 32.79,
+            "mean_signed_pct_error": 29.01
+          },
+          "broad_baseline_paired": {
+            "n": 17,
+            "mae_krw": 243754125,
+            "median_absolute_pct_error": 35.21,
+            "mean_signed_pct_error": 29.08
+          },
+          "similar_area_observed_median": {
+            "n": 17,
+            "mae_krw": 212441176,
+            "median_absolute_pct_error": 18.26,
+            "mean_signed_pct_error": -1.39
+          },
+          "area_normalized_median": {
+            "n": 17,
+            "mae_krw": 212633607,
+            "median_absolute_pct_error": 19.35,
+            "mean_signed_pct_error": -0.71
+          },
+          "complex_balanced_median": {
+            "n": 17,
+            "mae_krw": 286875660,
+            "median_absolute_pct_error": 14.51,
+            "mean_signed_pct_error": -15.74
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 17,
+            "mae_krw": 266878145,
+            "median_absolute_pct_error": 15.38,
+            "mean_signed_pct_error": -15.03
+          },
+          "hedonic_age_known": {
+            "n": 17,
+            "mae_krw": 206663120,
+            "median_absolute_pct_error": 14.9,
+            "mean_signed_pct_error": 9.4
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 17,
+            "mae_krw": 243754125,
+            "median_absolute_pct_error": 35.21,
+            "mean_signed_pct_error": 29.08
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 18,
+        "tested_transactions": 18,
+        "paired_supported_transactions": 17,
+        "normalized_iqr_realized_coverage_pct": 47.06,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 18,
+            "mae_krw": 261643040,
+            "median_absolute_pct_error": 35.43,
+            "mean_signed_pct_error": 29.2
+          },
+          "broad_baseline_paired": {
+            "n": 17,
+            "mae_krw": 249954936,
+            "median_absolute_pct_error": 36.61,
+            "mean_signed_pct_error": 29.17
+          },
+          "similar_area_observed_median": {
+            "n": 17,
+            "mae_krw": 186176471,
+            "median_absolute_pct_error": 14.29,
+            "mean_signed_pct_error": 1.21
+          },
+          "area_normalized_median": {
+            "n": 17,
+            "mae_krw": 184969504,
+            "median_absolute_pct_error": 15.22,
+            "mean_signed_pct_error": 0.22
+          },
+          "complex_balanced_median": {
+            "n": 17,
+            "mae_krw": 286435328,
+            "median_absolute_pct_error": 20.17,
+            "mean_signed_pct_error": -13.36
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 17,
+            "mae_krw": 272950251,
+            "median_absolute_pct_error": 21.2,
+            "mean_signed_pct_error": -10.1
+          },
+          "hedonic_age_known": {
+            "n": 17,
+            "mae_krw": 203217852,
+            "median_absolute_pct_error": 17.03,
+            "mean_signed_pct_error": 8.94
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 17,
+            "mae_krw": 249954936,
+            "median_absolute_pct_error": 36.61,
+            "mean_signed_pct_error": 29.17
+          }
+        }
+      }
+    },
+    "cheolsan10_11": {
+      "temporal": {
+        "eligible_holdout_transactions": 45,
+        "tested_transactions": 45,
+        "paired_supported_transactions": 34,
+        "normalized_iqr_realized_coverage_pct": 58.82,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 45,
+            "mae_krw": 268330125,
+            "median_absolute_pct_error": 23.13,
+            "mean_signed_pct_error": -14.1
+          },
+          "broad_baseline_paired": {
+            "n": 34,
+            "mae_krw": 260247637,
+            "median_absolute_pct_error": 23.91,
+            "mean_signed_pct_error": -17.84
+          },
+          "similar_area_observed_median": {
+            "n": 34,
+            "mae_krw": 200411765,
+            "median_absolute_pct_error": 16.33,
+            "mean_signed_pct_error": -10.9
+          },
+          "area_normalized_median": {
+            "n": 34,
+            "mae_krw": 198926080,
+            "median_absolute_pct_error": 16.37,
+            "mean_signed_pct_error": -11.38
+          },
+          "complex_balanced_median": {
+            "n": 34,
+            "mae_krw": 261251421,
+            "median_absolute_pct_error": 23.02,
+            "mean_signed_pct_error": -23.02
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 34,
+            "mae_krw": 243267366,
+            "median_absolute_pct_error": 19.95,
+            "mean_signed_pct_error": -20.17
+          },
+          "hedonic_age_known": {
+            "n": 34,
+            "mae_krw": 201570851,
+            "median_absolute_pct_error": 19.35,
+            "mean_signed_pct_error": -1.19
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 34,
+            "mae_krw": 260247637,
+            "median_absolute_pct_error": 23.91,
+            "mean_signed_pct_error": -17.84
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 45,
+        "tested_transactions": 45,
+        "paired_supported_transactions": 34,
+        "normalized_iqr_realized_coverage_pct": 61.76,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 45,
+            "mae_krw": 259196524,
+            "median_absolute_pct_error": 22.73,
+            "mean_signed_pct_error": -14.83
+          },
+          "broad_baseline_paired": {
+            "n": 34,
+            "mae_krw": 256937178,
+            "median_absolute_pct_error": 23.14,
+            "mean_signed_pct_error": -18.35
+          },
+          "similar_area_observed_median": {
+            "n": 34,
+            "mae_krw": 228544118,
+            "median_absolute_pct_error": 14.22,
+            "mean_signed_pct_error": -5.44
+          },
+          "area_normalized_median": {
+            "n": 34,
+            "mae_krw": 225152422,
+            "median_absolute_pct_error": 14.94,
+            "mean_signed_pct_error": -5.96
+          },
+          "complex_balanced_median": {
+            "n": 34,
+            "mae_krw": 270083839,
+            "median_absolute_pct_error": 18.99,
+            "mean_signed_pct_error": -22.65
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 34,
+            "mae_krw": 240077253,
+            "median_absolute_pct_error": 16.91,
+            "mean_signed_pct_error": -14.84
+          },
+          "hedonic_age_known": {
+            "n": 34,
+            "mae_krw": 242122238,
+            "median_absolute_pct_error": 20.8,
+            "mean_signed_pct_error": -2.64
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 34,
+            "mae_krw": 256937178,
+            "median_absolute_pct_error": 23.14,
+            "mean_signed_pct_error": -18.35
+          }
+        }
+      }
+    },
+    "yeouido_sibeom": {
+      "temporal": {
+        "eligible_holdout_transactions": 7,
+        "tested_transactions": 7,
+        "paired_supported_transactions": 3,
+        "normalized_iqr_realized_coverage_pct": 33.33,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 7,
+            "mae_krw": 509874200,
+            "median_absolute_pct_error": 85.08,
+            "mean_signed_pct_error": 56.55
+          },
+          "broad_baseline_paired": {
+            "n": 3,
+            "mae_krw": 219525925,
+            "median_absolute_pct_error": 10.76,
+            "mean_signed_pct_error": -8.63
+          },
+          "similar_area_observed_median": {
+            "n": 3,
+            "mae_krw": 1256666667,
+            "median_absolute_pct_error": 62.24,
+            "mean_signed_pct_error": 49.1
+          },
+          "area_normalized_median": {
+            "n": 3,
+            "mae_krw": 1271730185,
+            "median_absolute_pct_error": 65.28,
+            "mean_signed_pct_error": 49.74
+          },
+          "complex_balanced_median": {
+            "n": 3,
+            "mae_krw": 60792476,
+            "median_absolute_pct_error": 1.83,
+            "mean_signed_pct_error": -1.53
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 3,
+            "mae_krw": 65334942,
+            "median_absolute_pct_error": 2.0,
+            "mean_signed_pct_error": 1.17
+          },
+          "hedonic_age_known": {
+            "n": 3,
+            "mae_krw": 551906530,
+            "median_absolute_pct_error": 15.72,
+            "mean_signed_pct_error": 20.4
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 3,
+            "mae_krw": 219525925,
+            "median_absolute_pct_error": 10.76,
+            "mean_signed_pct_error": -8.63
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 7,
+        "tested_transactions": 7,
+        "paired_supported_transactions": 0,
+        "normalized_iqr_realized_coverage_pct": null,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 7,
+            "mae_krw": 556718545,
+            "median_absolute_pct_error": 88.83,
+            "mean_signed_pct_error": 59.84
+          }
+        }
+      }
+    },
+    "choryang3": {
+      "temporal": {
+        "eligible_holdout_transactions": 49,
+        "tested_transactions": 49,
+        "paired_supported_transactions": 44,
+        "normalized_iqr_realized_coverage_pct": 36.36,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 49,
+            "mae_krw": 128080288,
+            "median_absolute_pct_error": 31.51,
+            "mean_signed_pct_error": 5.32
+          },
+          "broad_baseline_paired": {
+            "n": 44,
+            "mae_krw": 139248150,
+            "median_absolute_pct_error": 30.2,
+            "mean_signed_pct_error": -0.43
+          },
+          "similar_area_observed_median": {
+            "n": 44,
+            "mae_krw": 108280227,
+            "median_absolute_pct_error": 16.2,
+            "mean_signed_pct_error": 24.05
+          },
+          "area_normalized_median": {
+            "n": 44,
+            "mae_krw": 108359224,
+            "median_absolute_pct_error": 17.48,
+            "mean_signed_pct_error": 23.6
+          },
+          "complex_balanced_median": {
+            "n": 44,
+            "mae_krw": 200707443,
+            "median_absolute_pct_error": 45.68,
+            "mean_signed_pct_error": -31.95
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 44,
+            "mae_krw": 149920715,
+            "median_absolute_pct_error": 36.17,
+            "mean_signed_pct_error": -14.98
+          },
+          "hedonic_age_known": {
+            "n": 44,
+            "mae_krw": 65144653,
+            "median_absolute_pct_error": 11.41,
+            "mean_signed_pct_error": 4.35
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 44,
+            "mae_krw": 139248150,
+            "median_absolute_pct_error": 30.2,
+            "mean_signed_pct_error": -0.43
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 49,
+        "tested_transactions": 49,
+        "paired_supported_transactions": 43,
+        "normalized_iqr_realized_coverage_pct": 27.91,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 49,
+            "mae_krw": 154689289,
+            "median_absolute_pct_error": 42.85,
+            "mean_signed_pct_error": 0.3
+          },
+          "broad_baseline_paired": {
+            "n": 43,
+            "mae_krw": 170371113,
+            "median_absolute_pct_error": 40.86,
+            "mean_signed_pct_error": -9.65
+          },
+          "similar_area_observed_median": {
+            "n": 43,
+            "mae_krw": 125199535,
+            "median_absolute_pct_error": 18.14,
+            "mean_signed_pct_error": 23.73
+          },
+          "area_normalized_median": {
+            "n": 43,
+            "mae_krw": 127145350,
+            "median_absolute_pct_error": 19.77,
+            "mean_signed_pct_error": 23.46
+          },
+          "complex_balanced_median": {
+            "n": 43,
+            "mae_krw": 208791346,
+            "median_absolute_pct_error": 48.14,
+            "mean_signed_pct_error": -32.92
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 43,
+            "mae_krw": 181030226,
+            "median_absolute_pct_error": 38.52,
+            "mean_signed_pct_error": -21.8
+          },
+          "hedonic_age_known": {
+            "n": 43,
+            "mae_krw": 78285993,
+            "median_absolute_pct_error": 13.63,
+            "mean_signed_pct_error": 2.04
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 43,
+            "mae_krw": 170371113,
+            "median_absolute_pct_error": 40.86,
+            "mean_signed_pct_error": -9.65
+          }
+        }
+      }
+    },
+    "gwacheon4": {
+      "temporal": {
+        "eligible_holdout_transactions": 41,
+        "tested_transactions": 41,
+        "paired_supported_transactions": 38,
+        "normalized_iqr_realized_coverage_pct": 28.95,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 41,
+            "mae_krw": 401094998,
+            "median_absolute_pct_error": 18.81,
+            "mean_signed_pct_error": -12.57
+          },
+          "broad_baseline_paired": {
+            "n": 38,
+            "mae_krw": 376317725,
+            "median_absolute_pct_error": 16.29,
+            "mean_signed_pct_error": -13.24
+          },
+          "similar_area_observed_median": {
+            "n": 38,
+            "mae_krw": 330328947,
+            "median_absolute_pct_error": 16.33,
+            "mean_signed_pct_error": -13.18
+          },
+          "area_normalized_median": {
+            "n": 38,
+            "mae_krw": 327842709,
+            "median_absolute_pct_error": 16.33,
+            "mean_signed_pct_error": -13.05
+          },
+          "complex_balanced_median": {
+            "n": 38,
+            "mae_krw": 380456626,
+            "median_absolute_pct_error": 18.75,
+            "mean_signed_pct_error": -15.55
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 38,
+            "mae_krw": 302576249,
+            "median_absolute_pct_error": 15.21,
+            "mean_signed_pct_error": -11.26
+          },
+          "hedonic_age_known": {
+            "n": 38,
+            "mae_krw": 194519327,
+            "median_absolute_pct_error": 5.92,
+            "mean_signed_pct_error": 7.74
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 38,
+            "mae_krw": 376317725,
+            "median_absolute_pct_error": 16.29,
+            "mean_signed_pct_error": -13.24
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 41,
+        "tested_transactions": 41,
+        "paired_supported_transactions": 36,
+        "normalized_iqr_realized_coverage_pct": 25.0,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 41,
+            "mae_krw": 450616603,
+            "median_absolute_pct_error": 17.66,
+            "mean_signed_pct_error": -12.55
+          },
+          "broad_baseline_paired": {
+            "n": 36,
+            "mae_krw": 433770649,
+            "median_absolute_pct_error": 17.66,
+            "mean_signed_pct_error": -13.83
+          },
+          "similar_area_observed_median": {
+            "n": 36,
+            "mae_krw": 365833333,
+            "median_absolute_pct_error": 19.86,
+            "mean_signed_pct_error": -12.26
+          },
+          "area_normalized_median": {
+            "n": 36,
+            "mae_krw": 366435644,
+            "median_absolute_pct_error": 19.86,
+            "mean_signed_pct_error": -12.23
+          },
+          "complex_balanced_median": {
+            "n": 36,
+            "mae_krw": 403096060,
+            "median_absolute_pct_error": 21.64,
+            "mean_signed_pct_error": -15.3
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 36,
+            "mae_krw": 346862042,
+            "median_absolute_pct_error": 18.49,
+            "mean_signed_pct_error": -12.59
+          },
+          "hedonic_age_known": {
+            "n": 36,
+            "mae_krw": 194601107,
+            "median_absolute_pct_error": 6.59,
+            "mean_signed_pct_error": 6.75
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 36,
+            "mae_krw": 433770649,
+            "median_absolute_pct_error": 17.66,
+            "mean_signed_pct_error": -13.83
+          }
+        }
+      }
+    },
+    "daeyeon3": {
+      "temporal": {
+        "eligible_holdout_transactions": 117,
+        "tested_transactions": 117,
+        "paired_supported_transactions": 110,
+        "normalized_iqr_realized_coverage_pct": 33.64,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 117,
+            "mae_krw": 172931812,
+            "median_absolute_pct_error": 28.44,
+            "mean_signed_pct_error": -4.72
+          },
+          "broad_baseline_paired": {
+            "n": 110,
+            "mae_krw": 169236329,
+            "median_absolute_pct_error": 28.46,
+            "mean_signed_pct_error": -6.78
+          },
+          "similar_area_observed_median": {
+            "n": 110,
+            "mae_krw": 106827273,
+            "median_absolute_pct_error": 12.47,
+            "mean_signed_pct_error": 10.82
+          },
+          "area_normalized_median": {
+            "n": 110,
+            "mae_krw": 106899374,
+            "median_absolute_pct_error": 12.47,
+            "mean_signed_pct_error": 10.97
+          },
+          "complex_balanced_median": {
+            "n": 110,
+            "mae_krw": 278122807,
+            "median_absolute_pct_error": 40.43,
+            "mean_signed_pct_error": -38.66
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 110,
+            "mae_krw": 208379692,
+            "median_absolute_pct_error": 34.04,
+            "mean_signed_pct_error": -24.77
+          },
+          "hedonic_age_known": {
+            "n": 110,
+            "mae_krw": 116568487,
+            "median_absolute_pct_error": 17.79,
+            "mean_signed_pct_error": 1.73
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 110,
+            "mae_krw": 169236329,
+            "median_absolute_pct_error": 28.46,
+            "mean_signed_pct_error": -6.78
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 117,
+        "tested_transactions": 117,
+        "paired_supported_transactions": 105,
+        "normalized_iqr_realized_coverage_pct": 23.81,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 117,
+            "mae_krw": 196259954,
+            "median_absolute_pct_error": 33.45,
+            "mean_signed_pct_error": -9.19
+          },
+          "broad_baseline_paired": {
+            "n": 105,
+            "mae_krw": 188909458,
+            "median_absolute_pct_error": 34.07,
+            "mean_signed_pct_error": -12.33
+          },
+          "similar_area_observed_median": {
+            "n": 105,
+            "mae_krw": 151352381,
+            "median_absolute_pct_error": 23.58,
+            "mean_signed_pct_error": -0.64
+          },
+          "area_normalized_median": {
+            "n": 105,
+            "mae_krw": 151908102,
+            "median_absolute_pct_error": 23.47,
+            "mean_signed_pct_error": -0.63
+          },
+          "complex_balanced_median": {
+            "n": 105,
+            "mae_krw": 307427763,
+            "median_absolute_pct_error": 50.7,
+            "mean_signed_pct_error": -41.21
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 105,
+            "mae_krw": 245312635,
+            "median_absolute_pct_error": 37.42,
+            "mean_signed_pct_error": -28.03
+          },
+          "hedonic_age_known": {
+            "n": 105,
+            "mae_krw": 136256603,
+            "median_absolute_pct_error": 25.47,
+            "mean_signed_pct_error": -2.12
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 105,
+            "mae_krw": 188909458,
+            "median_absolute_pct_error": 34.07,
+            "mean_signed_pct_error": -12.33
+          }
+        }
+      }
+    },
+    "lh_daejeon_daedong_2_1bl": {
+      "temporal": {
+        "eligible_holdout_transactions": 103,
+        "tested_transactions": 103,
+        "paired_supported_transactions": 94,
+        "normalized_iqr_realized_coverage_pct": 53.19,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 103,
+            "mae_krw": 99942090,
+            "median_absolute_pct_error": 28.91,
+            "mean_signed_pct_error": -1.77
+          },
+          "broad_baseline_paired": {
+            "n": 94,
+            "mae_krw": 103782694,
+            "median_absolute_pct_error": 28.53,
+            "mean_signed_pct_error": -5.04
+          },
+          "similar_area_observed_median": {
+            "n": 94,
+            "mae_krw": 89154255,
+            "median_absolute_pct_error": 19.92,
+            "mean_signed_pct_error": 10.0
+          },
+          "area_normalized_median": {
+            "n": 94,
+            "mae_krw": 88851224,
+            "median_absolute_pct_error": 19.95,
+            "mean_signed_pct_error": 9.88
+          },
+          "complex_balanced_median": {
+            "n": 94,
+            "mae_krw": 112356435,
+            "median_absolute_pct_error": 29.6,
+            "mean_signed_pct_error": -12.53
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 94,
+            "mae_krw": 97052790,
+            "median_absolute_pct_error": 24.92,
+            "mean_signed_pct_error": -0.97
+          },
+          "hedonic_age_known": {
+            "n": 94,
+            "mae_krw": 36982810,
+            "median_absolute_pct_error": 9.42,
+            "mean_signed_pct_error": -1.66
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 94,
+            "mae_krw": 103782694,
+            "median_absolute_pct_error": 28.53,
+            "mean_signed_pct_error": -5.04
+          }
+        }
+      },
+      "temporal_unseen_complex": {
+        "eligible_holdout_transactions": 103,
+        "tested_transactions": 103,
+        "paired_supported_transactions": 89,
+        "normalized_iqr_realized_coverage_pct": 38.2,
+        "methods": {
+          "broad_baseline_all_supported": {
+            "n": 103,
+            "mae_krw": 115928226,
+            "median_absolute_pct_error": 27.29,
+            "mean_signed_pct_error": -8.15
+          },
+          "broad_baseline_paired": {
+            "n": 89,
+            "mae_krw": 125221918,
+            "median_absolute_pct_error": 27.29,
+            "mean_signed_pct_error": -13.61
+          },
+          "similar_area_observed_median": {
+            "n": 89,
+            "mae_krw": 131415730,
+            "median_absolute_pct_error": 36.13,
+            "mean_signed_pct_error": 3.99
+          },
+          "area_normalized_median": {
+            "n": 89,
+            "mae_krw": 130853173,
+            "median_absolute_pct_error": 36.12,
+            "mean_signed_pct_error": 3.78
+          },
+          "complex_balanced_median": {
+            "n": 89,
+            "mae_krw": 118937167,
+            "median_absolute_pct_error": 30.79,
+            "mean_signed_pct_error": -8.56
+          },
+          "distance_area_age_recency_weighted": {
+            "n": 89,
+            "mae_krw": 105643677,
+            "median_absolute_pct_error": 26.91,
+            "mean_signed_pct_error": -0.23
+          },
+          "hedonic_age_known": {
+            "n": 89,
+            "mae_krw": 45459873,
+            "median_absolute_pct_error": 11.7,
+            "mean_signed_pct_error": -2.4
+          },
+          "broad_baseline_hedonic_paired": {
+            "n": 89,
+            "mae_krw": 125221918,
+            "median_absolute_pct_error": 27.29,
+            "mean_signed_pct_error": -13.61
+          }
+        }
+      }
+    }
+  }
+}

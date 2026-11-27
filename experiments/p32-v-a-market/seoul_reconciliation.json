@@ -1,0 +1,552 @@
+{
+  "scope": "separate official publication of the same reporting system",
+  "molit_capture_manifest_sha256": "b8b652bf69822f973791468fcbb1ef8783b6cf66b27a23ec1b3d86f11c9fb2d0",
+  "source_catalog": "https://land.seoul.go.kr/land/rtms/transactionInfo.do",
+  "area_precision": "exact, then unique Seoul truncation to 0.001 m2",
+  "totals": {
+    "ambiguous_shared_molit_rows": 4635,
+    "ambiguous_shared_seoul_rows": 4638,
+    "molit_only": 1570,
+    "molit_rows": 49528,
+    "registration_both_present": 40653,
+    "registration_one_missing": 12,
+    "seoul_only": 1573,
+    "seoul_rows": 49534,
+    "seoul_unparseable": 0,
+    "unique_match_after_seoul_area_truncation": 3561,
+    "unique_public_signature_match": 39762
+  },
+  "workbooks": {
+    "seoul-trades-11110-20241101-20251031.bin": {
+      "district": "11110",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11110&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "704dee645cabd579ec8e267c2ff1aa0ce2bdc479117c947a01a76c04a69526bc",
+        "retrieved_utc": "2026-11-26T02:06:58.373941+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 55,
+        "ambiguous_shared_seoul_rows": 55,
+        "molit_only": 29,
+        "molit_rows": 685,
+        "registration_both_present": 589,
+        "seoul_only": 29,
+        "seoul_rows": 685,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 108,
+        "unique_public_signature_match": 493
+      }
+    },
+    "seoul-trades-11110-20251101-20261031.bin": {
+      "district": "11110",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11110&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "22fdc597d54f037bd25fec8c879ec6d47a6f5258b06547bcc0f0d39e9a68873b",
+        "retrieved_utc": "2026-11-26T02:06:59.323478+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 19,
+        "ambiguous_shared_seoul_rows": 19,
+        "molit_only": 10,
+        "molit_rows": 561,
+        "registration_both_present": 473,
+        "seoul_only": 10,
+        "seoul_rows": 561,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 67,
+        "unique_public_signature_match": 465
+      }
+    },
+    "seoul-trades-11140-20241101-20251031.bin": {
+      "district": "11140",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11140&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "9c412a8c52db90f57189840e8f215d79ae8565be784161ee181576e269fecc43",
+        "retrieved_utc": "2026-11-26T02:07:00.497368+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 212,
+        "ambiguous_shared_seoul_rows": 212,
+        "molit_only": 25,
+        "molit_rows": 1386,
+        "registration_both_present": 1124,
+        "seoul_only": 26,
+        "seoul_rows": 1387,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 143,
+        "unique_public_signature_match": 1006
+      }
+    },
+    "seoul-trades-11140-20251101-20260430.bin": {
+      "district": "11140",
+      "start": "20251101",
+      "end": "20260430",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11140&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20260430&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "70e2da4baf1a7847de970386d76d48518eba89bff8e004487e4ec70623a424d4",
+        "retrieved_utc": "2026-11-26T02:07:01.422620+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 41,
+        "ambiguous_shared_seoul_rows": 41,
+        "molit_only": 4,
+        "molit_rows": 488,
+        "registration_both_present": 431,
+        "seoul_only": 4,
+        "seoul_rows": 488,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 45,
+        "unique_public_signature_match": 398
+      }
+    },
+    "seoul-trades-11140.bin": {
+      "district": "11140",
+      "start": "20260501",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11140&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20260501&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "a129ba680671e2787761b65a1f36e8120ccb232d5b0fc6744d49f68c3c22028f",
+        "retrieved_utc": "2026-11-26T02:05:24.195171+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 42,
+        "ambiguous_shared_seoul_rows": 42,
+        "molit_only": 5,
+        "molit_rows": 394,
+        "registration_both_present": 272,
+        "seoul_only": 6,
+        "seoul_rows": 395,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 45,
+        "unique_public_signature_match": 302
+      }
+    },
+    "seoul-trades-11170-20241101-20251031.bin": {
+      "district": "11170",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11170&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "dfe0c4a97a5ff69d4d432f35a2ffd9fb8d1c5938837c18aaea52c4497c1f4caf",
+        "retrieved_utc": "2026-11-26T02:07:02.527675+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 206,
+        "ambiguous_shared_seoul_rows": 206,
+        "molit_only": 59,
+        "molit_rows": 1552,
+        "registration_both_present": 1252,
+        "seoul_only": 59,
+        "seoul_rows": 1552,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 152,
+        "unique_public_signature_match": 1135
+      }
+    },
+    "seoul-trades-11170-20251101-20261031.bin": {
+      "district": "11170",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11170&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "cbc32981dfc103c6afa9394a44c70c3bd3625dd45fdddbe43cc19ea5cc26258f",
+        "retrieved_utc": "2026-11-26T02:07:03.506438+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 73,
+        "ambiguous_shared_seoul_rows": 73,
+        "molit_only": 2,
+        "molit_rows": 1047,
+        "registration_both_present": 863,
+        "seoul_only": 2,
+        "seoul_rows": 1047,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 98,
+        "unique_public_signature_match": 874
+      }
+    },
+    "seoul-trades-11200-20241101-20251031.bin": {
+      "district": "11200",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11200&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "2cd0430b5f5400267234398682f08917b0725f4fbee12e5c4f25a7e03e1a64f3",
+        "retrieved_utc": "2026-11-26T02:07:05.355463+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 765,
+        "ambiguous_shared_seoul_rows": 765,
+        "molit_only": 111,
+        "molit_rows": 4752,
+        "registration_both_present": 3753,
+        "seoul_only": 110,
+        "seoul_rows": 4751,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 167,
+        "unique_public_signature_match": 3709
+      }
+    },
+    "seoul-trades-11200-20251101-20261031.bin": {
+      "district": "11200",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11200&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "fe5348d94f180c0d64762db99f1d1f71fd651cadcfa8a9504bc08f2686fb505b",
+        "retrieved_utc": "2026-11-26T02:07:06.360893+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 95,
+        "ambiguous_shared_seoul_rows": 95,
+        "molit_only": 111,
+        "molit_rows": 1542,
+        "registration_both_present": 1190,
+        "seoul_only": 111,
+        "seoul_rows": 1542,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 48,
+        "unique_public_signature_match": 1288
+      }
+    },
+    "seoul-trades-11230-20241101-20251031.bin": {
+      "district": "11230",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11230&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "ad9354a21df05bd18624f1c28592bef8a0108c3d4b53c02e56c19770050ce9b6",
+        "retrieved_utc": "2026-11-26T02:07:07.917285+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 584,
+        "ambiguous_shared_seoul_rows": 584,
+        "molit_only": 64,
+        "molit_rows": 3991,
+        "registration_both_present": 3280,
+        "seoul_only": 64,
+        "seoul_rows": 3991,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 122,
+        "unique_public_signature_match": 3221
+      }
+    },
+    "seoul-trades-11230-20251101-20261031.bin": {
+      "district": "11230",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11230&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "3c39c560aee2d5217d2da4ae3e89d3b88732521b22541dedb4cb7d2d6dbed581",
+        "retrieved_utc": "2026-11-26T02:07:09.248602+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 170,
+        "ambiguous_shared_seoul_rows": 170,
+        "molit_only": 344,
+        "molit_rows": 3195,
+        "registration_both_present": 2368,
+        "seoul_only": 345,
+        "seoul_rows": 3196,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 133,
+        "unique_public_signature_match": 2548
+      }
+    },
+    "seoul-trades-11470-20241101-20251031.bin": {
+      "district": "11470",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11470&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "24bfe970c1c4f44a484fac354ff0aed826a7ae23ff817d9c2dbcd56fc22c5e6b",
+        "retrieved_utc": "2026-11-26T02:07:10.765827+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 467,
+        "ambiguous_shared_seoul_rows": 467,
+        "molit_only": 16,
+        "molit_rows": 3617,
+        "registration_both_present": 3072,
+        "seoul_only": 16,
+        "seoul_rows": 3617,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 82,
+        "unique_public_signature_match": 3052
+      }
+    },
+    "seoul-trades-11470-20251101-20261031.bin": {
+      "district": "11470",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11470&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "f0975ffffa9eb6788899649f49b64e8a6679b33de08a4d1a12220bb90ab5ce06",
+        "retrieved_utc": "2026-11-26T02:07:11.978918+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 90,
+        "ambiguous_shared_seoul_rows": 90,
+        "molit_only": 8,
+        "molit_rows": 2509,
+        "registration_both_present": 2125,
+        "seoul_only": 8,
+        "seoul_rows": 2509,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 89,
+        "unique_public_signature_match": 2322
+      }
+    },
+    "seoul-trades-11530-20241101-20251031.bin": {
+      "district": "11530",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11530&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "22266029a13b7076ab7b7c45a3ceba7b388bc661f9bc55f27f6013a0f519ce53",
+        "retrieved_utc": "2026-11-26T02:07:13.361478+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 379,
+        "ambiguous_shared_seoul_rows": 379,
+        "molit_only": 368,
+        "molit_rows": 3592,
+        "registration_both_present": 2810,
+        "seoul_only": 368,
+        "seoul_rows": 3592,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 88,
+        "unique_public_signature_match": 2757
+      }
+    },
+    "seoul-trades-11530-20251101-20260430.bin": {
+      "district": "11530",
+      "start": "20251101",
+      "end": "20260430",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11530&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20260430&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "4a13393d09f394fbc87b7d71acb1af47b1ec8f8615354eab35267434a53a316c",
+        "retrieved_utc": "2026-11-26T02:07:14.443209+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 40,
+        "ambiguous_shared_seoul_rows": 40,
+        "molit_only": 9,
+        "molit_rows": 1987,
+        "registration_both_present": 1927,
+        "seoul_only": 9,
+        "seoul_rows": 1987,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 87,
+        "unique_public_signature_match": 1851
+      }
+    },
+    "seoul-trades-11530.bin": {
+      "district": "11530",
+      "start": "20260501",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11530&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20260501&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "f196d1f237dbec5ed47b614b01ac2e53e4d78f8850ab387e7a5084d9f24b3b0e",
+        "retrieved_utc": "2026-11-26T02:05:24.490067+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 61,
+        "ambiguous_shared_seoul_rows": 61,
+        "molit_only": 214,
+        "molit_rows": 2033,
+        "registration_both_present": 1319,
+        "registration_one_missing": 5,
+        "seoul_only": 215,
+        "seoul_rows": 2034,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 113,
+        "unique_public_signature_match": 1645
+      }
+    },
+    "seoul-trades-11545-20241101-20251031.bin": {
+      "district": "11545",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11545&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "02131aa6c9061da3b399758c6653a48572bfe388456ecf8ca3e0f3340ae225b3",
+        "retrieved_utc": "2026-11-26T02:07:15.594371+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 87,
+        "ambiguous_shared_seoul_rows": 87,
+        "molit_only": 25,
+        "molit_rows": 892,
+        "registration_both_present": 767,
+        "seoul_only": 25,
+        "seoul_rows": 892,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 114,
+        "unique_public_signature_match": 666
+      }
+    },
+    "seoul-trades-11545-20251101-20261031.bin": {
+      "district": "11545",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11545&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "03b32bf129be04b4155339d5dbbac0ebe9377f4898f82e7399b2cd5c1de963ed",
+        "retrieved_utc": "2026-11-26T02:07:16.782940+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 47,
+        "ambiguous_shared_seoul_rows": 47,
+        "molit_only": 18,
+        "molit_rows": 1352,
+        "registration_both_present": 1078,
+        "seoul_only": 18,
+        "seoul_rows": 1352,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 188,
+        "unique_public_signature_match": 1099
+      }
+    },
+    "seoul-trades-11560-20241101-20251031.bin": {
+      "district": "11560",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11560&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "f9d8a7394a0170b2a5849b06b6221bb2175c480aea2ee0bc76c94f9f86928afe",
+        "retrieved_utc": "2026-11-26T02:07:18.720261+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 546,
+        "ambiguous_shared_seoul_rows": 546,
+        "molit_only": 16,
+        "molit_rows": 4622,
+        "registration_both_present": 3981,
+        "seoul_only": 16,
+        "seoul_rows": 4622,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 222,
+        "unique_public_signature_match": 3838
+      }
+    },
+    "seoul-trades-11560-20251101-20260430.bin": {
+      "district": "11560",
+      "start": "20251101",
+      "end": "20260430",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11560&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20260430&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "df79e49916f2379b93410f944ce7a95ff5b61cc0caa4c32ceba8843890fdd5d9",
+        "retrieved_utc": "2026-11-26T02:07:19.662873+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 58,
+        "ambiguous_shared_seoul_rows": 58,
+        "molit_only": 2,
+        "molit_rows": 1614,
+        "registration_both_present": 1546,
+        "seoul_only": 2,
+        "seoul_rows": 1614,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 60,
+        "unique_public_signature_match": 1494
+      }
+    },
+    "seoul-trades-11560.bin": {
+      "district": "11560",
+      "start": "20260501",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11560&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20260501&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "da690aeac47c6ecb1fab671bccaf750d859b6af194e277187570a10cff8a44f1",
+        "retrieved_utc": "2026-11-26T02:05:24.487069+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 71,
+        "ambiguous_shared_seoul_rows": 72,
+        "molit_only": 2,
+        "molit_rows": 1281,
+        "registration_both_present": 921,
+        "registration_one_missing": 7,
+        "seoul_only": 2,
+        "seoul_rows": 1282,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 64,
+        "unique_public_signature_match": 1144
+      }
+    },
+    "seoul-trades-11590-20241101-20251031.bin": {
+      "district": "11590",
+      "start": "20241101",
+      "end": "20251031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11590&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20241101&endDate=20251031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "69486d17de7135be0a3ab67a68b60a25d298be5b3873d7bfa9851133ab3e3557",
+        "retrieved_utc": "2026-11-26T02:07:21.294812+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 361,
+        "ambiguous_shared_seoul_rows": 363,
+        "molit_only": 110,
+        "molit_rows": 4220,
+        "registration_both_present": 3701,
+        "seoul_only": 110,
+        "seoul_rows": 4222,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 916,
+        "unique_public_signature_match": 2833
+      }
+    },
+    "seoul-trades-11590-20251101-20261031.bin": {
+      "district": "11590",
+      "start": "20251101",
+      "end": "20261031",
+      "source": {
+        "source": "https://land.seoul.go.kr/land/rtms/getRtmsTransactionList.do?sggCd=11590&bjdong10Cd=&selectGubun=1&rnCd=&startDate=20251101&endDate=20261031&bldgGbn=AP&rightGbnGrp=RTMS",
+        "sha256": "d7847780b10ed3585249e0d02db17e8e2f732a1309ce0f3bc115598a9a411d7f",
+        "retrieved_utc": "2026-11-26T02:07:22.484747+00:00",
+        "status": 200
+      },
+      "counts": {
+        "ambiguous_shared_molit_rows": 166,
+        "ambiguous_shared_seoul_rows": 166,
+        "molit_only": 18,
+        "molit_rows": 2216,
+        "registration_both_present": 1811,
+        "seoul_only": 18,
+        "seoul_rows": 2216,
+        "seoul_unparseable": 0,
+        "unique_match_after_seoul_area_truncation": 410,
+        "unique_public_signature_match": 1622
+      }
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "sites": {
+    "gocheok4": {
+      "site_ref": ["seoul_cleanup", "530900000056X73"],
+      "urls": ["https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=530900000056X73"],
+      "document_evidence": "Initial notice and corrected remaining notice checked in the original PR; the corrected notice links both IDs explicitly.",
+      "names": ["고척 푸르지오 힐스테이트"],
+      "addresses": ["서울특별시 구로구 고척동 148-1"],
+      "notice_keys": [["2025000164", "2025000164"], ["2025910101", "2025910101"]],
+      "move_month": "2028-08",
+      "occupancy_state": "out_of_coverage",
+      "project_units": 983,
+      "public_sale_units": 576,
+      "general_units": 262,
+      "special_units": 314,
+      "remaining_units": 39
+    },
+    "cheolsan10_11": {
+      "site_ref": ["municipal_notice", "광명시 고시 제2026-16호"],
+      "urls": [
+        "https://www.gm.go.kr/pt/user/bbs/BD_selectBbs.do?q_bbsCode=2122&q_bbscttSn=20261007100322881",
+        "https://www.gm.go.kr/pt/user/bbs/BD_selectBbs.do?q_bbsCode=2037&q_bbscttSn=20260116174458511"
+      ],
+      "document_evidence": "Municipal quality inspection names both the project and brand. The numeric notice IDs are provider observations, not independent labels.",
+      "names": ["철산자이 브리에르"],
+      "addresses": ["경기도 광명시 철산동 105번지"],
+      "move_month": null,
+      "occupancy_state": "unmatched"
+    },
+    "choryang3": {
+      "site_ref": ["busan_dynamice", "BARA_0000000000167"],
+      "urls": [
+        "https://dynamice.busan.go.kr/home/BARA_0000000000167/main.do",
+        "https://hobansummit-choryang.co.kr/gongo.html",
+        "https://hobansummit-choryang.co.kr/data/gongo01.pdf"
+      ],
+      "document_sha256": "ff37883bc22085b22eaed955be362013c4c6578864c3cdd45ec89675c5728106",
+      "names": ["호반써밋 초량"],
+      "addresses": ["부산광역시 동구 초량3동 659번지"],
+      "notice_keys": [["2026000566", "2026000566"]],
+      "move_month": "2029-08",
+      "occupancy_state": "out_of_coverage",
+      "project_units": 432,
+      "public_sale_units": 236,
+      "general_units": 99,
+      "special_units": 137,
+      "member_units": 170,
+      "rental_units": 22,
+      "reserved_units": 4,
+      "models": {
+        "059.9445A": [24, 35, 59, "82.4368"],
+        "059.9942B": [18, 24, 42, "82.2479"],
+        "070.9993A": [17, 18, 35, "96.6802"],
+        "084.9763A": [40, 60, 100, "110.2579"]
+      }
+    },
+    "sindang10": {
+      "site_ref": ["seoul_cleanup", "140900000749O48"],
+      "urls": ["https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=140900000749O48&div=sumry&stepSeCode=102"],
+      "names": ["신당10구역", "신당제10구역"],
+      "addresses": ["서울특별시 중구 신당동 236-100"],
+      "move_month": null,
+      "occupancy_state": "unmatched"
+    },
+    "yeouido_sibeom": {
+      "site_ref": ["seoul_cleanup", "560900000755x82"],
+      "urls": ["https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=560900000755x82&div=sumry&stepSeCode=103"],
+      "names": ["여의도 시범아파트"],
+      "addresses": ["서울특별시 영등포구 여의도동 50"],
+      "move_month": null,
+      "occupancy_state": "unmatched"
+    },
+    "gwacheon4": {
+      "site_ref": ["municipal_notice", "과천시 고시 notAncmtMgtNo=24626"],
+      "urls": [
+        "https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=24626",
+        "https://www.gccity.go.kr/gcapp/bbs/view.do?bIdx=177980&mId=0101000000&ptIdx=111",
+        "https://xi.co.kr/prestier-xi/aptconst?aptSeq=2551&type=9"
+      ],
+      "names": ["프레스티어자이"],
+      "addresses": ["경기도 과천시 별양동 7"],
+      "move_month": "2027-10",
+      "occupancy_state": "candidate",
+      "occupancy_expected": ["프레스티어자이", "경기도 과천시 별양동 7", "2027-10"]
+    },
+    "daeyeon3": {
+      "site_ref": ["busan_dynamice", "대연3구역"],
+      "urls": ["https://www.lottecastle.co.kr/APT/AT00398/14051/summary/view.do"],
+      "names": ["대연 디아이엘"],
+      "addresses": ["부산광역시 남구 대연동 1619"],
+      "move_month": null,
+      "occupancy_state": "ambiguous"
+    }
+  },
+  "lh_daejeon_daedong_2_1bl": {
+    "scope": "remaining-round correction, LH namespace",
+    "public_sale_pool_units": 1130,
+    "editions": [
+      {
+        "id": "0000061171", "kind": "remaining", "units": 705,
+        "contract_start": "2026-09-15",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68448771",
+        "sha256": "90aa74b7c99b5d9ea3a2690d0f27cc062414b04b27a159d5d3eff9f016ce1b36"
+      },
+      {
+        "id": "0000061216", "kind": "corrected", "replaces": "0000061171", "units": 687,
+        "contract_start": "2026-11-30",
+        "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69476027",
+        "sha256": "c4ac19d74969133e3446bd3ac0d0cab7f39079b547c757655805a73230143fcf"
+      }
+    ]
+  }
+}

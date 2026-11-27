@@ -9,6 +9,7 @@ def model_request(request):
     value=deepcopy(request)
     value.pop('semantic_scope',None)
     value.pop('p33_construction_total',None)
+    value.pop('p32_price_adoption', None)
     return value
 
 

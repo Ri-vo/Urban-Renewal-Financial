@@ -91,7 +91,11 @@ class ReviewUiTests(unittest.TestCase):
         body = dict(baseline=baseline, profile_id='a' * 32, version=1, conditions=[
             dict(id='cash', metric='closing_cash', scope='project', unit='KRW', required=True,
                  lower=dict(value='192', inclusive=True))])
-        reply = self.api(path + '/policy/evaluate', body)
+        # P35 uses Risk's baseline contract, not the optional P33 operation or
+        # P32 adoption provider; neither needs to be available for this call.
+        with patch('services.x1_consumer.p33.ReverseOperations.baseline', side_effect=RuntimeError('unavailable')):
+            with patch.dict('sys.modules', {'services.market_intelligence.adoption': None}):
+                reply = self.api(path + '/policy/evaluate', body)
         self.assertEqual(reply['conditions'][0]['actual'], '192')
         self.assertEqual(reply['conditions'][0]['status'], 'met')
         # The synthetic fixture independently specifies revenue 1350, costs 780,

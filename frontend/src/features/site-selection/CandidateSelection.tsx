@@ -115,6 +115,7 @@ export function Evidence({ site }: { site: NonNullable<Source['records']>[number
 
 interface Props {
   managementProjectId?: string | null;
+  connectLock?: string;
   api: ReturnType<typeof createApiClient>;
   busy: boolean;
   activeExample?: keyof typeof exampleLabels;
@@ -124,7 +125,7 @@ interface Props {
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, onExample, onSource, onMarket }: Props) {
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, onExample, onSource, onMarket }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('recorded');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -262,10 +263,11 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
             <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
           </Suspense>}
-          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !!managementProjectId || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
+          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !!managementProjectId || !!connectLock || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
             <span>원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</span></label>
           <p className="cv-tech">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
-          <button className="primary" disabled={busy || !!managementProjectId || !confirmed || !selectedSite}
+          {connectLock && <p className="cv-note-sand">{connectLock}</p>}
+          <button className="primary" disabled={busy || !!managementProjectId || !!connectLock || !confirmed || !selectedSite}
             onClick={() => onSource({
               source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
               site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
@@ -306,7 +308,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         const value = exampleCase.parse(e.target.value);
         if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
       }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button disabled={busy || !!managementProjectId} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
+      <button disabled={busy || !!managementProjectId || !!connectLock} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
       <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
     </details>
     <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>

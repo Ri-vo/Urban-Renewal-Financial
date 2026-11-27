@@ -3,6 +3,7 @@ import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
 import { useState } from 'react';
+import { compactWon } from './money-format';
 import { CashFlowChart } from './CashFlowChart';
 
 const reasons: Record<string, string> = {
@@ -122,6 +123,15 @@ export function Finance({ session }: { session: Session | null }) {
       <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위 · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
     </section>
     <CashFlowChart periods={result.periods} />
+    <details className="cv-surface cv-ledger-wrap"><summary>월별 자금 흐름 요약 · 억·만 원</summary>
+      <div className="cv-ledger-legend"><span><i className="in" />들어온 돈 · 수납+신규 차입</span><span><i className="out" />나간 돈 · 지급+원금 상환+이자</span></div>
+      <table className="cv-ledger2"><caption>월별 자금 흐름 요약 (정확한 금액은 원 단위 원장 참조)</caption><thead><tr><th scope="col">월</th><th scope="col">들어온 돈</th><th scope="col">나간 돈</th><th scope="col">월 순흐름</th><th scope="col">월말 현금 · 차입잔액</th></tr></thead><tbody>{rows.map(period => {
+        const inflow = period.receipts + period.debt_draw;
+        const outflow = period.payments + period.principal_repayment + period.interest_paid;
+        const net = inflow - outflow;
+        return <tr key={period.month} className={period.month === funding.peakMonth ? 'is-peak' : period.cash_deficit > 0 ? 'is-short' : ''}><th scope="row">{period.month}{period.month === funding.peakMonth && <small>상환 전 최대 차입 월</small>}</th><td title={won(inflow)}>{compactWon(inflow)}</td><td title={won(outflow)}>{compactWon(outflow)}</td><td title={won(net)} className={net < 0 ? 'cv-ledger-net is-neg' : 'cv-ledger-net'}>{compactWon(net)}</td><td>{period.cash_deficit > 0 ? <span className="cv-negative">부족 {compactWon(period.cash_deficit)}</span> : compactWon(period.closing_cash)}<small>차입잔액 {compactWon(period.closing_debt)}</small></td></tr>;
+      })}</tbody></table>
+    </details>
     <section className="cv-stack peak-finance-ledger" aria-labelledby="finance-ledger">
       <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">단위 원 · 현재 가정 범위의 월말 수지입니다</span></div>
         {result.periods.length > 12 && <button className="peak-button" onClick={() => setAllMonths(!allMonths)}>{allMonths ? '처음 12개월만 보기' : `전체 ${result.periods.length}개월 보기`}</button>}</div>

@@ -4,6 +4,7 @@ import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { CvModal } from '../../shared/ui/CvModal';
 
 const axisNames = {
   catalog: '후보 목록',
@@ -45,6 +46,7 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
+  const [sourceOpen, setSourceOpen] = useState(false);
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
@@ -70,7 +72,16 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
             {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</p><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>주장별 출처·조회일·범위 원문</button>
+        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="주장별 출처·조회일·범위 원문" wide>
+          <p>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</p>
+          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">주장별 출처·조회일·범위</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">범위</th><th scope="col">사유</th></tr></thead>
+            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{claim.axes[key].scope || '미확인'}</td><td>{claim.axes[key].reason}</td></tr>)}</tbody>
+          </table>
+          <p className="cv-tech">Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p>
+          <pre>{JSON.stringify(claim, null, 2)}</pre>
+        </CvModal>
       </section>
       <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
         <span className="cv-eyebrow">다음 검토</span>

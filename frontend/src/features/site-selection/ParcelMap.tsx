@@ -1,3 +1,4 @@
+import { CvModal } from '../../shared/ui/CvModal';
 import { useAtlasLayers } from './atlas-layers';
 import { parcelMapProjection } from './parcel-data';
 import { MAP_WIDTH, MAP_HEIGHT } from './parcel-projection';
@@ -15,6 +16,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [selected, setSelected] = useState<Record<string, ParcelFeature>>({});
   const [details, setDetails] = useState<Record<string, ParcelDetails>>({});
   const [query, setQuery] = useState('');
+  const [mapFull, setMapFull] = useState(false);
+  useEffect(() => { if (!active) setMapFull(false); }, [active]);
   const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');
@@ -183,7 +186,23 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           {layers.overlay}
         </svg>
         {layers.legend}
+        <button type="button" className="peak-button cv-map-full-open" onClick={() => setMapFull(true)}>지도 확대</button>
       </div>
+      <CvModal open={mapFull && active} onClose={() => setMapFull(false)} title="필지 지도 확대" wide>
+        <p>동일 조회 범위 확대 · 선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
+        <div className="cv-parcel-canvas"><svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label="확대 필지 지도 · 주황은 선택한 필지">
+          {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
+          {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
+            stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
+            onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
+          <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
+          <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
+          {layers.overlay}
+        </svg>
+          {layers.legend}
+        </div>
+        {layers.statuses}
+      </CvModal>
       {layers.statuses}
       <div className="cv-panel cv-parcel-summary">
         <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`], ['면적 반영', chosen.length ? `0 / ${chosen.length}건` : '–']].map(([label, value]) =>

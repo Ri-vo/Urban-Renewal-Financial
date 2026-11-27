@@ -34,3 +34,12 @@
 - [서버 등록 성공·목록·상세·이력](05-success-list-detail-history.png)
 - [응답 유실·일치 후보](06-lost-response.png)
 - [응답 유실·일치 후보 없음](07-unconfirmed-no-candidate.png)
+- [재진입 후 저장된 재무 근거](08-finance-after-reentry.png)
+
+## 참조 계약 재검증
+
+같은 합성 사업지의 독립 사업 A/B에서 메모리 HTTP로 각각 계산 결과를 만들었다. A의 신규 등록 폼에서 A의 일정·변경 이력·재무 계산을 선택했다. POST 본문·200 응답·사업 재조회·변경 이력·재진입 화면에서 참조를 대조했다.
+
+B에서 실제 발급된 일정 ID, 변경 이력 ID, 재무 계산 ID를 A의 등록 요청에 각각 넣었다. 기대 결과와 실제 결과는 모두 HTTP 400 `invalid_reference`였고, A/B의 사업 및 이력에 변화가 없었다. [실제 참조별 결과](reference-results.json)
+
+변경 후 `python -m tests.mf2_risk_create_browser`는 Windows Chrome 1440 CSS px에서 종료 코드 0이었다. 일부 GET 응답 전송 중 WinError 10053 로그는 발생할 수 있다. 제품 코드 변경은 없으며 테스트와 화면 증거를 갱신했다.

@@ -1,19 +1,38 @@
 """Verify direct risk creation using Chrome and the memory-backed management server."""
+import json
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from domain.finance import dev1_model
+from services.x1_consumer.factory import build_pipeline
+
 from .mf1_browser import BASE, ORIGIN, server
-from .mf2_browser import capture, register
+from .mf2_browser import capture
 
 
 def workflow(page, output):
-    first = register(page, '직접 등록 A')
-    second = register(page, '직접 등록 B')
+    headers = {'Origin': ORIGIN}
+    finance_input = build_pipeline(calculate=False).view()['request']
+    plan, scenario = finance_input['plan'], finance_input['scenario']
+
+    def register(proposal_id):
+        response = page.request.post(ORIGIN + BASE, headers=headers, data={
+            'proposal_id': proposal_id,
+            'site': {'id': plan['site_id'], 'name': '위험 등록 검증 사업지'},
+            'plan_ref': plan['plan_id'], 'scenario_ref': scenario['scenario_id'],
+            'source_snapshot': {'source_version': plan['source_version']},
+            'provenance': {'source': 'synthetic'},
+            'management_start_date': '2026-06-01', 'baseline': {'finance_input': finance_input},
+        })
+        assert response.status == 201, response.text()
+        return response.json()['id']
+
+    first = register('mf2-risk-create-a')
+    second = register('mf2-risk-create-b')
     url = f'{ORIGIN}{BASE}/{first}'
     other = f'{ORIGIN}{BASE}/{second}'
     post_url = url + '/risks'
-    headers = {'Origin': ORIGIN}
 
     def get(endpoint):
         response = page.request.get(endpoint)
@@ -24,6 +43,23 @@ def workflow(page, output):
         page.goto(f'{ORIGIN}/#/manage/{first}')
         page.get_by_role('tab', name='위험·조치').click()
 
+    def calculate(endpoint, project_id):
+        project = get(endpoint)
+        response = page.request.post(endpoint + '/calculations', headers=headers, data={
+            'baseline_version': project['baseline_version'], 'forecast_version': project['forecast_version'],
+            'model': dev1_model.MODEL, 'input': finance_input,
+        })
+        assert response.status == 200, response.text()
+        record = response.json()
+        assert record['result']['status'] == 'calculated'
+        assert record['binding']['project_id'] == project_id
+        summary = get(endpoint)['calculations'][record['id']]
+        assert summary == {'id': record['id'], 'binding': record['binding'], 'status': 'current'}
+        return record['id']
+
+    first_finance = calculate(url, first)
+    second_finance = calculate(other, second)
+    assert first_finance != second_finance
     open_tab()
     launch = page.get_by_role('button', name='위험 직접 등록')
     editor = page.locator('.pm-editor')
@@ -88,11 +124,16 @@ def workflow(page, output):
     capture(page, output, '03-conflict')
     editor.get_by_label('최신 전망', exact=False).check()
     editor.get_by_label('원인 일정').select_option(milestone_id)
-    editor.get_by_label('관련 변경 이력').select_option(get(url + '/history')[-1]['id'])
+    change_id = get(url + '/history')[-1]['id']
+    editor.get_by_label('관련 변경 이력').select_option(change_id)
+    finance = editor.get_by_label('관련 재무 계산')
+    expect(finance.locator('option', has_text=second_finance)).to_have_count(0)
+    finance.select_option(first_finance)
     page.route(post_url, lambda route: route.fulfill(status=503, json={'error': 'management_storage_unconfigured'}))
     post_from_ui(503)
     expect(editor.get_by_role('alert')).to_contain_text('503 저장 실패')
     expect(editor.get_by_label('담당자')).to_have_value('시험 담당')
+    expect(finance).to_have_value(first_finance)
     capture(page, output, '04-unavailable-draft-retained')
     page.unroute(post_url)
 
@@ -116,6 +157,9 @@ def workflow(page, output):
     assert len(saved_records) == 1
     risk = saved_records[0]
     assert len(posts) == count + 1
+    assert posts[-1]['finance_ref'] == risk['finance_ref'] == first_finance
+    assert posts[-1]['milestone_id'] == risk['milestone_id'] == milestone_id
+    assert posts[-1]['change_id'] == risk['change_id'] == change_id
     project = get(url)
     history = get(url + '/history')
     assert project['forecast_version'] == next_version and project['risks'][risk['id']] == risk
@@ -128,14 +172,28 @@ def workflow(page, output):
     page.reload()
     open_tab()
     expect(page.get_by_role('button', name='직접 입력 위험', exact=False)).to_be_visible()
+    expect(page.locator('.pm-risk-detail')).to_contain_text(first_finance)
+    capture(page, output, '08-finance-after-reentry')
 
-    foreign = milestone(other)
+    foreign_milestone = milestone(other)
+    foreign_change = get(other + '/history')[-1]
+    assert foreign_change['project_id'] == second and foreign_change['new']['id'] == foreign_milestone
+    foreign_refs = {
+        'milestone_id': foreign_milestone,
+        'change_id': foreign_change['id'],
+        'finance_ref': second_finance,
+    }
     previous = get(url)
-    for field in ('milestone_id', 'change_id', 'finance_ref'):
+    denials = {}
+    foreign_project = get(other)
+    foreign_history = get(other + '/history')
+    for field, foreign in foreign_refs.items():
         data = {**posts[-1], 'expected_version': previous['forecast_version'], field: foreign}
         denied = page.request.post(post_url, headers=headers, data=data)
-        assert denied.status >= 400 and denied.json()['error'] == 'invalid_reference', denied.text()
+        assert denied.status == 400 and denied.json()['error'] == 'invalid_reference', denied.text()
+        denials[field] = {'id': foreign, 'status': denied.status, 'error': denied.json()['error']}
     assert get(url) == previous and get(url + '/history') == history
+    assert get(other) == foreign_project and get(other + '/history') == foreign_history
 
     fill('응답 유실 위험')
     baseline_count = len(get(url)['risks'])
@@ -164,6 +222,14 @@ def workflow(page, output):
     assert get(url) == before_abort and get(url + '/history') == history_before_abort
     capture(page, output, '07-unconfirmed-no-candidate')
     page.unroute(post_url)
+    evidence = {
+        'project_a': first, 'project_b': second,
+        'created_risk': {'id': risk['id'], 'finance_ref': risk['finance_ref'],
+                         'milestone_id': risk['milestone_id'], 'change_id': risk['change_id'],
+                         'forecast_version': next_version},
+        'foreign_reference_rejections': denials,
+    }
+    (output / 'reference-results.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
 
 
 def main():

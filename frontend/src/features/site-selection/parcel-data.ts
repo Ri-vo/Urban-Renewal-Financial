@@ -30,7 +30,7 @@ const search = collection.extend({
 const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
 const membership = z.object({
   state: z.string(), mode: z.enum(['recorded', 'synthetic']).nullable(),
-  relationships: z.array(z.object({ pnu, site_id: z.string(), site_name: z.string(), source_version: z.string(),
+  relationships: z.array(z.object({ pnu: z.string().regex(/^\d{10}[12]\d{8}$/), site_id: z.string(), site_name: z.string(), source_version: z.string(),
     pnu_identity: fact, official_membership: fact, reference_overlap: fact.optional() })),
 });
 const candidate = collection.extend({
@@ -62,6 +62,12 @@ async function get<T>(route: string, params: Record<string, string>, schema: z.Z
     throw Error('atlas_http_' + response.status);
   }
   return schema.parse(await response.json());
+}
+
+export async function loadCatalogMembership(siteId: string, signal: AbortSignal) {
+  const reply = await get('membership', { site_id: siteId }, membership, signal);
+  if (reply.relationships.some(row => row.site_id !== siteId)) throw Error('atlas_membership_mismatch');
+  return reply;
 }
 
 function loadParcels(bounds: Bounds, signal: AbortSignal) {

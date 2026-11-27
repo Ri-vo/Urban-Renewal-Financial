@@ -13,6 +13,15 @@ test('actual catalog response validates and rejects fabricated geometry', async 
   const bad = createApiClient({ fetch: async () => new Response(JSON.stringify(invalid)) });
   await assert.rejects(bad.catalog({}), { kind: 'invalid_response' });
 });
+test('catalog rejects duplicate IDs and IDs bound to a different snapshot', () => {
+  const duplicate = structuredClone(data);
+  duplicate.records.push(duplicate.records[0]);
+  assert.equal(catalogSchema.safeParse(duplicate).success, false);
+
+  const mismatch = structuredClone(data);
+  mismatch.records[0].source_snapshot.sha256 = 'a'.repeat(64);
+  assert.equal(catalogSchema.safeParse(mismatch).success, false);
+});
 test('only the latest catalog search publishes', async () => {
   const request = new LatestRequest(); const published: string[] = [];
   let resolveFirst!: (value: string) => void;

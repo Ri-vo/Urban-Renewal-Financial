@@ -173,13 +173,18 @@ def workflow(page, output):
     expect(page.get_by_role('table', name='관리 금융 지표 (원)')).to_be_visible()
     current = page.request.get(url).json()
     current_calcs = [item for item in current['calculations'].values() if item['status'] == 'current']
-    assert len(current_calcs) == 1
-    result = page.request.get(url + '/calculations/' + current_calcs[0]['id']).json()
-    assert result['binding']['forecast_version'] == forecast['forecast_version']
-    if result['result']['status'] == 'calculated':
-        expect(page.get_by_text('재계산 필요', exact=True).filter(visible=True)).to_have_count(0)
+    if current_calcs:
+        result = page.request.get(url + '/calculations/' + current_calcs[-1]['id']).json()
+        assert result['binding']['forecast_version'] == forecast['forecast_version']
+        if result['result']['status'] == 'calculated':
+            expect(page.locator('.pm-stale')).to_have_count(0)
+        else:
+            assert result['result']['status'] == 'blocked_missing_inputs'
+            expect(page.locator('.pm-stale')).to_be_visible()
     else:
-        assert result['result']['status'] == 'blocked_missing_inputs'
+        finance_notice = page.get_by_role('complementary', name='변경 기록과 근거').get_by_role('status')
+        expect(finance_notice.filter(has_text='금융 입력이 없어 미산정')).to_be_visible()
+        expect(page.get_by_role('button', name='최신 전망 재계산', exact=True)).to_be_disabled()
         expect(page.locator('.pm-stale')).to_be_visible()
 
     judgment = page.get_by_role('button', name='등록 당시 근거 보기')

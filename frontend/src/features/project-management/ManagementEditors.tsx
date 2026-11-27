@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { projectSchema, read, writeManagement, type Project } from './live';
 import { requestSchema } from '../../contracts';
-import { requestCalculation } from './finance-api';
+import { financeInput, requestCalculation } from './finance-api';
 import type { Comparison } from './management-comparison';
 import { z } from 'zod';
 
@@ -106,7 +106,8 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
           ...(baseline && milestone ? { milestone_dates: { [milestone.id]: value('baseline_date') || null } } : {}),
         }));
         if (saved.id !== project.id) throw Error('저장 응답의 사업 ID가 일치하지 않습니다.');
-        if (!baseline && form.has('calculate') && next.finance_input != null) {
+        if (!baseline && form.has('calculate')) {
+          if (!financeInput(saved)) return '전망 저장 완료 · 현재 사업과 연결된 유효한 금융 입력이 없어 미산정';
           try {
             const reply = await requestCalculation(saved);
             return reply.result.status === 'calculated' ? '전망 저장 및 재계산 완료' : '전망 저장 완료 · 미산정';

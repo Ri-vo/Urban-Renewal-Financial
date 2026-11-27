@@ -23,3 +23,9 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
 - 앱 시작 환경에 비밀 경로로 URF_MANAGEMENT_POSTGRES_DSN을 주입하고, python -m services.management.postgres_server --port 8767로 실행한다. 이 프로세스는 루프백에만 바인딩한다. DSN이 비어 있으면 기존 503 동작을 유지한다.
 - 잠금 대기 2초 및 SQL 문 실행 15초를 넘기면 PostgreSQL이 요청을 중단하고 트랜잭션을 롤백한다. HTTP 계약은 기존 management_operation_failed 503을 반환한다.
 - 운영 전환 전에는 업무 데이터로 복원 및 앱 중지·재시작 절차를 검증한다. 롤백은 PostgreSQL 앱 프로세스를 중지하고 기존 앱 시작 설정으로 되돌린 뒤 Business DB를 보존한다.
+
+## 0003 스키마 초안
+
+0003은 일정, 일정 기준판본, 선후행, 위험, 월별 실적의 별도 테이블을 준비한다. 첫 저장소는 여전히 이 상태를 사업 JSON과 기존 이력에서 읽는다. 검증용 SQL은 배포 순서에 포함하지 않는다.
+
+빈 일회용 PostgreSQL에 0001과 0003을 적용하고 psql -X -v ON_ERROR_STOP=1 -f services/management/migrations/verify_0003.sql 로 제약을 확인한다. 장기적으로는 같은 프로젝트 내 참조와 선후행 순환을 서비스에서 검증한다. 월별 실적은 가장 최근 revision의 행만 한 묶음으로 읽는다. 분리 테이블을 읽는 코드와 기존 JSON 전환·동등성 검증은 별도 변경이다.

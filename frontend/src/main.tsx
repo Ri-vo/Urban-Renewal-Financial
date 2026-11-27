@@ -398,9 +398,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
-      {caseLabel && <p className="peak-notice">현재 독립 제안의 자료를 확인 중입니다. 다른 사업지를 찾으려면 업무 홈에서 새 후보 탐색을 시작하세요.</p>}
-      <div hidden={!!caseLabel && !managementAtlasProjectId}><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안을 검토 중입니다 · 후보 목록과 지도는 볼 수 있지만, 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 새 후보 탐색으로 시작하세요</p>}
+      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
         managementProjectId={managementAtlasProjectId}
+        connectLock={caseLabel && !managementAtlasProjectId ? '독립 제안 검토 중에는 이 화면에서 사업지를 연결하지 않습니다' : undefined}
         onExample={example => void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); })}
         onSource={(selection, source, original) => void task(async () => {
           setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
@@ -428,7 +429,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {session.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}</section>}
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
         <h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
-        <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
+        <Composition key={'composition:' + session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
         {draftBlocked && <p className="cv-note-sand" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
@@ -436,7 +437,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
         <FinanceAssumptionNotice session={session} />
         <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <ConstructionPricing key={`${session.session_id}:${session.event_version}`} request={session.view.request}
+        <ConstructionPricing key={`pricing:${session.session_id}:${session.event_version}`} request={session.view.request}
           disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>

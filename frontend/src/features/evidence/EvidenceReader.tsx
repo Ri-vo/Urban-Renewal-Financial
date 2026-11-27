@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session, SiteSource } from '../../contracts';
+import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel } from '../screening/evidence-copy';
 import {
   candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
   type EvidenceContext, type EvidenceEntry,
@@ -137,7 +138,9 @@ export function EvidenceReader(props: ReaderProps) {
       : <>{trigger}{!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}</>}
     <dialog ref={dialog} className={`product-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
-      <h2 id={title}>판단 전에 확인할 근거</h2>
+      <div className="cv-modal-head"><h2 id={title}>판단 전에 확인할 근거</h2>
+        <button type="button" className="cv-modal-close" aria-label="근거 열람 닫기" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
       <button type="button" className="secondary" aria-pressed={expanded}
         onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
       <p className="bad">법적 적용 미판정 · Rule OFF · 법적 상한 미확인</p>
@@ -150,14 +153,14 @@ export function EvidenceReader(props: ReaderProps) {
       {projection?.state === 'available' ? <>
         <h3>{projection.notices ? '서울시 사업지 목록 관측값' : '자료에 기록된 관측값'}</h3>
         <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : JSON.stringify(projection.observation.value)}
-          {' '}{projection.observation.unit ?? '단위 미확인'} · {projection.observation.status}</p>
+          {' '}{projection.observation.unit ?? '단위 미확인'} · {observationLabel(projection.observation.status)}</p>
         <details><summary>출처·판본·적용 범위 확인</summary><dl>
           <dt>출처</dt><dd>{projection.source.id ?? '미확인'}</dd>
           <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
           <dt>기준일 / 조회일</dt><dd>{projection.source.referenceDate ?? '미확인'} / {projection.source.retrievedAt ?? '미확인'}</dd>
           <dt>범위</dt><dd>{projection.source.scope ?? '미확인'}</dd>
-          <dt>자료 모드 / 상태</dt><dd>{projection.source.mode} / {projection.source.state}</dd>
-          <dt>이용권</dt><dd>{projection.rights.status} · 문서 열람·복제 권한 미확인</dd>
+          <dt>자료 방식 / 상태</dt><dd>{modeLabel(projection.source.mode)} / {reasonLabel(projection.source.state)}</dd>
+          <dt>이용권</dt><dd>{rightsLabel(projection.rights.status)} · 문서 열람·복제 권한 미확인</dd>
         </dl></details>
         <details open><summary>원문 위치·효력판본 확인</summary>
           <dl>
@@ -186,7 +189,7 @@ export function EvidenceReader(props: ReaderProps) {
         <p>{projection.notices
           ? '구로구에서 후속 변경 기록의 원문과 효력일을 확인하고, 법정 대지·필지 범위와 예외 조건을 대조하세요.'
           : '공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.'}</p>
-        {projection.applicability.nextAction && <p>{projection.applicability.nextAction}</p>}
+        {projection.applicability.nextAction && <p>{plainText(projection.applicability.nextAction)}</p>}
         <details><summary>열람 맥락 식별 정보</summary><pre>{JSON.stringify(context, null, 2)}</pre></details>
       </> : context && <p role="status">{stale ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.' : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
       <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>

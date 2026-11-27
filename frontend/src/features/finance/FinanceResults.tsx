@@ -3,6 +3,7 @@ import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
 import { useState } from 'react';
+import { compactWon } from './money-format';
 import { CashFlowChart } from './CashFlowChart';
 
 const reasons: Record<string, string> = {
@@ -84,6 +85,7 @@ export function Finance({ session }: { session: Session | null }) {
   const area = quantity.safeParse(result?.quantity);
   const funding = result && fundingSummary(result.periods);
   const [allMonths, setAllMonths] = useState(false);
+  const [openMonth, setOpenMonth] = useState<string | null>(null);
 
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <FinanceSafetyDisclosure session={session} current={false} />
@@ -92,6 +94,7 @@ export function Finance({ session }: { session: Session | null }) {
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
   const rows = allMonths ? result.periods : result.periods.slice(0, 12);
+  const flowMax = Math.max(1, ...result.periods.map(p => Math.max(p.receipts + p.debt_draw, p.payments + p.principal_repayment + p.interest_paid)));
   const base = [
     ['가정 매출', won(result.economics.revenue)], ['금융 전 비용', won(result.economics.cost_before_finance)],
     ['범위 내 사업이익', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : won(result.economics.project_profit)],
@@ -123,13 +126,33 @@ export function Finance({ session }: { session: Session | null }) {
     </section>
     <CashFlowChart periods={result.periods} />
     <section className="cv-stack peak-finance-ledger" aria-labelledby="finance-ledger">
-      <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">단위 원 · 현재 가정 범위의 월말 수지입니다</span></div>
+      <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">대안 월별 수지 · 금액은 억·만 원으로 줄여 표시하고, 세부에서 원 단위로 확인합니다</span></div>
         {result.periods.length > 12 && <button className="peak-button" onClick={() => setAllMonths(!allMonths)}>{allMonths ? '처음 12개월만 보기' : `전체 ${result.periods.length}개월 보기`}</button>}</div>
-      <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
-        <table className="cv-table cv-ledger"><caption className="peak-sr-only">대안 월별 수지 (원)</caption>
-          <thead><tr><th scope="col">월</th>{periodFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
-          <tbody>{rows.map((period, index) => <tr key={period.month} className={period.month === funding.peakMonth ? 'is-strong' : index % 2 ? '' : 'is-alt'}>
-            <th scope="row">{period.month}</th>{periodFields.map(([key]) => <td key={key} className={key === 'cash_deficit' && period[key] > 0 ? 'cv-negative' : ''}>{money.format(period[key])}</td>)}</tr>)}</tbody>
+      <div className="cv-surface cv-ledger-wrap">
+        <div className="cv-ledger-legend" aria-hidden="true"><span><i className="in" />들어온 돈 · 수납+신규 차입</span><span><i className="out" />나간 돈 · 지급+원금 상환+이자</span></div>
+        <table className="cv-ledger cv-ledger2"><caption className="peak-sr-only">월별 원장 (원)</caption>
+          <thead><tr><th scope="col">월</th><th scope="col">들어온 돈과 나간 돈</th><th scope="col">월 순흐름</th><th scope="col">월말 현금 · 차입잔액</th><th scope="col"><span className="peak-sr-only">세부 항목</span></th></tr></thead>
+          <tbody>{rows.flatMap((period, index) => {
+            const inflow = period.receipts + period.debt_draw;
+            const outflow = period.payments + period.principal_repayment + period.interest_paid;
+            const net = inflow - outflow;
+            const open = openMonth === period.month;
+            const detailId = `ledger-detail-${index}`;
+            const row = <tr key={period.month} className={`${index === peakIndex ? 'is-peak' : ''}${period.cash_deficit > 0 ? ' is-short' : ''}`}>
+              <th scope="row"><strong>{period.month}</strong><small>{index + 1}개월차{index === peakIndex ? ' · 최대 차입' : ''}</small></th>
+              <td className="cv-ledger-flows">
+                <span className="cv-flow"><i className="in" style={{ width: `${Math.max(inflow ? 2 : 0, inflow / flowMax * 100)}%` }} /><b>{compactWon(inflow)}</b></span>
+                <span className="cv-flow"><i className="out" style={{ width: `${Math.max(outflow ? 2 : 0, outflow / flowMax * 100)}%` }} /><b>{compactWon(outflow)}</b></span>
+              </td>
+              <td className={net < 0 ? 'cv-ledger-net is-neg' : 'cv-ledger-net'}>{net > 0 ? '+' : ''}{compactWon(net)}</td>
+              <td className="cv-ledger-close">{period.cash_deficit > 0
+                ? <span className="cv-badge cv-b-error">부족 {compactWon(period.cash_deficit)}</span>
+                : <strong>{compactWon(period.closing_cash)}</strong>}<small>차입잔액 {compactWon(period.closing_debt)}</small></td>
+              <td className="cv-ledger-more"><button type="button" className="peak-button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => setOpenMonth(open ? null : period.month)}><span className="peak-sr-only">{period.month} </span>{open ? '접기' : '세부'}</button></td>
+            </tr>;
+            return open ? [row, <tr key={period.month + ':detail'} id={detailId} className="cv-ledger-detail"><td colSpan={5}><dl>{periodFields.map(([key, label]) =>
+              <div key={key}><dt>{label}</dt><dd className={key === 'cash_deficit' && period[key] > 0 ? 'cv-negative' : ''}>{money.format(period[key])}원</dd></div>)}</dl></td></tr>] : [row];
+          })}</tbody>
         </table>
       </div>
       {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}

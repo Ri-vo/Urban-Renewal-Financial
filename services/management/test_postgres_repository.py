@@ -1,11 +1,13 @@
 """Run only against an empty, disposable PostgreSQL database."""
+from decimal import Decimal
 import multiprocessing
 import os
 from pathlib import Path
 import unittest
 
-from services.management.postgres_repository import PostgresRepository
+from services.management.postgres_repository import PostgresRepository, _from_json, _json
 from services.management.service import ManagementService
+from services.management.test_service import ledger
 from services.management.test_store import registration
 
 
@@ -14,6 +16,21 @@ def register_worker(dsn, start, results):
     service = ManagementService(PostgresRepository.from_dsn(dsn))
     item, created = service.register(registration())
     results.put((item["id"], created))
+
+
+class StorageJsonTest(unittest.TestCase):
+    def test_exact_decimal_and_user_marker_round_trip(self):
+        value = {
+            "amount": Decimal("9007199254740993.1200"),
+            "source": {"$peak_value": ["decimal", "1.23"]},
+            "nested": [34, 0.5, {"amount": Decimal("-0.00000000000100")}],
+        }
+        decoded = _from_json(_json(value))
+        self.assertEqual(decoded, value)
+        self.assertEqual(decoded["amount"].as_tuple(), value["amount"].as_tuple())
+        self.assertIsInstance(decoded["nested"][1], float)
+        with self.assertRaises(ValueError):
+            _json({"amount": Decimal("NaN")})
 
 
 @unittest.skipUnless(os.environ.get("PEAK_TEST_POSTGRES_DSN"), "Requires disposable PostgreSQL")
@@ -59,3 +76,19 @@ class PostgresIntegrationTest(unittest.TestCase):
             self.assertEqual([row["version"] for row in project["baselines"]], [1, 2])
             self.assertEqual(project["forecast_version"], 2)
             self.assertEqual(len(project["changes"]), 3)
+
+        finance = registration("finance")
+        finance.update(site={"id": "synthetic"}, plan_ref="AB",
+                       scenario_ref="DEV1-synthetic-benchmark",
+                       source_snapshot={"source_version": "synthetic-AB-v1"})
+        finance_id = service.register(finance)[0]["id"]
+        request = ledger()
+        service.revise(finance_id, {"expected_version": 1, "reason": "test",
+                                    "snapshot": {"finance_input": request}})
+        result = service.calculate(finance_id, {
+            "baseline_version": 1, "forecast_version": 2,
+            "model": "dev1-monthly-1.0", "input": request,
+        })
+        self.assertEqual(
+            ManagementService(reopened).calculation(finance_id, result["id"]), result
+        )

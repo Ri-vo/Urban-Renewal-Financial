@@ -1,12 +1,46 @@
 """Opt-in PostgreSQL storage for the existing management transaction contract."""
 from contextlib import contextmanager
 from copy import deepcopy
-from json import dumps
-from pathlib import Path
+from decimal import Decimal
+from json import dumps, loads
+
+
+_TAG = "$peak_value"
+
+
+def _encode(value):
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError("Non-finite management decimal")
+        return {_TAG: ["decimal", str(value)]}
+    if isinstance(value, dict):
+        mapped = {key: _encode(item) for key, item in value.items()}
+        # Keep a user-provided key distinct from a storage type marker.
+        if _TAG in value:
+            return {_TAG: ["object", list(mapped.items())]}
+        return mapped
+    if isinstance(value, (list, tuple)):
+        return [_encode(item) for item in value]
+    return value
+
+
+def _object_hook(value):
+    if len(value) == 1 and _TAG in value:
+        kind, payload = value[_TAG]
+        if kind == "decimal":
+            return Decimal(payload)
+        if kind == "object":
+            return dict(payload)
+        raise ValueError("Unknown management storage type")
+    return value
 
 
 def _json(value):
-    return dumps(value, ensure_ascii=False, allow_nan=False)
+    return dumps(_encode(value), ensure_ascii=False, allow_nan=False)
+
+
+def _from_json(value):
+    return loads(value, object_hook=_object_hook)
 
 
 class PostgresRepository:
@@ -39,10 +73,10 @@ class PostgresRepository:
     def _load(conn):
         projects, proposals = {}, {}
         for pid, proposal, baseline, forecast, payload in conn.execute(
-            "SELECT project_id, proposal_id, baseline_version, forecast_version, payload "
+            "SELECT project_id, proposal_id, baseline_version, forecast_version, payload::text "
             "FROM management.projects ORDER BY registration_order"
         ):
-            projects[pid] = dict(payload, id=pid, baseline_version=baseline,
+            projects[pid] = dict(_from_json(payload), id=pid, baseline_version=baseline,
                                  forecast_version=forecast, baselines=[], changes=[])
             proposals[proposal] = pid
         for table, field, order in (
@@ -50,15 +84,15 @@ class PostgresRepository:
             ("change_events", "changes", "position"),
         ):
             for pid, payload in conn.execute(
-                f"SELECT project_id, payload FROM management.{table} ORDER BY project_id, {order}"
+                f"SELECT project_id, payload::text FROM management.{table} ORDER BY project_id, {order}"
             ):
-                projects[pid][field].append(payload)
+                projects[pid][field].append(_from_json(payload))
         for pid, snapshot in conn.execute(
-            "SELECT p.project_id, f.snapshot FROM management.projects p "
+            "SELECT p.project_id, f.snapshot::text FROM management.projects p "
             "JOIN management.forecasts f ON f.project_id = p.project_id "
             "AND f.version = p.forecast_version"
         ):
-            projects[pid]["forecast"] = snapshot
+            projects[pid]["forecast"] = _from_json(snapshot)
         if any("forecast" not in p or len(p["baselines"]) != p["baseline_version"] for p in projects.values()):
             raise ValueError("Missing management version data")
         return {"projects": projects, "proposals": proposals}

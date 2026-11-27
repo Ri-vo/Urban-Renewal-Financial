@@ -36,7 +36,7 @@ export function ProjectManagement() {
     registeredAt: record?.registration.management_start_date ?? unknown,
     owner: record?.registration.owner ?? unknown, originProposal: record?.registration.proposal_id ?? unknown };
   const [tab, setTab] = useState(0);
-  const [selectedSchedule, setSelectedSchedule] = useState(0);
+  const [selectedSchedule, setSelectedSchedule] = useState<string | null>(null);
   const [selectedRisk, setSelectedRisk] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(0);
   const [assignment, setAssignment] = useState<{ projectId: string; riskId: string; value: Assignment } | null>(null);
@@ -54,7 +54,7 @@ export function ProjectManagement() {
     previousProject.current = activeId;
     returnContext.current = null;
     setTab(0);
-    setPanel(null); setEditor(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0);
+    setPanel(null); setEditor(null); setSelectedSchedule(null); setSelectedRisk(0); setSelectedMonth(0);
   }, [activeId]);
   useEffect(() => {
     const returning = returnContext.current;
@@ -71,8 +71,9 @@ export function ProjectManagement() {
   const proposalId = record?.registration.proposal_id;
   const proposalHref = proposalId && /^[A-Za-z0-9-]{1,128}$/.test(proposalId) ? `#/home/proposal/${proposalId}` : undefined;
 
-  const { axis, yearGroups, schedule } = scheduleData(record);
-  const row = schedule[selectedSchedule] ?? schedule[0];
+  const maturity = mb1?.pf?.bridge_maturity ?? null;
+  const { axis, yearGroups, schedule, maturityPosition } = scheduleData(record, maturity);
+  const row = schedule.find(item => item.id === selectedSchedule) ?? schedule[0];
   const linked = schedule.flatMap((item, index) => row?.relations.includes(item.id) ? [index] : []);
   const riskRows = Object.values(record?.risks ?? {}).map(risk => ({
     ...risk, title: risk.cause, due: risk.due_date, fund: risk.finance_ref ?? unknown,
@@ -273,19 +274,22 @@ export function ProjectManagement() {
                   <div className="pm-months" style={{ gridTemplateColumns: axis.length ? `repeat(${axis.length},minmax(0,1fr))` : undefined }}>{axis.map(m => <span key={m.index}>{m.label}</span>)}</div>
                 </div>
               </div>
+              {maturity && maturityPosition && <div className="pm-gantt-head">
+                <span className="pm-gantt-name">브릿지 만기 {maturity}</span>
+                <span className="pm-gantt-track" aria-hidden="true">
+                  <i className="pm-bar-milestone" style={{ left: maturityPosition.left }} />
+                </span>
+              </div>}
               {schedule.map((item, index) => {
                 const g = item.geometry;
-                const selected = index === selectedSchedule;
-                return <button key={item.id} className={`pm-gantt-row${selected ? ' is-selected' : linked.includes(index) ? ' is-linked' : ''}`} aria-pressed={selected} onClick={() => setSelectedSchedule(index)}>
+                const selected = item.id === row?.id;
+                return <button key={item.id} className={`pm-gantt-row${selected ? ' is-selected' : linked.includes(index) ? ' is-linked' : ''}`} aria-pressed={selected} onClick={() => setSelectedSchedule(item.id)}>
                   <span className="pm-gantt-name"><strong>{item.name}</strong>{linked.includes(index) && <Badge tone="sand">영향</Badge>}</span>
                   <span className="pm-gantt-track" aria-hidden="true">
-                    <i className="pm-bar-baseline" style={g.baseline} />
-                    {g.gap && <i className="pm-bar-gap" style={g.gap} />}
+                    {g.baseline && <i className="pm-bar-baseline" style={g.baseline} />}
                     {g.forecast && <i className={`pm-bar-forecast${item.changed ? ' is-changed' : ''}`} style={g.forecast} />}
-                    {g.milestone && <i className="pm-bar-milestone" style={g.milestone} />}
                     {g.unconfirmed && <i className="pm-bar-unconfirmed" style={g.unconfirmed} />}
-                    {g.tag && <b className={`pm-bar-tag pm-tag--${g.tag.tone}`} style={{ left: g.tag.left }}>{g.tag.text}</b>}
-                    <i className="pm-today" style={{ left: g.today }} />
+                    {g.today && <i className="pm-today" style={{ left: g.today }} />}
                   </span>
                   <span className="peak-sr-only">{`기준 ${item.baseline} · 현재 예상 ${item.forecast} · ${item.status}`}</span>
                 </button>;
@@ -296,7 +300,7 @@ export function ProjectManagement() {
             <table className="pm-table pm-sched">
               <caption className="peak-sr-only">일정 목록</caption><colgroup><col style={{ width: '19.7%' }} /><col style={{ width: '15.5%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '9.9%' }} /><col style={{ width: '12.7%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead><tr><th scope="col">일정</th><th scope="col">연결 근거</th><th scope="col">기준일</th><th scope="col">현재 예상일</th><th scope="col">실제일</th><th scope="col">담당</th><th scope="col">상태</th></tr></thead>
-              <tbody>{schedule.map((item, index) => <tr key={item.id} className={index === selectedSchedule ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(index)}>
+              <tbody>{schedule.map((item, index) => <tr key={item.id} className={item.id === row?.id ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(item.id)}>
                 <th scope="row">{item.name}</th><td className="muted">{item.basis}</td><td>{item.baseline}</td><td>{item.forecast}</td>
                 <td>{item.actual ?? '—'}</td><td>{item.owner}</td><td><Badge tone={item.changed ? 'brown' : 'neutral'}>{item.status}</Badge></td></tr>)}</tbody>
             </table>
@@ -332,7 +336,7 @@ export function ProjectManagement() {
             </form>}
             <div className="actions">
               {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'risk', project: record, riskId: risk.id })}>위험 조치 수정</Button>}
-              <Button disabled={risk.schedule < 0} onClick={() => { setSelectedSchedule(risk.schedule); setTab(0); }}>원인 일정 열기</Button>
+              <Button disabled={risk.schedule < 0} onClick={() => { setSelectedSchedule(risk.milestone_id); setTab(0); }}>원인 일정 열기</Button>
               <Button onClick={() => {
                 const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1.pf.first_pf_expected_draw
                   : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
@@ -418,7 +422,7 @@ export function ProjectManagement() {
               <caption className="peak-sr-only">월별 자금 흐름 (억원)</caption>
               <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">PF 인출</th><th scope="col">브릿지</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
               <tbody>{months.map((item, index) => <tr key={item.month}
-                className={[index === selectedMonth ? 'is-selected' : item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
+                className={[index === selectedMonth ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
                 <th scope="row"><button className="pm-row-button" aria-pressed={index === selectedMonth} onClick={() => setSelectedMonth(index)}>{item.month}</button></th>
                 <td>{item.payment}</td><td>{item.receipt}</td><td>{item.pf}</td><td>{item.bridge}</td>
                 <td className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.balance}</td>

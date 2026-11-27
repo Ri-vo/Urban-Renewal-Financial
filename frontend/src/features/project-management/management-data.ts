@@ -57,10 +57,10 @@ export function useManagementDetail(id: string | null, revision: number) {
 }
 
 const names = (ids: readonly string[], rows: Project['milestones']) => ids.map(id => rows[id]?.name ?? id).join(' · ');
-export function scheduleData(project: Project | null) {
+export function scheduleData(project: Project | null, maturity: string | null = null) {
   const milestones = project?.milestones ?? {};
   const items = Object.values(milestones);
-  const days = timeline(items.flatMap(item => [item.baseline_date, item.forecast_date, item.actual_date]));
+  const days = timeline([maturity, ...items.flatMap(item => [item.baseline_date, item.forecast_date, item.actual_date])]);
   const axis = days.map((day, index) => ({ index, year: day.slice(0, 4), label: Number(day.slice(5)) + '월' }));
   const position = (date: string | null) => {
     const index = date ? days.indexOf(date.slice(0, 7)) : -1;
@@ -77,12 +77,13 @@ export function scheduleData(project: Project | null) {
       precondition: names(item.predecessors, milestones) || null, links: names(relations, milestones) || null,
       relations, evidence: item.evidence, geometry: {
         baseline: position(item.baseline_date), forecast: position(item.forecast_date),
-        gap: undefined, milestone: undefined, unconfirmed: undefined, tag: undefined as { text: string; tone: string; left: string } | undefined,
+        unconfirmed: item.forecast_date || item.actual_date ? undefined
+          : position(item.baseline_date) ?? { left: '0%', width: '100%' },
         today: todayIndex < 0 ? undefined : (todayIndex * 100 / days.length) + '%',
       },
     };
   });
-  return { axis, yearGroups: [...new Set(axis.map(month => month.year))], schedule };
+  return { axis, yearGroups: [...new Set(axis.map(month => month.year))], schedule, maturityPosition: position(maturity) };
 }
 
 export function decisionData(project: Project | null) {

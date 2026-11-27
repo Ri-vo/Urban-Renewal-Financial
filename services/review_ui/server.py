@@ -25,6 +25,7 @@ DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
+EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
 class Handler(ApiHandler):
@@ -211,7 +212,48 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'sales_timing_calculation_failed'})
 
+    def investment_export_request(self, session_id, action):
+        try:
+            self.check_origin()
+            host = self.headers.get('Host')
+            origin = self.headers.get('Origin')
+            if (host not in (f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}')
+                    or origin != f'http://{host}' or self.client_address[0] != '127.0.0.1'):
+                raise SessionError('origin_not_allowed', 403)
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            body = self.read_body()
+            store = self.store()
+            with store._lock:
+                store._get(session_id)
+                if not hasattr(store, 'investment_exports'):
+                    from .investment_export import InvestmentExports
+                    store.investment_exports = InvestmentExports(store)
+                exports = store.investment_exports
+            if action == 'generate':
+                self.respond(200, exports.generate(session_id, body))
+            elif action == 'cancel':
+                self.respond(200, exports.cancel(session_id, body))
+            else:
+                manifest, data = exports.download(session_id, body)
+                self.send_response(200)
+                self.send_header('Content-Type', manifest['mime_type'])
+                self.send_header('Content-Disposition', f'attachment; filename="{manifest["filename"]}"')
+                self.send_header('Content-Length', str(manifest['size']))
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.end_headers()
+                self.wfile.write(data)
+        except SessionError as error:
+            self.respond(error.status, {'error': error.code})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception:
+            self.respond(500, {'error': 'export_generation_failed'})
+
     def do_POST(self):
+        if match := EXPORT_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.investment_export_request(*match.groups())
         if match := P33_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.reverse_request(match)
         if urlsplit(self.path).path.startswith('/api/management/'):

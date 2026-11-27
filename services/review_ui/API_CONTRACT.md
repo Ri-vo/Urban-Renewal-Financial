@@ -9,6 +9,8 @@
 
 ## Invariants
 
+P34의 공통 요청·Manifest·다운로드와 워크북 열 매핑은 [투자 검토 Excel 계약](INVESTMENT_EXPORT.md)에 기록한다.
+
 P33의 세션 역산 경로와 전송 예시는 [투자조건 역산 제품 인계](../../experiments/p33-integrated/PRODUCT_HANDOFF.md)에 있다. Risk의 기존 단변량 API와 별도로 현재 X1 Run을 바인딩한 선택 기능이다.
 
 - **Official evidence and assumptions.** A selected source binds Site identity and provenance. Plan and finance values retain their assumed status. Unverified identity, boundary, and approval edition stay unverified independently of scenario calculation.

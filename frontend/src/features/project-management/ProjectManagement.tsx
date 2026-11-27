@@ -8,9 +8,12 @@ import { decisionData, financeData, scheduleData, unknown, useManagementDetail }
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
+import { readPipeline } from '../deal-pipeline/pipeline';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
+type Selection = { tab: number; scheduleId: string | null; riskId: string | null; month: string | null };
+const defaultSelection: Selection = { tab: 0, scheduleId: null, riskId: null, month: null };
 
 function comparisonLabel(amount: ComparisonAmount) {
   if (amount.status === 'confirmed') return amount.value.toLocaleString('ko-KR');
@@ -35,10 +38,14 @@ export function ProjectManagement() {
   const project = { baselineVersion: record ? '기준계획 v' + record.baseline_version : unknown,
     registeredAt: record?.registration.management_start_date ?? unknown,
     owner: record?.registration.owner ?? unknown, originProposal: record?.registration.proposal_id ?? unknown };
-  const [tab, setTab] = useState(0);
-  const [selectedSchedule, setSelectedSchedule] = useState<string | null>(null);
-  const [selectedRisk, setSelectedRisk] = useState(0);
-  const [selectedMonth, setSelectedMonth] = useState(0);
+  const [selections, setSelections] = useState<Record<string, Selection>>({});
+  const { tab, scheduleId: selectedSchedule, riskId: selectedRisk, month: selectedMonth } =
+    (activeId && selections[activeId]) || defaultSelection;
+  function select(change: Partial<Selection>) {
+    if (activeId) setSelections(all => ({ ...all, [activeId]: { ...(all[activeId] ?? defaultSelection), ...change } }));
+  }
+  const setTab = (tab: number) => select({ tab });
+  const setSelectedSchedule = (scheduleId: string | null) => select({ scheduleId });
   const [assignment, setAssignment] = useState<{ projectId: string; riskId: string; value: Assignment } | null>(null);
   const saving = operation?.pending === 'save';
   const calculating = operation?.pending === 'calculate';
@@ -53,8 +60,7 @@ export function ProjectManagement() {
     if (!activeId || previousProject.current === activeId) return;
     previousProject.current = activeId;
     returnContext.current = null;
-    setTab(0);
-    setPanel(null); setEditor(null); setSelectedSchedule(null); setSelectedRisk(0); setSelectedMonth(0);
+    setPanel(null); setEditor(null);
   }, [activeId]);
   useEffect(() => {
     const returning = returnContext.current;
@@ -69,6 +75,10 @@ export function ProjectManagement() {
     returnContext.current = { id: activeId, opener: event.currentTarget, x: window.scrollX, y: window.scrollY };
   }
   const proposalId = record?.registration.proposal_id;
+  const registeredName = record && (readPipeline({ getItem: key => window.sessionStorage.getItem(key) })
+    .value.cases.find(item => item.local_deal_id === proposalId)?.display_name
+    ?? (typeof record.registration.site.name === 'string' && record.registration.site.name.trim()
+      ? record.registration.site.name : null));
   const proposalHref = proposalId && /^[A-Za-z0-9-]{1,128}$/.test(proposalId) ? `#/home/proposal/${proposalId}` : undefined;
 
   const maturity = mb1?.pf?.bridge_maturity ?? null;
@@ -81,7 +91,7 @@ export function ProjectManagement() {
     needsAssignment: !risk.owner || !risk.due_date, tone: (risk.owner ? 'neutral' : 'sand') as Tone,
     evidence: risk.resolution_evidence ? risk.id : null,
   }));
-  const risk = riskRows[selectedRisk] ?? riskRows[0];
+  const risk = riskRows.find(item => item.id === selectedRisk) ?? riskRows[0];
   const riskOwners = [...new Set(['', record?.registration.owner, ...riskRows.map(item => item.owner),
     ...Object.values(record?.milestones ?? {}).map(item => item.owner)]
     .filter((owner): owner is string => typeof owner === 'string'))];
@@ -92,7 +102,7 @@ export function ProjectManagement() {
   }
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
-  const month = months[selectedMonth] ?? months[0];
+  const month = months.find(item => item.month === selectedMonth) ?? months[0];
   const scheduleMonth = row && record?.milestones[row.id]?.forecast_date?.slice(0, 7);
   const linkedScheduleMonth = months.findIndex(item => item.month === scheduleMonth);
   const counts = [String(schedule.filter(item => item.changed).length || ''),
@@ -205,7 +215,7 @@ export function ProjectManagement() {
   }}>
     <header className="pm-header">
       <div className="pm-title">
-        <h1 tabIndex={-1}>{typeof record?.registration.site.name === 'string' ? record.registration.site.name : '정비 사업 관리'}</h1>
+        <h1 tabIndex={-1}>{registeredName ?? '정비 사업 관리'}</h1>
         <div className="pm-badges">
           <Badge tone="brown">{`${project.baselineVersion} · ${project.registeredAt}`}</Badge>
           <Badge tone="neutral">{record ? `전망 v${record.forecast_version}` : '전망 판본 미확인'}</Badge>
@@ -255,8 +265,7 @@ export function ProjectManagement() {
             <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
             {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'pf', project: record })}>PF 일정 수정</Button>}
             {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
-              setSelectedRisk(riskRows.findIndex(item => item.id === mb1.pf?.risk_id));
-              setTab(1);
+              select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
           </div>}
           <div className="pm-section-head">
@@ -307,7 +316,7 @@ export function ProjectManagement() {
           </div>
           {row && <div className="pm-panel pm-detail-grid">
             <div><small>선택한 일정</small><strong className="pm-detail-title">{row.name}</strong><span><Badge tone={row.changed ? 'brown' : 'neutral'}>{row.status}</Badge></span></div>
-            {linkedScheduleMonth >= 0 && <Button onClick={() => { setSelectedMonth(linkedScheduleMonth); setTab(2); }}>
+            {linkedScheduleMonth >= 0 && <Button onClick={() => select({ month: months[linkedScheduleMonth].month, tab: 2 })}>
               {scheduleMonth} 자금 행 열기
             </Button>}
             <div><small>선행조건</small><span>{row.precondition ?? '없음'}</span></div>
@@ -318,8 +327,8 @@ export function ProjectManagement() {
 
         {tab === 1 && <section role="tabpanel" id="pm-panel-1" aria-labelledby="pm-tab-1" className="pm-section">
           <div className="pm-section-head"><h2>위험·조치</h2><Button disabled>위험 직접 등록</Button></div>
-          <ul className="pm-surface pm-risk-list">{riskRows.map((item, index) => <li key={item.id}>
-            <button aria-pressed={index === selectedRisk} onClick={() => setSelectedRisk(index)}>
+          <ul className="pm-surface pm-risk-list">{riskRows.map(item => <li key={item.id}>
+            <button aria-pressed={item.id === risk?.id} onClick={() => select({ riskId: item.id })}>
               <span className="pm-risk-top"><strong>{item.title}</strong><Badge tone={item.tone}>{item.status}</Badge></span>
               <span className="muted">{`${item.source} · 담당 ${item.owner ?? '미지정'} · 기한 ${item.due ?? '미지정'}`}</span>
             </button></li>)}</ul>
@@ -342,7 +351,7 @@ export function ProjectManagement() {
                   : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
                 if (linkedDate) {
                   const linkedMonth = months.findIndex(item => item.month === linkedDate.slice(0, 7));
-                  if (linkedMonth >= 0) setSelectedMonth(linkedMonth);
+                  if (linkedMonth >= 0) select({ month: months[linkedMonth].month });
                 }
                 setTab(2);
               }}>최신 경제성 보기</Button>
@@ -421,9 +430,9 @@ export function ProjectManagement() {
             <table className="pm-table pm-months-table">
               <caption className="peak-sr-only">월별 자금 흐름 (억원)</caption>
               <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">PF 인출</th><th scope="col">브릿지</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
-              <tbody>{months.map((item, index) => <tr key={item.month}
-                className={[index === selectedMonth ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
-                <th scope="row"><button className="pm-row-button" aria-pressed={index === selectedMonth} onClick={() => setSelectedMonth(index)}>{item.month}</button></th>
+              <tbody>{months.map(item => <tr key={item.month}
+                className={[item.month === month?.month ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
+                <th scope="row"><button className="pm-row-button" aria-pressed={item.month === month?.month} onClick={() => select({ month: item.month })}>{item.month}</button></th>
                 <td>{item.payment}</td><td>{item.receipt}</td><td>{item.pf}</td><td>{item.bridge}</td>
                 <td className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.balance}</td>
                 <td>{item.state && <Badge tone={item.state === 'missing' ? 'sand' : 'brown'}>{monthTag[item.state]}</Badge>}</td></tr>)}</tbody>

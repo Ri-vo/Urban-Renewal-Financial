@@ -72,6 +72,7 @@ def workflow(page, output):
     first = register(page, 'MF2 검증 사업 A')
     second = register(page, 'MF2 검증 사업 B')
     page.goto(f'{ORIGIN}/#/manage/{first}')
+    expect(page.get_by_role('heading', name='MF2 검증 사업 A', exact=True)).to_be_visible()
     url = f'{ORIGIN}{BASE}/{first}'
     editor = page.locator('.pm-editor')
     milestones = page.request.get(url).json()['milestones']
@@ -125,7 +126,7 @@ def workflow(page, output):
     capture(page, output, '02-risk')
 
     page.get_by_role('tab', name='경제성·자금', exact=False).click()
-    for account, status in [('confirmed_zero', 'confirmed'), ('missing_amount', 'missing')]:
+    for account, status in [('confirmed_zero', 'confirmed'), ('missing_amount', 'missing'), ('unsupported_amount', 'unsupported')]:
         page.get_by_role('button', name='월별 실적 입력').click()
         editor.get_by_label('실적 월').fill('2027-02')
         editor.get_by_label('계정 코드').fill(account)
@@ -136,14 +137,18 @@ def workflow(page, output):
         actual = save(page, editor, '/actuals')
     assert actual['values']['confirmed_zero']['value'] == 0
     assert actual['values']['missing_amount']['value'] is None
+    assert actual['values']['unsupported_amount'] == {'status': 'unsupported', 'value': None}
+    assert page.request.get(url).json()['actuals']['2027-02']['values'] == actual['values']
     table = page.get_by_role('table', name='월·계정별 재무 비교 (원)')
     expect(table.get_by_role('row').filter(has_text='confirmed_zero').get_by_role('cell', name='0', exact=True)).to_be_visible()
     expect(table.get_by_role('row').filter(has_text='missing_amount')).to_contain_text('미입력')
+    expect(table.get_by_role('row').filter(has_text='unsupported_amount')).to_contain_text('미지원')
     expect(page.get_by_text('재계산 필요', exact=True).first).to_be_visible()
     capture(page, output, '03-finance-zero-missing-stale')
 
     baseline = page.request.get(url + '/baselines/1').json()
     page.get_by_role('button', name='기준계획 개정', exact=True).click()
+    expect(editor.get_by_text('변경 권한 정책 미확인', exact=False)).to_be_visible()
     editor.get_by_label('변경할 판본 필드').fill('{"mf2_validation":"revised"}')
     editor.get_by_label('변경 사유').fill('기준판본 불변성 확인')
     revised = save(page, editor, '/baselines')
@@ -166,6 +171,16 @@ def workflow(page, output):
     assert forecast['forecast']['mf2_validation'] == 'forecast'
     expect(editor).to_have_count(0)
     expect(page.get_by_role('table', name='관리 금융 지표 (원)')).to_be_visible()
+    current = page.request.get(url).json()
+    current_calcs = [item for item in current['calculations'].values() if item['status'] == 'current']
+    assert len(current_calcs) == 1
+    result = page.request.get(url + '/calculations/' + current_calcs[0]['id']).json()
+    assert result['binding']['forecast_version'] == forecast['forecast_version']
+    if result['result']['status'] == 'calculated':
+        expect(page.get_by_text('재계산 필요', exact=True).filter(visible=True)).to_have_count(0)
+    else:
+        assert result['result']['status'] == 'blocked_missing_inputs'
+        expect(page.locator('.pm-stale')).to_be_visible()
 
     judgment = page.get_by_role('button', name='등록 당시 근거 보기')
     judgment.click()
@@ -225,6 +240,13 @@ def workflow(page, output):
     expect(page.get_by_role('button', name='일정 등록', exact=True)).to_be_enabled()
     assert created['id'] not in page.request.get(f'{ORIGIN}{BASE}/{second}').json()['milestones']
     expect(page.get_by_text('MF2 새 일정', exact=True)).to_have_count(0)
+    expect(page.get_by_role('heading', name='MF2 검증 사업 B', exact=True)).to_be_visible()
+    page.evaluate('(id) => { location.hash = "#/manage/" + id; }', first)
+    expect(page.get_by_role('tab', name='경제성·자금', exact=False)).to_have_attribute('aria-selected', 'true')
+    expect(page.get_by_role('button', name='2027-02', exact=True)).to_have_attribute('aria-pressed', 'true')
+    page.get_by_role('tab', name='일정·선행조건', exact=False).click()
+    expect(page.locator('.pm-gantt-row').filter(has_text='MF2 새 일정')).to_have_attribute('aria-pressed', 'true')
+    capture(page, output, '12-project-selection-restored')
     missing_id = 'f' * 32
     assert page.request.get(f'{ORIGIN}{BASE}/{missing_id}').status == 404
     page.goto(f'{ORIGIN}/#/manage/{missing_id}')

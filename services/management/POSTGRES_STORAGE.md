@@ -29,3 +29,11 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
 0003은 일정, 일정 기준판본, 선후행, 위험, 월별 실적의 별도 테이블을 준비한다. 첫 저장소는 여전히 이 상태를 사업 JSON과 기존 이력에서 읽는다. 검증용 SQL은 배포 순서에 포함하지 않는다.
 
 빈 일회용 PostgreSQL에 0001과 0003을 적용하고 psql -X -v ON_ERROR_STOP=1 -f services/management/migrations/verify_0003.sql 로 제약을 확인한다. 장기적으로는 같은 프로젝트 내 참조와 선후행 순환을 서비스에서 검증한다. 월별 실적은 가장 최근 revision의 행만 한 묶음으로 읽는다. 분리 테이블을 읽는 코드와 기존 JSON 전환·동등성 검증은 별도 변경이다.
+
+### 기존 사업 데이터 복사 검증
+
+PEAK_MANAGEMENT_BACKFILL_DSN에 승인된 격리 대상의 연결 정보를 제공한 뒤, python -m services.management.backfill_business_tables로 실행한다. 0001과 0003이 먼저 적용되어 있어야 한다. 저장소와 같은 트랜잭션 잠금을 사용해 기존 사업 JSON과 변경 이벤트를 읽고, 새 테이블의 모든 행을 기대값과 대조한다. 같은 스냅샷의 재실행은 안전하고, 원래 데이터와 다른 행이 있으면 이전 쓰기까지 롤백한다. 이 도구는 전환 중 일회성 복사 및 검증용이며, 지속 동기화에는 사용하지 않는다.
+
+일정과 기준판본, 위험 및 월별 현재값을 복사한다. 과거 월별 수정 기록은 기존 변경 이벤트에 남긴다. 과거 월별 비교 기준은 원본에 없을 수 있으므로 새 테이블에 추정해서 생성하지 않는다. 앱은 아직 기존 JSON을 읽고 쓰므로 API 전환과 기존 저장소 폐기는 별도 구현과 검증이 필요하다.
+
+PEAK_TEST_BACKFILL_DSN을 빈 별도 테스트 DB로 지정한 뒤 python -m unittest services.management.test_business_backfill 로 복사·재실행·불일치 롤백을 검증한다.

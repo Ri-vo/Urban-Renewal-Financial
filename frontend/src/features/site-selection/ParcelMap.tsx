@@ -1,3 +1,6 @@
+import { useAtlasLayers } from './atlas-layers';
+import { parcelMapProjection } from './parcel-data';
+import { MAP_WIDTH, MAP_HEIGHT } from './parcel-projection';
 import { useEffect, useMemo, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, projectParcels, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
@@ -17,9 +20,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const layer = false;
   const background: string[] = [];
-  const parcels = useMemo(() => projectParcels(features), [features]);
+  const projection = useMemo(() => parcelMapProjection(features), [features]);
+  const layers = useAtlasLayers(active, projection);
+  const parcels = useMemo(() => projectParcels(features, projection), [features, projection]);
   const omitted = useMemo(() => features.length - new Set(parcels.map(parcel => parcel.feature.properties.pnu)).size, [features, parcels]);
   const status = [message, omitted ? `SVG에서 표현할 수 없는 필지 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
@@ -149,7 +153,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
 
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
     <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3>
-      <button className="peak-button" aria-pressed={layer} disabled title="도시계획 범례에 대응하는 검증된 레이어 미연결">{layer ? '도시계획 레이어 끄기' : '도시계획 레이어 켜기'}</button></div>
+      {layers.controls}</div>
     <div className="cv-surface cv-parcel-map">
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
         <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
@@ -169,17 +173,18 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       </ul>}
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
       <div className="cv-parcel-canvas">
-        <svg viewBox="0 0 640 380" role="img" aria-label="필지 지도 · 주황은 선택한 필지">
+        <svg ref={layers.svg} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label="필지 지도 · 주황은 선택한 필지">
           {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-          <g aria-hidden="true" opacity={layer ? 1 : 0}><path d="" fill="#F4A983" opacity="0.12" /><path d="" fill="#543E35" opacity="0.07" /></g>
           {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
             stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
             onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
           <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
           <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
+          {layers.overlay}
         </svg>
-        {layer && <div className="cv-parcel-legend"><strong>도시계획 레이어</strong><span><i style={{ background: '#F4A983', opacity: 0.5 }} />제2종일반주거지역</span><span><i style={{ background: '#543E35', opacity: 0.3 }} />준주거지역</span><span><i className="dash" />후보 표시 경계</span></div>}
+        {layers.legend}
       </div>
+      {layers.statuses}
       <div className="cv-panel cv-parcel-summary">
         <div>{[['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`], ['면적 반영', chosen.length ? `0 / ${chosen.length}건` : '–']].map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>

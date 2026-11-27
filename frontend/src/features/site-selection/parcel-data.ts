@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parcelProjection } from './parcel-projection';
 
 const pnu = z.string().regex(/^(?:11|41)\d{8}[12]\d{8}$/);
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
@@ -182,21 +183,19 @@ export async function loadParcelDetails(parcel: ParcelFeature, signal: AbortSign
   return reply;
 }
 
-export function projectParcels(features: ParcelFeature[]) {
+export function parcelMapProjection(features: ParcelFeature[]) {
+  return parcelProjection(extent(features));
+}
+
+export function projectParcels(features: ParcelFeature[], projection = parcelMapProjection(features)) {
   const rings = features.flatMap(feature => {
     const parts = polygons(feature);
     // Skip the entire parcel if the SVG would omit an interior ring.
     return parts.some(polygon => polygon.length !== 1) ? []
       : parts.map(([points], index) => ({ feature, index, points }));
   });
-  const [w, s, e, n] = extent(features);
-  if (!(e > w && n > s)) return [];
-  const longitudeScale = Math.cos((s + n) * Math.PI / 360);
-  const scale = Math.min(600 / ((e - w) * longitudeScale), 340 / (n - s));
+  if (!projection) return [];
   return rings.map(({ feature, index, points }) => ({
-    feature, index, points: points.map(([x, y]) => [
-      320 + (x - (w + e) / 2) * longitudeScale * scale,
-      190 - (y - (s + n) / 2) * scale,
-    ].join(',')).join(' '),
+    feature, index, points: points.map(point => projection.project(point).join(',')).join(' '),
   }));
 }

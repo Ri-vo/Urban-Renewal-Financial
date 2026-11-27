@@ -63,6 +63,8 @@ class PostgresRepository:
     def transaction(self):
         with self._connect() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            conn.execute("SET LOCAL lock_timeout = '2s'")
+            conn.execute("SET LOCAL statement_timeout = '15s'")
             conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
             state = self._load(conn)
             before = deepcopy(state)

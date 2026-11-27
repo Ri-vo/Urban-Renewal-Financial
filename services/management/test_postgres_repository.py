@@ -4,6 +4,9 @@ import multiprocessing
 import os
 from pathlib import Path
 import unittest
+from threading import Thread
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 from services.management.postgres_repository import PostgresRepository, _from_json, _json
 from services.management.service import ManagementService
@@ -92,3 +95,42 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.assertEqual(
             ManagementService(reopened).calculation(finance_id, result["id"]), result
         )
+
+        app_access = migration.with_name("0002_app_access.sql")
+        with psycopg.connect(dsn) as conn:
+            conn.execute(app_access.read_text(encoding="utf-8-sig"))
+            conn.execute("CREATE ROLE peak_test_app LOGIN")
+            conn.execute("GRANT peak_management_app TO peak_test_app")
+
+        app_dsn = psycopg.conninfo.make_conninfo(dsn, user="peak_test_app")
+        app_repository = PostgresRepository.from_dsn(app_dsn)
+        app_service = ManagementService(app_repository)
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with psycopg.connect(app_dsn) as conn:
+                conn.execute("DELETE FROM management.change_events")
+
+        with psycopg.connect(dsn) as blocker:
+            blocker.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
+            with self.assertRaises(psycopg.errors.LockNotAvailable):
+                app_service.get(pid)
+        app_service.revise(pid, {"expected_version": 2, "snapshot": {}, "reason": "app write"})
+
+        from services.management.postgres_server import create_server
+
+        for configured, status in ((None, 503), (app_dsn, 200)):
+            with create_server(0, configured) as server:
+                thread = Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    url = f"http://127.0.0.1:{server.server_port}/api/management/projects/{pid}"
+                    if status == 503:
+                        with self.assertRaises(HTTPError) as error:
+                            urlopen(url, timeout=5)
+                        self.assertEqual(error.exception.code, 503)
+                        error.exception.close()
+                    else:
+                        with urlopen(url, timeout=5) as response:
+                            self.assertEqual(response.status, 200)
+                finally:
+                    server.shutdown()
+                    thread.join()

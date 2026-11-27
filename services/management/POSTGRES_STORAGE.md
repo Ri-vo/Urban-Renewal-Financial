@@ -15,3 +15,11 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
     python -m unittest services.management.test_postgres_repository
 
 테스트 DB에만 적용한 경우 일회용 환경을 폐기하면 된다. 실제 데이터가 생긴 운영 저장소의 롤백은 이전 앱 구성으로 전환하고 DB를 보존하는 절차와 사전 백업 복원을 별도로 검증한 뒤 승인한다.
+
+## 앱 연결 준비와 권한 분리
+
+- 격리 환경에서 0001과 0002를 순서대로 각각 트랜잭션으로 적용한다. 0002는 역할 생성 권한과 대상 객체의 권한을 부여할 수 있는 관리 계정으로 PostgreSQL 클러스터마다 한 번만 실행한다. 이미 같은 이름의 역할이 있으면 중단하므로 소유권과 멤버십을 확인한 뒤 진행한다.
+- 승인된 앱 로그인 계정에만 peak_management_app 멤버십과 대상 DB CONNECT 권한을 부여한다. 앱 로그인은 스키마나 테이블의 소유자가 아니어야 한다. 판본과 이력에 UPDATE/DELETE 권한이 없다.
+- 앱 시작 환경에 비밀 경로로 URF_MANAGEMENT_POSTGRES_DSN을 주입하고, python -m services.management.postgres_server --port 8767로 실행한다. 이 프로세스는 루프백에만 바인딩한다. DSN이 비어 있으면 기존 503 동작을 유지한다.
+- 잠금 대기 2초 및 SQL 문 실행 15초를 넘기면 PostgreSQL이 요청을 중단하고 트랜잭션을 롤백한다. HTTP 계약은 기존 management_operation_failed 503을 반환한다.
+- 운영 전환 전에는 업무 데이터로 복원 및 앱 중지·재시작 절차를 검증한다. 롤백은 PostgreSQL 앱 프로세스를 중지하고 기존 앱 시작 설정으로 되돌린 뒤 Business DB를 보존한다.

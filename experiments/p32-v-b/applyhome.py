@@ -59,16 +59,21 @@ def supply_cases():
     return cases
 
 
+COMPETITION_KEY = 'REB_APPLYHOME_COMPETITION_API_KEY'
+
+
 def capture_plan(scope, env_file):
     sys.path.insert(0, str(ROOT))
     from tools.r3_validation.config.env import load_credentials
 
-    configured = load_credentials(env_file, additional_service_keys=(APPLYHOME_KEY,))
-    if not configured[APPLYHOME_KEY]:
-        raise ValueError(APPLYHOME_KEY + ' is missing')
-    key = os.environ[APPLYHOME_KEY]
+    configured = load_credentials(env_file, additional_service_keys=(APPLYHOME_KEY, COMPETITION_KEY))
+    legacy_name = COMPETITION_KEY if scope == 'competition' else 'DATA_GO_KR_SERVICE_KEY'
+    name = legacy_name if scope != 'market-models' and configured[legacy_name] else APPLYHOME_KEY
+    if not configured[name]:
+        raise ValueError(name + ' is missing')
+    key = os.environ[name]
     if not re.fullmatch(r'[^\s]+', key):
-        raise ValueError(APPLYHOME_KEY + ' has invalid whitespace')
+        raise ValueError(name + ' has invalid whitespace')
     if scope == 'competition':
         cases = competition_cases()
     elif scope == 'supply':

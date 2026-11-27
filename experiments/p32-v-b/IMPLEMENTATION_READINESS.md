@@ -74,4 +74,4 @@ python -m unittest discover -s experiments/p32-v-b -v
 python -m compileall -q experiments/p32-v-b
 ```
 
-`--env-file`을 생략하면 프로세스 환경변수를 사용한다. 공급은 기존 `DATA_GO_KR_SERVICE_KEY` 및 `data_go_api` 별칭을 사용한다. 경쟁률은 `REB_APPLYHOME_COMPETITION_API_KEY`를 사용하며 그 키가 없으면 해당 수집을 중단한다. 라이브 재수집에서는 공고·필드·판본이 바뀔 수 있다. 자동 CI에 라이브 호출을 추가하지 않았다. 단지별 과거 입주 이력은 이전 반기 단지 파일 또는 이후 직접 보존한 두 판본을 확보할 때까지 비워 둔다.
+`--env-file`을 생략하면 프로세스 환경변수를 사용한다. 공급은 `DATA_GO_KR_SERVICE_KEY` 및 `data_go_api` 별칭을 우선 사용하고, 경쟁률은 `REB_APPLYHOME_COMPETITION_API_KEY`를 우선 사용한다. 해당 전용 키가 없으면 각각 `APPLYHOME_API_KEY`를 사용하며, 둘 다 없으면 해당 수집을 중단한다. `market-models`는 `APPLYHOME_API_KEY`를 사용한다. 라이브 재수집에서는 공고·필드·판본이 바뀔 수 있다. 자동 CI에 라이브 호출을 추가하지 않았다. 단지별 과거 입주 이력은 이전 반기 단지 파일 또는 이후 직접 보존한 두 판본을 확보할 때까지 비워 둔다.

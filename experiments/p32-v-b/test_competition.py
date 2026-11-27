@@ -5,7 +5,7 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
-from applyhome import (APPLYHOME_KEY, GENERAL_COMPETITION, SPECIAL_COMPETITION,
+from applyhome import (APPLYHOME_KEY, COMPETITION_KEY, GENERAL_COMPETITION, SPECIAL_COMPETITION,
                        capture_plan)
 from competition import (capture_rows, distinct_rows, normalize_general, normalize_special,
                          parse_rate)
@@ -19,7 +19,7 @@ class CompetitionCredentialTests(unittest.TestCase):
                            encoding='utf-8')
             supply_key, supply = capture_plan('supply', env)
             competition_key, competition = capture_plan('competition', env)
-            self.assertEqual(supply_key, 'new+key')
+            self.assertEqual(supply_key, 'legacy+key')
             self.assertEqual(competition_key, 'new+key')
             self.assertTrue(all(not case[0].startswith('ApplyhomeInfoCmpetRtSvc/')
                                 for case in supply.values()))
@@ -34,6 +34,14 @@ class CompetitionCredentialTests(unittest.TestCase):
             os.environ[APPLYHOME_KEY] = 'competition%2Fkey%3D'
             self.assertEqual(capture_plan('competition', None)[0], 'competition/key=')
             self.assertEqual(os.environ['DATA_GO_KR_SERVICE_KEY'], 'only-supply')
+
+    def test_original_credentials_take_precedence_for_their_own_scopes(self):
+        with patch.dict(os.environ, {'DATA_GO_KR_SERVICE_KEY': 'supply%2Bkey',
+                                     COMPETITION_KEY: 'competition%2Bkey',
+                                     APPLYHOME_KEY: 'shared%2Bkey'}, clear=True):
+            self.assertEqual(capture_plan('supply', None)[0], 'supply+key')
+            self.assertEqual(capture_plan('competition', None)[0], 'competition+key')
+            self.assertEqual(capture_plan('market-models', None)[0], 'shared+key')
 
 
 class CompetitionContractTests(unittest.TestCase):

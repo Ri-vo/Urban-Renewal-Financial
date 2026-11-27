@@ -27,6 +27,9 @@ export const projectSchema = z.object({
 }).passthrough();
 export const historySchema = z.array(z.object({
   id:z.string(),entity:z.string(),field:z.string(),reason:z.string(),timestamp:z.string(),
+  actor: textOrNull.optional(),
+  impacts: z.array(z.object({ type: z.string(), id: z.string() })).optional(),
+  forecast_version: z.number().int().optional(),
 }).passthrough());
 export type Project = z.infer<typeof projectSchema>;
 export type History = z.infer<typeof historySchema>;

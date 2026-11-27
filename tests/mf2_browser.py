@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from services.x1_consumer.factory import build_pipeline
 
 from .mf1_browser import BASE, ORIGIN, OUT as MF1_OUTPUT, atlas_round_trip, proposal, server
 
@@ -28,6 +29,59 @@ def save(page, editor, suffix, status=200):
 def capture(page, output, name):
     assert page.evaluate('window.innerWidth') == 1440
     page.screenshot(path=output / f'{name}.png', full_page=True)
+
+
+def verify_supported_calculation(page, output):
+    request = build_pipeline(calculate=False).view()['request']
+    plan, scenario = request['plan'], request['scenario']
+    headers = {'Origin': ORIGIN}
+    registration = page.request.post(ORIGIN + BASE, headers=headers, data={
+        'proposal_id': 'mf2-supported-calculation',
+        'site': {'id': plan['site_id'], 'name': 'MF2 지원 계산 검증'},
+        'plan_ref': plan['plan_id'], 'scenario_ref': scenario['scenario_id'],
+        'source_snapshot': {'source_version': plan['source_version']},
+        'provenance': {'source': 'synthetic'},
+        'management_start_date': '2026-06-01', 'baseline': {'finance_input': request},
+    })
+    assert registration.status == 201, registration.text()
+    project_id = registration.json()['id']
+    url = ORIGIN + BASE + '/' + project_id
+    page.goto(f'{ORIGIN}/#/manage/{project_id}')
+    expect(page.get_by_text('관리 시작 2026-06-01', exact=True)).to_be_visible()
+    expect(page.get_by_text('기준계획 v1 · 등록일', exact=False)).to_be_visible()
+    page.get_by_role('tab', name='경제성·자금', exact=False).click()
+    calculate = page.get_by_role('button', name='최신 전망 재계산', exact=True)
+    with page.expect_response(lambda response: response.url == url + '/calculations' and response.request.method == 'POST') as pending:
+        calculate.click()
+    response = pending.value
+    assert response.status == 200
+    calculation = response.json()
+    assert calculation['result']['status'] == 'calculated'
+    assert calculation['binding']['forecast_version'] == 1
+    expect(page.locator('.pm-stale')).to_have_count(0)
+    periods = calculation['result']['periods']
+    maximum = max(period['closing_debt'] for period in periods)
+    peak_months = ' · '.join(period['month'] for period in periods if period['closing_debt'] == maximum)
+    expect(page.get_by_role('row').filter(has_text='최대 차입월').get_by_role('cell').last).to_have_text(peak_months)
+    capture(page, output, '14-supported-calculation')
+    risk = page.request.post(url + '/risks', headers=headers, data={
+        'expected_version': 1, 'cause': '특정 재무 계산 참조', 'impact': '금융 근거 확인', 'status': 'open',
+        'milestone_id': None, 'change_id': None, 'finance_ref': calculation['id'],
+        'owner': None, 'due_date': None, 'mitigation_action': None, 'action_status': 'pending',
+        'resolution_evidence': None, 'reason': '과거 계산 참조 검증',
+    })
+    assert risk.status == 200, risk.text()
+    page.reload()
+    page.get_by_role('tab', name='위험·조치', exact=False).click()
+    link = page.get_by_role('button', name='최신 경제성 보기')
+    link.click()
+    evidence = page.get_by_role('region', name='위험에 연결된 재무 계산')
+    expect(evidence.get_by_text(calculation['id'], exact=True)).to_be_visible()
+    expect(evidence.get_by_text('예상 사업손익', exact=False)).to_be_visible()
+    expect(page.locator('.pm-stale')).to_be_visible()
+    capture(page, output, '15-referenced-historical-calculation')
+    page.get_by_role('button', name='위험 상세로 돌아가기').click()
+    expect(link).to_be_focused()
 
 
 def verify_schedule_dependency(page, output, url, editor, created):
@@ -303,6 +357,7 @@ def main():
             page = context.new_page()
             with server(True):
                 workflow(page, output)
+                verify_supported_calculation(page, output)
                 MF1_OUTPUT.mkdir(parents=True, exist_ok=True)
                 atlas_round_trip(page)
             with server(False):

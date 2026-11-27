@@ -2055,6 +2055,394 @@
           }
         ]
       }
+    },
+    "/api/management/projects/{id}/financial-comparison": {
+      "get": {
+        "summary": "Read management financial comparison",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialComparison"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/pf-schedule": {
+      "get": {
+        "summary": "Read PF dates and bridge maturity diagnosis",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PFSchedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "const": "GET, POST"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Revise one explicit PF schedule event",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PFSchedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "const": "GET, POST"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Content length required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON content type required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PFScheduleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/management/projects/{id}/registration-decision": {
+      "get": {
+        "summary": "Read the original registration decision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "const": "GET"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2088,13 +2476,24 @@
             "format": "date"
           },
           "baseline": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "monthly_ledger": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthlyLedgerRow"
+                }
+              }
+            }
           },
           "owner": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "decision_reference": {
+            "$ref": "#/components/schemas/DecisionReference"
           }
         },
         "required": [
@@ -2117,7 +2516,15 @@
             "minimum": 1
           },
           "snapshot": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "monthly_ledger": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthlyLedgerRow"
+                }
+              }
+            }
           },
           "reason": {
             "type": "string",
@@ -2155,7 +2562,15 @@
             "minimum": 1
           },
           "snapshot": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "monthly_ledger": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthlyLedgerRow"
+                }
+              }
+            }
           },
           "reason": {
             "type": "string",
@@ -2608,6 +3023,12 @@
               "string",
               "null"
             ]
+          },
+          "comparison_basis": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComparisonBasis"
+            }
           }
         },
         "required": [
@@ -4276,6 +4697,1534 @@
           "review_required"
         ],
         "additionalProperties": false
+      },
+      "ComparisonBasis": {
+        "type": "object",
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "enum": [
+              "KRW"
+            ]
+          },
+          "source_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "snapshot_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "scope_id",
+          "unit",
+          "source_version",
+          "snapshot_id"
+        ],
+        "additionalProperties": false
+      },
+      "MonthlyLedgerRow": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "account": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "comparison_basis": {
+            "$ref": "#/components/schemas/ComparisonBasis"
+          }
+        },
+        "required": [
+          "month",
+          "account",
+          "value",
+          "comparison_basis"
+        ],
+        "additionalProperties": false
+      },
+      "DecisionReference": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "input_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "decision",
+          "note",
+          "session_id",
+          "event_version",
+          "input_hash"
+        ],
+        "additionalProperties": false
+      },
+      "ComparisonAmount": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "confirmed",
+              "missing",
+              "not_calculated",
+              "unsupported",
+              "stale",
+              "not_applicable"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison_basis": {
+            "$ref": "#/components/schemas/ComparisonBasis"
+          }
+        },
+        "required": [
+          "status",
+          "value",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "status": {
+              "const": "confirmed"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "value": {
+              "type": "integer"
+            },
+            "reason": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "value": {
+              "type": "null"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "ComparisonActual": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "confirmed",
+              "missing",
+              "not_calculated",
+              "unsupported",
+              "stale",
+              "not_applicable"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparison_basis": {
+            "$ref": "#/components/schemas/ComparisonBasis"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "value",
+          "reason",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "status": {
+              "const": "confirmed"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "value": {
+              "type": "integer"
+            },
+            "reason": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "value": {
+              "type": "null"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "ComparisonRow": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "account": {
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "KRW"
+            ]
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/ComparisonAmount"
+          },
+          "actual": {
+            "$ref": "#/components/schemas/ComparisonActual"
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/ComparisonAmount"
+          },
+          "delta": {
+            "type": "object",
+            "properties": {
+              "actual_minus_baseline": {
+                "$ref": "#/components/schemas/ComparisonAmount"
+              },
+              "forecast_minus_baseline": {
+                "$ref": "#/components/schemas/ComparisonAmount"
+              }
+            },
+            "required": [
+              "actual_minus_baseline",
+              "forecast_minus_baseline"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "month",
+          "account",
+          "unit",
+          "baseline",
+          "actual",
+          "forecast",
+          "delta"
+        ],
+        "additionalProperties": false
+      },
+      "FinanceProjectionBinding": {
+        "type": "object",
+        "properties": {
+          "calculation_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model_version": {
+            "enum": [
+              "dev1-monthly-1.0"
+            ]
+          },
+          "input_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "x1_binding": {
+            "$ref": "#/components/schemas/Dev1_binding"
+          },
+          "kind": {
+            "enum": [
+              "registration_decision"
+            ]
+          }
+        },
+        "required": [
+          "calculation_id",
+          "project_id",
+          "baseline_version",
+          "forecast_version",
+          "model_version",
+          "input_hash",
+          "x1_binding"
+        ],
+        "additionalProperties": false
+      },
+      "FinancePathMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "opening_cash": {
+            "type": "integer"
+          },
+          "opening_debt": {
+            "type": "integer"
+          },
+          "receipts": {
+            "type": "integer"
+          },
+          "payments": {
+            "type": "integer"
+          },
+          "equity_injection": {
+            "type": "integer"
+          },
+          "equity_distribution": {
+            "type": "integer"
+          },
+          "debt_draw": {
+            "type": "integer"
+          },
+          "principal_repayment": {
+            "type": "integer"
+          },
+          "interest_paid": {
+            "type": "integer"
+          },
+          "fees_paid": {
+            "type": "integer"
+          },
+          "closing_cash": {
+            "type": "integer"
+          },
+          "closing_debt": {
+            "type": "integer"
+          },
+          "cash_deficit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "opening_cash",
+          "opening_debt",
+          "receipts",
+          "payments",
+          "equity_injection",
+          "equity_distribution",
+          "debt_draw",
+          "principal_repayment",
+          "interest_paid",
+          "fees_paid",
+          "closing_cash",
+          "closing_debt",
+          "cash_deficit"
+        ],
+        "additionalProperties": false
+      },
+      "FinanceProjection": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "calculated",
+              "not_calculated",
+              "stale"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinanceProjectionBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_inputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "project_profit": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "dev1_economics_project_profit"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "first_shortfall_month": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "month"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "first_positive_month_end_cash_deficit"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "first_shortfall_amount": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "cash_deficit_at_first_shortfall_month"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "peak_borrowing_balance": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "maximum_month_end_closing_debt"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "periods": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/FinancePathMonth"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "dev1_monthly_finance_path"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FinancePathMonth"
+                  }
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "binding",
+          "project_profit",
+          "first_shortfall_month",
+          "first_shortfall_amount",
+          "peak_borrowing_balance",
+          "periods"
+        ],
+        "additionalProperties": false
+      },
+      "ManagementFinanceComparison": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "enum": [
+              "scenario_only"
+            ]
+          },
+          "actual_pf_eligibility": {
+            "enum": [
+              "not_assessed"
+            ]
+          },
+          "distribution_eligibility": {
+            "enum": [
+              "not_assessed"
+            ]
+          },
+          "source_snapshot": {
+            "type": "object"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/FinanceProjection"
+          },
+          "current": {
+            "$ref": "#/components/schemas/FinanceProjection"
+          },
+          "project_profit_delta": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "current_project_profit_minus_baseline_project_profit"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "actuals_integration": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "not_calculated"
+                ]
+              },
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "enum": [
+                  "actuals_not_in_finance_model"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "unsupported": {
+            "type": "object",
+            "properties": {
+              "pf_limit_excess_shortfall": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "pf_limit_excess_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "bridge_loan_balance": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "loan_tranches_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "main_pf_balance": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "loan_tranches_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "contracted_total_project_cost": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "contracted_cost_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "actual_refinancing_allocation": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "actual_refinancing_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "multiple_tranches": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "loan_tranches_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "guarantee_realization": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "guarantee_realization_not_modeled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "actual_lender_approval": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unsupported"
+                    ]
+                  },
+                  "value": {
+                    "type": "null"
+                  },
+                  "reason": {
+                    "enum": [
+                      "lender_approval_not_assessed"
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "pf_limit_excess_shortfall",
+              "bridge_loan_balance",
+              "main_pf_balance",
+              "contracted_total_project_cost",
+              "actual_refinancing_allocation",
+              "multiple_tranches",
+              "guarantee_realization",
+              "actual_lender_approval"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "scope",
+          "actual_pf_eligibility",
+          "distribution_eligibility",
+          "source_snapshot",
+          "baseline",
+          "current",
+          "project_profit_delta",
+          "actuals_integration",
+          "unsupported"
+        ],
+        "additionalProperties": false
+      },
+      "FinancialComparison": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "baseline_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            }
+          },
+          "finance": {
+            "$ref": "#/components/schemas/ManagementFinanceComparison"
+          }
+        },
+        "required": [
+          "project_id",
+          "baseline_version",
+          "forecast_version",
+          "rows",
+          "finance"
+        ],
+        "additionalProperties": false
+      },
+      "PFScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "enum": [
+              "bridge_maturity",
+              "first_pf_expected_draw"
+            ]
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expected_version",
+          "event",
+          "date",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "PFSchedule": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "forecast_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bridge_maturity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_pf_expected_draw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "undetermined",
+              "condition_not_met",
+              "review_required"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "both_dates_missing",
+              "bridge_maturity_missing",
+              "first_pf_expected_draw_missing",
+              "expected_draw_after_bridge_maturity",
+              "expected_draw_on_bridge_maturity",
+              "expected_draw_before_bridge_maturity"
+            ]
+          },
+          "change_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "risk_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "project_id",
+          "forecast_version",
+          "bridge_maturity",
+          "first_pf_expected_draw",
+          "status",
+          "reason",
+          "change_id",
+          "risk_id"
+        ],
+        "additionalProperties": false
+      },
+      "RegistrationDecisionSnapshot": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "session_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "event_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "input_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "project_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "baseline_version": {
+            "enum": [
+              1
+            ]
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "site": {
+            "type": "object"
+          },
+          "plan_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_snapshot": {
+            "type": "object"
+          },
+          "calculation_binding": {
+            "$ref": "#/components/schemas/Dev1_binding"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Dev1_result"
+          }
+        },
+        "required": [
+          "decision",
+          "note",
+          "session_id",
+          "event_version",
+          "input_hash",
+          "id",
+          "project_id",
+          "baseline_version",
+          "registered_at",
+          "site",
+          "plan_ref",
+          "scenario_ref",
+          "source_snapshot",
+          "calculation_binding",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "RegistrationDecision": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "captured"
+                ]
+              },
+              "snapshot": {
+                "$ref": "#/components/schemas/RegistrationDecisionSnapshot"
+              },
+              "reason": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "status",
+              "snapshot",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "unsupported"
+                ]
+              },
+              "snapshot": {
+                "type": "null"
+              },
+              "reason": {
+                "enum": [
+                  "registration_decision_not_captured"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "snapshot",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "responses": {

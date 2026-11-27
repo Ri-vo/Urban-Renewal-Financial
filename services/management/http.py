@@ -12,7 +12,8 @@ PROJECT = re.compile(r'/api/management/projects/(' + ID + r')(?:/(.*))?')
 ROUTES = (
     (re.compile(r'/api/management/projects'), ('GET', 'POST')),
     (re.compile(r'/api/management/projects/' + ID), ('GET',)),
-    (re.compile(r'/api/management/projects/' + ID + r'/(?:history|baselines/[^/]+)'), ('GET',)),
+    (re.compile(r'/api/management/projects/' + ID + r'/pf-schedule'), ('GET', 'POST')),
+    (re.compile(r'/api/management/projects/' + ID + r'/(?:history|financial-comparison|registration-decision|baselines/[^/]+)'), ('GET',)),
     (re.compile(r'/api/management/projects/' + ID + r'/(?:forecast|baselines|milestones|risks|actuals|calculations)'), ('POST',)),
     (re.compile(r'/api/management/projects/' + ID + r'/(?:milestones|risks)/[^/]+'), ('GET', 'POST')),
     (re.compile(r'/api/management/projects/' + ID + r'/calculations/[^/]+'), ('GET',)),
@@ -48,7 +49,9 @@ def dispatch(handler, method):
             if method == 'POST':
                 if parsed.query:
                     raise ManagementError('invalid_query')
-                result, created = service.register(handler.read_body())
+                result, created = service.register(
+                    handler.read_body(), resolve_session=lambda sid: handler.store().get(sid),
+                )
                 return handler.respond(201 if created else 200,result)
             query = parse_qs(parsed.query,keep_blank_values=True)
             if set(query) - {'proposal_id'} or any(len(x) != 1 or not x[0] for x in query.values()):
@@ -63,6 +66,12 @@ def dispatch(handler, method):
         if query and not historical:
             raise ManagementError('invalid_query')
         if method == 'GET':
+            if suffix == 'registration-decision':
+                return handler.respond(200, service.registration_decision(pid))
+            if suffix == 'pf-schedule':
+                return handler.respond(200, service.pf_schedule(pid))
+            if suffix == 'financial-comparison':
+                return handler.respond(200, service.financial_comparison(pid))
             p = service.get(pid)
             if not suffix:
                 return handler.respond(200,p)
@@ -87,6 +96,8 @@ def dispatch(handler, method):
         body = handler.read_body()
         if suffix == 'forecast':
             result = service.revise(pid,body)
+        elif suffix == 'pf-schedule':
+            result = service.revise_pf_schedule(pid, body)
         elif suffix == 'baselines':
             result = service.revise(pid,body,baseline=True)
         elif suffix == 'milestones':

@@ -308,6 +308,11 @@ const managementRegistrationSchema = z.strictObject({
   management_start_date: z.iso.date(),
   baseline: z.record(z.string(), z.unknown()),
   owner: z.string().nullable().optional(),
+  decision_reference: z.strictObject({
+    decision: z.string().min(1), note: z.string().min(1),
+    session_id: z.string().regex(/^[a-f0-9]{32}$/), event_version: z.number().int().nonnegative(),
+    input_hash: z.string().regex(/^[a-f0-9]{64}$/),
+  }).optional(),
 });
 export type ManagementRegistration = z.input<typeof managementRegistrationSchema>;
 

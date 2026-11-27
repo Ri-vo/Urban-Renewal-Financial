@@ -40,8 +40,14 @@ export function useManagementDetail(id: string | null, revision: number) {
           status: [history, current, baseline].some(reply => reply.status === 'rejected') ? '일부 기록 조회 실패' : '',
         });
       } catch (error) {
-        publish({ ...blank, status: error instanceof Error && error.message === 'management_unconfigured'
-          ? '사업관리 저장소 미설정' : '관리 사업 조회 실패' });
+        const code = error instanceof Error ? error.message : '';
+        const status = ({
+          management_unconfigured: '사업관리 저장소 미설정',
+          management_http_404: '등록된 관리 사업을 찾을 수 없습니다 (404)',
+          management_http_403: '이 사업에 접근할 수 없습니다 (403)',
+          management_http_503: '관리 서비스에서 요청을 처리할 수 없습니다 (503)',
+        } as Record<string, string>)[code] ?? '관리 사업 조회 실패';
+        publish({ ...blank, status });
       }
     })();
     return () => controller.abort();

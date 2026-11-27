@@ -12,7 +12,7 @@ const risk = z.object({
   resolution_evidence:textOrNull,
 }).passthrough();
 const actual = z.object({ month:z.string(),values:z.record(z.string(),
-  z.object({status:z.enum(['missing','confirmed','unsupported']),value:z.number().nullable()})) });
+  z.object({status:z.enum(['missing','confirmed','unsupported']),value:z.number().nullable()})), evidence:textOrNull.optional() });
 export const projectSchema = z.object({
   id:z.string(),baseline_version:z.number().int().positive(),forecast_version:z.number().int().positive(),
   registration:z.object({
@@ -22,6 +22,7 @@ export const projectSchema = z.object({
   milestones:z.record(z.string(),milestone),
   risks:z.record(z.string(),risk),
   actuals:z.record(z.string(),actual),
+  forecast:z.record(z.string(),z.unknown()).optional(),
   calculations:z.record(z.string(),z.unknown()).optional(),
 }).passthrough();
 export const historySchema = z.array(z.object({
@@ -50,6 +51,20 @@ export async function read(url:string,signal:AbortSignal):Promise<unknown> {
 
 export async function loadHistory(id: string, signal: AbortSignal): Promise<History> {
   return historySchema.parse(await read('/api/management/projects/' + encodeURIComponent(id) + '/history', signal));
+}
+
+export async function writeManagement(id: string, path: string, body: unknown): Promise<unknown> {
+  const response = await managementFetch('/api/management/projects/' + encodeURIComponent(id) + '/' + path, {
+    method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.ok) return response.json();
+  if (response.status === 409) throw Error('management_conflict');
+  if (response.status === 503) throw Error('management_unconfigured');
+  if (response.status === 404) throw Error('사업 또는 선택한 기록을 찾을 수 없습니다.');
+  const result = await response.json().catch(() => null);
+  if (result?.error === 'invalid_dependency') throw Error('자기 참조 또는 순환 선행조건을 저장할 수 없습니다.');
+  throw Error('저장 실패 · HTTP ' + response.status);
 }
 
 export async function saveAssignment(project: Project, riskId: string, owner: string, due: string) {

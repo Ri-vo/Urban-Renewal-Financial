@@ -2,13 +2,20 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
-import { saveAssignment } from './live';
+import { saveAssignment, type Project } from './live';
 import { financeInput, requestCalculation } from './finance-api';
 import { decisionData, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
+import { ManagementEditor, type EditorKind } from './ManagementEditors';
+import { useManagementComparison, type ComparisonAmount } from './management-comparison';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
+
+function comparisonLabel(amount: ComparisonAmount) {
+  if (amount.status === 'confirmed') return amount.value.toLocaleString('ko-KR');
+  return ({ missing: '미입력', unsupported: '미지원', not_calculated: '미산정', stale: '재계산 필요', not_applicable: '해당 없음' })[amount.status];
+}
 function Badge({ tone, children }: { tone: Tone; children: string }) {
   return <span className={`pm-badge pm-badge--${tone}`}>{children}</span>;
 }
@@ -20,6 +27,9 @@ export function ProjectManagement() {
   const operation = activeId ? operations[activeId] : undefined;
   const detail = useManagementDetail(activeId, operation?.revision ?? 0);
   const record = detail.project;
+  const mb1 = useManagementComparison(record, operation?.revision ?? 0);
+  const [editor, setEditor] = useState<{ kind: EditorKind; project: Project; milestoneId?: string; riskId?: string } | null>(null);
+  const activeEditor = editor?.project.id === activeId ? editor : null;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
   const project = { baselineVersion: record ? '기준계획 v' + record.baseline_version : unknown,
     registeredAt: record?.registration.management_start_date ?? unknown,
@@ -43,7 +53,7 @@ export function ProjectManagement() {
     previousProject.current = activeId;
     returnContext.current = null;
     setTab(0);
-    setPanel(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0);
+    setPanel(null); setEditor(null); setSelectedSchedule(0); setSelectedRisk(0); setSelectedMonth(0);
   }, [activeId]);
   useEffect(() => {
     const returning = returnContext.current;
@@ -83,7 +93,18 @@ export function ProjectManagement() {
   const month = months[selectedMonth] ?? months[0];
   const counts = [String(schedule.filter(item => item.changed).length || ''),
     String(unassigned || ''), record && !recalculated ? '1' : ''];
-  const decisionAtRegistration = decisionData(record);
+  const decisionAtRegistration = mb1?.decision?.status === 'captured' ? {
+    date: mb1.decision.snapshot.registered_at,
+    title: mb1.decision.snapshot.decision,
+    rows: [
+      ['판단 메모', mb1.decision.snapshot.note], ['기준판본', 'v1'],
+      ['개발안', mb1.decision.snapshot.plan_ref], ['금융 시나리오', mb1.decision.snapshot.scenario_ref],
+      ['입력 해시', mb1.decision.snapshot.input_hash],
+    ],
+  } : mb1?.decision?.status === 'unsupported' ? {
+    date: unknown, title: '등록 당시 판단 미지원', rows: [['사유', '서버에 저장된 판단 스냅샷이 없습니다']],
+  } : decisionData(record);
+  const selectedChange = panel?.kind === 'evidence' ? detail.history.find(change => change.id === panel.key) : undefined;
   const changes = detail.history;
   const evidence = panel?.kind === 'evidence' ? (() => {
     if (panel.key.startsWith('month:')) {
@@ -157,6 +178,10 @@ export function ProjectManagement() {
     } catch (error) {
       if (error instanceof Error && error.message === 'management_conflict') {
         outcome = '다른 변경으로 전망 판본이 바뀌었습니다 · 현재 기록을 다시 조회합니다';
+      } else if (error instanceof Error && error.message === 'management_unconfigured') {
+        outcome = '관리 서비스를 사용할 수 없습니다 (503) · 잠시 후 다시 시도하세요';
+      } else if (error instanceof Error && pending === 'save') {
+        outcome = '저장 실패 · ' + error.message;
       }
     } finally {
       setOperations(value => ({ ...value, [id]: { revision: (value[id]?.revision ?? 0) + 1, message: outcome } }));
@@ -169,10 +194,14 @@ export function ProjectManagement() {
     ...riskRows.filter(item => item.needsAssignment).map(item => ({ title: item.title, detail: '담당자·기한 지정' })),
   ];
 
-  return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
+  return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm" onKeyDown={event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (panel) { event.preventDefault(); closePanel(); }
+    else if (activeEditor && !saving && !calculating) { event.preventDefault(); setEditor(null); }
+  }}>
     <header className="pm-header">
       <div className="pm-title">
-        <h1 tabIndex={-1}>정비 사업 관리</h1>
+        <h1 tabIndex={-1}>{typeof record?.registration.site.name === 'string' ? record.registration.site.name : '정비 사업 관리'}</h1>
         <div className="pm-badges">
           <Badge tone="brown">{`${project.baselineVersion} · ${project.registeredAt}`}</Badge>
           <Badge tone="neutral">{`관리 시작 ${project.registeredAt}`}</Badge>
@@ -196,7 +225,35 @@ export function ProjectManagement() {
 
     <div className="pm-layout">
       <div className="pm-main">
+        {activeEditor && <ManagementEditor
+          key={activeEditor.project.id + ':' + activeEditor.kind + ':' + (activeEditor.milestoneId ?? activeEditor.riskId ?? '')}
+          kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
+          openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
+          comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
+          saving={saving || calculating || !record} onCancel={() => setEditor(null)}
+          onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
+            const result = await write();
+            setEditor(current => current === activeEditor ? null : current);
+            return result;
+          })}
+        />}
         {tab === 0 && <section role="tabpanel" id="pm-panel-0" aria-labelledby="pm-tab-0" className="pm-section">
+          {record && <div className="pm-edit-actions">
+            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'milestone', project: record })}>일정 등록</Button>
+            {row && <>
+              <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'milestone', project: record, milestoneId: row.id })}>선택 일정 수정</Button>
+              <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'baseline', project: record, milestoneId: row.id })}>기준일 개정</Button>
+            </>}
+          </div>}
+          {mb1?.pf && <div className="pm-panel">
+            <p>브릿지 만기 {mb1.pf.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1.pf.first_pf_expected_draw ?? '미확정'}</p>
+            <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
+            {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'pf', project: record })}>PF 일정 수정</Button>}
+            {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
+              setSelectedRisk(riskRows.findIndex(item => item.id === mb1.pf?.risk_id));
+              setTab(1);
+            }}>관련 위험 열기</Button>}
+          </div>}
           <div className="pm-section-head">
             <div><h2>일정·선행조건</h2><p className="muted">일정을 누르면 연결된 일정이 함께 표시됩니다</p></div>
             <ul className="pm-legend" aria-label="범례">
@@ -267,14 +324,59 @@ export function ProjectManagement() {
               <Button kind="primary" type="submit" disabled={!form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
             </form>}
             <div className="actions">
+              {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'risk', project: record, riskId: risk.id })}>위험 조치 수정</Button>}
               <Button disabled={risk.schedule < 0} onClick={() => { setSelectedSchedule(risk.schedule); setTab(0); }}>원인 일정 열기</Button>
-              <Button onClick={() => { setSelectedMonth(0); setTab(2); }}>최신 경제성 보기</Button>
+              <Button onClick={() => {
+                const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1.pf.first_pf_expected_draw
+                  : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
+                if (linkedDate) {
+                  const linkedMonth = months.findIndex(item => item.month === linkedDate.slice(0, 7));
+                  if (linkedMonth >= 0) setSelectedMonth(linkedMonth);
+                }
+                setTab(2);
+              }}>최신 경제성 보기</Button>
               {risk.evidence && <Button onClick={event => openPanel({ kind: 'evidence', key: risk.id }, event.currentTarget)}>근거 보기</Button>}
             </div>
           </div>}
         </section>}
 
         {tab === 2 && <section role="tabpanel" id="pm-panel-2" aria-labelledby="pm-tab-2" className="pm-section">
+          {record && <div className="pm-edit-actions">
+            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'actual', project: record })}>월별 실적 입력</Button>
+            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'baseline', project: record })}>기준계획 개정</Button>
+            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'forecast', project: record })}>전망 수정</Button>
+          </div>}
+          {mb1?.comparison && !saving && !calculating && <div className="pm-surface pm-table-scroll">
+            <table className="pm-table">
+              <caption>월·계정별 재무 비교 (원)</caption>
+              <thead><tr>{['월', '계정', '기준계획', '실적', '전망', '실적 차이', '전망 차이'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{mb1.comparison.rows.map(item => <tr key={JSON.stringify([item.month, item.account])}>
+                <td>{item.month}</td><th scope="row">{item.account}</th>
+                {[item.baseline, item.actual, item.forecast, item.delta.actual_minus_baseline, item.delta.forecast_minus_baseline].map((value, index) =>
+                  <td key={index} title={value.reason ?? undefined}>{comparisonLabel(value)}</td>)}
+              </tr>)}</tbody>
+            </table>
+            {!mb1.comparison.rows.length && <p>월별 재무 자료 없음</p>}
+          </div>}
+          {mb1?.comparison && !saving && !calculating && (() => {
+            const { baseline, current, actuals_integration, unsupported } = mb1.comparison.finance;
+            return <div className="pm-surface pm-table-scroll">
+              <table className="pm-table">
+                <caption>관리 금융 지표 (원)</caption>
+                <thead><tr><th scope="col">지표</th><th scope="col">기준계획</th><th scope="col">최신 전망</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
+                    {value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}
+                  </td>)}</tr>
+                  {([['사업 손익', 'project_profit'], ['최초 부족액', 'first_shortfall_amount'], ['최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
+                    <tr key={field}><th scope="row">{label}</th>{[baseline, current].map((value, index) =>
+                      <td key={index} title={value[field].reason ?? undefined}>{comparisonLabel(value[field])}</td>)}</tr>)}
+                </tbody>
+              </table>
+              <p title={actuals_integration.reason ?? undefined}>실적 반영 수치 · 미산정</p>
+              <p title={unsupported.pf_limit_excess_shortfall.reason ?? undefined}>PF 한도 초과 부족액 · 미산정</p>
+            </div>;
+          })()}
           <div className="pm-section-head">
             <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
             <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
@@ -314,6 +416,11 @@ export function ProjectManagement() {
         {panel?.kind === 'evidence' && evidence && <section className="pm-surface pm-focus" aria-label="근거">
           <small className="pm-rail-label">근거</small><h3>{evidence.title}</h3>
           <dl>{([['출처', 'source'], ['기준일', 'date'], ['판본', 'version'], ['사유', 'reason'], ['기록', 'record'], ['연결', 'links']] as const).map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{evidence[key]}</dd></div>)}</dl>
+          {selectedChange && ('previous' in selectedChange || 'new' in selectedChange) && <details>
+            <summary>변경 전후 기록</summary>
+            <p>변경 전</p><pre>{JSON.stringify(selectedChange.previous, null, 2) ?? '자료 없음'}</pre>
+            <p>변경 후</p><pre>{JSON.stringify(selectedChange.new, null, 2) ?? '자료 없음'}</pre>
+          </details>}
           <Button onClick={closePanel}>닫고 돌아가기</Button>
         </section>}
         {panel?.kind === 'decision' && <section className="pm-surface pm-focus" aria-label="등록 당시 근거">

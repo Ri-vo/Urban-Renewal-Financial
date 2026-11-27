@@ -1,0 +1,155 @@
+"""Run after building frontend/dist. Uses the real memory-backed management HTTP server."""
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from .mf1_browser import BASE, ORIGIN, proposal, server
+
+
+def register(page, name):
+    submit = proposal(page, name)
+    with page.expect_response(lambda response: response.url.endswith(BASE) and response.request.method == 'POST') as pending:
+        submit.click()
+    response = pending.value
+    assert response.status == 201, response.text()
+    return response.json()['id']
+
+
+def save(page, editor, suffix, status=200):
+    with page.expect_response(lambda response: response.url.endswith(suffix) and response.request.method == 'POST') as pending:
+        editor.get_by_role('button', name='저장', exact=True).click()
+    response = pending.value
+    assert response.status == status, f'{response.url}: expected {status}, received {response.status}'
+    if status >= 400:
+        return None
+    return response.json()
+
+
+def capture(page, output, name):
+    assert page.evaluate('window.innerWidth') == 1440
+    page.screenshot(path=output / f'{name}.png', full_page=True)
+
+
+def workflow(page, output):
+    first = register(page, 'MF2 검증 사업 A')
+    second = register(page, 'MF2 검증 사업 B')
+    page.goto(f'{ORIGIN}/#/manage/{first}')
+    url = f'{ORIGIN}{BASE}/{first}'
+    editor = page.locator('.pm-editor')
+    milestones = page.request.get(url).json()['milestones']
+    page.get_by_role('button', name='일정 등록', exact=True).click()
+    editor.get_by_label('일정명').fill('취소될 일정')
+    editor.get_by_role('button', name='취소', exact=True).click()
+    expect(editor).to_have_count(0)
+    assert page.request.get(url).json()['milestones'] == milestones
+    page.get_by_role('button', name='일정 등록', exact=True).click()
+    editor.get_by_label('일정명').fill('MF2 새 일정')
+    editor.get_by_label('분류').fill('review')
+    editor.get_by_label('예상일').fill('2027-02-10')
+    editor.get_by_label('변경 사유').fill('브라우저 일정 등록 검증')
+    created = save(page, editor, '/milestones')['milestone']
+    assert created['baseline_date'] is None
+    row = page.locator('.pm-gantt-row').filter(has_text='MF2 새 일정')
+    row.click()
+    page.get_by_role('button', name='선택 일정 수정', exact=True).click()
+    editor.get_by_label('실제일').fill('2027-02-11')
+    editor.get_by_label('변경 사유').fill('실제 일정 반영')
+    save(page, editor, '/milestones/' + created['id'])
+    expect(page.get_by_text('2027-02-11', exact=True).first).to_be_visible()
+    capture(page, output, '01-schedule')
+
+    for event, day in [('bridge_maturity', '2027-02-15'), ('first_pf_expected_draw', '2027-03-15')]:
+        page.get_by_role('button', name='PF 일정 수정', exact=True).click()
+        editor.get_by_label('변경 항목').select_option(event)
+        editor.get_by_label('변경일').fill(day)
+        editor.get_by_label('변경 사유').fill('PF 변경 검토')
+        pf = save(page, editor, '/pf-schedule')
+    assert pf['status'] == 'review_required' and pf['risk_id']
+    page.get_by_role('button', name='관련 위험 열기').click()
+    page.get_by_role('button', name='위험 조치 수정').click()
+    editor.get_by_label('대응 조치').fill('본PF 인출 일정 확인')
+    editor.get_by_label('변경 사유').fill('리스크 대응 검증')
+    risk = save(page, editor, '/risks/' + pf['risk_id'])
+    assert risk['mitigation_action'] == '본PF 인출 일정 확인'
+    expect(editor).to_have_count(0)
+    expect(page.get_by_role('button', name='위험 조치 수정')).to_be_enabled()
+    capture(page, output, '02-risk')
+
+    page.get_by_role('tab', name='경제성·자금', exact=False).click()
+    for account, status in [('confirmed_zero', 'confirmed'), ('missing_amount', 'missing')]:
+        page.get_by_role('button', name='월별 실적 입력').click()
+        editor.get_by_label('실적 월').fill('2027-02')
+        editor.get_by_label('계정 코드').fill(account)
+        editor.get_by_label('실적 상태').select_option(status)
+        if status == 'confirmed':
+            editor.get_by_label('확인 금액 (원)').fill('0')
+        editor.get_by_label('변경 사유').fill('실적 0과 결측 구분')
+        actual = save(page, editor, '/actuals')
+    assert actual['values']['confirmed_zero']['value'] == 0
+    assert actual['values']['missing_amount']['value'] is None
+    table = page.get_by_role('table', name='월·계정별 재무 비교 (원)')
+    expect(table.get_by_role('row').filter(has_text='confirmed_zero').get_by_role('cell', name='0', exact=True)).to_be_visible()
+    expect(table.get_by_role('row').filter(has_text='missing_amount')).to_contain_text('미입력')
+    expect(page.get_by_text('재계산 필요', exact=True).first).to_be_visible()
+    capture(page, output, '03-finance-zero-missing-stale')
+
+    baseline = page.request.get(url + '/baselines/1').json()
+    page.get_by_role('button', name='기준계획 개정', exact=True).click()
+    editor.get_by_label('변경할 판본 필드').fill('{"mf2_validation":"revised"}')
+    editor.get_by_label('변경 사유').fill('기준판본 불변성 확인')
+    revised = save(page, editor, '/baselines')
+    assert revised['baseline_version'] == 2
+    assert page.request.get(url + '/baselines/1').json() == baseline
+    page.get_by_role('button', name='전망 수정', exact=True).click()
+    editor.get_by_label('변경할 판본 필드').fill('{"mf2_validation":"forecast"}')
+    editor.get_by_label('변경 사유').fill('전망 저장과 판본 충돌 확인')
+    prior = page.request.get(url).json()
+    response = page.request.post(url + '/forecast', data={
+        'expected_version': prior['forecast_version'], 'snapshot': prior['forecast'], 'reason': '동시 전망 수정',
+    }, headers={'Origin': ORIGIN})
+    assert response.status == 200, response.text()
+    save(page, editor, '/forecast', 409)
+    expect(page.get_by_text('다른 변경으로 전망 판본이 바뀌었습니다', exact=False)).to_be_visible()
+    capture(page, output, '04-forecast-conflict')
+    editor.get_by_role('checkbox', name='최신 판본', exact=False).check()
+    editor.get_by_role('checkbox', name='저장 후 재계산').check()
+    forecast = save(page, editor, '/forecast')
+    assert forecast['forecast']['mf2_validation'] == 'forecast'
+    expect(editor).to_have_count(0)
+    expect(page.get_by_role('table', name='관리 금융 지표 (원)')).to_be_visible()
+
+    judgment = page.get_by_role('button', name='등록 당시 근거 보기')
+    judgment.click()
+    expect(page.get_by_text('MF2 검증 사업 A 검증 메모', exact=True)).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(judgment).to_be_focused()
+    expect(table).to_be_visible()
+    page.goto(f'{ORIGIN}/#/manage/{second}')
+    expect(page.get_by_role('button', name='일정 등록', exact=True)).to_be_enabled()
+    assert created['id'] not in page.request.get(f'{ORIGIN}{BASE}/{second}').json()['milestones']
+    expect(page.get_by_text('MF2 새 일정', exact=True)).to_have_count(0)
+
+
+def main():
+    output = Path('tmp/mf2-browser')
+    output.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel='chrome')
+        with browser.new_context(viewport={'width': 1440, 'height': 1100}) as context:
+            page = context.new_page()
+            with server(True):
+                workflow(page, output)
+            with server(False):
+                response = page.request.get(ORIGIN + BASE)
+                assert response.status == 503, response.text()
+                page.reload()
+                history_rail = page.get_by_role('complementary', name='변경 기록과 근거')
+                expect(history_rail.get_by_role('status')).to_have_text('사업관리 저장소 미설정')
+                expect(history_rail.get_by_role('status')).to_be_visible()
+                capture(page, output, '05-storage-unconfigured')
+        browser.close()
+    print('MF2 HTTP + Chrome at 1440 CSS px passed')
+
+
+if __name__ == '__main__':
+    main()

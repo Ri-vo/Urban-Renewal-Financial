@@ -1,0 +1,302 @@
+"""P34 export acceptance against actual XLSX bytes and independent oracles."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from datetime import datetime
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+import json
+import runpy
+from threading import Event
+from uuid import uuid4
+from zipfile import ZipFile
+
+from openpyxl import load_workbook
+import pytest
+
+from services.review_ui.investment_export import (
+    InvestmentExports, LIMITATIONS, MIME_TYPE, SECTIONS, VERSION, reference,
+)
+from services.review_ui.investment_projection import CASHFLOW, STATUS, _evidence, project
+from services.review_ui.investment_xlsx import WorkbookError, _number, render
+from services.x1_consumer.comparison import compare
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.sessions import SessionError, SessionStore
+from tests.rv3_oracle import ledger
+
+ROOT = Path(__file__).resolve().parents[1]
+P33 = ROOT / 'experiments/p33-integrated'
+
+
+def sindang_pipeline(price=1_600_000_000):
+    fixture = runpy.run_path(str(P33 / 'scenarios.py'))['sindang'](price)
+    request = fixture['request']
+    request['p33_construction_total'] = fixture['construction_total']
+    request['semantic_scope'] = fixture_scope(request)
+    pipeline = build_pipeline('synthetic', calculate=False)
+    pipeline.mapping['plan_site_id'] = request['plan']['site_id']
+    pipeline.request = deepcopy(request)
+    pipeline.attach_screening(pipeline.revision, pipeline.screening_input, pipeline.rule_id,
+                              pipeline.screening_mapping | {'plan_site_id': request['plan']['site_id'],
+                                                            'plan_version': request['plan']['version']})
+    assert pipeline.accept(pipeline.execute(pipeline.begin(), pipeline.screening_service))
+    return pipeline
+
+
+def make_request(envelope, scope='finance', **settings):
+    return dict(contract_version=VERSION, operation_id=uuid4().hex, scope=scope, format='xlsx', snapshot_kind='current',
+                target=ref(envelope), sections=list(SECTIONS), comparison=None, decision=None) | settings
+
+
+def ref(envelope):
+    return reference(envelope['session_id'], envelope['event_version'], envelope['view'])
+
+
+def workbook(service, request):
+    session_id = request['target']['session_id']
+    manifest = service.generate(session_id, request)
+    delivered, data = service.download(session_id, {key: manifest[key] for key in ('operation_id', 'export_id')})
+    assert manifest == delivered
+    assert sha256(data).hexdigest() == manifest['sha256']
+    assert len(data) == manifest['size']
+    assert manifest['mime_type'] == MIME_TYPE
+    book = load_workbook(BytesIO(data))
+    return manifest, data, book
+
+
+def rows_after(sheet, title, count):
+    for idx, row in enumerate(sheet.values):
+        if row[0] == title:
+            rows = sheet.iter_rows(min_row=idx + 3, max_row=idx + count + 2, values_only=True)
+            return list(rows)
+    raise AssertionError(title)
+
+
+def assert_no_active_content(book, data):
+    assert all(cell.data_type != 'f' for sheet in book for row in sheet for cell in row)
+    with ZipFile(BytesIO(data)) as archive:
+        assert archive.testzip() is None
+        assert not any('externalLink' in name or 'vbaProject' in name for name in archive.namelist())
+
+
+def test_gocheok_r5_full_ledger_and_workbook():
+    store = SessionStore(build_pipeline)
+    snapshot = store.create('r5_gocheok_hybrid')
+    manifest, data, book = workbook(InvestmentExports(store), make_request(snapshot))
+    expected = ledger(584_993_500_000, 300_000_000_000, 500)
+    assert book.sheetnames == list(SECTIONS.values())
+    assert manifest['target']['binding']['input_hash'] == snapshot['view']['result']['binding']['input_hash']
+    assert len({manifest[key] for key in ('run_id', 'snapshot_hash', 'sha256')}) == 3
+    assert_no_active_content(book, data)
+    flow = book['월별 현금흐름']
+    exported = rows_after(flow, '전체 월별 현금흐름 (원)', 40)
+    keys = list(CASHFLOW)[1:-1]
+    for index, (row, independent) in enumerate(zip(exported, expected, strict=True)):
+        assert isinstance(row[0], datetime)
+        assert row[0].strftime('%Y-%m') == independent['month']
+        assert row[1:-1] == tuple(independent[key] for key in keys)
+        assert row[-1] == '해당 없음'
+        assert all(snapshot['view']['result']['periods'][index][key] == independent[key] for key in CASHFLOW)
+    summary = list(book['심사 요약'].values)
+    assert next(r for r in summary if r[0] == '가정 매출')[1] == 5849.935
+    assert next(r for r in summary if r[0] == '범위 내 사업이익')[1] is None
+    assert next(r for r in summary if r[0] == '분석 기간 내 월말 자금 부족 발생 여부')[1] == '해당 없음'
+    assert len(book['심사 요약']._charts) == 2
+    for chart, letter in zip(book['심사 요약']._charts, ['O', 'R'], strict=True):
+        assert f'\u0024{letter}\u0024' in chart.series[0].val.numRef.f
+    assert flow.auto_filter.ref and flow.freeze_panes.startswith('B')
+    assert flow.print_area and flow.print_title_rows
+    totals = rows_after(flow, '기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 / 만기 미상환 발생 (원)', 1)[0]
+    assert totals[1] == expected[0]['opening_cash']
+    assert totals[14] == expected[-1]['closing_cash']
+    assert totals[15] == max(row['cash_deficit'] for row in expected)
+    assert totals[17] == expected[-1]['closing_debt']
+    houses = rows_after(book['분석 가정'], '주택형별 일반분양 단가', 33)
+    assert len({row[0] for row in houses}) == 7
+    assert sum(row[2] for row in houses) == 576
+    assert sum(row[2] * row[7] for row in houses) == 584_993_500_000
+    area = rows_after(book['분석 가정'], '직접공사비', 1)[0]
+    assert area[:4] == ('면적 × 단가', 100_000, 3_000_000, 300_000_000_000)
+    assert manifest['rights']['permitted_rows'] == 0
+    assert all(manifest['sha256'] not in row for ws in book for row in ws.values)
+
+
+def test_sindang_p33_total_and_comparison_oracle():
+    oracle = runpy.run_path(str(P33 / 'reference.py'))['reference']
+    store = SessionStore(build_pipeline)
+    base = store.create(build=sindang_pipeline)
+    alternative = store.create(build=lambda: sindang_pipeline(1_650_000_000))
+    pair = compare(base['view'], alternative['view'])
+    req = make_request(alternative, scope='decision_brief', comparison=dict(baseline=ref(base), pair_id=pair['pair_id']))
+    manifest, _, book = workbook(InvestmentExports(store), req)
+    assert manifest['comparison']['pair_id'] == pair['pair_id']
+    expected_a, expected_b = oracle('sindang'), oracle('sindang', 'sale_price_krw', 1_650_000_000)
+    monthly = rows_after(book['월별 현금흐름'], '전체 월별 현금흐름 (원)', 42)
+    for i, (row, expected) in enumerate(zip(monthly, expected_b['rows'], strict=True)):
+        assert row[1] == (20_000_000_000 if i == 0 else expected_b['rows'][i - 1]['closing_cash'])
+        assert row[16] == (0 if i == 0 else expected_b['rows'][i - 1]['closing_debt'])
+        for key, expected_value in expected.items():
+            assert row[list(CASHFLOW).index(key)] == expected_value
+    pricing = rows_after(book['분석 가정'], '직접공사비', 1)[0]
+    assert pricing[:5] == ('직접공사비 총액(가정)', None, None, 616_808_000_000, STATUS['observed'])
+    summaries = rows_after(book['대안 비교'], '기준 A / 대안 B 요약', 7)
+    for row, key in zip(summaries[:6], ['revenue', 'cost_before_finance', 'finance_cost', 'project_profit',
+                                       'closing_cash', 'maximum_cash_deficit'], strict=True):
+        assert row[1:4] == (expected_a[key], expected_b[key], expected_b[key] - expected_a[key])
+    compared = rows_after(book['대안 비교'], '월별 대안 비교', 42 * 9)
+    a_cash, b_cash = expected_a['rows'][-1]['closing_cash'], expected_b['rows'][-1]['closing_cash']
+    assert next(row for row in reversed(compared) if row[1] == '월말 현금잔액')[2:5] == (a_cash, b_cash, b_cash - a_cash)
+    assert rows_after(book['대안 비교'], '변경된 가정', 1)[0][1:3] == (1_600_000_000, 1_650_000_000)
+
+    wrong = store.create('r5_gocheok_hybrid')
+    req = make_request(alternative, comparison=dict(baseline=ref(wrong), pair_id=pair['pair_id']))
+    manifest, _, book = workbook(InvestmentExports(store), req)
+    assert manifest['comparison'] is None
+    assert manifest['sections']['comparison']['reason'] == 'different_site'
+    assert rows_after(book['대안 비교'], '대안 비교 상태', 1)[0][:2] == ('비교 불가', '동일 사업지의 계산 결과가 필요합니다.')
+
+
+def test_direct_assumed_selection_safety_and_optional_sections():
+    store = SessionStore(build_pipeline)
+    original = store.create()
+    note = '=HYPERLINK("https://example.test","open")'
+    formula = '=2+2'
+    req = make_request(original, sections=['summary', 'assumptions', 'sources'],
+                       decision=dict(value='hold', note=formula, target=ref(original)))
+    manifest, data, book = workbook(InvestmentExports(store), req)
+    assert book.sheetnames == ['심사 요약', '분석 가정', '출처 및 판본']
+    assert not book['심사 요약']._charts
+    assert next(row for row in book['심사 요약'].values if row[0] == '사업지')[1] == '사업지 미연결 · 가정 검토'
+    assert rows_after(book['심사 요약'], '수동 검토 의견', 1)[0][:2] == ('보류', formula)
+    assert_no_active_content(book, data)
+    req = make_request(original, decision=dict(value='hold', note=note, target=ref(original)))
+    _, data, book = workbook(InvestmentExports(store), req)
+    assert rows_after(book['심사 요약'], '수동 검토 의견', 1)[0][1] == '보안 관련 문자열 생략'
+    assert all('example.test' not in member.decode(errors='replace') for member in _xlsx_files(data))
+    assert store.get(original['session_id']) == original
+    assert manifest['sections']['cashflow'] == {'included': False, 'reason': 'not_selected'}
+    assert _number(999_999_999_999_999) == 999_999_999_999_999
+    assert _number(2_000_000_000_000_000) == 2_000_000_000_000_000
+    with pytest.raises(WorkbookError, match='precision_limit'):
+        _number(1_000_000_000_000_001)
+
+
+def _xlsx_files(data):
+    with ZipFile(BytesIO(data)) as z:
+        return [z.read(name) for name in z.namelist()]
+
+
+def test_projection_rights_and_secret_fields():
+    store = SessionStore(build_pipeline)
+    original = store.create('r5_gocheok_hybrid')
+    view = deepcopy(original['view'])
+    source = view['source']
+    record = source['records'][0]
+    item = record['fields']['site_name']['evidence']
+    item.update(source_url='https://www.guro.go.kr/a?id=secret', document_locator='token very-private',
+                source_id='secret provider', usage_rights='export_allowed')
+    evidence = _evidence(source, record)
+    assert next(row for row in evidence if row[2] == '후보 자료의 사업지 명칭')[8:10] == ('보안 관련 문자열 생략', None)
+    item.update(source_url='https://www.guro.go.kr/notice/123', document_locator='본문 4쪽', source_id='구로구')
+    evidence = _evidence(source, record)
+    assert next(row for row in evidence if row[2] == '후보 자료의 사업지 명칭')[8:10] == ('본문 4쪽', 'https://www.guro.go.kr/notice/123')
+    item['usage_rights'] = 'restricted'
+    assert next(row for row in _evidence(source, record) if row[2] == '후보 자료의 사업지 명칭')[3:10] == (
+        None, '미확인', None, None, None, None, None)
+    with pytest.raises(SessionError, match='export_output_restricted'):
+        project(view, make_request(original), None, None, 'comparison_unavailable', LIMITATIONS)
+
+
+def test_stale_frozen_duplicate_cancel_and_retry():
+    store = SessionStore(build_pipeline)
+    original = store.create()
+    sid = original['session_id']
+    entered, resume = Event(), Event()
+    renderer_state = {'fail_once': False}
+
+    def renderer(snapshot, manifest, cancelled):
+        entered.set()
+        assert resume.wait(5)
+        if renderer_state.pop('fail_once', False):
+            raise RuntimeError('local test transport failure')
+        return render(snapshot, manifest, cancelled)
+
+    exports = InvestmentExports(store, renderer=renderer)
+    req = make_request(original)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(exports.generate, sid, req)
+        assert entered.wait(5)
+        with pytest.raises(SessionError, match='export_in_progress'):
+            exports.generate(sid, req)
+        changed = deepcopy(original['view']['request'])
+        changed['scenario']['price_rows'][0]['price_krw'] = 111
+        store.command(sid, dict(operation='edit', operation_id='price-edit', revision=original['view']['revision'],
+                                request=changed))
+        with pytest.raises(SessionError, match='export_run_unavailable'):
+            exports.generate(sid, make_request(original))
+        resume.set()
+        result = pending.result(timeout=5)
+    assert exports.generate(sid, req) == result
+    book = load_workbook(BytesIO(exports.download(sid, {key: result[key] for key in ('operation_id', 'export_id')})[1]))
+    assert rows_after(book['분석 가정'], '주택형별 일반분양 단가', 1)[0][7] == 10
+    with pytest.raises(SessionError, match='operation_id_conflict'):
+        exports.generate(sid, dict(req, scope='decision_brief'))
+    other = store.create()
+    with pytest.raises(SessionError, match='export_not_available'):
+        exports.download(other['session_id'], {key: result[key] for key in ('operation_id', 'export_id')})
+    with pytest.raises(SessionError, match='export_history_unavailable'):
+        exports.generate(sid, make_request(original, snapshot_kind='historical'))
+
+    sid = other['session_id']
+    for change in ({'event_version': 6}, {'revision': 99}, {'request_sequence': 99},
+                   {'site_version': 'wrong'}, {'catalog_version': 'wrong'}, {'source_snapshot': '0' * 64},
+                   {'binding': ref(other)['binding'] | {'input_hash': '0' * 64}}):
+        req = make_request(other, target=ref(other) | change)
+        with pytest.raises(SessionError, match='export_run_unavailable'):
+            exports.generate(sid, req)
+    req = make_request(other)
+    renderer_state['fail_once'] = True
+    with pytest.raises(RuntimeError):
+        exports.generate(sid, req)
+    assert exports.generate(sid, req)['size'] > 0
+
+    req = make_request(other)
+    entered.clear()
+    resume.clear()
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(exports.generate, sid, req)
+        assert entered.wait(5)
+        assert exports.cancel(sid, {'operation_id': req['operation_id']}) == {'cancelled': True}
+        resume.set()
+        with pytest.raises(SessionError, match='export_cancelled'):
+            pending.result(timeout=5)
+    with pytest.raises(SessionError, match='export_cancelled'):
+        exports.generate(sid, req)
+    assert store.get(sid) == other
+
+
+def generate_samples(destination):
+    destination.mkdir(parents=True, exist_ok=True)
+    store = SessionStore(build_pipeline)
+    service = InvestmentExports(store)
+    gocheok = store.create('r5_gocheok_hybrid')
+    sindang = store.create(build=sindang_pipeline)
+    alternative = store.create(build=lambda: sindang_pipeline(1_650_000_000))
+    pair = compare(sindang['view'], alternative['view'])
+    for name, request in {
+        'gocheok4-r5': make_request(gocheok),
+        'sindang10-p33-ab': make_request(alternative, scope='decision_brief',
+                                       comparison=dict(baseline=ref(sindang), pair_id=pair['pair_id'])),
+        'direct-assumed': make_request(store.create()),
+    }.items():
+        manifest, data, _ = workbook(service, request)
+        (destination / f'{name}.xlsx').write_bytes(data)
+        (destination / f'{name}.manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--samples', type=Path, required=True)
+    generate_samples(parser.parse_args().samples)

@@ -46,14 +46,21 @@ type CashFlowPeriods = NonNullable<ReturnType<typeof reviewState.currentResult>>
 
 export function fundingSummary(periods: CashFlowPeriods) {
   let peakDebt: number | null = 0;
+  let peakMonth: string | null = null;
   let paidInterest = 0;
   for (const row of periods) {
     const opening = row.opening_debt;
-    peakDebt = peakDebt !== null && typeof opening === 'number' && Number.isSafeInteger(opening)
-      ? Math.max(peakDebt, opening + row.debt_draw) : null;
+    const beforeRepayment = typeof opening === 'number' ? opening + row.debt_draw : NaN;
+    if (peakDebt === null || !Number.isSafeInteger(beforeRepayment)) {
+      peakDebt = null;
+      peakMonth = null;
+    } else if (peakMonth === null || beforeRepayment > peakDebt) {
+      peakDebt = beforeRepayment;
+      peakMonth = row.month;
+    }
     paidInterest += row.interest_paid;
   }
-  return { peakDebt, paidInterest };
+  return { peakDebt, peakMonth, paidInterest };
 }
 
 export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
@@ -84,7 +91,6 @@ export function Finance({ session }: { session: Session | null }) {
   </section>;
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
-  const peakIndex = result.periods.reduce((best, row, index, rows) => row.closing_debt > rows[best].closing_debt ? index : best, 0);
   const rows = allMonths ? result.periods : result.periods.slice(0, 12);
   const base = [
     ['가정 매출', won(result.economics.revenue)], ['금융 전 비용', won(result.economics.cost_before_finance)],
@@ -101,7 +107,7 @@ export function Finance({ session }: { session: Session | null }) {
             ['범위 내 사업이익 (원)', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)]].map(([label, value]) =>
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
         <section className="cv-surface cv-finance-card" aria-label="자금 요약"><span className="cv-eyebrow">자금</span>
-          <dl>{[['상환 전 최대 차입잔액 (원)', funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt), result.periods[peakIndex]?.month ?? ''],
+          <dl>{[['상환 전 최대 차입잔액 (원)', funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt), funding.peakMonth ?? ''],
             ['첫 월말 자금 부족', firstShortfall, '누적 잔액이 처음 0 아래로'], ['최대 월말 부족액 (원)', money.format(result.maximum_cash_deficit), `종료 월말 현금 ${money.format(result.closing_cash)}원`]].map(([label, value, sub]) =>
             <div key={label}><dt>{label}</dt><dd className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{value}</dd><small>{sub}</small></div>)}</dl></section>
       </div>
@@ -122,7 +128,7 @@ export function Finance({ session }: { session: Session | null }) {
       <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
         <table className="cv-table cv-ledger"><caption className="peak-sr-only">대안 월별 수지 (원)</caption>
           <thead><tr><th scope="col">월</th>{periodFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
-          <tbody>{rows.map((period, index) => <tr key={period.month} className={index === peakIndex ? 'is-strong' : index % 2 ? '' : 'is-alt'}>
+          <tbody>{rows.map((period, index) => <tr key={period.month} className={period.month === funding.peakMonth ? 'is-strong' : index % 2 ? '' : 'is-alt'}>
             <th scope="row">{period.month}</th>{periodFields.map(([key]) => <td key={key} className={key === 'cash_deficit' && period[key] > 0 ? 'cv-negative' : ''}>{money.format(period[key])}</td>)}</tr>)}</tbody>
         </table>
       </div>

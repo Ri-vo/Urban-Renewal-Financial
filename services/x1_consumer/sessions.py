@@ -83,6 +83,8 @@ class SessionStore:
                 del storage[session_id]
             self._rebinds.pop(session_id, None)
             self.reverse.remove(session_id)
+            if hasattr(self, 'investment_exports'):
+                self.investment_exports.remove(session_id)
 
     def compare(self, baseline_id, alternative_id, baseline_event, alternative_event):
         from .comparison import compare

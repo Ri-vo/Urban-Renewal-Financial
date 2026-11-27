@@ -8,6 +8,8 @@ import { Composition, reviewInterestRate } from './features/finance/FinanceAssum
 import type { CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
 import { Finance } from './features/finance/FinanceResults';
+import { InvestmentExport } from './features/investment-export/InvestmentExport';
+import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { RecordedRebind } from './features/recorded-rebind/RecordedRebind';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
@@ -366,6 +368,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
+  const exportSession = currentResult && !busy && !needsRefresh ? displayedSession : null;
+  const exportBaseline = comparison?.state === 'comparable' && pair ? exportTarget(pair.baseline) : null;
+  const exportComparison = comparison?.state === 'comparable' && exportBaseline
+    ? { pair_id: comparison.pair_id, baseline: exportBaseline } : null;
+  const exportKey = exportSession
+    ? [exportSession.session_id, exportSession.event_version, exportComparison?.pair_id].join(':') : 'unavailable';
   const canCalculate = reviewState.canCalculate(session, {
     busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint),
   }, screeningTemplate.current);
@@ -434,6 +442,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} /></div>}
+      {page === 'finance' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
+        scope="finance" comparison={exportComparison} />}
       {session && <details className="peak-inset peak-advanced"><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
         {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
         {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />
@@ -478,6 +488,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div hidden={page !== 'decision'}>
+      {page === 'decision' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
+        scope="decision_brief" comparison={exportComparison} />}
       <DecisionBrief proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}

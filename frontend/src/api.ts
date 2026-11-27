@@ -6,6 +6,8 @@ import {
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
+import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
+import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
 import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
@@ -108,6 +110,39 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async generateInvestmentExport(session: Session, input: ExportRequest, signal?: AbortSignal) {
+      const parsed = exportRequestSchema.safeParse(input);
+      checkBinding(parsed.success && parsed.data.target.session_id === session.session_id);
+      const manifest = await request(exportManifestSchema, sessionPath(session) + '/investment-export/generate',
+        signal, 'POST', parsed.data);
+      checkBinding(matchesExport(parsed.data, manifest));
+      return manifest;
+    },
+    async downloadInvestmentExport(session: Session, manifest: ExportManifest, signal: AbortSignal) {
+      checkBinding(manifest.target.session_id === session.session_id &&
+        manifest.target.event_version === session.event_version);
+      const deadline = AbortSignal.timeout(timeoutMs);
+      const response = await send(sessionPath(session) + '/investment-export/download', {
+        method: 'POST', signal: AbortSignal.any([signal, deadline]), cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operation_id: manifest.operation_id, export_id: manifest.export_id }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new ApiError('http', response.status, typeof payload?.error === 'string' ? payload.error : undefined);
+      }
+      checkBinding(response.headers.get('Content-Type') === xlsxMime &&
+        response.headers.get('Content-Length') === String(manifest.size));
+      const bytes = await response.arrayBuffer();
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      const checksum = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      checkBinding(bytes.byteLength === manifest.size && checksum === manifest.sha256);
+      return new Blob([bytes], { type: xlsxMime });
+    },
+    cancelInvestmentExport(session: Session, operationId: string) {
+      return request(exportCancelSchema, sessionPath(session) + '/investment-export/cancel',
+        undefined, 'POST', { operation_id: operationId });
+    },
     async reverseBaseline(session: Session, signal?: AbortSignal) {
       const response = await request(reverseBaselineSchema, sessionPath(session) + '/reverse/baseline', signal);
       checkBinding(matchesRiskBaseline(response.baseline, session));

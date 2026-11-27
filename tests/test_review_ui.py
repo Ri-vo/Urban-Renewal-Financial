@@ -83,6 +83,37 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(b['view']['result'])
         self.assertEqual(b['view']['legal_status'],'needs_expert')
 
+    def test_p35_uses_current_server_run_and_rejects_stale_baseline(self):
+        s = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        path = '/api/x1/sessions/' + s['session_id']
+        with urlopen(self.url + path + '/risk/baseline', timeout=3) as response:
+            baseline = json.load(response)
+        body = dict(baseline=baseline, profile_id='a' * 32, version=1, conditions=[
+            dict(id='cash', metric='closing_cash', scope='project', unit='KRW', required=True,
+                 lower=dict(value='192', inclusive=True))])
+        reply = self.api(path + '/policy/evaluate', body)
+        self.assertEqual(reply['conditions'][0]['actual'], '192')
+        self.assertEqual(reply['conditions'][0]['status'], 'met')
+        # The synthetic fixture independently specifies revenue 1350, costs 780,
+        # finance cost 8: 1350 - 780 - 8 = 562, and final debt 0.
+        body['conditions'] = [
+            dict(id='profit', metric='project_profit', scope='project', unit='KRW', required=True,
+                 lower=dict(value='563', inclusive=True)),
+            dict(id='debt', metric='closing_debt', scope='project', unit='KRW', required=False,
+                 upper=dict(value='0', inclusive=True)),
+        ]
+        second = self.api(path + '/policy/evaluate', body)
+        self.assertEqual([(x['actual'], x['status']) for x in second['conditions']], [('562', 'not_met'), ('0', 'met')])
+        self.assertEqual(second['conditions'][0]['gaps'], {'lower': '-1'})
+        other = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        with self.assertRaises(HTTPError) as isolated:
+            self.api('/api/x1/sessions/' + other['session_id'] + '/policy/evaluate', body)
+        self.assertEqual(isolated.exception.code, 400)
+        self.command(s, 'calculate')
+        with self.assertRaises(HTTPError) as stale:
+            self.api(path + '/policy/evaluate', body)
+        self.assertEqual(stale.exception.code, 409)
+
     def test_gocheok_stays_needs_expert_with_synthetic_finance(self):
         s=self.command(self.api('/api/x1/sessions',{'case':'gocheok_hold'}),'calculate')
         self.assertEqual(s['view']['legal_status'],'needs_expert')

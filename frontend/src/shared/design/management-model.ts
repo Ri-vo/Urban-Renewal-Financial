@@ -24,6 +24,7 @@ export function managementAtlasReference(project: unknown, expectedId: string) {
 }
 
 export function pageFromHash(hash: string): WorkspacePage | null {
+  if (/^#\/decision\/policy\/[a-f0-9]{32}$/.test(hash)) return 'decision';
   if (proposalIdFromHash(hash)) return 'home';
   if (managementAtlasProjectIdFromHash(hash)) return 'atlas';
   if (managementIdFromHash(hash) || hash === '#/management') return 'manage';

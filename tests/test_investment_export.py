@@ -208,6 +208,23 @@ def test_projection_rights_and_secret_fields():
         project(view, make_request(original), None, None, 'comparison_unavailable', LIMITATIONS)
 
 
+def test_p35_disclosure_is_opt_in_and_obeys_existing_output_rights():
+    store = SessionStore(build_pipeline)
+    original = store.create()
+    marker = '가상기업심사기준-기밀표식'
+    service = InvestmentExports(store)
+    _, default_bytes, _ = workbook(service, make_request(original))
+    assert marker.encode() not in b''.join(_xlsx_files(default_bytes))
+    requested = make_request(original, decision=dict(value=None, note=marker, target=ref(original)))
+    _, explicit_bytes, _ = workbook(service, requested)
+    assert marker.encode() in b''.join(_xlsx_files(explicit_bytes))
+    restricted = deepcopy(original['view'])
+    restricted['result']['output_rights'] = 'restricted'
+    with pytest.raises(SessionError, match='export_output_restricted'):
+        project(restricted, requested, None, None, 'comparison_unavailable', LIMITATIONS)
+    assert marker.encode() not in b''.join(_xlsx_files(default_bytes))
+
+
 def test_stale_frozen_duplicate_cancel_and_retry():
     store = SessionStore(build_pipeline)
     original = store.create()

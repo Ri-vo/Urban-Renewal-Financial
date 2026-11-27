@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import { ApiError } from '../../api';
 import type { Session } from '../../contracts';
-import { exportTarget, exportVersion, labels, requiredSections, sections } from './export-contract';
+import { disclosureNote, exportTarget, exportVersion, labels, requiredSections, sections } from './export-contract';
 import type { ExportManifest, ExportRequest, Section } from './export-contract';
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   session: Session | null;
   scope: ExportRequest['scope'];
   comparison?: ExportRequest['comparison'];
+  policyDisclosure?: string | null;
 };
 
 const errors: Record<string, string> = {
@@ -24,11 +25,12 @@ const errors: Record<string, string> = {
 };
 type Active = { request: ExportRequest; session: Session; controller?: AbortController };
 
-export function InvestmentExport({ api, session, scope, comparison }: Props) {
+export function InvestmentExport({ api, session, scope, comparison, policyDisclosure }: Props) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Section[]>(sections);
   const [decision, setDecision] = useState<'' | 'continue' | 'revise' | 'hold'>('');
   const [note, setNote] = useState('');
+  const [includePolicy, setIncludePolicy] = useState(false);
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState(false);
   const [canRetry, setCanRetry] = useState(false);
@@ -47,6 +49,7 @@ export function InvestmentExport({ api, session, scope, comparison }: Props) {
   }
 
   useEffect(() => () => cleanUp(false), [api]);
+  useEffect(() => { if (!active.current) setIncludePolicy(false); }, [policyDisclosure]);
 
   function reset(message = '') {
     cleanUp(true);
@@ -60,11 +63,13 @@ export function InvestmentExport({ api, session, scope, comparison }: Props) {
     if (!session || !target) return;
     let operation = active.current;
     if (!operation) {
+      const exportNote = disclosureNote(note, includePolicy, policyDisclosure);
+      if (exportNote === null) { setStatus('심사 기준과 메모가 2,000자를 넘습니다. 내용을 줄이거나 포함을 해제하세요.'); return; }
       const request: ExportRequest = {
         contract_version: exportVersion, operation_id: crypto.randomUUID().replaceAll('-', ''),
         scope, format: 'xlsx', snapshot_kind: 'current', target, sections: selected,
         comparison: selected.includes('comparison') ? comparison ?? null : null,
-        decision: decision || note.trim() ? { value: decision || null, note, target } : null,
+        decision: decision || exportNote.trim() ? { value: decision || null, note: exportNote, target } : null,
       };
       operation = { session, request };
       active.current = operation;
@@ -142,6 +147,8 @@ export function InvestmentExport({ api, session, scope, comparison }: Props) {
         </label>)}</div>
       </fieldset>
       <div className="cv-stack">
+        {policyDisclosure && <label><input type="checkbox" checked={includePolicy} disabled={pending || !!manifest}
+          onChange={event => { if (active.current) reset(); setIncludePolicy(event.target.checked); }} /> 현재 기업 심사 결과를 이 파일의 검토 메모에 포함 (기본 제외)</label>}
         <label>이 파일에 담을 검토 판단 (선택)
           <select value={decision} disabled={pending || !!manifest} onChange={event => {
             if (active.current) reset();

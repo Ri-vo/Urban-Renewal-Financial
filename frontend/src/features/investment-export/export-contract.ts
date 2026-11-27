@@ -33,6 +33,10 @@ export const exportRequestSchema = z.strictObject({
     note: z.string().max(2000), target }).nullable(),
 });
 export type ExportRequest = z.infer<typeof exportRequestSchema>;
+export function disclosureNote(note: string, includePolicy: boolean, policy: string | null | undefined) {
+  const value = [note, includePolicy ? policy : null].filter(Boolean).join('\n\n');
+  return value.length <= 2000 ? value : null;
+}
 export const exportCancelSchema = z.strictObject({ cancelled: z.literal(true) });
 
 const coverage = z.strictObject({ included: z.boolean(), reason: id.nullable() });

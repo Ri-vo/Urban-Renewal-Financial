@@ -18,6 +18,7 @@ import { capturePlan, planFootprint, validFootprint } from './features/spatial-s
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
+import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
@@ -58,6 +59,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
+  const [showPolicy, setShowPolicy] = useState(() => /^#\/decision\/policy\/[a-f0-9]{32}$/.test(location.hash));
+  const [policyTarget, setPolicyTarget] = useState<{metric: string; op: string; value: string; sessionId: string; event: number; nonce: string} | null>(null);
+  const [policyDisclosure, setPolicyDisclosure] = useState<{sessionId: string; event: number; text: string} | null>(null);
+  const policyOrigin = useRef<'finance' | 'decision'>('decision');
+  useEffect(() => { const changed = () => { if (/^#\/decision\/policy\/[a-f0-9]{32}$/.test(location.hash)) setShowPolicy(true); };
+    addEventListener('hashchange', changed); return () => removeEventListener('hashchange', changed); }, []);
+  function openPolicy(origin: 'finance' | 'decision') { policyOrigin.current = origin; setShowPolicy(true); navigate('decision'); }
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
@@ -369,8 +377,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
+  useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
   const exportSession = currentResult && !busy && !needsRefresh ? displayedSession : null;
+  const currentPolicyTarget = policyTarget && exportSession && policyTarget.sessionId === exportSession.session_id &&
+    policyTarget.event === exportSession.event_version ? policyTarget : null;
+  const disclosure = exportSession && policyDisclosure?.sessionId === exportSession.session_id && policyDisclosure.event === exportSession.event_version ? policyDisclosure.text : null;
   const exportBaseline = comparison?.state === 'comparable' && pair ? exportTarget(pair.baseline) : null;
   const exportComparison = comparison?.state === 'comparable' && exportBaseline
     ? { pair_id: comparison.pair_id, baseline: exportBaseline } : null;
@@ -463,13 +475,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} /></div>}
       {page === 'finance' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
-        scope="finance" comparison={exportComparison} />}
-      {session && <details className="peak-inset peak-advanced"><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
+        scope="finance" comparison={exportComparison} policyDisclosure={disclosure} />}
+      {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
+      {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
         {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
         {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />
+          <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>
           {displayedSession && !busy && !needsRefresh && !draftBlocked ?
-            <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}`}
-              api={api} session={displayedSession} onAlternative={(origin, create) => task(async () => {
+            <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}:${currentPolicyTarget?.nonce ?? ''}`}
+              api={api} session={displayedSession} initialTarget={currentPolicyTarget} onAlternative={(origin, create) => task(async () => {
                 if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
                     !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
                 const newSession = await create();
@@ -508,8 +522,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div hidden={page !== 'decision'}>
+      {page === 'decision' && !showPolicy && <button type="button" onClick={() => openPolicy('decision')}>기업 심사 기준 열기</button>}
+      {page === 'decision' && showPolicy && <CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
+        onDisclosure={text => setPolicyDisclosure(text && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, text } : null)}
+        onReturn={() => { setShowPolicy(false); navigate(policyOrigin.current); }}
+        onReverse={target => { if (!exportSession) return; setPolicyTarget({ ...target, sessionId: exportSession.session_id,
+          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); setFinanceMode('risk'); navigate('finance'); }} />}
       {page === 'decision' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
-        scope="decision_brief" comparison={exportComparison} />}
+        scope="decision_brief" comparison={exportComparison} policyDisclosure={disclosure} />}
       <DecisionBrief proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}

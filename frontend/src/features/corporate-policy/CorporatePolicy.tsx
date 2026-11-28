@@ -41,7 +41,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   function cancelPending() { pending.current.invalidate(); setBusy(false); }
   function invalidate() { cancelPending(); setResult(null); onDisclosure(null); }
   useEffect(() => { if (!restored.valid) return; try { sessionStorage.setItem(key, JSON.stringify(profiles)); } catch { setMessage('이 탭에 기준을 저장할 수 없습니다. 파일로 내보내세요.'); } }, [key, profiles, restored.valid]);
-  useEffect(() => { const changed = () => { const id = routeId(); if (id) { try { sessionStorage.setItem(key + ':active', id); } catch { /* optional */ } } setActive(id); invalidate(); setDraft(null); };
+  useEffect(() => { const changed = () => { fileSequence.current++; const id = routeId(); if (id) { try { sessionStorage.setItem(key + ':active', id); } catch { /* optional */ } } setActive(id); invalidate(); setDraft(null); };
     addEventListener('hashchange', changed); return () => removeEventListener('hashchange', changed); }, []);
   useEffect(() => { invalidate(); setCompared([]); }, [runKey]);
   useEffect(() => { setVersion(readProfileVersion(sessionStorage, storageKey, profile));

@@ -233,7 +233,8 @@ def test_p35_structured_snapshot_is_complete_beyond_note_limit_and_recomputed():
                                    lower=dict(value=str(i + 200), inclusive=True)) for i in range(40)])
     assert len(json.dumps(policy)) > 2000
     request = make_request(original, policy_details=policy)
-    _, data, book = workbook(InvestmentExports(store), request)
+    service = InvestmentExports(store)
+    manifest, data, book = workbook(service, request)
     rows = rows_after(book['심사 요약'], '기업 심사 조건별 결과', 40)
     assert len(rows) == 40
     assert rows[0][2:5] == ('≥ 200', '192 KRW', 'not_met\ncondition_not_met\nlower: -8')
@@ -243,6 +244,9 @@ def test_p35_structured_snapshot_is_complete_beyond_note_limit_and_recomputed():
     assert identity[2][:2] == ('판본', 3)
     assert identity[3][:2] == ('관점', '시공사')
     assert identity[4][1] == '가상 예시 · 실제 기업 기준이나 업계 표준 아님'
+    policy['conditions'][0]['lower']['value'] = '999'
+    _, unchanged = service.download(original['session_id'], {key: manifest[key] for key in ('operation_id', 'export_id')})
+    assert unchanged == data
     restricted = deepcopy(original['view'])
     restricted['result']['output_rights'] = 'restricted'
     with pytest.raises(SessionError, match='export_output_restricted'):

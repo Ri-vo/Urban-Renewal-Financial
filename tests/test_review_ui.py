@@ -83,6 +83,50 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(b['view']['result'])
         self.assertEqual(b['view']['legal_status'],'needs_expert')
 
+    def test_p35_uses_current_server_run_and_rejects_stale_baseline(self):
+        s = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        path = '/api/x1/sessions/' + s['session_id']
+        with urlopen(self.url + path + '/risk/baseline', timeout=3) as response:
+            baseline = json.load(response)
+        body = dict(baseline=baseline, profile_id='a' * 32, version=1, conditions=[
+            dict(id='cash', metric='closing_cash', scope='project', unit='KRW', required=True,
+                 lower=dict(value='192', inclusive=True))])
+        # P35 uses Risk's baseline contract, not the optional P33 operation or
+        # P32 adoption provider; neither needs to be available for this call.
+        with patch('services.x1_consumer.p33.ReverseOperations.baseline', side_effect=RuntimeError('unavailable')):
+            with patch.dict('sys.modules', {'services.market_intelligence.adoption': None}):
+                reply = self.api(path + '/policy/evaluate', body)
+        self.assertEqual(reply['conditions'][0]['actual'], '192')
+        self.assertEqual(reply['conditions'][0]['status'], 'met')
+        # The synthetic fixture independently specifies revenue 1350, costs 780,
+        # finance cost 8: 1350 - 780 - 8 = 562, and final debt 0.
+        body['conditions'] = [
+            dict(id='profit', metric='project_profit', scope='project', unit='KRW', required=True,
+                 lower=dict(value='563', inclusive=True)),
+            dict(id='debt', metric='closing_debt', scope='project', unit='KRW', required=False,
+                 upper=dict(value='0', inclusive=True)),
+        ]
+        second = self.api(path + '/policy/evaluate', body)
+        self.assertEqual([(x['actual'], x['status']) for x in second['conditions']], [('562', 'not_met'), ('0', 'met')])
+        self.assertEqual(second['conditions'][0]['gaps'], {'lower': '-1'})
+        body['conditions'] = [dict(id='ratio', metric='profit_margin', scope='project', unit='ratio', required=True,
+                                   lower=dict(value='2/5', inclusive=True), upper=dict(value='5/12', inclusive=True)),
+                              dict(id='peak', metric='peak_debt_before_repayment', scope='project', unit='KRW', required=True,
+                                   upper=dict(value='300', inclusive=True))]
+        added = self.api(path + '/policy/evaluate', body)
+        self.assertEqual(added['contract'], 'p35-evaluation-2')
+        self.assertEqual(added['conditions'][0]['actual'], '281/675')
+        self.assertEqual(added['conditions'][0]['gaps'], {'lower': '11/675', 'upper': '1/2700'})
+        self.assertEqual(added['conditions'][1]['actual'], '300')
+        other = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        with self.assertRaises(HTTPError) as isolated:
+            self.api('/api/x1/sessions/' + other['session_id'] + '/policy/evaluate', body)
+        self.assertEqual(isolated.exception.code, 400)
+        self.command(s, 'calculate')
+        with self.assertRaises(HTTPError) as stale:
+            self.api(path + '/policy/evaluate', body)
+        self.assertEqual(stale.exception.code, 409)
+
     def test_gocheok_stays_needs_expert_with_synthetic_finance(self):
         s=self.command(self.api('/api/x1/sessions',{'case':'gocheok_hold'}),'calculate')
         self.assertEqual(s['view']['legal_status'],'needs_expert')

@@ -13,6 +13,8 @@ P34의 공통 요청·Manifest·다운로드와 워크북 열 매핑은 [투자 
 
 P33의 세션 역산 경로와 전송 예시는 [투자조건 역산 제품 인계](../../experiments/p33-integrated/PRODUCT_HANDOFF.md)에 있다. Risk의 기존 단변량 API와 별도로 현재 X1 Run을 바인딩한 선택 기능이다.
 
+P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기준 계약](CORPORATE_POLICY.md)에 있다.
+
 - **Official evidence and assumptions.** A selected source binds Site identity and provenance. Plan and finance values retain their assumed status. Unverified identity, boundary, and approval edition stay unverified independently of scenario calculation.
 - **Null and zero.** Preserve null for unknown or unsupported values. Zero represents an explicit value or a successful empty result. Keep failed or stale retrieval distinct from an empty result.
 - **Stale snapshots.** Keep session, event, and result bindings aligned with current inputs and source. Edit, undo, or incompatible replies invalidate old results and comparison deltas. Restore inputs and context, then recalculate.

@@ -19,6 +19,7 @@ import type { ReverseQuery } from './features/risk/reverse-contract';
 import { managementFetch, projectSchema, read as readManagement, type Project } from './features/project-management/live';
 import { sameJson } from './features/project-management/finance-boundary';
 import { parseProjects } from './shared/design/management-model';
+import { evaluationSchema, type PolicyCondition } from './features/corporate-policy/policy-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -111,6 +112,18 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
+      conditions: PolicyCondition[], signal?: AbortSignal) {
+      checkBinding(matchesRiskBaseline(baseline, session));
+      const reply = await request(evaluationSchema, sessionPath(session) + '/policy/evaluate', signal, 'POST',
+        { baseline, profile_id: profileId, version, conditions });
+      checkBinding(matchesRiskBaseline(reply.baseline, session) && reply.baseline.run_id === baseline.run_id &&
+        reply.profile_id === profileId && reply.version === version && reply.conditions.length === conditions.length &&
+        reply.conditions.every((item, i) => { const c = conditions[i]; return item.id === c.id && item.metric === c.metric &&
+          item.required === c.required && item.scope === c.scope && item.unit === c.unit && item.applicable === (c.applicable ?? true) &&
+          sameJson(item.lower, c.lower ?? null) && sameJson(item.upper, c.upper ?? null); }));
+      return reply;
+    },
     async marketEvidence(query: URLSearchParams, session: Session | null, signal?: AbortSignal) {
       const reply = await request(marketEvidenceSchema, '/api/p32/market-evidence?' + query.toString(), signal);
       if (session) {

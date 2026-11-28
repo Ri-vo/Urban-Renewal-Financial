@@ -1,0 +1,4377 @@
+{
+  "base_commit": "d08b64970b839e389cdadf1aef7d0f8faf2444de",
+  "cases": {
+    "calendar_upper_limit": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "1b393d745d50240e5428def330c4d0ae2e08092fa1c0b8044f511543a908ea7a",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ae20e8bbf31f16da4d345da2189063bfb9a17fd65b0c05e110ae67448b6a0916",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "606dca613a438d980f98f053bdfba7ac96b33edb1567697b6dbe2a417d6e88e9",
+          "monthly_sha256": "62ec778594916b72c09b2e7272843e39d3a05ea81ed81c35cffe56f5d98ba54e",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "expected": null,
+          "expected_rejection": "calendar_overflow",
+          "reason": "calendar_overflow",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "9999-10",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "32ac612be3c8b645ce3a0cba7ba06d46bc5d672a2bc37e5666d347010a3194b3",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "535226749f532918c0c13e743f077018991d0fa9f12b3986a8c85563930308fc",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "9999-10",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "b6e3b14d6de5e683b0a772ef7ab05a80f19f2a72c83e75619056e6e3f2defaab",
+          "monthly_sha256": "4c3c13b6703c6998637615f25585e15139fe60ba03d9cc980b798673f272efbf",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "expected": null,
+          "expected_rejection": "calendar_overflow",
+          "reason": "calendar_overflow",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "ea6146ed2f2ca6a301f8cc61b2477cd964f467a3cb79e92d2d82f46451a4202b",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "commercial_only": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": -628,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 628,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -258,
+            "revenue": 350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "0c5e8ed52141cc61ac67a21cd8a592cae67a84fbd539ab87edd3f115755aa03c",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "c59888d1e37bb1789b5294f8406c43fe216d3015ee7461298613ce8898f0c7af",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "245f2f58417ff1e2b285fe98234fb5f3ed081a24fdcdd63f4d562003faa8e472",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -628,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 628,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -258,
+            "revenue": 350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "e9d146a769107e9b257926af17e88b02ceb5cfe74c623db685642a8ddd446ed6",
+          "monthly_sha256": "581792c44bcd74fef067e0dd592c46b5c1674e86faff7a2f39f31e25069d561a",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": -668,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 768,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -298,
+            "revenue": 350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "3abea2da630747b2c18d37aeb4b73680b3bf55729986388494edfd65b70749e3",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "c59888d1e37bb1789b5294f8406c43fe216d3015ee7461298613ce8898f0c7af",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "db13df336303ae6fa3d7072e5a9c7809202f56c4be6c000f9d63d5d8328f87bd",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -668,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 768,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -298,
+            "revenue": 350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "7e5be20d130f234d29dae0c464e9131b3378c3eabfe16e14ad8575ab33f44677",
+          "monthly_sha256": "326702585ef45c54901898aa63e4c84f8b6fe206309e03f8d4036595da851ff1",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": -668,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 668,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -298,
+            "revenue": 350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "dbfefe8be0abbce850168c4da52d40237153b6f1baa67584abd16e84d553708f",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "c59888d1e37bb1789b5294f8406c43fe216d3015ee7461298613ce8898f0c7af",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "e089d7f4f16469325b5302326903fc716c036475590e49cb966d6600b12f31d9",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -668,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 668,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -298,
+            "revenue": 350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "6b0174d15e35603d65b4ea9144d25c1378ebc47888a745e54f1e4081987f4785",
+          "monthly_sha256": "3921a3ebb889038628138f29c4492795f5ca38a249202c3162ccfa88b1338c5b",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": -628,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 728,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -258,
+            "revenue": 350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "16d9f279b96baedd9b9c495306b7bbe611757b9694bde2257a7c3ce0ee46a90c",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "c59888d1e37bb1789b5294f8406c43fe216d3015ee7461298613ce8898f0c7af",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ee19e44f9351436c8f67326c57c0c30523463873c3b4820aeb3f7382ae81e45f",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -628,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 728,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -258,
+            "revenue": 350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "3d1068a97551cbd8a12c1b3c18ce906f6ce0e454b85bf3a700e9efb5ea234aa4",
+          "monthly_sha256": "5b8508deb2a0eb52026ca15e129f0c5872e6bb4f9312b67c79d4d5952dbe079b",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "ef74c97e32776ce4792ae2cac06a881a942c61904419ce3750197842430a7ef3",
+      "linked": [
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "draw_before_same_month_repayment": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "afca7008704292ad56697bef6be80020620549bb43b4fe2ec85234c0fabe5428",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "06438701eeffdb2266ef5976ce1b8167a5884b316a6c3d2a104042daad50763a",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "ecda957748038f7a647e79fa827db3c1775c7a3d110a25a2ddd929ecb3d2b4a8",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "a52cf5cb484d907892c58388f072ccf3a12811caef04f73da28c5609f54805d4",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "e6e8511f6f3d0feeabf1f2a3bbfb77d319de5f92ff3b0d2ab57efb7ebf335d22",
+          "monthly_sha256": "5b693c13bb35a24ea154973e8cdcf4c6723b5a69ff4f7607440f0ab5ff38cfe9",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "e1cfaed7c0912811d441cc7c6425d4e6a49b98dcb6dd0bd9cd54d2b243c21232",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "aad5fa4cf417a4852435c017dcd64e1260db444617088bea08ae3190d4c78b73",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "72b1ba5591ecc9bed812d8daaacba208270e957fb9d1028cd7880a48cba4d77e",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0cd6839e6eca13f1933c890921b663921d0005cbe6f596547cf009b8e0128b4f",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 350,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "90175cb0cfafa9ddd840c520e18cdbd83e518fe1c8ed1f255ee311d2fe7345ae",
+          "monthly_sha256": "3e3718f1401c752f95f3ec0980b9b20d601e65588d6edb5837562a36bd23f670",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "0b6168f3431dd3c61da597c9bb1951c7feffbb6e339a37ebfbee26700e8074dd",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "existing_deferred_exact": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": -128,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 128,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 312,
+            "revenue": 1100
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "aec7098d862b6035698526d6ba27fbb70efc6a579138f5e67b4ba2951a080860",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c108a5c5c6cad1b98cad0bb33029d8fbe238139de590ecbdedcc287896f1d895",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -128,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 128,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 312,
+            "revenue": 1100
+          },
+          "expected_rejection": null,
+          "lines_sha256": "469de4125244121e16f4689dc3eadd5dfe1c8a7c8b7601c1de92f11a552b5d39",
+          "monthly_sha256": "1e29b317207ce991264ad42f99999c26b8904af26e1184d6d2943ae79321fe1d",
+          "state": "dev1_exact_control"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -186,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 254,
+            "revenue": 1100
+          },
+          "expected_rejection": "preexisting_deferred_calendar_unavailable",
+          "reason": "preexisting_deferred_calendar_unavailable",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": -186,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 186,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 254,
+            "revenue": 1100
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "45e7e723b9562ba881bab7cc07aad6e47b98b9e02d3f683ca96fea9064fe1a7c",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "391c2d6cd8fc1c0727bc812cb5c943e42c28570d974817ea8d7f46920d475e48",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -186,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 186,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 254,
+            "revenue": 1100
+          },
+          "expected_rejection": null,
+          "lines_sha256": "388acf502d14e9896649f13c47522e88b1e7e6fe59d40274c498797c29278202",
+          "monthly_sha256": "fac14d7d0cb015a935d8818cc0bcb584a856d4362cc9aa019d7cc2fe0d9357aa",
+          "state": "dev1_exact_control"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -128,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 312,
+            "revenue": 1100
+          },
+          "expected_rejection": "preexisting_deferred_calendar_unavailable",
+          "reason": "preexisting_deferred_calendar_unavailable",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "c8fafd5ff42f6b72191fe64a71bf8e68c190e134acf4004e9209ad57f818c942",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "explicit_interest": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 182,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 18,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 552,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "45fa01a3c791be0e4c27b11b22fe6f91029d8edfb9fd8dfcd12a4bb00c8c3988",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 182,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 18,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 552,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "911bde131ba106644bcd6db3ebcab1c257417651e641dbebce7ac0fc0f2f597b",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 124,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 964,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 494,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "b9e0e44ee0410c8876839c196bb107eb62de16f21ac76585b2ae19983a3bff28",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "a52cf5cb484d907892c58388f072ccf3a12811caef04f73da28c5609f54805d4",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 124,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 964,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 494,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "e6e8511f6f3d0feeabf1f2a3bbfb77d319de5f92ff3b0d2ab57efb7ebf335d22",
+          "monthly_sha256": "4200aec5491d508f4d5748d3c4fce7f117f4baaf99b3d363901d331bfe3de577",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 124,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 494,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "72b57f59a1e655d9af9ddcfa2f1196f3f5bd85d0fb7912b2fbe750a0dd322f7d",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 124,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 494,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "ce6c57516341ad830ba5b11a0cc3363ef1791723bf643d39c6be7acb5de8a4a6",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 182,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 906,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 552,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "23eb5c12a5cb648323658c25b55eb71edc73e810ce2594e20ae1900b6cdbd6fc",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0cd6839e6eca13f1933c890921b663921d0005cbe6f596547cf009b8e0128b4f",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 182,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 18,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 906,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 552,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "90175cb0cfafa9ddd840c520e18cdbd83e518fe1c8ed1f255ee311d2fe7345ae",
+          "monthly_sha256": "90b341517f5eb5e3632da46455595e4652f1790ae67cf66e9b42aa40a78bbf07",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "8f3870de41f133f9530a35ae6f5376739b6e5536ca3b0e6d44898f9a52aac814",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "gocheok_p33_aligned_tail": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "cb0e23562fd23680c6e8c261e949cbf32931ed86e1ebe680de4ef236b89961cf",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "72bdfa9739c87b0153f925126bcd820fc52cdd64522128d0e102cee26fc32fe8",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "24bf1375d9dc9f68362cd70309787654122a18f9b36e542f65d7b0a8591e9238",
+          "monthly_sha256": "ec88a9b2efbefa9c80fd8e6c0ac87fcbec934d4c072d6608a949f8a67ddef3f4",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 120744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "47ea37f123263b42e5f3fe20e779171587dec021207d1e024d14ce586a91a353",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "a219732611e2e5b1aceb65bfe571f11c33901565c80e260e7f94cac5fb394497",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 120744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "b6a247dd4aada72a7e2de43bad26f95b47eba787b5318cb64e0a262cce6ed8ec",
+          "monthly_sha256": "c7e59d4f26535e906e3c6fe9b7bed7351293b832f9a66660d40ddb21f6df23f5",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "e9c8e4b345b0fee1375df5fdebf9f15716c998e51ad9d0c7827c8acd7da31efb",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "3a9554f955b42ca20580ceb69c74a08d87edd3c0a6e4691509634ad6a0f55a35",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "9639eb0b915f8a79011935e0cce01a8ae67a470016a2fe784c44ee886534be27",
+          "monthly_sha256": "42676df012ca73dddcf6907711b804cc964134c146464d44ab1129840f83af25",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 90744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "888127bda3d124f788d17d41b7fb16ae53299014a0811c14212672f1ad3a9585",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "00a218611bc628fd40546f16736d2d0f96d945bd836f43aafc9cbb674e763267",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 90744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "69f5d5f1d4c1ba6bc3443b9d586db8fca08e5e2108394c1cc376886091aa6d59",
+          "monthly_sha256": "5031bd9236647d937fb431475642436447e21e762aec06b0aa76e50537f2ff6b",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": true,
+      "input_hash": "c07addd2045e36c7829c7b2fb7ab6bef90d1a20afa7acec579065e5dfc932b51",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "experiments/p33-data-acquisition/fixtures/gocheok4.scenario.v3.json",
+      "source_sha256": "7f9942b6c2f62441ea263cb62083435af195d0810d03f9102a27612f8b26a232"
+    },
+    "gocheok_p33_native": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "6c561cf2290d859d0163b8504a3289f09b847ed1b27f8e7bf98ba2e6ac7f2a16",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "4e47fdbb153070a297a02662ee6b31603d5a3da504b08305e96f6acbba893561",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 84753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "0c7e629d613572762bc44e23f3df93f5ad5059a4e95b7dbae3787d8efedc33ea",
+          "monthly_sha256": "d2273fa95f9665b62fa27659f5266a9a322d31cf9abbfe9c36445dec4e161f4b",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2028-11": 175498050000
+            }
+          },
+          "expected": {
+            "closing_cash": -120744746345,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 120744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "ae8381cdfe5d96f023f5b285ad7a59d739ebbb4c30932bd2d21528940fa78de9",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-G4-reconciled-1",
+            "plan_version": 3,
+            "quantity_hash": "acc402f7fc4b184ad3c30ebb3b1680865330cc1523cdb88295e8b86e2c87cc3c",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "6d88f78bb174db62ccd339eca9f3f6a07f4c5b1aef3b7abab903363c2a0773fa",
+            "scenario_id": "P33-G4-reconciled-1",
+            "scenario_version": 3,
+            "site_id": "gocheok4",
+            "source_version": "P33-G4-reconciled-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 54753303655,
+            "closing_debt": 0,
+            "cost_before_finance": 675414444000,
+            "direct_construction": 330000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 54753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "c7a5a9c844ae0ee10c0589064c4aead720dd93eda86c0acf5b50b14d6ede6f5e",
+          "monthly_sha256": "61bd807bebe297d9917893ad5ac05e83b6cfcc526f2aaca95668f10df8e809b8",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2028-11": 175498050000
+            }
+          },
+          "expected": {
+            "closing_cash": -90744746345,
+            "closing_debt": 0,
+            "cost_before_finance": 645414444000,
+            "direct_construction": 300000000000,
+            "finance_cost": 24820833345,
+            "first_shortfall_month": "2028-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 90744746345,
+            "peak_debt_before_repayment": 170200000000,
+            "project_profit": 84753303655,
+            "revenue": 754988581000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "96a42c2a74da735b242cf62d7046d3818a5a05b16a4021a520bf0766c291a977",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "experiments/p33-data-acquisition/fixtures/gocheok4.scenario.v3.json",
+      "source_sha256": "7f9942b6c2f62441ea263cb62083435af195d0810d03f9102a27612f8b26a232"
+    },
+    "gocheok_rv3_partial": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 280118500000,
+            "closing_debt": 0,
+            "cost_before_finance": 300000000000,
+            "direct_construction": 300000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "e072d6756f84ca3914d1413f55e179da1e54843ffa3531a50b0219cd5e8134f9",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "R5-notice-subset-assumed-cost",
+            "plan_version": 1,
+            "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "1eeebc2602c988483f8a265e25d634301257db80b601ed54ec1879d237e083b8",
+            "scenario_id": "R5-hybrid-500",
+            "scenario_version": 1,
+            "site_id": "gocheok4",
+            "source_version": "r5-gocheok4-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 280118500000,
+            "closing_debt": 0,
+            "cost_before_finance": 300000000000,
+            "direct_construction": 300000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "0b4c534282c1ee452af5e42ab0dc0a4df6a6a7cefcc3e82c2a9e34f1e429e4f3",
+          "monthly_sha256": "3ed7dc6ba19c630a58888334e9f82b1af199beae744bbec2c395882758232d9a",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2028-11": 175498050000
+            }
+          },
+          "expected": {
+            "closing_cash": 74620450000,
+            "closing_debt": 0,
+            "cost_before_finance": 330000000000,
+            "direct_construction": 330000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": "2025-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 3375000000,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 250118500000,
+            "closing_debt": 0,
+            "cost_before_finance": 330000000000,
+            "direct_construction": 330000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "0be0e81df4ef0f01239aa280cf5f089dc2886a0c4107509e8962528f4b6c0544",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "R5-notice-subset-assumed-cost",
+            "plan_version": 1,
+            "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c6463615bee15f2243279ac079e338322289015270c96d28a3d5797db65b8e38",
+            "scenario_id": "R5-hybrid-500",
+            "scenario_version": 1,
+            "site_id": "gocheok4",
+            "source_version": "r5-gocheok4-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 250118500000,
+            "closing_debt": 0,
+            "cost_before_finance": 330000000000,
+            "direct_construction": 330000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "46ed3271526b0f2a709c270f93d105d6102826b4a53f5c0666708838fb21cc59",
+          "monthly_sha256": "3d444b9436ac8d2185fac6be927748e0302af4f60aaec2fad3f3996892d2c91f",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2028-11": 175498050000
+            }
+          },
+          "expected": {
+            "closing_cash": 104620450000,
+            "closing_debt": 0,
+            "cost_before_finance": 300000000000,
+            "direct_construction": 300000000000,
+            "finance_cost": 4875000000,
+            "first_shortfall_month": "2025-08",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 375000000,
+            "peak_debt_before_repayment": 30000000000,
+            "project_profit": null,
+            "revenue": 584993500000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "ea0029808927b3dcf09f166edf3538aeff25d02a8f3991feaaa17d1fb74361e8",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "services/review_ui/data/r5/baseline_input.json",
+      "source_sha256": "ea661a1b66db5593943cba1e485dc83afdf05719f28917b45be28d87b8ce98ff"
+    },
+    "loan_unpaid_at_maturity_then_repaid": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 188,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 12,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 558,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "1cf86c84c1f58c4f01229d48510f6fef82eec2cb9844fa3a4bb50369f27f9898",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 188,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 12,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 558,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "7e789dedff878da26329e75ff528106380ae469ce382324e062d88a20d0eeffb",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 130,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 766,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 500,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "0aa4547e4e22be7f52c595f1c03111b3b4a1130eaf5d8c52e49bbd5130e31c22",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "a52cf5cb484d907892c58388f072ccf3a12811caef04f73da28c5609f54805d4",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 130,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 766,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 500,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "e6e8511f6f3d0feeabf1f2a3bbfb77d319de5f92ff3b0d2ab57efb7ebf335d22",
+          "monthly_sha256": "c3adcd4404ab63d7d2d1993f31517b1bf142be7190164b44fb880efef641b4e6",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 130,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 500,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "806bf43dd491f6d9412d6a3d62585f6fc767534cf0d73d697686f64da5baf113",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 130,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 500,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "6fb38e41e55799d0088d1a1390426c83f6210fb3ce204539f20e4bb7fcc2568d",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 188,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 708,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 558,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "006c221c9d0265d4de6e035b7a494fdf9872a30b19ae85219a26364c2ae351b7",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0cd6839e6eca13f1933c890921b663921d0005cbe6f596547cf009b8e0128b4f",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 188,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 12,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [
+              "2027-01",
+              "2027-02"
+            ],
+            "maximum_cash_deficit": 708,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 558,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "90175cb0cfafa9ddd840c520e18cdbd83e518fe1c8ed1f255ee311d2fe7345ae",
+          "monthly_sha256": "1c5607362730accdcf322b0f56b5c3a4d79d46cc461ce1be2def591c78a08715",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "10e8c23ec9a6a40315afd94d7da9d0c6f20466135c0816777c5340af63f53883",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "mixed_commercial_link_only": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "cfe3029be265f6a206748d84b22cca5acc459426bb0a4e25d48c86616ddb9e9c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "41a959dc8035a2b4d1284d9c2dbc2e992c274d3efa59acbed26548bd8adf7db5",
+            "metrics": {
+              "closing_cash": 134,
+              "closing_debt": 0,
+              "cost_before_finance": 838,
+              "direct_construction": 638,
+              "finance_cost": 8,
+              "first_shortfall_month": "2026-11",
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 12,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 504,
+              "revenue": 1350
+            }
+          },
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": "shared_weights_cannot_isolate_stream",
+          "reason": "shared_weights_cannot_isolate_stream",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "26a3d1851dab86dfce681e8c8a1d1bb9f7219d6c4e617667d9a0277a7e1fc086",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "ea09ae255f0eecfdc03c0eae2222cb081f1de1b9acd5755f1b9df978f113b232",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "ee6547db9f321f4f336eab23cf6058ce03e3f92bfb19a9ab22d6e96fe6566797",
+            "metrics": {
+              "closing_cash": 192,
+              "closing_debt": 0,
+              "cost_before_finance": 780,
+              "direct_construction": 580,
+              "finance_cost": 8,
+              "first_shortfall_month": null,
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 0,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 562,
+              "revenue": 1350
+            }
+          },
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": "shared_weights_cannot_isolate_stream",
+          "reason": "shared_weights_cannot_isolate_stream",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "7de850efe58f1f77040d4d7352a879e492d3f9ed7d975a06f369c77aa9dc004e",
+      "linked": [
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "mixed_residential_link_only": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "cfe3029be265f6a206748d84b22cca5acc459426bb0a4e25d48c86616ddb9e9c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "6bbaf421349da419a73dd799f940fa55aa90c9fd34f3f0bd1c0c02067d2263d9",
+            "metrics": {
+              "closing_cash": 134,
+              "closing_debt": 0,
+              "cost_before_finance": 838,
+              "direct_construction": 638,
+              "finance_cost": 8,
+              "first_shortfall_month": "2026-11",
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 866,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 504,
+              "revenue": 1350
+            }
+          },
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 866,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": "shared_weights_cannot_isolate_stream",
+          "reason": "shared_weights_cannot_isolate_stream",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "26a3d1851dab86dfce681e8c8a1d1bb9f7219d6c4e617667d9a0277a7e1fc086",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "ea09ae255f0eecfdc03c0eae2222cb081f1de1b9acd5755f1b9df978f113b232",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "eb8f4e41b0f18a5261e58bddb9e0751db9ddef44c02a97381ae8f77e0210263a",
+            "metrics": {
+              "closing_cash": 192,
+              "closing_debt": 0,
+              "cost_before_finance": 780,
+              "direct_construction": 580,
+              "finance_cost": 8,
+              "first_shortfall_month": "2026-11",
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 808,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 562,
+              "revenue": 1350
+            }
+          },
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 808,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": "shared_weights_cannot_isolate_stream",
+          "reason": "shared_weights_cannot_isolate_stream",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "7de850efe58f1f77040d4d7352a879e492d3f9ed7d975a06f369c77aa9dc004e",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "mixed_shared": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "cfe3029be265f6a206748d84b22cca5acc459426bb0a4e25d48c86616ddb9e9c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "85586676f539b0ac70c116b29ae16f8e6f61f23a107db9c6734c83f93a5089cb",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "a52cf5cb484d907892c58388f072ccf3a12811caef04f73da28c5609f54805d4",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "e6e8511f6f3d0feeabf1f2a3bbfb77d319de5f92ff3b0d2ab57efb7ebf335d22",
+          "monthly_sha256": "d6cbb16e32b92ce004bd9cda5eb86d796a109065ddd374070c01e4464f4a445a",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "26a3d1851dab86dfce681e8c8a1d1bb9f7219d6c4e617667d9a0277a7e1fc086",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "ea09ae255f0eecfdc03c0eae2222cb081f1de1b9acd5755f1b9df978f113b232",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "a50a632af0cf89deda3b57f493e3148d7bf8c8588d760ce0aa6f724fe81d44eb",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0cd6839e6eca13f1933c890921b663921d0005cbe6f596547cf009b8e0128b4f",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "90175cb0cfafa9ddd840c520e18cdbd83e518fe1c8ed1f255ee311d2fe7345ae",
+          "monthly_sha256": "55ca44a75f7193be98c7c952b7887bd82a379523686f0b85d93e24b489847966",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "7de850efe58f1f77040d4d7352a879e492d3f9ed7d975a06f369c77aa9dc004e",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "no_debt": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 100,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 280,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 470,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "92c574945fcd74c6934cf73caa1692a32114b48809fd244b902802554fd510bd",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c108a5c5c6cad1b98cad0bb33029d8fbe238139de590ecbdedcc287896f1d895",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 100,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 280,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 470,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "b0ffd0b226877b0558c81c7ad98298f64f2bc603ccd308446d3ff04a16a9aaa7",
+          "monthly_sha256": "9a3e4485fc123b27f2038ce65e0bcc2def7a0ddc97fb9cf7464c9c319283b60f",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 42,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 958,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 412,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "9aec5fe62845396b983bf9f4619e57145ee374cf492186ccdd6f21e43b6ddf77",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "36bc1130b90bdcd0756298c4646adc25991374f7cecf432a88342573d486ef67",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 42,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 958,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 412,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "88aeb8c63fcec9f5f762a7de703be33774a64c6160280feef13928d8a7ce388e",
+          "monthly_sha256": "213b9f4e22b5b9ef0ed8ee9ab90edd24b855cae798d64fcf096b6ffaac2438a3",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 42,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 309,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 412,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "956baf91c58b70d7a3fc6bf206751b79964e777bf7c36552b7b44a665e7b9a37",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "391c2d6cd8fc1c0727bc812cb5c943e42c28570d974817ea8d7f46920d475e48",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 42,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 309,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 412,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "4176864d4b056c89f431e6b04072c74c3fdc664733099635f79d847a88a0bcf7",
+          "monthly_sha256": "bdad28157b54f6c403b4a9828a787ce2dc2a8e52cbbf3378bf9ec45db5dc4f0c",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 100,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 900,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 470,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "73ed5b87e1363c88e7dec63e947b0f09564cbc9bee397114b4e8f53e71d977e6",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "887f1eb714dce956f9709675e3878ae0b342ec7083d0b5e25405dc660189fd07",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 100,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 0,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 900,
+            "peak_debt_before_repayment": 0,
+            "project_profit": 470,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "be6ae4f6d1c9b72f9201f6ec0edbffcacf860042930784392b099dab0ea7f95c",
+          "monthly_sha256": "25b14535ab6ae6c061d7947e43108c4285c96e3c29ccbf1cb63d0c996f61c363",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "94a357cbf189ae770af85bab611b5f9eca1cb82fde1026cb8dac0844bc31c26d",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "no_sales": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": -728,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 728,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -358,
+            "revenue": 250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "45d685cde290a99d41a062f0493a9059195817c2c18fdc46a61d4a26eb93ee05",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "a8a8212b0a5deed8a95ab19980ead60dad340be371a96354399b12b28a09492a",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "20ffd09d634155494317f18342287a4066d8abff307430db6cae4196cfb3a97e",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -728,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 728,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -358,
+            "revenue": 250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "719947b54c7f00b41ca78c0b7d03ec301fa29187701e241958f28e00b471ccb3",
+          "monthly_sha256": "ffeba3f15f6ea66447d89dfa3eaace8d5aab9e2520773cb54da64b7f1b364a76",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -768,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 768,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -398,
+            "revenue": 250
+          },
+          "expected_rejection": "no_eligible_sales_cash",
+          "reason": "no_eligible_sales_cash",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": -768,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 768,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -398,
+            "revenue": 250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "ad1d1dc75567a67251093d06c5e282c09cea4c860b20d3b4abaee2b707a3e67e",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "a8a8212b0a5deed8a95ab19980ead60dad340be371a96354399b12b28a09492a",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c87c0100633558e01eb5fb2eb60503eb35bffc088a47a4186f7f328675082387",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -768,
+            "closing_debt": 0,
+            "cost_before_finance": 640,
+            "direct_construction": 440,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 768,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -398,
+            "revenue": 250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "41bcebac53f560b158a5f75f1a8ed24efb60e7c38ee937dd0230c7660b15992d",
+          "monthly_sha256": "db024bd659782cc546112eb2396d4dd101fdc30ebfb32aaeab7fe8141cb61712",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -728,
+            "closing_debt": 0,
+            "cost_before_finance": 600,
+            "direct_construction": 400,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-12",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 728,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -358,
+            "revenue": 250
+          },
+          "expected_rejection": "no_eligible_sales_cash",
+          "reason": "no_eligible_sales_cash",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "e048a7a37ac2b41d7d6f24ae9e2db7884917a710ab073688d233473bcac254eb",
+      "linked": [],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "overflow_mixed": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "49be8092f2f7b9fcaf301c2d71eec426332f5e6a238e4b9b0e0a81bfd27c17ce",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "6568bcd7b67550c3e0925dc22938728cf92079a9a37c72dfbbaf7f8eefcb7b06",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "bb123636ddf340dc15dfda660c3e9ce86e1a361e039fdc8f2278f46b4e8aaea0",
+          "monthly_sha256": "87d5374c6ca67708056b71543404b07936b595e0b93d003817132629a3430f97",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {
+            "commercial": {
+              "2027-02": 10,
+              "2027-03": 30,
+              "2027-04": 60
+            },
+            "general_sale": {
+              "2027-02": 100,
+              "2027-03": 300,
+              "2027-04": 600
+            }
+          },
+          "expected": {
+            "closing_cash": -966,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5b3e0af5516a568b9f3c57a87b9d020703f61b78597d1bb773e5d3ee1b76dfb2",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c721243fd1222c7190df0cf2d200af57123258281805104efdf6ef5035f8b29d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "1238ddcdfb1d9df6f0f20e066458d7841567ccb5fe6bd3d341ab2f98ac64f33b",
+          "monthly_sha256": "8294396b4b7aeacb160f69bb7f793fa43223b09a53127ea64f604d4cfc2bbd36",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {
+            "commercial": {
+              "2027-02": 10,
+              "2027-03": 30,
+              "2027-04": 60
+            },
+            "general_sale": {
+              "2027-02": 100,
+              "2027-03": 300,
+              "2027-04": 600
+            }
+          },
+          "expected": {
+            "closing_cash": -908,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "c122f2858e7740b27e54e4dd293c367c538b2613ad53bd1e237bee61b5633c25",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "positive_tail_weight_rounds_to_zero": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "9a45553832d1d5d708bac0c87cde6cceb5d1c812803df901add413a62172e733",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "25da5ccf85693939ee5cd34790d3e380be11edec71a44dd447795ef192ff19ac",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "13de41c05c01eaa9558fcc56e1e1ca5fc84c7afcece2019924388d145da8d9fd",
+          "monthly_sha256": "34dbcc745f6559637f15946a698f6409729c15612a0d77a1e9cdf0bd7351a3c3",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "eb333f588aa48fd45a69a329b212667ffbb591a5c6081ba4641d296739a2077c",
+            "metrics": {
+              "closing_cash": 34,
+              "closing_debt": 0,
+              "cost_before_finance": 838,
+              "direct_construction": 638,
+              "finance_cost": 8,
+              "first_shortfall_month": "2026-11",
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 966,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 404,
+              "revenue": 1250
+            }
+          },
+          "expected": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "expected_rejection": "shared_weight_tail_not_zero",
+          "reason": "shared_weight_tail_not_zero",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "82ca21aa3040957c2ce7ba902b1676b38b924ed1ba07f80c297469fff8a95f7f",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "cb92f6141f4f52c5fdf2fc5171b6eaefbab2751f2968d5eb672c8cfc267bbd29",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "2c00bc620307ce5e60ee5e5382afc7d4000ed091885d39cc9fe76d3ede0cf65c",
+          "monthly_sha256": "5bf70b29b94c10e06c68fcea8696f7e6c6c4d924c1ec855087b819b71decee3f",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "dev1_only_probe": {
+            "input_hash": "af4a53c4562fef35925aa039a2f85304a09e5f77082fccda878a7a7e3654bb61",
+            "metrics": {
+              "closing_cash": 92,
+              "closing_debt": 0,
+              "cost_before_finance": 780,
+              "direct_construction": 580,
+              "finance_cost": 8,
+              "first_shortfall_month": "2026-11",
+              "maturity_unpaid_months": [],
+              "maximum_cash_deficit": 908,
+              "peak_debt_before_repayment": 300,
+              "project_profit": 462,
+              "revenue": 1250
+            }
+          },
+          "expected": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "expected_rejection": "shared_weight_tail_not_zero",
+          "reason": "shared_weight_tail_not_zero",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "9357afbb2274561684760573d3947365ef9e56f84dd9b813f2165932db821942",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "rate_precision_digits": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": -987654321987654321986982,
+            "closing_debt": 0,
+            "cost_before_finance": 987654321987654321987854,
+            "direct_construction": 987654321987654321987654,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 987654321987654321986982,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -987654321987654321986612,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "9f308f485357f39180cfeb9a5679c596d2aaed57221d37aa42543fc50b81d3e0",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "f1bf8ff9aed47bc963b295facdc2c5dc8fae519016da58e4b0b6ace604533568",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -987654321987654321986982,
+            "closing_debt": 0,
+            "cost_before_finance": 987654321987654321987854,
+            "direct_construction": 987654321987654321987654,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 987654321987654321986982,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -987654321987654321986612,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "d17754b497972cdf8c01d54cdce45355dd2e970c13d91a21db40c2fdcbe8e739",
+          "monthly_sha256": "79107d1903161c7670e755d3dede44cf9df6ccf5cba2431c8af4a5d2e5ff940c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -1086419754186419754185747,
+            "closing_debt": 0,
+            "cost_before_finance": 1086419754186419754186619,
+            "direct_construction": 1086419754186419754186419,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 1086419754186419754186747,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -1086419754186419754185377,
+            "revenue": 1250
+          },
+          "expected_rejection": "rate_precision_unrepresentable",
+          "reason": "rate_precision_unrepresentable",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -1086419754186419754185747,
+            "closing_debt": 0,
+            "cost_before_finance": 1086419754186419754186619,
+            "direct_construction": 1086419754186419754186419,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 1086419754186419754185747,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -1086419754186419754185377,
+            "revenue": 1250
+          },
+          "expected_rejection": "rate_precision_unrepresentable",
+          "reason": "rate_precision_unrepresentable",
+          "state": "rejected"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": -987654321987654321986982,
+            "closing_debt": 0,
+            "cost_before_finance": 987654321987654321987854,
+            "direct_construction": 987654321987654321987654,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 987654321987654321987982,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -987654321987654321986612,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "b73eed5ffa44eda060156d75e5314b13dcd06b8334ab4c91a563d4a853d464c1",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "87a6675f6d0b63fd4e60244eb90d6cdbbf73c898fce91043c50288ca9bce45c7",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -987654321987654321986982,
+            "closing_debt": 0,
+            "cost_before_finance": 987654321987654321987854,
+            "direct_construction": 987654321987654321987654,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 987654321987654321987982,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -987654321987654321986612,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "9eb84122e906e241970af6906f1bc9b2d46a6d90a29b401aca1d8921c9a9ad6b",
+          "monthly_sha256": "1fd3446724c82960dfa63346544595ba1a0a58fa1cbd63b794255d12e67567b5",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "c9399e3ff70da834fc848ac0ca2cd19dc1cbe057af23f51bd3434542e862fd6b",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "rate_precision_exponent": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": -12345006,
+            "closing_debt": 0,
+            "cost_before_finance": 12345878,
+            "direct_construction": 12345678,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12345006,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -12344636,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "8b11660d47a7d4b11253c697527bab61e0e2d0c0daf33373603417181d3015aa",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "e2f22672f6909bebc036483472a0d567e3e292ebacb7a3d923e9c8627cbbeb2e",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "800df3e29a9e4de52a239bb72f5c5c4c63545db13ea22623ae8e1dbba7a5a315",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -12345006,
+            "closing_debt": 0,
+            "cost_before_finance": 12345878,
+            "direct_construction": 12345678,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12345006,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -12344636,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "c9d1fde81a58bd31e5bfb380d4cd83d3c6e2c448f680dd8cd2b80f07035c72ee",
+          "monthly_sha256": "a6123a6edf1a8cc977f7c879ae3153437dcc9065f66c886a2d4d70535c30137c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -13579574,
+            "closing_debt": 0,
+            "cost_before_finance": 13580446,
+            "direct_construction": 13580246,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 13580574,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -13579204,
+            "revenue": 1250
+          },
+          "expected_rejection": "rate_precision_unrepresentable",
+          "reason": "rate_precision_unrepresentable",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": -13579574,
+            "closing_debt": 0,
+            "cost_before_finance": 13580446,
+            "direct_construction": 13580246,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 13579574,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -13579204,
+            "revenue": 1250
+          },
+          "expected_rejection": "rate_precision_unrepresentable",
+          "reason": "rate_precision_unrepresentable",
+          "state": "rejected"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": -12345006,
+            "closing_debt": 0,
+            "cost_before_finance": 12345878,
+            "direct_construction": 12345678,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12346006,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -12344636,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "47ec19ef4a7d45d1e0a1d7da9740dee0083b15dcfddeb9ac1d8908093111f263",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "e2f22672f6909bebc036483472a0d567e3e292ebacb7a3d923e9c8627cbbeb2e",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "6a01f658ec67ca955471c357efbce12c2dfb0d01acdf86ae98537cd1792d4020",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": -12345006,
+            "closing_debt": 0,
+            "cost_before_finance": 12345878,
+            "direct_construction": 12345678,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12346006,
+            "peak_debt_before_repayment": 300,
+            "project_profit": -12344636,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "966ff64e004e9edbed0b8b9d9d166ed7a166f81973ef7942870a9d47a1ae1e6a",
+          "monthly_sha256": "b07156a87ddc55f35f80c0f1c4ef0be641418f82a09dffc36cd02726e1c1d9b3",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "3e6e8bc03ac7c5c4307a758f2d404884887f1347a4f86784004430f20326a4f2",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "residential_only": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5a45d38b06286b43194193e3a5a11635d47012e1aa7338f0196b643043f067a9",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "c108a5c5c6cad1b98cad0bb33029d8fbe238139de590ecbdedcc287896f1d895",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "b0ffd0b226877b0558c81c7ad98298f64f2bc603ccd308446d3ff04a16a9aaa7",
+          "monthly_sha256": "3a06e5fe0da152fd7be8a956facc9390bff26e418ab13a3198508e7696a795b3",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "a13b1eead9427df3b6c778f04c25318a19ad8ce0782e9799b33a2afa502c03b3",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "36bc1130b90bdcd0756298c4646adc25991374f7cecf432a88342573d486ef67",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "88aeb8c63fcec9f5f762a7de703be33774a64c6160280feef13928d8a7ce388e",
+          "monthly_sha256": "186396ac950cdafeb57d476ad0bed4ed04a6a27e7bac50f230b2a236f5f1b171",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "4b5f224012d592b9cfdcb28a29e723196961db1ce5a8f4b6b302a2062f07f27b",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "391c2d6cd8fc1c0727bc812cb5c943e42c28570d974817ea8d7f46920d475e48",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 34,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 12,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 404,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "4176864d4b056c89f431e6b04072c74c3fdc664733099635f79d847a88a0bcf7",
+          "monthly_sha256": "df9426891f0eaf6cdc290d95734b1a0aaaa2930f61b762c64746398e88affe2e",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "b8304bd40bd197940597835e3e187373aa112c6dff2b3667fa8a500251b1abf4",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "887f1eb714dce956f9709675e3878ae0b342ec7083d0b5e25405dc660189fd07",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 92,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 462,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "be6ae4f6d1c9b72f9201f6ec0edbffcacf860042930784392b099dab0ea7f95c",
+          "monthly_sha256": "090c4c1bcfa0768a72f4d4d6159d3a2f34b12f668aab224e822378e05f310fb6",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "c8fafd5ff42f6b72191fe64a71bf8e68c190e134acf4004e9209ad57f818c942",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "round_explicit_half_won": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 567,
+            "closing_debt": 0,
+            "cost_before_finance": 305,
+            "direct_construction": 105,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 937,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "17ee8d9641726046aad98b8af02f7b60262029b38e5a084fb3f7a13ec297a1ce",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "4a87695a58d15a5e9ebf1bc192967b6e548853c4c24fad59e8ae6bd8d9914cf6",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 567,
+            "closing_debt": 0,
+            "cost_before_finance": 305,
+            "direct_construction": 105,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 937,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "0b20520e0399704ddc7ce1bb57ff8a486a35719a32669c76861c8f72f84380b9",
+          "monthly_sha256": "c8feaab75bd57c7791f66308d80ba9de3dcbb162ad5d91fa77ab907977b8bb2c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 556,
+            "closing_debt": 0,
+            "cost_before_finance": 316,
+            "direct_construction": 116,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 444,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 926,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "0e0a2f75cb53053661c138c96db3606b5daf6441e128c149364d1aed1617cbde",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "d95cd1bab77c80418eeb7c3b3c1c283d51c3deba4d7586ba02f4a4ae2e7a4dda",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 556,
+            "closing_debt": 0,
+            "cost_before_finance": 316,
+            "direct_construction": 116,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 444,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 926,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "d52aca13d0a99f85fda56fa9e975167542515359b2dfa1551992407ccc601650",
+          "monthly_sha256": "925c145185a26fa9ee2482359a03b7eb9a8cb83b5da58a64586462c2c89447f9",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 556,
+            "closing_debt": 0,
+            "cost_before_finance": 316,
+            "direct_construction": 116,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 926,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "ae97a27f9717e0e28817e6f3e37f66cfe4fe714b1dc86d68a39c058a27e4a415",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "4a87695a58d15a5e9ebf1bc192967b6e548853c4c24fad59e8ae6bd8d9914cf6",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 556,
+            "closing_debt": 0,
+            "cost_before_finance": 316,
+            "direct_construction": 116,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 926,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "8686b7f0e363c1f0774d36aa53380061b2461c01afbb70d4e74937439032e16f",
+          "monthly_sha256": "a9151a326c84c6f30b6fc4f48e067b9895f4b47fcb87054199c1a589326d047c",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 567,
+            "closing_debt": 0,
+            "cost_before_finance": 305,
+            "direct_construction": 105,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 433,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 937,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "b74e681c8bcc13d05e948f8ca681a4d790a2ccaa43e6a358b6bdfd60ab65d2cb",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "d95cd1bab77c80418eeb7c3b3c1c283d51c3deba4d7586ba02f4a4ae2e7a4dda",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 567,
+            "closing_debt": 0,
+            "cost_before_finance": 305,
+            "direct_construction": 105,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 433,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 937,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "bd0dfdcdeec588bb453c235396d8ea0595a8a314111a650a41afbcded89cf8ce",
+          "monthly_sha256": "973f25da8841dc1537d9f70d0679686a51be32846b15b829730ccf986feaaeca",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "explicit_total",
+      "derived_horizon": false,
+      "input_hash": "7e833a51d59dca8cfdde5e11ed706115d88056cdeef348c9785098723b8d8cb9",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "round_rate_before_won": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 672,
+            "closing_debt": 0,
+            "cost_before_finance": 200,
+            "direct_construction": 0,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1042,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "73171365e2a1b640b1ecf137efa6e04be5ec5e6bae2827b7efa87b164d6a866d",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "bb681de8a39753c2c9bb4ad399982be490c23e525f9094773b97b5147be63955",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 672,
+            "closing_debt": 0,
+            "cost_before_finance": 200,
+            "direct_construction": 0,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1042,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "eacc59b51b432d7f49bc8bfae18c4f3d26177e6d85153ae8a9c06b69ce348478",
+          "monthly_sha256": "8b334239517e891a29dfa737c8ffa6d9244d60e2875feba99d6fd1fe0ea8a75e",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 671,
+            "closing_debt": 0,
+            "cost_before_finance": 201,
+            "direct_construction": 1,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 329,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1041,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "50ec16ce24715fbd82904b898c0706b6228a3c711c08fd180ac05e3424f85e63",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "434851060e26913a3d2fdde31bbd22ff9a690109bf528bbe4fca0fdb5815200d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 671,
+            "closing_debt": 0,
+            "cost_before_finance": 201,
+            "direct_construction": 1,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 329,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1041,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "62059bd1fe03e26eee73fe11a6a83213170c7613d2c780d13226374895bbe459",
+          "monthly_sha256": "c7d4debf28ce2f71fe9345efad7846754a94e4240ae9ac8ad381b0758273c4c0",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 671,
+            "closing_debt": 0,
+            "cost_before_finance": 201,
+            "direct_construction": 1,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1041,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "de1e1df2b0cd19065ec9a3c58175bd555bbee76cad7aa58dd83ffa2f167e0bdc",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "378bd59beaac03b24020105105136c7fb2650b4de883704dbb0aeb06cd2829c3",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 671,
+            "closing_debt": 0,
+            "cost_before_finance": 201,
+            "direct_construction": 1,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1041,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "a792253bfabfe53542ed39a1a95596f3a5e7b89e3aab26aa746bc45f9e3ff629",
+          "monthly_sha256": "f7089eaf51142103a456c646529763a5025c59dece5579ca298f4c9fb9a773e5",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 672,
+            "closing_debt": 0,
+            "cost_before_finance": 200,
+            "direct_construction": 0,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 328,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1042,
+            "revenue": 1250
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "2ad0a2ce0267fd2601bdb1f0a0c92e8ca411db9619343712e3828d2d61ec3084",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "8729b946d14683cd9c334149337873c338051487f645c43fc6b8205f599cf7f3",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "32d311f7e6304baf5ed2d5902cacb297c8784723b24e3c3e9c6365996250b9aa",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 672,
+            "closing_debt": 0,
+            "cost_before_finance": 200,
+            "direct_construction": 0,
+            "finance_cost": 8,
+            "first_shortfall_month": "2027-01",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 328,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 1042,
+            "revenue": 1250
+          },
+          "expected_rejection": null,
+          "lines_sha256": "bcce83f200db112174f8e4c4a4b64571b630e6e1f1c413cec7f202db3ac75688",
+          "monthly_sha256": "22825b169fadc886dc68cfb209e0001b6bd8ca70a91d6e2dd5dce1eab3693903",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "3e4e065f2f1b7d3d4422418b160c268f686d4355edbac625c8384462de5677ed",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    },
+    "sindang_p33_aligned_tail": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "6ef8b8dfd9e1d514ac10ad02c8049ac99f8e4731d43f52976e07c43c59e06bef",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0a96a01e79b1c0e494bbc3ef80bdf9ae23950c2cb30ae5e4fe4d742ce9cfe07d",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b4041f80b144aca54f4d92200db35d9f9aed9ec6272884234ecc54f6ca33d03",
+          "monthly_sha256": "3bc8f06769297e5e073bb640c34699c3de525147130ab36ddf0652b80b65bdd2",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 69746300000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "0a7f46f9bbea049e593bbd6331e9175096fa76999bceadb184897a98fe4e3906",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "269009b36d478f703f9eb055d0228ff8329890b660850e0e1a1eba2cd5c39da0",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 69746300000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "914d30bc3aacbb86f0cdbfd3b4bb22bbca2bae13f31ce5dc508df465c91a53a2",
+          "monthly_sha256": "154598d42d4a771edf97ee5c835f1eca2037c69909000d9930ed91b10c5ec2de",
+          "state": "x1_calculated"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "db3eb0f148cceaa4bc2aaf337e0e61283dedad71c720a5e4614d158be61abb35",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "0a96a01e79b1c0e494bbc3ef80bdf9ae23950c2cb30ae5e4fe4d742ce9cfe07d",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "55afb606cdda54ac4a882d7c3069a2241ba867d06b363cb7181b740062f0b07a",
+          "monthly_sha256": "12858c4e8df768641af0ab9d7e8199f9abff630bcf439d9644599442b5de8c14",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 8065500000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "203b66721234a60265bb9e56dcb4a0e323aa0180129b5e6940854ac778a647a9",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "269009b36d478f703f9eb055d0228ff8329890b660850e0e1a1eba2cd5c39da0",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 8065500000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "0cbab509c7799cf76eeb3336cdf5f02e1d44a23650684a3905e1368612ae3b27",
+          "monthly_sha256": "7d577aae9bdebaacde62f833b442d21625de1f1d23cd59d76225e2fb518497c3",
+          "state": "x1_calculated"
+        }
+      },
+      "basis": "explicit_total",
+      "derived_horizon": true,
+      "input_hash": "c84118e7d8439079cce99444746f47a59363a2193c31fa97e39a6a4dfdf87cde",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "experiments/p33-data-acquisition/fixtures/sindang10.partial.v2.json",
+      "source_sha256": "b6e11b66ebd245aae365fb7114c4820751e97f399a4be7f68664f0a855e9e3cb"
+    },
+    "sindang_p33_native": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "4a1ecb9b626d8d3cbf95b0666954315027fe90aeca980d46474c73c12941ba6b",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "f14a2717645079d62051f73fde8394b45feb8e8f17d464e74ceccb113d69f28d",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 193534500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "c628f8cead5dbd26beb4083b9ac837f63d54baad75e4a0ea7c00d056328d2a71",
+          "monthly_sha256": "fd303825f51f16df0593562f50a6c7e660cc437266eda2ed36539bd0807a09fe",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2030-09": 201600000000
+            }
+          },
+          "expected": {
+            "closing_cash": -69746300000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 69746300000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "a492282763370288ace42dbe0e077ac9b65b5cf17c9a15ec39b77d84f97285d8",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "P33-S10-scenario-1",
+            "plan_version": 2,
+            "quantity_hash": "0630dfccd1936e69104cf1a4633f0d688c49de8cfdf22cf1354e6fbec034f0f0",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "f14a2717645079d62051f73fde8394b45feb8e8f17d464e74ceccb113d69f28d",
+            "scenario_id": "P33-S10-scenario-1",
+            "scenario_version": 2,
+            "site_id": "sindang10",
+            "source_version": "P33-S10-scenario-1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 131853700000,
+            "closing_debt": 0,
+            "cost_before_finance": 963488800000,
+            "direct_construction": 678488800000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 111853700000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": null,
+          "lines_sha256": "78fd5f03994a8de9e0374c9e7caeeff8dfa70d99cc86ca9fb68521dba14cf161",
+          "monthly_sha256": "96fba8fd57117027de57fe214a44ab498d5037f645bb28cbad84fb5d597b57a2",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {
+            "general_sale": {
+              "2030-09": 201600000000
+            }
+          },
+          "expected": {
+            "closing_cash": -8065500000,
+            "closing_debt": 0,
+            "cost_before_finance": 901808000000,
+            "direct_construction": 616808000000,
+            "finance_cost": 29187500000,
+            "first_shortfall_month": "2030-06",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 8065500000,
+            "peak_debt_before_repayment": 150000000000,
+            "project_profit": 173534500000,
+            "revenue": 1104530000000
+          },
+          "expected_rejection": "receipt_horizon_overflow",
+          "reason": "receipt_horizon_overflow",
+          "state": "rejected"
+        }
+      },
+      "basis": "explicit_total",
+      "derived_horizon": false,
+      "input_hash": "50c8aca7f245d532e4d79eb385811eef32ef00ede9103f21d1b58ea89cdddd55",
+      "linked": [
+        "general_sale"
+      ],
+      "source": "experiments/p33-data-acquisition/fixtures/sindang10.partial.v2.json",
+      "source_sha256": "b6e11b66ebd245aae365fb7114c4820751e97f399a4be7f68664f0a855e9e3cb"
+    },
+    "unknown_sale_start": {
+      "arms": {
+        "baseline": {
+          "actual": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": null,
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 0,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "300ebf39802d4f1c85b623dac03b03e0fdd47bbbcf286485146e7a3b22a318a1",
+          "monthly_sha256": "cfe3029be265f6a206748d84b22cca5acc459426bb0a4e25d48c86616ddb9e9c",
+          "state": "x1_calculated"
+        },
+        "combined": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 966,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": "sale_start_or_link_unverified",
+          "reason": "sale_start_or_link_unverified",
+          "state": "rejected"
+        },
+        "cost": {
+          "actual": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "binding": {
+            "contract_version": "dev1-financial-1.0",
+            "input_hash": "26a3d1851dab86dfce681e8c8a1d1bb9f7219d6c4e617667d9a0277a7e1fc086",
+            "model_version": "dev1-monthly-1.0",
+            "plan_id": "AB",
+            "plan_version": 1,
+            "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+            "quantity_model_version": "c1-proposal-1",
+            "scenario_hash": "443b5fa8633ea3dc473f87461c294e3e442810f00e83ae5ceeedcb49d73fa977",
+            "scenario_id": "DEV1-synthetic-benchmark",
+            "scenario_version": 1,
+            "site_id": "synthetic",
+            "source_version": "synthetic-AB-v1"
+          },
+          "deferred": {},
+          "expected": {
+            "closing_cash": 134,
+            "closing_debt": 0,
+            "cost_before_finance": 838,
+            "direct_construction": 638,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 2,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 504,
+            "revenue": 1350
+          },
+          "expected_rejection": null,
+          "lines_sha256": "5b25503a9de301df078625cd7c477ea7d75fef4577c49dbab5fcf5ce75f42c2d",
+          "monthly_sha256": "ea09ae255f0eecfdc03c0eae2222cb081f1de1b9acd5755f1b9df978f113b232",
+          "state": "x1_calculated"
+        },
+        "delay": {
+          "actual": null,
+          "deferred": {},
+          "expected": {
+            "closing_cash": 192,
+            "closing_debt": 0,
+            "cost_before_finance": 780,
+            "direct_construction": 580,
+            "finance_cost": 8,
+            "first_shortfall_month": "2026-11",
+            "maturity_unpaid_months": [],
+            "maximum_cash_deficit": 908,
+            "peak_debt_before_repayment": 300,
+            "project_profit": 562,
+            "revenue": 1350
+          },
+          "expected_rejection": "sale_start_or_link_unverified",
+          "reason": "sale_start_or_link_unverified",
+          "state": "rejected"
+        }
+      },
+      "basis": "area_rate",
+      "derived_horizon": false,
+      "input_hash": "7de850efe58f1f77040d4d7352a879e492d3f9ed7d975a06f369c77aa9dc004e",
+      "linked": [
+        "general_sale",
+        "commercial"
+      ],
+      "source": "urban-renewal-data/fixtures/dev1/synthetic_financed.json",
+      "source_sha256": "5f13931df4fc444981862102ac2314b0085c570fe98b19bfe9b02df69be18756"
+    }
+  },
+  "maximum_cash_deficit_interaction_krw": 56,
+  "probes": {
+    "commencement_control": {
+      "declared_start": "2026-11",
+      "first_collection": "2026-12",
+      "stressed_first_collection": "2027-03",
+      "stressed_start": "2027-02"
+    },
+    "exact_construction_schedule": {
+      "baseline_exact": [
+        3,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "explicit_milestone_stress": [
+        3,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      "invalid_explicit_total": "invalid_construction_schedule",
+      "weighted_stress": [
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "lifecycle": {
+      "changed_profit": -58,
+      "cross_site": "not_comparable",
+      "horizon_mismatch": "incompatible_definition_unit_or_horizon",
+      "late_after_edit_and_undo": "rejected",
+      "rs1_obsolete_run": "risk_baseline_changed",
+      "same_scope": "comparable"
+    },
+    "precision_alternative": {
+      "comparison": "incompatible_definition_unit_or_horizon",
+      "fallback_amount": 13580246,
+      "rate_rounding": [
+        0,
+        1
+      ],
+      "recoded_pricing_basis": "explicit_document_total"
+    },
+    "scope_and_calendar": {
+      "assumed_tail_unpaid": {
+        "extended_interest_and_fees": 14,
+        "native_interest_and_fees": 8
+      },
+      "clamp_last_month": {
+        "2027-01": 1000
+      },
+      "exact_existing": {
+        "contracted": 850,
+        "in_horizon": 780,
+        "outside": 70,
+        "potential_gross": 1000
+      },
+      "padding_without_new_scope": "finance_cost_scope_unresolved",
+      "zero_in_horizon": {
+        "actual_collected": 0,
+        "amount_due_outside_window": 1000,
+        "cash_delta": -1000,
+        "profit": 462
+      }
+    },
+    "source_and_funding": {
+      "guards": [
+        "unknown_amount",
+        "finance_inclusive_cost_unsupported",
+        "refundable_amount_unsupported",
+        "draw_outside_loan_window"
+      ],
+      "p33_reference_months": {
+        "gocheok": 40,
+        "sindang": 42
+      },
+      "rv3_reference_months": 40,
+      "sindang_raw_missing": [
+        "commercial",
+        "commercial.weights",
+        "construction",
+        "construction.weights",
+        "cost.contingency.cash_total",
+        "cost.contingency.economic_total",
+        "cost.contingency.weights",
+        "cost.indirect.cash_total",
+        "cost.indirect.economic_total",
+        "cost.indirect.weights",
+        "cost.land_rights.cash_total",
+        "cost.land_rights.economic_total",
+        "cost.land_rights.weights",
+        "cost.other.cash_total",
+        "cost.other.economic_total",
+        "cost.other.weights",
+        "cost.relocation.cash_total",
+        "cost.relocation.economic_total",
+        "cost.relocation.weights",
+        "cost.tax.cash_total",
+        "cost.tax.economic_total",
+        "cost.tax.weights",
+        "finance.schedule",
+        "general_sale",
+        "general_sale.weights",
+        "loan.annual_rate_bps",
+        "loan.limit",
+        "opening_cash",
+        "opening_debt",
+        "revenue.member.cash_total",
+        "revenue.member.economic_total",
+        "revenue.member.weights",
+        "revenue.other.cash_total",
+        "revenue.other.economic_total",
+        "revenue.other.weights",
+        "revenue.rental.cash_total",
+        "revenue.rental.economic_total",
+        "revenue.rental.weights",
+        "scenario.opening_cash_krw",
+        "scenario.periods"
+      ]
+    }
+  }
+}

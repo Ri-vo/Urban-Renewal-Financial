@@ -1,3 +1,5 @@
+import { StressResult } from '../fixed-stress/FixedStress';
+import type { StressState } from '../fixed-stress/useFixedStress';
 import { registerManagement } from '../../api';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
@@ -54,7 +56,8 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
 }
 
 export function DecisionBrief({ proposalId, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
-  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest }: {
+  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null } }: {
+  stress?: StressState;
   proposalId?: string;
   onRegistered?: () => void;
   restoredRequest?: ReviewRequest;
@@ -100,10 +103,11 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%'],
     ['기준 건축면적', values?.plan.areas.building_footprint_m2, 'm²'],
   ] as const;
-  const results = [
+  const baselineResults = [
     ['가정 매출', amount(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit)],
     ['상환 전 최대 차입잔액', amount(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest)],
-    ['최대 월말 부족액', amount(result?.maximum_cash_deficit)], ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
+    ['최대 월말 부족액', amount(result?.maximum_cash_deficit)],
+    ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
   const [steps, setSteps] = useState<boolean[]>([false, false, false]);
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
@@ -167,12 +171,12 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
         <section aria-labelledby="dc-result" className="cv-stack">
           <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">Derived · {result ? '현재 입력의 API 계산 결과 · scenario_only' : '현재 입력의 결과 미산정'}</span></div>
           <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
-            <table className="cv-table cv-decision-result"><caption className="peak-sr-only">기본 조건과 스트레스 조건 결과</caption>
-              <thead><tr><th scope="col">항목</th><th scope="col">기본 조건</th><th scope="col">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</th></tr></thead>
-              {/* TODO(API): 스트레스 조건 계산 결과가 생기면 오른쪽 열을 채운다. 그 전에는 숫자를 만들지 않고 미산정으로 둔다. */}
-              <tbody>{results.map(([label, value], index) => <tr key={label} className={index === 0 ? 'is-strong' : index % 2 ? '' : 'is-alt'}><th scope="row">{label}</th><td className="cv-a">{value}</td><td className="cv-b cv-muted">미산정</td></tr>)}</tbody>
+            <table className="cv-table cv-decision-result"><caption>현재 기준 결과</caption>
+              <thead><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>
+              <tbody>{baselineResults.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody>
             </table>
           </div>
+          <StressResult value={stress} />
           <details><summary>같은 사업지 A/B 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">선택한 대안 B의 현재 A/B 비교가 필요합니다.</p>}</details>
           {timing && <details><summary>일반분양 수납 검토 근거</summary><p>scenario_only · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>

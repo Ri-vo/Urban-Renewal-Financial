@@ -434,3 +434,20 @@ PF 적격성·실제 조달 한도·트랜치는 `unsupported`의 null과 reason
 넘거나 혼합 판매의 일부만 지연하는 경우 명시 거부한다. DEV1의 일반분양 정확 원장
 override는 현재 X1 세션 계약 및 결속에서 전달하지 않으므로 자동 재분류하지 않는다.
 분석기간 연장과 차입·상환 변경을 자동으로 수행하지 않는다.
+
+### Task B 화면 연동 및 Task C 인계
+
+Finance의 확인 입력은 스트레스 요청에만 사용하고 기준 Run을 변경하지 않는다.
+`App`의 단일 `useFixedStress` 상태를 Finance와 Decision에 전달한다.
+세션·이벤트·요청 순서·원천·mapping·결과 binding이 바뀌거나 편집 초안/작업
+진행 중이면 결과를 숨긴다. 전달된 baseline과 operation ID, 원천 및 binding,
+기간과 계정 배분 길이, 정수 문자열 delta를 검사한 후 표시한다. 네트워크 오류
+등 완료 여부가 모호할 때는 같은 operation ID로 확인하고, 확정된 계산 실패는
+새 operation ID로 재시도한다. 결과 금액은 문자열로 포맷하고 Number로 변환하지 않는다.
+
+`frontend/tests/fixed-stress.test.ts`는 X1 loopback HTTP, 응답 검증, 큰 정수,
+공유 화면 렌더링, 보류·재생·중복 요청, 지연 응답 무효화 및 후속 실행을 확인한다.
+Task C는 실제 1440px 화면에서 시작월·대상 입력, Finance↔Decision 전환, 편집·Undo·
+사업 전환 중 지연 응답, 분석기간 초과와 재시도, 정확한 원 단위 화면 및 접근성을
+확인한다. Task A의 실패 재시도 HTTP 검증도 Task C에서 수행한다. 선택적 혼합 판매와
+단가 정밀도 초과는 현재 미지원으로 표시한다.

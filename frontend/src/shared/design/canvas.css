@@ -193,9 +193,9 @@
 .peak-app .cv-chart-neg span { flex:1; border-radius:0 0 3px 3px; }
 .peak-app .cv-chart-axis { height:1px; background:#26251E; }
 .peak-app .cv-chart-foot { display:flex; justify-content:space-between; font-size:13px; line-height:20px; color:#5F5E56; }
-.peak-app .cv-ledger :is(th,td) { padding:10px 14px; text-align:right; }
-.peak-app .cv-ledger :is(th,td):first-child { text-align:left; }
-.peak-app .cv-ledger tbody th { color:#26251E; font-weight:400; }
+.peak-app .cv-ledger:not(.cv-ledger2) :is(th,td) { padding:10px 14px; text-align:right; }
+.peak-app .cv-ledger:not(.cv-ledger2) :is(th,td):first-child { text-align:left; }
+.peak-app .cv-ledger:not(.cv-ledger2) tbody th { color:#26251E; font-weight:400; }
 @media (max-width: 900px) { .peak-app .cv-finance-cards { grid-template-columns:minmax(0,1fr); } }
 
 /* 사업지 탐색 */
@@ -294,7 +294,6 @@
 .peak-app .peak-page-heading .peak-lead { max-width:620px; white-space:pre-line; }
 .peak-app .cv-next-aside > button.secondary { align-self:flex-start; background:var(--accent, #543E35); border-color:var(--accent, #543E35); color:#fff; }
 .peak-app .cv-next-aside > button.secondary:hover:not(:disabled) { background:#3F2E27; }
-.peak-app .cv-tech-raw { font-size:13px; line-height:20px; color:#8A877C; word-break:break-all; }
 
 /* ── 기존 제안 검토 (Workspace-Review) ───────────────────────── */
 .peak-app .cv-review-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
@@ -336,6 +335,16 @@
 .peak-app .cv-decision-choice small { white-space:pre-line; }
 
 .peak-app .peak-landing-hero .peak-hero-cta { margin-top:32px; height:48px; min-height:48px; padding:0 24px; font-size:17px; }
+/* landing hero CTA → 업무 홈 */
+
+/* sidebar · 업무 홈 활성: 행 배경만 채우고 아이콘은 선 그대로 */
+.peak-app .peak-nav-home .peak-stage-icon.is-active { background:transparent; color:var(--accent); }
+
+/* 입력칸 텍스트 세로 중앙: 박스(cv-input) 안 input의 전역 margin-top 6px 제거 */
+.peak-app .cv-input input, .peak-app .cv-input select { margin:0!important; height:100%!important; min-height:0!important; align-self:stretch; }
+/* Noto Sans KR은 글자 무게중심이 1px 아래 → 아래 여백 2px로 광학 중앙 */
+.peak-app :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select) { padding-top:0; padding-bottom:2px; box-sizing:border-box; }
+
 /* ── 공통 팝업 · X 닫기 ─────────────────────────────────────── */
 .peak-app button.cv-modal-close { box-sizing:border-box; width:40px; height:40px; min-height:40px; padding:0; border:0; border-radius:20px; background:transparent; display:inline-flex; align-items:center; justify-content:center; color:#26251E; cursor:pointer; flex:none; }
 .peak-app button.cv-modal-close:hover:not(:disabled) { background:#F2F1ED; }
@@ -411,3 +420,46 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-modal .cv-claim-source-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
 .peak-app .cv-modal .cv-claim-source-table tbody th, .peak-app .cv-modal .cv-claim-source-table td:nth-child(2) { white-space:nowrap; }
 .peak-app .cv-modal .cv-claim-source-table td:last-child { min-width:0; font-size:13px; color:#5F5E56; }
+
+/* ── 공통 상태 표현 (v0.0.2 후속) ───────────────────────────── */
+/* 랜딩 상단 업무 시작 링크 → 작은 브라운 버튼 */
+.peak-landing .peak-landing-nav nav a.peak-landing-nav-cta { display:inline-flex; align-items:center; height:36px; padding:0 16px; border-radius:18px; background:#543E35; color:#FFFFFF; font-weight:700; text-decoration:none; }
+.peak-landing .peak-landing-nav nav a.peak-landing-nav-cta:hover { background:#3F2E27; color:#FFFFFF; }
+.peak-landing .peak-landing-nav nav { align-items:center; }
+.peak-app .cv-evidence-title:focus { outline:none; }
+.peak-app .cv-evidence-title:focus-visible { outline:2px solid #543E35; outline-offset:4px; border-radius:4px; }
+
+/* 공통 상태 블록 · 조회 중 / 비어 있음 / 미지원 / 실패 */
+.peak-app .cv-state { display:flex; gap:12px; align-items:flex-start; padding:20px 22px; border-radius:16px; background:#F2F1ED; color:#26251E; }
+.peak-app .cv-state.is-compact { padding:12px 16px; border-radius:12px; }
+.peak-app .cv-state-icon { flex:none; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; color:#5F5E56; }
+.peak-app .cv-state-body { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.peak-app .cv-state-body > strong { font-size:16px; line-height:24px; font-weight:700; }
+.peak-app .cv-state-detail { font-size:14px; line-height:22px; color:#5F5E56; }
+.peak-app .cv-state-detail p { margin:0; }
+.peak-app .cv-state-action { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.peak-app .cv-state--unsupported { background:#EFE6D6; color:#6E5520; }
+.peak-app .cv-state--unsupported .cv-state-icon, .peak-app .cv-state--unsupported .cv-state-detail { color:#6E5520; }
+.peak-app .cv-state--error { background:#F3DEDA; color:#7A3B30; }
+.peak-app .cv-state--error .cv-state-icon, .peak-app .cv-state--error .cv-state-detail { color:#7A3B30; }
+.peak-app .cv-state-spinner { width:18px; height:18px; border-radius:50%; border:2px solid #D6D5CE; border-top-color:#543E35; animation:cv-spin .9s linear infinite; }
+@keyframes cv-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .peak-app .cv-state-spinner { animation:none; border-top-color:#8F8C82; } }
+.peak-app .cv-unsupported-hint { display:inline-flex; align-items:center; gap:6px; font-size:13px; line-height:20px; color:#6E5520; }
+.peak-app .cv-unsupported-hint::before { content:""; width:6px; height:6px; border-radius:3px; background:#C9A86A; flex:none; }
+/* 지도 캔버스 안 빈 상태 */
+.peak-app .cv-parcel-canvas .cv-state { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px, calc(100% - 48px)); box-sizing:border-box; background:#FFFFFF; box-shadow:0 1px 2px rgba(38,37,30,.06); }
+.peak-app .cv-layer-control { display:inline-flex; align-items:center; gap:10px; }
+.peak-app .cv-evidence-actions { flex-wrap:wrap; align-items:center; }
+.peak-app .cv-register-cta { display:inline-flex; flex-direction:column; align-items:flex-end; gap:8px; }
+
+/* 확인 항목 행 · 제자리 펼침 내용 (사유·기준일·범위·다음 할 일) */
+.peak-app .cv-claim-details[open] { grid-column:1 / -1; justify-self:stretch; display:flex; flex-direction:column; gap:12px; padding:4px 0 8px; }
+.peak-app .cv-claim-row { position:relative; }
+.peak-app .cv-claim-row .cv-claim-guidance { order:1; }
+.peak-app .cv-claim-details[open] { order:2; }
+.peak-app .cv-claim-details[open] > summary { position:absolute; top:9px; right:0; }
+.peak-app .cv-claim-facts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 24px; margin:0; padding:16px 20px; border-radius:12px; background:#FAF9F6; }
+.peak-app .cv-claim-facts dt { font-size:13px; line-height:20px; color:#8A877C; }
+.peak-app .cv-claim-facts dd { margin:0; font-size:15px; line-height:22px; color:#26251E; }
+.peak-app .cv-claim-details button.cv-link-button { align-self:flex-start; height:auto; min-height:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:#543E35; font-size:15px; line-height:22px; font-weight:400; text-decoration:underline; text-underline-offset:3px; }

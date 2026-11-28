@@ -268,3 +268,38 @@ def test_zero_direct_cost_and_calendar_year_boundary():
     assert result['stress']['direct_construction'] == 0
     assert result['delta']['direct_construction'] == 0
     assert result['assumption_provenance']['shifted_sales_start']['general_sale'] == '2027-02'
+
+def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionStore
+    from tests.test_bf1_rebinding import call, session_path
+    import services.x1_consumer.fixed_stress as stress
+
+    def factory(_):
+        template = build_pipeline()
+        request = cases.synthetic()
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    server.sessions = SessionStore(factory)
+    session = server.sessions.create()
+    path = session_path(session)
+    baseline = call(server, path + '/risk/baseline')
+    body = {'baseline': baseline, 'terms': terms(), 'operation_id': 'failed'}
+    original = stress.run
+    def fail(*args):
+        raise RuntimeError('internal')
+    monkeypatch.setattr(stress, 'run', fail)
+    failed = call(server, path + '/fixed-stress', body)
+    assert failed['result']['state'] == 'error'
+    assert failed['result']['reason'] == 'calculation_failed'
+    monkeypatch.setattr(stress, 'run', original)
+    assert call(server, path + '/fixed-stress', body) == failed
+    recovered = call(server, path + '/fixed-stress', dict(body, operation_id='recovered'))
+    assert recovered['result']['state'] == 'calculated'
+    assert recovered['result']['stress']['maximum_cash_deficit'] == '966'
+    assert server.sessions.get(session['session_id']) == session

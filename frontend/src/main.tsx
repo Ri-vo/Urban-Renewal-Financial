@@ -482,7 +482,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
-      {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} /></div>}
+      {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
       {page === 'finance' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
         scope="finance" comparison={exportComparison} policyDisclosure={disclosure} />}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}

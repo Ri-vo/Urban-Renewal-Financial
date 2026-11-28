@@ -46,7 +46,7 @@ const calculated = z.strictObject({
   streams: z.strictObject({ baseline: z.record(z.string(), line), stress: z.record(z.string(), line) }),
   metric_reasons: z.strictObject({ project_profit: z.string().nullable() }),
   assumption_provenance: z.strictObject({
-    version: z.literal('fixed-stress-1'), status: z.literal('assumed'), source: z.literal('user_confirmation'),
+    version: z.literal('fixed-stress-1'), status: z.literal('assumed'), source: z.literal('user_confirmation'), actor: z.literal('session_user'), created_at: z.iso.datetime({ offset: true }),
     baseline_input_hash: hash, shifted_sales_start: z.record(z.string(), month),
   }),
   binding: bindingSchema, terms: termsSchema, run_id: hash, limitations: z.array(z.string()),

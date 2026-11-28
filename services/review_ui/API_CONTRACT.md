@@ -451,3 +451,45 @@ Task C는 실제 1440px 화면에서 시작월·대상 입력, Finance↔Decisio
 사업 전환 중 지연 응답, 분석기간 초과와 재시도, 정확한 원 단위 화면 및 접근성을
 확인한다. Task A의 실패 재시도 HTTP 검증도 Task C에서 수행한다. 선택적 혼합 판매와
 단가 정밀도 초과는 현재 미지원으로 표시한다.
+
+### Task C 수락 및 I1/I2 인계
+
+가정의 확인 주체는 인증된 개인 식별이 아닌 현재 세션 사용자이며, 서버가 생성한
+UTC 확인 시각·가정 버전·기준 입력 hash를 결과에 기록한다. 기준 Run이 바뀌면
+대상·시작월·다른 수입·고정 조달 확인을 초기화한다. 가정 편집 중에는 기존 결과가
+마지막으로 확인한 가정의 결과임을 표시한다. 실행 중 같은 operation의 확인 요청을
+허용하고 늦게 도착한 보류 응답은 완료 결과를 덮어쓰지 않는다.
+
+| 원래 수락 항목 | 판정 | 근거 |
+| --- | --- | --- |
+| 동일 Site/Plan·가정의 결합 재계산과 기준 보존 | 충족 | 독립 유리수 oracle 기준·단일·복합 및 전체 월별 원장, 1440px 실제 요청과 기준 불변 |
+| 직접 공사비 기준·반올림·수납 금액 보존 | 충족 | 단가/명시 총액, 원 단위 경계 및 계정 배분 대조 |
+| 선택한 혼합 판매 일부만 지연 | 승인 범위에서 미지원 | X1 정확 수납 원장 결속 부재. 실제 화면에서 사유를 표시하고 결과를 내지 않음 |
+| C1 정밀도 범위를 초과한 단가 | 승인 범위에서 미지원 | 단가를 임의 반올림하지 않고 화면에서 사유 표시 |
+| 결과·차이·부족월/금액·차입·금융비 및 출처 | 충족 | Finance/Decision 동일 Run 및 원장, 큰 정수 문자열 확인. 실제 PF 적격·트랜치는 null |
+| 편집·Undo·Run 교체·프로젝트 전환 및 지연 응답 | 충족 | 실제 화면 편집/Undo/재계산/제안 전환 및 지연 응답 차단, HTTP 중 기준 변경 409 |
+| 기간 초과·0 판매·부분 회계·오류/재시도 | 충족 | 실제 화면의 구체적 거부/이연 금액, 부분 사업이익 null, HTTP 실패 재생 및 새 ID 복구 |
+| Finance↔Decision 전환과 동일 결과 | 충족 | 실제 화면 동일 Run·수치 및 전환 중 단일 실행 요청 |
+| 1440px 시각·접근성 | 부분 충족 | 실제 화면과 레이블, 월별 표 가로 스크롤 키보드 포커스 확인. 전체 키보드 경로, 스크린리더 및 명암비 전수 검증은 미수행 |
+| 실제 사업·PF 및 I1/I2 출시 | 미검증 | 고척4·신당10은 명시적 연장·금융 가정을 둔 fixture. 실제 약정, 운영 환경 및 전체 제품 E2E는 별도 검증 |
+
+재현은 `npm --prefix frontend ci`, `npm --prefix frontend run build` 후
+Python Playwright와 설치된 Chrome에서 `python -B -m tests.fixed_stress_browser`를
+실행한다. 캡처는 `experiments/finance-combined-stress/acceptance/`에 보관했으며
+`results.json`은 fixture, 기준 binding, 결과 ID, 반례 상태 및 캡처 경로를 담는다.
+고척4/신당10의 연장·가격·조달은 연구 가정이다. 1440px 캡처는 대상 섹션 이미지다.
+
+`python -B -m pytest -q tests/test_fixed_stress.py tests/test_rs1_risk.py
+tests/test_rv3_r5_risk.py tests/test_p32_adoption.py tests/test_p33_product.py
+tests/test_investment_export.py tests/test_p35_policy.py tests/test_review_ui.py
+services/x1_consumer/test_comparison.py services/x1_consumer/test_sessions.py
+urban-renewal-data/tests/test_dev1_model.py urban-renewal-data/tests/test_c1_finance_bridge.py
+urban-renewal-data/tests/test_quantity_finance_adapter.py`는 138 tests 및 33 subtests,
+`npm --prefix frontend test`는 133 tests 통과했다. typecheck와 build도 통과했다.
+Node 20은 설치된 Mapbox 의존성의 Node 22 이상 명시 조건을 충족하지 않는다.
+이번 로컬 빌드와 오프라인 경로는 통과했으나 지원 Node 환경에서의 I1 재검증이
+필요하다. react-test-renderer 폐기 예정 경고와 큰 번들 경고도 관찰됐다.
+
+I1은 통합 환경의 지원 Node 버전, 전체 브라우저 경로, 접근성 및 회귀를 확인한다.
+I2는 공식 사업·법적/금융 근거, 운영 데이터·실제 PF 주장과 배포를 별도 판정한다.
+현재 권고는 조건부 시나리오 구현의 통합 검토이며 제품 출시 승인 근거는 미완료다.

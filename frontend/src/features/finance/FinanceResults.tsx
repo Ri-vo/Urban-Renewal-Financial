@@ -83,9 +83,9 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
 const won = (value: number | null | undefined) => value == null ? '미산정' : `${money.format(value)}원`;
 
 /** 사업수지와 월별 자금 흐름 · 캔버스 v0.4 배치. 값은 현재 API 계산에서만 온다. */
-export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false }: {
+export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null }: {
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
-  onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean;
+  onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
 }) {
   const result = reviewState.currentResult(session);
   const area = quantity.safeParse(result?.quantity);
@@ -148,8 +148,8 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
     <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
       <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
         <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 A안·B안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
-      <StressControls key={session ? session.session_id + ':' + session.event_version + ':' + session.view.result?.binding.input_hash : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
-        canCheck={stressCanCheck} enabled={stressEnabled} />
+      <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
+        canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
     </section>
   </section>;
 }

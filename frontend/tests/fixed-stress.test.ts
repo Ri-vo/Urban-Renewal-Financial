@@ -267,3 +267,35 @@ server.serve_forever()
     child.kill();
   }
 });
+
+test('an in-flight replay cannot overwrite a completed calculation', async () => {
+  const React = await import('react');
+  const { act, create } = await import('react-test-renderer');
+  const { useFixedStress } = await import('../src/features/fixed-stress/useFixedStress');
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const resolutions: ((value: any) => void)[] = [];
+  const ids: string[] = [];
+  const api = {
+    riskBaseline: async () => fixture.baseline,
+    fixedStress: async (_session: unknown, _baseline: unknown, operation: string) => {
+      ids.push(operation);
+      return new Promise(resolve => resolutions.push(resolve));
+    },
+  } as unknown as ReturnType<typeof createApiClient>;
+  let state!: ReturnType<typeof useFixedStress>;
+  function Harness() { state = useFixedStress(api, session, true); return null; }
+  let renderer!: ReturnType<typeof create>;
+  await act(async () => { renderer = create(React.createElement(Harness)); });
+  let first!: Promise<void>;
+  await act(async () => { first = state.execute(fixture.terms); await Promise.resolve(); });
+  let replay!: Promise<void>;
+  await act(async () => { replay = state.check(); await Promise.resolve(); });
+  assert.equal(ids.length, 2);
+  assert.equal(ids[0], ids[1]);
+  await act(async () => { resolutions[0]({ ...fixture.reply, operation_id: ids[0] }); await first; });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { resolutions[1]({ ...fixture.reply, operation_id: ids[1],
+    result: { state: 'calculating', reason: null } }); await replay; });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { renderer.unmount(); });
+});

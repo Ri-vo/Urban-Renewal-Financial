@@ -1,6 +1,7 @@
 """Conditional fixed stress on an immutable, current X1 finance view."""
 from copy import deepcopy
 from decimal import Decimal, localcontext
+from datetime import datetime, timezone
 
 from domain.quantity.c1_engine import number, ContractError
 from services.data_adapter.service import digest
@@ -124,7 +125,8 @@ def run(view, terms, cost=True, delay=True):
                 streams=dict(baseline=lines(base), stress=lines(result)),
                 metric_reasons=dict(project_profit='partial_coverage' if after['project_profit'] is None else None),
                 assumption_provenance=dict(version=VERSION, status='assumed',
-                    source='user_confirmation', baseline_input_hash=base['binding']['input_hash'],
+                    source='user_confirmation', actor='session_user', created_at=datetime.now(timezone.utc).isoformat(),
+                    baseline_input_hash=base['binding']['input_hash'],
                     shifted_sales_start={name: add_months(start, 3) if delay else start
                                          for name, start in starts.items()}),
                 delta=differences, binding=result['binding'], terms=deepcopy(terms),

@@ -7,7 +7,7 @@ import { reviewState } from '../../state';
 import type { StressReply, StressTerms } from './contract';
 
 type Api = ReturnType<typeof createApiClient>;
-type Operation = { key: string; baseline: RiskBaseline; operationId: string; terms: StressTerms };
+type Operation = { key: string; baseline: RiskBaseline; operationId: string; terms: StressTerms; terminal: boolean };
 export type StressState =
   | { state: 'idle' | 'stale'; reply: null }
   | { state: 'calculating' | 'error'; reply: null; message?: string }
@@ -24,36 +24,54 @@ export function useFixedStress(api: Api, session: Session | null, enabled: boole
   const key = contextKey(session, enabled);
   const current = useRef({ key, session });
   current.current = { key, session };
+  const [baselineRef, setBaselineRef] = useState<{ key: string; value: RiskBaseline } | null>(null);
   const [stored, setStored] = useState<{ key: string; value: StressState }>({ key: '', value: { state: 'idle', reply: null } });
   const operation = useRef<Operation | null>(null);
   const inflight = useRef<number | null>(null);
   const generation = useRef(0);
+  const checking = useRef<Operation | null>(null);
 
   useEffect(() => {
     generation.current += 1;
     operation.current = null;
+    setBaselineRef(null);
+    const target = current.current.session;
+    if (key && target) {
+      void api.riskBaseline(target).then(value => {
+        if (current.current.key === key && current.current.session &&
+            matchesRiskBaseline(value, current.current.session)) setBaselineRef({ key, value });
+      }).catch(() => { /* The calculation action reports a current baseline failure. */ });
+    }
     setStored(previous => ({ key, value: { state: previous.value.state === 'idle' ? 'idle' : 'stale', reply: null } }));
   }, [key]);
 
-  async function dispatch(op: Operation, serial: number) {
-    if (inflight.current === serial || current.current.key !== op.key || !current.current.session) return;
-    inflight.current = serial;
+  async function dispatch(op: Operation, serial: number, replay = false) {
+    if (op.terminal || current.current.key !== op.key || !current.current.session) return;
+    if (replay) {
+      if (checking.current === op) return;
+      checking.current = op;
+    } else {
+      if (inflight.current === serial) return;
+      inflight.current = serial;
+    }
     setStored({ key: op.key, value: { state: 'calculating', reply: null } });
     try {
       const reply = await api.fixedStress(current.current.session, op.baseline, op.operationId, op.terms);
       const latest = current.current;
-      if (serial !== generation.current || latest.key !== op.key || !latest.session ||
+      if (op.terminal || operation.current !== op || serial !== generation.current || latest.key !== op.key || !latest.session ||
           !matchesRiskBaseline(reply.baseline, latest.session)) return;
       if (reply.result.state === 'calculating') {
         setStored({ key: op.key, value: { state: 'calculating', reply: null } });
       } else if (reply.result.state === 'error') {
+        op.terminal = true;
         operation.current = null;
         setStored({ key: op.key, value: { state: 'error', reply: null, message: reply.result.reason } });
       } else {
+        op.terminal = true;
         setStored({ key: op.key, value: { state: reply.result.state, reply } });
       }
     } catch (error) {
-      if (serial !== generation.current || current.current.key !== op.key) return;
+      if (op.terminal || operation.current !== op || serial !== generation.current || current.current.key !== op.key) return;
       if (error instanceof ApiError && (error.code === 'risk_baseline_changed' || error.kind === 'binding_mismatch')) {
         operation.current = null;
         setStored({ key: op.key, value: { state: 'stale', reply: null } });
@@ -63,7 +81,8 @@ export function useFixedStress(api: Api, session: Session | null, enabled: boole
         setStored({ key: op.key, value: { state: 'error', reply: null, message: reason } });
       }
     } finally {
-      if (inflight.current === serial) inflight.current = null;
+      if (replay && checking.current === op) checking.current = null;
+      if (!replay && inflight.current === serial) inflight.current = null;
     }
   }
 
@@ -77,7 +96,7 @@ export function useFixedStress(api: Api, session: Session | null, enabled: boole
       const baseline = await api.riskBaseline(session);
       if (serial !== generation.current || current.current.key !== key || !current.current.session ||
           !matchesRiskBaseline(baseline, current.current.session)) return;
-      const op = { key, baseline, operationId: crypto.randomUUID(), terms };
+      const op = { key, baseline, operationId: crypto.randomUUID(), terms, terminal: false };
       operation.current = op;
       if (inflight.current === serial) inflight.current = null;
       await dispatch(op, serial);
@@ -91,10 +110,10 @@ export function useFixedStress(api: Api, session: Session | null, enabled: boole
 
   async function check() {
     const op = operation.current;
-    if (op) await dispatch(op, generation.current);
+    if (op) await dispatch(op, generation.current, true);
   }
 
   const value: StressState = stored.key === key && key ? stored.value :
     { state: stored.value.state === 'idle' ? 'idle' : 'stale', reply: null };
-  return { value, execute, check, canCheck: !!operation.current && operation.current.key === key };
+  return { value, execute, check, baselineRunId: baselineRef?.key === key ? baselineRef.value.run_id : null, canCheck: !!operation.current && operation.current.key === key };
 }

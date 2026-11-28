@@ -2,6 +2,7 @@
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from services.data_adapter.service import digest, read_json
@@ -80,11 +81,22 @@ def _edition_deltas(notices, ratios):
     return result
 
 
-def _buildinghub(notice):
+def _buildinghub(notice, reader=read_json):
     try:
-        baseline = [event for event in read_json(HUB_BASELINE)['events']
+        if os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+            from .source_geo_postgres import database_mode
+            from .evidence_packets import buildinghub_captures
+            from .atlas_parcels import InventoryUnavailable
+            try:
+                database_mode()
+                baseline_packet, current_packet = buildinghub_captures()
+            except InventoryUnavailable:
+                return dict(comparisons=[], reconciliation=dict(state='unresolved', reason='missing_capture'))
+        else:
+            baseline_packet, current_packet = read_json(HUB_BASELINE), read_json(HUB_CURRENT)
+        baseline = [event for event in baseline_packet['events']
                     if event['case'] in ('gocheok_dated_lot', 'gocheok_children')]
-        current = read_json(HUB_CURRENT)['pages']
+        current = current_packet['pages']
     except (OSError, ValueError, KeyError, TypeError):
         return dict(comparisons=[], reconciliation=dict(state='unresolved', reason='missing_capture'))
 
@@ -101,11 +113,11 @@ def _buildinghub(notice):
                           candidate_gross_delta_m2=None)
     # R8 reviewed binding ties a project to a dated cadastral anchor. The
     # derived packet retains that provenance and never asserts project-to-HUB identity.
-    context = read_json(ROOT / 'experiments/r8-legal-api/fixtures/administrative_context.json')
-    plots = read_json(ROOT / 'experiments/r8-legal-api/reports/administrative_plot_evidence.json')
+    context = reader(ROOT / 'experiments/r8-legal-api/fixtures/administrative_context.json')
+    plots = reader(ROOT / 'experiments/r8-legal-api/reports/administrative_plot_evidence.json')
     bindings = context['bindings']
-    valid = (digest(read_json(HUB_BASELINE)) == bindings['hub'] and digest(plots) == bindings['plots']
-             and all(digest(read_json(ROOT / path)) == expected
+    valid = (digest(baseline_packet) == bindings['hub'] and digest(plots) == bindings['plots']
+             and all(digest(reader(ROOT / path)) == expected
                      for path, expected in bindings['upstream'].items()))
     config = context['sites']['gocheok4']
     reviewed = json.dumps({'project': config['official_project_id'], 'pnu': config['pnu'],
@@ -163,7 +175,7 @@ def _buildinghub(notice):
                                            quantities=quantities))
 
 
-def gocheok_history(site, notices, change):
+def gocheok_history(site, notices, change, reader=read_json):
     ratios = [_ratios(notice, edition, site) for notice, edition in zip(notices, EDITIONS)]
     return dict(
         notices=[dict(notice, edition=edition, document_status='original_obtained')
@@ -177,5 +189,5 @@ def gocheok_history(site, notices, change):
                  description='지하주차장 내 부대복리시설, 구조·굴토계획 및 세입자 대책 변경'),
         ],
         ratios=[dict(arithmetic(item), limit_comparison=compare_limit(item)) for pair in ratios for item in pair],
-        buildinghub=_buildinghub(notices[-1]),
+        buildinghub=_buildinghub(notices[-1], reader=reader),
     )

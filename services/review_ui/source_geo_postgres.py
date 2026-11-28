@@ -1,0 +1,230 @@
+"""Bounded read-only access to the deployed Source & Geo snapshot."""
+import json
+import os
+from contextlib import contextmanager
+from datetime import date, timedelta
+from urllib.parse import parse_qs
+
+from shapely.geometry import box, mapping, shape
+
+from .atlas_indexed_parcels import IndexedParcelInventory, projections
+from .atlas_parcels import InventoryUnavailable, parse_viewport
+
+PARCEL_EDITIONS = {
+    'AL_D002_11_20261108': '590401ddc91cf5298e005de31631bb9e35b57a31a7039247559557ce1c9c48e6',
+    'AL_D002_41_20261108': '557dee466142a73291732e5817ad4ebb555930f6a0309cbe53356d35d22690c9',
+}
+BUILDING_EDITIONS = {
+    'AL_D010_11_20261109': 'd0c8ca441900653addc18e909058a6ac6718a39f7c62a57297fa4230736884d5',
+    'AL_D010_41_20261109': '2523bbbc81a1b4dd2403a65b4af79b90d64e817e3c48f2ccdeae2c596800e411',
+}
+BUILDING_SHARDS = ['AL_D010_11_20261109', 'AL_D010_41_20261109(2)',
+                   'AL_D010_41_20261109(3)', 'AL_D010_41_20261109']
+
+
+def database_mode():
+    mode = os.environ.get('URF_SOURCE_GEO_MODE', 'file')
+    if mode not in ('file', 'postgres'):
+        raise InventoryUnavailable('source_geo_invalid_mode')
+    return mode == 'postgres'
+
+
+@contextmanager
+def connection():
+    # Import lazily so existing file-only deployments do not need psycopg.
+    try:
+        import psycopg
+        dsn = os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN')
+        if not dsn:
+            raise InventoryUnavailable('source_geo_unconfigured')
+        with psycopg.connect(dsn, connect_timeout=5, options='-c default_transaction_read_only=on') as db:
+            yield db
+    except InventoryUnavailable:
+        raise
+    except Exception:
+        # Do not include connection errors: drivers may include connection details.
+        raise InventoryUnavailable('source_geo_unavailable') from None
+
+
+def editions(db, table, expected):
+    # table is a module constant, never user input.
+    rows = db.execute(f'SELECT edition,source_sha256 FROM geo.{table} WHERE edition = ANY(%s)',
+                      (list(expected),)).fetchall()
+    if dict(rows) != expected:
+        raise InventoryUnavailable('source_geo_edition_mismatch')
+
+
+def native_bounds(bounds):
+    west, south, east, north = bounds
+    return projections()[0].transform_bounds(max(west, 124), max(south, 32),
+        min(east, 132), min(north, 40), densify_pts=101, errcheck=True)
+
+
+class PostgresParcelInventory:
+    inventory_mode = 'postgis'
+
+    def viewport(self, bounds, limit):
+        west, south, east, north = bounds
+        if east < 124 or west > 132 or north < 32 or south > 40:
+            return [], 'outside', []
+        x1, y1, x2, y2 = native_bounds(bounds)
+        window = box(*bounds)
+        features, sources = [], []
+        with connection() as db:
+            editions(db, 'parcel_editions', PARCEL_EDITIONS)
+            for edition, digest in PARCEL_EDITIONS.items():
+                region = edition.split('_')[2]
+                before = len(features)
+                # Server-side cursor bounds memory while the spatial GiST filters candidates.
+                with db.cursor(name='atlas_viewport') as cur:
+                    cur.execute('''SELECT pnu,address,area_m2,public.ST_AsBinary(geom)
+                        FROM geo.parcels WHERE edition=%s AND geom &&
+                        public.ST_MakeEnvelope(%s,%s,%s,%s,5186)''',
+                        (edition, x1-1, y1-1, x2+1, y2+1))
+                    for row in cur:
+                        geom = IndexedParcelInventory._wgs(bytes(row[3]))
+                        if geom.intersects(window):
+                            features.append(IndexedParcelInventory._feature(row, region, edition, geom))
+                            if len(features) == limit:
+                                break
+                if len(features) != before:
+                    sources.append(dict(region=region, source_edition=edition,
+                                        reference_date=None, source_sha256=digest))
+                if len(features) == limit:
+                    break
+        return features, 'unknown', sources
+
+    def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
+        result = {}
+        with connection() as db:
+            editions(db, 'parcel_editions', PARCEL_EDITIONS)
+            for edition in PARCEL_EDITIONS:
+                region = edition.split('_')[2]
+                selected = sorted(p for p in pnus if p[:2] == region)[:limit]
+                columns = 'pnu,address,area_m2,public.ST_AsBinary(geom),source_shard,source_row,attributes'
+                queries = []
+                if selected:
+                    queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND pnu=ANY(%s) ORDER BY pnu LIMIT %s', (edition, selected, limit)))
+                for address in ([lot] if lot else related):
+                    if address.startswith(('서울특별시 ', '경기도 ')):
+                        queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s LIMIT %s', (edition, address[::-1], limit)))
+                    else:
+                        # Escape LIKE wildcards; the matching policy is the same as SQLite's suffix lookup.
+                        reversed_address = address[::-1]
+                        escaped = reversed_address.replace('!', '!!').replace('%', '!%').replace('_', '!_')
+                        queries.append((f"SELECT {columns} FROM geo.parcels WHERE edition=%s AND (reverse(address) LIKE %s ESCAPE '!' OR reverse(address)=%s) LIMIT %s", (edition, escaped + ' %', reversed_address, limit)))
+                for sql, args in queries:
+                    for row in db.execute(sql, args):
+                        if row[0] not in result:
+                            raw = list(row)
+                            raw[6] = json.dumps(raw[6], ensure_ascii=False)
+                            geom = IndexedParcelInventory._wgs(bytes(row[3]))
+                            result[row[0]] = IndexedParcelInventory._feature(raw, region, edition, geom, attributes=True)
+                        if len(result) >= limit:
+                            return list(result.values())
+        return list(result.values())
+
+    def candidates(self, pnus):
+        return [(p['source_edition'], None, p['pnu'], f['geometry'])
+                for f in self.find_parcels(pnus=pnus, limit=len(pnus)) for p in [f['properties']]]
+
+
+def buildings(query):
+    from .atlas_buildings import MAX_FEATURES
+    bounds, zoom = parse_viewport(query)
+    result = {'type': 'FeatureCollection', 'state': 'unavailable', 'coverage': 'unknown',
+              'features': [], 'source_editions': [], 'partial_reasons': []}
+    if zoom < 16 or bounds[2] - bounds[0] > .1 or bounds[3] - bounds[1] > .1:
+        result['state'] = 'zoom_in_required'
+        return result
+    west, south, east, north = bounds
+    if east < 124 or west > 132 or north < 32 or south > 40:
+        result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS,
+                      partial_reasons=['invalid_geometries_skipped'])
+        return result
+    x1, y1, x2, y2 = native_bounds(bounds)
+    with connection() as db:
+        editions(db, 'building_editions', BUILDING_EDITIONS)
+        window = box(*bounds)
+        # The spatial index returns candidates, so truncate only after the
+        # exact WGS84 intersection test has found one extra feature.
+        with db.cursor(name='atlas_buildings') as cur:
+            cur.execute('''SELECT attributes,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
+                FROM geo.buildings WHERE edition=ANY(%s) AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                ORDER BY array_position(%s::text[],source_shard),source_row''',
+                (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1, BUILDING_SHARDS))
+            for attrs, geojson in cur:
+                geometry = json.loads(geojson)
+                if shape(geometry).intersects(window):
+                    if len(result['features']) == MAX_FEATURES:
+                        result['partial_reasons'].append('feature_limit')
+                        break
+                    result['features'].append({'type': 'Feature', 'geometry': geometry, 'properties': attrs})
+    # The pinned source index excludes 65 invalid source geometries (DB-L3).
+    result['partial_reasons'].append('invalid_geometries_skipped')
+    result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS)
+    return result
+
+
+def catalog(query, *, today=None):
+    from .atlas_catalog import R6
+    from .evidence_packets import r6_packets
+    try:
+        params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
+        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size'} or any(
+                len(v) != 1 or len(v[0]) > 100 for v in params.values()):
+            raise ValueError()
+        values = {k: v[0].strip() for k, v in params.items()}
+        page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
+        if page < 1 or not 1 <= size <= 100:
+            raise ValueError()
+    except ValueError:
+        raise ValueError('invalid_catalog_query') from None
+    conditions = ['snapshot_id=%s']
+    if values.get('q'):
+        conditions.append('(strpos(lower(province),lower(%s))>0 OR strpos(lower(district),lower(%s))>0 OR strpos(lower(project_name),lower(%s))>0)')
+    for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
+        if values.get(key):
+            conditions.append(f'btrim({column})=%s')
+    # Fetch the pinned registry and provenance from the same read transaction.
+    with connection() as db:
+        manifest, registry, source_hashes = r6_packets(db)
+        source = next(s for s in manifest if s['file'] == 'molit.csv')
+        review_rows = [entry['source_row'] for entry in registry['reviews']]
+        snapshot = 'molit:15160169:' + source['sha256']
+        args = [snapshot]
+        if values.get('q'):
+            args.extend([values['q'].casefold()] * 3)
+        for key in ('province', 'city', 'type', 'stage'):
+            if values.get(key):
+                args.append(values[key])
+        where = ' AND '.join(conditions)
+        total_snapshot, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s', (snapshot,)).fetchone()
+        if total_snapshot != 1566:
+            raise InventoryUnavailable('catalog_snapshot_mismatch')
+        reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)', (snapshot, review_rows)).fetchall()
+        reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed], registry=registry, manifest=manifest, source_hashes=source_hashes)
+        total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
+        offset = (page-1)*size
+        rows = [] if offset >= total else db.execute(
+            f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
+            [*args, size, offset]).fetchall()
+    output = []
+    for ordinal, raw in rows:
+        item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
+        review = reviews.get(ordinal)
+        household = raw[R6.FIELDS[6]].strip()
+        item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
+                    review_basis=review['review_basis'] if review else None,
+                    review_evidence=review['evidence'] if review else None,
+                    households=None if household in R6.MISSING else int(household),
+                    coordinates=None, legal_site_area=None)
+        output.append(item)
+    stale = (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365)
+    return {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
+            'state': 'stale' if stale else ('ready' if total else 'empty'), 'source': source,
+            'total_snapshot_records': total_snapshot, 'total': total, 'page': page, 'page_size': size,
+            'records': output, 'limitations': [
+                'Historical catalog observations; current status and coverage are unverified.',
+                'Identity-only review does not verify geometry, legal applicability or investment availability.',
+                'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}

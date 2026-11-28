@@ -44,3 +44,10 @@ def test_configured_index_uses_native_geometry_and_exact_hole_filter(tmp_path, m
     assert shape(feature['geometry']).geom_type == 'MultiPolygon'
     assert inventory.find_parcels(lot='고척동 148-1', limit=1)[0]['properties']['pnu'] == pnu
     assert inventory.candidates({pnu})[0][2] == pnu
+
+
+def test_low_zoom_does_not_load_membership():
+    def fail():
+        raise AssertionError('membership should not be loaded')
+    status, body = viewport_response(None, (126.8, 37.4, 127.0, 37.6), 1, fail)
+    assert status == 200 and body['state'] == 'zoom_in_required'

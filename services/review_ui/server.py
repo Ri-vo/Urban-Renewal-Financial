@@ -150,7 +150,7 @@ class Handler(ApiHandler):
             with store._lock:
                 envelope = store._check_risk_baseline(body['baseline'])
                 results = evaluate(envelope['view']['result'], body['conditions'])
-            return self.respond(200, dict(contract='p35-evaluation-1', baseline=body['baseline'],
+            return self.respond(200, dict(contract='p35-evaluation-2', baseline=body['baseline'],
                 profile_id=body['profile_id'], version=body['version'], conditions=results))
         except ConnectionError:
             return

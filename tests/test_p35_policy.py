@@ -1,5 +1,6 @@
 """Synthetic examples: independently specified values, no financial validation claim."""
 from copy import deepcopy
+from fractions import Fraction
 
 from domain.finance.p35_policy import evaluate
 
@@ -30,7 +31,7 @@ def test_two_synthetic_profiles_same_run():
     a, b = evaluate(RUN, conservative), evaluate(RUN, flexible)
     assert [x['status'] for x in a] == ['not_met', 'met', 'not_met']
     assert [x['status'] for x in b] == ['met', 'met', 'met']
-    assert [x['gaps'] for x in a] == [{'lower': '-5'}, {'upper': '0'}, {'upper': '10'}]
+    assert [x['gaps'] for x in a] == [{'lower': '-5'}, {'upper': '0'}, {'upper': '-10'}]
 
 
 def test_boundaries_and_zero():
@@ -55,3 +56,36 @@ def test_unknown_never_met_and_partial_scope():
     missing = dict(RUN, closing_cash=None)
     assert evaluate(missing, [condition('closing_cash', lower=(0, True))])[0]['status'] == 'unknown'
     assert evaluate(RUN, [condition('closing_cash', lower=(0, True), applicable=False)])[0]['status'] == 'not_applicable'
+
+
+def test_profit_margin_and_peak_debt_exact_with_independent_expected_values():
+    run = deepcopy(RUN)
+    run['economics'].update(project_profit=562, revenue=1350, finance_cost=8)
+    run['periods'] = [dict(opening_debt=100, debt_draw=200), dict(opening_debt=220, debt_draw=130)]
+    rules = [condition('profit_margin', lower=('2/5', True), upper=('5/12', True), unit='ratio'),
+             condition('peak_debt_before_repayment', upper=(340, True)), condition('closing_debt', upper=(100, True)),
+             condition('finance_cost', upper=(10, True))]
+    results = evaluate(run, rules)
+    assert results[0]['actual'] == '281/675'
+    assert results[0]['gaps'] == {'lower': '11/675', 'upper': '1/2700'}
+    assert results[0]['status'] == 'met'
+    assert results[1]['actual'] == '350' and results[1]['gaps'] == {'upper': '-10'}
+    assert results[2]['actual'] == '100' and results[2]['status'] == 'met'
+    assert results[3]['actual'] == '8' and results[3]['gaps'] == {'upper': '2'}
+    run['economics']['revenue'] = 0
+    assert evaluate(run, rules)[0]['status'] == 'unknown'
+    run['periods'][0]['opening_debt'] = None
+    assert evaluate(run, rules)[1]['status'] == 'unknown'
+
+
+def test_range_margin_and_exclusive_equality():
+    rule = condition('closing_debt', lower=(90, True), upper=(100, False))
+    result = evaluate(RUN, [rule])[0]
+    assert result['gaps'] == {'lower': '10', 'upper': '0'}
+    assert result['status'] == 'not_met'
+
+
+def test_margin_threshold_remains_compatible_with_p33_exact_ratio():
+    from services.x1_consumer.p33 import target
+    assert target(dict(metric='profit_margin', op='>=', value=dict(numerator='2', denominator='5'))) == (
+        'profit_margin', '>=', Fraction(2, 5))

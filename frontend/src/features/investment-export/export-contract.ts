@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { bindingSchema, comparisonBindingFields } from '../../contracts';
 import type { Session } from '../../contracts';
 import { reviewState } from '../../state';
+import { disclosureSchema } from '../corporate-policy/policy-contract';
 
 export const exportVersion = 'p34-export-1';
 export const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -31,12 +32,9 @@ export const exportRequestSchema = z.strictObject({
   comparison: comparison.nullable(),
   decision: z.strictObject({ value: z.enum(['continue', 'revise', 'hold']).nullable(),
     note: z.string().max(2000), target }).nullable(),
+  policy_details: disclosureSchema.optional(),
 });
 export type ExportRequest = z.infer<typeof exportRequestSchema>;
-export function disclosureNote(note: string, includePolicy: boolean, policy: string | null | undefined) {
-  const value = [note, includePolicy ? policy : null].filter(Boolean).join('\n\n');
-  return value.length <= 2000 ? value : null;
-}
 export const exportCancelSchema = z.strictObject({ cancelled: z.literal(true) });
 
 const coverage = z.strictObject({ included: z.boolean(), reason: id.nullable() });

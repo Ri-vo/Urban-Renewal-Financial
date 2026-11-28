@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { webcrypto } from 'node:crypto';
-import { cloneProfile, evaluationMatches, importProfile, newProfile, profileSchema, restoreProfiles, reverseTargets, type Evaluation } from '../src/features/corporate-policy/policy-contract';
-import { disclosureNote } from '../src/features/investment-export/export-contract';
+import { cloneProfile, evaluationMatches, importProfile, newProfile, profileSchema, readProfileVersion, restoreProfiles, reverseTargets, type Evaluation } from '../src/features/corporate-policy/policy-contract';
 import { pageFromHash } from '../src/shared/design/management-model';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
@@ -11,6 +10,13 @@ test('profiles clone independently, retain versions and reject corrupt files', (
   const first = newProfile();
   const revised = { ...first, versions: [...first.versions, { ...structuredClone(first.versions[0]), version: 2, name: '변경' }] };
   assert.equal(importProfile(JSON.stringify(revised)).versions.length, 2);
+  const illustrative = newProfile('illustrative'); illustrative.versions[0].perspective = 'contractor';
+  const copy = cloneProfile(importProfile(JSON.stringify(illustrative)));
+  assert.equal(copy.versions[0].origin, 'illustrative');
+  assert.equal(copy.versions[0].perspective, 'contractor');
+  const old = JSON.parse(JSON.stringify(first)); delete old.versions[0].origin; delete old.versions[0].perspective;
+  assert.equal(importProfile(JSON.stringify(old)).versions[0].origin, 'user_defined');
+  assert.equal(importProfile(JSON.stringify(old)).versions[0].perspective, 'unspecified');
   const clone = cloneProfile(revised);
   assert.notEqual(clone.id, revised.id);
   assert.notEqual(clone.versions[0].conditions[0].id, revised.versions[1].conditions[0].id);
@@ -25,6 +31,10 @@ test('profiles clone independently, retain versions and reject corrupt files', (
   assert.deepEqual(restoreProfiles(storage, 'one'), [first]);
   assert.deepEqual(restoreProfiles(storage, 'two'), []);
   assert.throws(() => restoreProfiles({getItem: () => JSON.stringify([first, first])}, 'one'));
+  const versions = { getItem: (key: string) => key === `p35:one:version:${first.id}` ? '1' : null };
+  assert.equal(readProfileVersion(versions, 'one', revised), 1);
+  assert.equal(readProfileVersion(versions, 'two', revised), 2);
+  assert.equal(profileSchema.safeParse(cloneProfile({ ...first, versions: [{ ...first.versions[0], name: 'x'.repeat(100) }] })).success, true);
 });
 
 test('only an unmet inclusive supported bound forwards to existing P33 contract', () => {
@@ -35,13 +45,10 @@ test('only an unmet inclusive supported bound forwards to existing P33 contract'
   assert.deepEqual(reverseTargets({ ...c, lower: { value: '0', inclusive: false } }, result), []);
   assert.deepEqual(reverseTargets({ ...c, metric: 'closing_debt' }, result), []);
   assert.deepEqual(reverseTargets(c, { ...result, status: 'unknown' }), []);
-});
-
-test('P35 text is excluded by default and explicit inclusion is bounded', () => {
-  assert.equal(disclosureNote('기존 메모', false, '기밀 기준'), '기존 메모');
-  assert.equal(disclosureNote('  기존 메모  ', false, '기밀 기준'), '  기존 메모  ');
-  assert.equal(disclosureNote('기존 메모', true, '기밀 기준'), '기존 메모\n\n기밀 기준');
-  assert.equal(disclosureNote('', true, 'x'.repeat(2001)), null);
+  const ratio = { ...c, metric: 'profit_margin' as const, unit: 'ratio' as const, lower: { value: '1/2', inclusive: true } };
+  assert.deepEqual(reverseTargets(ratio, { ...result, gaps: { lower: '-1/6' } }), [{metric:'profit_margin', op:'>=', value:'1/2'}]);
+  const upper = { ...c, lower: undefined, upper: { value: '90', inclusive: true } };
+  assert.deepEqual(reverseTargets(upper, { ...result, gaps: { upper: '-10' } }), [{metric:'closing_cash', op:'<=', value:'90'}]);
 });
 
 test('run, profile or version changes hide the previous result immediately', () => {

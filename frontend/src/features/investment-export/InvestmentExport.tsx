@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import { ApiError } from '../../api';
 import type { Session } from '../../contracts';
-import { disclosureNote, exportTarget, exportVersion, labels, requiredSections, sections } from './export-contract';
+import { exportTarget, exportVersion, labels, requiredSections, sections } from './export-contract';
+import type { PolicyDisclosure } from '../corporate-policy/policy-contract';
 import type { ExportManifest, ExportRequest, Section } from './export-contract';
 
 type Props = {
@@ -10,7 +11,7 @@ type Props = {
   session: Session | null;
   scope: ExportRequest['scope'];
   comparison?: ExportRequest['comparison'];
-  policyDisclosure?: string | null;
+  policyDisclosure?: PolicyDisclosure | null;
 };
 
 const errors: Record<string, string> = {
@@ -63,13 +64,12 @@ export function InvestmentExport({ api, session, scope, comparison, policyDisclo
     if (!session || !target) return;
     let operation = active.current;
     if (!operation) {
-      const exportNote = disclosureNote(note, includePolicy, policyDisclosure);
-      if (exportNote === null) { setStatus('심사 기준과 메모가 2,000자를 넘습니다. 내용을 줄이거나 포함을 해제하세요.'); return; }
       const request: ExportRequest = {
         contract_version: exportVersion, operation_id: crypto.randomUUID().replaceAll('-', ''),
         scope, format: 'xlsx', snapshot_kind: 'current', target, sections: selected,
         comparison: selected.includes('comparison') ? comparison ?? null : null,
-        decision: decision || exportNote.trim() ? { value: decision || null, note: exportNote, target } : null,
+        decision: decision || note.trim() ? { value: decision || null, note, target } : null,
+        ...(includePolicy && policyDisclosure ? { policy_details: policyDisclosure } : {}),
       };
       operation = { session, request };
       active.current = operation;
@@ -148,7 +148,7 @@ export function InvestmentExport({ api, session, scope, comparison, policyDisclo
       </fieldset>
       <div className="cv-stack">
         {policyDisclosure && <label><input type="checkbox" checked={includePolicy} disabled={pending || !!manifest}
-          onChange={event => { if (active.current) reset(); setIncludePolicy(event.target.checked); }} /> 현재 기업 심사 결과를 이 파일의 검토 메모에 포함 (기본 제외)</label>}
+          onChange={event => { if (active.current) reset(); setIncludePolicy(event.target.checked); }} /> 현재 기업 심사 조건과 결과를 심사 요약에 포함 (기본 제외)</label>}
         <label>이 파일에 담을 검토 판단 (선택)
           <select value={decision} disabled={pending || !!manifest} onChange={event => {
             if (active.current) reset();

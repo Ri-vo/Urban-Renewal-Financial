@@ -4,9 +4,19 @@ This module does not validate a session binding or make a credit decision. Calle
 must obtain the result from the server-owned, current X1 baseline before use.
 """
 import re
+from fractions import Fraction
 
 
 METRICS = {
+    'finance_cost': dict(unit='KRW', scope='project', period='modeled_horizon',
+                         source='economics.finance_cost', p33=False,
+                         definition='Modeled loan interest plus fees for the horizon'),
+    'profit_margin': dict(unit='ratio', scope='project', period='modeled_horizon',
+                          source='economics.project_profit/economics.revenue', p33=True,
+                          definition='Declared-scope project profit divided by revenue'),
+    'peak_debt_before_repayment': dict(unit='KRW', scope='project', period='modeled_horizon',
+                          source='periods.opening_debt+periods.debt_draw', p33=False,
+                          definition='Largest opening debt plus new draw before repayment'),
     'project_profit': dict(unit='KRW', scope='project', period='modeled_horizon',
                            source='economics.project_profit', p33=True,
                            definition='Declared-scope revenue less costs, interest and fees'),
@@ -30,6 +40,19 @@ def _number(value):
     if not isinstance(value, str) or not _INTEGER.fullmatch(value):
         raise ValueError('invalid_threshold')
     return int(value)
+
+
+def _ratio(value):
+    if not isinstance(value, str) or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,15})/[1-9][0-9]{0,15}', value):
+        raise ValueError('invalid_ratio')
+    numerator, denominator = value.split('/')
+    return Fraction(int(numerator), int(denominator))
+
+
+def _exact(value):
+    if isinstance(value, Fraction):
+        return f'{value.numerator}/{value.denominator}'
+    return str(value)
 
 
 def evaluate(result, conditions):
@@ -70,7 +93,7 @@ def _condition(result, item):
                 bound = item[side]
                 if not isinstance(bound, dict) or set(bound) != {'value', 'inclusive'} or type(bound['inclusive']) is not bool:
                     raise ValueError('invalid_bound')
-                bounds[side] = (_number(bound['value']), bound['inclusive'])
+                bounds[side] = ((_ratio if item['metric'] == 'profit_margin' else _number)(bound['value']), bound['inclusive'])
         if not bounds or ('lower' in bounds and 'upper' in bounds and bounds['lower'][0] > bounds['upper'][0]):
             raise ValueError('invalid_bounds')
     except (KeyError, ValueError):
@@ -86,19 +109,30 @@ def _condition(result, item):
         answer['reason'] = 'incompatible_run'
         return answer
     name = item['metric']
-    if name == 'project_profit':
+    if name == 'finance_cost':
+        economics = result.get('economics')
+        value = economics.get('finance_cost') if isinstance(economics, dict) else None
+    elif name in ('project_profit', 'profit_margin'):
         economics = result.get('economics')
         value = economics.get('project_profit') if isinstance(economics, dict) and economics.get('scope') == 'declared_complete' else None
+        if name == 'profit_margin':
+            revenue = economics.get('revenue') if isinstance(economics, dict) else None
+            value = Fraction(value, revenue) if type(value) is int and type(revenue) is int and revenue != 0 else None
+    elif name == 'peak_debt_before_repayment':
+        periods = result.get('periods')
+        value = (max(row['opening_debt'] + row['debt_draw'] for row in periods)
+                 if isinstance(periods, list) and periods and all(isinstance(row, dict) and
+                    type(row.get('opening_debt')) is int and type(row.get('debt_draw')) is int for row in periods) else None)
     elif name == 'duration':
         periods = result.get('periods')
         value = len(periods) if isinstance(periods, list) and periods else None
     else:
         value = result.get(name)
-    if type(value) is not int:
+    if type(value) is not int and not isinstance(value, Fraction):
         answer['reason'] = 'metric_unavailable'
         return answer
-    answer['actual'] = str(value)
-    answer['gaps'] = {side: str(value - bound[0]) for side, bound in bounds.items()}
+    answer['actual'] = _exact(value)
+    answer['gaps'] = {side: _exact(value - bound[0] if side == 'lower' else bound[0] - value) for side, bound in bounds.items()}
     met = all((value >= threshold if inclusive else value > threshold) if side == 'lower'
               else (value <= threshold if inclusive else value < threshold)
               for side, (threshold, inclusive) in bounds.items())

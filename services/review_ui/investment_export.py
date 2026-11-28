@@ -71,7 +71,7 @@ def _valid_reference(ref):
 def validate_request(body, session_id):
     keys = ('contract_version', 'operation_id', 'scope', 'format', 'snapshot_kind',
             'target', 'sections', 'comparison', 'decision')
-    if (not _shape(body, keys) or body['contract_version'] != VERSION
+    if (not isinstance(body, dict) or set(body) not in (set(keys), set(keys) | {'policy_details'}) or body['contract_version'] != VERSION
             or not _match(KEY, body['operation_id']) or body['scope'] not in ('finance', 'decision_brief')
             or body['format'] != 'xlsx' or body['snapshot_kind'] not in ('current', 'historical')
             or not _valid_reference(body['target']) or body['target']['session_id'] != session_id):
@@ -93,6 +93,20 @@ def validate_request(body, session_id):
         or not _valid_reference(decision['target']) or decision['target'] != body['target']
     ):
         raise SessionError('invalid_export_request')
+    policy = body.get('policy_details')
+    if policy is not None:
+        if (not _shape(policy, ('profile_id', 'version', 'name', 'perspective', 'origin', 'conditions'))
+                or not _match(KEY, policy['profile_id']) or not _count(policy['version'], 1)
+                or not _text(policy['name'], 100) or policy['perspective'] not in ('contractor', 'developer', 'unspecified')
+                or policy['origin'] not in ('user_defined', 'illustrative')
+                or not isinstance(policy['conditions'], list) or not 1 <= len(policy['conditions']) <= 100
+                or any(not isinstance(c, dict) or not _match(KEY, c.get('id')) for c in policy['conditions'])
+                or len({c['id'] for c in policy['conditions']}) != len(policy['conditions'])):
+            raise SessionError('invalid_export_request')
+        from domain.finance.p35_policy import evaluate
+        results = evaluate(None, policy['conditions'])
+        if any(r['reason'] in ('invalid_condition', 'invalid_bounds', 'unsupported_metric', 'incompatible_scope_or_unit') for r in results):
+            raise SessionError('invalid_export_request')
     return {**body, 'sections': [key for key in SECTIONS if key in sections]}
 
 
@@ -149,6 +163,25 @@ def _freeze(store, request):
             except SessionError:
                 reason = 'comparison_snapshot_conflict'
         projected = project(view, request, comparison, baseline, reason, LIMITATIONS)
+        if policy := request.get('policy_details'):
+            from domain.finance.p35_policy import evaluate
+            from .investment_projection import safe_text, table
+            results = evaluate(view['result'], policy['conditions'])
+            details = [(r['metric'] + '\n' + r['id'], '필수' if r['required'] else '참고',
+                        '\n'.join(filter(None, [
+                            (('≥ ' if r['lower']['inclusive'] else '> ') + r['lower']['value']) if r['lower'] else None,
+                            (('≤ ' if r['upper']['inclusive'] else '< ') + r['upper']['value']) if r['upper'] else None])),
+                        f"{r['actual'] if r['actual'] is not None else '미산정'} {r['unit']}",
+                        '\n'.join([r['status'], r['reason'] or '',
+                            *([f"{side}: {value}" for side, value in r['gaps'].items()] if r['gaps'] else [])])) for r in results]
+            projected['sheets']['summary'].extend([
+                table('기업 심사 기준 · 사용자 선택 포함', ['항목', '내용'], [
+                    ('프로필 ID', policy['profile_id']), ('이름', safe_text(policy['name'])),
+                    ('판본', policy['version']), ('관점', {'contractor': '시공사', 'developer': '시행사', 'unspecified': '미지정'}[policy['perspective']]),
+                    ('출처', '가상 예시 · 실제 기업 기준이나 업계 표준 아님' if policy['origin'] == 'illustrative' else '사용자 정의'),
+                    ('한계', '가정 시나리오 조건 비교이며 금융 승인 판정이 아닙니다.')]),
+                table('기업 심사 조건별 결과', ['지표', '구분', '하한·상한', '실제값·단위', '상태·충족 방향 여유'], details),
+            ])
         return deepcopy(dict(projected, target=request['target'], scope=request['scope'],
                              snapshot_kind=request['snapshot_kind'], template_version=TEMPLATE))
 

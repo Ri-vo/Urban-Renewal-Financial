@@ -109,6 +109,15 @@ class ReviewUiTests(unittest.TestCase):
         second = self.api(path + '/policy/evaluate', body)
         self.assertEqual([(x['actual'], x['status']) for x in second['conditions']], [('562', 'not_met'), ('0', 'met')])
         self.assertEqual(second['conditions'][0]['gaps'], {'lower': '-1'})
+        body['conditions'] = [dict(id='ratio', metric='profit_margin', scope='project', unit='ratio', required=True,
+                                   lower=dict(value='2/5', inclusive=True), upper=dict(value='5/12', inclusive=True)),
+                              dict(id='peak', metric='peak_debt_before_repayment', scope='project', unit='KRW', required=True,
+                                   upper=dict(value='300', inclusive=True))]
+        added = self.api(path + '/policy/evaluate', body)
+        self.assertEqual(added['contract'], 'p35-evaluation-2')
+        self.assertEqual(added['conditions'][0]['actual'], '281/675')
+        self.assertEqual(added['conditions'][0]['gaps'], {'lower': '11/675', 'upper': '1/2700'})
+        self.assertEqual(added['conditions'][1]['actual'], '300')
         other = self.command(self.api('/api/x1/sessions', {}), 'calculate')
         with self.assertRaises(HTTPError) as isolated:
             self.api('/api/x1/sessions/' + other['session_id'] + '/policy/evaluate', body)

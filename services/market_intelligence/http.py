@@ -1,6 +1,5 @@
 """Read-only Review UI contract for a reviewed market evidence snapshot."""
 from decimal import Decimal
-import os
 import re
 from urllib.parse import parse_qs
 
@@ -10,7 +9,8 @@ from services.x1_consumer.sessions import SessionError
 from .analysis import (FILTER_KEYS, InvalidComparableSelection, evidence_version,
                        market_analysis, parse_filters)
 from .housing_price import convert_indicative
-from .snapshot import SCHEMA_VERSION, read_snapshot
+from .snapshot import SCHEMA_VERSION
+from .repository import get_sites
 
 PUBLIC_ENTRY_KEYS = ('site', 'indicators', 'finance')
 QUERY_KEYS = FILTER_KEYS | {'site', 'area_m2', 'session_id', 'scenario_id', 'event_version', 'evidence_version'}
@@ -71,8 +71,7 @@ def dispatch(handler, query):
     try:
         handler.check_origin()
         site, session, scenario, event, expected_version, area, filters = _parse(query)
-        path = os.environ.get('P32_MARKET_SNAPSHOT')
-        sites = read_snapshot(path) if path else None
+        sites = get_sites()
         if sites is None:
             raise SessionError('market_snapshot_unavailable', 503)
         binding = None

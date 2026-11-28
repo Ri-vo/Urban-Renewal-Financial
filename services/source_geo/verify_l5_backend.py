@@ -77,6 +77,8 @@ def main():
             ('b1_recorded_source', '/api/review/source?case=recorded', None),
         ]
         if os.environ.get('P32_MARKET_SNAPSHOT'):
+            if not os.environ.get('URF_P32_SNAPSHOT_SHA256'):
+                raise SystemExit('URF_P32_SNAPSHOT_SHA256 is required for P32 PostgreSQL comparison')
             cases.append(('p32_retained_snapshot', '/api/p32/market-evidence?site=gocheok4&scope=district&months=12', None))
         for label, path, key in cases:
             os.environ['URF_SOURCE_GEO_MODE'] = 'file'

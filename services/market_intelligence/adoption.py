@@ -1,6 +1,5 @@
 """Explicit, versioned adoption of a server-approved P32 Scenario price."""
 from decimal import Decimal
-import os
 import re
 
 from services.data_adapter.service import digest
@@ -9,7 +8,7 @@ from services.x1_consumer.sessions import SessionError
 from .analysis import FILTER_KEYS, evidence_version, market_analysis, parse_filters
 from .housing_price import MIN_COMPLEXES
 from .http import resolve_product_site
-from .snapshot import read_snapshot
+from .repository import get_snapshot
 
 SELECTION_FIELDS = {'site', 'scenario_id', 'revision', 'event_version', 'evidence_version',
                     'house_type', 'exclusive_m2', 'sample_version', 'filters'}
@@ -70,8 +69,7 @@ def evaluate(envelope, values):
             or view['request']['scenario']['scenario_id'] != values['scenario_id']):
         raise SessionError('market_scenario_changed', 409)
 
-    path = os.environ.get('P32_MARKET_SNAPSHOT')
-    sites = read_snapshot(path) if path else None
+    sites, snapshot_edition = get_snapshot()
     if sites is None:
         return blocked('market_snapshot_unavailable')
 
@@ -134,7 +132,10 @@ def evaluate(envelope, values):
         'row_id': row['row_id'], 'previous_price_krw': row['price_krw'], 'price_krw': approved,
         'approval_ref': approval['approval_ref'], 'method': approval['method'],
     }
-    token = digest([envelope['session_id'], view['revision'], envelope['event_version'], candidate])
+    token_input = [envelope['session_id'], view['revision'], envelope['event_version'], candidate]
+    if snapshot_edition is not None:
+        token_input.append(snapshot_edition)
+    token = digest(token_input)
     return {'state': 'eligible', 'reasons': [], 'candidate': candidate, 'confirmation_token': token}
 
 

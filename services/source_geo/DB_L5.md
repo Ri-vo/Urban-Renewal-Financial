@@ -2,6 +2,18 @@
 
 기준: 미병합 DB-L4 PR #217 위의 스택 PR. Source & Geo DB만 사용하며 Business 및 Vector DB에는 연결하지 않는다.
 
+## DB-L5-C P32 스냅샷 연결 — 부분 검증
+
+원천 관측 DB-L4, 검토 스냅샷 생성 및 DB 등록, 런타임 선택은 별개다. 별도 쓰기 계정의 `SOURCE_GEO_POSTGRES_DSN`을 환경에만 주입한 뒤 `python -m services.source_geo.ingest_l5c_market <snapshot.json> --sha256 <검토한-원본-SHA256>`을 실행한다. 기존 evidence 패킷에 정확한 UTF-8을 저장하고 같은 ID의 충돌을 거부한다. 해시는 검토나 가격 승인 자체를 증명하지 않는다. 운영에는 검토된 자료만 등록한다.
+
+런타임은 `URF_SOURCE_GEO_MODE=postgres`, 읽기 계정 `URF_SOURCE_GEO_POSTGRES_DSN`, 명시적 `URF_P32_SNAPSHOT_SHA256`을 사용한다. 새 스냅샷은 새 해시로 등록 후 설정을 명시적으로 바꾼다. PostgreSQL에서는 파일로 대체하지 않는다. 검증한 불변 판본은 프로세스별 최대 2개 캐시에 남아 같은 DSN·해시에 한해 DB 장애 중 사용 가능하며, 다른 DSN이나 해시는 새 DB 조회가 필요하다. 캐시는 DB의 사후 변조를 재검사하지 않으므로 DB 쓰기 권한과 판본 불변성을 운영에서 보장해야 한다. 파일 모드는 기존 `P32_MARKET_SNAPSHOT`을 유지한다.
+
+확인 토큰에는 DB 스냅샷 해시가 포함되어 Preview 이후 다른 판본의 Apply를 거부한다. 기존 HTTP `evidence_version`은 사이트 내용에 결속되며 스냅샷 전체 해시에 결속되지 않는다. 따라서 두 판본에서 사이트 내용과 기존 증거 버전이 같다면 HTTP 조회와 Preview 사이의 판본 교체 자체는 검출하지 못한다. 이 경계가 해결되기 전 DB-L5-C 전체 완료와 판본 간 일관성을 주장하지 않는다. 성공한 기존 operation의 재생은 DB 가용성과 무관하다.
+
+보존 스냅샷은 12,792,058바이트, SHA-256 `7e647b5ce9cac0e7044ab9a771a1980c96618739b78059306de3433eef9cc478`이다. 실제 Source & Geo DB에서 두 차례 적재, 읽기 계정으로 파일 경로 없이 8개 사이트 조회, 72개 파일·DB HTTP 응답 일치를 확인했다. 별도 `p32:test-only:<무작위 ID>`에 저장한 합성 승인으로 적용·재생·재계산·Undo를 검증했고, 운영 선택은 `p32:reviewed-snapshot`으로 제한된다. 실제 가격 승인이나 거래별 원천 연결을 검증한 것은 아니다. IAP 경유 단일 측정에서 첫 로드 3,630ms, 캐시 로드 0.031ms였다.
+
+`python -B -m pytest -q tests/test_p32_postgres_repository.py tests/test_l5c_market_registration.py tests/test_p32_market_intelligence.py tests/test_p32_market_analysis.py tests/test_p32_adoption.py tests/test_source_geo_backend.py`에서 30개와 5개 서브테스트가 통과했다. PostgreSQL 모드 Chrome 1440px에서 고척 시장 기간·단지 제외, Finance 왕복, Atlas·Screening 복귀와 페이지 오류 0건을 확인했다. 종료 중 취소된 HTTP 요청의 연결 종료 로그가 있었다. 실제 DB 충돌·변조, 전체 필터 및 락 지연은 추가 검증이 필요하다. DB-L5-D 소비자 인계와 DB-L6 수집·스냅샷 생성·발행 자동화는 별도 범위다.
+
 ## 설정과 배포
 
 1. `requirements-atlas.txt`를 설치하고 `migrations/0004_parcel_address_index.sql`을 Source & Geo DB에 `psql -X -v ON_ERROR_STOP=1 -f ...`로 적용한다. 이 파일은 `CREATE INDEX CONCURRENTLY`를 사용하므로 별도의 트랜잭션으로 감싸지 않는다. 실패 또는 중단으로 동일 이름의 invalid 인덱스가 남으면 운영자가 확인 후 정리해야 한다. 이 마이그레이션은 레코드를 변경하지 않는다.
@@ -21,7 +33,7 @@ BuildingHUB의 기존·현재 페이지 패킷과 B1 건축물대장 첫 페이�
 * R8 공식 식별·일정·법적 경계·멤버십 기록은 아래 DB-L5-B 경로에서 DB의 해시 고정 보고서로 재현한다. 기존 344개 `reference_unverified` 관계는 공식 경계가 아니다.
 * B1 고척4 법률·고시 및 관련 이력은 아래 DB-L5-B 법률 증거 경로를 사용한다. 나머지 live 공급자는 기존 동작을 유지한다.
 * D11: 기존 OpenDART 공급자. DB-L4의 16건은 `derived_report_only` 요약으로 원문 공시가 아니므로 기존 원문 응답으로 반환하지 않는다.
-* P32 거래·단지·공급·청약·입주·미분양 및 가격 적용: 기존 `P32_MARKET_SNAPSHOT`. DB의 원시 관측에는 기존 8개 사이트의 검토된 스냅샷 바인딩, 좌표·거리, 비교군과 채택 버전이 완전하게 저장되지 않았다. 불확실한 연결을 자동 확정하거나 원시 거래를 중복 제거하지 않는다. 파일 스냅샷이 없으면 기존 계약대로 503이다.
+* P32 거래·단지·공급·청약·입주·미분양 및 가격 적용: 위 DB-L5-C 스냅샷 연결을 참조한다. DB의 원시 관측만으로 기존 8개 사이트의 검토된 바인딩·거리·비교군을 재구성하지 않는다. 불확실한 연결을 자동 확정하거나 원시 거래를 중복 제거하지 않는다.
 * 계획 및 공식 경계 공급 경로는 기존 구현을 유지한다. DB의 무도형 계획 목록을 경계로 표시하지 않는다.
 
 이들 경로의 DB 전환에는 버전별 검토된 근거·원문 및 Site/거래/단지 연결을 DB에 재현하고, 기존 응답과 적용 워크플로를 비교하는 후속 구현이 필요하다. 검증된 자료가 없는 링크는 NULL/미확인으로 유지해야 한다. DB-L6의 자동 수집·갱신과 DB-L7의 백업·복구는 이 수동 적재 도구의 범위 밖이다.
@@ -32,7 +44,7 @@ DB-L5-A 로컬 회귀: `python -m pytest -q tests/test_source_geo_l5a.py tests/t
 
 건물 viewport는 SQLite와 PostgreSQL 양쪽에서 bounding box 후보를 순차 검사하고 정확히 교차하는 건물이 제한을 초과할 때만 `feature_limit`을 표시한다. 따라서 교차하지 않는 후보가 앞에 많아도 실제 교차 건물을 누락하지 않는다. 이 변경은 기존 좌표 변환과 에디션 검사를 유지하며, 후보가 많은 viewport에서는 더 많은 행을 읽을 수 있다. 로컬 합성 픽스처의 후보 초과 회귀를 포함해 아래 집중 테스트 23건과 6개 subtest가 통과했다. 이 문단은 최초 변경 당시 기록이며 이후 실제 DB와 브라우저 검증 결과는 아래에 기록한다.
 
-로컬 IAP 터널 등을 별도로 설정한 뒤 비밀 DSN을 환경에만 주입하고 `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`에 기존 SQLite 경로를 설정한다. 선택적으로 `P32_MARKET_SNAPSHOT`을 지정하고 저장소 루트에서 `python -m services.source_geo.verify_l5_backend`를 실행한다. 결과는 두 지역 HTTP 응답, PNU와 공간 식별자·속성·좌표 허용오차, R6 및 기존 R8/P32 응답, GiST/PK 실행 계획과 쓰기 거부를 요약한다. P32 비교는 동일한 파일 기반 경로끼리의 회귀 검사이며 DB 연동 검증이 아니다. 비밀번호나 DSN은 출력하지 않는다.
+로컬 IAP 터널 등을 별도로 설정한 뒤 비밀 DSN을 환경에만 주입하고 `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`에 기존 SQLite 경로를 설정한다. P32 비교에는 `P32_MARKET_SNAPSHOT`과 같은 내용의 DB 판본 해시 `URF_P32_SNAPSHOT_SHA256`을 함께 지정하고 `python -m services.source_geo.verify_l5_backend`를 실행한다. 파일 모드와 PostgreSQL 모드를 실제로 전환하며, 비밀번호나 DSN은 출력하지 않는다.
 
 `python -m pytest -q tests/test_source_geo_backend.py tests/test_atlas_index_build.py tests/test_atlas_membership_api.py tests/test_atlas_buildings.py tests/test_atlas_catalog.py`로 모드, 실패, 기존 계약을 검증한다. SQLite와 DB의 viewport 순서는 다를 수 있으므로 검증 스크립트는 동일 PNU/건물 ID, 속성, 기하를 비교한다. DB의 `inventory_mode` 값은 기존 계약의 `postgis`이며 파일 모드의 `file`과 다르다.
 

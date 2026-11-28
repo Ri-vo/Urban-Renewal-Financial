@@ -15,6 +15,7 @@ from .atlas_buildings import query as query_buildings
 from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
 from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
+from .atlas_parcels import InventoryUnavailable
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -124,6 +125,8 @@ class Handler(ApiHandler):
                     'planning': parcel_intersections(matches[0]['geometry']),
                     'notices': PARCEL_NOTICES.get(pnu, []),
                 })
+        except InventoryUnavailable:
+            return self.respond(503, {'error': 'inventory_unavailable'})
         except SessionError as error:
             return self.respond(error.status, {'error': error.code})
         except ValueError as error:
@@ -340,6 +343,8 @@ class Handler(ApiHandler):
                     parsed.query, boundaries=self.redevelopment_boundaries,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError:
@@ -461,11 +466,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import membership_query
+            from .atlas_parcels import InventoryUnavailable, membership_query
 
             try:
                 self.check_origin()
                 return self.respond(200, self.atlas_membership().lookup(**membership_query(parsed.query)))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:

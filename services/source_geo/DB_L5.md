@@ -35,3 +35,21 @@ DB-L5-A 로컬 회귀: `python -m pytest -q tests/test_source_geo_l5a.py tests/t
 로컬 IAP 터널 등을 별도로 설정한 뒤 비밀 DSN을 환경에만 주입하고 `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`에 기존 SQLite 경로를 설정한다. 선택적으로 `P32_MARKET_SNAPSHOT`을 지정하고 저장소 루트에서 `python -m services.source_geo.verify_l5_backend`를 실행한다. 결과는 두 지역 HTTP 응답, PNU와 공간 식별자·속성·좌표 허용오차, R6 및 기존 R8/P32 응답, GiST/PK 실행 계획과 쓰기 거부를 요약한다. P32 비교는 동일한 파일 기반 경로끼리의 회귀 검사이며 DB 연동 검증이 아니다. 비밀번호나 DSN은 출력하지 않는다.
 
 `python -m pytest -q tests/test_source_geo_backend.py tests/test_atlas_index_build.py tests/test_atlas_membership_api.py tests/test_atlas_buildings.py tests/test_atlas_catalog.py`로 모드, 실패, 기존 계약을 검증한다. SQLite와 DB의 viewport 순서는 다를 수 있으므로 검증 스크립트는 동일 PNU/건물 ID, 속성, 기하를 비교한다. DB의 `inventory_mode` 값은 기존 계약의 `postgis`이며 파일 모드의 `file`과 다르다.
+
+## DB-L5-B 부분 구현: R8 및 B1 계획 기록
+
+R8의 해시 고정 보고서 6개와 provenance projection 1개를 기존 `evidence.source_snapshots`·`evidence.source_records`에 보존한다. DB 모드는 매 요청에서 문서 해시를 확인하고 기존 lineage·도메인 검증을 재사용한다. 40개 기록의 사업 ID, PNU, 판본, 상태 및 출처가 유지된다. 기존 344개 `reference_unverified` 관계를 공식 편입으로 승격하지 않는다. DB 또는 자료가 없거나 해시가 다르면 파일로 대체하지 않는다.
+
+B1 `zones`·`land_use` recorded lookup은 기존 manifest와 두 원문 응답을 DB에서 검증해 재생한다. 제한된 기존 기록이며 공식 경계나 법적 판단이 아니다. DB-L3 계획 576,709행은 형상 없는 `attribute_only_unverified`로 유지한다. `/api/atlas/planning`의 VWorld 공간 경계와 나머지 B1 법률·고시 기록은 전환하지 않았다.
+
+### 재현 및 실행 결과
+
+승인된 쓰기 계정 DSN을 `SOURCE_GEO_POSTGRES_DSN`에 프로세스 환경으로만 주입한다. `--source-root`는 고정 해시와 바이트가 일치하는 체크아웃 또는 Git archive를 지정한다. CRLF 변환본은 해시 검사를 통과하지 못한다. 각 적재기는 문서 전체를 한 트랜잭션에 기록하고 기존 행의 충돌을 거부한다.
+
+```text
+python -m services.source_geo.ingest_l5b_r8 --source-root <pinned-source-root>
+python -m services.source_geo.ingest_l5b_planning --source-root <pinned-source-root>
+python -m pytest -q tests/test_source_geo_l5b.py tests/test_source_geo_l5a.py tests/test_source_geo_backend.py tests/test_atlas_catalog.py tests/test_atlas_buildings.py tests/test_atlas_index_build.py tests/test_atlas_membership.py tests/test_atlas_membership_api.py tests/test_atlas_planning.py tests/test_legal_history.py tests/test_identity_graph.py tests/test_administrative_identity.py tests/test_data_adapter.py tests/test_data_adapter_lookup_reuse.py
+```
+
+2026-11-28 Windows→IAP→실제 Source & Geo DB: 두 적재기를 각각 두 번 실행해 R8 7개와 계획 조회 3개 패킷을 검증했다. 기존 행 충돌 검사와 반복 결과가 일치했고 별도 트랜잭션 삽입 롤백을 확인했다. 읽기 전용 계정에서 R8 전체·PNU·판본·사업·빈 결과 5개 및 계획 2개 응답이 파일 기준과 일치했다. DB 모드에서 원본 경로를 존재하지 않는 위치로 바꿔도 일치했다. R8 관계 40개는 원본 문서에서 재계산한 결과이며 DB에 40개 개별 행을 삽입했다는 뜻이 아니다. 통합 테스트 101 passed, 13 subtests passed; 프런트엔드 typecheck 통과. Chrome 1440px 주소 검색·카탈로그는 통과했으나 종료 시 진행 중 요청이 끊겨 R8 전체 UI 검증은 아니다. 원격 백엔드 연결, 릴리스, 법률 승인 및 공식 전체 범위는 검증하지 않았다.

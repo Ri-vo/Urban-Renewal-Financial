@@ -238,6 +238,18 @@ class DataService:
         return self._result('sites', mode, state, [site], freshness=freshness)
 
     def _recorded(self, source):
+        if source in ('zones', 'land_use') and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+            from services.review_ui.source_geo_postgres import database_mode
+            from services.review_ui.atlas_parcels import InventoryUnavailable
+            try:
+                if database_mode():
+                    from services.review_ui.evidence_packets import recorded_planning_capture
+                    entry, body = recorded_planning_capture(source)
+                    entry = {**entry, 'scope': 'bounded_reference_lookup'}
+                    classified = {**entry, **classify(entry['http_status'], body, entry['kind'])}
+                    return self._observations(source, body, classified, 'recorded')
+            except InventoryUnavailable:
+                return self._result(source, 'recorded', 'source_failure', issues=['database_evidence_unavailable'])
         if source == 'buildings' and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
             from services.review_ui.source_geo_postgres import database_mode
             from services.review_ui.atlas_parcels import InventoryUnavailable

@@ -84,3 +84,21 @@ def recorded_building_capture():
     if len(matches) != 1 or matches[0].get('saved_sha256') != R3_BODY[1]:
         raise InventoryUnavailable('building_registry_mismatch')
     return matches[0], body
+
+
+R3_LOCAL_MANIFEST = ('r3:localhost-manifest', 'dbd3ba96e0921dcd9c7f70d34165d64b6fd7161e04972267e43bfcc8b27d7f44')
+R3_PLANNING = {
+    'zones': ('zone', ('r3:planning-zone', '4dab3ac00e0189190765c61f34bdc6816fbfa1f087089c0078995b8fdb460a91')),
+    'land_use': ('land-use', ('r3:planning-land-use', '91f187f302989e5e5e544bccc8796b63e665296f30d0b56bebdf272915598d53')),
+}
+
+
+def recorded_planning_capture(source):
+    name, identity = R3_PLANNING[source]
+    with connection() as db:
+        manifest = packet(db, R3_LOCAL_MANIFEST)
+        body = packet_text(db, identity).encode('utf8')
+    matches = [e for e in manifest if e.get('source') == name and e.get('kind') == 'features']
+    if len(matches) != 1 or matches[0].get('saved_sha256') != identity[1]:
+        raise InventoryUnavailable('source_geo_evidence_mismatch')
+    return matches[0], body

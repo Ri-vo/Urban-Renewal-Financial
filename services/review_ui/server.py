@@ -489,7 +489,7 @@ class Handler(ApiHandler):
                 self.check_origin()
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
-                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership()))
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))
                 lookup = membership_query(parsed.query, keys={'site_id'}) if parsed.query else {}
                 return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:

@@ -63,3 +63,19 @@ def test_recorded_site_uses_database_without_runtime_files(monkeypatch):
         raise InventoryUnavailable('source_geo_unavailable')
     monkeypatch.setattr(legal_packets, 'database_documents', unavailable)
     assert adapter.DataService().query('sites', mode='recorded')['state'] == 'source_failure'
+
+
+def test_legal_failure_diagnostics_are_safe(monkeypatch, caplog):
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    source = inspect('recorded')['response']
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'postgres')
+    for code, category in [('source_geo_evidence_missing', 'missing'),
+                           ('source_geo_unavailable', 'unavailable'),
+                           ('source_geo_evidence_mismatch', 'integrity')]:
+        def fail(names):
+            raise InventoryUnavailable(code)
+        monkeypatch.setattr(legal_packets, 'database_documents', fail)
+        caplog.clear()
+        assert 'legal_notice_evidence' not in legal_notices.attach_legal_notices(deepcopy(source))
+        assert f'legal evidence notices: {category}' in caplog.text

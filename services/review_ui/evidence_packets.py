@@ -16,12 +16,14 @@ R3_BODY = ('building-registry:r3-body', '879da34cd3730ac32354702656481452b524c49
 def packet_text(db, identity):
     source, expected = identity
     sid = f'{source}:{expected}'
-    row = db.execute('''SELECT s.sha256,r.payload FROM evidence.source_snapshots s
+    row = db.execute('''SELECT s.sha256,r.payload,s.status,r.source_identifier,r.status,s.source_id FROM evidence.source_snapshots s
         JOIN evidence.source_records r ON r.snapshot_id=s.snapshot_id
-        WHERE s.snapshot_id=%s AND s.source_id=%s AND r.record_key='document' ''',
-        (sid, source)).fetchone()
-    if not row or row[0] != expected or not isinstance(row[1], dict):
+        WHERE s.snapshot_id=%s AND r.record_key='document' ''',
+        (sid,)).fetchone()
+    if not row:
         raise InventoryUnavailable('source_geo_evidence_missing')
+    if row[0] != expected or not isinstance(row[1], dict) or row[2:] != ('observed', source, 'observed', source):
+        raise InventoryUnavailable('source_geo_evidence_mismatch')
     text = row[1].get('text')
     if not isinstance(text, str) or hashlib.sha256(text.encode('utf8')).hexdigest() != expected:
         raise InventoryUnavailable('source_geo_evidence_mismatch')

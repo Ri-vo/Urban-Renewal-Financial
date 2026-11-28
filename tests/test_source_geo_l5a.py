@@ -33,9 +33,10 @@ class EvidenceDB:
 
     def execute(self, sql, args):
         if 'JOIN evidence.source_records' in sql:
-            sid, source = args
+            sid, = args
+            source = sid.rsplit(':', 1)[0]
             payload = self.documents.get(sid)
-            return Result([(sid[len(source)+1:], payload)] if payload else [])
+            return Result([(sid[len(source)+1:], payload, 'observed', source, 'observed', source)] if payload else [])
         if 'SELECT sha256 FROM evidence.source_snapshots' in sql:
             sid, source = args
             for entry in self.manifest:
@@ -151,3 +152,18 @@ def test_migration_is_repeatable_and_refuses_conflicting_data():
     db.registry_rows[key] = ('0000000000000000000', 'observed', {})
     with pytest.raises(ValueError, match='observations conflict'):
         ingest(db)
+
+
+@pytest.mark.parametrize("index,value", [(2, 'stale'), (3, 'wrong-source'), (4, 'invalid'), (5, 'wrong-source')])
+def test_packet_rejects_invalid_record_metadata(database, index, value):
+    original = database.execute
+    def altered(sql, args):
+        result = original(sql, args)
+        if 'JOIN evidence.source_records' in sql and result.rows:
+            row = list(result.rows[0])
+            row[index] = value
+            return Result([tuple(row)])
+        return result
+    database.execute = altered
+    with pytest.raises(InventoryUnavailable, match='source_geo_evidence_mismatch'):
+        packets.packet(database, packets.R6_MANIFEST)

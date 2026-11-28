@@ -193,7 +193,6 @@ def parcel_membership(feature, membership, *, fallback_edition=None):
 
 
 def viewport_response(inventory, bounds, zoom, membership=None):
-    membership = recorded_membership() if membership is None else membership
     try:
         minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '17'))
         cap = int(os.environ.get('ATLAS_PARCEL_CAP', '1000'))
@@ -211,6 +210,8 @@ def viewport_response(inventory, bounds, zoom, membership=None):
             metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
         if len(features) > cap:
             return 200, collection(state='zoom_in_required', **metadata)
+        if features:
+            membership = recorded_membership() if membership is None else membership() if callable(membership) else membership
         enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'])
                     for feature in features)
         return 200, collection(enriched, state='ok', inventory_mode=getattr(inventory, 'inventory_mode', None),

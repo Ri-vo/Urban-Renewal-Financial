@@ -69,3 +69,11 @@ def get_snapshot():
 
 def get_sites():
     return get_snapshot()[0]
+
+
+def database_selection():
+    """Return the configured DB selection without connecting or exposing it."""
+    if os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'postgres':
+        return None
+    return (os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'),
+            os.environ.get('URF_P32_SNAPSHOT_SHA256'))

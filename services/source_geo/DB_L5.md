@@ -8,11 +8,15 @@
 
 런타임은 `URF_SOURCE_GEO_MODE=postgres`, 읽기 계정 `URF_SOURCE_GEO_POSTGRES_DSN`, 명시적 `URF_P32_SNAPSHOT_SHA256`을 사용한다. 새 스냅샷은 새 해시로 등록 후 설정을 명시적으로 바꾼다. PostgreSQL에서는 파일로 대체하지 않는다. 검증한 불변 판본은 프로세스별 최대 2개 캐시에 남아 같은 DSN·해시에 한해 DB 장애 중 사용 가능하며, 다른 DSN이나 해시는 새 DB 조회가 필요하다. 캐시는 DB의 사후 변조를 재검사하지 않으므로 DB 쓰기 권한과 판본 불변성을 운영에서 보장해야 한다. 파일 모드는 기존 `P32_MARKET_SNAPSHOT`을 유지한다.
 
-확인 토큰에는 DB 스냅샷 해시가 포함되어 Preview 이후 다른 판본의 Apply를 거부한다. 기존 HTTP `evidence_version`은 사이트 내용에 결속되며 스냅샷 전체 해시에 결속되지 않는다. 따라서 두 판본에서 사이트 내용과 기존 증거 버전이 같다면 HTTP 조회와 Preview 사이의 판본 교체 자체는 검출하지 못한다. 이 경계가 해결되기 전 DB-L5-C 전체 완료와 판본 간 일관성을 주장하지 않는다. 성공한 기존 operation의 재생은 DB 가용성과 무관하다.
+HTTP `evidence_version`은 전체 스냅샷이 아닌 선택 사이트의 근거에 결속된다. 따라서 다른 사이트만 변경된 새 스냅샷은 기존 선택을 무효화하지 않는다. `_approved_adoption`은 증거 버전에서 제외되지만 Preview와 Apply가 승인 상태·가격·표본·대상 행을 각각 검증하고 확인 토큰에 전체 승인 레코드를 결속한다. 승인 변경이나 철회 후 이전 확인을 사용할 수 없다. 선택 사이트의 근거·표본 변경은 기존 버전 검사로 거부한다. 성공한 operation의 재생은 DB 가용성과 무관하다.
+
+DB 패킷은 Finance Apply의 세션 락 밖에서 미리 읽는다. 락 안에서 DB 선택 설정과 현재 세션·근거·표본·승인을 다시 검증한 뒤 원자적으로 변경한다. 읽는 동안 선택이 바뀌면 적용을 거부한다. 성공한 명령 재생도 기존 중복 명령 검사로 반환하지만, 재생 요청의 사전 DB 읽기는 캐시가 비어 있고 DB가 장애일 때 지연될 수 있다.
 
 보존 스냅샷은 12,792,058바이트, SHA-256 `7e647b5ce9cac0e7044ab9a771a1980c96618739b78059306de3433eef9cc478`이다. 실제 Source & Geo DB에서 두 차례 적재, 읽기 계정으로 파일 경로 없이 8개 사이트 조회, 72개 파일·DB HTTP 응답 일치를 확인했다. 별도 `p32:test-only:<무작위 ID>`에 저장한 합성 승인으로 적용·재생·재계산·Undo를 검증했고, 운영 선택은 `p32:reviewed-snapshot`으로 제한된다. 실제 가격 승인이나 거래별 원천 연결을 검증한 것은 아니다. IAP 경유 단일 측정에서 첫 로드 3,630ms, 캐시 로드 0.031ms였다.
 
-`python -B -m pytest -q tests/test_p32_postgres_repository.py tests/test_l5c_market_registration.py tests/test_p32_market_intelligence.py tests/test_p32_market_analysis.py tests/test_p32_adoption.py tests/test_source_geo_backend.py`에서 30개와 5개 서브테스트가 통과했다. PostgreSQL 모드 Chrome 1440px에서 고척 시장 기간·단지 제외, Finance 왕복, Atlas·Screening 복귀와 페이지 오류 0건을 확인했다. 종료 중 취소된 HTTP 요청의 연결 종료 로그가 있었다. 실제 DB 충돌·변조, 전체 필터 및 락 지연은 추가 검증이 필요하다. DB-L5-D 소비자 인계와 DB-L6 수집·스냅샷 생성·발행 자동화는 별도 범위다.
+`python -B -m pytest -q tests/test_p32_postgres_repository.py tests/test_l5c_market_registration.py tests/test_p32_market_intelligence.py tests/test_p32_market_analysis.py tests/test_p32_adoption.py tests/test_source_geo_backend.py`에서 37개와 5개 서브테스트가 통과했다. PostgreSQL 모드 Chrome 1440px에서 고척 시장 기간·단지 제외, Finance 왕복, Atlas·Screening 복귀와 페이지 오류 0건을 확인했다. 종료 중 취소된 HTTP 요청의 연결 종료 로그가 있었다.
+
+실제 PostgreSQL에서 `python -B -m tests.p32_l5c_live`는 별도 `p32:test-only:integrity:<무작위 ID>`의 합성 승인·대표 크기 패킷을 롤백 트랜잭션에만 저장하여 충돌 등록, 손상 패킷, 누락 판본 및 DB 연결 실패의 cold/warm 캐시 경계를 검증한다. 실행에는 승인된 쓰기 DSN `SOURCE_GEO_POSTGRES_DSN`과 보존본 경로 `P32_REPRESENTATIVE_SNAPSHOT`이 필요하다. 실제 근거와 승인 레코드는 변경하지 않는다. IAP 경유 12,793,586바이트의 단일 진단 측정에서 최적화 전 cold 명령/락은 1,161/1,160ms, 최적화 후 1,197/3.58ms, warm 명령/락은 3.97/3.44ms였다. 이는 성능 보장이 아니다. DB-L5-D 소비자 인계와 DB-L6 수집·스냅샷 생성·발행 자동화는 별도 범위다.
 
 ## 설정과 배포
 

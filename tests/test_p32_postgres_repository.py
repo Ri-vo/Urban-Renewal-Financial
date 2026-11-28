@@ -67,7 +67,7 @@ def test_corruption_and_failure_never_fall_back(monkeypatch):
     assert repository.get_sites() is None
 
 
-def test_confirmation_edition_change_and_replay_after_outage(contract, monkeypatch):
+def test_unrelated_edition_change_and_replay_after_outage(contract, monkeypatch):
     c = contract
     sites = read_snapshot(c.snapshot)
     edition = ['1' * 64]
@@ -76,10 +76,71 @@ def test_confirmation_edition_change_and_replay_after_outage(contract, monkeypat
     assert status == 200 and preview['state'] == 'eligible'
     command = dict(c.body, operation_id='edition-test', confirmed=True,
                    confirmation_token=preview['confirmation_token'])
+    sites['unrelated'] = {'indicators': {'changed': True}}
     edition[0] = '2' * 64
-    assert c.post('/market-price/apply', command) == (409, {'error': 'market_price_confirmation_changed'})
-    edition[0] = '1' * 64
     status, result = c.post('/market-price/apply', command)
     assert status == 200
+    monkeypatch.setattr(adoption, 'database_selection', lambda: ('db', '2' * 64))
     monkeypatch.setattr(adoption, 'get_snapshot', lambda: (None, None))
     assert c.post('/market-price/apply', command) == (200, result)
+
+
+def test_db_configuration_change_after_prefetch_fails_atomically(contract, monkeypatch):
+    c = contract
+    sites = read_snapshot(c.snapshot)
+    monkeypatch.setattr(adoption, 'get_snapshot', lambda: (sites, 'a' * 64))
+    status, preview = c.post('/market-price/preview', c.body)
+    assert status == 200 and preview['state'] == 'eligible'
+    before = c.store.get(c.envelope['session_id'])
+    selections = iter([('db', 'a' * 64), ('db', 'b' * 64)])
+    monkeypatch.setattr(adoption, 'database_selection', lambda: next(selections))
+    command = dict(c.body, operation_id='selection-race', confirmed=True,
+                   confirmation_token=preview['confirmation_token'])
+    assert c.post('/market-price/apply', command) == (409, {'error': 'market_evidence_changed'})
+    assert c.store.get(c.envelope['session_id']) == before
+
+
+@pytest.mark.parametrize('change,expected', [
+    ('approval_ref', 'market_price_confirmation_changed'),
+    ('approval_metadata', 'market_price_confirmation_changed'),
+    ('revoked', 'approved_market_price_unavailable'),
+    ('price', 'approved_market_price_unavailable'),
+    ('sample', 'market_sample_not_approved'),
+])
+def test_changed_approval_cannot_reuse_confirmation(contract, monkeypatch, change, expected):
+    c = contract
+    sites = read_snapshot(c.snapshot)
+    monkeypatch.setattr(adoption, 'get_snapshot', lambda: (sites, 'a' * 64))
+    status, preview = c.post('/market-price/preview', c.body)
+    assert status == 200 and preview['state'] == 'eligible'
+    command = dict(c.body, operation_id='approval-test', confirmed=True,
+                   confirmation_token=preview['confirmation_token'])
+    approval = sites['sample']['_approved_adoption']
+    if change == 'approval_ref':
+        approval['approval_ref'] = 'different-approval'
+    elif change == 'approval_metadata':
+        approval['extra_review_marker'] = 'changed'
+    elif change == 'revoked':
+        approval['state'] = 'revoked'
+    elif change == 'price':
+        approval['price_krw'] += 1
+    else:
+        approval['sample_version'] = 'f' * 64
+    assert c.post('/market-price/apply', command) == (409, {'error': expected})
+
+
+def test_approval_changed_before_preview_requires_current_explicit_confirmation(contract, monkeypatch):
+    c = contract
+    sites = read_snapshot(c.snapshot)
+    monkeypatch.setattr(adoption, 'get_snapshot', lambda: (sites, 'b' * 64))
+    # The evidence version intentionally excludes approval. Preview must display
+    # and confirm the current approval, never silently apply the prior one.
+    sites['sample']['_approved_adoption']['approval_ref'] = 'newly-reviewed-approval'
+    status, preview = c.post('/market-price/preview', c.body)
+    assert status == 200 and preview['state'] == 'eligible'
+    assert preview['candidate']['approval_ref'] == 'newly-reviewed-approval'
+    command = dict(c.body, operation_id='current-approval', confirmed=True,
+                   confirmation_token=preview['confirmation_token'])
+    status, result = c.post('/market-price/apply', command)
+    assert status == 200
+    assert result['view']['request']['p32_price_adoption']['approval_ref'] == 'newly-reviewed-approval'

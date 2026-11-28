@@ -50,6 +50,9 @@ class Handler(ApiHandler):
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
+        from .source_geo_postgres import PostgresParcelInventory, database_mode
+        if database_mode():
+            return PostgresParcelInventory()
         mode, path = inventory_source()
         if mode == 'file':
             from .atlas_file_inventory import file_inventory
@@ -357,9 +360,10 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
+            from .source_geo_postgres import catalog, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, search(parsed.query))
+                return self.respond(200, (catalog if database_mode() else search)(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -409,9 +413,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
+            from .atlas_parcels import InventoryUnavailable
+            from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, query_buildings(parsed.query))
+                return self.respond(200, (buildings if database_mode() else query_buildings)(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:

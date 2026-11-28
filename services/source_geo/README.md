@@ -1,5 +1,7 @@
 # DB-L2 Source & Geo 계약과 표본 적재
 
+DB-L3 전체 공간 적재와 후속 검증은 [DB-L3 실행 결과](DB_L3.md)를 참조한다. 아래 수치와 건물 해시 결속 한계는 DB-L2 실행 당시 기록이다.
+
 기준: main `6065cfd`, PostgreSQL 17 / PostGIS 3.7, Source & Geo DB `source_geo`. Business DB와 Vector DB는 대상이 아니다. 서비스 읽기 경로와 기존 파일 기반 인덱스는 변경하지 않는다. 실행자는 접근 권한과 원천 파일을 별도로 준비한다. 비밀번호와 DSN을 코드, 명령 기록, PR에 넣지 않는다.
 
 ## 계약

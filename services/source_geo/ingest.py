@@ -173,10 +173,11 @@ def ingest_parcels(conn, index_path, archive, limit, after_id=0):
     return {'source_accepted':count,'inserted':inserted,'index_excluded':json.loads(report)['exclusions'],'edition':edition,'last_index_id':last_id}
 
 
-def ingest_buildings(conn, index_path, archives, limit_per_region, after_ids=None):
+def ingest_buildings(conn, index_path, archives, limit_per_region, after_ids=None, end_id=None):
     if limit_per_region <= 0: raise ValueError('limit must be positive')
     after_ids=after_ids or {}
     if any(int(v)<0 for v in after_ids.values()):raise ValueError('cursor must be nonnegative')
+    if end_id is not None and end_id<0:raise ValueError('end ID must be nonnegative')
     with closing(read_index(index_path)) as sq, conn.transaction(), conn.cursor() as cur:
         meta=dict(sq.execute('SELECT key,value FROM metadata'))
         if meta['schema']!='al_d010_v1' or meta['complete']!='true': raise ValueError('expected complete validated building index')
@@ -192,7 +193,7 @@ def ingest_buildings(conn, index_path, archives, limit_per_region, after_ids=Non
         cur.execute('CREATE TEMP TABLE building_stage (edition text,shard text,row_no bigint,source_id text,pnu text,attrs jsonb,geom jsonb) ON COMMIT DROP')
         count=0;region_counts={'11':0,'41':0};last_ids={r:after_ids.get(r,0) for r in editions}
         with cur.copy('COPY building_stage FROM STDIN') as copy:
-            for index_id,feature in sq.execute('SELECT id,feature FROM buildings WHERE id>? ORDER BY id',(min(last_ids.values()),)):
+            for index_id,feature in sq.execute('SELECT id,feature FROM buildings WHERE id>? AND id<=? ORDER BY id',(min(last_ids.values()),end_id if end_id is not None else 9223372036854775807)):
                 data=json.loads(feature);props=data['properties'];shard,ordinal=props['building_id'].rsplit(':',1);region=shard.split('_')[2]
                 if region not in editions or region_counts[region]>=limit_per_region or index_id<=after_ids.get(region,0):continue
                 pnu=props.get('pnu');pnu=pnu if isinstance(pnu,str) and len(pnu)==19 and pnu.isascii() and pnu.isdigit() else None
@@ -217,7 +218,7 @@ def main():
     sub=p.add_subparsers(dest='command',required=True)
     sm=sub.add_parser('small');sm.add_argument('--membership-csv');sm.add_argument('--notices-csv');sm.add_argument('--boundary-project');sm.add_argument('--boundary-file',action='append',default=[])
     pa=sub.add_parser('parcels');pa.add_argument('--index',required=True);pa.add_argument('--archive',required=True);pa.add_argument('--limit',type=int,required=True);pa.add_argument('--after-id',type=int,default=0)
-    bu=sub.add_parser('buildings');bu.add_argument('--index',required=True);bu.add_argument('--archive',action='append',required=True);bu.add_argument('--limit-per-region',type=int,required=True);bu.add_argument('--after-seoul-id',type=int,default=0);bu.add_argument('--after-gyeonggi-id',type=int,default=0)
+    bu=sub.add_parser('buildings');bu.add_argument('--index',required=True);bu.add_argument('--archive',action='append',required=True);bu.add_argument('--limit-per-region',type=int,required=True);bu.add_argument('--after-seoul-id',type=int,default=0);bu.add_argument('--after-gyeonggi-id',type=int,default=0);bu.add_argument('--end-id',type=int)
     args=p.parse_args();import os
     dsn=os.environ.get(args.dsn_env)
     if not dsn: p.error('DSN environment variable is not set')
@@ -228,7 +229,7 @@ def main():
         conn.commit()
         if args.command=='small':result=insert_small(conn,args.membership_csv,args.notices_csv,args.boundary_project,args.boundary_file)
         elif args.command=='parcels':result=ingest_parcels(conn,args.index,args.archive,args.limit,args.after_id)
-        else:result=ingest_buildings(conn,args.index,args.archive,args.limit_per_region,{'11':args.after_seoul_id,'41':args.after_gyeonggi_id})
+        else:result=ingest_buildings(conn,args.index,args.archive,args.limit_per_region,{'11':args.after_seoul_id,'41':args.after_gyeonggi_id},args.end_id)
         print(json.dumps(result,ensure_ascii=False))
 
 

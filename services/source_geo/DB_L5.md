@@ -1,4 +1,4 @@
-# DB-L5 Source & Geo 백엔드 연결 (부분 구현, 전환 보류)
+# DB-L5 Source & Geo 백엔드 연결
 
 기준: 미병합 DB-L4 PR #217 위의 스택 PR. Source & Geo DB만 사용하며 Business 및 Vector DB에는 연결하지 않는다.
 
@@ -18,8 +18,8 @@ BuildingHUB의 기존·현재 페이지 패킷과 B1 건축물대장 첫 페이�
 
 다음은 DB 오류에 따른 대체가 아니라 현재 두 모드에서 명시적으로 유지되는 기존 제공 경로다. DB 모드만으로 전체 기능을 제공하지 않으며 전체 백엔드의 DB 전환은 보류한다.
 
-* R8 공식 식별, 일정, 법적 경계 및 멤버십: 기존 해시 고정 보고서. DB의 344개 행은 `reference_unverified`이고 현재 응답에 필요한 사실·출처·집합 전체와 동일하지 않다. 공식 경계로 승격하지 않는다.
-* B1 법률·고시 등 위에서 명시하지 않은 원천 응답: 기존 녹화 자료/기존 공급자. DB의 일부 원문 발췌와 상태는 현재 응답 전체를 재현할 근거가 아니다.
+* R8 공식 식별·일정·법적 경계·멤버십 기록은 아래 DB-L5-B 경로에서 DB의 해시 고정 보고서로 재현한다. 기존 344개 `reference_unverified` 관계는 공식 경계가 아니다.
+* B1 고척4 법률·고시 및 관련 이력은 아래 DB-L5-B 법률 증거 경로를 사용한다. 나머지 live 공급자는 기존 동작을 유지한다.
 * D11: 기존 OpenDART 공급자. DB-L4의 16건은 `derived_report_only` 요약으로 원문 공시가 아니므로 기존 원문 응답으로 반환하지 않는다.
 * P32 거래·단지·공급·청약·입주·미분양 및 가격 적용: 기존 `P32_MARKET_SNAPSHOT`. DB의 원시 관측에는 기존 8개 사이트의 검토된 스냅샷 바인딩, 좌표·거리, 비교군과 채택 버전이 완전하게 저장되지 않았다. 불확실한 연결을 자동 확정하거나 원시 거래를 중복 제거하지 않는다. 파일 스냅샷이 없으면 기존 계약대로 503이다.
 * 계획 및 공식 경계 공급 경로는 기존 구현을 유지한다. DB의 무도형 계획 목록을 경계로 표시하지 않는다.
@@ -28,9 +28,9 @@ BuildingHUB의 기존·현재 페이지 패킷과 B1 건축물대장 첫 페이�
 
 ## 검증
 
-DB-L5-A 로컬 회귀: `python -m pytest -q tests/test_source_geo_l5a.py tests/test_source_geo_backend.py tests/test_atlas_catalog.py tests/test_atlas_buildings.py tests/test_atlas_index_build.py tests/test_atlas_membership_api.py tests/test_legal_history.py tests/test_identity_graph.py tests/test_administrative_identity.py tests/test_data_adapter.py tests/test_data_adapter_lookup_reuse.py experiments/r6-nationwide-catalog/test_r6.py` → 92 passed, 13 subtests. `test_source_geo_l5a.py`는 보존된 원본으로 구성한 SQL 모의 행과 파일 응답의 필터·페이지·빈 결과, BuildingHUB 이력 및 건축물대장 응답을 비교하고 누락·변조, 반복 적재와 충돌 거부를 검사한다. 실제 PostgreSQL 트랜잭션이나 배포 DB 마이그레이션 검증은 아니다. 이번 실행 환경에 DSN이 없어 실제 DB 적재·HTTP 비교와 브라우저 검증은 실행하지 못했다. 배포 전 별도 쓰기 계정으로 적재한 후 앱 읽기 계정으로 실제 비교가 필요하다.
+DB-L5-A 로컬 회귀: `python -m pytest -q tests/test_source_geo_l5a.py tests/test_source_geo_backend.py tests/test_atlas_catalog.py tests/test_atlas_buildings.py tests/test_atlas_index_build.py tests/test_atlas_membership_api.py tests/test_legal_history.py tests/test_identity_graph.py tests/test_administrative_identity.py tests/test_data_adapter.py tests/test_data_adapter_lookup_reuse.py experiments/r6-nationwide-catalog/test_r6.py` → 92 passed, 13 subtests. `test_source_geo_l5a.py`는 보존된 원본으로 구성한 SQL 모의 행과 파일 응답의 필터·페이지·빈 결과, BuildingHUB 이력 및 건축물대장 응답을 비교하고 누락·변조, 반복 적재와 충돌 거부를 검사한다. 실제 PostgreSQL 트랜잭션이나 배포 DB 마이그레이션 검증은 아니다. 이 문단은 최초 L5-A 로컬 테스트 기록이다. 이후 실제 DB 검증은 아래 DB-L5-B 결과와 로컬 IAP 절차를 참조한다.
 
-건물 viewport는 SQLite와 PostgreSQL 양쪽에서 bounding box 후보를 순차 검사하고 정확히 교차하는 건물이 제한을 초과할 때만 `feature_limit`을 표시한다. 따라서 교차하지 않는 후보가 앞에 많아도 실제 교차 건물을 누락하지 않는다. 이 변경은 기존 좌표 변환과 에디션 검사를 유지하며, 후보가 많은 viewport에서는 더 많은 행을 읽을 수 있다. 로컬 합성 픽스처의 후보 초과 회귀를 포함해 아래 집중 테스트 23건과 6개 subtest가 통과했다. 실제 배포 DB, HTTP 비교 및 브라우저는 이 변경으로 재검증하지 않았다.
+건물 viewport는 SQLite와 PostgreSQL 양쪽에서 bounding box 후보를 순차 검사하고 정확히 교차하는 건물이 제한을 초과할 때만 `feature_limit`을 표시한다. 따라서 교차하지 않는 후보가 앞에 많아도 실제 교차 건물을 누락하지 않는다. 이 변경은 기존 좌표 변환과 에디션 검사를 유지하며, 후보가 많은 viewport에서는 더 많은 행을 읽을 수 있다. 로컬 합성 픽스처의 후보 초과 회귀를 포함해 아래 집중 테스트 23건과 6개 subtest가 통과했다. 이 문단은 최초 변경 당시 기록이며 이후 실제 DB와 브라우저 검증 결과는 아래에 기록한다.
 
 로컬 IAP 터널 등을 별도로 설정한 뒤 비밀 DSN을 환경에만 주입하고 `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`에 기존 SQLite 경로를 설정한다. 선택적으로 `P32_MARKET_SNAPSHOT`을 지정하고 저장소 루트에서 `python -m services.source_geo.verify_l5_backend`를 실행한다. 결과는 두 지역 HTTP 응답, PNU와 공간 식별자·속성·좌표 허용오차, R6 및 기존 R8/P32 응답, GiST/PK 실행 계획과 쓰기 거부를 요약한다. P32 비교는 동일한 파일 기반 경로끼리의 회귀 검사이며 DB 연동 검증이 아니다. 비밀번호나 DSN은 출력하지 않는다.
 
@@ -40,7 +40,7 @@ DB-L5-A 로컬 회귀: `python -m pytest -q tests/test_source_geo_l5a.py tests/t
 
 R8의 해시 고정 보고서 6개와 provenance projection 1개를 기존 `evidence.source_snapshots`·`evidence.source_records`에 보존한다. DB 모드는 매 요청에서 문서 해시를 확인하고 기존 lineage·도메인 검증을 재사용한다. 40개 기록의 사업 ID, PNU, 판본, 상태 및 출처가 유지된다. 기존 344개 `reference_unverified` 관계를 공식 편입으로 승격하지 않는다. DB 또는 자료가 없거나 해시가 다르면 파일로 대체하지 않는다.
 
-B1 `zones`·`land_use` recorded lookup은 기존 manifest와 두 원문 응답을 DB에서 검증해 재생한다. 제한된 기존 기록이며 공식 경계나 법적 판단이 아니다. DB-L3 계획 576,709행은 형상 없는 `attribute_only_unverified`로 유지한다. `/api/atlas/planning`의 VWorld 공간 경계와 나머지 B1 법률·고시 기록은 전환하지 않았다.
+B1 `zones`·`land_use` recorded lookup은 기존 manifest와 두 원문 응답을 DB에서 검증해 재생한다. 제한된 기존 기록이며 공식 경계나 법적 판단이 아니다. DB-L3 계획 576,709행은 형상 없는 `attribute_only_unverified`로 유지한다. `/api/atlas/planning`의 VWorld 공간 경계는 의도된 live 공급자이며 아래 법률·고시 기록은 DB로 전환했다.
 
 ### 재현 및 실행 결과
 
@@ -52,4 +52,20 @@ python -m services.source_geo.ingest_l5b_planning --source-root <pinned-source-r
 python -m pytest -q tests/test_source_geo_l5b.py tests/test_source_geo_l5a.py tests/test_source_geo_backend.py tests/test_atlas_catalog.py tests/test_atlas_buildings.py tests/test_atlas_index_build.py tests/test_atlas_membership.py tests/test_atlas_membership_api.py tests/test_atlas_planning.py tests/test_legal_history.py tests/test_identity_graph.py tests/test_administrative_identity.py tests/test_data_adapter.py tests/test_data_adapter_lookup_reuse.py
 ```
 
-2026-11-28 Windows→IAP→실제 Source & Geo DB: 두 적재기를 각각 두 번 실행해 R8 7개와 계획 조회 3개 패킷을 검증했다. 기존 행 충돌 검사와 반복 결과가 일치했고 별도 트랜잭션 삽입 롤백을 확인했다. 읽기 전용 계정에서 R8 전체·PNU·판본·사업·빈 결과 5개 및 계획 2개 응답이 파일 기준과 일치했다. DB 모드에서 원본 경로를 존재하지 않는 위치로 바꿔도 일치했다. R8 관계 40개는 원본 문서에서 재계산한 결과이며 DB에 40개 개별 행을 삽입했다는 뜻이 아니다. 통합 테스트 101 passed, 13 subtests passed; 프런트엔드 typecheck 통과. Chrome 1440px 주소 검색·카탈로그는 통과했으나 종료 시 진행 중 요청이 끊겨 R8 전체 UI 검증은 아니다. 원격 백엔드 연결, 릴리스, 법률 승인 및 공식 전체 범위는 검증하지 않았다.
+2026-11-28 Windows→IAP→실제 Source & Geo DB: 두 적재기를 각각 두 번 실행해 R8 7개와 계획 조회 3개 패킷을 검증했다. 기존 행 충돌 검사와 반복 결과가 일치했고 별도 트랜잭션 삽입 롤백을 확인했다. 읽기 전용 계정에서 R8 전체·PNU·판본·사업·빈 결과 5개 및 계획 2개 응답이 파일 기준과 일치했다. DB 모드에서 원본 경로를 존재하지 않는 위치로 바꿔도 일치했다. R8 관계 40개는 원본 문서에서 재계산한 결과이며 DB에 40개 개별 행을 삽입했다는 뜻이 아니다. 통합 테스트 101 passed, 13 subtests passed; 프런트엔드 typecheck 통과. 당시 Chrome 주소 검색·카탈로그 검증 이후 아래 R8 후보 상세 흐름을 별도로 재검증했다. 원격 백엔드 연결, 릴리스, 법률 승인 및 공식 전체 범위는 검증하지 않았다.
+
+
+## DB-L5-B 법률·고시 및 공간 경계 검증
+
+B1 고척4 법률·고시 및 BuildingHUB 이력의 입력 문서 11개를 기존 evidence snapshot에 해시 고정해 적재한다. 이 중 고정 사업지 표본은 B1 recorded sites 응답과 법률 고시 결합에 사용된다. DB 모드는 고시 원문에서 전사한 값, 고시 연혁, 비공개 변경문서 상태, 행정 crosswalk와 lineage를 기존 함수로 재생한다. DB 또는 필수 패킷 실패 시 파일로 대체하지 않고 해당 법률 증거를 첨부하지 않는다. 확장 이력 패킷만 실패하면 기존 두 고시를 유지하고 이력을 생략한다. 기존 고시 원문·자료 범위와 법률 미확인 제약은 그대로다.
+
+```text
+python -m services.source_geo.ingest_l5b_legal --source-root <pinned-source-root>
+python -m pytest -q tests/test_source_geo_l5b_legal.py tests/test_source_geo_l5b.py tests/test_legal_history.py tests/test_atlas_membership_api.py tests/test_atlas_planning.py tests/test_data_adapter.py
+```
+
+2026-11-28 실제 Source & Geo DB에서 법률 문서 11개 적재와 반복 적재를 완료했다. 읽기 계정으로 B1 recorded 사업지와 고시·전체 이력·BuildingHUB 대사를 포함한 전체 recorded 응답이 파일 모드와 일치했고 DB 모드에서 사업지와 법률 문서의 이전 경로를 존재하지 않는 경로로 바꿔 확인했다. Chrome 1440px에서 전국 카탈로그 고척 검색, 후보 선택, R8 DB membership HTTP 200 및 공식 사업지·필지 소속 미확인 표시를 검증했다.
+
+Planning의 보존된 `LT_C_UQ111` 캡처에는 EPSG:4326 다각형 13개가 있으며 기존 B1 recorded zones 응답이 DB의 원본 패킷에서 이 형상과 ID·출처를 재생한다. 이는 2026-11-05 고척 일대 제한 bbox의 기록이며 공식 사업지 경계나 전국 자료가 아니다. 별도 land-use 캡처는 빈 결과다. `/api/atlas/planning`은 현재 요청 bbox와 4개 레이어를 조회하는 의도된 live VWorld 경로이며, 이 제한 캡처로 대체하지 않는다. 무도형 576,709행은 별도 속성 자료다. live 경계의 자동 취득·지속 저장은 DB-L6 범위다.
+
+최종 회귀: 위 관련 Python 통합 테스트 105 passed, 13 subtests; Review UI API 계약 명령 `python -m pytest tests/test_bf1_rebinding.py tests/test_review_ui.py services/x1_consumer/test_api.py services/x1_consumer/test_comparison.py -q` 30 passed, 6 subtests. 데이터의 공식 범위·원문 권리·최신성, 실제 백엔드 VM 및 제품 릴리스는 별도 검증 대상이다.

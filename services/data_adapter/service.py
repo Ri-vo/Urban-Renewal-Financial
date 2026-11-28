@@ -238,6 +238,16 @@ class DataService:
         return self._result('sites', mode, state, [site], freshness=freshness)
 
     def _recorded(self, source):
+        if source == 'sites' and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+            from services.review_ui.source_geo_postgres import database_mode
+            from services.review_ui.atlas_parcels import InventoryUnavailable
+            try:
+                if database_mode():
+                    from services.review_ui.legal_packets import database_documents
+                    name = 'services/data_adapter/_r3/data/processed/atlas_contract_sample.json'
+                    return self._sites('recorded', database_documents([name])[name])
+            except InventoryUnavailable:
+                return self._result(source, 'recorded', 'source_failure', issues=['database_evidence_unavailable'])
         if source in ('zones', 'land_use') and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
             from services.review_ui.source_geo_postgres import database_mode
             from services.review_ui.atlas_parcels import InventoryUnavailable

@@ -5,6 +5,7 @@ import unittest
 import zipfile
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 import shapefile
 from pyproj import CRS
@@ -48,6 +49,25 @@ class BuildingQueryTests(unittest.TestCase):
         self.assertEqual(query('bbox=127,37.5,127.01,37.51&zoom=18', self.path.parent / 'missing')['state'], 'unavailable')
         with self.assertRaises(ValueError):
             query('bbox=invalid&zoom=18', self.path)
+
+    def test_candidate_limit_applies_after_exact_intersection(self):
+        # A triangle's bounding box overlaps the viewport while the triangle does not.
+        triangle = {'type': 'Feature', 'geometry': {'type': 'Polygon', 'coordinates': [[
+            [127.0, 37.5], [127.01, 37.5], [127.01, 37.51], [127.0, 37.5]]]},
+            'properties': {'building_id': 'outside'}}
+        inside = {'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [127.001, 37.509]},
+                  'properties': {'building_id': 'inside'}}
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute('DELETE FROM buildings')
+            db.execute('DELETE FROM building_bounds')
+            db.executemany('INSERT INTO buildings VALUES (?,?)', [(0, json.dumps(triangle)), (1, json.dumps(inside))])
+            db.executemany('INSERT INTO building_bounds VALUES (?,?,?,?,?)', [
+                (0, 127, 127.01, 37.5, 37.51), (1, 127.001, 127.001, 37.509, 37.509)])
+            db.commit()
+        with patch('services.review_ui.atlas_buildings.MAX_FEATURES', 1):
+            result = query('bbox=127,37.508,127.002,37.51&zoom=18', self.path)
+        self.assertEqual([f['properties']['building_id'] for f in result['features']], ['inside'])
+        self.assertNotIn('feature_limit', result['partial_reasons'])
 
 class BuildingIndexTests(unittest.TestCase):
     def test_source_records_preserve_geometry_and_attributes(self):

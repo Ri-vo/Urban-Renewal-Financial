@@ -2,6 +2,7 @@
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from services.data_adapter.service import digest, read_json
@@ -82,9 +83,20 @@ def _edition_deltas(notices, ratios):
 
 def _buildinghub(notice):
     try:
-        baseline = [event for event in read_json(HUB_BASELINE)['events']
+        if os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+            from .source_geo_postgres import database_mode
+            from .evidence_packets import buildinghub_captures
+            from .atlas_parcels import InventoryUnavailable
+            try:
+                database_mode()
+                baseline_packet, current_packet = buildinghub_captures()
+            except InventoryUnavailable:
+                return dict(comparisons=[], reconciliation=dict(state='unresolved', reason='missing_capture'))
+        else:
+            baseline_packet, current_packet = read_json(HUB_BASELINE), read_json(HUB_CURRENT)
+        baseline = [event for event in baseline_packet['events']
                     if event['case'] in ('gocheok_dated_lot', 'gocheok_children')]
-        current = read_json(HUB_CURRENT)['pages']
+        current = current_packet['pages']
     except (OSError, ValueError, KeyError, TypeError):
         return dict(comparisons=[], reconciliation=dict(state='unresolved', reason='missing_capture'))
 
@@ -104,7 +116,7 @@ def _buildinghub(notice):
     context = read_json(ROOT / 'experiments/r8-legal-api/fixtures/administrative_context.json')
     plots = read_json(ROOT / 'experiments/r8-legal-api/reports/administrative_plot_evidence.json')
     bindings = context['bindings']
-    valid = (digest(read_json(HUB_BASELINE)) == bindings['hub'] and digest(plots) == bindings['plots']
+    valid = (digest(baseline_packet) == bindings['hub'] and digest(plots) == bindings['plots']
              and all(digest(read_json(ROOT / path)) == expected
                      for path, expected in bindings['upstream'].items()))
     config = context['sites']['gocheok4']

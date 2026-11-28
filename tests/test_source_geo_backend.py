@@ -1,5 +1,6 @@
 """Focused mode, failure and snapshot-integrity boundaries for DB-L5."""
 from contextlib import contextmanager
+import json
 
 import pytest
 
@@ -55,6 +56,34 @@ def test_zoom_gate_does_not_require_a_database(monkeypatch):
     result = pg.buildings('bbox=126.97,37.57,126.98,37.58&zoom=14')
     assert result['state'] == 'zoom_in_required'
     assert result['features'] == []
+
+
+def test_building_limit_counts_intersections_not_candidates(monkeypatch):
+    from services.review_ui import atlas_buildings
+    monkeypatch.setattr(atlas_buildings, 'MAX_FEATURES', 1)
+    monkeypatch.setattr(pg, 'editions', lambda *args: None)
+    monkeypatch.setattr(pg, 'native_bounds', lambda bounds: bounds)
+    outside = {'type': 'Polygon', 'coordinates': [[[127.02, 37.5], [127.021, 37.5],
+                [127.021, 37.501], [127.02, 37.501], [127.02, 37.5]]]}
+    inside = {'type': 'Polygon', 'coordinates': [[[127, 37.5], [127.001, 37.5],
+               [127.001, 37.501], [127, 37.501], [127, 37.5]]]}
+
+    class Cursor:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def execute(self, sql, args):
+            assert 'LIMIT' not in sql
+        def __iter__(self):
+            return iter([({'id': 'outside'}, json.dumps(outside)),
+                         ({'id': 'inside'}, json.dumps(inside))])
+    class Database:
+        def cursor(self, name): return Cursor()
+    @contextmanager
+    def connect(): yield Database()
+    monkeypatch.setattr(pg, 'connection', connect)
+    result = pg.buildings('bbox=126.999,37.499,127.01,37.51&zoom=18')
+    assert [f['properties']['id'] for f in result['features']] == ['inside']
+    assert 'feature_limit' not in result['partial_reasons']
 
 
 def test_catalog_rejects_bad_query_before_connecting(monkeypatch):

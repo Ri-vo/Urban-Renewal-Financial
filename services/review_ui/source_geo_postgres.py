@@ -145,18 +145,21 @@ def buildings(query):
     x1, y1, x2, y2 = native_bounds(bounds)
     with connection() as db:
         editions(db, 'building_editions', BUILDING_EDITIONS)
-        rows = db.execute('''SELECT attributes,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
-            FROM geo.buildings WHERE edition=ANY(%s) AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
-            ORDER BY array_position(%s::text[],source_shard),source_row LIMIT %s''',
-            (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1, BUILDING_SHARDS, MAX_FEATURES+1)).fetchall()
-    window = box(*bounds)
-    for attrs, geojson in rows:
-        geometry = json.loads(geojson)
-        if shape(geometry).intersects(window):
-            result['features'].append({'type': 'Feature', 'geometry': geometry, 'properties': attrs})
-    if len(rows) > MAX_FEATURES:
-        result['features'] = result['features'][:MAX_FEATURES]
-        result['partial_reasons'].append('feature_limit')
+        window = box(*bounds)
+        # The spatial index returns candidates, so truncate only after the
+        # exact WGS84 intersection test has found one extra feature.
+        with db.cursor(name='atlas_buildings') as cur:
+            cur.execute('''SELECT attributes,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
+                FROM geo.buildings WHERE edition=ANY(%s) AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                ORDER BY array_position(%s::text[],source_shard),source_row''',
+                (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1, BUILDING_SHARDS))
+            for attrs, geojson in cur:
+                geometry = json.loads(geojson)
+                if shape(geometry).intersects(window):
+                    if len(result['features']) == MAX_FEATURES:
+                        result['partial_reasons'].append('feature_limit')
+                        break
+                    result['features'].append({'type': 'Feature', 'geometry': geometry, 'properties': attrs})
     # The pinned source index excludes 65 invalid source geometries (DB-L3).
     result['partial_reasons'].append('invalid_geometries_skipped')
     result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS)
@@ -164,7 +167,8 @@ def buildings(query):
 
 
 def catalog(query, *, today=None):
-    from .atlas_catalog import ROOT, R6
+    from .atlas_catalog import R6
+    from .evidence_packets import r6_packets
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
         if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size'} or any(
@@ -176,27 +180,30 @@ def catalog(query, *, today=None):
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    manifest = json.loads((ROOT / 'source_manifest.json').read_text(encoding='utf8'))
-    source = next(s for s in manifest if s['file'] == 'molit.csv')
-    registry = json.loads((ROOT / 'review_evidence.json').read_text(encoding='utf8'))
-    review_rows = [entry['source_row'] for entry in registry['reviews']]
     conditions = ['snapshot_id=%s']
-    snapshot = 'molit:15160169:' + source['sha256']
-    args = [snapshot]
     if values.get('q'):
         conditions.append('(strpos(lower(province),lower(%s))>0 OR strpos(lower(district),lower(%s))>0 OR strpos(lower(project_name),lower(%s))>0)')
-        args.extend([values['q'].casefold()] * 3)
     for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
         if values.get(key):
             conditions.append(f'btrim({column})=%s')
-            args.append(values[key])
-    where = ' AND '.join(conditions)
+    # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
+        manifest, registry, source_hashes = r6_packets(db)
+        source = next(s for s in manifest if s['file'] == 'molit.csv')
+        review_rows = [entry['source_row'] for entry in registry['reviews']]
+        snapshot = 'molit:15160169:' + source['sha256']
+        args = [snapshot]
+        if values.get('q'):
+            args.extend([values['q'].casefold()] * 3)
+        for key in ('province', 'city', 'type', 'stage'):
+            if values.get(key):
+                args.append(values[key])
+        where = ' AND '.join(conditions)
         total_snapshot, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s', (snapshot,)).fetchone()
         if total_snapshot != 1566:
             raise InventoryUnavailable('catalog_snapshot_mismatch')
         reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)', (snapshot, review_rows)).fetchall()
-        reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed], registry=registry, manifest=manifest)
+        reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed], registry=registry, manifest=manifest, source_hashes=source_hashes)
         total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
         offset = (page-1)*size
         rows = [] if offset >= total else db.execute(

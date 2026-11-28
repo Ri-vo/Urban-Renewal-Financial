@@ -341,3 +341,11 @@ describes use of public disclosure originals through the API.
 Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /api/p32/market-evidence?site=<site_key>`도 제공한다. 계약과 운영 설정은 [P32 시장 근거 백엔드](../market_intelligence/README.md)를 참조한다.
 
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.
+
+## 고정 복합 스트레스 초안 API
+
+`POST /api/x1/sessions/{id}/fixed-stress`는 현재 RS1 baseline 참조와
+`fixed-stress-1` 수납 시작월·대상 및 비대상 수납/고정 조달 확인을 받는다.
+현재 Run을 요청 전후 검사하며 기존 X1을 재계산한다. 성공 금액과 차이는
+정확한 10진 정수 문자열이다. 기간 초과는 스트림·월·금액을 반환한다.
+이 경로는 아직 화면 연동, 재시도·동시성 및 전체 승인 조건 검증이 완료되지 않았다.

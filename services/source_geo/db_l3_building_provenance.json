@@ -1,0 +1,49 @@
+{
+  "index_sha256": "3fed5b65f7c3e7eeecdb2c5d4484a813a70c0031e7a0cf27e8d6c5faf9940a5f",
+  "archives": [
+    {
+      "name": "AL_D010_11_20261109.zip",
+      "sha256": "d0c8ca441900653addc18e909058a6ac6718a39f7c62a57297fa4230736884d5"
+    },
+    {
+      "name": "AL_D010_41_20261109.zip",
+      "sha256": "2523bbbc81a1b4dd2403a65b4af79b90d64e817e3c48f2ccdeae2c596800e411"
+    }
+  ],
+  "shards": [
+    {
+      "shard": "AL_D010_11_20261109",
+      "source": 695746,
+      "accepted": 695701,
+      "invalid": 45,
+      "deleted": 0
+    },
+    {
+      "shard": "AL_D010_41_20261109(2)",
+      "source": 1000000,
+      "accepted": 999994,
+      "invalid": 6,
+      "deleted": 0
+    },
+    {
+      "shard": "AL_D010_41_20261109(3)",
+      "source": 298190,
+      "accepted": 298189,
+      "invalid": 1,
+      "deleted": 0
+    },
+    {
+      "shard": "AL_D010_41_20261109",
+      "source": 1000000,
+      "accepted": 999987,
+      "invalid": 13,
+      "deleted": 0
+    }
+  ],
+  "source_rows": 2993936,
+  "accepted": 2993871,
+  "invalid": 65,
+  "deleted": 0,
+  "elapsed_seconds": 586.47,
+  "partial": false
+}

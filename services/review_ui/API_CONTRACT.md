@@ -342,10 +342,95 @@ Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /ap
 
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.
 
-## 고정 복합 스트레스 초안 API
+## 고정 복합 스트레스 API · Task B 인계
 
-`POST /api/x1/sessions/{id}/fixed-stress`는 현재 RS1 baseline 참조와
-`fixed-stress-1` 수납 시작월·대상 및 비대상 수납/고정 조달 확인을 받는다.
-현재 Run을 요청 전후 검사하며 기존 X1을 재계산한다. 성공 금액과 차이는
-정확한 10진 정수 문자열이다. 기간 초과는 스트림·월·금액을 반환한다.
-이 경로는 아직 화면 연동, 재시도·동시성 및 전체 승인 조건 검증이 완료되지 않았다.
+`POST /api/x1/sessions/{id}/fixed-stress`는 `GET /api/x1/sessions/{id}/risk/baseline`의
+현재 baseline 전체를 사용한다. 요청은 정확히 `baseline`, `operation_id`, `terms`를
+포함한다. operation_id는 공백이 아닌 최대 128자다.
+
+```json
+{
+  "baseline": "<GET risk/baseline 전체 객체>",
+  "operation_id": "stress-1",
+  "terms": {
+    "version": "fixed-stress-1",
+    "sales_start": {"general_sale": "2026-11", "commercial": "2026-11"},
+    "streams": ["general_sale", "commercial"],
+    "other_revenues_unaffected": true,
+    "financing_fixed": true
+  }
+}
+```
+
+시작월과 해당 수납 계정은 확인된 가정으로 제출한다. 현재 공유 수납 가중치의
+양수 일반분양·상가 계정 전체를 포함해야 한다. 수납 없는 계정은 streams에서
+제외한다. 나머지 수입이 영향을 받지 않고 조달 일정이 고정된다는 명시 확인이
+필요하다. 기존 원가·수납·대출 조건, VAT 및 사업 범위는 기준 Run에서 가져온다.
+
+응답은 `contract`, 요청과 같은 `baseline`, `operation_id`, `result`를 포함한다.
+`baseline`의 세션·이벤트·Run·binding·source snapshot 및 비교 범위를 현재 화면과
+대조하고, 응답 도착 후에도 현재 입력이 같은지 확인한다. 값은 해당 baseline에만
+유효하다. 결과의 `run_id`는 baseline, operation 및 변형 결과를 결속한다.
+
+- `calculating`은 같은 요청이 실행 중임을 뜻한다. 같은 요청을 재전송해 확인한다.
+- `calculated`는 `baseline`, `stress`, `delta`, `monthly`, `streams`,
+  `binding`, `run_id`, `terms`, `assumption_provenance`, `metric_reasons`,
+  `limitations`, `unsupported`를 제공한다.
+- `not_applicable`은 판매 수납이 0원인 경우다.
+- `not_calculable`은 `reason`, `recovery`, `overflow`를 제공한다. 기간 초과 시
+  `overflow`는 `stream`, `month`, `amount` 목록이다.
+- `error`는 `calculation_failed`와 복구 안내를 제공한다. 새 operation ID로 재시도한다.
+
+예시 응답의 핵심은 다음과 같다.
+
+```json
+{"contract":"fixed-stress-1","baseline":"<동일 baseline 객체>","operation_id":"stress-1",
+ "result":{"state":"not_calculable","reason":"receipt_horizon_overflow",
+           "overflow":[{"stream":"general_sale","month":"2027-04","amount":"600"}],
+           "recovery":"Establish a fully specified baseline horizon covering delayed receipts and recalculate."}}
+```
+
+계산 성공 예시에서 아래는 요약 일부이며 실제 응답에는 명시한 월별 원장,
+계정 배분, 전체 binding과 제한도 포함된다.
+
+```json
+{"contract":"fixed-stress-1","baseline":"<동일 baseline 객체>","operation_id":"stress-1",
+ "result":{"state":"calculated","reason":null,"overflow":[],"run_id":"<64자 해시>",
+           "baseline":{"project_profit":"562","first_shortfall_month":null,
+                       "first_shortfall_amount":"0","maximum_cash_deficit":"0"},
+           "stress":{"project_profit":"504","first_shortfall_month":"2026-11",
+                     "first_shortfall_amount":"112","maximum_cash_deficit":"966"},
+           "delta":{"project_profit":"-58","first_shortfall_month":null,
+                    "first_shortfall_amount":"112","maximum_cash_deficit":"966"}}}
+```
+계산 결과의 각 metric map에는 `revenue`, `direct_construction`,
+`cost_before_finance`, `project_profit`, `finance_cost`, `interest_paid`,
+`first_shortfall_month`, `first_shortfall_amount`, `maximum_cash_deficit`,
+`peak_debt_before_repayment`, `closing_cash`, `closing_debt`,
+`maturity_unpaid_months`가 있다. 금액은 부호 있는 원화 정수의 10진 문자열이다.
+부분 회계 범위의 사업이익은 null이며 `metric_reasons.project_profit`은
+`partial_coverage`다. 최초 부족이 없으면 월은 null이고 금액은 "0"이다.
+월과 월 배열은 YYYY-MM 문자열이다. delta는 복합−기준이며 월 및 배열에는 null이다.
+`monthly`의 baseline/stress 배열은 월·월초 현금/차입·수납·지급·사업/금융/출자
+현금흐름·기말 현금/차입·부족·이자·수수료·인출·상환·출자·분배·만기 미상환을
+담는다. `streams`는 계정별 side, 인식 총액, 기간 내 현금 총액, 월별 배분을
+제공한다. 월별 원장과 계정 금액도 문자열이며 `maturity_unpaid`는 불리언이다.
+PF 적격성·실제 조달 한도·트랜치는 `unsupported`의 null과 reason으로 표시한다.
+
+동일 baseline·operation ID·terms의 완료 응답은 재생되며 실행 중 재시도는
+`calculating`을 반환한다. 동일 ID에 다른 요청은 409 `operation_id_conflict`다.
+편집·Undo·재계산 및 기타 세션 이벤트는 결과를 무효화하고 이전 baseline은
+409 `risk_baseline_changed`다. 다른 사업의 baseline은 거부된다. 실패한 실행은
+같은 ID로 재생되므로 재실행 시 새 ID를 사용한다. 저장은 프로세스 내이며
+서버 재시작 후 재계산해야 한다.
+
+주요 비계산 reason은 `stress_confirmation_required`,
+`stress_dependencies_unconfirmed`, `no_eligible_sales_cash`,
+`shared_weights_cannot_isolate_stream`, `sale_start_or_link_unverified`,
+`receipts_before_sales_start`, `receipt_horizon_overflow`,
+`sale_start_horizon_overflow`, `shared_weight_tail_not_zero`,
+`rate_precision_unrepresentable`, `calendar_overflow`,
+`invalid_stress_input`, `blocked_missing_inputs`다. 비용 단가의 정확한 표현 범위를
+넘거나 혼합 판매의 일부만 지연하는 경우 명시 거부한다. DEV1의 일반분양 정확 원장
+override는 현재 X1 세션 계약 및 결속에서 전달하지 않으므로 자동 재분류하지 않는다.
+분석기간 연장과 차입·상환 변경을 자동으로 수행하지 않는다.

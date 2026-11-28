@@ -223,25 +223,30 @@ class Handler(ApiHandler):
             if urlsplit(self.path).query:
                 raise SessionError('invalid_query')
             body = self.read_body()
-            if (not isinstance(body, dict) or set(body) != {'baseline', 'terms'}
+            if (not isinstance(body, dict) or set(body) != {'baseline', 'terms', 'operation_id'}
                     or not isinstance(body['baseline'], dict)
                     or body['baseline'].get('session_id') != session_id):
                 raise SessionError('invalid_stress_request')
-            store = self.store()
-            with store._lock:
-                view = store._check_risk_baseline(body['baseline'])['view']
-            try:
-                result = run(view, body['terms'])
-            except ValueError as error:
-                result = dict(state='not_calculable', reason=str(error), overflow=[])
-            # Monetary integers are encoded as decimal text to preserve full KRW precision in JavaScript.
+            reply = self.store().run_fixed_stress(body['baseline'], body['operation_id'], body['terms'])
+            # Convert modeled money only, leaving binding versions and booleans intact.
+            result = reply['result']
             for group in ('baseline', 'stress', 'delta'):
                 if group in result:
                     result[group] = {key: str(value) if type(value) is int else value
                                      for key, value in result[group].items()}
-            with store._lock:
-                store._check_risk_baseline(body['baseline'])
-                self.respond(200, dict(contract='fixed-stress-1', baseline=body['baseline'], result=result))
+            for rows in result.get('monthly', {}).values():
+                for row in rows:
+                    for key, value in row.items():
+                        if type(value) is int:
+                            row[key] = str(value)
+            for lines in result.get('streams', {}).values():
+                for line in lines.values():
+                    for key in ('economic_total', 'cash_total'):
+                        if type(line[key]) is int:
+                            line[key] = str(line[key])
+                    if line['allocations'] is not None:
+                        line['allocations'] = [str(amount) for amount in line['allocations']]
+            self.respond(200, reply)
         except ConnectionError:
             return
         except SessionError as error:

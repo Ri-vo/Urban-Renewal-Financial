@@ -27,7 +27,10 @@ def metrics(result):
                 first_shortfall_month=first['month'] if first else None,
                 first_shortfall_amount=first['cash_deficit'] if first else 0,
                 maximum_cash_deficit=result['maximum_cash_deficit'],
-                peak_debt_before_repayment=max(r['opening_debt'] + r['debt_draw'] for r in rows))
+                peak_debt_before_repayment=max(r['opening_debt'] + r['debt_draw'] for r in rows),
+                direct_construction=next(line['economic_total'] for line in result['lines'] if line['id'] == 'construction'),
+                closing_cash=result['closing_cash'], closing_debt=result['closing_debt'],
+                maturity_unpaid_months=[r['month'] for r in rows if r['maturity_unpaid']])
 
 
 def run(view, terms, cost=True, delay=True):
@@ -38,7 +41,8 @@ def run(view, terms, cost=True, delay=True):
     if terms['other_revenues_unaffected'] is not True or terms['financing_fixed'] is not True:
         raise ValueError('stress_dependencies_unconfirmed')
     starts, streams = terms['sales_start'], terms['streams']
-    if not isinstance(starts, dict) or not isinstance(streams, list) or len(set(streams)) != len(streams):
+    if (not isinstance(starts, dict) or not isinstance(streams, list)
+            or any(not isinstance(item, str) for item in streams) or len(set(streams)) != len(streams)):
         raise ValueError('stress_confirmation_required')
     if any(k not in ('general_sale', 'commercial') for k in streams) or set(starts) != set(streams):
         raise ValueError('stress_confirmation_required')
@@ -106,7 +110,23 @@ def run(view, terms, cost=True, delay=True):
     before, after = metrics(base), metrics(result)
     differences = {key: (after[key] - value if type(value) is int and type(after[key]) is int else None)
                    for key, value in before.items()}
+    ledger_fields = ('month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
+                     'project_cf', 'financing_cf', 'equity_cf', 'investor_cf', 'closing_cash',
+                     'closing_debt', 'cash_deficit', 'interest_paid', 'fees_paid', 'debt_draw',
+                     'principal_repayment', 'equity_injection', 'equity_distribution', 'maturity_unpaid')
+    def ledger(value):
+        return [dict((field, row[field]) for field in ledger_fields) for row in value['periods']]
+    def lines(value):
+        return {line['id']: {key: line[key] for key in ('side', 'economic_total', 'cash_total', 'allocations')}
+                for line in value['lines']}
     return dict(state='calculated', reason=None, overflow=[], baseline=before, stress=after,
+                monthly=dict(baseline=ledger(base), stress=ledger(result)),
+                streams=dict(baseline=lines(base), stress=lines(result)),
+                metric_reasons=dict(project_profit='partial_coverage' if after['project_profit'] is None else None),
+                assumption_provenance=dict(version=VERSION, status='assumed',
+                    source='user_confirmation', baseline_input_hash=base['binding']['input_hash'],
+                    shifted_sales_start={name: add_months(start, 3) if delay else start
+                                         for name, start in starts.items()}),
                 delta=differences, binding=result['binding'], terms=deepcopy(terms),
                 run_id=digest(dict(version=VERSION, baseline=base['binding'], request=request, terms=terms)),
                 limitations=result['limitations'],

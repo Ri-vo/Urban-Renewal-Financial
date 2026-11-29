@@ -94,7 +94,9 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const funding = result && fundingSummary(result.periods);
   const amount = (value: number | null | undefined) => value == null ? '미산정' : `${value.toLocaleString('ko-KR')}원`;
   const siteRecord = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id);
-  const siteLabel = typeof siteRecord?.fields.site_name?.value === 'string' ? siteRecord.fields.site_name.value : session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결';
+  const siteNameValue = siteRecord?.fields.site_name?.value;
+  const siteName = typeof siteNameValue === 'string' ? siteNameValue.trim() : '';
+  const siteLabel = siteName || (session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결');
   const facts = [
     ['사업지', siteLabel, session ? modeLabel(session.view.mode) : '출처·판본 미확인'],
     ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', values?.plan.areas.building_footprint_m2 ? `건축면적 ${Number(values.plan.areas.building_footprint_m2).toLocaleString('ko-KR')} m²` : '물량 미확인'],
@@ -142,7 +144,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     const { plan, scenario } = view.request;
     try {
       const project = await registerManagement({
-          proposal_id: proposalId, site: { id: plan.site_id },
+          proposal_id: proposalId, site: { id: plan.site_id, ...(siteName ? { name: siteName } : {}) },
           plan_ref: plan.plan_id, scenario_ref: scenario.scenario_id,
           source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
           provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence },

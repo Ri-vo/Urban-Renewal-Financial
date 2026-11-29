@@ -7,9 +7,9 @@ import {
   type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
 
-const entries = { inspector: 'Inspector', screening: 'Screening', brief: 'Brief' };
+const entries = { inspector: '후보 상세', screening: '자료 확인', brief: '판단 보고서' };
 const fieldLabels: Record<string, string> = {
-  site_name: '사업지 이름', bcr: '건폐율 관측값', far: '용적률 관측값',
+  site_name: '사업지 이름', bcr: '자료에 나온 건폐율', far: '자료에 나온 용적률',
 };
 
 const originalAccess = {
@@ -44,11 +44,11 @@ function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
     <h3>고척4구역 고시 비교</h3>
     <p>공식 사업번호 {evidence.official_project_id} · {applicabilityLabels[evidence.currentApplicability]}</p>
     <div className="evidence-table">
-      <table aria-label="고시별 공표 관측값">
+      <table aria-label="고시별 공개된 수치">
         <thead><tr><th scope="col">항목</th>{notices.map(notice => {
           const url = evidenceUrl(notice.official_url);
           return <th scope="col" key={notice.number}>
-            공표 관측값<br />
+            공개된 수치<br />
             {notice.authority}<br />
             {notice.number}<br />
             <time dateTime={notice.publication_date}>{notice.publication_date}</time><br />
@@ -67,7 +67,7 @@ function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
       </table>
     </div>
     {priorAmendment && <p>{priorAmendment.number}는 이전 변경 고시 {priorAmendment.cites_prior_amendment}을 인용합니다.</p>}
-    <h4>후속 변경 기록</h4>
+    <h4>이후 고시 변경 내역</h4>
     <p>{change.authority} · {change.number} · <time dateTime={change.record_date}>{change.record_date}</time></p>
     {change.document_access === 'contents_unavailable' && <p>Change record found · document contents unavailable.</p>}
     <p>변경 내용·효력 발생일·현재 공개 여부 미확인.
@@ -143,7 +143,7 @@ export function EvidenceReader(props: ReaderProps) {
       </div>
       <button type="button" className="secondary" aria-pressed={expanded}
         onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
-      <p className="bad">법적 적용 미판정 · Rule OFF · 법적 상한 미확인</p>
+      <p className="bad">법적 적용 미판정 · 법적 상한 미확인</p>
       <p>{'source' in props ? 'Atlas에서 후보 자료를 열람합니다.' : `${entries[entry]}에서 열람 · 닫으면 검토 화면으로 돌아갑니다.`}</p>
       {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
       {context && !stale && !unavailable && fields.length > 0 &&
@@ -151,22 +151,22 @@ export function EvidenceReader(props: ReaderProps) {
           {fields.map(key => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : key}</option>)}
         </select></label>}
       {projection?.state === 'available' ? <>
-        <h3>{projection.notices ? '서울시 사업지 목록 관측값' : '자료에 기록된 관측값'}</h3>
-        <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : JSON.stringify(projection.observation.value)}
+        <h3>{projection.notices ? '서울시 사업지 목록에 나온 값' : '자료에 나온 값'}</h3>
+        <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : String(projection.observation.value)}
           {' '}{projection.observation.unit ?? '단위 미확인'} · {observationLabel(projection.observation.status)}</p>
-        <details><summary>출처·판본·적용 범위 확인</summary><dl>
-          <dt>출처</dt><dd>{projection.source.id ?? '미확인'}</dd>
+        <details><summary>어떤 자료를 사용했나요?</summary><dl>
+          <dt>자료 이름</dt><dd>{projection.source.id === 'OA-22856' ? '서울시 정비사업 목록' : projection.source.id ?? '미확인'}</dd>
           <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
           <dt>기준일 / 조회일</dt><dd>{projection.source.referenceDate ?? '미확인'} / {projection.source.retrievedAt ?? '미확인'}</dd>
-          <dt>범위</dt><dd>{projection.source.scope ?? '미확인'}</dd>
+          <dt>이 자료로 확인할 수 있는 내용</dt><dd>{plainText(projection.source.scope, '자세한 내용은 원문에서 확인해 주세요')}</dd>
           <dt>자료 방식 / 상태</dt><dd>{modeLabel(projection.source.mode)} / {reasonLabel(projection.source.state)}</dd>
           <dt>이용권</dt><dd>{rightsLabel(projection.rights.status)} · 문서 열람·복제 권한 미확인</dd>
         </dl></details>
-        <details open><summary>원문 위치·효력판본 확인</summary>
+        <details open><summary>원문과 현재 적용 여부</summary>
           <dl>
             <dt>원문 접근</dt><dd>{originalAccess[projection.original.access][0]}</dd>
             <dt>문서 내 위치</dt><dd>{projection.original.locator ?? '미확인'}</dd>
-            <dt>출처 자료 식별자</dt><dd>{projection.source.recordId ?? '미확인'}</dd>
+            <dt>원문 관리번호</dt><dd>{projection.source.recordId ?? '미확인'}</dd>
             <dt>적용 판본</dt><dd>미확정</dd>
           </dl>
           <p>{originalAccess[projection.original.access][1]}</p>
@@ -187,10 +187,9 @@ export function EvidenceReader(props: ReaderProps) {
         </details>
         <h3>다음에 확인할 자료</h3>
         <p>{projection.notices
-          ? '구로구에서 후속 변경 기록의 원문과 효력일을 확인하고, 법정 대지·필지 범위와 예외 조건을 대조하세요.'
+          ? '구로구에서 이후 고시 변경 내역의 원문과 효력일을 확인하고, 법정 대지·필지 범위와 예외 조건을 대조하세요.'
           : '공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.'}</p>
         {projection.applicability.nextAction && <p>{plainText(projection.applicability.nextAction)}</p>}
-        <details><summary>열람 맥락 식별 정보</summary><pre>{JSON.stringify(context, null, 2)}</pre></details>
       </> : context && <p role="status">{stale ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.' : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
       <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>
     </dialog>

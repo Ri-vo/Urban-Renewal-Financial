@@ -126,8 +126,8 @@ def workflow(page, output):
     editor.get_by_label('원인 일정').select_option(milestone_id)
     change_id = get(url + '/history')[-1]['id']
     editor.get_by_label('관련 변경 이력').select_option(change_id)
-    finance = editor.get_by_label('관련 재무 계산')
-    expect(finance.locator('option', has_text=second_finance)).to_have_count(0)
+    finance = editor.get_by_label('관련 사업수지 계산')
+    expect(finance.locator(f'option[value="{second_finance}"]')).to_have_count(0)
     finance.select_option(first_finance)
     page.route(post_url, lambda route: route.fulfill(status=503, json={'error': 'management_storage_unconfigured'}))
     post_from_ui(503)

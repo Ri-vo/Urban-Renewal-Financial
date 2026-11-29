@@ -23,7 +23,7 @@ const statusLabels = {
 export function NationwideCatalog({ api }: { api: CatalogApi }) {
   const [request] = useState(() => new LatestRequest());
   const [draft, setDraft] = useState<CatalogQuery>({});
-  const [query, setQuery] = useState<CatalogQuery>({ page: 1 });
+  const [query, setQuery] = useState<CatalogQuery>({ page: 1, page_size: 20 });
   const [state, setState] = useState<CatalogState>({ status: 'loading' });
 
   const [selectedId, setSelectedId] = useState('');
@@ -50,59 +50,57 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
 
   function resetSearch() {
     setDraft({});
-    load({ page: 1 });
+    load({ page: 1, page_size: 20 });
   }
 
   const reply = 'reply' in state ? state.reply : null;
   const selected = reply?.records.find(record => record.catalog_id === selectedId);
   const pageCount = reply ? Math.ceil(reply.total / reply.page_size) : 0;
   const canReset = labels.some(([key]) => draft[key] || query[key]) || (query.page ?? 1) > 1;
-  return <details className="peak-inset">
-    <summary>전국 정비사업 카탈로그</summary>
-    <p>전국 후보는 지도에 지적 자료가 설정되지 않은 환경에서도 조회할 수 있습니다. 지도와 기록 후보 검토는 각각의 자료를 사용합니다.</p>
-    <p>과거 스냅샷에 수록된 후보입니다. 현재 사업 상태, 공식 필지 소속, 경제성은 미확인입니다.</p>
-    <form aria-label="전국 카탈로그 검색" onSubmit={event => {
+  return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
+    <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
+      {reply && <span className="cv-small">전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
+    <p className="cv-small">과거 스냅샷에 수록된 후보입니다 · 현재 사업 상태, 공식 필지 소속, 경제성은 미확인입니다 · 지도에 지적 자료가 없어도 조회할 수 있습니다</p>
+    <form aria-label="전국 카탈로그 검색" className="cv-catalog-form" onSubmit={event => {
       event.preventDefault();
-      load({ ...draft, page: 1 });
+      load({ ...draft, page: 1, page_size: 20 });
     }}>
       {labels.map(([key, label]) => <label key={key}>{label}
         <input type={key === 'q' ? 'search' : 'text'} value={draft[key] ?? ''} maxLength={100}
           onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
       </label>)}
-      <button type="submit">전국 검색</button>
+      <button type="submit" className="primary">전국 검색</button>
       <button type="button" className="secondary" disabled={!canReset} onClick={resetSearch}>초기화</button>
     </form>
-    <p role="status">{statusLabels[state.status]}</p>
+    <p role="status" className={`cv-catalog-status is-${state.status}`}>{state.status === 'loading' && <span className="cv-state-spinner" aria-hidden="true" />}{statusLabels[state.status]}</p>
     {state.status === 'error' && <button type="button" className="secondary"
       onClick={() => load({ ...query })}>다시 조회</button>}
     {reply && <>
-      <p>전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건
-        {' · '}기준일 {reply.source.reference_date}</p>
       {detailOpen && selected && <CatalogCandidateDetails key={selected.catalog_id} record={selected}
         onBack={() => {
           setDetailOpen(false);
           requestAnimationFrame(() => selectedButton.current?.focus());
         }} />}
       <div hidden={detailOpen && !!selected}>
-      {reply.records.length > 0 ? <ul aria-label="전국 정비사업 후보" className="cv-atlas-list">
-        {reply.records.map(record => <li key={record.catalog_id}>
-          <button type="button" ref={record.catalog_id === selectedId ? selectedButton : undefined}
-            aria-pressed={record.catalog_id === selectedId}
-            onClick={() => { setSelectedId(record.catalog_id); setDetailOpen(true); }}>
-            <strong>{record.raw_fields['구역명칭']}</strong>
-            {' · '}{record.raw_fields['시도']} {record.raw_fields['시군구']}
-            {record.catalog_id === selectedId && ' · 선택됨'}
-          </button>
-        </li>)}
-      </ul> : reply.total > 0 && <p>현재 페이지에 표시할 후보가 없습니다.</p>}
-      {pageCount > 0 && <nav aria-label="전국 카탈로그 페이지">
+      {reply.records.length > 0 ? <table className="cv-catalog-table" aria-label="전국 정비사업 후보">
+        <thead><tr><th scope="col">사업명</th><th scope="col">시·도 · 시·군·구</th><th scope="col">사업 유형</th><th scope="col">사업 단계</th><th scope="col"><span className="peak-sr-only">상세</span></th></tr></thead>
+        <tbody>{reply.records.map(record => <tr key={record.catalog_id} className={record.catalog_id === selectedId ? 'is-selected' : undefined}>
+          <th scope="row">{record.raw_fields['구역명칭'] || '이름 미제공'}</th>
+          <td>{[record.raw_fields['시도'], record.raw_fields['시군구']].filter(Boolean).join(' ') || '미확인'}</td>
+          <td>{record.raw_fields['사업유형'] || '미확인'}</td><td>{record.raw_fields['현 사업추진단계'] || '미확인'}</td>
+          <td><button type="button" className="cv-link-button" ref={record.catalog_id === selectedId ? selectedButton : undefined}
+            aria-pressed={record.catalog_id === selectedId} aria-label={`${record.raw_fields['구역명칭'] || '후보'} 상세`}
+            onClick={() => { setSelectedId(record.catalog_id); setDetailOpen(true); }}>상세</button></td>
+        </tr>)}</tbody>
+      </table> : reply.total > 0 && <p>현재 페이지에 표시할 후보가 없습니다.</p>}
+      {pageCount > 0 && <nav aria-label="전국 카탈로그 페이지" className="cv-catalog-pages">
         <button type="button" className="secondary" disabled={reply.page <= 1}
           onClick={() => load({ ...query, page: reply.page - 1 })}>이전</button>
-        <span> {reply.page} / {pageCount} 페이지 </span>
+        <span className="cv-small">{((reply.page - 1) * reply.page_size + 1).toLocaleString('ko-KR')}–{Math.min(reply.page * reply.page_size, reply.total).toLocaleString('ko-KR')} / {reply.total.toLocaleString('ko-KR')} · {reply.page} / {pageCount} 페이지</span>
         <button type="button" className="secondary" disabled={reply.page >= pageCount}
           onClick={() => load({ ...query, page: reply.page + 1 })}>다음</button>
       </nav>}
       </div>
     </>}
-  </details>;
+  </section>;
 }

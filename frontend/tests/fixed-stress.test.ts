@@ -63,7 +63,7 @@ test('backend DTO preserves exact money and produces one shared result presentat
   const decision = renderToStaticMarkup(createElement(StressResult, { value: state }));
   assert.equal(finance, decision);
   assert.match(finance, /900,719,925,474,099,312,345원/);
-  assert.match(finance, /결과 ID/);
+  assert.doesNotMatch(finance, /결과 ID/);
   assert.match(finance, /월별 원장과 수납 배분/);
 });
 
@@ -215,8 +215,8 @@ test('Finance and Decision render the same bound stress Run and values', async (
     session, baseline: null, comparison: null, stress, review: { decision: '', note: '' },
     storageUnavailable: false, onRetrySave() {}, busy: false, editable: true, onChange() {},
   }));
-  assert.match(finance, new RegExp(fixture.reply.result.run_id));
-  assert.match(decision, new RegExp(fixture.reply.result.run_id));
+  assert.doesNotMatch(finance, new RegExp(fixture.reply.result.run_id));
+  assert.doesNotMatch(decision, new RegExp(fixture.reply.result.run_id));
   assert.match(finance, /966원/);
   assert.match(decision, /966원/);
   assert.match(decision, /현재 기준 결과/);

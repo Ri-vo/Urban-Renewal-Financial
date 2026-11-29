@@ -1,3 +1,4 @@
+import { observationLabel, plainText } from '../screening/evidence-copy';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { NationwideCatalog } from './NationwideCatalog';
@@ -112,6 +113,24 @@ export function Evidence({ site }: { site: NonNullable<Source['records']>[number
       {' · 범위 '}{evidence.spatial_scope ?? '미확인'}{' · 단위 '}{evidence.unit ?? '미확인'}
     </p>)}</>;
 }
+
+export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
+  const rows = [['사업지 이름', ['site_name']], ...candidateFactRows] as const;
+  return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
+    const field = keys.map(key => site.fields[key]).find(item => item?.value != null);
+    return <div key={label}>
+      <dt>{label}</dt>
+      <dd>{candidateFact(site, keys) ?? '미확인'}
+        {field && <p className="muted">{observationLabel(field.evidence.status)}
+          {' · 자료 기준일 '}{field.evidence.reference_date ?? '미확인'}
+          {field.evidence.source_id === 'OA-22856' && ' · 서울시 정비사업 목록'}
+          {field.evidence.spatial_scope && <> · {plainText(field.evidence.spatial_scope, '범위는 원문에서 확인')}</>}
+        </p>}
+      </dd>
+    </div>;
+  })}</dl>;
+}
+
 
 interface Props {
   managementProjectId?: string | null;
@@ -244,7 +263,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
               <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{site.site_id === siteId ? '선택됨' : '상세 확인'}</span></span>
               <span className="cv-sub">{candidateFacts(site).map(({ label, value }) => `${label} ${value}`).join(' · ')}</span>
-              <span className="cv-small">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}{typeof site.fields.site_name?.evidence.source_id === 'string' && ` · 출처 ${site.fields.site_name.evidence.source_id}`}</span>
+              <span className="cv-small">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}{typeof site.fields.site_name?.evidence.source_id === 'string' && ` · ${site.fields.site_name.evidence.source_id === 'OA-22856' ? '서울시 정비사업 목록' : '자료 상세에서 출처 확인'}`}</span>
             </button>
           </li>)}</ul>}
         {selectedSite && <aside className="cv-surface cv-atlas-detail d4-inspector" aria-label="선택한 사업지 상세">
@@ -257,8 +276,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             onMarket(event.currentTarget, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite))}>시장 근거</button>}
           <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
           <div ref={setReaderOpenerContainer} />
-          <details><summary>선택 후보 근거·기준일 자세히 보기</summary><Evidence site={selectedSite} /></details>
-          <details><summary>자료 식별자·원천 판본 상세</summary><p className="muted">사업지 ID {selectedSite.site_id} · 판본 {selectedSite.version} · 원천 {source.mode}/{source.state} · Snapshot {source.snapshot_id}</p></details>
+          <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
+          <details><summary>문의용 자료 번호</summary><p className="muted">사업지 식별번호 {selectedSite.site_id} · 자료 버전 {selectedSite.version} · {sourceModeLabel(source.mode)} · {sourceLabel(source.state)} · 조회 기록 번호 {source.snapshot_id}</p></details>
           {markers.length === 0 && <p className="cv-tech">검증된 사업지 핀이 없습니다 · 행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다</p>}
           {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
             <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
@@ -271,9 +290,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             onClick={() => onSource({
               source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
               site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
-            }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+            }, source, original)}>이 사업지 검토 시작</button>
           {!connectLock && !confirmed && selectedSite && !managementProjectId && <p className="cv-tech">위 확인란에 체크하면 연결할 수 있습니다</p>}
         </aside>}
+        <div id="atlas-layer-slot" className="cv-layer-slot" />
       </section>
       <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}
         anchorSiteId={source.mode === 'recorded' || source.mode === 'live' ? selectedSite?.site_id : undefined}
@@ -328,7 +348,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           }}>기록자료를 명시적으로 열기</button>}</div>
       </div>
       {source && original && <>
-        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : sourceModeLabel(original.mode)} · 원 조회 {original.mode}/{original.state}</p>
+        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : sourceModeLabel(original.mode)} · 처음 조회한 자료 {sourceModeLabel(original.mode)} · {sourceLabel(original.state)}</p>
         {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
         <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
         <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
@@ -337,10 +357,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           : !selectable(source) && <p className="bad">{sourceProblem(source.state)}</p>}
         {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
           {choices.map(site => <div key={site.site_id}>
-            <h3>{siteName(site)}</h3><p>{site.site_id} · {site.version}</p><Evidence site={site} />
+            <h3>{siteName(site)}</h3><CandidateEvidenceDetails site={site} />
           </div>)}
         </details>}
-        <details><summary>원천 판본·기술 정보·제약</summary><pre>{JSON.stringify({
+        <details><summary>문의용 조회 기록</summary><pre>{JSON.stringify({
           contract: source.contract_version, source_version: source.source_version,
           snapshot: source.snapshot_id, limitations: source.limitations,
         }, null, 2)}</pre></details>

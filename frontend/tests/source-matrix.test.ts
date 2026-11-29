@@ -88,7 +88,7 @@ test('synthetic B1 response renders current facts in the selected candidate colu
   assert.match(three, /<th scope="row">관할<\/th><td>관할 C<\/td><td>관할 A<\/td><td>미확인<\/td><\/tr>/);
   assert.match(three, /<th scope="row">사업유형<\/th><td>유형 C<\/td><td>유형 A<\/td><td>미확인<\/td><\/tr>/);
   assert.match(three, /<th scope="row">추진단계<\/th><td>단계 C<\/td><td>미확인<\/td><td>미확인<\/td><\/tr>/);
-  assert.match(three, /<button type="button" disabled="">합성 B Inspector 선택<\/button>/);
-  assert.match(three, /<button type="button">합성 C Inspector 선택<\/button>/);
+  assert.match(three, /<button type="button" disabled="">합성 B 상세 보기<\/button>/);
+  assert.match(three, /<button type="button">합성 C 상세 보기<\/button>/);
   assert.equal(three.match(/<strong>비교불가<\/strong>/g)?.length, 3);
 });

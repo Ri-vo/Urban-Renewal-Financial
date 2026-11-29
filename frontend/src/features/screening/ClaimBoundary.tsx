@@ -36,7 +36,7 @@ const exampleEvidence: Record<keyof typeof axisNames, { src: string; date: strin
   spatial: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '법정 대지·필지 경계 미확인' },
   administrative_edition: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '유효 인가·변경 고시를 찾지 못함' },
   legal_applicability: { src: '자동 판정 꺼짐', date: '해당 없음', ver: '해당 없음', scope: '판정하지 않음', why: '조례·예외 조건은 전문가 독립 검토 대상' },
-  finance_input: { src: '사용자 가정', date: '입력 시점', ver: '가정', scope: 'Plan과 별개', why: '관측값이 아니라 가정 입력' },
+  finance_input: { src: '사용자 가정', date: '입력 시점', ver: '가정', scope: '금융 계산에 사용하는 가정', why: '검토를 위해 입력한 가정' },
   scenario: { src: '없음', date: '해당 없음', ver: '없음', scope: '없음', why: '계산 실행 전' },
 };
 
@@ -81,11 +81,11 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
             {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>주장별 출처·조회일·범위</button>
-        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="주장별 출처·조회일·범위" wide>
-          <p>Rule OFF · 자동 법적 판정 꺼짐 · 문서 관측값과 법적 허용값을 따로 확인하세요</p>
-          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">주장별 출처·조회일·범위</caption>
-            <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">범위</th><th scope="col">사유</th></tr></thead>
+        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>자료별로 어디까지 확인했는지 보기</button>
+        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="자료별로 어디까지 확인했는지 보기" wide>
+          <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
+          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별로 어디까지 확인했는지 보기</caption>
+            <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
             <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></tr>)}</tbody>
           </table>
           <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
@@ -128,7 +128,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">
       <strong><span aria-hidden="true">∅ </span>{readerEntry === 'screening' ? '법적 적용 미판정 · 전문가 검토 필요' : '법적 적용 미판정 · 전문가 검토 필요'}</strong>
-      <p>{readerEntry === 'screening' ? '자동 법적 판정 꺼짐 · 문서 관측값과 법적 허용값을 따로 확인하세요' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
+      <p>{readerEntry === 'screening' ? '자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
       {readerEntry !== 'screening' && <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>}
     </div>
     <div className="d4-next-action">
@@ -161,6 +161,6 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
             </details></dd></div>;
       })}
     </dl>
-    <details className="d4-technical"><summary>주장별 출처·조회일·범위</summary><p>{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p></details>
+    <details className="d4-technical"><summary>자료별로 어디까지 확인했는지 보기</summary><p>{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p></details>
   </div>;
 }

@@ -123,6 +123,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
   return <form className="pm-panel pm-editor" onSubmit={submit}>
     <fieldset disabled={saving}>
       <legend>{{ milestone: milestone ? '일정 수정' : '일정 등록', actual: '월별 실적 입력', baseline: '기준계획 개정', forecast: '전망 수정', pf: 'PF 일정 수정', risk: '위험 조치 수정' }[kind]}</legend>
+      <div className="pm-editor-fields">
       {kind === 'milestone' && <>
         <label>일정명<input name="name" required defaultValue={milestone?.name} /></label>
         <label>분류<input name="category" required defaultValue={milestone?.category} /></label>
@@ -144,13 +145,13 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
         <label>담당자<input name="owner" defaultValue={risk.owner ?? ''} /></label>
         <label>대응 기한<input name="due_date" type="date" defaultValue={risk.due_date ?? ''} /></label>
         <label>위험 상태<select name="status" defaultValue={risk.status}>{[...new Set([risk.status, 'open', 'closed'])].map(status =>
-          <option key={status} value={status}>{({ open: '열림', closed: '종료' } as Record<string, string>)[status] ?? status}</option>)}</select></label>
+          <option key={status} value={status}>{({ open: '대응 중', closed: '종료' } as Record<string, string>)[status] ?? status}</option>)}</select></label>
         <label>조치 상태<input name="action_status" required defaultValue={risk.action_status} /></label>
         <label>대응 조치<textarea name="mitigation_action" defaultValue={risk.mitigation_action ?? ''} /></label>
       </>}
       {kind === 'actual' && <>
         <label>실적 월<input name="month" type="month" required defaultValue={actualMonth} /></label>
-        <label>계정 코드<input name="account" required list="pm-actual-accounts" /></label>
+        <label>실적 항목<input name="account" required list="pm-actual-accounts" /></label>
         <datalist id="pm-actual-accounts">{[...new Set(Object.values(project.actuals).flatMap(row => Object.keys(row.values)))].map(account =>
           <option key={account} value={account} />)}</datalist>
         <label>실적 상태<select name="status"><option value="confirmed">확인</option><option value="missing">미입력</option><option value="unsupported">미지원</option></select></label>
@@ -164,11 +165,14 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
       </>}
       <label>변경 사유<input name="reason" required /></label>
       {kind !== 'pf' && <label>{kind === 'risk' ? '종료 근거' : '근거 참조'}<input name="evidence" defaultValue={risk?.resolution_evidence ?? milestone?.evidence ?? ''} /></label>}
-      {openedVersion !== currentVersion && <label key={currentVersion}>
+      </div>
+      {openedVersion !== currentVersion && <label key={currentVersion} className="pm-editor-confirm">
         <input type="checkbox" name="confirm_version" required />최신 판본 v{currentVersion}의 기록을 검토했고 이 입력을 적용합니다.
       </label>}
-      <button type="submit">저장</button>
-      <button type="button" onClick={onCancel}>취소</button>
+      <div className="pm-editor-actions">
+        <button type="button" onClick={onCancel}>취소</button>
+        <button type="submit" className="primary">저장</button>
+      </div>
     </fieldset>
   </form>;
 }

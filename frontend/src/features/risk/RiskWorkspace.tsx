@@ -97,7 +97,7 @@ function Results({ group, attempt, saleScope }: { group: Finished; attempt: Atte
   return <section aria-label="민감도 계산 결과">
     <h3>조건별 결과</h3>
     {group.variable === 'sale_price' && <p className="muted">{saleScope} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
-    <p className="muted">Assumed · scenario_only · {group.baseline.run.source_mode} · 비용 범위 {group.baseline.run.comparison_basis.coverage}</p>
+    <p className="muted">가정에 따른 계산 · {group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}</p>
     <p>금액 표기 순서는 기준 / 실험 / 차이(실험 − 기준)입니다. 최초 부족 월은 월말 부족액이 0보다 큰 첫 달입니다.</p>
     {goal && <p>목표 · {goalLabels[goal.metric]} {comparisonAmount(goal.target)}원</p>}
     <div className="risk-table" role="region" aria-label="스크롤 가능한 민감도 결과 표" tabIndex={0}>
@@ -111,8 +111,8 @@ function Results({ group, attempt, saleScope }: { group: Finished; attempt: Atte
           return <tr key={index}>
             <th scope="row">{index + 1} · {conditions[index].trim()} {attempt.modeLabel}</th>
             <td>{point.baseline_value ?? '미산정'} → {point.value} {unit}<br />Δ {change ?? '미산정'}</td>
-            <td>{point.run_id ? <details><summary>{point.state} · {point.run_id.slice(0, 10)}</summary><code>{point.run_id}</code></details> : point.state}
-              {point.reason && <span className="bad">{point.reason}<br />{reasonLabels[point.reason]}</span>}</td>
+            <td>{point.state === 'calculated' ? '계산 완료' : '결과 확인 필요'}
+              {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
             <td>{metricText(metrics?.project_profit)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
             <td>{metrics ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
@@ -199,11 +199,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   }
 
   return <>
-    <p>Assumed · scenario_only · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
+    <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
     <details><summary>기준 Site · Plan · Scenario · Run 및 출처</summary>
-      <p>{baseline.run.mapping.site_id} · {baseline.run.binding.plan_id} · {baseline.run.binding.scenario_id}</p>
-      <p>원천 {session.view.source.source_version} · {baseline.run.source_mode} · event {session.event_version}</p>
-      <pre>{JSON.stringify(baseline, null, 2)}</pre>
     </details>
     <dl aria-label="민감도 기준 지표">
       <div><dt>기준 사업이익 (원)</dt><dd>{coverage === 'partial' ?

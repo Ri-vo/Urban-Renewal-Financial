@@ -6,7 +6,7 @@ import type { TimingInputs, TimingReply } from './sales-timing-contract';
 const start = '2025-05';
 const end = '2028-08';
 const sides = ['baseline', 'alternative'] as const;
-const sideLabel = { baseline: '기준 A', alternative: '대안 B' };
+const sideLabel = { baseline: '기준안', alternative: '수정안' };
 const won = new Intl.NumberFormat('ko-KR');
 const metrics = [
   ['maximum_cash_deficit', '최대 월말 부족액'],
@@ -141,7 +141,7 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
       }
     }}>
       <fieldset disabled={busy}>
-        <legend>A/B 공통 자금 조건</legend>
+        <legend>두 안에 공통으로 적용하는 자금 조건</legend>
         <div className="fields">
           <label>기초 현금 (원)<input name="opening" type="number" min="0" max="100000000000000" step="1" required /></label>
           <label>월별 공사비 지급액 (월,원)
@@ -173,8 +173,8 @@ function ScenarioTable({ caption, rows }: {
 }) {
   const delta = rows.some(row => row.delta !== undefined);
   return <table><caption>{caption}</caption>
-    <thead><tr><th scope="col">항목</th><th scope="col">기준 A</th><th scope="col">대안 B</th>
-      {delta && <th scope="col">차이 B−A</th>}</tr></thead>
+    <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">수정안</th>
+      {delta && <th scope="col">차이 (수정안 − 기준안)</th>}</tr></thead>
     <tbody>{rows.map(row => <tr key={row.label}><th scope="row">{row.label}</th>
       <td>{row.a}</td><td>{row.b}</td>{delta && <td>{row.delta ?? '—'}</td>}</tr>)}</tbody>
   </table>;
@@ -188,7 +188,7 @@ export function SalesTimingResults({ reply }: { reply: TimingReply }) {
     ? ordinal(b.first_shortfall_month) - ordinal(a.first_shortfall_month) : null;
   return <section aria-label="계약·수납 시차 비교 결과">
     <h3>월말 자금 부족은 언제 시작되나요?</h3>
-    <p>scenario_only · 차입·상환은 공통 입력 일정으로 고정됩니다.</p>
+    <p>가정에 따른 계산 · 차입·상환은 공통 입력 일정으로 고정됩니다.</p>
     <ScenarioTable caption="자금 부족과 조달 비교" rows={[
       { label: '첫 월말 자금 부족', a: a.first_shortfall_month ?? '부족 없음', b: b.first_shortfall_month ?? '부족 없음',
         delta: shift === null ? '—' : shift === 0 ? '같은 달' : Math.abs(shift) + '개월 ' + (shift < 0 ? '앞당김' : '늦어짐') },

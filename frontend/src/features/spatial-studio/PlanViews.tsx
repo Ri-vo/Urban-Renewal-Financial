@@ -5,6 +5,6 @@ export function PlanViews({ mode, onPick, className, label }: {
 }) {
   return <nav className={className} aria-label={label}>
     <button type="button" aria-pressed={mode === 'edit'} onClick={() => onPick('edit')}>물량 편집</button>
-    <button type="button" aria-pressed={mode === 'compare'} onClick={() => onPick('compare')}>Plan A/B 비교</button>
+    <button type="button" aria-pressed={mode === 'compare'} onClick={() => onPick('compare')}>개발안 비교</button>
   </nav>;
 }

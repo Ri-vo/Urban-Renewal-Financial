@@ -48,12 +48,12 @@ export function CatalogCandidateDetails({ record, onBack }: { record: CatalogRec
     </dl>
     <p role="status">{failed ? 'R8 필지 근거를 조회하지 못했습니다.'
       : !membership ? 'R8 필지 근거를 확인하는 중입니다.'
-      : referenceCount > 0 ? `R8 참고 경계와 교차한 필지 ${referenceCount}건`
-      : '검증된 R8 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
-    <p>{official.length > 0 ? 'R8 공식 소속이 확인된 필지' : '공식 사업지·필지 소속 미확인'}</p>
+      : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`
+      : '검증된 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
+    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : '공식 사업지·필지 소속 미확인'}</p>
     {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>
-      PNU {row.pnu} · 근거 판본 {row.source_version}
+      필지번호 {row.pnu} · 근거 판본 {row.source_version}
     </li>)}</ul>}
-    <p>현재 사업 상태와 경제성은 미확인입니다. 이 상세 화면은 Plan·Finance에 후보를 연결하지 않습니다.</p>
+    <p>현재 사업 상태와 경제성은 미확인입니다. 사업지 검토는 등록 후보 목록에서 시작할 수 있습니다.</p>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { calculationLabel } from './management-copy';
 import { useRef, useState, type FormEvent } from 'react';
 import { loadHistory, managementFetch, projectSchema, read, riskSchema, type History, type Project } from './live';
 
@@ -152,29 +153,41 @@ export function RiskCreateForm({ project, changes, busy, onCancel, onSave, onCre
     <p ref={slot} tabIndex={-1} role="alert">{error}</p>
     <fieldset disabled={busy}>
       <legend>신규 위험 등록</legend>
-      <label>위험 원인<textarea name="cause" required autoFocus /></label>
-      <label>영향<textarea name="impact" required /></label>
-      <label>위험 상태<select name="status"><option value="open">열림</option><option value="closed">종료</option></select></label>
-      <label>담당자<input name="owner" /></label>
-      <label>대응 기한<input name="due_date" type="date" /></label>
-      <label>대응 조치<textarea name="mitigation_action" /></label>
-      <label>원인 일정<select name="milestone_id"><option value="">연결 안 함</option>
-        {Object.values(current.milestones).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
-      <label>관련 변경 이력<select name="change_id"><option value="">연결 안 함</option>
-        {history.map(item => <option key={item.id} value={item.id}>{item.reason} · {item.timestamp}</option>)}
-      </select></label>
-      <label>관련 재무 계산<select name="finance_ref"><option value="">연결 안 함</option>
-        {Object.keys(current.calculations ?? {}).map(id => <option key={id} value={id}>{id}</option>)}
-      </select></label>
-      <label>종료 근거<input name="resolution_evidence" /></label>
-      <label>등록 사유<input name="reason" required /></label>
-      {review && <label key={current.forecast_version}>
+      <div className="pm-risk-groups">
+        <div className="pm-risk-group">
+          <label>위험 원인<textarea name="cause" required autoFocus rows={3} /></label>
+          <label>영향<textarea name="impact" required rows={3} /></label>
+        </div>
+        <div className="pm-risk-group">
+          <label>담당자<input name="owner" /></label>
+          <label>대응 기한<input name="due_date" type="date" /></label>
+          <label>대응 조치<textarea name="mitigation_action" rows={3} /></label>
+        </div>
+        <div className="pm-risk-group">
+          <label>원인 일정<select name="milestone_id"><option value="">연결 안 함</option>
+            {Object.values(current.milestones).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+          <label>관련 변경 이력<select name="change_id"><option value="">연결 안 함</option>
+            {history.map(item => <option key={item.id} value={item.id}>{({ registration: '사업 등록', calculation: '사업수지 계산', synthetic: '예시 자료 등록' } as Record<string, string>)[item.reason] ?? item.reason} · {new Date(item.timestamp).toLocaleDateString('ko-KR')}</option>)}
+          </select></label>
+          <label>관련 사업수지 계산<select name="finance_ref"><option value="">연결 안 함</option>
+            {Object.entries(current.calculations ?? {}).map(([id, calculation], index) => <option key={id} value={id}>{calculationLabel(calculation)} · 기록 {index + 1}</option>)}
+          </select></label>
+        </div>
+      </div>
+      <div className="pm-editor-fields">
+        <label>위험 상태<select name="status"><option value="open">대응 중</option><option value="closed">종료</option></select></label>
+        <label>종료 근거<input name="resolution_evidence" /></label>
+        <label>등록 사유<input name="reason" required /></label>
+      </div>
+      {review && <label key={current.forecast_version} className="pm-editor-confirm">
         <input name="confirm_version" type="checkbox" required />최신 전망 v{current.forecast_version}을 확인했습니다.
       </label>}
-      {refreshRequired && <button type="button" onClick={reloadVersion}>최신 판본 다시 조회</button>}
-      <button type="submit" disabled={blocked || refreshRequired}>{busy ? '확인 중…' : '저장'}</button>
-      <button type="button" onClick={onCancel}>{blocked ? '닫기' : '취소'}</button>
+      <div className="pm-editor-actions">
+        {refreshRequired && <button type="button" onClick={reloadVersion}>최신 판본 다시 조회</button>}
+        <button type="button" onClick={onCancel}>{blocked ? '닫기' : '취소'}</button>
+        <button type="submit" className="primary" disabled={blocked || refreshRequired}>{busy ? '확인 중…' : '저장'}</button>
+      </div>
     </fieldset>
   </form>;
 }

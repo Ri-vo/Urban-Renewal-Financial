@@ -1,4 +1,4 @@
-export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'decision', 'manage'] as const;
+export const pages = ['landing', 'home', 'atlas', 'screening', 'spatial', 'finance', 'reverse', 'decision', 'manage'] as const;
 export type WorkspacePage = typeof pages[number];
 export function managementIdFromHash(hash: string): string | null {
   return /^#\/(?:manage|management)\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;

@@ -48,6 +48,17 @@ type Props = {
   initialTarget?: { metric: string; op: string; value: string } | null;
 };
 
+/** 충족 구간을 사람이 읽는 말로 · 평가 범위 끝에 닿은 구간만 이상/이하로 말한다 */
+function rangeText(regions: [unknown, unknown][] | undefined, best: unknown, bounds: { lower: string; upper: string }) {
+  const hit = (regions ?? []).find(([a, b]) => { try { return BigInt(String(a)) <= BigInt(String(best)) && BigInt(String(best)) <= BigInt(String(b)); } catch { return false; } });
+  if (!hit) return `${best}에서`;
+  const [a, b] = hit.map(String);
+  if (a === b) return `${a}에서`;
+  if (b === bounds.upper.trim()) return `${a} 이상이면`;
+  if (a === bounds.lower.trim()) return `${b} 이하이면`;
+  return `${a}~${b} 구간에서`;
+}
+
 export function ReverseUnderwriting({api, session, onAlternative, initialTarget}: Props) {
   const [base,setBase] = useState<ReverseBaseline | null>(null);
   const [result,setResult] = useState<ReverseResult | null>(null);
@@ -143,22 +154,17 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       value:typeof v === 'object' && v ? v.numerator + '/' + v.denominator : String(v ?? '0')});
     configurationChanged();
   }
-  if (!current) return <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>;
-  return <section aria-labelledby="p33-heading" className="risk-workspace">
-    <h4 id="p33-heading">투자조건 역산</h4>
-    <p>가정 시나리오 · 평가한 격자만 검증합니다. 실현 이익과 금융 승인 여부는 별도 판단이 필요합니다.</p>
-    {message && <p role="alert">{message}</p>}
+  if (!current) return <p className="cv-reverse-empty">목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>;
+  const evaluations = result?.evaluations ?? [];
+  return <section aria-labelledby="p33-heading" className="cv-reverse">
+    <h2 id="p33-heading" className="peak-sr-only">목표 충족 조건 찾기</h2>
+    <aside className="cv-reverse-form">
+    <p className="cv-reverse-lead">입력한 범위에서 일정 간격으로 조건을 바꿔 계산합니다. 실제 사업 손익과 대출 승인 여부는 별도로 확인해야 합니다.</p>
+    {message && <p role="alert" className="cv-reverse-alert">{message}</p>}
     {base && <>
-      <p>Site {base.baseline.run.mapping.site_id} · Plan {base.baseline.run.binding.plan_id} · Scenario {base.baseline.run.binding.scenario_id}
-        {' · '}Run {base.baseline.run_id.slice(0,12)} · {base.coverage === 'partial' ? '부분 회계 범위' : '선언된 가정 회계 범위'}</p>
-      <details><summary>기준 지표와 자료 판본</summary><p>{base.assumptions}</p>
-        <p>원천 {base.baseline.run.source_snapshot.slice(0,12)} · 모델 {base.baseline.run.binding.model_version}</p>
-        <dl>{Object.entries(base.current.metrics).map(([k,v]) => <div key={k}><dt>{metricNames[k]}</dt><dd>{formatted(v)}</dd></div>)}</dl>
-        <details><summary>분양·공사비·금리 근거 원문</summary><pre>{JSON.stringify(base.provenance,null,2)}</pre></details>
-      </details>
       <fieldset disabled={busy}>
-        <legend>목표와 추가 조건</legend>
-        <div className="p33-form">
+        <legend><span className="cv-step">1</span>목표 정하기</legend>
+        <div className="cv-reverse-grid">
           <label>목표 지표<select value={rule.metric} onChange={e => metricChanged(e.target.value)}>
             {Object.entries(metricNames).map(([k,name]) => <option key={k} value={k} disabled={base.current.metrics[k] == null}>
               {name}{base.current.metrics[k] == null ? ' · 기준 범위 미지원' : ''}</option>)}</select></label>
@@ -167,31 +173,47 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
           {boolMetric(rule.metric) ? <label>목표값<select value={rule.value} onChange={e => {setRule({...rule,value:e.target.value}); configurationChanged();}}>
             <option value="true">예</option><option value="false">아니요</option></select></label> :
             <label>목표값{rule.metric==='profit_margin'?' (분자/분모)':''}<input value={rule.value} onChange={e => {setRule({...rule,value:e.target.value});configurationChanged();}} /></label>}
-          <button type="button" disabled={rules.length>=11 || !validRules} onClick={() => {setRules([...rules,rule]); configurationChanged();}}>추가 조건으로 고정</button>
         </div>
-        {rules.length>0 && <ul>{rules.map((r,i) => <li key={i}>{metricNames[r.metric]} {r.op} {r.value}{' '}
-          <button type="button" onClick={() => {setRules(rules.filter((_,j)=>i!==j)); configurationChanged();}}>조건 {i+1} 삭제</button></li>)}</ul>}
+        <button type="button" disabled={rules.length>=11 || !validRules} onClick={() => {setRules([...rules,rule]); configurationChanged();}}>추가 조건으로 고정</button>
+        {rules.length>0 && <ul className="cv-reverse-rules">{rules.map((r,i) => <li key={i}><span>{metricNames[r.metric]} {r.op === '>=' ? '≥' : '≤'} {r.value}</span>
+          <button type="button" className="cv-link-button" onClick={() => {setRules(rules.filter((_,j)=>i!==j)); configurationChanged();}}>조건 {i+1} 삭제</button></li>)}</ul>}
       </fieldset>
       <fieldset disabled={busy}>
-        <legend>변수와 평가 범위</legend>
-        <div className="p33-form">
-          <label>역산 변수<select value={axis} onChange={e => {setAxis(e.target.value);configurationChanged();}}>
+        <legend><span className="cv-step">2</span>바꿔 볼 변수와 범위</legend>
+        <div className="cv-reverse-grid">
+          <label className="is-wide">역산 변수<select value={axis} onChange={e => {setAxis(e.target.value);configurationChanged();}}>
             {axes.map(k=><option key={k} value={k}>{variables[k]}</option>)}</select></label>
-          {axis==='sale_price_krw' && <label>분양 가격 행<select value={row} onChange={e=>{setRow(Number(e.target.value));configurationChanged();}}>
+          {axis==='sale_price_krw' && <label className="is-wide">분양 가격 행<select value={row} onChange={e=>{setRow(Number(e.target.value));configurationChanged();}}>
             {base.rows.map((r,i)=><option key={r.id} value={i}>{r.id} · {r.units}세대</option>)}</select></label>}
           {([['lower','최솟값'],['upper','최댓값'],['step','간격']] as const).map(([k,label]) =>
             <label key={k}>{label}<input inputMode="numeric" value={bounds[k]} onChange={e=>{setBounds({...bounds,[k]:e.target.value});configurationChanged();}}/></label>)}
         </div>
-        <p>현재 값 {currentValue ?? '미산정'} · 최대 257점 · 선택한 변수 외 입력은 고정됩니다.</p>
-        <button type="button" disabled={!gridValid || !validRules || !axis} onClick={() => void run()}>투자조건 계산</button>
+        <p className="cv-small">현재 값 {currentValue ?? '미산정'} · 최대 257점 · 선택한 변수 외 입력은 고정됩니다</p>
       </fieldset>
-      {busy && <button type="button" onClick={() => void cancel()}>역산 취소</button>}
+      <div className="cv-reverse-run">
+        <button type="button" className="primary" disabled={busy || !gridValid || !validRules || !axis} onClick={() => void run()}>{busy ? '계산 중' : '투자조건 계산'}</button>
+        {busy && <button type="button" onClick={() => void cancel()}>역산 취소</button>}
+      </div>
+      <p>{base.coverage === 'partial' ? '입력 자료에서 확인 가능한 일부 수입과 비용만 계산에 포함합니다.' : '입력한 수입과 비용 범위를 기준으로 계산합니다.'}</p>
+      <details><summary>기준안의 계산 결과</summary>
+        <dl>{Object.entries(base.current.metrics).map(([k,v]) => <div key={k}><dt>{metricNames[k]}</dt><dd>{formatted(v)}</dd></div>)}</dl>
+        <details><summary>계산 오류 문의용 기록</summary><pre>{JSON.stringify(base.provenance,null,2)}</pre></details>
+      </details>
     </>}
-    {result && <div aria-live="polite">
-      <p>{statusLabel[result.status]} {result.reason} {result.elapsed_ms == null ? '' : ' · ' + result.elapsed_ms + 'ms'}</p>
+    </aside>
+    <div className="cv-reverse-result">
+    {!result && <div className="cv-reverse-placeholder"><span className="cv-step is-muted">3</span><p>목표와 범위를 정하고 투자조건 계산을 누르면 결과가 여기에 보입니다</p></div>}
+    {result && <div aria-live="polite" className="cv-reverse-out">
+      {result.candidate && result.best != null && <div className="cv-reverse-summary"><span className="cv-small">역산 결과 · 가정 시나리오</span>
+        <strong>{variables[axis]} {rangeText(result.regions, result.best, bounds)} 목표 충족</strong>
+        <span className="cv-small">현재 값 {currentValue ?? '미산정'} · 평가 지점 {evaluations.length}개 · 나머지 입력은 고정</span></div>}
+      <p className={`cv-reverse-status is-${result.status}`}>{statusLabel[result.status]}</p>
+      {evaluations.length > 1 && <div className="cv-reverse-strip" role="img" aria-label={`평가 지점 ${evaluations.length}개 · 충족 ${evaluations.filter(p=>p.state==='feasible').length}개`}>
+        {evaluations.map(p => <span key={p.value} className={`is-${p.state}${String(p.value) === String(result.best) ? ' is-best' : ''}`} title={`${p.value} · ${{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}`} />)}
+        <span className="cv-reverse-strip-legend"><i className="is-feasible" />충족 <i className="is-infeasible" />미충족 <i className="is-unknown" />미산정</span></div>}
       {!!result.regions?.length && <p>{result.regions.length>1?'분리된 충족 지점 묶음':'충족 지점 묶음'} {result.regions.map(([a,b])=>a===b?a:a+'~'+b).join(', ')} · 설정한 간격 적용</p>}
       {result.candidate && <><p>현재 {currentValue} · 검증 후보 {result.best} · {variables[axis]}</p>
-        <table><caption>목표 충족과 금융 영향</caption><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>차이</th></tr></thead>
+        <table className="cv-reverse-table"><caption>목표 충족과 금융 영향</caption><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>차이</th></tr></thead>
           <tbody>{Object.entries(result.candidate.metrics).map(([k,v]) => {
             const baselineValue=result.baseline_impact?.metrics[k];
             const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
@@ -204,8 +226,8 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <td>{result.baseline_impact?.periods[i]?.closing_cash} → {p.closing_cash}</td>
             <td>{result.baseline_impact?.periods[i]?.cash_deficit} → {p.cash_deficit}</td>
             <td>{p.debt_draw} / {p.principal_repayment} / {p.closing_debt}</td></tr>)}</tbody></table></details>
-        {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div>
-          <p>{currentValue}에서 {result.best}(으)로 변경한 새 대안 Run을 A/B 비교에 연결합니다.</p>
+        {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div className="cv-reverse-confirm">
+          <p>{currentValue}에서 {result.best}(으)로 변경한 새 수정안을 만들어 비교 화면에 추가합니다.</p>
           <button type="button" onClick={()=>setConfirm(false)}>적용 취소</button>{' '}
           <button type="button" onClick={() => {
             if (base && result.operation_id && result.candidate_hash) {
@@ -218,7 +240,8 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       {!!result.evaluations?.length && <details><summary>평가 지점 {result.evaluations.length}개</summary>
         <table><thead><tr><th>값</th><th>상태</th><th>검증 지표</th></tr></thead><tbody>{result.evaluations.map(p=>
           <tr key={p.value}><th>{p.value}</th><td>{{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}</td>
-            <td>{Object.entries(p.metrics ?? {}).map(([k,v])=>metricNames[k]+' '+formatted(v)).join(' · ') || p.reason}</td></tr>)}</tbody></table></details>}
+            <td>{Object.entries(p.metrics ?? {}).map(([k,v])=>metricNames[k]+' '+formatted(v)).join(' · ') || '이 조건의 계산 결과 없음'}</td></tr>)}</tbody></table></details>}
     </div>}
+    </div>
   </section>;
 }

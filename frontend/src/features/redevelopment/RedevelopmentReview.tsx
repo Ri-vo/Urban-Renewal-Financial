@@ -104,7 +104,7 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
       <aside className="d11-aside">
         <span className="d11-overline">다음 확인</span><h2>{viewMeta[task].next}</h2>
         <div className="d11-alert" data-priority={rulePrimary ? 'primary' : 'supporting'}>
-          <StatusBadge label="법적 Rule OFF"/><p>공식 적용성·권리 판정은 전문가와 원문으로 별도 확인합니다.</p>
+          <StatusBadge label="법적 적용 미판정"/><p>공식 적용성·권리 판정은 전문가와 원문으로 별도 확인합니다.</p>
         </div>
         <h3>현재 연결</h3>
         {context && <dl>{Object.entries(contextLabels).map(([key, label]) =>

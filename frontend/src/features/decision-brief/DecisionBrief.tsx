@@ -1,3 +1,5 @@
+import { modeLabel } from '../screening/evidence-copy';
+import type { ReactNode } from 'react';
 import { StressResult } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
 import { registerManagement } from '../../api';
@@ -57,8 +59,9 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
 }
 
 export function DecisionBrief({ proposalId, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
-  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null } }: {
+  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null }, policySlot }: {
   stress?: StressState;
+  policySlot?: ReactNode;
   proposalId?: string;
   onRegistered?: () => void;
   restoredRequest?: ReviewRequest;
@@ -93,9 +96,9 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const siteRecord = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id);
   const siteLabel = typeof siteRecord?.fields.site_name?.value === 'string' ? siteRecord.fields.site_name.value : session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결';
   const facts = [
-    ['사업지', siteLabel, session ? `${session.view.mode} · ${session.view.source.source_version}` : '출처·판본 미확인'],
-    ['개발안', request ? `Plan v${request.plan.version}` : '미확인', values?.plan.areas.building_footprint_m2 ? `건축면적 ${Number(values.plan.areas.building_footprint_m2).toLocaleString('ko-KR')} m²` : '물량 미확인'],
-    ['금융 조건', request ? request.scenario.scenario_id : '미확인', request ? `v${request.scenario.version}` : ''],
+    ['사업지', siteLabel, session ? modeLabel(session.view.mode) : '출처·판본 미확인'],
+    ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', values?.plan.areas.building_footprint_m2 ? `건축면적 ${Number(values.plan.areas.building_footprint_m2).toLocaleString('ko-KR')} m²` : '물량 미확인'],
+    ['계산에 사용한 가정', request ? '분양가·공사비·대출 금리' : '미확인', '아래 가정 항목에서 입력값을 확인할 수 있습니다'],
   ];
   const rateBps = values?.finance.loan.annual_rate_bps.value;
   const assumptions = [
@@ -164,21 +167,22 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     } finally { inFlight.current = false; }
   }
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
-    <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">Decision Brief</h2>
+    <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">판단 요약</h2>
     {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
     <div className="cv-decision-grid">
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
           <div className="cv-surface cv-decision-target">{facts.map(([label, value, sub]) => <div key={label}><span className="cv-small">{label}</span><strong>{value}</strong><span className="cv-small">{sub}</span></div>)}</div>
-          <p className="cv-tech">Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p>
+          <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>
         </section>
+        {policySlot}
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num">{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</strong><span><span className="cv-badge cv-b-sand">가정</span></span></div>)}</div>
-          <p className="cv-tech">Assumed · 개발 물량·가격·공사비·금융 조건은 미검증 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p>
+          <p className="cv-tech">개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p>
         </section>
         <section aria-labelledby="dc-result" className="cv-stack">
-          <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">Derived · {result ? '현재 입력의 API 계산 결과 · scenario_only' : '현재 입력의 결과 미산정'}</span></div>
+          <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : '현재 입력의 결과 미산정'}</span></div>
           <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
             <table className="cv-table cv-decision-result"><caption>현재 기준 결과</caption>
               <thead><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>
@@ -186,8 +190,8 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
             </table>
           </div>
           <StressResult value={stress} />
-          <details><summary>같은 사업지 A/B 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">선택한 대안 B의 현재 A/B 비교가 필요합니다.</p>}</details>
-          {timing && <details><summary>일반분양 수납 검토 근거</summary><p>scenario_only · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
+          <details><summary>같은 사업지 기준안과 수정안 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">현재 수정안으로 비교를 실행해 주세요.</p>}</details>
+          {timing && <details><summary>일반분양 수납 검토 근거</summary><p>가정에 따른 계산 · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>
         <section aria-labelledby="dc-limit" className="cv-stack"><h3 id="dc-limit" className="cv-h2">제약</h3>
           <p className="peak-constraint-chips" aria-label="제약">{[['법적 적용 미판정 · 전문가 검토 필요', 'sand'], ['공식 사업 식별 미확인', 'neutral'], ['공간 범위 미확인', 'neutral'], ['IRR·DSCR 미지원', 'muted'], [session?.view.mode === 'recorded' ? '기록 자료' : '합성 자료', 'muted']].map(([label, tone]) => <span key={label} className={`cv-badge cv-b-${tone}`}>{label}</span>)}</p>
@@ -196,7 +200,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
         </section>
         <section aria-labelledby="dc-next" className="cv-stack cv-decision-next"><h3 id="dc-next" className="cv-h2">다음 행동</h3>{[
           ['시공사 공사비 확정안 받기', '공사비 +10% 스트레스 조건에서 PF 한도 초과 여부 확인'],
-          ['공식 사업 식별·대지 범위 확인', 'Screening 미확인 항목 1·2'],
+          ['공식 사업 식별·대지 범위 확인', '자료 확인에서 사업지와 대지 관련 항목을 살펴보세요'],
           ['법적 적용 근거 전문가 검토', '자동 판정 꺼짐 · 상한 미확인'],
         ].map(([title, description], index) => <label key={title}><input type="checkbox" checked={steps[index]} onChange={() => setSteps(steps.map((done, i) => i === index ? !done : done))} /><span><strong>{title}</strong><span>{description}</span></span></label>)}</section>
       </div>
@@ -221,7 +225,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
         {register === 'idle' && <span className="cv-register-cta">{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
         <div className="cv-panel" style={{ padding: 8 }}>{[
-          ['사업지', siteLabel, '확인'], ['개발안', request ? `Plan v${request.plan.version}` : '미확인', '선택한 안'], ['금융 조건', request?.scenario.scenario_id ?? '미확인', '가정'],
+          ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·대출 금리' : '미확인', '등록 시 함께 저장'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],
           ['원천 스냅샷', session?.view.snapshot_id ?? '미확인', session?.view.source.source_version ?? '미확인'],
         ].map(([label, value, tag], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><span>{value}</span><span><span className="cv-badge cv-b-neutral">{tag}</span></span></div>)}</div>

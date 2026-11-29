@@ -1,3 +1,4 @@
+import { plainText } from '../screening/evidence-copy';
 import { StressControls } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
 import type { StressTerms } from '../fixed-stress/contract';
@@ -34,15 +35,20 @@ export function FinanceSafetyDisclosure({ session, current }: { session: Session
   const safety = reviewState.financeSupport(session);
   if (!safety || (safety.support === 'limited' && !current)) return null;
   return <>
-    <p className="bad">금융 지원 범위 · {safety.support} · {reasons[safety.reason] ?? safety.reason}</p>
-    <p>Model Unsupported · {safety.unsupported.join(', ')}</p>
+    <p className="bad">금융 지원 범위 · {safety.support === 'limited' ? '일부 항목을 가정으로 계산' : '현재 조건으로 계산할 수 없음'} · {reasons[safety.reason] ?? '입력과 자료를 확인하세요'}</p>
+    {safety.unsupported.length > 0 && <p>계산에서 제외한 항목 · {safety.unsupported.map(item => ({
+      refundable_liability_schedule: '환급금 지급 일정',
+      finance_inclusive_cost_reconciliation: '금융비가 포함된 사업비 정산',
+      distribution_eligibility: '배분 가능 여부',
+      tranches_waterfall_covenants: '대출 구간별 상환 순서와 약정 조건',
+    } as Record<string, string>)[item] ?? '기타 미지원 금융 항목').join(' · ')}</p>}
     <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
     {safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
       <li className="bad" key={warning}>{reasons[warning] ?? warning}
         {warning === 'distribution_during_funding_shortfall' && <p>이 가정에서는 자금 부족 또는 만기 미상환 상태인데 분배금 지급이 입력돼 있습니다. 분배 입력과 자금 계획을 검토하세요. 실제 사업의 분배 가능성을 확정하는 판정은 아닙니다.</p>}
         {warning === 'distribution_during_funding_shortfall' && <p>현재 함께 발생한 모델 경고: {safety.warnings.filter(item => item !== warning).map(item => reasons[item] ?? item).join(' · ') || '상세 근거 확인 필요'}</p>}
       </li>)}</ul>}
-    <p className="muted">{safety.next_action}</p>
+    <p className="muted">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p>
   </>;
 }
 
@@ -122,7 +128,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
       <p className="cv-tech">공사비 외 비용 포함 · 부분 범위·미지원이면 전체 사업 손익은 미산정입니다. 차입금은 매출과 구별합니다.</p>
       <p className="cv-tech">금융비용 {money.format(result.economics.finance_cost)}원 · 종료 월말 차입잔액 {money.format(result.closing_debt)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
       {session && <BudgetBreakdown session={session} />}
-      <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위 · source {session?.view.source.source_version} · model {result.binding.model_version}</p>
+      <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위</p>
     </section>
     <CashFlowChart periods={result.periods} />
     <details className="cv-surface cv-ledger-wrap"><summary>월별 자금 흐름 요약 · 억·만 원</summary>
@@ -165,11 +171,11 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
         </table>
       </div>
       {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}
-      <p className="cv-tech"><a href="#scenario-comparison-heading">현재 대안의 A/B 비교로 이동</a> · 수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} m² · {result.binding.model_version}</p>
+      <p className="cv-tech"><a href="#scenario-comparison-heading">기준안과 수정안 비교 보기</a> · 수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} m²</p>
     </section>
     <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
       <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
-        <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 A안·B안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
+        <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 기준안과 수정안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
       <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
         canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
     </section>

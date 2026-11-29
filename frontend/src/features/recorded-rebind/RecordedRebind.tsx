@@ -140,9 +140,7 @@ export function RecordedRebind({ api, origin, blocked, onOpen, onRecover }: {
         </label>) : <p>선택 가능한 기록 사업지가 없습니다.</p>}
       </fieldset>)}
       {selectedSite && chosenSource && <dl>
-        <div><dt>선택 사업지</dt><dd>{siteName(selectedSite)} · {selectedSite.site_id}</dd></div>
-        <div><dt>자료 버전</dt><dd>{chosenSource.source_version} · {selectedSite.version}</dd></div>
-        <div><dt>원천 스냅샷</dt><dd>{chosenSource.snapshot_id}</dd></div>
+        <div><dt>선택 사업지</dt><dd>{siteName(selectedSite)}</dd></div>
         <div><dt>자료 기준</dt><dd>{chosenSource.mode} · {chosenSource.freshness.retrieval} / {chosenSource.freshness.reference}</dd></div>
       </dl>}
       {!preview && inspection && choice && <button type="button" disabled={blocked || pending}

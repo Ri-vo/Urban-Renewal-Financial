@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { MAP_HEIGHT, MAP_WIDTH, type parcelProjection, type Position } from './parcel-projection';
@@ -144,10 +145,10 @@ function useLayer(layer: Layer | null, viewport: Viewport | null) {
 
 type LayerResult = ReturnType<typeof useLayer>;
 
-function layerStatus(label: string, enabled: boolean, viewport: Viewport | null, data: LayerResult) {
+function layerStatus(label: string, enabled: boolean, viewport: Viewport | null, data: LayerResult, showLabel = true) {
   if (!enabled) return null;
   return <p className="cv-tech" role="status" data-atlas-layer-status={label}>
-    <strong>{label}</strong>{' · '}
+    {showLabel && <><strong>{label}</strong>{' · '}</>}
     {!viewport ? '표시할 필지 범위 없음' : data === undefined ? '조회 중' : data === null ? '레이어 응답 처리 실패' :
       [data.status, `응답 ${data.provided}건 / 표시 ${data.paths.length}건`,
         data.omitted ? `잘못된 도형 ${data.omitted}건 제외` : '',
@@ -156,6 +157,28 @@ function layerStatus(label: string, enabled: boolean, viewport: Viewport | null,
         data.omittedByServer ? `제공처 도형 누락 ${data.omittedByServer}건` : '',
         ...data.reasons, data.source, `자료 제공 범위 ${data.coverage}`].filter(Boolean).join(' · ')}
   </p>;
+}
+
+/** 레이어 상태 15가지를 다섯 가지 배지로 묶는다 · 세부 문구는 배지 아래에 그대로 둔다 */
+function layerBadge(viewport: Viewport | null, data: LayerResult): { label: string; tone: string } {
+  if (!viewport) return { label: '결과 없음', tone: 'muted' };
+  if (data === undefined) return { label: '조회 중', tone: 'neutral' };
+  if (data === null) return { label: '실패', tone: 'bad' };
+  const s = data.status;
+  if (s === '조회 결과 0건') return { label: '결과 없음', tone: 'muted' };
+  if (s === states.outside || s === states.unavailable || data.reasons.includes('인덱스 이용 불가')) return { label: '쓸 수 없음', tone: 'muted' };
+  if (s === states.query_failed) return { label: '실패', tone: 'bad' };
+  if (s === states.partial || s === states.zoom_in || s === states.zoom_in_required || data.reasons.length || data.omitted || data.partial || data.omittedByServer)
+    return { label: '일부', tone: 'sand' };
+  return { label: '조회 완료', tone: 'neutral' };
+}
+
+function layerRow(label: string, control: ReactNode, enabled: boolean, viewport: Viewport | null, data: LayerResult) {
+  const badge = enabled ? layerBadge(viewport, data) : null;
+  return <li className="cv-layer-row">
+    <div className="cv-layer-top">{control}{badge && <span className={`cv-badge cv-tone-${badge.tone}`}>{badge.label}</span>}</div>
+    {enabled && layerStatus(label, enabled, viewport, data, false)}
+  </li>;
 }
 
 export function useAtlasLayers(active: boolean, projection: Projection | null) {
@@ -180,19 +203,22 @@ export function useAtlasLayers(active: boolean, projection: Projection | null) {
   const plan = useLayer(selectedPlanning, viewport);
   return {
     svg,
-    controls: <div className="cv-parcel-actions">
-      <button className="peak-button" type="button" aria-pressed={showBuildings}
-        onClick={() => setShowBuildings(value => !value)}>건물 레이어</button>
-      <label>도시계획 레이어{' '}
-        <select value={selectedPlanning ?? ''} onChange={event => {
-          const value = event.currentTarget.value;
-          setSelectedPlanning(Object.hasOwn(planningLayers, value) ? value as PlanningLayer : null);
-        }}>
-          <option value="">끄기</option>
-          {Object.entries(planningLayers).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-    </div>,
+    controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
+      <h3 id="atlas-layer-title">레이어</h3>
+      <ul>
+        {layerRow('건물', <label className="cv-check"><input type="checkbox" checked={showBuildings}
+          onChange={event => setShowBuildings(event.currentTarget.checked)} /> 건물 윤곽</label>, showBuildings, viewport, building)}
+        {layerRow(selectedPlanning ? planningLayers[selectedPlanning] : '', <label className="cv-layer-select">도시계획
+          <select value={selectedPlanning ?? ''} onChange={event => {
+            const value = event.currentTarget.value;
+            setSelectedPlanning(Object.hasOwn(planningLayers, value) ? value as PlanningLayer : null);
+          }}>
+            <option value="">끄기</option>
+            {Object.entries(planningLayers).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>, !!selectedPlanning, viewport, plan)}
+      </ul>
+      <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다{(showBuildings || selectedPlanning) && viewport ? ` · 표시 범위 등가 zoom ${viewport.zoom} · 지도 직접 이동·확대 미지원` : ''}</p>
+    </section>,
     legend: (plan?.paths.length || building?.paths.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
       {!!plan?.paths.length && selectedPlanning && <span><i style={{ background: '#3c72a0', opacity: .5 }} />{planningLayers[selectedPlanning]}</span>}
       {!!building?.paths.length && <span><i style={{ background: '#51392c', opacity: .55 }} />건물 윤곽</span>}

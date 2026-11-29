@@ -145,7 +145,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     const name = source.records?.[0]?.fields.site_name?.value;
     const id = crypto.randomUUID();
     if (!register({ local_deal_id: id, display_name: typeof name === 'string' ? name : mapping.site_id,
-      entry_origin: 'atlas', provenance: `Recorded · ${source.source_version} · ${source.snapshot_id}`,
+      entry_origin: 'atlas', provenance: '기록 자료에서 선택',
       official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(),
       ...identityFromSession(target.session) }, rawDraft)) return false;
     liveReviews.current.set(reviewId, origin);

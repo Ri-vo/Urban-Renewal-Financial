@@ -50,10 +50,12 @@ async function run() {
     });
     await page.goto(origin + '/#/atlas');
     const section = page.locator('section[aria-labelledby="parcel-map-title"]');
-    const building = section.getByRole('button', { name: '건물 레이어' });
-    const planning = section.getByLabel('도시계획 레이어');
-    const buildingStatus = section.locator('[data-atlas-layer-status="건물"]');
-    const planningStatus = section.locator('[data-atlas-layer-status]:not([data-atlas-layer-status="건물"])');
+    // Atlas B안 · 레이어는 왼쪽 레이어 카드(지도 밖)에서 켜고, 상태도 카드 안에 표시한다
+    const layerPanel = page.getByRole('region', { name: '레이어', exact: true });
+    const building = layerPanel.getByRole('checkbox', { name: '건물 윤곽' });
+    const planning = layerPanel.getByRole('combobox');
+    const buildingStatus = layerPanel.locator('[data-atlas-layer-status="건물"]');
+    const planningStatus = layerPanel.locator('[data-atlas-layer-status]:not([data-atlas-layer-status="건물"])');
     const parcel = section.locator(`[data-pnu="${candidate}"]`);
     const footprints = section.locator('[data-atlas-layer="buildings"]');
     const plans = section.locator('[data-atlas-layer="planning"]');
@@ -120,7 +122,7 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.locator('.cv-atlas-list button').nth(1).click();
     await section.locator(`[data-pnu="${gyeonggi}"]`).waitFor();
-    assert.equal(await building.getAttribute('aria-pressed'), 'false');
+    assert.equal(await building.isChecked(), false);
     await building.click();
     await footprints.waitFor();
     const moved = lastBuilding();

@@ -47,7 +47,7 @@ export function ProposalMatrix({ cases, busy, onOpen, onSourceReviewed }: {
             <p>{source.mode} · Site {source.siteId} · 판본 {source.siteVersion} · 원 조회 {source.originalState}</p>
           </details>}
           {duplicate && <p>같은 후보를 참조하는 독립 제안 · 서로 다른 Site 비교 대상에서는 중복 제외</p>}
-          <p>정량 비교불가 · 표시/비교 권리·동등 지표 정의 미확인. Rule OFF.</p>
+          <p>정량 비교불가 · 표시/비교 권리·동등 지표 정의 미확인. 자동 법적 판정 꺼짐.</p>
         </td><td><button type="button" disabled={busy} onClick={event => { opener.current = event.currentTarget; setLastOpened(deal.local_deal_id); onOpen(deal); }}>{deal.display_name} 검토 열기</button></td></tr>;
       })}
     </tbody></table>}

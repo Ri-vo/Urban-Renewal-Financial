@@ -342,8 +342,7 @@ def workflow(page, output):
     missing_id = 'f' * 32
     assert page.request.get(f'{ORIGIN}{BASE}/{missing_id}').status == 404
     page.goto(f'{ORIGIN}/#/manage/{missing_id}')
-    history_rail = page.get_by_role('complementary', name='변경 기록과 근거')
-    expect(history_rail.get_by_role('status')).to_contain_text('404')
+    expect(page.get_by_role('main').get_by_role('alert')).to_contain_text('404')
     capture(page, output, '07-project-not-found')
     page.goto(f'{ORIGIN}/#/manage/{second}')
 
@@ -364,9 +363,9 @@ def main():
                 response = page.request.get(ORIGIN + BASE)
                 assert response.status == 503, response.text()
                 page.reload()
-                history_rail = page.get_by_role('complementary', name='변경 기록과 근거')
-                expect(history_rail.get_by_role('status')).to_have_text('사업관리 저장소 미설정')
-                expect(history_rail.get_by_role('status')).to_be_visible()
+                storage_status = page.get_by_role('main').get_by_role('status')
+                expect(storage_status).to_contain_text('사업관리 기능을 아직 쓸 수 없습니다')
+                expect(storage_status).to_contain_text('관리 사업을 저장할 곳이 연결되지 않았습니다')
                 capture(page, output, '05-storage-unconfigured')
         browser.close()
     print('MF2 HTTP + Chrome at 1440 CSS px passed')

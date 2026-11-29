@@ -1,0 +1,1475 @@
+{
+ "schema": "r10-a-validation-1",
+ "generated_by": "a_pipeline.py",
+ "parser_version": "r10-a-parse-1",
+ "freeze_log": "2026-11-26T20:07:14",
+ "api_access_evidence": {
+  "requests": {
+   "source_folder": "r10a_raw",
+   "requests": 15,
+   "by_endpoint": {
+    "list.json": 8,
+    "document.xml": 7,
+    "kind.krx.co.kr": 0
+   },
+   "kind_requests": 0,
+   "http_failures": 0,
+   "dart_status": {
+    "000": 7,
+    "013": 1,
+    "None": 7
+   },
+   "retries": 0,
+   "min_gap_seconds": 5.0,
+   "gap_rule_violations_5s": 0,
+   "gap_from_other_folders_last_request_seconds": 3196.983397,
+   "other_folders_last_request_utc": {
+    "r10c34_raw": "2026-11-26T06:32:55+00:00",
+    "r10c_raw": "2026-11-26T05:40:13+00:00",
+    "r10b2_raw": "2026-11-26T04:57:31+00:00",
+    "r10b1_raw": "2026-11-26T03:47:27+00:00",
+    "r15_raw": "2026-11-26T06:38:37.016603+00:00"
+   },
+   "note": "로그 시각은 초 단위 UTC. 수집기는 여섯 원문 폴더 .last_request 최신 시각에서 5.2초 기다린다. dart_status 013 = 조회 결과 없음(신세계건설 2026-08~11)."
+  },
+  "key_handling": "실행자 개인 DART_API_KEY(팀 요건 충족 확정, 11-26). 키는 출력·저장·커밋하지 않았다. 로그 URL 은 crtfc_key 제거본."
+ },
+ "acquisition": {
+  "documents_attempted": 33,
+  "documents_retrieved": 33,
+  "opendart_document_retrieved": 31,
+  "kind_substitute_after_opendart_failure": 2,
+  "new_requests_this_task_ok": "7/7 공시서류 + 8/8 공시목록",
+  "rate": 1.0,
+  "fetched_this_task": 7,
+  "cache_reused": 26,
+  "list_requests": 8,
+  "note": "분모 = 이번 작업이 읽은 공시서류(접수번호 1회). KIND 2건(20250317004677·20260515004630)은 앞 작업에서 DART document.xml 이 상태 파일로 실패해 KIND 판본으로 확보한 것."
+ },
+ "targets_vs_actual": {
+  "companies": {
+   "target": 10,
+   "actual_in_named_10": 10,
+   "with_auto_pf_records": [
+    "DL이앤씨",
+    "GS건설",
+    "HL D&I",
+    "IPARK현대산업개발",
+    "금호건설",
+    "대우건설",
+    "상지건설",
+    "서희건설",
+    "신세계건설",
+    "코오롱글로벌",
+    "태영건설",
+    "현대건설"
+   ],
+   "named_10_with_auto_pf_records": 10,
+   "all_filers_parsed": [
+    "DL이앤씨",
+    "GS건설",
+    "HL D&I",
+    "IPARK현대산업개발",
+    "금호건설",
+    "대우건설",
+    "상지건설",
+    "서희건설",
+    "신세계건설",
+    "코오롱글로벌",
+    "태영건설",
+    "현대건설"
+   ]
+  },
+  "disclosures": {
+   "target": 100,
+   "actual_documents_read": 33,
+   "note": "목표 미달. 숫자를 채우려고 같은 회사의 다른 분기 공시를 늘리지 않았다(같은 사업지 반복 표본 금지)."
+  },
+  "records": {
+   "target": 200,
+   "records_current_raw": 1361,
+   "records_dedup": 650,
+   "records_dedup_pf": 470,
+   "records_dedup_auto_use_pf": 403,
+   "records_dedup_auto_use_all_tables": 567,
+   "records_dedup_auto_use_A": 281,
+   "records_other_guarantee_tables_auto_use": 164,
+   "records_dedup_auto_use_B": 122,
+   "facilities_seen_by_two_guarantors": 0,
+   "note": "원 레코드 = 당기 표 행·열 전부, 중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간) 1회. 서로 다른 보증 회사가 같은 사업장을 적은 경우(공동 시공)는 따로 센다. PF 레코드 = 대출 칸(잔액·기간·PF종류·채권기관·유동화 만기)이 있는 보증 표 + 차주 차입금 표. 대출 칸이 없는 보증 표(채무보증 약정·수분양자 중도금 등)는 따로 센다. 중도금·SOC 행이 PF 표 안에 섞인 경우는 이 기준으로 다 가르지 못한다."
+  }
+ },
+ "accuracy": {
+  "definition": "필드 정확도 = ok / 독립 정답 필드(실제 공시만). blocked·wrong·row_not_found 는 분자에 넣지 않는다. 합성 표 시험은 분모 밖",
+  "dev": {
+   "summary": {
+    "n": 469,
+    "ok": 422,
+    "blocked": 15,
+    "wrong_auto": 25,
+    "wrong_blocked": 0,
+    "row_not_found": 7,
+    "accuracy": 0.8998,
+    "unsupported_family_rows": 3,
+    "dash_zero_convention": 25
+   },
+   "by_doc": {
+    "20240530800642.xml": {
+     "n": 0,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": "not_measured",
+     "unsupported_family_rows": 1,
+     "dash_zero_convention": 0
+    },
+    "20240814003883.xml": {
+     "n": 3,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 3,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20241114002216.xml": {
+     "n": 2,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 2,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20241127900731.xml": {
+     "n": 0,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": "not_measured",
+     "unsupported_family_rows": 1,
+     "dash_zero_convention": 0
+    },
+    "20250321001971.xml": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20250814003824.xml": {
+     "n": 3,
+     "ok": 3,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20250825800403.xml": {
+     "n": 0,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": "not_measured",
+     "unsupported_family_rows": 1,
+     "dash_zero_convention": 0
+    },
+    "20260317000824.xml": {
+     "n": 5,
+     "ok": 5,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260324000013.xml": {
+     "n": 4,
+     "ok": 4,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260331000251_00760.xml": {
+     "n": 9,
+     "ok": 9,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260401000309_00760.xml": {
+     "n": 91,
+     "ok": 69,
+     "blocked": 0,
+     "wrong_auto": 22,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.7582,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 22
+    },
+    "20260406003199_00760.xml": {
+     "n": 7,
+     "ok": 7,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260407000982_00760.xml": {
+     "n": 3,
+     "ok": 3,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260408001333_00760.xml": {
+     "n": 19,
+     "ok": 16,
+     "blocked": 0,
+     "wrong_auto": 3,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.8421,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 3
+    },
+    "20260408003071_00760.xml": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260409002263_00760.xml": {
+     "n": 8,
+     "ok": 8,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260814002224.xml": {
+     "n": 2,
+     "ok": 2,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113000557.xml": {
+     "n": 20,
+     "ok": 20,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001461.xml": {
+     "n": 186,
+     "ok": 186,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001569.xml": {
+     "n": 5,
+     "ok": 5,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261116001348.xml": {
+     "n": 29,
+     "ok": 29,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261116001858.xml": {
+     "n": 9,
+     "ok": 9,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261117000120.xml": {
+     "n": 40,
+     "ok": 25,
+     "blocked": 15,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.625,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "kind_20250317004677.htm": {
+     "n": 2,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 2,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "by_family": {
+    "A_guarantor_pf": {
+     "n": 321,
+     "ok": 299,
+     "blocked": 15,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 7,
+     "accuracy": 0.9315,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "B_borrower_loans": {
+     "n": 148,
+     "ok": 123,
+     "blocked": 0,
+     "wrong_auto": 25,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.8311,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 25
+    },
+    "C_single_disclosure": {
+     "n": 0,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": "not_measured",
+     "unsupported_family_rows": 3,
+     "dash_zero_convention": 0
+    }
+   },
+   "excluding_dash_zero_convention": {
+    "n": 444,
+    "ok": 422,
+    "blocked": 15,
+    "wrong_auto": 0,
+    "wrong_blocked": 0,
+    "row_not_found": 7,
+    "accuracy": 0.9505,
+    "unsupported_family_rows": 3,
+    "dash_zero_convention": 0
+   },
+   "note": "dev 는 규칙을 만든 공시라 정확도 주장이 아니다. wrong_auto 25건은 모두 앞 작업 정답의 '-'=0 규칙 차이"
+  },
+  "holdout_first_run": {
+   "summary": {
+    "n": 1022,
+    "ok": 620,
+    "blocked": 362,
+    "wrong_auto": 30,
+    "wrong_blocked": 0,
+    "row_not_found": 10,
+    "accuracy": 0.6067,
+    "unsupported_family_rows": 0,
+    "dash_zero_convention": 0
+   },
+   "by_doc": {
+    "20260316001043.xml": {
+     "n": 18,
+     "ok": 16,
+     "blocked": 2,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.8889,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260401001650_00760.xml": {
+     "n": 24,
+     "ok": 24,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260414002503_00760.xml": {
+     "n": 20,
+     "ok": 20,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261112000211.xml": {
+     "n": 80,
+     "ok": 69,
+     "blocked": 0,
+     "wrong_auto": 11,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.8625,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001082.xml": {
+     "n": 360,
+     "ok": 0,
+     "blocked": 360,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001106.xml": {
+     "n": 270,
+     "ok": 241,
+     "blocked": 0,
+     "wrong_auto": 19,
+     "wrong_blocked": 0,
+     "row_not_found": 10,
+     "accuracy": 0.8926,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261116001025.xml": {
+     "n": 250,
+     "ok": 250,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "by_family": {
+    "A_guarantor_pf": {
+     "n": 978,
+     "ok": 576,
+     "blocked": 362,
+     "wrong_auto": 30,
+     "wrong_blocked": 0,
+     "row_not_found": 10,
+     "accuracy": 0.589,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "B_borrower_loans": {
+     "n": 44,
+     "ok": 44,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "by_field": {
+    "abs_maturity": {
+     "n": 102,
+     "ok": 53,
+     "blocked": 40,
+     "wrong_auto": 8,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.5196,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "borrower": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "completion_amount": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "enhancement": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "guarantee_limit": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "guaranteed_amount": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "interest_rate": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "lender": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "lender_type": {
+     "n": 102,
+     "ok": 61,
+     "blocked": 40,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.598,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "loan_balance": {
+     "n": 102,
+     "ok": 39,
+     "blocked": 40,
+     "wrong_auto": 22,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.3824,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "loan_period": {
+     "n": 60,
+     "ok": 59,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.9833,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "loan_type": {
+     "n": 102,
+     "ok": 59,
+     "blocked": 42,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 1,
+     "accuracy": 0.5784,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "outstanding_current": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "outstanding_prior": {
+     "n": 11,
+     "ok": 11,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "by_layout": {
+    "no_record": {
+     "n": 12,
+     "ok": 0,
+     "blocked": 2,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 10,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "row": {
+     "n": 420,
+     "ok": 60,
+     "blocked": 360,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.1429,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "transposed": {
+     "n": 590,
+     "ok": 560,
+     "blocked": 0,
+     "wrong_auto": 30,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.9492,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "spurious": {
+    "20260316001043.xml": {
+     "auto_records_with_new_key": 18,
+     "auto_records_duplicate_key": 2
+    },
+    "20260401001650_00760.xml": {
+     "auto_records_with_new_key": 1,
+     "auto_records_duplicate_key": 0
+    },
+    "20260414002503_00760.xml": {
+     "auto_records_with_new_key": 0,
+     "auto_records_duplicate_key": 0
+    },
+    "20261112000211.xml": {
+     "auto_records_with_new_key": 13,
+     "auto_records_duplicate_key": 14
+    },
+    "20261113001082.xml": {
+     "auto_records_with_new_key": 106,
+     "auto_records_duplicate_key": 0
+    },
+    "20261113001106.xml": {
+     "auto_records_with_new_key": 95,
+     "auto_records_duplicate_key": 9
+    },
+    "20261116001025.xml": {
+     "auto_records_with_new_key": 0,
+     "auto_records_duplicate_key": 24
+    }
+   },
+   "run_at": "2026-11-26T17:16:30",
+   "code_sha256": {
+    "a_grid.py": "cb2eff08b46283106ea17d9234a9a01881b8510ab7c5a6fa1cb7a8f1cf5dbd0b",
+    "a_parse.py": "1f139038ed44a067c912e55af28a84a8d15695971fb4fc1c1a64f4edbfba3b63",
+    "a_eval.py": "83c610c726aec79de1a2e4a81dd0e9f28abee25ac2f96b445b37546315b41ae1",
+    "a_source.py": "cb118cccab031b3edd067598c2bbe151f0b201202866da068ff7bb5531c7f63b",
+    "a_meta.py": "32df3b5e91e858b264a5f48887c1e6b2ae086a55eb529fa7dd2903452758a80c"
+   },
+   "reproduced_now": true,
+   "note": "첫 실행 그대로(고치지 않음). 회사 단위 미사용 5곳 + 차주 2곳"
+  },
+  "holdout_diagnosis_after_first_run": [
+   {
+    "doc": "20261113001106(DL이앤씨)",
+    "status": "wrong_auto",
+    "rows": 19,
+    "field": "loan_balance",
+    "cause": "가로형 표에 '기초 차입금(사채 포함)'·'기말 차입금(사채 포함)' 두 행이 있고 ENG 가 둘 다 Borrowings. 한글 사전에 '기초 차입금' 변형이 없어 둘 다 loan_balance 가 되고, 가로형 경로에는 중복 키 차단이 없어 첫 행(기초)을 썼다. fail-open"
+   },
+   {
+    "doc": "20261112000211(금호건설)",
+    "status": "wrong_auto",
+    "rows": 3,
+    "field": "loan_balance",
+    "cause": "가로형 표 '대출잔액 (전기)'·'대출잔액 (당기)' 두 행. 같은 원인(가로형 중복 키 미차단)으로 전기 행을 썼다. 값이 같은 3열은 우연히 ok. fail-open"
+   },
+   {
+    "doc": "20261112000211(금호건설)",
+    "status": "wrong_auto",
+    "rows": 8,
+    "field": "abs_maturity",
+    "cause": "채점기 결함: 값은 정답과 글자 그대로 같다('기재사항없음'). a_eval.same 이 abs_maturity 를 숫자만 비교해 숫자 없는 같은 글자를 불일치로 센다. 파서 오류 아님"
+   },
+   {
+    "doc": "20261113001082(IPARK현대산업개발)",
+    "status": "blocked",
+    "rows": 360,
+    "field": "전체",
+    "cause": "세로형 표에 '조기상환 조항'·'조기상환 대상금액'(당기·전기) 칸이 있어 '조기상환'으로 시작하는 이름이 둘 다 early_redemption → 중복 머리글 차단. 30행 묶음은 합계 검산도 불일치. 값을 내지 않았다(fail-closed, 수율 0)"
+   },
+   {
+    "doc": "20261113001106(DL이앤씨)",
+    "status": "row_not_found",
+    "rows": 10,
+    "field": "전체",
+    "cause": "채무자 칸이 '시행자'이고 대출기간 표기가 정답 키와 다르다(정답 키 'row:시행자|'26.09to'27.03'). 대응 레코드를 찾지 못함"
+   },
+   {
+    "doc": "20260316001043(신세계건설)",
+    "status": "blocked",
+    "rows": 2,
+    "field": "loan_type",
+    "cause": "대출 유형 칸이 없고 정답 전사자가 'PF종류' 칸을 loan_type 으로 적었다. 파서는 PF종류를 pf_kind 로 따로 둔다(정의 차이)"
+   }
+  ],
+  "holdout_annotation": {
+   "comparator_artifact_rows": 8,
+   "fail_open_rows_parser": 22,
+   "note": "채점기 결함 8행(같은 글자를 불일치로 셈)을 빼면 파서의 fail-open 은 22행이다. 공식 수치는 첫 실행 620/1022 그대로 둔다. 채점기·파서를 고치면 새 holdout 으로 다시 잰다."
+  }
+ },
+ "error_taxonomy": {
+  "dev": {
+   "wrong_auto|dash_zero_convention": 25,
+   "blocked|no_amount": 15,
+   "row_not_found|": 7
+  },
+  "holdout": {
+   "blocked|duplicate_header:early_redemption;total_mismatch": 270,
+   "blocked|duplicate_header:early_redemption": 90,
+   "wrong_auto|": 30,
+   "row_not_found|": 10,
+   "blocked|field_not_emitted": 2
+  }
+ },
+ "coverage": {
+  "A_guarantor_pf": {
+   "supported": [
+    "borrower_id",
+    "facility_id",
+    "loan_type",
+    "as_of_date",
+    "outstanding_amount",
+    "source_document_id",
+    "source_location",
+    "source_version",
+    "evidence_status",
+    "verification_status"
+   ],
+   "unsupported": [
+    "site_id",
+    "tranche_id",
+    "event_date",
+    "commitment_amount",
+    "interest_rate",
+    "maturity_date"
+   ],
+   "coverage": "10/16",
+   "ratio": 0.625,
+   "records": 281
+  },
+  "B_borrower_loans": {
+   "supported": [
+    "borrower_id",
+    "facility_id",
+    "loan_type",
+    "tranche_id",
+    "as_of_date",
+    "outstanding_amount",
+    "interest_rate",
+    "source_document_id",
+    "source_location",
+    "source_version",
+    "evidence_status",
+    "verification_status"
+   ],
+   "unsupported": [
+    "site_id",
+    "event_date",
+    "commitment_amount",
+    "maturity_date"
+   ],
+   "coverage": "12/16",
+   "ratio": 0.75,
+   "records": 122
+  }
+ },
+ "cross_table_checks": {
+  "20261113001461.xml": {
+   "agree": 87,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261117000120.xml": {
+   "agree": 15,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261113000557.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261116001348.xml": {
+   "agree": 36,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260319001104.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261116001858.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261113001569.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260331000251_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260401000309_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260406003199_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260407000982_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260408001333_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260408003071_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260409002263_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261116001025.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261113001106.xml": {
+   "agree": 20,
+   "disagree": 4,
+   "examples": [
+    {
+     "field": "guaranteed_amount",
+     "transposed_line": 2390,
+     "row_line": 7286
+    },
+    {
+     "field": "guaranteed_amount",
+     "transposed_line": 2390,
+     "row_line": 7288
+    },
+    {
+     "field": "guaranteed_amount",
+     "transposed_line": 2390,
+     "row_line": 7303
+    },
+    {
+     "field": "guaranteed_amount",
+     "transposed_line": 2390,
+     "row_line": 7304
+    }
+   ]
+  },
+  "20261113001082.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20261112000211.xml": {
+   "agree": 21,
+   "disagree": 3,
+   "examples": [
+    {
+     "field": "loan_balance",
+     "transposed_line": 2119,
+     "row_line": 4795
+    },
+    {
+     "field": "guaranteed_amount",
+     "transposed_line": 2241,
+     "row_line": 4844
+    },
+    {
+     "field": "guarantee_limit",
+     "transposed_line": 2240,
+     "row_line": 4844
+    }
+   ]
+  },
+  "20260316001043.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260414002503_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  },
+  "20260401001650_00760.xml": {
+   "agree": 0,
+   "disagree": 0,
+   "examples": []
+  }
+ },
+ "record_counts_by_doc": {
+  "20261113001461.xml": {
+   "records_all": 201,
+   "records_current": 132,
+   "auto_current": 124,
+   "r12_filtered": 0,
+   "unparsed": {
+    "note_row": 72
+   },
+   "tables_seen": {
+    "transposed": 8,
+    "row": 8,
+    "borrowings": 0
+   }
+  },
+  "20261117000120.xml": {
+   "records_all": 25,
+   "records_current": 25,
+   "auto_current": 16,
+   "r12_filtered": 0,
+   "unparsed": {
+    "amount_without_borrower": 20,
+    "note_row": 18
+   },
+   "tables_seen": {
+    "transposed": 8,
+    "row": 2,
+    "borrowings": 0
+   }
+  },
+  "20261113000557.xml": {
+   "records_all": 287,
+   "records_current": 175,
+   "auto_current": 174,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 17,
+    "borrowings": 0
+   }
+  },
+  "20261116001348.xml": {
+   "records_all": 256,
+   "records_current": 256,
+   "auto_current": 246,
+   "r12_filtered": 0,
+   "unparsed": {
+    "amount_without_borrower": 67
+   },
+   "tables_seen": {
+    "transposed": 18,
+    "row": 3,
+    "borrowings": 0
+   }
+  },
+  "20260319001104.xml": {
+   "records_all": 19,
+   "records_current": 19,
+   "auto_current": 13,
+   "r12_filtered": 0,
+   "unparsed": {
+    "note_row": 12
+   },
+   "tables_seen": {
+    "transposed": 0,
+    "row": 9,
+    "borrowings": 0
+   }
+  },
+  "20261116001858.xml": {
+   "records_all": 73,
+   "records_current": 73,
+   "auto_current": 60,
+   "r12_filtered": 0,
+   "unparsed": {
+    "row_without_borrower": 50
+   },
+   "tables_seen": {
+    "transposed": 4,
+    "row": 16,
+    "borrowings": 0
+   }
+  },
+  "20261113001569.xml": {
+   "records_all": 41,
+   "records_current": 41,
+   "auto_current": 13,
+   "r12_filtered": 0,
+   "unparsed": {
+    "note_row": 8
+   },
+   "tables_seen": {
+    "transposed": 0,
+    "row": 6,
+    "borrowings": 0
+   }
+  },
+  "20260331000251_00760.xml": {
+   "records_all": 42,
+   "records_current": 42,
+   "auto_current": 42,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  },
+  "20260401000309_00760.xml": {
+   "records_all": 25,
+   "records_current": 25,
+   "auto_current": 25,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 1
+   }
+  },
+  "20260406003199_00760.xml": {
+   "records_all": 13,
+   "records_current": 13,
+   "auto_current": 13,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 1
+   }
+  },
+  "20260407000982_00760.xml": {
+   "records_all": 2,
+   "records_current": 2,
+   "auto_current": 2,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  },
+  "20260408001333_00760.xml": {
+   "records_all": 5,
+   "records_current": 5,
+   "auto_current": 5,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  },
+  "20260408003071_00760.xml": {
+   "records_all": 8,
+   "records_current": 8,
+   "auto_current": 8,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  },
+  "20260409002263_00760.xml": {
+   "records_all": 15,
+   "records_current": 15,
+   "auto_current": 15,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  },
+  "20261116001025.xml": {
+   "records_all": 79,
+   "records_current": 79,
+   "auto_current": 49,
+   "r12_filtered": 0,
+   "unparsed": {
+    "amount_without_borrower": 63,
+    "row_without_borrower": 4
+   },
+   "tables_seen": {
+    "transposed": 4,
+    "row": 3,
+    "borrowings": 0
+   }
+  },
+  "20261113001106.xml": {
+   "records_all": 148,
+   "records_current": 148,
+   "auto_current": 130,
+   "r12_filtered": 0,
+   "unparsed": {
+    "note_row": 8,
+    "row_without_borrower": 2
+   },
+   "tables_seen": {
+    "transposed": 6,
+    "row": 5,
+    "borrowings": 0
+   }
+  },
+  "20261113001082.xml": {
+   "records_all": 237,
+   "records_current": 229,
+   "auto_current": 127,
+   "r12_filtered": 2,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 19,
+    "borrowings": 0
+   }
+  },
+  "20261112000211.xml": {
+   "records_all": 37,
+   "records_current": 37,
+   "auto_current": 35,
+   "r12_filtered": 0,
+   "unparsed": {
+    "note_row": 2
+   },
+   "tables_seen": {
+    "transposed": 6,
+    "row": 4,
+    "borrowings": 0
+   }
+  },
+  "20260316001043.xml": {
+   "records_all": 25,
+   "records_current": 25,
+   "auto_current": 22,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 9,
+    "borrowings": 0
+   }
+  },
+  "20260414002503_00760.xml": {
+   "records_all": 5,
+   "records_current": 5,
+   "auto_current": 5,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 1
+   }
+  },
+  "20260401001650_00760.xml": {
+   "records_all": 7,
+   "records_current": 7,
+   "auto_current": 7,
+   "r12_filtered": 0,
+   "unparsed": {},
+   "tables_seen": {
+    "transposed": 0,
+    "row": 0,
+    "borrowings": 2
+   }
+  }
+ },
+ "version_links": {
+  "20240530800642": {
+   "effective": false,
+   "group": "20231201800439;20231206800521;20231218800540;20231228800907;20240105800635;20240112800335;20240112800337;20240222800637;20240304800397;20240306800653;20240306800662;20240306800700;20240314801191;20240315801372;20240315801374;20240315801376;20240315801379;20240315801381;20240315801383;20240315801388;20240322800620;20240326800706;20240329804420;20240417800648;20240417800652;20240430801142;20240430801145;20240430801150;20240430801154;20240430801161;20240430801166;20240530800604;20240530800608;20240530800613;20240530800614;20240530800624;20240530800626;20240530800634;20240530800642;20240530800728;20240530800731;20240530800735;20240530800738;20240530800739;20240530800744;20240530800745;20240530800746;20240530800752;20240530800754;20240530800759;20240530800770;20240530800780;20240530800788;20240530800791;20260224800953;20260224800956;20260224800961;20261022800517;20261023800955;20261112800944"
+  },
+  "20240814003883": {
+   "effective": true,
+   "group": "20240814003883"
+  },
+  "20241114002216": {
+   "effective": true,
+   "group": "20241114002216"
+  },
+  "20241127900731": {
+   "effective": false,
+   "group": "20230131900310;20230208900363;20230210901162;20230210901167;20230227900486;20230324901661;20230426900506;20230518900509;20230518900511;20230530900324;20230622900436;20230626900309;20230629900390;20230823900464;20230825900481;20230825900482;20230831900687;20230831900710;20230908900439;20230908900442;20230915900427;20230919900240;20230927900663;20231108900638;20231130900713;20231226900593;20231227900843;20240115900662;20240223900576;20240226901081;20240226901137;20240229901578;20240229901596;20240229901598;20240304900875;20240315900567;20240319900267;20240328900907;20240329902559;20240430900954;20240503900445;20240529900404;20240605900543;20240619900712;20240620900264;20240626900672;20240702900224;20240711900230;20240711900233;20240730900361;20240829900379;20240830900764;20240902900551;20240930900346;20240930900350;20241023900227;20241028900658;20241031900810;20241107900605;20241122900181;20241127900731;20241128900813;20241205900479;20241224900740;20241226900340;20241227900757;20241230900954;20241230900959;20250115900295;20250115900299;20250122900489;20250122900493;20250124900443;20250227901130;20250304900220;20250306901148;20250312900179;20250312900182;20250331902487;20250430900533;20250528900578;20250530901325;20250630900886;20250728900596;20250729900520;20250731900783;20250731900784;20250820900149;20250825900280;20250912900587;20250912900590;20250930900973;20251014900560;20251031900354;20251031900357;20251031900358;20251216901814;20251224900292;20251231900573;20260130901269;20260130901283;20260226901735;20260320900921;20260521900678;20260601900820;20260625900726;20261125900786"
+  },
+  "20250321001971": {
+   "effective": true,
+   "group": "20250321001971"
+  },
+  "20250814003824": {
+   "effective": true,
+   "group": "20250814003824"
+  },
+  "20250825800403": {
+   "effective": false,
+   "group": "20220609800140;20220829800386;20220915800364;20220929800390;20221019800343;20230412800660;20230612800255;20230711800391;20250825800403;20250923800437;20250930800689;20251029800465;20260130801047;20260313801406;20260323802054;20260323802095;20260529801825;20260730800715;20260918800382;20261006800535"
+  },
+  "20260317000824": {
+   "effective": true,
+   "group": "20260317000824"
+  },
+  "20260319001104": {
+   "effective": true,
+   "group": "20260319001104"
+  },
+  "20260324000013": {
+   "effective": true,
+   "group": "20260324000013"
+  },
+  "20260331000251": {
+   "effective": true,
+   "group": "20260331000251"
+  },
+  "20260401000309": {
+   "effective": true,
+   "group": "20260401000309"
+  },
+  "20260406003199": {
+   "effective": true,
+   "group": "20260406003199"
+  },
+  "20260407000982": {
+   "effective": true,
+   "group": "20260407000982"
+  },
+  "20260408001333": {
+   "effective": true,
+   "group": "20260408001333"
+  },
+  "20260408003071": {
+   "effective": true,
+   "group": "20260408003071"
+  },
+  "20260409002263": {
+   "effective": true,
+   "group": "20260409002263"
+  },
+  "20260814002224": {
+   "effective": true,
+   "group": "20260814002224"
+  },
+  "20261113000557": {
+   "effective": true,
+   "group": "20261113000557"
+  },
+  "20261113001461": {
+   "effective": true,
+   "group": "20261113001461"
+  },
+  "20261113001569": {
+   "effective": true,
+   "group": "20261113001569"
+  },
+  "20261116001348": {
+   "effective": true,
+   "group": "20261116001348"
+  },
+  "20261116001858": {
+   "effective": true,
+   "group": "20261116001858"
+  },
+  "20261117000120": {
+   "effective": true,
+   "group": "20261116000753;20261117000120"
+  },
+  "20250317004677": {
+   "effective": null,
+   "group": null
+  },
+  "20261116001025": {
+   "effective": true,
+   "group": "20261116001025"
+  },
+  "20261113001106": {
+   "effective": true,
+   "group": "20261113001106"
+  },
+  "20261113001082": {
+   "effective": true,
+   "group": "20261113001082"
+  },
+  "20261112000211": {
+   "effective": true,
+   "group": "20261112000211"
+  },
+  "20260316001043": {
+   "effective": true,
+   "group": "20260316001043"
+  },
+  "20260414002503": {
+   "effective": true,
+   "group": "20260414002503"
+  },
+  "20260401001650": {
+   "effective": true,
+   "group": "20260401001650"
+  },
+  "20260515004630": {
+   "effective": null,
+   "group": null
+  }
+ },
+ "counterexamples": {
+  "bubal_zero_balance": [
+   {
+    "location": "20261116001858.xml#L2421",
+    "outstanding_amount": null,
+    "evidence_status": "unknown",
+    "event_date": null,
+    "guaranteed_amount_krw": 0
+   },
+   {
+    "location": "20261116001858.xml#L2524",
+    "outstanding_amount": 0,
+    "evidence_status": "observed",
+    "event_date": null,
+    "guaranteed_amount_krw": 0
+   }
+  ],
+  "rule": "잔액 0 → outstanding_amount=0(observed), event_date=null. 상환·소멸 사건은 원문 문장이 있을 때만 별도 기록",
+  "unit_typo_K20": "R15 K20(억 원 표기 = 십억원)은 표 하나로 감지할 수 없다. 표기 단위대로 환산하고 교차 표 검산이 없으면 감지 불가로 둔다(시험 test_unit_typo_not_detectable_from_one_table)"
+ },
+ "denominators": {
+  "slots": 15,
+  "companies_named": 10,
+  "documents": 33,
+  "dev_answer_fields": 469,
+  "holdout_answer_fields": 1022,
+  "synthetic_tests": "tests/test_parser_synthetic.py(분모 밖)",
+  "common_fields": 16
+ }
+}

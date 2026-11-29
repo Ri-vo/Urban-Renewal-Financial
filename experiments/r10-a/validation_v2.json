@@ -1,0 +1,604 @@
+{
+ "schema": "r10-a-validation-2",
+ "generated_by": "a_summary_v2.py",
+ "parser_version": "r10-a-parse-2",
+ "freeze_log_v2_last": "2026-11-26T21:49:09",
+ "api_access_evidence_v2": {
+  "v2_requests": 28,
+  "list_json": 16,
+  "document_xml": 12,
+  "http_200": 28,
+  "failures": 0,
+  "retries": 0,
+  "dart_status": {
+   "000": 12,
+   "013": 4
+  },
+  "min_gap_seconds_logged": 5.0,
+  "gap_note": "로그 시각은 초 단위라 5.2초 간격이 5.0 으로 보일 수 있다. 간격은 a_fetch 공유 대기(5.2초)가 강제했다.",
+  "gap_violations_under_5s": 0,
+  "first_at": "2026-11-26T12:04:30+00:00",
+  "last_at": "2026-11-26T12:08:35+00:00",
+  "excluded_main_session_requests": 8,
+  "excluded_note": "2026-11-26T11:54:45Z~11:55:27Z 8건(list 3, document 5)은 메인 세션이 후속 확인용으로 a_fetch.py 로 부른 것이라 v2 집계에서 뺐다.",
+  "v1_requests_for_reference": 15
+ },
+ "acquisition_v2": {
+  "registered_filings": 13,
+  "n0_no_periodic_report": [
+   "쌍용건설"
+  ],
+  "documents_attempted": 12,
+  "documents_retrieved": 12,
+  "note": "분모 = 등록한 접수번호(1회 요청). 쌍용건설은 정기보고서가 없어 요청하지 않았다(n=0, 대체 안 함)."
+ },
+ "accuracy": {
+  "definition": "필드 정확도 = ok / 독립 정답 필드. blocked·wrong·row_not_found·parse_error 는 분자 밖. 합성 표 시험은 분모 밖",
+  "holdout_v2_first_run_official": {
+   "summary": {
+    "n": 2050,
+    "ok": 1278,
+    "blocked": 693,
+    "wrong_auto": 2,
+    "wrong_blocked": 3,
+    "row_not_found": 74,
+    "accuracy": 0.6234,
+    "unsupported_family_rows": 0,
+    "dash_zero_convention": 0,
+    "parse_error": 0
+   },
+   "by_doc": {
+    "20250331001665_00760.xml": {
+     "n": 4,
+     "ok": 4,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20250401002275_00760.xml": {
+     "n": 12,
+     "ok": 12,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20260331004465_00760.xml": {
+     "n": 20,
+     "ok": 20,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261112000284.xml": {
+     "n": 135,
+     "ok": 120,
+     "blocked": 15,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.8889,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261113000010.xml": {
+     "n": 1005,
+     "ok": 613,
+     "blocked": 387,
+     "wrong_auto": 2,
+     "wrong_blocked": 3,
+     "row_not_found": 0,
+     "accuracy": 0.61,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261113000804.xml": {
+     "n": 170,
+     "ok": 40,
+     "blocked": 130,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.2353,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261113000948.xml": {
+     "n": 340,
+     "ok": 279,
+     "blocked": 51,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 10,
+     "accuracy": 0.8206,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261116000628.xml": {
+     "n": 90,
+     "ok": 90,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261116000690.xml": {
+     "n": 70,
+     "ok": 70,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261116001334.xml": {
+     "n": 10,
+     "ok": 10,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261116001615.xml": {
+     "n": 130,
+     "ok": 20,
+     "blocked": 110,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.1538,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    },
+    "20261116002160.xml": {
+     "n": 64,
+     "ok": 0,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 64,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0,
+     "parse_error": 0
+    }
+   },
+   "by_family": {
+    "B_borrower_loans": {
+     "n": 36,
+     "ok": 36,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "A_guarantor_pf": {
+     "n": 2014,
+     "ok": 1242,
+     "blocked": 693,
+     "wrong_auto": 2,
+     "wrong_blocked": 3,
+     "row_not_found": 74,
+     "accuracy": 0.6167,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "run_at": "2026-11-26T21:49:41",
+   "unseen": true,
+   "unscored_auto_use_records": {
+    "new_key_total(첫 실행 spurious)": 289,
+    "duplicate_key_total(첫 실행 spurious)": 244,
+    "new_key_by_table_kind": {
+     "guarantee_other": 262,
+     "pf_detail": 27
+    },
+    "label": "정답 대조 없음(검증 안 됨). fail-open 2 는 정답 키가 있는 행에서만 잰 값이다."
+   },
+   "concentration": "롯데건설 1 공시가 2,050 필드 중 1,005(49%)다. 0.6234 의 절반은 그 공시 한 건이다."
+  },
+  "holdout_v1_first_run_for_comparison": {
+   "summary": {
+    "n": 1022,
+    "ok": 620,
+    "blocked": 362,
+    "wrong_auto": 30,
+    "wrong_blocked": 0,
+    "row_not_found": 10,
+    "accuracy": 0.6067,
+    "unsupported_family_rows": 0,
+    "dash_zero_convention": 0
+   },
+   "parser": "r10-a-parse-1",
+   "unseen": true,
+   "not_same_basis": "같은 기준의 비교가 아니다: 채점기가 바뀌었고(숫자 없는 글자 비교·정답 줄 우선), 정답 범위 규칙(연결 주석만)과 공시가 다르다. 첫 판 wrong_auto 30 가운데 8 은 채점기 결함이었다."
+  },
+  "v2_on_v1_holdout_reference_not_unseen": {
+   "summary": {
+    "n": 1022,
+    "ok": 662,
+    "blocked": 360,
+    "wrong_auto": 0,
+    "wrong_blocked": 0,
+    "row_not_found": 0,
+    "accuracy": 0.6477,
+    "unsupported_family_rows": 0,
+    "dash_zero_convention": 0
+   },
+   "by_doc": {
+    "20260316001043.xml": {
+     "n": 18,
+     "ok": 18,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260401001650_00760.xml": {
+     "n": 24,
+     "ok": 24,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20260414002503_00760.xml": {
+     "n": 20,
+     "ok": 20,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261112000211.xml": {
+     "n": 80,
+     "ok": 80,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001082.xml": {
+     "n": 360,
+     "ok": 0,
+     "blocked": 360,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 0.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261113001106.xml": {
+     "n": 270,
+     "ok": 270,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    },
+    "20261116001025.xml": {
+     "n": 250,
+     "ok": 250,
+     "blocked": 0,
+     "wrong_auto": 0,
+     "wrong_blocked": 0,
+     "row_not_found": 0,
+     "accuracy": 1.0,
+     "unsupported_family_rows": 0,
+     "dash_zero_convention": 0
+    }
+   },
+   "note": "첫 판 holdout 은 v2 규칙을 만든 dev 다. 미사용 측정이 아니다."
+  },
+  "v2_on_v1_dev_reference": {
+   "summary": {
+    "n": 469,
+    "ok": 422,
+    "blocked": 15,
+    "wrong_auto": 25,
+    "wrong_blocked": 0,
+    "row_not_found": 7,
+    "accuracy": 0.8998,
+    "unsupported_family_rows": 3,
+    "dash_zero_convention": 25
+   },
+   "note": "wrong_auto 25 는 앞 작업 정답의 '-'=0 규칙 차이(dash_zero_convention)"
+  }
+ },
+ "records": {
+  "definition": "중복 제거 = 공시 안 (보증 회사, 채무자, 대출기간 숫자) 1회(A), 줄 1회(B). PF = 대출 칸이 있는 보증 표 + 차주 차입금 표. 당기만. auto_use=false 는 관측값이 아니다",
+  "all_docs": {
+   "records_dedup_pf": 675,
+   "records_dedup_pf_auto_use": 554,
+   "A_pf_auto_use": 423,
+   "B_auto_use": 131,
+   "other_guarantee_tables_auto_use": 224,
+   "companies_with_auto_pf": [
+    "DL이앤씨",
+    "GS건설",
+    "HJ중공업",
+    "HL D&I",
+    "IPARK현대산업개발",
+    "KCC건설",
+    "계룡건설산업",
+    "금호건설",
+    "대구동구복합개발1호",
+    "대우건설",
+    "두산건설",
+    "디에스루원피에프브이",
+    "디오로디엔씨",
+    "롯데건설",
+    "빌더스개발원",
+    "상지건설",
+    "서희건설",
+    "송산산업단지개발",
+    "신세계건설",
+    "아이에스동서",
+    "양주역세권개발피에프브이",
+    "에이엠플러스피에프브이위례",
+    "엠티브이반달섬개발피에프브이",
+    "자양5구역피에프브이",
+    "자양파이브피에프브이",
+    "카일룸도산",
+    "코오롱글로벌",
+    "큐브광안피에프브이",
+    "태영건설",
+    "포스코이앤씨",
+    "한신공영",
+    "현대건설"
+   ]
+  },
+  "holdout_v2_docs": {
+   "records_dedup_pf": 204,
+   "records_dedup_pf_auto_use": 150,
+   "A_pf_auto_use": 141,
+   "B_auto_use": 9,
+   "other_guarantee_tables_auto_use": 91,
+   "companies_with_auto_pf": [
+    "HJ중공업",
+    "KCC건설",
+    "계룡건설산업",
+    "두산건설",
+    "디에스루원피에프브이",
+    "롯데건설",
+    "아이에스동서",
+    "에이엠플러스피에프브이위례",
+    "엠티브이반달섬개발피에프브이",
+    "포스코이앤씨",
+    "한신공영"
+   ]
+  },
+  "per_doc": {
+   "20261113001461.xml": {
+    "filer": "대우건설",
+    "records_current": 132,
+    "auto_current": 124
+   },
+   "20261117000120.xml": {
+    "filer": "코오롱글로벌",
+    "records_current": 25,
+    "auto_current": 16
+   },
+   "20261113000557.xml": {
+    "filer": "GS건설",
+    "records_current": 175,
+    "auto_current": 122
+   },
+   "20261116001348.xml": {
+    "filer": "태영건설",
+    "records_current": 256,
+    "auto_current": 133
+   },
+   "20260319001104.xml": {
+    "filer": "상지건설",
+    "records_current": 19,
+    "auto_current": 13
+   },
+   "20261116001858.xml": {
+    "filer": "HL D&I",
+    "records_current": 73,
+    "auto_current": 60
+   },
+   "20261113001569.xml": {
+    "filer": "서희건설",
+    "records_current": 41,
+    "auto_current": 13
+   },
+   "20260331000251_00760.xml": {
+    "filer": "카일룸도산",
+    "records_current": 42,
+    "auto_current": 42
+   },
+   "20260401000309_00760.xml": {
+    "filer": "양주역세권개발피에프브이",
+    "records_current": 25,
+    "auto_current": 25
+   },
+   "20260406003199_00760.xml": {
+    "filer": "자양5구역피에프브이",
+    "records_current": 13,
+    "auto_current": 13
+   },
+   "20260407000982_00760.xml": {
+    "filer": "송산산업단지개발",
+    "records_current": 2,
+    "auto_current": 2
+   },
+   "20260408001333_00760.xml": {
+    "filer": "디오로디엔씨",
+    "records_current": 5,
+    "auto_current": 5
+   },
+   "20260408003071_00760.xml": {
+    "filer": "빌더스개발원",
+    "records_current": 8,
+    "auto_current": 8
+   },
+   "20260409002263_00760.xml": {
+    "filer": "자양파이브피에프브이",
+    "records_current": 15,
+    "auto_current": 15
+   },
+   "20261116001025.xml": {
+    "filer": "현대건설",
+    "records_current": 79,
+    "auto_current": 49
+   },
+   "20261113001106.xml": {
+    "filer": "DL이앤씨",
+    "records_current": 150,
+    "auto_current": 148
+   },
+   "20261113001082.xml": {
+    "filer": "IPARK현대산업개발",
+    "records_current": 229,
+    "auto_current": 127
+   },
+   "20261112000211.xml": {
+    "filer": "금호건설",
+    "records_current": 37,
+    "auto_current": 35
+   },
+   "20260316001043.xml": {
+    "filer": "신세계건설",
+    "records_current": 25,
+    "auto_current": 22
+   },
+   "20260414002503_00760.xml": {
+    "filer": "큐브광안피에프브이",
+    "records_current": 5,
+    "auto_current": 5
+   },
+   "20260401001650_00760.xml": {
+    "filer": "대구동구복합개발1호",
+    "records_current": 7,
+    "auto_current": 7
+   },
+   "20250331001665_00760.xml": {
+    "filer": "에이엠플러스피에프브이위례",
+    "records_current": 1,
+    "auto_current": 1
+   },
+   "20250401002275_00760.xml": {
+    "filer": "엠티브이반달섬개발피에프브이",
+    "records_current": 3,
+    "auto_current": 3
+   },
+   "20260331004465_00760.xml": {
+    "filer": "디에스루원피에프브이",
+    "records_current": 5,
+    "auto_current": 5
+   },
+   "20261112000284.xml": {
+    "filer": "HJ중공업",
+    "records_current": 47,
+    "auto_current": 45
+   },
+   "20261113000010.xml": {
+    "filer": "롯데건설",
+    "records_current": 396,
+    "auto_current": 270
+   },
+   "20261113000804.xml": {
+    "filer": "두산건설",
+    "records_current": 114,
+    "auto_current": 58
+   },
+   "20261113000948.xml": {
+    "filer": "포스코이앤씨",
+    "records_current": 232,
+    "auto_current": 224
+   },
+   "20261116000628.xml": {
+    "filer": "한신공영",
+    "records_current": 52,
+    "auto_current": 49
+   },
+   "20261116000690.xml": {
+    "filer": "계룡건설산업",
+    "records_current": 84,
+    "auto_current": 35
+   },
+   "20261116001334.xml": {
+    "filer": "아이에스동서",
+    "records_current": 19,
+    "auto_current": 5
+   },
+   "20261116001615.xml": {
+    "filer": "KCC건설",
+    "records_current": 46,
+    "auto_current": 23
+   },
+   "20261116002160.xml": {
+    "filer": "동부건설",
+    "records_current": 0,
+    "auto_current": 0
+   }
+  }
+ },
+ "targets_vs_actual": {
+  "companies": {
+   "target": 10,
+   "actual_with_auto_pf_records": 32
+  },
+  "disclosures": {
+   "target": 100,
+   "actual_documents_read": 45,
+   "note": "첫 판 33 + 두 번째 판 12. 목표 미달. 같은 회사의 다른 분기를 늘리지 않았다(같은 사업지 반복 표본 금지)."
+  },
+  "records": {
+   "target": 200,
+   "records_dedup_pf_auto_use": 554
+  },
+  "note": "탐색 목표이지 통과 조건이 아니다."
+ }
+}

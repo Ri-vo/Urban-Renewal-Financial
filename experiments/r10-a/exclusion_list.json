@@ -1,0 +1,787 @@
+{
+ "schema": "r10-a-exclusion-1",
+ "tasks": [
+  "r10-b1",
+  "r10-b2",
+  "r10-b",
+  "r10-c1",
+  "r10-c2",
+  "r10-c3",
+  "r10-c4",
+  "r10-c",
+  "r15"
+ ],
+ "cache_folders": [
+  "r10c34_raw",
+  "r10c_raw",
+  "r10b2_raw",
+  "r10b1_raw",
+  "r15_raw"
+ ],
+ "count": 101,
+ "sha256_of_sorted_list": "23ebe0fb6591ad0079b633dee995cd837117f18fd6afd7de6ecf0632015c4407",
+ "receipts": {
+  "20200907800389": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20200928800355": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20210514801191": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20210528800398": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20220225800439": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20220225800522": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20220516800527": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20220516800718": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20220811800671": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20220822800529": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20220822800531": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20221027800811": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20221028800720": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20230119800509": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20230126800631": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20230127800852": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20230522800223": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20231201800286": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20240216001387": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20240216002085": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/source_manifest.csv"
+  ],
+  "20240415800206": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20240516000947": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240516001454": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20240517800213": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240517800215": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240530800613": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240530800642": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv"
+  ],
+  "20240530800745": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240604800238": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240611000559": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20240814001586": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20240814003883": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20241114000924": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20241114002216": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20241122900181": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20241127900731": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20241213801316": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20241224900740": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20241227900757": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20250114000499": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20250217001661": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20250317004677": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20250321001971": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20250411900741": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20250513000280": [
+   "cache:r10b1_raw",
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20250514800354": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20250515001627": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20250814002480": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv"
+  ],
+  "20250814003824": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20250825800403": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20250911900381": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20250923800437": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20250930800689": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251029800195": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251029800465": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251031800374": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251110900580": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20251113000401": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251114001233": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20251114802235": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251117800148": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20251119900562": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20251212800625": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260130801047": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260316001192": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260317000824": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20260319001104": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv"
+  ],
+  "20260323000749": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260323802095": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260324000013": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20260331000251": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260401000309": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv"
+  ],
+  "20260403000990": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20260406003199": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv"
+  ],
+  "20260407000982": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv"
+  ],
+  "20260408001333": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260408003071": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260409002263": [
+   "cache:r10c_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv"
+  ],
+  "20260413000218": [
+   "cache:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20260507800246": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv"
+  ],
+  "20260513000857": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20260515001955": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20260515004630": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260521900678": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260529801825": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260604800251": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20260618800001": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20260730800715": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20260814000770": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv"
+  ],
+  "20260814002224": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20260918800382": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20261006800535": [
+   "cache:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20261029000433": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20261113000557": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv"
+  ],
+  "20261113001461": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv"
+  ],
+  "20261113001569": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20261116001348": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20261116001858": [
+   "cache:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv"
+  ],
+  "20261116001914": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv"
+  ],
+  "20261117000120": [
+   "cache:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv"
+  ],
+  "20261120000463": [
+   "cache:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv"
+  ]
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "note": "두 번째 판 동결 순서(5단계부터). 첫 판 1~4단계는 freeze_log.json. 해시는 CRLF→LF 정규화 SHA256, 시각은 KST 로컬. git 커밋 시각이 순서의 둘째 증거다(단계마다 따로 커밋).",
+ "steps": [
+  {
+   "step": 5,
+   "what": "두 번째 판 등록: v2 판정·채점 기준(a_criteria_v2.json), 제외 목록 v2(첫 판 제외 규칙 + 첫 판 R10-A 공시 + r10a_raw + 메인 세션 5건, 회사 단위 제외 포함), holdout v2 등록(공시목록 16회만 봄, 원문 미수집·미열람)",
+   "files": {
+    "a_criteria_v2.json": "36d927b34ceea9dea42e8cfcc2ba4ef33a7f56a187eef609e4151bbc662bbb15",
+    "exclusion_list_v2.json": "8c3c39d61350d8913c3325f0d4865b97ff9b51bba69e5e2a84314e8f39562ee4",
+    "holdout_registry_v2.json": "1c817f2dd41d2115b2d884662d99c32f37bb209a676bc5817a4b520aca6a58c3",
+    "a_exclusion_v2.py": "c31ff80b8d3bc01f7ca7b071106f84ca47f163173f7965b3c1d562972c3f8547",
+    "a_register_v2.py": "c34eab64271bb078790a625aac8648631ac02525f0a73aff2ac675a624ef6208",
+    "a_freeze_v2.py": "eacf68be27ea11ba32735662c34d55c0c3cc34509e211ece6c24070a6de6d6ee"
+   },
+   "at": "2026-11-26T21:07:25",
+   "notes": [
+    "첫 판 holdout 7건은 첫 실행(holdout_first_run.json) 뒤라 v2 에서 dev 로 쓴다. 그 점수는 참고값이고 미사용 측정이 아니다.",
+    "VA05 쌍용건설은 2024-01~2026-11 정기보고서 0건이라 n=0(대체하지 않음).",
+    "requests_log.jsonl 2026-11-26T11:54:45Z~11:55:27Z 8건은 메인 세션 후속 확인 요청이라 v2 요청 집계에서 뺀다. v2 요청은 12:02:42Z 이후 줄(24번째 줄부터)만 센다."
+   ]
+  },
+  {
+   "step": 6,
+   "what": "holdout v2 독립 정답 고정(v2 파서 작성 전): 원문 12건 수집(공시서류 12회) 뒤 규칙 작성자(메인)가 줄 파일을 열지 않은 상태에서 서브에이전트 4명(sonnet, medium)이 to_lines 줄만 보고 2,050행을 손으로 옮김. 메인은 형식 점검·개수만 봄",
+   "files": {
+    "expected_holdout_v2.csv": "00f90fe2b7097580dadaf5d4dae8417c9ffc4659069ce025a009b2e4f5a3c10d",
+    "a_answers_v2_merge.py": "235dd580c42181650def428905ffce9e6df7f548b989ab4a1a1de4932d72f02d",
+    "a_holdout_v2_prep.py": "234374b4b8f12d79ee31fbbffd455de245b368e79ca1844fcf5b3ec2e8b9dc16"
+   },
+   "at": "2026-11-26T21:14:17",
+   "notes": [
+    "조각 SHA256: part_1 dc4034ef…5675(224행, 계룡·동부·한신), part_2 5d8398be…4eb4e(435행, 두산·HJ·KCC), part_3 0c2cd5a9…fa44(1345행, 롯데·포스코), part_4 73610d0c…cd8a(46행, 아이에스동서·PFV 3).",
+    "전사자 보고는 경로·행 수·해시만 받았다(표 구조 힌트 없음). 전사자 노트 JSON(의문 칸)은 첫 실행 전까지 열지 않는다.",
+    "품질 고지: 전사자 2는 두산건설·KCC건설 값 일부만 다시 대조했다고 보고했다. A 계열 필드 수가 borrower 213 < loan_balance 221 로 고르지 않다(정답 자체의 누락 가능성). 고치지 않고 고정한다."
+   ]
+  },
+  {
+   "step": 7,
+   "what": "v2 파서·채점기·실행기 고정(dev 만으로 개발, holdout v2 원문·정답 미열람). 첫 실행 전",
+   "files": {
+    "a_parse_v2.py": "f0ccd8e6e47470f68e696b8f9ca15713d12b7bdccd0ff14abc816830039103d6",
+    "a_eval_v2.py": "47c744057cc7c968e82c8a5d0b7f1c19851d64bdff2c3efbecdc847cdaf6d9fc",
+    "a_holdout_v2_run.py": "bc4c4d014f3bc055141eb1aa9c32265c685ff90a25d7f20ac148f32186037601",
+    "a_devrun_v2.py": "65f2440fa3e16535c48b8a1f51612f9b14a96a0dd46d6ba77a0722107bc75c8f",
+    "tests/test_parser_v2_synthetic.py": "d610dac4f6e2d7c1f90702b5ced4b2cdca19e509e2f602804fbd1562b99e8a7b",
+    "a_grid.py": "cb2eff08b46283106ea17d9234a9a01881b8510ab7c5a6fa1cb7a8f1cf5dbd0b",
+    "a_source.py": "cb118cccab031b3edd067598c2bbe151f0b201202866da068ff7bb5531c7f63b",
+    "a_meta.py": "32df3b5e91e858b264a5f48887c1e6b2ae086a55eb529fa7dd2903452758a80c"
+   },
+   "at": "2026-11-26T21:49:09",
+   "notes": [
+    "dev 결과(고정 시점, a_devrun_v2.py): 첫 판 dev 422/469(첫 판과 같음, wrong_auto 25 는 전부 '-'=0 정답 규칙 차이), 첫 판 holdout(이제 dev, 참고값) 662/1022 = 0.6477, wrong_auto 0, row_not_found 0, 차단 360(IPARK 전부, total_mismatch). 첫 판 holdout 은 v2 규칙을 만든 공시라 미사용 측정이 아니다.",
+    "IPARK 차단 원인: 조기상환 접두어 중복은 풀었다. 남은 total_mismatch 는 원문 자체의 불일치다(연결 표 L1701: 행 '대출잔액' 칸 합 1,481,500 = 합계 행 '전기말 대출잔액' 칸, 행 '전기말' 칸 합 1,377,200 = 합계 행 '대출잔액' 칸). 어느 쪽이 맞는지 표 하나로 정할 수 없어 차단을 유지한다(검산을 느슨하게 하지 않음).",
+    "오염 고지: 6단계 뒤 정답 표본 감사자(opus, high) 보고에 값은 없으나 범위 관련 말이 섞였다('채무자 칸이 없는 표의 행', '특수관계자 보조표'). 이 말로 규칙을 더하지 않았다. 전사자 노트·감사 상세(audit.json)는 첫 실행 전까지 열지 않았다."
+   ]
+  }
+ ]
+}

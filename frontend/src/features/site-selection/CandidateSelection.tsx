@@ -264,7 +264,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
           </Suspense>}
           <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !!managementProjectId || !!connectLock || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
-            <span>원천은 사업지 식별과 근거로만 씁니다. 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다.</span></label>
+            <span>원천은 식별·근거로만 쓰고, 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다</span></label>
           <p className="cv-tech">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
           {connectLock && <p className="cv-note-sand">{connectLock}</p>}
           <button className="primary" disabled={busy || !!managementProjectId || !!connectLock || !confirmed || !selectedSite}
@@ -272,6 +272,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
               source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
               site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
             }, source, original)}>이 사업지로 Plan·Finance 연결</button>
+          {!connectLock && !confirmed && selectedSite && !managementProjectId && <p className="cv-tech">위 확인란에 체크하면 연결할 수 있습니다</p>}
         </aside>}
       </section>
       <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}

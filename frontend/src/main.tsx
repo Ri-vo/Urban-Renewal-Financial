@@ -469,7 +469,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {session.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}</section>}
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
         <h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
-        <Composition key={session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
+        <Composition key={'composition:' + session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
         {draftBlocked && <p className="cv-note-sand" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
@@ -477,7 +477,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
         <FinanceAssumptionNotice session={session} />
         <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <ConstructionPricing key={`${session.session_id}:${session.event_version}`} request={session.view.request}
+        <ConstructionPricing key={`pricing:${session.session_id}:${session.event_version}`} request={session.view.request}
           disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>

@@ -5,6 +5,8 @@ import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CvModal } from '../../shared/ui/CvModal';
+import { UnsupportedHint } from '../../shared/ui/StateBlock';
+import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
 const axisNames = {
   catalog: '후보 목록',
@@ -51,7 +53,12 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
   const example = claim.mode === 'mock' ? exampleEvidence[selected] : null;
-  const open = (key: keyof typeof axisNames) => { setSelected(key); document.getElementById('screening-evidence')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const open = (key: keyof typeof axisNames) => {
+    setSelected(key);
+    const heading = document.getElementById('screening-evidence-title');
+    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    heading?.focus({ preventScroll: true });
+  };
   return <div className="cv-stack-32">
     <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
     <div className="cv-split-right">
@@ -64,23 +71,25 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
             <strong>{axisNames[key]}</strong>
             <span><span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></span>
             <details className="cv-claim-details"><summary onClick={() => setSelected(key)}><span className="peak-sr-only">{axisNames[key]} </span>사유·기준일·범위</summary>
-              <p>{axisQuestions[key]}</p>
-              <p>자료 기준일 · {item.as_of.join(', ') || '미확인'}</p>
-              <details><summary>상태 원문·기술 정보</summary><p>{item.reason} · {item.scope}</p><p>{item.next_action}</p></details>
-              <button className="cv-link-button" onClick={() => open(key)}>근거 열람으로 이동</button>
+              <dl className="cv-claim-facts">
+                <div><dt>사유</dt><dd>{reasonLabel(item.reason, key)} · {axisQuestions[key].replace(/\.$/, '')}</dd></div>
+                <div><dt>기준일</dt><dd>{item.as_of.join(', ') || '미확인'}</dd></div>
+                <div><dt>범위</dt><dd>{plainText(item.scope)}</dd></div>
+                <div><dt>다음 할 일</dt><dd>{plainText(item.next_action)}</dd></div>
+              </dl>
+              <button type="button" className="cv-link-button" aria-label={`${axisNames[key]} 근거 열람으로 이동`} onClick={() => open(key)}>근거 열람으로 이동</button>
             </details>
             {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>주장별 출처·조회일·범위 원문</button>
-        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="주장별 출처·조회일·범위 원문" wide>
-          <p>Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.</p>
+        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>주장별 출처·조회일·범위</button>
+        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="주장별 출처·조회일·범위" wide>
+          <p>Rule OFF · 자동 법적 판정 꺼짐 · 문서 관측값과 법적 허용값을 따로 확인하세요</p>
           <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">주장별 출처·조회일·범위</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">범위</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{claim.axes[key].scope || '미확인'}</td><td>{claim.axes[key].reason}</td></tr>)}</tbody>
+            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></tr>)}</tbody>
           </table>
-          <p className="cv-tech">Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p>
-          <pre>{JSON.stringify(claim, null, 2)}</pre>
+          <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
         </CvModal>
       </section>
       <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
@@ -96,20 +105,21 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
       </aside>
     </div>
     <section id="screening-evidence" aria-labelledby="screening-evidence-title" className="cv-stack" style={{ gap: 16, paddingTop: 24 }}>
-      <h3 id="screening-evidence-title" className="cv-evidence-title">항목별 근거 열람하기</h3>
+      <h3 id="screening-evidence-title" className="cv-evidence-title" tabIndex={-1}>항목별 근거 열람하기</h3>
       <div className="cv-surface cv-evidence">
-        <div role="tablist" aria-orientation="vertical" aria-label="근거 항목" className="cv-evidence-list">{keys.map(key =>
-          <button key={key} role="tab" aria-selected={selected === key} className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
-        <div role="tabpanel" className="cv-panel cv-evidence-detail">
+        <div role="group" aria-label="확인할 항목" className="cv-evidence-list">{keys.map(key =>
+          <button key={key} type="button" className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
+        <div className="cv-panel cv-evidence-detail" aria-live="polite">
           <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
-          <div className="cv-evidence-meta">{[['출처', example?.src ?? `${claim.mode} · 사용권 ${claim.usage_rights}`], ['기준일', axis.as_of.join(', ') || example?.date || '미확인'], ['판본', example?.ver ?? `Claim ${claim.version}`], ['적용 범위', example?.scope ?? (axis.scope || '미확인')]].map(([k, v]) =>
+          <div className="cv-evidence-meta">{[['출처', example?.src ?? `${modeLabel(claim.mode)} · ${rightsLabel(claim.usage_rights)}`], ['기준일', axis.as_of.join(', ') || example?.date || '미확인'], ['판본', example?.ver ?? claimVersionLabel(claim.version)], ['적용 범위', example?.scope ?? plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : axis.reason}</p></div>
+          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : `원문 미제공 · ${reasonLabel(axis.reason, selected)}`}</p></div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
-          <p className="cv-tech cv-tech-raw">{claim.mode} · 사용권 {claim.usage_rights ?? '미확인'} · Claim {claim.version} · {axis.scope} · {axis.reason} · {axis.next_action}</p>
+          {!example && <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>}
           <div className="cv-evidence-actions">
-            <button disabled>자료 요청하기</button>
-            <button disabled>파일 올리기</button>
+            <button disabled aria-describedby="evidence-actions-why">자료 요청하기</button>
+            <button disabled aria-describedby="evidence-actions-why">파일 올리기</button>
+            <UnsupportedHint id="evidence-actions-why">자료 요청·업로드 서비스 연결 전 · 지금은 쓸 수 없습니다</UnsupportedHint>
           </div>
         </div>
       </div>
@@ -124,7 +134,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
     <div className="claim-warning">
       <strong><span aria-hidden="true">∅ </span>{readerEntry === 'screening' ? '법적 적용 미판정 · 전문가 검토 필요' : '법적 적용 미판정 · 전문가 검토 필요'}</strong>
-      <p>{readerEntry === 'screening' ? 'Rule OFF · 자동 법적 판정 꺼짐. 문서 관측값과 법적 허용값을 별도로 확인하세요.' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
+      <p>{readerEntry === 'screening' ? '자동 법적 판정 꺼짐 · 문서 관측값과 법적 허용값을 따로 확인하세요' : '자동 법적 판정 꺼짐 · 법적 상한 미확인'}</p>
       {readerEntry !== 'screening' && <p>다음 확인: 법정 대지, 유효 인가·변경판본, 적용 조례·예외 및 독립 검토 근거</p>}
     </div>
     <div className="d4-next-action">
@@ -151,12 +161,12 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
             <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
               <p>{axisQuestions[key]}</p>
               <p>자료 기준일 · {axis.as_of.join(', ') || '미확인'}</p>
-              <details><summary>상태 원문·기술 정보</summary>
-                <p>{axis.reason} · {axis.scope}</p><p>{axis.next_action}</p>
-              </details>
+              <p>상태 · {reasonLabel(axis.reason, key)}</p>
+              <p>범위 · {plainText(axis.scope)}</p>
+              <p>다음 할 일 · {plainText(axis.next_action)}</p>
             </details></dd></div>;
       })}
     </dl>
-    <details className="d4-technical"><summary>주장별 출처·조회일·범위 원문</summary><p>Claim {claim.version} · {claim.mode} · 사용권 {claim.usage_rights}</p><pre>{JSON.stringify(claim, null, 2)}</pre></details>
+    <details className="d4-technical"><summary>주장별 출처·조회일·범위</summary><p>{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p></details>
   </div>;
 }

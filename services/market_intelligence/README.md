@@ -2,6 +2,8 @@
 
 이 구현은 검토된 Site 연결과 원천 판본을 로컬 JSON 스냅샷으로 조립한다. Release 상태는 **부분 검증**이다. 공급·경쟁률·입주예정·지역 미분양은 아래 검토 사례에 사용할 수 있다. 반경 거래는 원천 수집 범위와 확인된 필지 위치가 제한된 탐색 결과다.
 
+PostgreSQL의 검토 스냅샷 등록, 명시적 해시 선택, 캐시 장애 동작과 사이트별 근거·승인 일관성은 [DB-L5](../source_geo/DB_L5.md#db-l5-c-p32-스냅샷-연결--부분-검증)를 참조한다. HTTP와 Finance는 같은 저장소를 사용한다.
+
 ## HTTP 계약
 
 Review UI와 같은 origin에서 GET /api/p32/market-evidence?site=gocheok4 를 호출한다. 서버의 P32_MARKET_SNAPSHOT 환경변수에 생성한 JSON 경로를 제공한다. 요청에는 운영자가 검토한 Site 키 한 개가 필요하다. 응답은 schema_version, site.official_ref, site.sources, indicators, finance 를 포함한다. 400은 잘못된 쿼리, 404는 등록되지 않은 Site, 503은 읽을 수 있는 운영 스냅샷이 없음을 뜻한다. 스냅샷 교체는 원자적이다. HTTP 요청은 외부 API를 호출하지 않는다.

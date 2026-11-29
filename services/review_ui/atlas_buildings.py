@@ -38,7 +38,7 @@ def query(query_string, index_path=None):
             west, south, east, north = bounds
             rows = db.execute('''SELECT b.feature FROM building_bounds r JOIN buildings b ON b.id=r.id
                 WHERE r.maxx>=? AND r.minx<=? AND r.maxy>=? AND r.miny<=?
-                ORDER BY b.id LIMIT ?''', (west, east, south, north, MAX_FEATURES + 1)).fetchall()
+                ORDER BY b.id''', (west, east, south, north))
             window = box(*bounds)
             invalid = 0
             for row in rows:
@@ -48,12 +48,12 @@ def query(query_string, index_path=None):
                     if geometry.is_empty or not geometry.is_valid:
                         invalid += 1
                     elif geometry.intersects(window):
+                        if len(result['features']) == MAX_FEATURES:
+                            result['partial_reasons'].append('feature_limit')
+                            break
                         result['features'].append(feature)
                 except (ValueError, TypeError, KeyError, AttributeError, GEOSException):
                     invalid += 1
-            if len(rows) > MAX_FEATURES:
-                result['features'] = result['features'][:MAX_FEATURES]
-                result['partial_reasons'].append('feature_limit')
             if invalid or int(metadata.get('invalid_count', '0')):
                 result['partial_reasons'].append('invalid_geometries_skipped')
             if metadata.get('complete') != 'true':

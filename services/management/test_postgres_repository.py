@@ -1,0 +1,136 @@
+"""Run only against an empty, disposable PostgreSQL database."""
+from decimal import Decimal
+import multiprocessing
+import os
+from pathlib import Path
+import unittest
+from threading import Thread
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from services.management.postgres_repository import PostgresRepository, _from_json, _json
+from services.management.service import ManagementService
+from services.management.test_service import ledger
+from services.management.test_store import registration
+
+
+def register_worker(dsn, start, results):
+    start.wait()
+    service = ManagementService(PostgresRepository.from_dsn(dsn))
+    item, created = service.register(registration())
+    results.put((item["id"], created))
+
+
+class StorageJsonTest(unittest.TestCase):
+    def test_exact_decimal_and_user_marker_round_trip(self):
+        value = {
+            "amount": Decimal("9007199254740993.1200"),
+            "source": {"$peak_value": ["decimal", "1.23"]},
+            "nested": [34, 0.5, {"amount": Decimal("-0.00000000000100")}],
+        }
+        decoded = _from_json(_json(value))
+        self.assertEqual(decoded, value)
+        self.assertEqual(decoded["amount"].as_tuple(), value["amount"].as_tuple())
+        self.assertIsInstance(decoded["nested"][1], float)
+        with self.assertRaises(ValueError):
+            _json({"amount": Decimal("NaN")})
+
+
+@unittest.skipUnless(os.environ.get("PEAK_TEST_POSTGRES_DSN"), "Requires disposable PostgreSQL")
+class PostgresIntegrationTest(unittest.TestCase):
+    def test_migration_concurrent_registration_revision_and_rollback(self):
+        import psycopg
+
+        dsn = os.environ["PEAK_TEST_POSTGRES_DSN"]
+        migration = Path(__file__).with_name("migrations") / "0001_business.sql"
+        with psycopg.connect(dsn) as conn:
+            conn.execute(migration.read_text(encoding="utf-8-sig"))
+
+        ctx = multiprocessing.get_context("spawn")
+        start, results = ctx.Event(), ctx.Queue()
+        workers = [ctx.Process(target=register_worker, args=(dsn, start, results)) for _ in range(2)]
+        try:
+            for worker in workers:
+                worker.start()
+            start.set()
+            first, second = (results.get(timeout=20) for _ in workers)
+            self.assertEqual(first[0], second[0])
+            self.assertEqual({first[1], second[1]}, {True, False})
+        finally:
+            for worker in workers:
+                if worker.pid is not None:
+                    worker.join(timeout=3)
+                    if worker.is_alive():
+                        worker.terminate()
+                        worker.join()
+
+        pid = first[0]
+        repo = PostgresRepository.from_dsn(dsn)
+        service = ManagementService(repo)
+        service.revise(pid, {"expected_version": 1, "snapshot": {}, "reason": "test"}, baseline=True)
+        service.revise(pid, {"expected_version": 1, "snapshot": {}, "reason": "test forecast"})
+        with self.assertRaises(RuntimeError):
+            with repo.transaction() as state:
+                state["projects"][pid]["forecast_version"] = 99
+                raise RuntimeError("rollback")
+        reopened = PostgresRepository.from_dsn(dsn)
+        with reopened.transaction() as state:
+            project = state["projects"][pid]
+            self.assertEqual([row["version"] for row in project["baselines"]], [1, 2])
+            self.assertEqual(project["forecast_version"], 2)
+            self.assertEqual(len(project["changes"]), 3)
+
+        finance = registration("finance")
+        finance.update(site={"id": "synthetic"}, plan_ref="AB",
+                       scenario_ref="DEV1-synthetic-benchmark",
+                       source_snapshot={"source_version": "synthetic-AB-v1"})
+        finance_id = service.register(finance)[0]["id"]
+        request = ledger()
+        service.revise(finance_id, {"expected_version": 1, "reason": "test",
+                                    "snapshot": {"finance_input": request}})
+        result = service.calculate(finance_id, {
+            "baseline_version": 1, "forecast_version": 2,
+            "model": "dev1-monthly-1.0", "input": request,
+        })
+        self.assertEqual(
+            ManagementService(reopened).calculation(finance_id, result["id"]), result
+        )
+
+        app_access = migration.with_name("0002_app_access.sql")
+        with psycopg.connect(dsn) as conn:
+            conn.execute(app_access.read_text(encoding="utf-8-sig"))
+            conn.execute("CREATE ROLE peak_test_app LOGIN")
+            conn.execute("GRANT peak_management_app TO peak_test_app")
+
+        app_dsn = psycopg.conninfo.make_conninfo(dsn, user="peak_test_app")
+        app_repository = PostgresRepository.from_dsn(app_dsn)
+        app_service = ManagementService(app_repository)
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with psycopg.connect(app_dsn) as conn:
+                conn.execute("DELETE FROM management.change_events")
+
+        with psycopg.connect(dsn) as blocker:
+            blocker.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
+            with self.assertRaises(psycopg.errors.LockNotAvailable):
+                app_service.get(pid)
+        app_service.revise(pid, {"expected_version": 2, "snapshot": {}, "reason": "app write"})
+
+        from services.management.postgres_server import create_server
+
+        for configured, status in ((None, 503), (app_dsn, 200)):
+            with create_server(0, configured) as server:
+                thread = Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    url = f"http://127.0.0.1:{server.server_port}/api/management/projects/{pid}"
+                    if status == 503:
+                        with self.assertRaises(HTTPError) as error:
+                            urlopen(url, timeout=5)
+                        self.assertEqual(error.exception.code, 503)
+                        error.exception.close()
+                    else:
+                        with urlopen(url, timeout=5) as response:
+                            self.assertEqual(response.status, 200)
+                finally:
+                    server.shutdown()
+                    thread.join()

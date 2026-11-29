@@ -1,6 +1,7 @@
 import { StressResult } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
 import { registerManagement } from '../../api';
+import { UnsupportedHint } from '../../shared/ui/StateBlock';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
@@ -121,6 +122,14 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const inFlight = useRef(false);
   const eligible = !!session && !!result && !!proposalId && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
+  // 등록 버튼이 막힌 이유를 버튼 옆에 하나만 보여준다
+  const registerWhy = eligible ? '' : !session || !result ? '현재 조건의 계산 결과가 있어야 등록할 수 있습니다'
+    : needsRecheck ? '입력이 바뀌었습니다 · 사업수지에서 다시 계산하세요'
+    : !proposalId ? '제안으로 보관한 검토에서만 등록할 수 있습니다'
+    : !review.decision ? '판단을 먼저 고르세요' : !review.note.trim() ? '판단 메모를 적어 주세요'
+    : evidencePending ? '근거 확인이 끝난 뒤 등록할 수 있습니다'
+    : storageUnavailable ? '이 탭의 임시 보관을 쓸 수 없어 등록할 수 없습니다'
+    : busy ? '처리 중입니다' : '지금은 편집할 수 없습니다';
   async function registerProject() {
     if (!eligible || !session || !result || !review.decision || !proposalId || !managementStart || inFlight.current) return;
     inFlight.current = true;
@@ -156,7 +165,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   }
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
     <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">Decision Brief</h2>
-    {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다.' : '현재 계산 결과가 없습니다.'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다. Finance에서 현재 조건으로 다시 계산하세요.</p><a className="peak-button" href="#/finance">Finance에서 재계산</a></div>}
+    {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
     <div className="cv-decision-grid">
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
@@ -209,7 +218,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     </div>
     <section id="register" aria-labelledby="dc-register" className="cv-surface cv-register">
       <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
-        {register === 'idle' && <Button disabled={!eligible} onClick={() => setRegister('form')}>관리 사업으로 등록</Button>}</div>
+        {register === 'idle' && <span className="cv-register-cta">{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `Plan v${request.plan.version}` : '미확인', '선택한 안'], ['금융 조건', request?.scenario.scenario_id ?? '미확인', '가정'],

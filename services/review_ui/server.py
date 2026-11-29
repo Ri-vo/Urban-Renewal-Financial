@@ -15,6 +15,7 @@ from .atlas_buildings import query as query_buildings
 from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
 from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
+from .atlas_parcels import InventoryUnavailable
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -51,6 +52,9 @@ class Handler(ApiHandler):
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
+        from .source_geo_postgres import PostgresParcelInventory, database_mode
+        if database_mode():
+            return PostgresParcelInventory()
         mode, path = inventory_source()
         if mode == 'file':
             from .atlas_file_inventory import file_inventory
@@ -122,6 +126,8 @@ class Handler(ApiHandler):
                     'planning': parcel_intersections(matches[0]['geometry']),
                     'notices': PARCEL_NOTICES.get(pnu, []),
                 })
+        except InventoryUnavailable:
+            return self.respond(503, {'error': 'inventory_unavailable'})
         except SessionError as error:
             return self.respond(error.status, {'error': error.code})
         except ValueError as error:
@@ -380,6 +386,8 @@ class Handler(ApiHandler):
                     parsed.query, boundaries=self.redevelopment_boundaries,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError:
@@ -400,9 +408,10 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
+            from .source_geo_postgres import catalog, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, search(parsed.query))
+                return self.respond(200, (catalog if database_mode() else search)(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -452,9 +461,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
+            from .atlas_parcels import InventoryUnavailable
+            from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, query_buildings(parsed.query))
+                return self.respond(200, (buildings if database_mode() else query_buildings)(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -496,11 +509,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import membership_query
+            from .atlas_parcels import InventoryUnavailable, membership_query
 
             try:
                 self.check_origin()
                 return self.respond(200, self.atlas_membership().lookup(**membership_query(parsed.query)))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -517,7 +532,7 @@ class Handler(ApiHandler):
                 self.check_origin()
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
-                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership()))
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))
                 lookup = membership_query(parsed.query, keys={'site_id'}) if parsed.query else {}
                 return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:

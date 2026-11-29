@@ -8,6 +8,7 @@ import { financeInput, loadReferencedCalculation, requestCalculation, type Manag
 import { decisionData, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
+import { useEditorFocus } from './useEditorFocus';
 import { RiskCreateForm } from './RiskCreateForm';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
 import { readPipeline } from '../deal-pipeline/pipeline';
@@ -58,6 +59,15 @@ export function ProjectManagement() {
   const riskReturn = useRef<{ projectId: string; riskId: string; target: string } | null>(null);
   const riskDetail = useRef<HTMLDivElement>(null);
   const writing = useRef(new Set<string>());
+  const editorFocus = useEditorFocus(activeId, !!record, !!editor, saving || calculating);
+  function openEditor(next: NonNullable<typeof editor>, target: HTMLButtonElement) {
+    editorFocus.remember(target.id, next.project.id);
+    setEditor(next);
+  }
+  function closeEditor(expected = editor) {
+    if (expected) editorFocus.restore(expected.project.id);
+    setEditor(current => current === expected ? null : current);
+  }
   const previousProject = useRef<string | null>(null);
   const returnContext = useRef<{ id: string; opener: HTMLElement; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -263,7 +273,7 @@ export function ProjectManagement() {
     else if (activeEditor && !saving && !calculating) {
       event.preventDefault();
       if (activeEditor.kind === 'risk-create') closeRiskCreate();
-      else setEditor(null);
+      else closeEditor();
     }
   }}>
     <header className="pm-header">
@@ -282,7 +292,7 @@ export function ProjectManagement() {
         <a className="peak-button" data-return-anchor="origin-proposal" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
         <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
         <Button disabled>당시 판단 다시 열기</Button>
-        <small>당시 판단 스냅샷 미지원</small>
+        <small>{mb1?.decision?.status === 'captured' ? '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다' : '당시 판단 스냅샷 미지원'}</small>
       </div>
     </header>
 
@@ -298,10 +308,10 @@ export function ProjectManagement() {
           kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
           openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
           comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
-          saving={saving || calculating || !record} onCancel={() => setEditor(null)}
+          saving={saving || calculating || !record} onCancel={() => closeEditor()}
           onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
             const result = await write();
-            setEditor(current => current === activeEditor ? null : current);
+            closeEditor(activeEditor);
             return result;
           })}
         />}
@@ -325,16 +335,16 @@ export function ProjectManagement() {
         }}>위험 상세로 돌아가기</Button>}
         {tab === 0 && <section role="tabpanel" id="pm-panel-0" aria-labelledby="pm-tab-0" className="pm-section">
           {record && <div className="pm-edit-actions">
-            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'milestone', project: record })}>일정 등록</Button>
+            <Button id="pm-milestone-create" disabled={saving || calculating} onClick={event => openEditor({ kind: 'milestone', project: record }, event.currentTarget)}>일정 등록</Button>
             {row && <>
-              <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'milestone', project: record, milestoneId: row.id })}>선택 일정 수정</Button>
-              <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'baseline', project: record, milestoneId: row.id })}>기준일 개정</Button>
+              <Button id="pm-milestone-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'milestone', project: record, milestoneId: row.id }, event.currentTarget)}>선택 일정 수정</Button>
+              <Button id="pm-milestone-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record, milestoneId: row.id }, event.currentTarget)}>기준일 개정</Button>
             </>}
           </div>}
           {mb1?.pf && <div className="pm-panel">
             <p>브릿지 만기 {mb1.pf.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1.pf.first_pf_expected_draw ?? '미확정'}</p>
             <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
-            {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'pf', project: record })}>PF 일정 수정</Button>}
+            {record && <Button id="pm-pf-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'pf', project: record }, event.currentTarget)}>PF 일정 수정</Button>}
             {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
               select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
@@ -408,7 +418,7 @@ export function ProjectManagement() {
           {risk && <div ref={riskDetail} className="pm-surface pm-risk-detail">
             <div><small className="muted">{risk.source}</small><h3>{risk.title}</h3><Badge tone={risk.tone}>{risk.status}</Badge></div>
             <dl>
-              <dt>원인 일정</dt><dd>{risk.cause}</dd><dt>연결 자금</dt><dd>{risk.fund}</dd><dt>영향</dt><dd>{risk.impact}</dd>
+              <dt>원인 일정</dt><dd>{risk.schedule >= 0 ? schedule[risk.schedule].name : '연결 일정 없음'}</dd><dt>연결 자금</dt><dd>{risk.fund}</dd><dt>영향</dt><dd>{risk.impact}</dd>
               <dt>담당 · 기한</dt><dd>{`${risk.owner ?? '미지정'} · ${risk.due ?? '미지정'}`}</dd>
             </dl>
             {risk.needsAssignment && <form className="pm-panel pm-assign" onSubmit={event => { event.preventDefault(); void assign(); }}>
@@ -417,7 +427,7 @@ export function ProjectManagement() {
               <Button kind="primary" type="submit" disabled={!form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
             </form>}
             <div className="actions">
-              {record && <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'risk', project: record, riskId: risk.id })}>위험 조치 수정</Button>}
+              {record && <Button id="pm-risk-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'risk', project: record, riskId: risk.id }, event.currentTarget)}>위험 조치 수정</Button>}
               <Button id="pm-risk-origin" disabled={risk.schedule < 0} onClick={() => {
                 if (activeId) riskReturn.current = { projectId: activeId, riskId: risk.id, target: '#pm-risk-origin' };
                 select({ scheduleId: risk.milestone_id, tab: 0 });
@@ -451,9 +461,9 @@ export function ProjectManagement() {
                 : '연결된 계산 미산정'}</p>
           </section>}
           {record && <div className="pm-edit-actions">
-            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'actual', project: record })}>월별 실적 입력</Button>
-            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'baseline', project: record })}>기준계획 개정</Button>
-            <Button disabled={saving || calculating} onClick={() => setEditor({ kind: 'forecast', project: record })}>전망 수정</Button>
+            <Button id="pm-actual-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'actual', project: record }, event.currentTarget)}>월별 실적 입력</Button>
+            <Button id="pm-plan-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record }, event.currentTarget)}>기준계획 개정</Button>
+            <Button id="pm-forecast-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'forecast', project: record }, event.currentTarget)}>전망 수정</Button>
           </div>}
           {mb1?.comparison && !saving && !calculating && <div className="pm-surface pm-table-scroll">
             <table className="pm-table">

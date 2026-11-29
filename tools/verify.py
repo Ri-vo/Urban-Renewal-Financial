@@ -18,7 +18,7 @@ SUITES = {
     "dev1": (("-m", "unittest", "discover", "-s", "urban-renewal-data/tests", "-v"), None),
     "r2": (("-m", "unittest", "discover", "-s", "tools/r2_validation/tests", "-v"), None),
     "r3": (("-m", "pytest", "tools/r3_validation/tests", "-q", "-p", "no:cacheprovider"), None),
-    "root": (("-m", "pytest", "tests", "services/screening_adapter/tests", "services/v1_validation", "services/x1_consumer", "-q", "-p", "no:cacheprovider"), None),
+    "root": (("-m", "pytest", "tests", "services/screening_adapter/tests", "services/v1_validation", "services/x1_consumer", "services/management", "services/source_geo", "-q", "-p", "no:cacheprovider"), None),
 }
 CORE = tuple(SUITES)
 # The DEV1 contract workflow runs both suites as part of its offline replay.

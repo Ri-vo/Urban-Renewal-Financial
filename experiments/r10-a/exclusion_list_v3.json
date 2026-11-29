@@ -1,0 +1,2989 @@
+{
+ "schema": "r10-a-exclusion-3",
+ "base": "R10-A holdout v3 제외 목록(접수번호·회사). 기존 exclusion_list*.json 은 건드리지 않고 exclusion_list_v3.json 에 쓴다.\n새 원문 폴더(r10a_h3_raw)에 목록 JSON 이 생기기 전에 만든다(후보가 스스로를 제외하지 않도록). 그래서 r10a_h3_raw 는 보지 않는다.\n\n접수번호 제외(합집합, 보수적으로 넓게)\n1. 두 번째 판 규칙 전부(a_exclusion_v2.collect_receipts: 앞 작업 manifest·정답표·원문 캐시 파일명, 첫 판 R10-A 공시, r10a_raw, 메인 세션 5건).\n2. 저장소 experiments/ 아래 모든 .json·.csv·.md·.py 안의 14자리 접수번호(20 으로 시작). holdout 등록부 전부(r10-a v1·v2, r10-b2,\n   r10-c1~c4, r15), 제외 목록, 개발·holdout 정답(expected_holdout_v2.csv 포함), source_manifest*.csv(dev round4 포함)가 들어간다.\n3. CrossReview 폴더 아래 모든 파일·폴더 이름의 접수번호(원문 캐시 6곳, work, 다른 작업 사본의 _data·_fetched 등). r10a_h3_raw·이 작업 사본 제외.\n4. 원문 폴더 requests_log.jsonl 안 document 요청의 접수번호(받았다가 지운 것까지).\n회사 제외(두 번째 판과 같이 회사 단위로도 미사용)\n- a_exclusion_v2.collect_companies(모든 원문 폴더 list_*.json 의 회사 코드·이름, 모든 source_manifest.csv 의 회사 이름)\n- + experiments/ 아래 모든 source_manifest*.csv 의 corp_code·corp_name, 모든 holdout_registry*.json 의 corp_code·filer.",
+ "count": 329,
+ "sha256_of_sorted_list": "1672aac825f7acfb1163932c73e337ffe5429c41d770935c45f99873c998ef69",
+ "receipts": {
+  "20200407000284": [
+   "repo:r10-c1"
+  ],
+  "20200907800389": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20200928800355": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20210514801191": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20210528800398": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20220225800439": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20220225800522": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20220516800527": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20220516800718": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20220609800140": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20220811800671": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20220822800529": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20220822800531": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20220829800386": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20220915800364": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20220929800390": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20221019800343": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20221027800811": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20221028800720": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20230119800509": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20230126800631": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20230127800852": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20230131900310": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230208900363": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230210901162": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230210901167": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230227900486": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230306800845": [
+   "cache:r10a_raw",
+   "main_session_2026-11-26",
+   "name:r10a_raw",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "reqlog:r10a_raw"
+  ],
+  "20230320801125": [
+   "cache:r10a_raw",
+   "main_session_2026-11-26",
+   "name:r10a_raw",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "reqlog:r10a_raw"
+  ],
+  "20230320801149": [
+   "cache:r10a_raw",
+   "main_session_2026-11-26",
+   "name:r10a_raw",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "reqlog:r10a_raw"
+  ],
+  "20230324901661": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230330802013": [
+   "cache:r10a_raw",
+   "main_session_2026-11-26",
+   "name:r10a_raw",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "reqlog:r10a_raw"
+  ],
+  "20230412800660": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230426900506": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230518900509": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230518900511": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230522800223": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20230530900324": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230612800255": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230622900436": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230626900309": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230629900390": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230711800391": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230823900464": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230825900481": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230825900482": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230831900687": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230831900710": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230908900439": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230908900442": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230915900427": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230919900240": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20230927900663": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231108900638": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231130900713": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231201800286": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20231201800439": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231206800521": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231218800540": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231226900593": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231227900843": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20231228800907": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240105800635": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240112800335": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240112800337": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240115900662": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240216001387": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20240216002085": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c3"
+  ],
+  "20240222800637": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240223900576": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240226901081": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240226901137": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240229901578": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240229901596": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240229901598": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240304800397": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240304900875": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240306800653": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240306800662": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240306800700": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240314801191": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801372": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801374": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801376": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801379": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801381": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801383": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315801388": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240315900567": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240319900267": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240322800620": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240326800706": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240328900907": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240329804420": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240329902559": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240415800206": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20240417800648": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240417800652": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430000715": [
+   "repo:r10-a"
+  ],
+  "20240430801142": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430801145": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430801150": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430801154": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430801161": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430801166": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240430900954": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240503900445": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240516000947": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "reqlog:r10b1_raw"
+  ],
+  "20240516001391": [
+   "repo:r10-a"
+  ],
+  "20240516001454": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b1_raw"
+  ],
+  "20240516001831": [
+   "repo:r10-a"
+  ],
+  "20240516002354": [
+   "repo:r10-a"
+  ],
+  "20240516171307": [
+   "repo:r8-api-transfer"
+  ],
+  "20240517800213": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240517800215": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240529900404": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800604": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800608": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800613": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240530800614": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800624": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800626": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800634": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800642": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20240530800728": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800731": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800735": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800738": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800739": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800744": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800745": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240530800746": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800752": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800754": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800759": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800770": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800780": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800788": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240530800791": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240604800238": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240605900543": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240611000559": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20240619900712": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240620900264": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240626900672": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240702900224": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240711900230": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240711900233": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240730900361": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240814001586": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20240814003883": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b1_raw"
+  ],
+  "20240829900379": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240830900764": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240902900551": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240930900346": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20240930900350": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241023900227": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241028900658": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241031900810": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241107900605": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241114000924": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "reqlog:r10b1_raw"
+  ],
+  "20241114002216": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20241122900181": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20241127900731": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20241128900813": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241205900479": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241213801316": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20241224900740": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20241226900340": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241227900757": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20241230900954": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20241230900959": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250114000499": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20250115900295": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250115900299": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250122900489": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250122900493": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250124900443": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250217001661": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c34_raw"
+  ],
+  "20250227901130": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250304900220": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250306901148": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250312900179": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250312900182": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250314000900": [
+   "repo:r10-a"
+  ],
+  "20250317004677": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b1_raw"
+  ],
+  "20250321001971": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b1_raw"
+  ],
+  "20250331001665": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20250331902487": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250401002275": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20250407000428": [
+   "repo:r10-a"
+  ],
+  "20250407004330": [
+   "repo:r10-a"
+  ],
+  "20250408001151": [
+   "repo:r10-a"
+  ],
+  "20250411900741": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20250430900533": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250513000280": [
+   "cache:r10b1_raw",
+   "cache:r10b2_raw",
+   "name:r10b1_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "repo:test_offline_pf_recheck.py",
+   "reqlog:r10b1_raw"
+  ],
+  "20250514800354": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20250515001627": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20250528900578": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250530901325": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250611000478": [
+   "repo:r10-a",
+   "repo:r15"
+  ],
+  "20250613000032": [
+   "repo:r10-a"
+  ],
+  "20250630900886": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250728900596": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250729900520": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250731900783": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250731900784": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250814002480": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "reqlog:r10b2_raw"
+  ],
+  "20250814003824": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20250820900149": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250825800403": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c4",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20250825900280": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250911900381": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c1",
+   "reqlog:r10b2_raw"
+  ],
+  "20250912900587": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250912900590": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20250923800437": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20250930800689": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20250930900973": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251014900560": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251029800195": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251029800465": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251031800374": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251031900354": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251031900357": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251031900358": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251110900580": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20251113000401": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251114001233": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20251114802235": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251117800148": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251119900562": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20251212800625": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20251216901814": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251223800423": [
+   "repo:p33-data-acquisition",
+   "repo:p33-integrated",
+   "repo:r10-a"
+  ],
+  "20251223800465": [
+   "repo:p33-data-acquisition",
+   "repo:p33-integrated"
+  ],
+  "20251223800488": [
+   "repo:p33-data-acquisition"
+  ],
+  "20251224900292": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20251231900573": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260130801047": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20260130901269": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260130901283": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260224800953": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260224800956": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260224800961": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260226901735": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260313801406": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260316001043": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20260316001192": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:p33-data-acquisition",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20260317000824": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c34_raw"
+  ],
+  "20260318001029": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260318001249": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260319001104": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260320900921": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260323000749": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r15",
+   "reqlog:r10b2_raw"
+  ],
+  "20260323802054": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260323802095": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20260324000013": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b2_raw"
+  ],
+  "20260331000251": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r15",
+   "reqlog:r10c_raw"
+  ],
+  "20260331004465": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20260401000309": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c_raw"
+  ],
+  "20260401001650": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20260403000990": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260406003199": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "reqlog:r10c_raw"
+  ],
+  "20260407000982": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "reqlog:r10c_raw"
+  ],
+  "20260408001333": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "repo:r15",
+   "reqlog:r10c_raw"
+  ],
+  "20260408003071": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r15",
+   "reqlog:r10c_raw"
+  ],
+  "20260409002263": [
+   "cache:r10c_raw",
+   "name:r10c_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c3",
+   "reqlog:r10c_raw"
+  ],
+  "20260413000218": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260414002503": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20260507800246": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260513000857": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c1",
+   "reqlog:r10b2_raw"
+  ],
+  "20260514000777": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260515001249": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260515001883": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260515001955": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260515004630": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c3",
+   "repo:test_offline_pf_recheck.py",
+   "reqlog:r10b1_raw"
+  ],
+  "20260521900678": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20260529801825": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20260601900820": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260604800251": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260618800001": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20260625900726": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20260630000500": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260630000532": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000495": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000523": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000540": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000556": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000569": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000585": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000624": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260701000631": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260730800715": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20260813001577": [
+   "cache:r10a_raw",
+   "main_session_2026-11-26",
+   "name:r10a_raw",
+   "repo:offline_pf_followup.py",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-c3",
+   "repo:r15",
+   "reqlog:r10a_raw"
+  ],
+  "20260814000770": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "reqlog:r10b2_raw"
+  ],
+  "20260814002161": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260814002224": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10b1_raw"
+  ],
+  "20260814002722": [
+   "repo:p33-data-acquisition"
+  ],
+  "20260828174107": [
+   "repo:g1-official-boundary",
+   "repo:r8-legal-api"
+  ],
+  "20260918800382": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20261006800535": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/source_manifest.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20261022800517": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20261023800955": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20261029000433": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c1/expected_values.csv",
+   "r10-c1/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r15",
+   "reqlog:r10b2_raw"
+  ],
+  "20261112000211": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261112000284": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261112800944": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20261113000010": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261113000557": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_manual.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "repo:p33-data-acquisition",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "reqlog:r10b1_raw"
+  ],
+  "20261113000804": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261113000948": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261113001082": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261113001106": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261113001461": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "repo:p33-data-acquisition",
+   "repo:r10-a",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c34_raw"
+  ],
+  "20261113001569": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c4",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20261116000628": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261116000690": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261116000753": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-c4"
+  ],
+  "20261116001025": [
+   "cache:r10a_raw",
+   "cache:r10a_raw/holdout_lines",
+   "name:r10a_raw",
+   "r10-a/expected_holdout.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261116001334": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261116001348": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_dev_manual.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:offline_pf_followup.py",
+   "repo:r10-a",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c34_raw"
+  ],
+  "20261116001615": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261116001858": [
+   "cache:r10b1_raw",
+   "name:r10b1_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b1/expected_values.csv",
+   "r10-b1/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c3/expected_values.csv",
+   "r10-c3/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "r15/expected_values.csv",
+   "r15/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b1",
+   "repo:r10-c",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "repo:r15",
+   "reqlog:r10b1_raw"
+  ],
+  "20261116001914": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c1",
+   "reqlog:r10b2_raw"
+  ],
+  "20261116002160": [
+   "cache:r10a_raw",
+   "name:r10a_raw",
+   "repo:r10-a",
+   "reqlog:r10a_raw"
+  ],
+  "20261117000120": [
+   "cache:r10c34_raw",
+   "name:r10c34_raw",
+   "r10-a/expected_dev_import.csv",
+   "r10-a/expected_values.csv",
+   "r10-a/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c4/expected_values.csv",
+   "r10-c4/source_manifest.csv",
+   "repo:r10-a",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "repo:r10-c3",
+   "repo:r10-c4",
+   "reqlog:r10c34_raw"
+  ],
+  "20261120000463": [
+   "cache:r10b2_raw",
+   "name:r10b2_raw",
+   "r10-b/expected_values.csv",
+   "r10-b/source_manifest.csv",
+   "r10-b2/expected_values.csv",
+   "r10-b2/source_manifest.csv",
+   "r10-c/source_manifest.csv",
+   "r10-c2/expected_values.csv",
+   "r10-c2/source_manifest.csv",
+   "repo:offline_pf_recheck.py",
+   "repo:r10-a",
+   "repo:r10-b",
+   "repo:r10-b2",
+   "repo:r10-c",
+   "repo:r10-c1",
+   "repo:r10-c2",
+   "reqlog:r10b2_raw"
+  ],
+  "20261125900786": [
+   "r10-a/source_manifest.csv",
+   "repo:r10-a"
+  ],
+  "20725910710337": [
+   "repo:r8-api-transfer"
+  ]
+ },
+ "excluded_corp_codes": {
+  "00100814": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00100814_20260801_20261126_A.json"
+  ],
+  "00102432": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00102432_20260801_20261126_A.json"
+  ],
+  "00102760": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00102760_20260801_20261126_A.json"
+  ],
+  "00105466": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00105466_20260801_20261126_A.json"
+  ],
+  "00106313": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_00106313_20260801_20261126_A.json"
+  ],
+  "00115612": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00115612_20260801_20261126_A.json"
+  ],
+  "00115977": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00115977_20260801_20261126_A.json"
+  ],
+  "00120030": [
+   "r10b1_raw/list_00120030_20240101_20261126.json"
+  ],
+  "00120438": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00120438_20260801_20261126_A.json"
+  ],
+  "00124540": [
+   "r10a_raw/list_00124540_20230101_20230331.json",
+   "r10b2_raw/list_00124540_20220601_20230131.json",
+   "r10c34_raw/list_00124540_20260801_20261126_A.json"
+  ],
+  "00138206": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00138206_20240101_20261126_A.json",
+   "r10a_raw/list_00138206_20260801_20261126_A.json"
+  ],
+  "00152880": [
+   "r10c34_raw/list_00152880_20260801_20261126_A.json"
+  ],
+  "00153861": [
+   "r10b2_raw/list_00153861_20231201_20261126.json"
+  ],
+  "00161116": [
+   "r10b1_raw/list_00161116_20220101_20261126.json"
+  ],
+  "00162063": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00162063_20260801_20261126_A.json"
+  ],
+  "00164478": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_00164478_20260801_20261126_A.json"
+  ],
+  "00217947": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_00217947_20240101_20261126_A.json",
+   "r10a_raw/list_00217947_20260801_20261126_A.json"
+  ],
+  "00219848": [
+   "r10b1_raw/list_00219848_20230101_20261126.json"
+  ],
+  "00232007": [
+   "r10b2_raw/list_00232007_20250101_20261126.json"
+  ],
+  "00633835": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_00633835_20260801_20261126_A.json"
+  ],
+  "00860730": [
+   "r10b2_raw/list_00860730_20200101_20261126.json"
+  ],
+  "01015009": [
+   "r10c_raw/list_01015009_20200101_20261126_F.json"
+  ],
+  "01017821": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_01017821_20250101_20261126_F.json"
+  ],
+  "01082232": [
+   "r10a_raw/list_01082232_20250101_20261126_F.json"
+  ],
+  "01213726": [
+   "r10a_raw/list_01213726_20250101_20261126_F.json"
+  ],
+  "01294606": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_01294606_20250101_20261126_F.json"
+  ],
+  "01310010": [
+   "r10-a/holdout_registry_v2.json",
+   "r10a_raw/list_01310010_20250101_20261126_F.json"
+  ],
+  "01310269": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_01310269_20260801_20261126_A.json"
+  ],
+  "01432640": [
+   "r10c_raw/list_01432640_20200101_20261126_F.json"
+  ],
+  "01459975": [
+   "r10a_raw/list_01459975_20240101_20261126.json",
+   "r10c_raw/list_01459975_20200101_20261126_F.json"
+  ],
+  "01471597": [
+   "r10c_raw/list_01471597_20200101_20261126_F.json"
+  ],
+  "01524093": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_01524093_20260801_20261126_A.json"
+  ],
+  "01531215": [
+   "r10c_raw/list_01531215_20200101_20261126_F.json"
+  ],
+  "01535938": [
+   "r10b2_raw/list_01535938_20200101_20261126.json"
+  ],
+  "01562640": [
+   "r10c_raw/list_01562640_20200101_20261126_F.json"
+  ],
+  "01613607": [
+   "r10b2_raw/list_01613607_20200101_20261126.json"
+  ],
+  "01629608": [
+   "r10c_raw/list_01629608_20200101_20261126_F.json"
+  ],
+  "01654321": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_01654321_20200101_20261126_F.json"
+  ],
+  "01722738": [
+   "r10a_raw/list_01722738_20220101_20261126.json"
+  ],
+  "01754995": [
+   "r10b2_raw/list_01754995_20200101_20261126.json"
+  ],
+  "01761551": [
+   "r10-a/holdout_registry.json",
+   "r10a_raw/list_01761551_20200101_20261126_F.json"
+  ]
+ },
+ "excluded_corp_names": {
+  "DL이앤씨": [
+   "list",
+   "r10-a",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv"
+  ],
+  "GS건설": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b1",
+   "r10-b1/source_manifest.csv"
+  ],
+  "HJ중공업": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "HL D&I": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b1",
+   "r10-b1/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/source_manifest.csv",
+   "r10-c4",
+   "r10-c4/source_manifest.csv"
+  ],
+  "IPARK현대산업개발": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv"
+  ],
+  "IPARK현대산업개발(구 HDC현대산업개발)": [
+   "r10-a/holdout_registry.json"
+  ],
+  "KCC건설": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "계룡건설산업": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "금호건설": [
+   "list",
+   "r10-a",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv"
+  ],
+  "남산피에프브이": [
+   "list",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/source_manifest.csv"
+  ],
+  "대구동구복합개발1호": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv"
+  ],
+  "대구동구복합개발1호(A13)": [
+   "r10-a/holdout_registry.json"
+  ],
+  "대우건설": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/holdout_registry.json",
+   "r10-c3/source_manifest.csv",
+   "r10-c4",
+   "r10-c4/source_manifest.csv"
+  ],
+  "동부건설": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "두산건설": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "디에스루원피에프브이": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "디오로디엔씨": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/holdout_registry.json",
+   "r10-c2/source_manifest.csv"
+  ],
+  "롯데건설": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "빌더스개발원": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/source_manifest.csv"
+  ],
+  "상지건설": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/holdout_registry.json",
+   "r10-b2/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv"
+  ],
+  "서희건설": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b1",
+   "r10-b1/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/holdout_registry.json",
+   "r10-b2/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/source_manifest.csv",
+   "r10-c4",
+   "r10-c4/source_manifest.csv"
+  ],
+  "송산산업단지개발": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/source_manifest.csv"
+  ],
+  "스타로드이태원에스피씨": [
+   "list"
+  ],
+  "스타로드인피니티제2호이태원피에프브이": [
+   "list",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/source_manifest.csv"
+  ],
+  "신세계건설": [
+   "list",
+   "r10-a",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv"
+  ],
+  "쌍용건설": [
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "아이에스동서": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "양주역세권개발피에프브이": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/holdout_registry.json",
+   "r10-c1/source_manifest.csv"
+  ],
+  "에이리츠": [
+   "r10-b2/holdout_registry.json"
+  ],
+  "에이엠플러스피에프브이위례": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "에이자기관리부동산투자회사": [
+   "list",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv"
+  ],
+  "에이치엘디앤아이한라": [
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv"
+  ],
+  "엠티브이반달섬개발피에프브이": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "자양5구역피에프브이": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/source_manifest.csv"
+  ],
+  "자양파이브피에프브이": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/source_manifest.csv"
+  ],
+  "카일룸도산": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c1",
+   "r10-c1/source_manifest.csv",
+   "r10-c2",
+   "r10-c2/source_manifest.csv"
+  ],
+  "코오롱글로벌": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c4",
+   "r10-c4/holdout_registry.json",
+   "r10-c4/source_manifest.csv"
+  ],
+  "큐브광안피에프브이": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv"
+  ],
+  "큐브광안피에프브이(A12)": [
+   "r10-a/holdout_registry.json"
+  ],
+  "태영건설": [
+   "list",
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-a/source_manifest_dev_round4.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b2",
+   "r10-b2/source_manifest.csv",
+   "r10-c",
+   "r10-c/source_manifest.csv",
+   "r10-c3",
+   "r10-c3/source_manifest.csv",
+   "r10-c4",
+   "r10-c4/source_manifest.csv"
+  ],
+  "포스코이앤씨": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "한신공영": [
+   "list",
+   "r10-a/holdout_registry_v2.json"
+  ],
+  "현대건설": [
+   "list",
+   "r10-a",
+   "r10-a/holdout_registry.json",
+   "r10-a/source_manifest.csv"
+  ],
+  "확인 필요(대우건설 추정, B1 후보 미포함)": [
+   "r10-a",
+   "r10-a/source_manifest.csv",
+   "r10-b",
+   "r10-b/source_manifest.csv",
+   "r10-b1",
+   "r10-b1/source_manifest.csv"
+  ]
+ }
+}

@@ -1,0 +1,1885 @@
+{
+  "audited_base_commit": "bd75b3386c7a65a33b745e698aba201b4a18dfc7",
+  "source_tree_sha256": "05a2e6676994a0e4905fc8db076695fc06d6bbd6618c2d668a7db41c9df9f58d",
+  "provenance": "Base commit plus the LF-normalized source content fingerprint; uncommitted changes, if any, are included in that fingerprint.",
+  "method": "TypeScript AST relative static/dynamic imports and CSS imports; type-only edges retained conservatively. API member text references are candidates, not a call graph.",
+  "limits": [
+    "No browser execution proof",
+    "No automatic deletion",
+    "Package imports and runtime string imports are not resolved",
+    "Unreachable preview/test/demo/internal modules may be intentional",
+    "API aliases and indirect dispatch need manual review"
+  ],
+  "entry": "frontend/src/main.tsx",
+  "source_files": 115,
+  "reachable_files": 93,
+  "imports": [
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/fixed-stress/contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/disclosure-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/market/market-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/site-selection/catalog-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/investment-export/export-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/investment-export/export-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/recorded-rebind/rebind-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/risk/reverse-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/risk/reverse-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/project-management/finance-boundary.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/api.ts",
+      "to": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/disclosure-contract.ts",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/corporate-policy/CorporatePolicy.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/corporate-policy/CorporatePolicy.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/corporate-policy/CorporatePolicy.tsx",
+      "to": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "to": "frontend/src/features/site-selection/source-matrix.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/ProposalMatrix.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/proposal-overview.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/features/deal-pipeline/proposal-note.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/proposal-note.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/proposal-note.ts",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/proposal-overview.ts",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/proposal-overview.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/ProposalMatrix.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/ProposalMatrix.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/deal-pipeline/ProposalMatrix.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline-matrix.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/fixed-stress/FixedStress.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/shared/ui/StateBlock.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/evidence/evidence-reader.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/finance/FinanceResults.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/scenario-comparison/SalesTiming.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/evidence/evidence-reader.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/evidence/evidence-reader.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/evidence/evidence-reader.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/evidence/evidence-reader.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/evidence/EvidenceReader.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/evidence/EvidenceReader.tsx",
+      "to": "frontend/src/features/screening/evidence-copy.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/evidence/EvidenceReader.tsx",
+      "to": "frontend/src/features/evidence/evidence-reader.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/CashFlowChart.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/CashFlowChart.tsx",
+      "to": "frontend/src/features/finance/money-format.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/ConstructionPricing.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/finance-disclosure.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/finance-disclosure.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "to": "frontend/src/features/spatial-studio/studio-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/fixed-stress/FixedStress.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/fixed-stress/contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/finance/finance-disclosure.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/finance/money-format.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceResults.tsx",
+      "to": "frontend/src/features/finance/CashFlowChart.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceScheduleEditor.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/contract.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/FixedStress.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/FixedStress.tsx",
+      "to": "frontend/src/features/fixed-stress/contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/FixedStress.tsx",
+      "to": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/api.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "to": "frontend/src/features/fixed-stress/contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/investment-export/export-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/investment-export/export-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/investment-export/export-contract.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/investment-export/export-contract.ts",
+      "to": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/features/investment-export/export-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "to": "frontend/src/features/investment-export/export-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/landing/Landing.tsx",
+      "to": "frontend/src/features/landing/content.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/landing/Landing.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/market/MarketDialog.tsx",
+      "to": "frontend/src/features/market/market.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/market/MarketDialog.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/market/MarketDialog.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/market/MarketDialog.tsx",
+      "to": "frontend/src/features/market/MarketEvidenceSections.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/market/MarketDialog.tsx",
+      "to": "frontend/src/features/market/market-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/market/MarketEvidenceSections.tsx",
+      "to": "frontend/src/features/market/market-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/project-management/finance-api.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/finance-api.ts",
+      "to": "frontend/src/features/project-management/finance-boundary.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/finance-api.ts",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/live.ts",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-comparison.ts",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-data.ts",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-data.ts",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-data.ts",
+      "to": "frontend/src/features/project-management/model.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-data.ts",
+      "to": "frontend/src/features/project-management/finance-api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/management-data.ts",
+      "to": "frontend/src/features/project-management/finance-boundary.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ManagementEditors.tsx",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ManagementEditors.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ManagementEditors.tsx",
+      "to": "frontend/src/features/project-management/finance-api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ManagementEditors.tsx",
+      "to": "frontend/src/features/project-management/management-comparison.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/shared/ui/StateBlock.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/finance-api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/management-data.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/ManagementEditors.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/useEditorFocus.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/RiskCreateForm.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/management-comparison.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/deal-pipeline/pipeline.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/features/project-management/project-management.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/RiskCreateForm.tsx",
+      "to": "frontend/src/features/project-management/live.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/rebind-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/rebind-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/rebind-contract.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/RecordedRebind.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/RecordedRebind.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/recorded-rebind/RecordedRebind.tsx",
+      "to": "frontend/src/features/recorded-rebind/rebind-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "to": "frontend/src/features/finance/FinanceResults.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "to": "frontend/src/features/redevelopment/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "to": "frontend/src/features/redevelopment/studio-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/studio-model.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/studio-model.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/redevelopment/studio-model.ts",
+      "to": "frontend/src/features/redevelopment/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/reverse-contract.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/ReverseUnderwriting.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/ReverseUnderwriting.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/ReverseUnderwriting.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/ReverseUnderwriting.tsx",
+      "to": "frontend/src/features/risk/reverse-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/risk-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/risk-contract.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/risk-contract.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/risk-input.ts",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/finance/FinanceResults.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/risk/risk-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/risk/risk-input.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/features/risk/risk-input.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/scenario-comparison/SalesTiming.tsx",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/scenario-comparison/SalesTiming.tsx",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "to": "frontend/src/features/finance/FinanceResults.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/features/site-selection/candidate-copy.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/features/evidence/EvidenceReader.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/shared/ui/CvModal.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "to": "frontend/src/features/screening/evidence-copy.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ScreeningSummary.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/screening/ScreeningSummary.tsx",
+      "to": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/screening/ScreeningSummary.tsx",
+      "to": "frontend/src/features/screening/ClaimBoundary.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/atlas-candidate.ts",
+      "to": "frontend/src/features/site-selection/atlas-geometry.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/atlas-candidate.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/atlas-geometry.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/atlas-geometry.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/atlas-layers.tsx",
+      "to": "frontend/src/features/site-selection/parcel-projection.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/NationwideCatalog.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/atlas-geometry.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/atlas-candidate.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/candidate-copy.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/evidence/EvidenceReader.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/evidence/evidence-reader.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/SiteSourceMatrix.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/atlas-map.tsx",
+      "kind": "dynamic"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "to": "frontend/src/features/site-selection/atlas-map.tsx",
+      "kind": "dynamic"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CatalogCandidateDetails.tsx",
+      "to": "frontend/src/features/site-selection/catalog-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/CatalogCandidateDetails.tsx",
+      "to": "frontend/src/features/site-selection/parcel-data.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/NationwideCatalog.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/NationwideCatalog.tsx",
+      "to": "frontend/src/features/site-selection/CatalogCandidateDetails.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/NationwideCatalog.tsx",
+      "to": "frontend/src/features/site-selection/catalog-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/parcel-data.ts",
+      "to": "frontend/src/features/site-selection/parcel-projection.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/shared/ui/CvModal.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/features/site-selection/atlas-layers.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/features/site-selection/parcel-data.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/features/site-selection/parcel-projection.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/features/site-selection/parcel-data.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/ParcelMap.tsx",
+      "to": "frontend/src/shared/ui/StateBlock.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/SiteSourceMatrix.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/site-selection/SiteSourceMatrix.tsx",
+      "to": "frontend/src/features/site-selection/source-matrix.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/source-matrix.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/site-selection/source-matrix.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "to": "frontend/src/features/spatial-studio/studio-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "to": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/studio-model.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/studio-model.ts",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/fixed-stress/useFixedStress.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/market/MarketDialog.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/screening/ScreeningSummary.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/FinanceScheduleEditor.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/FinanceResults.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/investment-export/InvestmentExport.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/investment-export/export-contract.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/redevelopment/RedevelopmentReview.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/recorded-rebind/RecordedRebind.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/spatial-studio/studio-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/finance-disclosure.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/risk/RiskWorkspace.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/risk/ReverseUnderwriting.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/corporate-policy/CorporatePolicy.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/corporate-policy/policy-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/finance/ConstructionPricing.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/scenario-comparison/ScenarioComparison.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/evidence/evidence-reader.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/state.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/shared/design/legacy.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/product.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/shared/design/canvas.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/deal-pipeline/proposal-note.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/scenario-comparison/SalesTiming.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/features/scenario-comparison/sales-timing-contract.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/AtlasScreeningPreview.tsx",
+      "to": "frontend/src/previews/atlas-screening/preview.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/AtlasScreeningPreview.tsx",
+      "to": "frontend/src/previews/atlas-screening/preview.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/model.ts",
+      "to": "frontend/src/features/site-selection/CandidateSelection.tsx",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/preview.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/preview.tsx",
+      "to": "frontend/src/previews/atlas-screening/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/atlas-screening/preview.tsx",
+      "to": "frontend/src/previews/atlas-screening/model.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/components.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/components.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/components.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/product.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "to": "frontend/src/shared/design/theme.css",
+      "kind": "css"
+    },
+    {
+      "from": "frontend/src/previews/evidence-reader/EvidenceReaderPreview.tsx",
+      "to": "frontend/src/previews/shared/shared.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/evidence-reader/EvidenceReaderPreview.tsx",
+      "to": "frontend/src/previews/evidence-reader/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+      "to": "frontend/src/features/redevelopment/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/product.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+      "to": "frontend/src/features/redevelopment/product.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/shared/shared.tsx",
+      "to": "frontend/src/shared/ui/StatusBadge.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/shared/shared.tsx",
+      "to": "frontend/src/previews/atlas-screening/preview.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/shared/shared.tsx",
+      "to": "frontend/src/previews/shared/shared.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/site-comparison/SiteComparisonPreview.tsx",
+      "to": "frontend/src/previews/shared/shared.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/site-comparison/SiteComparisonPreview.tsx",
+      "to": "frontend/src/previews/site-comparison/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+      "to": "frontend/src/features/spatial-studio/PlanViews.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+      "to": "frontend/src/previews/spatial-studio/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/product.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+      "to": "frontend/src/previews/spatial-studio/style.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/workspace-pipeline/WorkspacePipelinePreview.tsx",
+      "to": "frontend/src/previews/workspace-pipeline/workspace-layout.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/workspace-pipeline/WorkspacePipelinePreview.tsx",
+      "to": "frontend/src/previews/shared/shared.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/previews/workspace-pipeline/WorkspacePipelinePreview.tsx",
+      "to": "frontend/src/previews/workspace-pipeline/model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/legacy.css",
+      "to": "frontend/src/features/site-selection/d4-product.css",
+      "kind": "css"
+    },
+    {
+      "from": "frontend/src/shared/design/legacy.css",
+      "to": "frontend/src/review.css",
+      "kind": "css"
+    },
+    {
+      "from": "frontend/src/shared/design/legacy.css",
+      "to": "frontend/src/features/site-selection/source-matrix.css",
+      "kind": "css"
+    },
+    {
+      "from": "frontend/src/shared/design/legacy.css",
+      "to": "frontend/src/features/redevelopment/product.css",
+      "kind": "css"
+    },
+    {
+      "from": "frontend/src/shared/design/management-projects.ts",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/shared/design/management-projects.ts",
+      "to": "frontend/src/api.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/management-projects.ts",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/management-projects.ts",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "to": "frontend/src/features/landing/Landing.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "to": "frontend/src/shared/design/management-projects.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/shared/design/WorkspaceShell.tsx",
+      "to": "frontend/src/shared/design/management-model.ts",
+      "kind": "type"
+    },
+    {
+      "from": "frontend/src/state.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/state.ts",
+      "to": "frontend/src/contracts.ts",
+      "kind": "type"
+    }
+  ],
+  "unresolved_relative_imports": [],
+  "not_reachable_from_product_entry": [
+    "frontend/src/features/spatial-studio/PlanViews.tsx",
+    "frontend/src/labs/spatial-reference/SpatialReferenceLab.tsx",
+    "frontend/src/previews/atlas-screening/AtlasScreeningPreview.tsx",
+    "frontend/src/previews/atlas-screening/model.ts",
+    "frontend/src/previews/atlas-screening/preview.css",
+    "frontend/src/previews/atlas-screening/preview.tsx",
+    "frontend/src/previews/evidence-and-claims/components.tsx",
+    "frontend/src/previews/evidence-and-claims/EvidenceAndClaimsPreview.tsx",
+    "frontend/src/previews/evidence-and-claims/model.ts",
+    "frontend/src/previews/evidence-reader/EvidenceReaderPreview.tsx",
+    "frontend/src/previews/evidence-reader/model.ts",
+    "frontend/src/previews/redevelopment-review/RedevelopmentReviewPreview.tsx",
+    "frontend/src/previews/shared/shared.css",
+    "frontend/src/previews/shared/shared.tsx",
+    "frontend/src/previews/site-comparison/model.ts",
+    "frontend/src/previews/site-comparison/SiteComparisonPreview.tsx",
+    "frontend/src/previews/spatial-studio/model.ts",
+    "frontend/src/previews/spatial-studio/SpatialStudioPreview.tsx",
+    "frontend/src/previews/spatial-studio/style.css",
+    "frontend/src/previews/workspace-pipeline/model.ts",
+    "frontend/src/previews/workspace-pipeline/workspace-layout.css",
+    "frontend/src/previews/workspace-pipeline/WorkspacePipelinePreview.tsx"
+  ],
+  "product_preview_edges": [
+    {
+      "from": "frontend/src/features/deal-pipeline/PipelineWorkspace.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/decision-brief/DecisionBrief.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/finance/FinanceAssumptionForm.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/project-management/ProjectManagement.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/features/spatial-studio/SpatialStudio.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/primitives.tsx",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/tokens.css",
+      "kind": "static"
+    },
+    {
+      "from": "frontend/src/main.tsx",
+      "to": "frontend/src/previews/evidence-and-claims/product.css",
+      "kind": "static"
+    }
+  ],
+  "unit_tests_outside_npm_test": [],
+  "separately_invoked_integration_tests": [
+    "frontend/tests/api.integration.ts",
+    "frontend/tests/contracts.integration.ts",
+    "frontend/tests/d11-studio.integration.ts",
+    "frontend/tests/dev10-reader.integration.ts",
+    "frontend/tests/dev8-rebind.integration.ts",
+    "frontend/tests/fs4-spatial.integration.ts",
+    "frontend/tests/rv1.integration.ts",
+    "frontend/tests/site-identity.integration.ts",
+    "frontend/tests/state.integration.ts"
+  ],
+  "api_method_references": [
+    {
+      "name": "evaluatePolicy",
+      "consumers": [
+        "frontend/src/features/corporate-policy/CorporatePolicy.tsx"
+      ]
+    },
+    {
+      "name": "marketEvidence",
+      "consumers": [
+        "frontend/src/features/market/MarketDialog.tsx"
+      ]
+    },
+    {
+      "name": "marketPricePreview",
+      "consumers": [
+        "frontend/src/features/market/MarketDialog.tsx"
+      ]
+    },
+    {
+      "name": "applyMarketPrice",
+      "consumers": [
+        "frontend/src/features/market/MarketDialog.tsx"
+      ]
+    },
+    {
+      "name": "generateInvestmentExport",
+      "consumers": [
+        "frontend/src/features/investment-export/InvestmentExport.tsx"
+      ]
+    },
+    {
+      "name": "downloadInvestmentExport",
+      "consumers": [
+        "frontend/src/features/investment-export/InvestmentExport.tsx"
+      ]
+    },
+    {
+      "name": "cancelInvestmentExport",
+      "consumers": [
+        "frontend/src/features/investment-export/InvestmentExport.tsx"
+      ]
+    },
+    {
+      "name": "reverseBaseline",
+      "consumers": [
+        "frontend/src/features/risk/ReverseUnderwriting.tsx"
+      ]
+    },
+    {
+      "name": "reverse",
+      "consumers": [
+        "frontend/src/features/project-management/ProjectManagement.tsx",
+        "frontend/src/features/risk/ReverseUnderwriting.tsx"
+      ]
+    },
+    {
+      "name": "reverseApply",
+      "consumers": [
+        "frontend/src/features/risk/ReverseUnderwriting.tsx"
+      ]
+    },
+    {
+      "name": "diagnoseRatio",
+      "consumers": []
+    },
+    {
+      "name": "contractDisclosures",
+      "consumers": [
+        "frontend/src/disclosure-contract.ts"
+      ]
+    },
+    {
+      "name": "salesTiming",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "fixedStress",
+      "consumers": [
+        "frontend/src/features/fixed-stress/useFixedStress.ts"
+      ]
+    },
+    {
+      "name": "riskBaseline",
+      "consumers": [
+        "frontend/src/features/corporate-policy/CorporatePolicy.tsx",
+        "frontend/src/features/fixed-stress/useFixedStress.ts",
+        "frontend/src/features/risk/RiskWorkspace.tsx"
+      ]
+    },
+    {
+      "name": "runRisk",
+      "consumers": [
+        "frontend/src/features/risk/RiskWorkspace.tsx"
+      ]
+    },
+    {
+      "name": "source",
+      "consumers": [
+        "frontend/src/features/recorded-rebind/RecordedRebind.tsx",
+        "frontend/src/features/site-selection/CandidateSelection.tsx",
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "create",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "select",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "rebind",
+      "consumers": [
+        "frontend/src/features/recorded-rebind/RecordedRebind.tsx"
+      ]
+    },
+    {
+      "name": "refresh",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "command",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    },
+    {
+      "name": "compare",
+      "consumers": [
+        "frontend/src/main.tsx"
+      ]
+    }
+  ]
+}

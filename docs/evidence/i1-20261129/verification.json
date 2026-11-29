@@ -1,0 +1,93 @@
+{
+  "date_kst": "2026-11-29",
+  "audited_base": "bd75b3386c7a65a33b745e698aba201b4a18dfc7",
+  "frontend_source_sha256": "05a2e6676994a0e4905fc8db076695fc06d6bbd6618c2d668a7db41c9df9f58d",
+  "python": "3.13.1",
+  "node": "24.21.0",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "scope": "preacceptance; not release or live/production verification",
+  "frontend": {
+    "typecheck": "PASS",
+    "build": "PASS",
+    "tests_passed": 138,
+    "tests_failed": 0
+  },
+  "core_prefix": {
+    "compile": "PASS",
+    "c1_pass": 46,
+    "dev1_pass": 50,
+    "r2_pass": 38,
+    "r3_pass": 65,
+    "r3_skip": 1
+  },
+  "root": {
+    "result": "FAIL",
+    "pass": 557,
+    "fail": 1,
+    "skip": 1,
+    "subtests_pass": 132,
+    "failure": "tests/test_p33_product.py::test_concurrent_maximum_grid",
+    "error": "p33_budget_exhausted",
+    "standalone_reproduced": true
+  },
+  "management_source_direct": {
+    "pass": 54,
+    "skip": 1,
+    "included_in_root": true
+  },
+  "browser_postcheck": {
+    "a": {
+      "forecast_version": 7,
+      "baseline_version": 1,
+      "baseline_unchanged": true,
+      "milestone_count": 1,
+      "unchanged": false
+    },
+    "b": {
+      "forecast_version": 3,
+      "baseline_version": 1,
+      "baseline_unchanged": true,
+      "milestone_count": 1,
+      "unchanged": true
+    },
+    "xlsx": {
+      "size": 33816,
+      "sha256": "661e463e7de04b14e993bb2246dd1dc38900b3ca7e5e256a8e6a503f26153d89",
+      "sheets": [
+        "심사 요약",
+        "분석 가정",
+        "사업수지",
+        "월별 현금흐름",
+        "차입 및 상환",
+        "위험 및 제약",
+        "출처 및 판본"
+      ],
+      "injection_notes": [
+        {
+          "sheet": "심사 요약",
+          "cell": "B39",
+          "value": "=2+2",
+          "type": "s"
+        }
+      ]
+    }
+  },
+  "i1_done": false,
+  "not_included": [
+    "Screening request/upload (#219)",
+    "SP2/preview lab as product feature",
+    "real legal/PF approval",
+    "management Draft #213 code",
+    "deployment"
+  ],
+  "not_measured": [
+    "full screenreader/contrast",
+    "111 item visual acceptance",
+    "live data and production persistence",
+    "stress positive-path browser"
+  ],
+  "temporary_browser_tabs_closed": 2
+}

@@ -14,6 +14,11 @@ class VerifyRegistryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown_suite"):
             suite_commands("missing")
 
+    def test_core_includes_management_and_source_geo_contracts(self):
+        args, _ = SUITES["root"]
+        self.assertIn("services/management", args)
+        self.assertIn("services/source_geo", args)
+
     def test_offline_registry_has_no_acquisition_commands(self):
         for args, _ in SUITES.values():
             joined = " ".join(args)

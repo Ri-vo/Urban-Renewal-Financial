@@ -151,7 +151,6 @@
 .peak-app .cv-evidence-meta > div { display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; }
 .peak-app .cv-evidence-source { background:#FFFFFF; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:6px; }
 .peak-app .cv-evidence-source p { margin:0; color:#3D3C35; }
-.peak-app .cv-evidence-actions { display:flex; gap:8px; flex-wrap:wrap; }
 @media (max-width: 900px) { .peak-app .cv-evidence, .peak-app .cv-evidence-meta { grid-template-columns:minmax(0,1fr); } }
 
 /* 사업수지와 월별 자금 흐름 */
@@ -450,7 +449,6 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 /* 지도 캔버스 안 빈 상태 */
 .peak-app .cv-parcel-canvas .cv-state { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px, calc(100% - 48px)); box-sizing:border-box; background:#FFFFFF; box-shadow:0 1px 2px rgba(38,37,30,.06); }
 .peak-app .cv-layer-control { display:inline-flex; align-items:center; gap:10px; }
-.peak-app .cv-evidence-actions { flex-wrap:wrap; align-items:center; }
 .peak-app .cv-register-cta { display:inline-flex; flex-direction:column; align-items:flex-end; gap:8px; }
 
 /* 확인 항목 행 · 제자리 펼침 내용 (사유·기준일·범위·다음 할 일) */

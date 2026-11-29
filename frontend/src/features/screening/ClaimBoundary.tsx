@@ -5,7 +5,6 @@ import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CvModal } from '../../shared/ui/CvModal';
-import { UnsupportedHint } from '../../shared/ui/StateBlock';
 import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
 const axisNames = {
@@ -116,11 +115,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : `원문 미제공 · ${reasonLabel(axis.reason, selected)}`}</p></div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
           {!example && <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>}
-          <div className="cv-evidence-actions">
-            <button disabled aria-describedby="evidence-actions-why">자료 요청하기</button>
-            <button disabled aria-describedby="evidence-actions-why">파일 올리기</button>
-            <UnsupportedHint id="evidence-actions-why">자료 요청·업로드 서비스 연결 전 · 지금은 쓸 수 없습니다</UnsupportedHint>
-          </div>
         </div>
       </div>
     </section>

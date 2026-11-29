@@ -1,0 +1,301 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createApiClient } from '../src/api';
+import { sessionSchema } from '../src/contracts';
+import { replySchema, formatMoney } from '../src/features/fixed-stress/contract';
+import { StressResult } from '../src/features/fixed-stress/FixedStress';
+import { contextKey } from '../src/features/fixed-stress/useFixedStress';
+
+const py = `
+import json, importlib
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.pipeline import Pipeline
+from services.x1_consumer.sessions import SessionStore
+from services.x1_consumer.api import decimal_json
+cases=importlib.import_module('experiments.finance-combined-stress.cases')
+def factory(_):
+ t=build_pipeline()
+ r=cases.synthetic()
+ r['semantic_scope']=fixture_scope(r)
+ p=Pipeline(t.response,r,t.mapping,t.screening_service)
+ p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
+ assert p.accept(Pipeline.execute(p.begin(),p.screening_service))
+ return p
+store=SessionStore(factory)
+session=store.create()
+baseline=store.risk_baseline(session['session_id'])
+terms=dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11','commercial':'2026-11'},streams=['general_sale','commercial'],other_revenues_unaffected=True,financing_fixed=True)
+reply=store.run_fixed_stress(baseline,'test',terms)
+r=reply['result']
+for group in ('baseline','stress','delta'):
+ r[group]={k:str(v) if type(v) is int else v for k,v in r[group].items()}
+for rows in r['monthly'].values():
+ for row in rows:
+  for k,v in row.items():
+   if type(v) is int: row[k]=str(v)
+for lines in r['streams'].values():
+ for line in lines.values():
+  for k in ('economic_total','cash_total'): line[k]=str(line[k])
+  line['allocations']=[str(v) for v in line['allocations']]
+print(json.dumps(dict(session=session,baseline=baseline,terms=terms,reply=reply),default=decimal_json))
+`;
+const root = process.cwd().replace(/[\\/]frontend$/, '');
+const fixture = JSON.parse(execFileSync('python', ['-B', '-c', py], { cwd: root, encoding: 'utf8' }));
+const session = sessionSchema.parse(fixture.session);
+
+test('backend DTO preserves exact money and produces one shared result presentation', async () => {
+  const reply = structuredClone(fixture.reply);
+  reply.result.stress.project_profit = '900719925474099312345';
+  reply.result.delta.project_profit = '900719925474099311783';
+  assert.equal(formatMoney(reply.result.stress.project_profit), '900,719,925,474,099,312,345원');
+  const api = createApiClient({ fetch: async (_path, init) => {
+    assert.equal(JSON.parse(String(init?.body)).operation_id, 'test');
+    return Response.json(reply);
+  } });
+  const accepted = await api.fixedStress(session, fixture.baseline, 'test', fixture.terms);
+  assert.equal(accepted.result.state, 'calculated');
+  const state = { state: 'calculated' as const, reply: replySchema.parse(reply) };
+  const finance = renderToStaticMarkup(createElement(StressResult, { value: state }));
+  const decision = renderToStaticMarkup(createElement(StressResult, { value: state }));
+  assert.equal(finance, decision);
+  assert.match(finance, /900,719,925,474,099,312,345원/);
+  assert.match(finance, /결과 ID/);
+  assert.match(finance, /월별 원장과 수납 배분/);
+});
+
+test('response identity and current run context guard changes', async () => {
+  const reply = structuredClone(fixture.reply);
+  reply.operation_id = 'other';
+  const api = createApiClient({ fetch: async () => Response.json(reply) });
+  await assert.rejects(api.fixedStress(session, fixture.baseline, 'test', fixture.terms), { kind: 'binding_mismatch' });
+  assert.notEqual(contextKey(session, true), contextKey({ ...session, event_version: session.event_version + 1 }, true));
+  assert.equal(contextKey(session, false), '');
+  assert.notEqual(contextKey(session, true), contextKey({ ...session, session_id: 'other-project' }, true));
+  const nextRun = structuredClone(session);
+  if (nextRun.view.result) nextRun.view.result.binding.input_hash = 'b'.repeat(64);
+  assert.notEqual(contextKey(session, true), contextKey(nextRun, true));
+});
+
+test('overflow presents reason and exact amount', () => {
+  const reply = { ...fixture.reply, result: { state: 'not_calculable', reason: 'receipt_horizon_overflow',
+    recovery: 'extend', overflow: [{ stream: 'general_sale', month: '2027-04', amount: '9007199254740993' }] } };
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'not_calculable', reply: replySchema.parse(reply) },
+  }));
+  assert.match(html, /분석기간을 벗어납니다/);
+  assert.match(html, /9,007,199,254,740,993원/);
+  assert.equal(formatMoney('0'), '0원');
+  assert.equal(formatMoney(null), '미산정');
+});
+
+test('pending replay uses the same operation and stale replies cannot restore results', async () => {
+  const React = await import('react');
+  const { act, create } = await import('react-test-renderer');
+  const { useFixedStress } = await import('../src/features/fixed-stress/useFixedStress');
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  let calls: string[] = [];
+  let finish!: (value: any) => void;
+  let mode: 'pending' | 'delayed' | 'done' = 'pending';
+  const api = {
+    riskBaseline: async (active: typeof session) => ({ ...fixture.baseline, event_version: active.event_version }),
+    fixedStress: async (_session: unknown, baseline: unknown, operation: string) => {
+      calls.push(operation);
+      if (mode === 'pending') return { ...fixture.reply, operation_id: operation, result: { state: 'calculating', reason: null } };
+      if (mode === 'delayed') return new Promise(resolve => { finish = resolve; });
+      return { ...fixture.reply, baseline, operation_id: operation };
+    },
+  } as unknown as ReturnType<typeof createApiClient>;
+  let state!: ReturnType<typeof useFixedStress>;
+  function Harness({ active, enabled = true }: { active: typeof session; enabled?: boolean }) {
+    state = useFixedStress(api, active, enabled);
+    return null;
+  }
+  let renderer!: ReturnType<typeof create>;
+  await act(async () => { renderer = create(React.createElement(Harness, { active: session })); });
+  await act(async () => { await state.execute(fixture.terms); });
+  assert.equal(String(state.value.state), 'calculating');
+  assert.equal(state.canCheck, true);
+  mode = 'done';
+  await act(async () => { await state.check(); });
+  assert.equal(String(state.value.state), 'calculated');
+  assert.equal(calls[0], calls[1]);
+  const beforeNavigation = calls.length;
+  await act(async () => { renderer.update(React.createElement(Harness, { active: { ...session } })); });
+  assert.equal(String(state.value.state), 'calculated');
+  assert.equal(calls.length, beforeNavigation);
+
+  mode = 'delayed';
+  let pending!: Promise<void>;
+  await act(async () => { pending = state.execute(fixture.terms); await Promise.resolve(); });
+  const count = calls.length;
+  await act(async () => { await state.execute(fixture.terms); });
+  assert.equal(calls.length, count);
+  const changed = { ...session, event_version: session.event_version + 1 };
+  await act(async () => { renderer.update(React.createElement(Harness, { active: changed })); });
+  assert.equal(String(state.value.state), 'stale');
+  const oldOperation = calls.at(-1);
+  mode = 'done';
+  await act(async () => { await state.execute(fixture.terms); });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { finish({ ...fixture.reply, operation_id: oldOperation }); await pending; });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { renderer.unmount(); });
+});
+
+test('ambiguous network failure retains operation for replay; confirmed failure uses new ID', async () => {
+  const React = await import('react');
+  const { act, create } = await import('react-test-renderer');
+  const { useFixedStress } = await import('../src/features/fixed-stress/useFixedStress');
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  let ids: string[] = [];
+  let mode: 'network' | 'failed' | 'success' = 'network';
+  const api = {
+    riskBaseline: async () => fixture.baseline,
+    fixedStress: async (_session: unknown, baseline: unknown, operation: string) => {
+      ids.push(operation);
+      if (mode === 'network') throw new Error('offline');
+      if (mode === 'failed') return { ...fixture.reply, operation_id: operation,
+        result: { state: 'error', reason: 'calculation_failed', overflow: [], recovery: 'retry' } };
+      return { ...fixture.reply, baseline, operation_id: operation };
+    },
+  } as unknown as ReturnType<typeof createApiClient>;
+  let state!: ReturnType<typeof useFixedStress>;
+  function Harness() { state = useFixedStress(api, session, true); return null; }
+  let renderer!: ReturnType<typeof create>;
+  await act(async () => { renderer = create(React.createElement(Harness)); });
+  await act(async () => { await state.execute(fixture.terms); });
+  assert.equal(String(state.value.state), 'error');
+  assert.equal(state.canCheck, true);
+  mode = 'failed';
+  await act(async () => { await state.check(); });
+  assert.equal(ids[0], ids[1]);
+  assert.equal(state.canCheck, false);
+  mode = 'success';
+  await act(async () => { await state.execute(fixture.terms); });
+  assert.notEqual(ids[1], ids[2]);
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { renderer.unmount(); });
+});
+
+test('unsupported and partial states have distinct explanations', () => {
+  for (const [reason, expected] of [
+    ['shared_weights_cannot_isolate_stream', /일부만 지연/],
+    ['rate_precision_unrepresentable', /정밀도/],
+    ['no_eligible_sales_cash', /수납이 없습니다/],
+    ['stress_dependencies_unconfirmed', /확인/],
+  ] as const) {
+    const reply = { ...fixture.reply, result: { state: 'not_calculable', reason, overflow: [], recovery: 'review' } };
+    const html = renderToStaticMarkup(createElement(StressResult, {
+      value: { state: 'not_calculable', reply: replySchema.parse(reply) },
+    }));
+    assert.match(html, expected);
+  }
+  const partial = structuredClone(fixture.reply);
+  partial.result.baseline.project_profit = null;
+  partial.result.stress.project_profit = null;
+  partial.result.delta.project_profit = null;
+  partial.result.metric_reasons.project_profit = 'partial_coverage';
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(partial) },
+  }));
+  assert.match(html, /부분 회계 범위/);
+  assert.match(html, /미산정/);
+});
+
+test('Finance and Decision render the same bound stress Run and values', async () => {
+  const { Finance } = await import('../src/features/finance/FinanceResults');
+  const { DecisionBrief } = await import('../src/features/decision-brief/DecisionBrief');
+  const stress = { state: 'calculated' as const, reply: replySchema.parse(fixture.reply) };
+  const finance = renderToStaticMarkup(createElement(Finance, { session, stress }));
+  const decision = renderToStaticMarkup(createElement(DecisionBrief, {
+    session, baseline: null, comparison: null, stress, review: { decision: '', note: '' },
+    storageUnavailable: false, onRetrySave() {}, busy: false, editable: true, onChange() {},
+  }));
+  assert.match(finance, new RegExp(fixture.reply.result.run_id));
+  assert.match(decision, new RegExp(fixture.reply.result.run_id));
+  assert.match(finance, /966원/);
+  assert.match(decision, /966원/);
+  assert.match(decision, /현재 기준 결과/);
+});
+
+test('frontend API consumes the loopback HTTP response from X1', async () => {
+  const { spawn } = await import('node:child_process');
+  const { createInterface } = await import('node:readline');
+  const script = `
+import json, importlib
+from http.server import ThreadingHTTPServer
+from services.review_ui.server import Handler
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.pipeline import Pipeline
+from services.x1_consumer.sessions import SessionStore
+from services.x1_consumer.api import decimal_json
+cases=importlib.import_module('experiments.finance-combined-stress.cases')
+def factory(_):
+ t=build_pipeline(); r=cases.synthetic(); r['semantic_scope']=fixture_scope(r)
+ p=Pipeline(t.response,r,t.mapping,t.screening_service)
+ p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
+ assert p.accept(Pipeline.execute(p.begin(),p.screening_service))
+ return p
+server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+server.sessions=SessionStore(factory)
+session=server.sessions.create()
+print(json.dumps({'port':server.server_port,'session':session},default=decimal_json),flush=True)
+server.serve_forever()
+`;
+  const child = spawn('python', ['-B', '-u', '-c', script], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  const lines = createInterface({ input: child.stdout });
+  try {
+    const first = await new Promise<string>((resolve, reject) => {
+      lines.once('line', resolve);
+      child.once('error', reject);
+      child.once('exit', code => reject(new Error('fixture server exited: ' + code)));
+    });
+    const info = JSON.parse(first);
+    const actualSession = sessionSchema.parse(info.session);
+    const api = createApiClient({ fetch: (path, init) => fetch('http://127.0.0.1:' + info.port + path, init) });
+    const baseline = await api.riskBaseline(actualSession);
+    const reply = await api.fixedStress(actualSession, baseline, 'loopback', fixture.terms);
+    assert.equal(reply.result.state, 'calculated');
+    if (reply.result.state === 'calculated') assert.equal(reply.result.stress.maximum_cash_deficit, '966');
+  } finally {
+    lines.close();
+    child.kill();
+  }
+});
+
+test('an in-flight replay cannot overwrite a completed calculation', async () => {
+  const React = await import('react');
+  const { act, create } = await import('react-test-renderer');
+  const { useFixedStress } = await import('../src/features/fixed-stress/useFixedStress');
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const resolutions: ((value: any) => void)[] = [];
+  const ids: string[] = [];
+  const api = {
+    riskBaseline: async () => fixture.baseline,
+    fixedStress: async (_session: unknown, _baseline: unknown, operation: string) => {
+      ids.push(operation);
+      return new Promise(resolve => resolutions.push(resolve));
+    },
+  } as unknown as ReturnType<typeof createApiClient>;
+  let state!: ReturnType<typeof useFixedStress>;
+  function Harness() { state = useFixedStress(api, session, true); return null; }
+  let renderer!: ReturnType<typeof create>;
+  await act(async () => { renderer = create(React.createElement(Harness)); });
+  let first!: Promise<void>;
+  await act(async () => { first = state.execute(fixture.terms); await Promise.resolve(); });
+  let replay!: Promise<void>;
+  await act(async () => { replay = state.check(); await Promise.resolve(); });
+  assert.equal(ids.length, 2);
+  assert.equal(ids[0], ids[1]);
+  await act(async () => { resolutions[0]({ ...fixture.reply, operation_id: ids[0] }); await first; });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { resolutions[1]({ ...fixture.reply, operation_id: ids[1],
+    result: { state: 'calculating', reason: null } }); await replay; });
+  assert.equal(String(state.value.state), 'calculated');
+  await act(async () => { renderer.unmount(); });
+});

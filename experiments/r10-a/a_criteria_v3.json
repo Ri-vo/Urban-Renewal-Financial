@@ -1,0 +1,38 @@
+{
+ "schema": "r10-a-criteria-3",
+ "fixed_before": "holdout v3 원문 수집·정답 전사·첫 실행 전(8단계). 등록은 공시목록 JSON 만 보고 했다.",
+ "inherits": "a_criteria.json(1단계)·a_criteria_v2.json(5단계)의 families·fields·value_rules·auto_use_gate·scoring·denominators·runner 규칙을 그대로 쓴다. 아래만 정하거나 바꾼다.",
+ "purpose": "v3 파서(a_parse_v3.py, 11-27)의 첫 미사용(holdout) 측정. v1·v2 holdout 은 v3 설계에 쓰였으므로 독립 평가가 아니다.",
+ "parser_under_test": "a_parse_v3.py (수정·이름 변경 금지, 10단계 해시)",
+ "official_scorer": "a_eval_v3.py(A 'row:' 행은 (키, 필드, 정답 줄) 이 정확히 하나일 때만 짝짓는다. 나머지는 a_eval_v2 규칙). a_eval_v2 점수는 참고로 함께 적는다.",
+ "denominators_v3": {
+  "main": "v2 와 같은 필드 집합의 정답 행. A: borrower·enhancement·guarantee_limit·guaranteed_amount·loan_balance·loan_period·abs_maturity·loan_type·completion_amount·lender_type. B: lender·outstanding_current·outstanding_prior·interest_rate.",
+  "v3_only": "v3 가 새로 내는 필드의 정답 행은 따로 센다(주 분모 밖). A: loan_maturity(대출 만기 칸), completion_guarantee_limit(책임준공 보증한도). B: loan_maturity(만기 칸), commitment_amount(약정·한도 칸).",
+  "accuracy": "ok / 정답 행 수. 분모 0 이면 not_measured.",
+  "pre_registered_breakdowns": [
+   "공시별(=회사별, 회사마다 공시 1건)·필드별·계열별",
+   "공시별 정확도의 단순 평균(공시 가중 없음)",
+   "정답 행이 가장 많은 공시 1건을 뺀 정확도(쏠림 확인)",
+   "빈 정답('-'·빈칸) 행 수와 빈 정답을 뺀 정확도(빈 값은 파서가 아무것도 안 내도 맞을 수 있어 따로 본다)",
+   "틀린 값 자동 사용(wrong_auto), 차단(blocked), 차단된 틀린 값(wrong_blocked), 행 못 찾음(row_not_found), 파서 예외(parse_error)",
+   "정답 대조 없는 자동 사용 레코드 수(a_eval_v2.spurious, 한계로만 적는다)"
+  ],
+  "reference_runs": "같은 정답으로 v1(a_parse.py)·v2(a_parse_v2.py) 파서도 돌려 같은 채점기(a_eval_v3, a_eval_v2)로 비교표를 만든다. 공식 수치는 v3 + a_eval_v3 하나다."
+ },
+ "transcription_rules_v3": {
+  "brief_file": "holdout_v3_brief.md (8단계에 함께 고정)",
+  "who": "규칙(파서) 작성자와 분리된 서브에이전트가 줄 파일(B1 doc_text.to_lines, 1부터 번호)만 보고 손으로 옮긴다. a_parse*·a_eval*·a_grid·a_devcompare*·a_holdout*_run 의 열람·실행 금지.",
+  "scope_A": "v2 와 같다: '부동산 PF(대출) 보증' 성격 표의 당기 표, 연결 재무제표 주석만. 연결 재무제표가 없거나 연결 주석이 '해당사항 없음'이면 별도 재무제표 주석만(II장 등 본문 표는 쓰지 않는다). 같은 사업장이 연결 주석 안 두 표에 다 나오면 둘 다 적는다.",
+  "scope_A_exclusions": "특수관계자 주석 안 보조표, 채무자(차주) 칸·행이 없는 표, 합계·소계 행·열, 만기 구간 요약 표, PF 가 아닌 보증(수분양자 중도금·하자·이행·HUG 분양보증 등) 표, 전기 표. 제외한 표는 노트 파일에 줄 범위와 이유만 적는다.",
+  "scope_B": "v2 와 같다: 차입금 주석의 차입처별 표 전부(당기·전기 칸). 합계 행 제외.",
+  "abs_maturity_vs_loan_maturity": "abs_maturity 는 유동화증권 만기(표준 표의 '만기일' 등 '만기' 라벨 행). 라벨이 '대출만기일'·'대출 만기'처럼 대출 만기임을 밝히면 abs_maturity 가 아니라 loan_maturity(v3_only) 로 적는다(v2 사후 검토 3번).",
+  "completion_guarantee_limit": "'책임준공 보증한도'(당사분 등)는 guarantee_limit 이 아니라 completion_guarantee_limit(v3_only) 로 적는다(v2 사후 검토 1번). 일반 '보증한도'가 둘이면 앞 칸.",
+  "match_on": "전사자는 직접 만들지 않는다. 합치기 스크립트(a_answers_v3_merge.py)가 같은 레코드(rec)의 borrower·loan_period 값에서 v2 기준 규칙으로 만든다: 'row:' + 채무자명에서 공백·'(주)'·'㈜'·'주식회사' 를 지운 것 + '|' + 대출기간 원문에서 공백을 지운 것(대출기간 칸이 없거나 비었으면 빈 문자열). B 는 'L' + 행 줄 번호.",
+  "line": "값 글자가 실제로 보이는 줄 번호. 병합 칸이라 레코드 줄에 글자가 없으면 글자가 보이는 줄을 쓰고 note 에 span 이라고 적는다.",
+  "blank": "표에 그 칸이 있는데 '-'·빈칸이면 빈 값으로 적는다. 표에 그 칸이 없으면 행을 만들지 않는다. 0 은 0.",
+  "r12": "R12 H01~H10 이름(고덕·왕숙·거모·당왕·삼성6·용두·정비창·능곡·구월·신길우성·우창)이 든 행은 적지 않고 개수만 센다."
+ },
+ "answer_key_checks_before_freeze": "9단계 고정 전 두 가지만 한다(파서 출력은 보지 않는다): (1) 합치기 스크립트의 기계 점검 — 모든 값 글자가 적힌 줄 텍스트에 있는지(숫자는 쉼표 표기 포함), 형식·필드 이름·rec 묶음. (2) 다른 모델의 감사자 1명이 공시마다 범위(어느 표를 넣고 뺐는지)를 줄 파일로 대조. 고친 것은 9단계 notes 에 적는다.",
+ "first_run_once": "holdout_v3_first_run.json 은 한 번만 쓴다(이미 있으면 거부). 결과를 보고 파서·채점기·정답을 고치지 않는다. 실패 원인은 holdout_v3_post_review.md 에 '다음 판 입력'으로만 적는다.",
+ "runner.parse_error": "공시 하나에서 파서 예외가 나면 그 공시 정답 행은 모두 parse_error(정확도 분자 밖). 고쳐서 다시 돌리지 않는다."
+}

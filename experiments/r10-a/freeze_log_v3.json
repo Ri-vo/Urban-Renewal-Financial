@@ -40,6 +40,30 @@
     "열람 고지: 실행자(메인 서브에이전트, 파서 작성자 아님)는 정답 0행 공시 확인을 위해 진흥기업 L2076-L2110·L3195-L3215, SK에코플랜트 L1972-L2000 줄을 직접 읽었다. 파서·채점기 출력은 이 단계까지 한 번도 보지 않았다(파서를 holdout v3 에 돌린 적 없음).",
     "합치기 규칙 고정 전 수정 1건: B match_on 을 'span 아닌 행의 줄'에서 '금액 행 줄'로 바꿨다(전사자가 레코드 전체 note 에 span 을 적어 줄을 못 정한 1레코드 때문). 파서 출력과 무관."
    ]
+  },
+  {
+   "step": 10,
+   "what": "v3 파서·채점기·실행기 고정(holdout v3 첫 실행 전). 공식 = a_parse_v3 + a_eval_v3, 주 분모 = v2 필드 집합. 참고 비교 = v1·v2 파서, a_eval_v2",
+   "files": {
+    "a_parse_v3.py": "080dd01c69cc905c6e0438d560c646b606225abe1b6f93c5165baa4185e11b71",
+    "a_eval_v3.py": "3629a7edf37d98c4fc85580f10895c2d7fb307aaf77b4dcca572750a7b5f0b68",
+    "a_eval_v2.py": "47c744057cc7c968e82c8a5d0b7f1c19851d64bdff2c3efbecdc847cdaf6d9fc",
+    "a_parse_v2.py": "f0ccd8e6e47470f68e696b8f9ca15713d12b7bdccd0ff14abc816830039103d6",
+    "a_parse.py": "cc7e447daba65d4282735ee4dc7c5d0b69c1dcc7548baf8ee89aa54188c63077",
+    "a_grid.py": "cb2eff08b46283106ea17d9234a9a01881b8510ab7c5a6fa1cb7a8f1cf5dbd0b",
+    "a_source.py": "cb118cccab031b3edd067598c2bbe151f0b201202866da068ff7bb5531c7f63b",
+    "a_meta.py": "32df3b5e91e858b264a5f48887c1e6b2ae086a55eb529fa7dd2903452758a80c",
+    "a_fetch.py": "686a031ecce9a632b2899e07a0efeac6b7ad2936c9ed1362db9337607bfb3ce7",
+    "a_h3_env.py": "69368571baf53a6c80565ca081f1a7996b481d2df4ff868ef3445c194fd1e6e0",
+    "a_holdout_v3_run.py": "542186466a5579cfaf1dbfac4654c9f67893e47e5fabeba90e6eba020eac6d2b"
+   },
+   "at": "2026-11-29T21:53:20",
+   "notes": [
+    "r10-a 밖 의존 파일 해시(같은 CRLF→LF SHA256, a_freeze_v3 가 r10-a 밖 경로를 받지 못해 note 로 적음): r10-b1/doc_text.py=3940edd70301d91e7e2fe50ae29590f24d93a75045a51cbf4e8accc02b62a1c8, r10-b1/dart_fetch.py=d65ba93a5161e44e5d92212266f6bacb98afc40079e88f1ee1ece27bb6e832b3",
+    "a_parse_v3.py·a_eval_v3.py·a_eval_v2.py·a_parse_v2.py·a_parse.py·a_grid.py·a_source.py·a_meta.py·a_fetch.py·r10-b1/doc_text.py·dart_fetch.py 는 이번 작업에서 수정하지 않았다(git diff --quiet HEAD = 같음, 기준 커밋 cf39846 의 파일 그대로). 새로 쓴 것은 a_h3_env.py(8단계 고정)와 a_holdout_v3_run.py 뿐이다.",
+    "실행기 점검(파일 쓰지 않음): --dry-v2 로 v2 파서 + a_eval_v2 + expected_holdout_v2.csv 를 돌려 v2 첫 실행 요약(1,278/2,050, 차단 693, wrong_auto 2, wrong_blocked 3, row_not_found 74)과 같음을 확인했다. v1·v3 파서가 두 채점기와 맞물려 도는지도 같은 v2 holdout(이미 쓰인 공시, v3 에는 dev)로만 확인했다. holdout v3 에는 어떤 파서도 아직 돌리지 않았다.",
+    "기록 순서 고지: 첫 기록 명령이 r10-a 밖 경로 때문에 실패했는데 같은 명령줄의 커밋이 이어져 실행기만 먼저 커밋됐다(3a7a2d2). 이 10단계 기록은 그 직후, 첫 실행 전에 따로 커밋한다. 실행기 내용은 3a7a2d2 와 같다(해시 위)."
+   ]
   }
  ]
 }

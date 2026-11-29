@@ -45,9 +45,10 @@ type Rule = { metric: string; op: string; value: string };
 type Props = {
   api: ReturnType<typeof createApiClient>; session: Session;
   onAlternative: (baseline: Session, created: () => Promise<Session>) => Promise<void>;
+  initialTarget?: { metric: string; op: string; value: string } | null;
 };
 
-export function ReverseUnderwriting({api, session, onAlternative}: Props) {
+export function ReverseUnderwriting({api, session, onAlternative, initialTarget}: Props) {
   const [base,setBase] = useState<ReverseBaseline | null>(null);
   const [result,setResult] = useState<ReverseResult | null>(null);
   const [rule,setRule] = useState<Rule>({metric:'closing_cash',op:'>=',value:'0'});
@@ -70,7 +71,8 @@ export function ReverseUnderwriting({api, session, onAlternative}: Props) {
       setBase(info);
       if (!info.rows.length) setAxis(Object.keys(info.variables)[0] ?? '');
       const initial = info.current.metrics.closing_cash;
-      if (typeof initial === 'string') setRule({metric:'closing_cash',op:'>=',value:initial});
+      if (initialTarget) { setRule(initialTarget); touched.current = true; }
+      else if (typeof initial === 'string') setRule({metric:'closing_cash',op:'>=',value:initial});
       let saved: string | null = null;
       try { saved = sessionStorage.getItem('p33:' + info.baseline.run_id); } catch { /* Optional restoration. */ }
       if (saved) api.reverse(session,info.baseline,saved,'result',undefined,controller.signal).then(previous => {

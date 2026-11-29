@@ -49,9 +49,11 @@ def pipeline_workflow(page, origin, evidence):
     first = registry.locator('li').filter(has=page.get_by_role('button', name='제안 A · 열기', exact=True))
     first.get_by_role('button', name='아카이브', exact=True).click()
     page.get_by_role('button', name='아카이브 포함', exact=True).click()
-    expect(first).to_contain_text('archived')
+    expect(first.get_by_text(' · 보관함', exact=False)).to_be_visible()
     expect(note).to_have_value('case A note')
     first.get_by_role('button', name='다시 활성화', exact=True).click()
+    expect(first.get_by_text(' · 현재 목록', exact=False)).to_be_visible()
+    expect(first.get_by_role('button', name='아카이브', exact=True)).to_be_enabled()
     registry.get_by_role('button', name='제안 B · 열기', exact=True).click()
     expect(note).to_have_value('case B note')
     page.reload()
@@ -65,7 +67,10 @@ def pipeline_workflow(page, origin, evidence):
     page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
     expect(page.locator('#message')).to_contain_text('후보 선택 완료')
     page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True).click()
-    expect(page.get_by_role('complementary', name='현재 제안 상세')).to_contain_text('자동 통합 차단')
+    details = page.get_by_role('complementary', name='현재 제안 상세')
+    details.get_by_text('현재 제안의 출처·식별 상세', exact=True).click()
+    expect(details.get_by_text('모의 후보의 공식 사업 식별 미확인 · 별도 관리', exact=True)).to_be_visible()
+    expect(details.get_by_text('공식 Site ID: 미확인', exact=True)).to_be_visible()
     saved = page.evaluate("JSON.parse(sessionStorage.getItem('urban-deal-pipeline-v1'))")
     assert len(saved['cases']) == 3
     for case in saved['cases']:
@@ -79,26 +84,45 @@ def pipeline_workflow(page, origin, evidence):
         response = route.fetch()
         payload = response.json()
         view = payload['view']
-        view['mode'] = view['source']['mode'] = view['claim_boundary']['mode'] = 'recorded'
-        view['claim_boundary']['axes']['official_identity']['state'] = 'eligible'
-        view['claim_boundary']['axes']['administrative_edition']['state'] = 'eligible'
-        record = next(row for row in view['source']['records'] if row['site_id'] == view['mapping']['site_id'])
-        for key in ['official_site_id', 'jurisdiction', 'business_scope', 'administrative_edition']:
-            record['fields'][key] = {'value': 'fixture-' + key,
-                'evidence': {'status': 'verified', 'source_url': 'https://example.invalid/identity-contract-fixture'}}
+        source, claim = view['source'], view['claim_boundary']
+        assert view['mode'] == source['mode'] == claim['mode'] == 'recorded'
+        claim['axes']['official_identity']['state'] = 'eligible'
+        claim['axes']['administrative_edition']['state'] = 'eligible'
+        record, = source['records']
+        assert record['site_id'] == view['mapping']['site_id']
+        evidence = {
+            'site_id': record['site_id'],
+            'site_version': record['version'],
+            'source_version': source['source_version'],
+            'source_snapshot': source['snapshot_id'],
+            'official_site_id': 'fixture-official-site',
+            'jurisdiction': 'fixture-jurisdiction',
+            'business_scope': 'fixture-business-scope',
+            'administrative_edition': 'fixture-edition',
+            'source_refs': ['https://example.invalid/identity-contract-fixture'],
+        }
+        record['verified_site_identity'] = claim['verified_site_identity'] = evidence
         route.fulfill(response=response, json=payload)
-    page.route('**/api/x1/sessions', verified_identity_fixture)
+    source_session = '**/api/review/sessions'
+    page.route(source_session, verified_identity_fixture)
     for _ in range(2):
         registry.get_by_role('button', name='Atlas · 기존 검토로 돌아가기', exact=True).click()
-        page.get_by_role('button', name='선택 / 새 검토', exact=True).click()
-        expect(page.locator('#message')).to_contain_text('후보 선택 완료')
+        page.get_by_label('원천 조회 모드').select_option('recorded')
+        page.get_by_role('button', name='자료 조회 / 다시 조회', exact=True).click()
+        page.get_by_role('checkbox', name='이 자료는 사업지와 근거 확인에 사용', exact=False).check()
+        with page.expect_response(source_session) as selected:
+            page.get_by_role('button', name='이 사업지로 계획·수지 검토 시작', exact=True).click()
+        assert selected.value.ok
+        assert selected.value.json()['source_selection'] is not None
+        expect(page.locator('#message')).to_contain_text('Plan·Finance 연결 완료')
         page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True).click()
-    expect(registry.get_by_text('동일 Site 참조 통합 · 제안별 기록 보존', exact=False)).to_have_count(2)
+    rows = registry.get_by_role('listitem')
+    expect(rows.get_by_text('동일 Site 참조 통합 · 제안별 기록 보존', exact=False)).to_have_count(2)
     normalized = page.evaluate("JSON.parse(sessionStorage.getItem('urban-deal-pipeline-v1'))")
     assert len(normalized['cases']) == 5
     assert len({case['local_deal_id'] for case in normalized['cases']}) == 5
     assert len([case for case in normalized['cases'] if case['identity'] is not None]) == 2
-    page.unroute('**/api/x1/sessions', verified_identity_fixture)
+    page.unroute(source_session, verified_identity_fixture)
     print('PASS DEV6 mocked-wire identity fixture: one normalized Site reference, two preserved Cases (not real official verification)', flush=True)
     page.evaluate("raw => sessionStorage.setItem('urban-deal-pipeline-v1', raw)", '{"version":999}')
     page.reload()

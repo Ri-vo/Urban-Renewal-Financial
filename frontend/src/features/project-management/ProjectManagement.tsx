@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { StateBlock } from '../../shared/ui/StateBlock';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
@@ -70,7 +71,10 @@ export function ProjectManagement() {
     const returning = returnContext.current;
     if (!returning || activeId !== returning.id || record?.id !== returning.id) return;
     returnContext.current = null;
-    returning.opener.focus({ preventScroll: true });
+    // 불러오는 동안 상태 블록으로 바뀌었다 돌아오면 원래 링크가 새로 그려지므로 같은 링크를 다시 찾는다
+    const target = returning.opener.isConnected ? returning.opener
+      : document.querySelector<HTMLElement>(`[data-workspace-page="manage"] [data-return-anchor="${returning.opener.dataset.returnAnchor ?? ''}"]`);
+    target?.focus({ preventScroll: true });
     window.scrollTo(returning.x, returning.y);
   }, [activeId, record?.id]);
 
@@ -235,6 +239,23 @@ export function ProjectManagement() {
     ...riskRows.filter(item => item.needsAssignment).map(item => ({ title: item.title, detail: '담당자·기한 지정' })),
   ];
 
+  // 관리 사업이 없거나 아직 못 불러온 상태는 빈 표·간트 대신 이유와 다음 행동을 보여준다
+  const viewState = !activeId ? 'empty' : record ? null
+    : detail.status === '사업관리 자료 조회 중' ? 'loading'
+    : detail.status === '사업관리 저장소 미설정' ? 'unsupported' : 'error';
+  if (viewState) return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
+    <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>정비 사업 관리</h1></div></header>
+    {viewState === 'empty' && <StateBlock tone="empty" title="관리 중인 사업이 없습니다"
+      action={<a className="peak-button" href="#/decision">판단 보고서로 이동</a>}>
+      <p>판단 보고서에서 관리 사업으로 등록하면 이곳에서 일정·위험·자금을 관리합니다</p></StateBlock>}
+    {viewState === 'loading' && <StateBlock tone="loading" title="관리 사업 자료를 불러오는 중입니다"><p>일정·위험·자금 기록을 조회하고 있습니다</p></StateBlock>}
+    {viewState === 'unsupported' && <StateBlock tone="unsupported" title="사업관리 기능을 아직 쓸 수 없습니다">
+      <p>관리 사업을 저장할 곳이 연결되지 않았습니다 · 후보 탐색부터 판단 보고서까지는 그대로 쓸 수 있습니다</p></StateBlock>}
+    {viewState === 'error' && activeId && <StateBlock tone="error" title="관리 사업을 불러오지 못했습니다"
+      action={<button type="button" className="peak-button" onClick={() => setOperations(value => ({ ...value, [activeId]: { revision: (value[activeId]?.revision ?? 0) + 1, message: '' } }))}>다시 조회</button>}>
+      <p>{detail.status || '응답 상태를 확인하세요'} · 입력한 기록은 지워지지 않았습니다</p></StateBlock>}
+  </div>;
+
   return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm" onKeyDown={event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (panel) { event.preventDefault(); closePanel(); }
@@ -256,8 +277,8 @@ export function ProjectManagement() {
         </div>
       </div>
       <div className="actions">
-        <a className="peak-button" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
-        <a className="peak-button" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
+        <a className="peak-button" data-return-anchor="atlas" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
+        <a className="peak-button" data-return-anchor="origin-proposal" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
         <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
         <Button disabled>당시 판단 다시 열기</Button>
         <small>당시 판단 스냅샷 미지원</small>

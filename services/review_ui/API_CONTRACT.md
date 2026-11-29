@@ -13,6 +13,8 @@ P34의 공통 요청·Manifest·다운로드와 워크북 열 매핑은 [투자 
 
 P33의 세션 역산 경로와 전송 예시는 [투자조건 역산 제품 인계](../../experiments/p33-integrated/PRODUCT_HANDOFF.md)에 있다. Risk의 기존 단변량 API와 별도로 현재 X1 Run을 바인딩한 선택 기능이다.
 
+P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기준 계약](CORPORATE_POLICY.md)에 있다.
+
 - **Official evidence and assumptions.** A selected source binds Site identity and provenance. Plan and finance values retain their assumed status. Unverified identity, boundary, and approval edition stay unverified independently of scenario calculation.
 - **Null and zero.** Preserve null for unknown or unsupported values. Zero represents an explicit value or a successful empty result. Keep failed or stale retrieval distinct from an empty result.
 - **Stale snapshots.** Keep session, event, and result bindings aligned with current inputs and source. Edit, undo, or incompatible replies invalidate old results and comparison deltas. Restore inputs and context, then recalculate.
@@ -333,3 +335,9 @@ prohibit sharing authentication keys and set request limits; they do not establi
 that every signed contract is public or grant blanket rights to all third-party
 material. The [OpenDART introduction](https://opendart.fss.or.kr/intro/main.do)
 describes use of public disclosure originals through the API.
+
+## P32 시장 근거
+
+Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /api/p32/market-evidence?site=<site_key>`도 제공한다. 계약과 운영 설정은 [P32 시장 근거 백엔드](../market_intelligence/README.md)를 참조한다.
+
+P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.

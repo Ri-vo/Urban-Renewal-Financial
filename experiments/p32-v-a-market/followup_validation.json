@@ -1,0 +1,1703 @@
+{
+  "as_of_kst": "2026-11-26",
+  "scope": "2024-11 to 2026-10; confirmed existing anchor center; full Site footprint outstanding",
+  "molit": {
+    "retained_complete": 127,
+    "new_complete": 209,
+    "complete": 336,
+    "new_pages": 220,
+    "manifest_sha256": "b8b652bf69822f973791468fcbb1ef8783b6cf66b27a23ec1b3d86f11c9fb2d0",
+    "retained_manifest_sha256": "1a53f0dc094742964d021e0f25ccde5fcf63bc48ca156773e7ed59e61de3c071"
+  },
+  "original_cohort_strict": {
+    "diagnostics": {
+      "indistinguishable": 447,
+      "cancelled": 1728
+    },
+    "match_rows": {
+      "pnu_unmatched": 6068,
+      "cross_source_match": 18462,
+      "road_mismatch_or_missing": 120,
+      "missing_identity_fields": 26,
+      "name_mismatch": 184,
+      "geometry_unavailable": 8
+    },
+    "spatially_linked_rows": 18462,
+    "district_months": 127,
+    "source_rows": 27043,
+    "address_sublot_spatial_rows": 0,
+    "valid_rows": 24868,
+    "spatial_reconciliation_rows": 50
+  },
+  "original_cohort_recovered": {
+    "diagnostics": {
+      "indistinguishable": 447,
+      "cancelled": 1728
+    },
+    "match_rows": {
+      "cross_source_match": 24132,
+      "road_mismatch_or_missing": 463,
+      "missing_identity_fields": 26,
+      "reb_historical_name_match": 91,
+      "name_mismatch": 117,
+      "pnu_unmatched": 28,
+      "geometry_unavailable": 11
+    },
+    "spatially_linked_rows": 24223,
+    "district_months": 127,
+    "source_rows": 27043,
+    "address_sublot_spatial_rows": 5673,
+    "valid_rows": 24868,
+    "spatial_reconciliation_rows": 50
+  },
+  "expanded_cohort": {
+    "diagnostics": {
+      "cancelled": 3923,
+      "indistinguishable": 1145
+    },
+    "match_rows": {
+      "road_mismatch_or_missing": 1030,
+      "cross_source_match": 52777,
+      "pnu_unmatched": 115,
+      "reb_historical_name_match": 764,
+      "geometry_unavailable": 49,
+      "ambiguous": 75,
+      "name_mismatch": 754,
+      "missing_identity_fields": 26,
+      "cadastral_address_conflict": 9
+    },
+    "spatially_linked_rows": 53541,
+    "district_months": 336,
+    "source_rows": 60667,
+    "address_sublot_spatial_rows": 11708,
+    "valid_rows": 55599,
+    "spatial_reconciliation_rows": 60
+  },
+  "selection_bias_comparison": {
+    "definition": "Within observed districts, each cohort compares all prices versus prices with verified cadastral joins and without them. Geographically unlocated prices are not imputed into a radius.",
+    "original_strict": {
+      "11140": {
+        "all": {
+          "all": {
+            "count": 2060,
+            "prices": {
+              "q1": 12373323,
+              "median": 15674179,
+              "q3": 19087281
+            }
+          },
+          "located": {
+            "count": 1846,
+            "prices": {
+              "q1": 13309982,
+              "median": 16349683,
+              "q3": 19599178
+            }
+          },
+          "unlocated": {
+            "count": 214,
+            "prices": {
+              "q1": 8186820,
+              "median": 9548539,
+              "q3": 10914363
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 963,
+            "prices": {
+              "q1": 14678358,
+              "median": 17717718,
+              "q3": 21014937
+            }
+          },
+          "located": {
+            "count": 923,
+            "prices": {
+              "q1": 15035606,
+              "median": 17934601,
+              "q3": 21188395
+            }
+          },
+          "unlocated": {
+            "count": 40,
+            "prices": {
+              "q1": 8492490,
+              "median": 9640058,
+              "q3": 10237588
+            }
+          }
+        }
+      },
+      "11530": {
+        "all": {
+          "all": {
+            "count": 6770,
+            "prices": {
+              "q1": 8069982,
+              "median": 9896674,
+              "q3": 12260217
+            }
+          },
+          "located": {
+            "count": 5077,
+            "prices": {
+              "q1": 8493885,
+              "median": 10297059,
+              "q3": 12758100
+            }
+          },
+          "unlocated": {
+            "count": 1693,
+            "prices": {
+              "q1": 6355738,
+              "median": 8587377,
+              "q3": 10585083
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2633,
+            "prices": {
+              "q1": 8873590,
+              "median": 10502471,
+              "q3": 12607517
+            }
+          },
+          "located": {
+            "count": 2331,
+            "prices": {
+              "q1": 9064409,
+              "median": 10588983,
+              "q3": 12960999
+            }
+          },
+          "unlocated": {
+            "count": 302,
+            "prices": {
+              "q1": 7909897,
+              "median": 9809023,
+              "q3": 11710023
+            }
+          }
+        }
+      },
+      "11545": {
+        "all": {
+          "all": {
+            "count": 466,
+            "prices": {
+              "q1": 6727083,
+              "median": 7931699,
+              "q3": 10190225
+            }
+          },
+          "located": {
+            "count": 288,
+            "prices": {
+              "q1": 6751666,
+              "median": 8057281,
+              "q3": 10750086
+            }
+          },
+          "unlocated": {
+            "count": 178,
+            "prices": {
+              "q1": 6705921,
+              "median": 7713017,
+              "q3": 8891536
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 252,
+            "prices": {
+              "q1": 6874487,
+              "median": 8498786,
+              "q3": 12787329
+            }
+          },
+          "located": {
+            "count": 184,
+            "prices": {
+              "q1": 6892695,
+              "median": 8498786,
+              "q3": 13425196
+            }
+          },
+          "unlocated": {
+            "count": 68,
+            "prices": {
+              "q1": 6217895,
+              "median": 8523719,
+              "q3": 12081612
+            }
+          }
+        }
+      },
+      "11560": {
+        "all": {
+          "all": {
+            "count": 7069,
+            "prices": {
+              "q1": 12302243,
+              "median": 15542802,
+              "q3": 19632414
+            }
+          },
+          "located": {
+            "count": 4894,
+            "prices": {
+              "q1": 13328616,
+              "median": 16842816,
+              "q3": 20919792
+            }
+          },
+          "unlocated": {
+            "count": 2175,
+            "prices": {
+              "q1": 10623350,
+              "median": 13314481,
+              "q3": 16215054
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2568,
+            "prices": {
+              "q1": 14432483,
+              "median": 17860512,
+              "q3": 21533939
+            }
+          },
+          "located": {
+            "count": 2386,
+            "prices": {
+              "q1": 14632385,
+              "median": 18020093,
+              "q3": 21618429
+            }
+          },
+          "unlocated": {
+            "count": 182,
+            "prices": {
+              "q1": 11620622,
+              "median": 15350100,
+              "q3": 19084794
+            }
+          }
+        }
+      },
+      "26170": {
+        "all": {
+          "all": {
+            "count": 1203,
+            "prices": {
+              "q1": 3751708,
+              "median": 5590788,
+              "q3": 7149173
+            }
+          },
+          "located": {
+            "count": 679,
+            "prices": {
+              "q1": 5838198,
+              "median": 6940267,
+              "q3": 7736443
+            }
+          },
+          "unlocated": {
+            "count": 524,
+            "prices": {
+              "q1": 2615629,
+              "median": 3712643,
+              "q3": 4653598
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 847,
+            "prices": {
+              "q1": 4707311,
+              "median": 6468200,
+              "q3": 7533813
+            }
+          },
+          "located": {
+            "count": 643,
+            "prices": {
+              "q1": 6021378,
+              "median": 7013568,
+              "q3": 7792494
+            }
+          },
+          "unlocated": {
+            "count": 204,
+            "prices": {
+              "q1": 3447211,
+              "median": 4575087,
+              "q3": 5850535
+            }
+          }
+        }
+      },
+      "41210": {
+        "all": {
+          "all": {
+            "count": 7300,
+            "prices": {
+              "q1": 8888824,
+              "median": 10884914,
+              "q3": 14061480
+            }
+          },
+          "located": {
+            "count": 5678,
+            "prices": {
+              "q1": 8957833,
+              "median": 10683230,
+              "q3": 13670768
+            }
+          },
+          "unlocated": {
+            "count": 1622,
+            "prices": {
+              "q1": 8598269,
+              "median": 12531287,
+              "q3": 15238880
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 3157,
+            "prices": {
+              "q1": 9909809,
+              "median": 13001842,
+              "q3": 15501809
+            }
+          },
+          "located": {
+            "count": 2236,
+            "prices": {
+              "q1": 9770453,
+              "median": 12227806,
+              "q3": 15087860
+            }
+          },
+          "unlocated": {
+            "count": 921,
+            "prices": {
+              "q1": 11177325,
+              "median": 13834048,
+              "q3": 16834371
+            }
+          }
+        }
+      }
+    },
+    "original_recovered": {
+      "11140": {
+        "all": {
+          "all": {
+            "count": 2060,
+            "prices": {
+              "q1": 12373323,
+              "median": 15674179,
+              "q3": 19087281
+            }
+          },
+          "located": {
+            "count": 2060,
+            "prices": {
+              "q1": 12373323,
+              "median": 15674179,
+              "q3": 19087281
+            }
+          },
+          "unlocated": {
+            "count": 0,
+            "prices": null
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 963,
+            "prices": {
+              "q1": 14678358,
+              "median": 17717718,
+              "q3": 21014937
+            }
+          },
+          "located": {
+            "count": 963,
+            "prices": {
+              "q1": 14678358,
+              "median": 17717718,
+              "q3": 21014937
+            }
+          },
+          "unlocated": {
+            "count": 0,
+            "prices": null
+          }
+        }
+      },
+      "11530": {
+        "all": {
+          "all": {
+            "count": 6770,
+            "prices": {
+              "q1": 8069982,
+              "median": 9896674,
+              "q3": 12260217
+            }
+          },
+          "located": {
+            "count": 6661,
+            "prices": {
+              "q1": 8067365,
+              "median": 9896791,
+              "q3": 12320789
+            }
+          },
+          "unlocated": {
+            "count": 109,
+            "prices": {
+              "q1": 8590257,
+              "median": 9806538,
+              "q3": 10858670
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2633,
+            "prices": {
+              "q1": 8873590,
+              "median": 10502471,
+              "q3": 12607517
+            }
+          },
+          "located": {
+            "count": 2607,
+            "prices": {
+              "q1": 8855858,
+              "median": 10478478,
+              "q3": 12647263
+            }
+          },
+          "unlocated": {
+            "count": 26,
+            "prices": {
+              "q1": 10524557,
+              "median": 10708319,
+              "q3": 11025727
+            }
+          }
+        }
+      },
+      "11545": {
+        "all": {
+          "all": {
+            "count": 466,
+            "prices": {
+              "q1": 6727083,
+              "median": 7931699,
+              "q3": 10190225
+            }
+          },
+          "located": {
+            "count": 458,
+            "prices": {
+              "q1": 6706503,
+              "median": 7839208,
+              "q3": 10108084
+            }
+          },
+          "unlocated": {
+            "count": 8,
+            "prices": {
+              "q1": 12742790,
+              "median": 14171390,
+              "q3": 14213831
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 252,
+            "prices": {
+              "q1": 6874487,
+              "median": 8498786,
+              "q3": 12787329
+            }
+          },
+          "located": {
+            "count": 244,
+            "prices": {
+              "q1": 6839230,
+              "median": 8335611,
+              "q3": 12371621
+            }
+          },
+          "unlocated": {
+            "count": 8,
+            "prices": {
+              "q1": 12742790,
+              "median": 14171390,
+              "q3": 14213831
+            }
+          }
+        }
+      },
+      "11560": {
+        "all": {
+          "all": {
+            "count": 7069,
+            "prices": {
+              "q1": 12302243,
+              "median": 15542802,
+              "q3": 19632414
+            }
+          },
+          "located": {
+            "count": 6940,
+            "prices": {
+              "q1": 12315756,
+              "median": 15591813,
+              "q3": 19677247
+            }
+          },
+          "unlocated": {
+            "count": 129,
+            "prices": {
+              "q1": 11882690,
+              "median": 13301942,
+              "q3": 16798302
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2568,
+            "prices": {
+              "q1": 14432483,
+              "median": 17860512,
+              "q3": 21533939
+            }
+          },
+          "located": {
+            "count": 2540,
+            "prices": {
+              "q1": 14475016,
+              "median": 17891530,
+              "q3": 21534885
+            }
+          },
+          "unlocated": {
+            "count": 28,
+            "prices": {
+              "q1": 12218074,
+              "median": 13889300,
+              "q3": 16186742
+            }
+          }
+        }
+      },
+      "26170": {
+        "all": {
+          "all": {
+            "count": 1203,
+            "prices": {
+              "q1": 3751708,
+              "median": 5590788,
+              "q3": 7149173
+            }
+          },
+          "located": {
+            "count": 1097,
+            "prices": {
+              "q1": 3658938,
+              "median": 5610854,
+              "q3": 7302107
+            }
+          },
+          "unlocated": {
+            "count": 106,
+            "prices": {
+              "q1": 4588775,
+              "median": 5535126,
+              "q3": 6168168
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 847,
+            "prices": {
+              "q1": 4707311,
+              "median": 6468200,
+              "q3": 7533813
+            }
+          },
+          "located": {
+            "count": 767,
+            "prices": {
+              "q1": 4685433,
+              "median": 6698241,
+              "q3": 7640075
+            }
+          },
+          "unlocated": {
+            "count": 80,
+            "prices": {
+              "q1": 4836290,
+              "median": 6007771,
+              "q3": 6246614
+            }
+          }
+        }
+      },
+      "41210": {
+        "all": {
+          "all": {
+            "count": 7300,
+            "prices": {
+              "q1": 8888824,
+              "median": 10884914,
+              "q3": 14061480
+            }
+          },
+          "located": {
+            "count": 7007,
+            "prices": {
+              "q1": 8868498,
+              "median": 10785398,
+              "q3": 14004896
+            }
+          },
+          "unlocated": {
+            "count": 293,
+            "prices": {
+              "q1": 11236153,
+              "median": 13251877,
+              "q3": 15000775
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 3157,
+            "prices": {
+              "q1": 9909809,
+              "median": 13001842,
+              "q3": 15501809
+            }
+          },
+          "located": {
+            "count": 2998,
+            "prices": {
+              "q1": 9803850,
+              "median": 13003304,
+              "q3": 15561122
+            }
+          },
+          "unlocated": {
+            "count": 159,
+            "prices": {
+              "q1": 11294981,
+              "median": 12951835,
+              "q3": 14112881
+            }
+          }
+        }
+      }
+    },
+    "expanded": {
+      "11110": {
+        "all": {
+          "all": {
+            "count": 1171,
+            "prices": {
+              "q1": 10093438,
+              "median": 13424399,
+              "q3": 16929425
+            }
+          },
+          "located": {
+            "count": 1135,
+            "prices": {
+              "q1": 10004709,
+              "median": 13442848,
+              "q3": 16929425
+            }
+          },
+          "unlocated": {
+            "count": 36,
+            "prices": {
+              "q1": 10715971,
+              "median": 10887805,
+              "q3": 16670000
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 407,
+            "prices": {
+              "q1": 14579365,
+              "median": 16857589,
+              "q3": 26059517
+            }
+          },
+          "located": {
+            "count": 391,
+            "prices": {
+              "q1": 14474602,
+              "median": 16857589,
+              "q3": 26580728
+            }
+          },
+          "unlocated": {
+            "count": 16,
+            "prices": {
+              "q1": 16435696,
+              "median": 16927500,
+              "q3": 17975417
+            }
+          }
+        }
+      },
+      "11140": {
+        "all": {
+          "all": {
+            "count": 2060,
+            "prices": {
+              "q1": 12373323,
+              "median": 15674179,
+              "q3": 19087281
+            }
+          },
+          "located": {
+            "count": 2060,
+            "prices": {
+              "q1": 12373323,
+              "median": 15674179,
+              "q3": 19087281
+            }
+          },
+          "unlocated": {
+            "count": 0,
+            "prices": null
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 963,
+            "prices": {
+              "q1": 14678358,
+              "median": 17717718,
+              "q3": 21014937
+            }
+          },
+          "located": {
+            "count": 963,
+            "prices": {
+              "q1": 14678358,
+              "median": 17717718,
+              "q3": 21014937
+            }
+          },
+          "unlocated": {
+            "count": 0,
+            "prices": null
+          }
+        }
+      },
+      "11170": {
+        "all": {
+          "all": {
+            "count": 2356,
+            "prices": {
+              "q1": 17999324,
+              "median": 22423619,
+              "q3": 28739749
+            }
+          },
+          "located": {
+            "count": 2116,
+            "prices": {
+              "q1": 17664311,
+              "median": 21396290,
+              "q3": 27433023
+            }
+          },
+          "unlocated": {
+            "count": 240,
+            "prices": {
+              "q1": 26291754,
+              "median": 30895124,
+              "q3": 35051550
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 707,
+            "prices": {
+              "q1": 17955753,
+              "median": 20938246,
+              "q3": 25658033
+            }
+          },
+          "located": {
+            "count": 702,
+            "prices": {
+              "q1": 17948870,
+              "median": 20891042,
+              "q3": 25486016
+            }
+          },
+          "unlocated": {
+            "count": 5,
+            "prices": {
+              "q1": 28241939,
+              "median": 29418687,
+              "q3": 32360555
+            }
+          }
+        }
+      },
+      "11200": {
+        "all": {
+          "all": {
+            "count": 5642,
+            "prices": {
+              "q1": 15967273,
+              "median": 20128639,
+              "q3": 25041736
+            }
+          },
+          "located": {
+            "count": 5426,
+            "prices": {
+              "q1": 15887960,
+              "median": 20040045,
+              "q3": 25004167
+            }
+          },
+          "unlocated": {
+            "count": 216,
+            "prices": {
+              "q1": 17663683,
+              "median": 22419686,
+              "q3": 28567869
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 3236,
+            "prices": {
+              "q1": 18233484,
+              "median": 21834229,
+              "q3": 26684456
+            }
+          },
+          "located": {
+            "count": 3131,
+            "prices": {
+              "q1": 18140723,
+              "median": 21777516,
+              "q3": 26537677
+            }
+          },
+          "unlocated": {
+            "count": 105,
+            "prices": {
+              "q1": 20760380,
+              "median": 25888444,
+              "q3": 29843035
+            }
+          }
+        }
+      },
+      "11230": {
+        "all": {
+          "all": {
+            "count": 6279,
+            "prices": {
+              "q1": 9772754,
+              "median": 12302660,
+              "q3": 15916527
+            }
+          },
+          "located": {
+            "count": 5824,
+            "prices": {
+              "q1": 9770843,
+              "median": 12357160,
+              "q3": 16237682
+            }
+          },
+          "unlocated": {
+            "count": 455,
+            "prices": {
+              "q1": 9922568,
+              "median": 11703027,
+              "q3": 13890064
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 3797,
+            "prices": {
+              "q1": 11124083,
+              "median": 13968625,
+              "q3": 17929217
+            }
+          },
+          "located": {
+            "count": 3581,
+            "prices": {
+              "q1": 11127794,
+              "median": 14141414,
+              "q3": 18128311
+            }
+          },
+          "unlocated": {
+            "count": 216,
+            "prices": {
+              "q1": 11006142,
+              "median": 12371863,
+              "q3": 14257662
+            }
+          }
+        }
+      },
+      "11470": {
+        "all": {
+          "all": {
+            "count": 5736,
+            "prices": {
+              "q1": 10534633,
+              "median": 14615809,
+              "q3": 21915845
+            }
+          },
+          "located": {
+            "count": 5590,
+            "prices": {
+              "q1": 10519045,
+              "median": 14535684,
+              "q3": 21505448
+            }
+          },
+          "unlocated": {
+            "count": 146,
+            "prices": {
+              "q1": 11625497,
+              "median": 23398420,
+              "q3": 27384303
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2382,
+            "prices": {
+              "q1": 9458782,
+              "median": 12647290,
+              "q3": 16297473
+            }
+          },
+          "located": {
+            "count": 2354,
+            "prices": {
+              "q1": 9487717,
+              "median": 12735849,
+              "q3": 16304044
+            }
+          },
+          "unlocated": {
+            "count": 28,
+            "prices": {
+              "q1": 8534994,
+              "median": 9458334,
+              "q3": 9841444
+            }
+          }
+        }
+      },
+      "11530": {
+        "all": {
+          "all": {
+            "count": 6770,
+            "prices": {
+              "q1": 8069982,
+              "median": 9896674,
+              "q3": 12260217
+            }
+          },
+          "located": {
+            "count": 6661,
+            "prices": {
+              "q1": 8067365,
+              "median": 9896791,
+              "q3": 12320789
+            }
+          },
+          "unlocated": {
+            "count": 109,
+            "prices": {
+              "q1": 8590257,
+              "median": 9806538,
+              "q3": 10858670
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2633,
+            "prices": {
+              "q1": 8873590,
+              "median": 10502471,
+              "q3": 12607517
+            }
+          },
+          "located": {
+            "count": 2607,
+            "prices": {
+              "q1": 8855858,
+              "median": 10478478,
+              "q3": 12647263
+            }
+          },
+          "unlocated": {
+            "count": 26,
+            "prices": {
+              "q1": 10524557,
+              "median": 10708319,
+              "q3": 11025727
+            }
+          }
+        }
+      },
+      "11545": {
+        "all": {
+          "all": {
+            "count": 2128,
+            "prices": {
+              "q1": 6872404,
+              "median": 8324662,
+              "q3": 10815544
+            }
+          },
+          "located": {
+            "count": 2092,
+            "prices": {
+              "q1": 6848346,
+              "median": 8263773,
+              "q3": 10681192
+            }
+          },
+          "unlocated": {
+            "count": 36,
+            "prices": {
+              "q1": 13476127,
+              "median": 14588196,
+              "q3": 15442648
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 1156,
+            "prices": {
+              "q1": 7088933,
+              "median": 9528586,
+              "q3": 13746127
+            }
+          },
+          "located": {
+            "count": 1120,
+            "prices": {
+              "q1": 7070222,
+              "median": 9262760,
+              "q3": 13506484
+            }
+          },
+          "unlocated": {
+            "count": 36,
+            "prices": {
+              "q1": 13476127,
+              "median": 14588196,
+              "q3": 15442648
+            }
+          }
+        }
+      },
+      "11560": {
+        "all": {
+          "all": {
+            "count": 7069,
+            "prices": {
+              "q1": 12302243,
+              "median": 15542802,
+              "q3": 19632414
+            }
+          },
+          "located": {
+            "count": 6940,
+            "prices": {
+              "q1": 12315756,
+              "median": 15591813,
+              "q3": 19677247
+            }
+          },
+          "unlocated": {
+            "count": 129,
+            "prices": {
+              "q1": 11882690,
+              "median": 13301942,
+              "q3": 16798302
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2568,
+            "prices": {
+              "q1": 14432483,
+              "median": 17860512,
+              "q3": 21533939
+            }
+          },
+          "located": {
+            "count": 2540,
+            "prices": {
+              "q1": 14475016,
+              "median": 17891530,
+              "q3": 21534885
+            }
+          },
+          "unlocated": {
+            "count": 28,
+            "prices": {
+              "q1": 12218074,
+              "median": 13889300,
+              "q3": 16186742
+            }
+          }
+        }
+      },
+      "11590": {
+        "all": {
+          "all": {
+            "count": 6026,
+            "prices": {
+              "q1": 12950318,
+              "median": 16475313,
+              "q3": 20361325
+            }
+          },
+          "located": {
+            "count": 5786,
+            "prices": {
+              "q1": 12896368,
+              "median": 16363879,
+              "q3": 20136848
+            }
+          },
+          "unlocated": {
+            "count": 240,
+            "prices": {
+              "q1": 16476937,
+              "median": 20794298,
+              "q3": 25315252
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 2995,
+            "prices": {
+              "q1": 15090549,
+              "median": 18623291,
+              "q3": 22193195
+            }
+          },
+          "located": {
+            "count": 2814,
+            "prices": {
+              "q1": 14890237,
+              "median": 18302769,
+              "q3": 21895375
+            }
+          },
+          "unlocated": {
+            "count": 181,
+            "prices": {
+              "q1": 18919820,
+              "median": 21836973,
+              "q3": 27436199
+            }
+          }
+        }
+      },
+      "26110": {
+        "all": {
+          "all": {
+            "count": 237,
+            "prices": {
+              "q1": 2124646,
+              "median": 2872657,
+              "q3": 3647416
+            }
+          },
+          "located": {
+            "count": 226,
+            "prices": {
+              "q1": 2181008,
+              "median": 2957413,
+              "q3": 3690901
+            }
+          },
+          "unlocated": {
+            "count": 11,
+            "prices": {
+              "q1": 467547,
+              "median": 632563,
+              "q3": 673817
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 58,
+            "prices": {
+              "q1": 3015994,
+              "median": 3301883,
+              "q3": 4145881
+            }
+          },
+          "located": {
+            "count": 58,
+            "prices": {
+              "q1": 3015994,
+              "median": 3301883,
+              "q3": 4145881
+            }
+          },
+          "unlocated": {
+            "count": 0,
+            "prices": null
+          }
+        }
+      },
+      "26140": {
+        "all": {
+          "all": {
+            "count": 1622,
+            "prices": {
+              "q1": 3331819,
+              "median": 5727480,
+              "q3": 6965726
+            }
+          },
+          "located": {
+            "count": 1581,
+            "prices": {
+              "q1": 3305583,
+              "median": 5677653,
+              "q3": 6923128
+            }
+          },
+          "unlocated": {
+            "count": 41,
+            "prices": {
+              "q1": 6617315,
+              "median": 7019461,
+              "q3": 7292719
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 1103,
+            "prices": {
+              "q1": 4442058,
+              "median": 6380624,
+              "q3": 7121242
+            }
+          },
+          "located": {
+            "count": 1075,
+            "prices": {
+              "q1": 4405767,
+              "median": 6335023,
+              "q3": 7064750
+            }
+          },
+          "unlocated": {
+            "count": 28,
+            "prices": {
+              "q1": 6827943,
+              "median": 7168647,
+              "q3": 7451832
+            }
+          }
+        }
+      },
+      "26170": {
+        "all": {
+          "all": {
+            "count": 1203,
+            "prices": {
+              "q1": 3751708,
+              "median": 5590788,
+              "q3": 7149173
+            }
+          },
+          "located": {
+            "count": 1097,
+            "prices": {
+              "q1": 3658938,
+              "median": 5610854,
+              "q3": 7302107
+            }
+          },
+          "unlocated": {
+            "count": 106,
+            "prices": {
+              "q1": 4588775,
+              "median": 5535126,
+              "q3": 6168168
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 847,
+            "prices": {
+              "q1": 4707311,
+              "median": 6468200,
+              "q3": 7533813
+            }
+          },
+          "located": {
+            "count": 767,
+            "prices": {
+              "q1": 4685433,
+              "median": 6698241,
+              "q3": 7640075
+            }
+          },
+          "unlocated": {
+            "count": 80,
+            "prices": {
+              "q1": 4836290,
+              "median": 6007771,
+              "q3": 6246614
+            }
+          }
+        }
+      },
+      "41210": {
+        "all": {
+          "all": {
+            "count": 7300,
+            "prices": {
+              "q1": 8888824,
+              "median": 10884914,
+              "q3": 14061480
+            }
+          },
+          "located": {
+            "count": 7007,
+            "prices": {
+              "q1": 8868498,
+              "median": 10785398,
+              "q3": 14004896
+            }
+          },
+          "unlocated": {
+            "count": 293,
+            "prices": {
+              "q1": 11236153,
+              "median": 13251877,
+              "q3": 15000775
+            }
+          }
+        },
+        "59_to_85_from_2000": {
+          "all": {
+            "count": 3157,
+            "prices": {
+              "q1": 9909809,
+              "median": 13001842,
+              "q3": 15501809
+            }
+          },
+          "located": {
+            "count": 2998,
+            "prices": {
+              "q1": 9803850,
+              "median": 13003304,
+              "q3": 15561122
+            }
+          },
+          "unlocated": {
+            "count": 159,
+            "prices": {
+              "q1": 11294981,
+              "median": 12951835,
+              "q3": 14112881
+            }
+          }
+        }
+      }
+    }
+  },
+  "comparable_windows_24m_1000m_59_to_85_from_2000": {
+    "gocheok4": {
+      "original": {
+        "state": "partial_coverage",
+        "transaction_count": 362,
+        "complex_count": 17,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 8829305,
+          "median": 10365319,
+          "q3": 12105712
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 7507508,
+          "median": 9419522,
+          "q3": 10403412
+        },
+        "included_district_months": {
+          "11530": 24,
+          "11545": 7,
+          "11470": 0,
+          "11560": 24,
+          "41210": 24
+        },
+        "district_month_coverage": null,
+        "unlocated_transactions_in_required_districts": null
+      },
+      "followup": {
+        "state": "partial_coverage",
+        "transaction_count": 516,
+        "complex_count": 24,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 9361023,
+          "median": 10721018,
+          "q3": 12681194
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 7518803,
+          "median": 9510428,
+          "q3": 11144247
+        },
+        "included_district_months": {
+          "11470": 24,
+          "11530": 24
+        },
+        "district_month_coverage": "complete",
+        "unlocated_transactions_in_required_districts": 54
+      }
+    },
+    "sindang10": {
+      "original": {
+        "state": "partial_coverage",
+        "transaction_count": 214,
+        "complex_count": 7,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 15045888,
+          "median": 17940617,
+          "q3": 20529488
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 11786273,
+          "median": 13540964,
+          "q3": 17364814
+        },
+        "included_district_months": {
+          "11140": 24,
+          "11170": 0,
+          "11200": 0,
+          "11110": 0
+        },
+        "district_month_coverage": null,
+        "unlocated_transactions_in_required_districts": null
+      },
+      "followup": {
+        "state": "partial_coverage",
+        "transaction_count": 231,
+        "complex_count": 16,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 14081801,
+          "median": 17657446,
+          "q3": 19984317
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 9795359,
+          "median": 10481881,
+          "q3": 12588079
+        },
+        "included_district_months": {
+          "11110": 24,
+          "11140": 24,
+          "11200": 24
+        },
+        "district_month_coverage": "complete",
+        "unlocated_transactions_in_required_districts": 121
+      }
+    },
+    "cheolsan10_11": {
+      "original": {
+        "state": "partial_coverage",
+        "transaction_count": 395,
+        "complex_count": 6,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 9362303,
+          "median": 10427094,
+          "q3": 11369336
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 9268851,
+          "median": 9993166,
+          "q3": 10754924
+        },
+        "included_district_months": {
+          "41210": 24,
+          "11530": 24,
+          "11545": 7
+        },
+        "district_month_coverage": null,
+        "unlocated_transactions_in_required_districts": null
+      },
+      "followup": {
+        "state": "partial_coverage",
+        "transaction_count": 572,
+        "complex_count": 8,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 9656716,
+          "median": 10938776,
+          "q3": 15824045
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 9066898,
+          "median": 9993166,
+          "q3": 11105253
+        },
+        "included_district_months": {
+          "11530": 24,
+          "11545": 24,
+          "41210": 24
+        },
+        "district_month_coverage": "complete",
+        "unlocated_transactions_in_required_districts": 221
+      }
+    },
+    "yeouido_sibeom": {
+      "original": {
+        "state": "insufficient",
+        "transaction_count": 8,
+        "complex_count": 1,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 37797746,
+          "median": 46355727,
+          "q3": 47178838
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 46355727,
+          "median": 46355727,
+          "q3": 46355727
+        },
+        "included_district_months": {
+          "11560": 24,
+          "11590": 0,
+          "11170": 0,
+          "11440": 0
+        },
+        "district_month_coverage": null,
+        "unlocated_transactions_in_required_districts": null
+      },
+      "followup": {
+        "state": "insufficient",
+        "transaction_count": 8,
+        "complex_count": 1,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 37797746,
+          "median": 46355727,
+          "q3": 47178838
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 46355727,
+          "median": 46355727,
+          "q3": 46355727
+        },
+        "included_district_months": {
+          "11560": 24,
+          "11590": 24
+        },
+        "district_month_coverage": "complete",
+        "unlocated_transactions_in_required_districts": 209
+      }
+    },
+    "choryang3": {
+      "original": {
+        "state": "partial_coverage",
+        "transaction_count": 296,
+        "complex_count": 7,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 6427605,
+          "median": 6998821,
+          "q3": 7526782
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 4612678,
+          "median": 6414376,
+          "q3": 7062205
+        },
+        "included_district_months": {
+          "26170": 24,
+          "26110": 0,
+          "26140": 0,
+          "26230": 0
+        },
+        "district_month_coverage": null,
+        "unlocated_transactions_in_required_districts": null
+      },
+      "followup": {
+        "state": "partial_coverage",
+        "transaction_count": 401,
+        "complex_count": 35,
+        "transaction_weighted_krw_per_exclusive_m2": {
+          "q1": 5078978,
+          "median": 6618739,
+          "q3": 7369317
+        },
+        "complex_weighted_krw_per_exclusive_m2": {
+          "q1": 2614943,
+          "median": 3130879,
+          "q3": 4169148
+        },
+        "included_district_months": {
+          "26110": 24,
+          "26170": 24
+        },
+        "district_month_coverage": "complete",
+        "unlocated_transactions_in_required_districts": 80
+      }
+    }
+  }
+}

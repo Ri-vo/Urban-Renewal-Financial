@@ -15,6 +15,7 @@ from .atlas_buildings import query as query_buildings
 from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request, response_for
 from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
+from .atlas_parcels import InventoryUnavailable
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -24,6 +25,8 @@ DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
+P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
+MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -48,6 +51,9 @@ class Handler(ApiHandler):
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
+        from .source_geo_postgres import PostgresParcelInventory, database_mode
+        if database_mode():
+            return PostgresParcelInventory()
         mode, path = inventory_source()
         if mode == 'file':
             from .atlas_file_inventory import file_inventory
@@ -119,6 +125,8 @@ class Handler(ApiHandler):
                     'planning': parcel_intersections(matches[0]['geometry']),
                     'notices': PARCEL_NOTICES.get(pnu, []),
                 })
+        except InventoryUnavailable:
+            return self.respond(503, {'error': 'inventory_unavailable'})
         except SessionError as error:
             return self.respond(error.status, {'error': error.code})
         except ValueError as error:
@@ -129,6 +137,35 @@ class Handler(ApiHandler):
     def store(self):
         with STORE_INIT:
             return super().store()
+
+    def policy_request(self, session_id):
+        from domain.finance.p35_policy import evaluate
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            body = self.read_body()
+            if (not isinstance(body, dict) or set(body) != {'baseline', 'profile_id', 'version', 'conditions'}
+                    or not isinstance(body['profile_id'], str)
+                    or not re.fullmatch(r'[a-f0-9]{32}', body['profile_id'])
+                    or type(body['version']) is not int or not 1 <= body['version'] <= 10000
+                    or not isinstance(body['baseline'], dict)
+                    or body['baseline'].get('session_id') != session_id):
+                raise SessionError('p35_invalid_request')
+            store = self.store()
+            with store._lock:
+                envelope = store._check_risk_baseline(body['baseline'])
+                results = evaluate(envelope['view']['result'], body['conditions'])
+            return self.respond(200, dict(contract='p35-evaluation-2', baseline=body['baseline'],
+                profile_id=body['profile_id'], version=body['version'], conditions=results))
+        except ConnectionError:
+            return
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except (TypeError, KeyError, ValueError, RecursionError):
+            return self.respond(400, {'error': 'p35_invalid_request'})
+        except Exception:
+            return self.respond(500, {'error': 'p35_operation_failed'})
 
     def reverse_request(self, match, *, read=False):
         sid, action = match.groups()
@@ -252,6 +289,11 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'export_generation_failed'})
 
     def do_POST(self):
+        if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.policy_request(match[1])
+        if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
+            from services.market_intelligence.adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := EXPORT_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.investment_export_request(*match.groups())
         if match := P33_ROUTE.fullmatch(urlsplit(self.path).path):
@@ -288,6 +330,9 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/api/p32/market-evidence':
+            from services.market_intelligence.http import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')
@@ -298,6 +343,8 @@ class Handler(ApiHandler):
                     parsed.query, boundaries=self.redevelopment_boundaries,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError:
@@ -318,9 +365,10 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
+            from .source_geo_postgres import catalog, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, search(parsed.query))
+                return self.respond(200, (catalog if database_mode() else search)(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -370,9 +418,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
+            from .atlas_parcels import InventoryUnavailable
+            from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, query_buildings(parsed.query))
+                return self.respond(200, (buildings if database_mode() else query_buildings)(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -414,11 +466,13 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import membership_query
+            from .atlas_parcels import InventoryUnavailable, membership_query
 
             try:
                 self.check_origin()
                 return self.respond(200, self.atlas_membership().lookup(**membership_query(parsed.query)))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -435,7 +489,7 @@ class Handler(ApiHandler):
                 self.check_origin()
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
-                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership()))
+                    return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))
                 lookup = membership_query(parsed.query, keys={'site_id'}) if parsed.query else {}
                 return self.respond(*candidate_response(self.atlas_inventory(), self.atlas_membership(), **lookup))
             except InventoryUnavailable:

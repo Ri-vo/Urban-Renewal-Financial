@@ -1,5 +1,6 @@
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
+import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
   comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
@@ -18,6 +19,7 @@ import type { ReverseQuery } from './features/risk/reverse-contract';
 import { managementFetch, projectSchema, read as readManagement, type Project } from './features/project-management/live';
 import { sameJson } from './features/project-management/finance-boundary';
 import { parseProjects } from './shared/design/management-model';
+import { evaluationSchema, type PolicyCondition } from './features/corporate-policy/policy-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -110,6 +112,41 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
   }
 
   return {
+    async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
+      conditions: PolicyCondition[], signal?: AbortSignal) {
+      checkBinding(matchesRiskBaseline(baseline, session));
+      const reply = await request(evaluationSchema, sessionPath(session) + '/policy/evaluate', signal, 'POST',
+        { baseline, profile_id: profileId, version, conditions });
+      checkBinding(matchesRiskBaseline(reply.baseline, session) && reply.baseline.run_id === baseline.run_id &&
+        reply.profile_id === profileId && reply.version === version && reply.conditions.length === conditions.length &&
+        reply.conditions.every((item, i) => { const c = conditions[i]; return item.id === c.id && item.metric === c.metric &&
+          item.required === c.required && item.scope === c.scope && item.unit === c.unit && item.applicable === (c.applicable ?? true) &&
+          sameJson(item.lower, c.lower ?? null) && sameJson(item.upper, c.upper ?? null); }));
+      return reply;
+    },
+    async marketEvidence(query: URLSearchParams, session: Session | null, signal?: AbortSignal) {
+      const reply = await request(marketEvidenceSchema, '/api/p32/market-evidence?' + query.toString(), signal);
+      if (session) {
+        const b = reply.binding;
+        checkBinding(b && b.session_id === session.session_id &&
+          b.scenario_id === session.view.request.scenario.scenario_id &&
+          b.event_version === session.event_version && b.site_id === session.view.mapping.site_id &&
+          b.site_version === session.view.mapping.site_version && b.source_snapshot === session.view.snapshot_id);
+      } else {
+        checkBinding(!reply.binding && reply.site.key === query.get('site'));
+      }
+      return reply;
+    },
+    marketPricePreview(session: Session, input: PriceIntent, signal?: AbortSignal) {
+      return request(pricePreviewSchema, sessionPath(session) + '/market-price/preview', signal, 'POST', input);
+    },
+    async applyMarketPrice(session: Session, input: PriceIntent, confirmationToken: string, operationId: string) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/market-price/apply', undefined, 'POST', {
+        ...input, operation_id: operationId, confirmed: true, confirmation_token: confirmationToken,
+      });
+      checkBinding(sameSession(session, reply));
+      return reply;
+    },
     async generateInvestmentExport(session: Session, input: ExportRequest, signal?: AbortSignal) {
       const parsed = exportRequestSchema.safeParse(input);
       checkBinding(parsed.success && parsed.data.target.session_id === session.session_id);

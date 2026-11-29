@@ -1,0 +1,133 @@
+{
+  "daeyeon3": {
+    "notice_id": "2023 initial notice",
+    "publication_date": "2023-06-30",
+    "supply_kind": "initial",
+    "supply_conditions": "General-sale launch, floor and line dependent; extension, options and transfer taxes excluded.",
+    "provenance": {
+      "url": "https://www.lottecastle.co.kr/cmm/fms/FileDown.do?fileId=FILE_000000000017481&fileSn=0&saveFileNm=202306300822437700.pdf",
+      "sha256": "44fb71c021863e2bb45e838368d6b8cc009078eb2c5c2cb48d80bce2a282e0bc",
+      "pdf_pages": [
+        7,
+        8,
+        9
+      ]
+    },
+    "models": {
+      "059.9530A": {
+        "exclusive_m2": "59.9530",
+        "min_krw": 538950000,
+        "max_krw": 623630000,
+        "price_row_count": 18,
+        "offered_units": 592
+      },
+      "059.7650B": {
+        "exclusive_m2": "59.7650",
+        "min_krw": 531280000,
+        "max_krw": 614730000,
+        "price_row_count": 18,
+        "offered_units": 233
+      },
+      "084.9812A": {
+        "exclusive_m2": "84.9812",
+        "min_krw": 699200000,
+        "max_krw": 826970000,
+        "price_row_count": 24,
+        "offered_units": 1056
+      },
+      "084.8319B": {
+        "exclusive_m2": "84.8319",
+        "min_krw": 687150000,
+        "max_krw": 812710000,
+        "price_row_count": 24,
+        "offered_units": 498
+      },
+      "099.9118A": {
+        "exclusive_m2": "99.9118",
+        "min_krw": 954730000,
+        "max_krw": 954730000,
+        "price_row_count": 1,
+        "offered_units": 1
+      },
+      "099.7311B": {
+        "exclusive_m2": "99.7311",
+        "min_krw": 896940000,
+        "max_krw": 916030000,
+        "price_row_count": 2,
+        "offered_units": 2
+      }
+    }
+  },
+  "lh_daejeon_daedong_2_1bl": {
+    "notice_id": "0000061216",
+    "publication_date": "2026-11-18",
+    "supply_kind": "remaining_corrected",
+    "supply_conditions": "687 corrected public-sale residual units; basic housing price by floor; extension and taxes separate.",
+    "provenance": {
+      "url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69476027",
+      "sha256": "c4ac19d74969133e3446bd3ac0d0cab7f39079b547c757655805a73230143fcf",
+      "pdf_pages": [
+        2,
+        3
+      ]
+    },
+    "models": {
+      "059.8900A": {
+        "exclusive_m2": "59.89",
+        "min_krw": 343800000,
+        "max_krw": 375500000,
+        "price_row_count": 6,
+        "offered_units": null
+      },
+      "059.9100B": {
+        "exclusive_m2": "59.91",
+        "min_krw": 343800000,
+        "max_krw": 375600000,
+        "price_row_count": 6,
+        "offered_units": null
+      },
+      "059.6800C": {
+        "exclusive_m2": "59.68",
+        "min_krw": 342500000,
+        "max_krw": 374100000,
+        "price_row_count": 6,
+        "offered_units": null
+      },
+      "059.8000D": {
+        "exclusive_m2": "59.80",
+        "min_krw": 343200000,
+        "max_krw": 374900000,
+        "price_row_count": 6,
+        "offered_units": null
+      },
+      "084.6600A": {
+        "exclusive_m2": "84.66",
+        "min_krw": 485900000,
+        "max_krw": 536100000,
+        "price_row_count": 7,
+        "offered_units": null
+      },
+      "084.9700B": {
+        "exclusive_m2": "84.97",
+        "min_krw": 487700000,
+        "max_krw": 538100000,
+        "price_row_count": 7,
+        "offered_units": null
+      },
+      "084.9300C": {
+        "exclusive_m2": "84.93",
+        "min_krw": 487500000,
+        "max_krw": 537800000,
+        "price_row_count": 7,
+        "offered_units": null
+      },
+      "084.8600D": {
+        "exclusive_m2": "84.86",
+        "min_krw": 511400000,
+        "max_krw": 555900000,
+        "price_row_count": 3,
+        "offered_units": null
+      }
+    }
+  }
+}

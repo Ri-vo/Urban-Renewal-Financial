@@ -1,0 +1,18 @@
+.p32-market-dialog .p32-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+  border: 0;
+  padding: 0.75rem 0;
+  margin: 0;
+}
+
+.p32-market-dialog .p32-table {
+  overflow-x: auto;
+}
+
+.p32-market-dialog header,
+.p32-market-dialog section {
+  margin-block-end: 1rem;
+}

@@ -208,6 +208,51 @@ def test_projection_rights_and_secret_fields():
         project(view, make_request(original), None, None, 'comparison_unavailable', LIMITATIONS)
 
 
+def test_p35_disclosure_is_opt_in_and_obeys_existing_output_rights():
+    store = SessionStore(build_pipeline)
+    original = store.create()
+    marker = '가상기업심사기준-기밀표식'
+    service = InvestmentExports(store)
+    _, default_bytes, _ = workbook(service, make_request(original))
+    assert marker.encode() not in b''.join(_xlsx_files(default_bytes))
+    requested = make_request(original, decision=dict(value=None, note=marker, target=ref(original)))
+    _, explicit_bytes, _ = workbook(service, requested)
+    assert marker.encode() in b''.join(_xlsx_files(explicit_bytes))
+    restricted = deepcopy(original['view'])
+    restricted['result']['output_rights'] = 'restricted'
+    with pytest.raises(SessionError, match='export_output_restricted'):
+        project(restricted, requested, None, None, 'comparison_unavailable', LIMITATIONS)
+    assert marker.encode() not in b''.join(_xlsx_files(default_bytes))
+
+
+def test_p35_structured_snapshot_is_complete_beyond_note_limit_and_recomputed():
+    store = SessionStore(build_pipeline)
+    original = store.create()
+    policy = dict(profile_id='a' * 32, version=3, name='가상 기업', perspective='contractor', origin='illustrative',
+                  conditions=[dict(id=f'{i:032x}', metric='closing_cash', scope='project', unit='KRW', required=True,
+                                   lower=dict(value=str(i + 200), inclusive=True)) for i in range(40)])
+    assert len(json.dumps(policy)) > 2000
+    request = make_request(original, policy_details=policy)
+    service = InvestmentExports(store)
+    manifest, data, book = workbook(service, request)
+    rows = rows_after(book['심사 요약'], '기업 심사 조건별 결과', 40)
+    assert len(rows) == 40
+    assert rows[0][2:5] == ('≥ 200', '192 KRW', 'not_met\ncondition_not_met\nlower: -8')
+    assert rows[-1][2] == '≥ 239'
+    identity = rows_after(book['심사 요약'], '기업 심사 기준 · 사용자 선택 포함', 6)
+    assert identity[0][:2] == ('프로필 ID', 'a' * 32)
+    assert identity[2][:2] == ('판본', 3)
+    assert identity[3][:2] == ('관점', '시공사')
+    assert identity[4][1] == '가상 예시 · 실제 기업 기준이나 업계 표준 아님'
+    policy['conditions'][0]['lower']['value'] = '999'
+    _, unchanged = service.download(original['session_id'], {key: manifest[key] for key in ('operation_id', 'export_id')})
+    assert unchanged == data
+    restricted = deepcopy(original['view'])
+    restricted['result']['output_rights'] = 'restricted'
+    with pytest.raises(SessionError, match='export_output_restricted'):
+        project(restricted, request, None, None, 'comparison_unavailable', LIMITATIONS)
+
+
 def test_stale_frozen_duplicate_cancel_and_retry():
     store = SessionStore(build_pipeline)
     original = store.create()

@@ -1,0 +1,226 @@
+{
+  "gocheok4": {
+    "scope_status": "anchor_only",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "2025000164",
+      "publication_date": "2025-05-08",
+      "basis": "ApplyHome initial notice MODEL/HOUSE_TY exclusive area; no target model selected",
+      "source_url": "https://www.data.go.kr/data/15098547/openapi.do",
+      "models": {
+        "059.9816A": "59.9816",
+        "059.9969B": "59.9969",
+        "059.9509C": "59.9509",
+        "059.9689D": "59.9689",
+        "084.9349A": "84.9349",
+        "084.9471B": "84.9471",
+        "084.8751C": "84.8751"
+      },
+      "source_page_sha256": [
+        "55029397140411ee3c908667603e513080303456cecf9bec7e4eadc77cfffe28",
+        "ebb05e9c43188c621ef90c9cb1ccaf51b3136b1f966866afccbdd8a1b7e2b615"
+      ]
+    },
+    "spatial_evidence": [
+      {
+        "type": "R8-D",
+        "url": "https://github.com/Ri-vo/Urban-Renewal-Financial/pull/190",
+        "observation": "reference overlay and historic drawing; complete parcel schedule and effective geometry blocked"
+      },
+      {
+        "type": "G1",
+        "path": "experiments/g1-official-boundary/reports/gis_validation_report.md",
+        "observation": "OA-22712 202602/202609 polygons explicitly reference; geometry/notice area disagreement"
+      }
+    ],
+    "official_site_sources": [
+      "https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId=530900000056X73"
+    ]
+  },
+  "cheolsan10_11": {
+    "scope_status": "anchor_only",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "2023000540",
+      "publication_date": "2023-10-20",
+      "basis": "ApplyHome initial notice MODEL/HOUSE_TY exclusive area; no target model selected",
+      "source_url": "https://www.data.go.kr/data/15098547/openapi.do",
+      "models": {
+        "059.9979A": "59.9979",
+        "059.9960B": "59.9960",
+        "059.9467C": "59.9467",
+        "059.9155D": "59.9155",
+        "059.5081E": "59.5081"
+      },
+      "source_page_sha256": [
+        "bcd21aa35f83338441d695aad8da7974c5d26d7bb7ddde763c59446c1a54c9da"
+      ]
+    },
+    "official_site_sources": [
+      "https://www.gm.go.kr/pt/user/bbs/BD_selectBbs.do?q_bbsCode=2122&q_bbscttSn=20261007100322881",
+      "https://www.gm.go.kr/pt/user/bbs/BD_selectBbs.do?q_bbsCode=2037&q_bbscttSn=20260116174458511"
+    ]
+  },
+  "choryang3": {
+    "scope_status": "anchor_only",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "2026000566",
+      "publication_date": "2026-11-13",
+      "basis": "ApplyHome initial notice MODEL/HOUSE_TY exclusive area; no target model selected",
+      "source_url": "https://www.data.go.kr/data/15098547/openapi.do",
+      "models": {
+        "059.9445A": "59.9445",
+        "059.9942B": "59.9942",
+        "070.9993A": "70.9993",
+        "084.9763A": "84.9763"
+      },
+      "source_page_sha256": [
+        "05f2604156358148287511b6eff63511161d1c8eb2b62fd6707a254e3ea6b6f7"
+      ],
+      "independent_notice_pdf": {
+        "url": "https://hobansummit-choryang.co.kr/data/gongo01.pdf",
+        "sha256": "ff37883bc22085b22eaed955be362013c4c6578864c3cdd45ec89675c5728106",
+        "matched_model_count": 4,
+        "basis": "V-B source-document comparison"
+      }
+    },
+    "official_site_sources": [
+      "https://dynamice.busan.go.kr/home/BARA_0000000000167/main.do",
+      "https://hobansummit-choryang.co.kr/gongo.html",
+      "https://hobansummit-choryang.co.kr/data/gongo01.pdf"
+    ]
+  },
+  "sindang10": {
+    "scope_status": "anchor_only",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "unverified",
+      "models": [],
+      "reason": "Project overview groups units by floor-area bands without verified exact models."
+    },
+    "spatial_evidence": [
+      {
+        "type": "P33-P0",
+        "path": "experiments/p33-data-acquisition/TARGETED_P0_RESULTS.md",
+        "observation": "Cleanup scope and latest official plan versions differ; contract design version not reconciled"
+      }
+    ],
+    "official_site_sources": [
+      "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=140900000749O48&div=sumry&stepSeCode=102"
+    ]
+  },
+  "yeouido_sibeom": {
+    "scope_status": "anchor_only",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "unverified",
+      "models": [],
+      "reason": "Official project overview confirms implementation approval; exact offered models were not validated."
+    },
+    "official_site_sources": [
+      "https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=560900000755x82&div=sumry&stepSeCode=103"
+    ]
+  },
+  "gwacheon4": {
+    "scope_status": "spatial_unavailable",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "2024000502",
+      "publication_date": "2024-09-27",
+      "basis": "ApplyHome initial notice MODEL/HOUSE_TY exclusive area; no target model selected",
+      "source_url": "https://www.data.go.kr/data/15098547/openapi.do",
+      "models": {
+        "049.9972A": "49.9972",
+        "049.9899B": "49.9899",
+        "049.9972T": "49.9972",
+        "049.9899T": "49.9899",
+        "059.9608A": "59.9608",
+        "059.9933B": "59.9933",
+        "059.9913C": "59.9913",
+        "059.9933T": "59.9933",
+        "074.9852A": "74.9852",
+        "074.9942B": "74.9942",
+        "074.9947C": "74.9947",
+        "074.8487T": "74.8487",
+        "084.9966A": "84.9966",
+        "084.9973B": "84.9973",
+        "084.9939C": "84.9939",
+        "084.9493D": "84.9493",
+        "084.9990F": "84.9990",
+        "084.9953G": "84.9953",
+        "084.9955H": "84.9955",
+        "084.9962T": "84.9962",
+        "099.9251A": "99.9251"
+      },
+      "source_page_sha256": [
+        "55bc104d9dc8297102f3f7b02ab5e6bda089e953fb98108250eaa427b3e533dc",
+        "da8b6b560a4e0cc172aa32c7f16365dc143a1dbeade21f473b0adf3375545572"
+      ]
+    },
+    "official_site_sources": [
+      "https://www.gccity.go.kr/portal/saeol/gosi/view.do?mId=0301040000&notAncmtMgtNo=24626",
+      "https://www.gccity.go.kr/gcapp/bbs/view.do?bIdx=177980&mId=0101000000&ptIdx=111",
+      "https://xi.co.kr/prestier-xi/aptconst?aptSeq=2551&type=9"
+    ]
+  },
+  "daeyeon3": {
+    "scope_status": "spatial_unavailable",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "2023 initial notice",
+      "publication_date": "2023-06-30",
+      "basis": "issuer PDF exclusive-area column; no target model selected",
+      "source_url": "https://www.lottecastle.co.kr/cmm/fms/FileDown.do?fileId=FILE_000000000017481&fileSn=0&saveFileNm=202306300822437700.pdf",
+      "sha256": "44fb71c021863e2bb45e838368d6b8cc009078eb2c5c2cb48d80bce2a282e0bc",
+      "page": 6,
+      "models": {
+        "059.9530A": "59.9530",
+        "059.7650B": "59.7650",
+        "084.9812A": "84.9812",
+        "084.8319B": "84.8319",
+        "099.9118A": "99.9118",
+        "099.7311B": "99.7311"
+      }
+    },
+    "official_site_sources": [
+      "https://www.lottecastle.co.kr/APT/AT00398/14051/summary/view.do"
+    ]
+  },
+  "lh_daejeon_daedong_2_1bl": {
+    "scope_status": "spatial_unavailable",
+    "full_site_geometry_state": "unverified",
+    "selected_target_model": null,
+    "target_areas": {
+      "state": "published_models",
+      "edition": "0000061216",
+      "publication_date": "2026-11-18",
+      "basis": "issuer PDF exclusive-area column; no target model selected",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69476027",
+      "sha256": "c4ac19d74969133e3446bd3ac0d0cab7f39079b547c757655805a73230143fcf",
+      "page": 2,
+      "models": {
+        "059.8900A": "59.89",
+        "059.9100B": "59.91",
+        "059.6800C": "59.68",
+        "059.8000D": "59.80",
+        "084.6600A": "84.66",
+        "084.9700B": "84.97",
+        "084.9300C": "84.93",
+        "084.8600D": "84.86"
+      }
+    }
+  }
+}

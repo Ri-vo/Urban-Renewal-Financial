@@ -79,7 +79,7 @@ def catalog_row(record, manifest):
             'pnu':None,'geometry':None,'investment_availability':None,'financial_feasibility':None,
             'verification':'unverified','legal_verdict':'needs_expert'}
 
-def load_review_registry(records, registry=None, manifest=None):
+def load_review_registry(records, registry=None, manifest=None, source_hashes=None):
     """Fail closed if reviewed identities are detached from the pinned raw and independent evidence."""
     if registry is None:
         registry = json.loads((ROOT/'review_evidence.json').read_text(encoding='utf8'))
@@ -87,10 +87,12 @@ def load_review_registry(records, registry=None, manifest=None):
         manifest = json.loads((ROOT/'source_manifest.json').read_text(encoding='utf8'))
     sources = {source['file']: source for source in manifest}
     csv_source = sources['molit.csv']
+    def checked_hash(name):
+        return sha(ROOT / 'raw' / name) if source_hashes is None else source_hashes.get(name)
     if (registry.get('schema_version') != 'r6-review-evidence-v1'
             or registry.get('dataset_id') != '15160169'
             or registry.get('snapshot_sha256') != csv_source['sha256']
-            or sha(ROOT/'raw/molit.csv') != csv_source['sha256']):
+            or checked_hash('molit.csv') != csv_source['sha256']):
         raise ValueError('review registry snapshot/hash drift')
     by_row = {r['source_row']: r for r in records}
     reviews = {}
@@ -106,7 +108,7 @@ def load_review_registry(records, registry=None, manifest=None):
         source = sources.get(evidence['source_file'])
         if (source is None or evidence['source_url'] != source['url']
                 or evidence['source_sha256'] != source['sha256']
-                or sha(ROOT/'raw'/source['file']) != source['sha256']
+                or checked_hash(source['file']) != source['sha256']
                 or not evidence.get('locator')):
             raise ValueError('unverifiable review source/provenance')
         if entry['status'] == 'confirmed_identity_only':

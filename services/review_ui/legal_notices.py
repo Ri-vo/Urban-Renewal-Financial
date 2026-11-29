@@ -1,8 +1,11 @@
 """Reviewed historical notice observations for the Recorded Gocheok 4 Site."""
 from pathlib import Path
+import logging
 
 from services.data_adapter.service import digest, read_json
 from .legal_history import gocheok_history
+from .atlas_parcels import InventoryUnavailable
+from .source_geo_postgres import database_mode
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,6 +13,13 @@ AUTHORITY = '서울특별시 구로구'
 GAZETTE = 'https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&nttNo='
 NOTICE_2025_SHA256 = '2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a'
 RESTRICTED = ('denied', 'revoked', 'expired', 'restricted')
+LOGGER = logging.getLogger(__name__)
+
+def _diagnose(error, stage):
+    code = str(error) if isinstance(error, InventoryUnavailable) else ''
+    category = ('missing' if code == 'source_geo_evidence_missing' else
+                'unavailable' if code in ('source_geo_unavailable', 'source_geo_unconfigured') else 'integrity')
+    LOGGER.warning('legal evidence %s: %s', stage, category)
 
 
 def attach_legal_notices(source):
@@ -26,7 +36,8 @@ def attach_legal_notices(source):
     row = rows[0]
     try:
         payload = _reviewed_notices(row)
-    except (OSError, ValueError, KeyError, TypeError, StopIteration):
+    except (OSError, ValueError, KeyError, TypeError, StopIteration, InventoryUnavailable) as error:
+        _diagnose(error, 'notices')
         # A missing or inconsistent evidence packet must leave catalog selection usable.
         return source
     if payload is not None:
@@ -37,7 +48,16 @@ def attach_legal_notices(source):
 
 
 def _reviewed_notices(row):
-    context = read_json(ROOT / 'services/review_ui/data/administrative_context.json')
+    if database_mode():
+        from .legal_packets import HASHES, database_documents
+        base_names = [name for name in HASHES if name.startswith('services/review_ui/data/')]
+        documents = database_documents(base_names)
+        def reader(path):
+            name = Path(path).relative_to(ROOT).as_posix()
+            return documents[name]
+    else:
+        reader = read_json
+    context = reader(ROOT / 'services/review_ui/data/administrative_context.json')
     reviewed = context['sites']['gocheok4']
     catalog = row['fields']['source_code']
     anchor = next(item for item in reviewed['identity_evidence'] if item.get('source_id') == '1081')
@@ -50,11 +70,11 @@ def _reviewed_notices(row):
             or catalog_evidence.get('usage_rights') in RESTRICTED):
         return None
 
-    approved = read_json(Path(__file__).resolve().parent / 'data/gocheok4_approved_plan_20250814.json')
+    approved = reader(ROOT / 'services/review_ui/data/gocheok4_approved_plan_20250814.json')
     prior = next(item for item in reviewed['amendments'] if item['id'] == '2022-121')
     document = next(item for item in reviewed['notice_evidence']
                     if item.get('evidence_id') == 'guro_gazette_attachment_2')
-    change = read_json(ROOT / 'services/review_ui/data/approval_2026_metadata.json')
+    change = reader(ROOT / 'services/review_ui/data/approval_2026_metadata.json')
     change_ref = next(item for item in reviewed['amendments'] if item['id'] == '도시개발과-8442')
     if (not prior['anchors']['2022-121'] or not prior['anchors']['2025-134']
             or approved['source_sha256'] != document['sha256'] or document['sha256'] != NOTICE_2025_SHA256
@@ -116,8 +136,11 @@ def _reviewed_notices(row):
         },
     }
     try:
-        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change)
-    except (OSError, ValueError, KeyError, TypeError, ArithmeticError):
+        if database_mode():
+            documents.update(database_documents([name for name in HASHES if name not in documents]))
+        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change, reader=reader)
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, InventoryUnavailable) as error:
+        _diagnose(error, 'history')
         # Extended observations can fail independently of the legacy two notices.
         pass
     return evidence

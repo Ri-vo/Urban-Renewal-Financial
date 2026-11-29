@@ -172,7 +172,8 @@ def workflow(page, output):
     page.reload()
     open_tab()
     expect(page.get_by_role('button', name='직접 입력 위험', exact=False)).to_be_visible()
-    expect(page.locator('.pm-risk-detail')).to_contain_text(first_finance)
+    assert get(url)['risks'][risk['id']]['finance_ref'] == first_finance
+    expect(page.locator('.pm-risk-detail')).to_contain_text('사업수지 전망 1차 · 이전 계산')
     capture(page, output, '08-finance-after-reentry')
 
     foreign_milestone = milestone(other)

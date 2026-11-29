@@ -48,7 +48,7 @@ def verify_supported_calculation(page, output):
     url = ORIGIN + BASE + '/' + project_id
     page.goto(f'{ORIGIN}/#/manage/{project_id}')
     expect(page.get_by_text('관리 시작 2026-06-01', exact=True)).to_be_visible()
-    expect(page.get_by_text('기준계획 v1 · 등록일', exact=False)).to_be_visible()
+    expect(page.get_by_text('기준계획 1차 · 등록일', exact=False)).to_be_visible()
     page.get_by_role('tab', name='경제성·자금', exact=False).click()
     calculate = page.get_by_role('button', name='최신 전망 재계산', exact=True)
     with page.expect_response(lambda response: response.url == url + '/calculations' and response.request.method == 'POST') as pending:
@@ -101,7 +101,7 @@ def verify_schedule_dependency(page, output, url, editor, created):
     editor.get_by_label('변경 사유').fill('선행 일정 변경')
     result = save(page, editor, '/milestones/' + created['id'])
     assert result['review_required'] and any(item['id'] == child['id'] for item in result['impacts'])
-    notice = page.get_by_role('complementary', name='변경 기록과 근거')
+    notice = page.get_by_role('complementary', name='사업 진행 내역과 관련 자료')
     expect(notice.get_by_role('status').filter(has_text='연결된 일정과 위험 검토 필요')).to_be_visible()
     expect(parent_row).to_have_attribute('aria-pressed', 'true')
     evidence = page.get_by_role('button', name='근거 보기', exact=True)
@@ -166,7 +166,7 @@ def workflow(page, output):
     editor.get_by_label('위험 상태').select_option('closed')
     editor.get_by_label('변경 사유').fill('종료 근거 누락 반례')
     editor.get_by_role('button', name='저장', exact=True).click()
-    rail = page.get_by_role('complementary', name='변경 기록과 근거')
+    rail = page.get_by_role('complementary', name='사업 진행 내역과 관련 자료')
     expect(rail.get_by_role('status').filter(has_text='종료 근거가 필요합니다')).to_be_visible()
     assert page.request.get(url + '/risks/' + pf['risk_id']).json()['status'] != 'closed'
     expect(editor.get_by_role('button', name='저장', exact=True)).to_be_enabled()
@@ -180,23 +180,23 @@ def workflow(page, output):
     capture(page, output, '02-risk')
 
     page.get_by_role('tab', name='경제성·자금', exact=False).click()
-    for account, status in [('confirmed_zero', 'confirmed'), ('missing_amount', 'missing'), ('unsupported_amount', 'unsupported')]:
+    for account, status in [('실적 항목 가', 'confirmed'), ('실적 항목 나', 'missing'), ('실적 항목 다', 'unsupported')]:
         page.get_by_role('button', name='월별 실적 입력').click()
         editor.get_by_label('실적 월').fill('2027-02')
-        editor.get_by_label('계정 코드').fill(account)
+        editor.get_by_label('실적 항목').fill(account)
         editor.get_by_label('실적 상태').select_option(status)
         if status == 'confirmed':
             editor.get_by_label('확인 금액 (원)').fill('0')
         editor.get_by_label('변경 사유').fill('실적 0과 결측 구분')
         actual = save(page, editor, '/actuals')
-    assert actual['values']['confirmed_zero']['value'] == 0
-    assert actual['values']['missing_amount']['value'] is None
-    assert actual['values']['unsupported_amount'] == {'status': 'unsupported', 'value': None}
+    assert actual['values']['실적 항목 가']['value'] == 0
+    assert actual['values']['실적 항목 나']['value'] is None
+    assert actual['values']['실적 항목 다'] == {'status': 'unsupported', 'value': None}
     assert page.request.get(url).json()['actuals']['2027-02']['values'] == actual['values']
     table = page.get_by_role('table', name='월·계정별 재무 비교 (원)')
-    expect(table.get_by_role('row').filter(has_text='confirmed_zero').get_by_role('cell', name='0', exact=True)).to_be_visible()
-    expect(table.get_by_role('row').filter(has_text='missing_amount')).to_contain_text('미입력')
-    expect(table.get_by_role('row').filter(has_text='unsupported_amount')).to_contain_text('미지원')
+    expect(table.get_by_role('row').filter(has_text='실적 항목 가').get_by_role('cell', name='0', exact=True)).to_be_visible()
+    expect(table.get_by_role('row').filter(has_text='실적 항목 나')).to_contain_text('미입력')
+    expect(table.get_by_role('row').filter(has_text='실적 항목 다')).to_contain_text('미지원')
     expect(page.get_by_text('재계산 필요', exact=True).first).to_be_visible()
     capture(page, output, '03-finance-zero-missing-stale')
 
@@ -236,7 +236,7 @@ def workflow(page, output):
             assert result['result']['status'] == 'blocked_missing_inputs'
             expect(page.locator('.pm-stale')).to_be_visible()
     else:
-        finance_notice = page.get_by_role('complementary', name='변경 기록과 근거').get_by_role('status')
+        finance_notice = page.get_by_role('complementary', name='사업 진행 내역과 관련 자료').get_by_role('status')
         expect(finance_notice.filter(has_text='금융 입력이 없어 미산정')).to_be_visible()
         expect(page.get_by_role('button', name='최신 전망 재계산', exact=True)).to_be_disabled()
         expect(page.locator('.pm-stale')).to_be_visible()
@@ -306,7 +306,7 @@ def workflow(page, output):
         editor.get_by_role('button', name='저장', exact=True).click()
     expect(editor.get_by_role('button', name='저장', exact=True)).to_be_disabled()
     pending_write.pop().fulfill(status=503, json={'error': 'management_storage_unconfigured'})
-    rail = page.get_by_role('complementary', name='변경 기록과 근거')
+    rail = page.get_by_role('complementary', name='사업 진행 내역과 관련 자료')
     expect(rail.get_by_role('status').filter(has_text='503')).to_be_visible()
     expect(editor.get_by_label('변경 사유')).to_have_value('저장 연결 장애 검증')
     assert page.request.get(url).json()['forecast'] == saved_before_outage

@@ -50,6 +50,36 @@ test('summary displays provider amounts, valid zero and supported period without
   const partial = renderToStaticMarkup(createElement(Finance, { session: session(null) }));
   assert.match(partial, /미산정 · 부분 범위\/미지원/);
 });
+test('ledger and chart mark pre-repayment peak rather than the largest closing balance', () => {
+  const s = session();
+  const result = s.view.result;
+  if (result?.status !== 'calculated') throw Error('fixture result');
+  const row = result.periods[0];
+  result.periods = [
+    { ...row, month: '2026-01', opening_debt: 0, debt_draw: 1000, principal_repayment: 1000, closing_debt: 0, closing_cash: 20 },
+    { ...row, month: '2026-02', opening_debt: 0, debt_draw: 100, principal_repayment: 0, closing_debt: 100, closing_cash: 10 },
+    { ...row, month: '2026-03', opening_debt: 100, debt_draw: 900, principal_repayment: 1000, closing_debt: 0, closing_cash: 30 },
+  ];
+  const html = renderToStaticMarkup(createElement(Finance, { session: s }));
+  const ledger = html.slice(html.indexOf('<table class="cv-ledger cv-ledger2"'));
+  assert.match(ledger, /<tr class="is-peak"><th scope="row"><strong>2026-01<\/strong>/);
+  assert.doesNotMatch(ledger, /<tr class="is-peak"><th scope="row"><strong>2026-0[23]<\/strong>/);
+  assert.match(ledger, /1개월차 · 상환 전 최대 차입/);
+  assert.equal((html.match(/fill="#543E35"/g) ?? []).length, 1);
+});
+
+test('missing opening debt leaves peak unassessed and does not mark a fallback month', () => {
+  const s = session();
+  const result = s.view.result;
+  if (result?.status !== 'calculated') throw Error('fixture result');
+  delete result.periods[0].opening_debt;
+  const html = renderToStaticMarkup(createElement(Finance, { session: s }));
+  const ledger = html.slice(html.indexOf('<table class="cv-ledger cv-ledger2"'));
+  assert.doesNotMatch(ledger, /class="is-peak"|개월차 · 상환 전 최대 차입/);
+  assert.doesNotMatch(html, /fill="#543E35"/);
+  assert.match(html, /상환 전 최대 차입잔액 \(원\)<\/dt><dd>미산정<\/dd>/);
+});
+
 test('stale, calculating and unsupported sessions never render summary or ledger numbers', () => {
   for (const current of [hideResult(session()), session(), session()]) {
     if (current.view.calculation_state === 'current') {

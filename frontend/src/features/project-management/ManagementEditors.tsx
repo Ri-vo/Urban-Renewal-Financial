@@ -123,6 +123,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
   return <form className="pm-panel pm-editor" onSubmit={submit}>
     <fieldset disabled={saving}>
       <legend>{{ milestone: milestone ? '일정 수정' : '일정 등록', actual: '월별 실적 입력', baseline: '기준계획 개정', forecast: '전망 수정', pf: 'PF 일정 수정', risk: '위험 조치 수정' }[kind]}</legend>
+      <div className="pm-editor-fields">
       {kind === 'milestone' && <>
         <label>일정명<input name="name" required defaultValue={milestone?.name} /></label>
         <label>분류<input name="category" required defaultValue={milestone?.category} /></label>
@@ -164,11 +165,14 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
       </>}
       <label>변경 사유<input name="reason" required /></label>
       {kind !== 'pf' && <label>{kind === 'risk' ? '종료 근거' : '근거 참조'}<input name="evidence" defaultValue={risk?.resolution_evidence ?? milestone?.evidence ?? ''} /></label>}
-      {openedVersion !== currentVersion && <label key={currentVersion}>
+      </div>
+      {openedVersion !== currentVersion && <label key={currentVersion} className="pm-editor-confirm">
         <input type="checkbox" name="confirm_version" required />최신 판본 v{currentVersion}의 기록을 검토했고 이 입력을 적용합니다.
       </label>}
-      <button type="submit">저장</button>
-      <button type="button" onClick={onCancel}>취소</button>
+      <div className="pm-editor-actions">
+        <button type="button" onClick={onCancel}>취소</button>
+        <button type="submit" className="primary">저장</button>
+      </div>
     </fieldset>
   </form>;
 }

@@ -60,6 +60,7 @@ export function WorkspaceShell({
       screening: '자료 확인',
       spatial: 'Spatial Studio',
       finance: '사업수지',
+      reverse: '투자조건 역산',
       decision: '판단 기록',
       manage: '정비 사업 관리'
     }[page]}`;
@@ -109,7 +110,7 @@ export function WorkspaceShell({
             {navLink('home', '업무 홈', true)}
             <p className="peak-nav-caption">작업 단계</p>
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
-            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·A/B 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
+            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·A/B 비교')}{navLink('finance', '사업수지·자금')}{navLink('reverse', '투자조건 역산')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
             <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
           </nav>

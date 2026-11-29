@@ -19,7 +19,7 @@ type Filters = typeof defaultFilters;
 type Override = 'include' | 'exclude';
 type Props = {
   api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string;
-  opener: HTMLElement; onClose: () => void; adoptionBlocked: boolean;
+  opener: HTMLElement; onClose: () => void; adoptionBlocked: boolean; inline?: boolean;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
 
@@ -112,10 +112,10 @@ export function MarketDialog(props: Props) {
   const picked = adoption?.signature === signature + ':' + housingType ? adoption : null;
 
   useEffect(() => {
-    dialog.current?.showModal();
+    if (!props.inline) dialog.current?.showModal();
     heading.current?.focus();
-    return () => { if (opener.isConnected) opener.focus(); };
-  }, [opener]);
+    return () => { if (!props.inline && opener.isConnected) opener.focus(); };
+  }, [opener, props.inline]);
   useEffect(() => {
     if (!context) return;
     const controller = new AbortController();
@@ -195,10 +195,9 @@ export function MarketDialog(props: Props) {
       : sortBy === 'amount' ? (b.median_krw_per_exclusive_m2 ?? -1) - (a.median_krw_per_exclusive_m2 ?? -1)
       : b.transactions - a.transactions || a.id.localeCompare(b.id));
 
-  return <dialog data-testid="market-panel" className="product-evidence-reader p32-market-dialog" ref={dialog} aria-labelledby={title}
-    onCancel={event => { event.preventDefault(); if (!adoptionRunning) onClose(); }}>
+  const body = <>
     <header><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
-      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
+      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>{props.inline ? '자료 상태로 돌아가기' : '검토 화면으로 돌아가기'}</button>
     </header>
     <p>{entry} · {props.candidateLabel ?? session?.view.mapping.site_id ?? '선택 사업지 없음'}
       {session && <> · Scenario {session.view.request.scenario.scenario_id}</>}</p>
@@ -251,8 +250,8 @@ export function MarketDialog(props: Props) {
       <Housing market={market} housingType={housingType} setHousingType={value => { if (!adoptionRunning) setHousingType(value); }} />
       <Supply indicators={result.indicators} />
     </>}
-    <section><h3>Finance 가격 채택</h3>
-      <p>{mode === 'reference' ? '참고 사업지는 현재 Finance 입력과 연결되지 않습니다.'
+    <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
+      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지는 현재 Finance 입력과 연결되지 않습니다.'
         : inactive ? '공식 Site 판본, 승인 가격과 검증된 비교 표본이 필요합니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
@@ -266,5 +265,8 @@ export function MarketDialog(props: Props) {
       {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
     </section>
     {result && <Sources evidence={result} />}
-  </dialog>;
+  </>;
+  if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-labelledby={title}>{body}</section>;
+  return <dialog data-testid="market-panel" className="product-evidence-reader p32-market-dialog" ref={dialog} aria-labelledby={title}
+    onCancel={event => { event.preventDefault(); if (!adoptionRunning) onClose(); }}>{body}</dialog>;
 }

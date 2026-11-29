@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StressResult } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
 import { registerManagement } from '../../api';
@@ -57,8 +58,9 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
 }
 
 export function DecisionBrief({ proposalId, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
-  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null } }: {
+  historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null }, policySlot }: {
   stress?: StressState;
+  policySlot?: ReactNode;
   proposalId?: string;
   onRegistered?: () => void;
   restoredRequest?: ReviewRequest;
@@ -172,6 +174,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
           <div className="cv-surface cv-decision-target">{facts.map(([label, value, sub]) => <div key={label}><span className="cv-small">{label}</span><strong>{value}</strong><span className="cv-small">{sub}</span></div>)}</div>
           <p className="cv-tech">Observed · 사업지 원천과 관측 범위는 근거에서 확인하세요. 선택한 사업지의 공식 관계가 확인되었다는 뜻은 아닙니다.</p>
         </section>
+        {policySlot}
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num">{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</strong><span><span className="cv-badge cv-b-sand">가정</span></span></div>)}</div>

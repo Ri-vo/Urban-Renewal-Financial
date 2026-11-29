@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { CvModal } from '../../shared/ui/CvModal';
 import { useAtlasLayers } from './atlas-layers';
 import { parcelMapProjection } from './parcel-data';
@@ -27,6 +28,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const background: string[] = [];
   const projection = useMemo(() => parcelMapProjection(features), [features]);
   const layers = useAtlasLayers(active, projection);
+  const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
   const parcels = useMemo(() => projectParcels(features, projection), [features, projection]);
   const omitted = useMemo(() => features.length - new Set(parcels.map(parcel => parcel.feature.properties.pnu)).size, [features, parcels]);
   const status = [message, omitted ? `SVG에서 표현할 수 없는 필지 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
@@ -172,22 +175,22 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   }
 
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
-    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3>
-      {layers.controls}</div>
+    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
+    {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
     <div className="cv-surface cv-parcel-map">
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
         <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
         <button type="submit" className="peak-button" disabled={!!referenceSiteId}>주소 검색</button>
       </form>
       {status && parcels.length > 0 && <p className="cv-parcel-message" role="status">{status}</p>}
-      {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-stack" style={{ listStyle: 'none', padding: 16, margin: 0, gap: 8 }}>
+      {!!candidates.length && <p className="cv-small cv-address-count">후보 {candidates.length}건 · 하나를 고르면 지도에 표시합니다</p>}
+      {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
           const exact = isExactAddress(candidate, query);
-          return <li key={index}><button type="button" className="peak-button" style={{ width: '100%', height: 'auto', minHeight: 40,
-            padding: '12px 16px', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}
+          return <li key={index}><button type="button" className="cv-address-choice"
             disabled={busy || !exact || !candidate.pnu} onClick={() => find(candidate)}>
-            <span>{candidate.road_address}<br />지번 · {candidate.lot_address || '미제공'}<br />
-              {!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : `PNU ${candidate.pnu} · 이 주소 선택`}</span>
+            <strong>{candidate.road_address}</strong><span>지번 · {candidate.lot_address || '미제공'}</span>
+            <span className="cv-small">{!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : `PNU ${candidate.pnu} · 이 주소 선택`}</span>
           </button></li>;
         })}
       </ul>}
@@ -215,7 +218,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
         </div>
         {layers.statuses}
       </CvModal>
-      {layers.statuses}
       <div className="cv-panel cv-parcel-summary">
         <div>{summaryItems.map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>

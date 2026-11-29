@@ -99,7 +99,11 @@ def run(origin, page, output):
 
     page.evaluate("location.hash = '/finance'")
     open_export.click()
-    active_review = dialog.locator('xpath=ancestor::*[@data-workspace-page][1]')
+    expect(dialog).to_be_visible()
+    # P34 A안 · 내보내기는 모달이라 입력을 바꾸려면 먼저 닫는다
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
+    active_review = page.locator('[data-workspace-page="finance"]')
     active_review.locator('.cv-finance-inputs input[name="rate"]:enabled').fill('501', timeout=5000)
     expect(page.get_by_text('Excel 내보내기에는 현재 조건의 계산 결과가 필요합니다.')).to_be_visible()
     expect(open_export).to_have_count(0)

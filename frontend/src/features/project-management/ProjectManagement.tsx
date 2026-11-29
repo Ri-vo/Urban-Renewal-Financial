@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { StateBlock } from '../../shared/ui/StateBlock';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
@@ -267,6 +267,39 @@ export function ProjectManagement() {
       <p>{detail.status || '응답 상태를 확인하세요'} · 입력한 기록은 지워지지 않았습니다</p></StateBlock>}
   </div>;
 
+  const editorNode = activeEditor && activeEditor.kind !== 'risk-create' ? <ManagementEditor
+          key={activeEditor.project.id + ':' + activeEditor.kind + ':' + (activeEditor.milestoneId ?? activeEditor.riskId ?? '')}
+          kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
+          openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
+          comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
+          saving={saving || calculating || !record} onCancel={() => closeEditor()}
+          onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
+            const result = await write();
+            closeEditor(activeEditor);
+            return result;
+          })}
+        /> : null;
+  const riskCreateNode = activeEditor?.kind === 'risk-create' ? <RiskCreateForm
+          key={activeEditor.project.id}
+          project={activeEditor.project} changes={changes} busy={saving || calculating}
+          onCancel={closeRiskCreate}
+          onSave={write => void performWrite(activeEditor.project.id, 'save', write)}
+          onCreated={id => {
+            setEditor(current => current === activeEditor ? null : current);
+            select({ riskId: id, tab: 1 });
+            requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
+          }}
+        /> : null;
+  const editorAt = (place: 'schedule-row' | 'schedule-new' | 'pf' | 'risk' | 'fund', id?: string) => {
+    if (!activeEditor || !editorNode) return null;
+    const k = activeEditor.kind;
+    const here = place === 'schedule-row' ? (k === 'milestone' || k === 'baseline') && !!activeEditor.milestoneId && activeEditor.milestoneId === id
+      : place === 'schedule-new' ? k === 'milestone' && !activeEditor.milestoneId
+      : place === 'pf' ? k === 'pf'
+      : place === 'risk' ? k === 'risk' && activeEditor.riskId === id
+      : k === 'actual' || k === 'forecast' || (k === 'baseline' && !activeEditor.milestoneId);
+    return here ? editorNode : null;
+  };
   return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm" onKeyDown={event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (panel) { event.preventDefault(); closePanel(); }
@@ -303,29 +336,6 @@ export function ProjectManagement() {
 
     <div className="pm-layout">
       <div className="pm-main">
-        {activeEditor && activeEditor.kind !== 'risk-create' && <ManagementEditor
-          key={activeEditor.project.id + ':' + activeEditor.kind + ':' + (activeEditor.milestoneId ?? activeEditor.riskId ?? '')}
-          kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
-          openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
-          comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
-          saving={saving || calculating || !record} onCancel={() => closeEditor()}
-          onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
-            const result = await write();
-            closeEditor(activeEditor);
-            return result;
-          })}
-        />}
-        {activeEditor?.kind === 'risk-create' && <RiskCreateForm
-          key={activeEditor.project.id}
-          project={activeEditor.project} changes={changes} busy={saving || calculating}
-          onCancel={closeRiskCreate}
-          onSave={write => void performWrite(activeEditor.project.id, 'save', write)}
-          onCreated={id => {
-            setEditor(current => current === activeEditor ? null : current);
-            select({ riskId: id, tab: 1 });
-            requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
-          }}
-        />}
         {tab !== 1 && activeId && riskReturn.current?.projectId === activeId && <Button onClick={() => {
           const target = riskReturn.current;
           if (!target) return;
@@ -345,6 +355,7 @@ export function ProjectManagement() {
             <p>브릿지 만기 {mb1.pf.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1.pf.first_pf_expected_draw ?? '미확정'}</p>
             <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
             {record && <Button id="pm-pf-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'pf', project: record }, event.currentTarget)}>PF 일정 수정</Button>}
+            {editorAt('pf')}
             {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
               select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
@@ -390,9 +401,11 @@ export function ProjectManagement() {
             <table className="pm-table pm-sched">
               <caption className="peak-sr-only">일정 목록</caption><colgroup><col style={{ width: '19.7%' }} /><col style={{ width: '15.5%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '14.1%' }} /><col style={{ width: '9.9%' }} /><col style={{ width: '12.7%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead><tr><th scope="col">일정</th><th scope="col">연결 근거</th><th scope="col">기준일</th><th scope="col">현재 예상일</th><th scope="col">실제일</th><th scope="col">담당</th><th scope="col">상태</th></tr></thead>
-              <tbody>{schedule.map((item, index) => <tr key={item.id} className={item.id === row?.id ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(item.id)}>
+              <tbody>{editorAt('schedule-new') && <tr className="pm-inline-row is-new"><td colSpan={7}>{editorAt('schedule-new')}</td></tr>}
+                {schedule.map((item, index) => <Fragment key={item.id}><tr className={item.id === row?.id ? 'is-selected' : linked.includes(index) ? 'is-linked' : ''} onClick={() => setSelectedSchedule(item.id)}>
                 <th scope="row">{item.name}</th><td className="muted">{item.basis}</td><td>{item.baseline}</td><td>{item.forecast}</td>
-                <td>{item.actual ?? '—'}</td><td>{item.owner}</td><td><Badge tone={item.changed ? 'brown' : 'neutral'}>{item.status}</Badge></td></tr>)}</tbody>
+                <td>{item.actual ?? '—'}</td><td>{item.owner}</td><td><Badge tone={item.changed ? 'brown' : 'neutral'}>{item.status}</Badge></td></tr>
+                {editorAt('schedule-row', item.id) && <tr className="pm-inline-row"><td colSpan={7}>{editorAt('schedule-row', item.id)}</td></tr>}</Fragment>)}</tbody>
             </table>
           </div>
           {row && <div className="pm-panel pm-detail-grid">
@@ -410,6 +423,7 @@ export function ProjectManagement() {
           <div className="pm-section-head"><h2>위험·조치</h2><Button id="pm-risk-create"
             disabled={!record || saving || calculating || !!activeEditor}
             onClick={() => { if (record) setEditor({ kind: 'risk-create', project: record }); }}>위험 직접 등록</Button></div>
+          {riskCreateNode && <div className="pm-inline-block is-new">{riskCreateNode}</div>}
           <ul className="pm-surface pm-risk-list">{riskRows.map(item => <li key={item.id}>
             <button aria-pressed={item.id === risk?.id} onClick={() => select({ riskId: item.id })}>
               <span className="pm-risk-top"><strong>{item.title}</strong><Badge tone={item.tone}>{item.status}</Badge></span>
@@ -448,6 +462,7 @@ export function ProjectManagement() {
                 if (change) openPanel({ kind: 'evidence', key: change.id }, event.currentTarget);
               }}>위험 변경 이력 열기</Button>}
             </div>
+            {editorAt('risk', risk.id) && <div className="pm-inline-block">{editorAt('risk', risk.id)}</div>}
           </div>}
         </section>}
 
@@ -465,6 +480,7 @@ export function ProjectManagement() {
             <Button id="pm-plan-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record }, event.currentTarget)}>기준계획 개정</Button>
             <Button id="pm-forecast-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'forecast', project: record }, event.currentTarget)}>전망 수정</Button>
           </div>}
+          {editorAt('fund') && <div className="pm-inline-block">{editorAt('fund')}</div>}
           {mb1?.comparison && !saving && !calculating && <div className="pm-surface pm-table-scroll">
             <table className="pm-table">
               <caption>월·계정별 재무 비교 (원)</caption>

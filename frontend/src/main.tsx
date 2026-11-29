@@ -60,6 +60,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
+  const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
   const [showPolicy, setShowPolicy] = useState(() => /^#\/decision\/policy\/[a-f0-9]{32}$/.test(location.hash));
   const [policyTarget, setPolicyTarget] = useState<{metric: string; op: string; value: string; sessionId: string; event: number; nonce: string} | null>(null);
@@ -405,17 +406,23 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
-  const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'decision', [string, string | undefined]> = {
+  const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
     atlas: ['사업지 탐색', '등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다\n선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다'],
     screening: ['확인 항목 점검', undefined],
     spatial: ['물량 편집', undefined],
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다'],
+    reverse: ['투자조건 역산', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
     decision: ['판단과 근거', undefined],
   };
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
   function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
   return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
-    <div className="intro"><PageHeading title={heading[0]}>{heading[1]}</PageHeading></div>
+    <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
+      {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
+        <InvestmentExport key={`${exportKey}:${page}`} api={api} session={exportSession}
+          scope={page === 'finance' ? 'finance' : 'decision_brief'} comparison={exportComparison} policyDisclosure={disclosure} />
+      </div>}
+    </div>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
       candidateLabel={market.label}
@@ -449,9 +456,25 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     <div className="peak-stack" hidden={page !== 'screening'}>
       <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>
-      <CandidateSummary session={session} />
-      {session && <button type="button" data-testid="market-open-screening" onClick={event =>
-        setMarket({ entry: 'Screening', opener: event.currentTarget })}>시장 근거</button>}
+      {session && <div role="tablist" aria-label="확인 항목 점검 보기" className="cv-screen-tabs">
+        <button type="button" role="tab" id="screening-tab-status" aria-selected={screeningTab === 'status'} aria-controls="screening-panel"
+          onClick={() => setScreeningTab('status')}>자료 상태</button>
+        <button type="button" role="tab" id="screening-tab-market" data-testid="market-open-screening" aria-selected={screeningTab === 'market'} aria-controls="screening-panel"
+          onClick={() => setScreeningTab('market')}>시장 근거</button>
+      </div>}
+      <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
+        {(!session || screeningTab === 'status') && <CandidateSummary session={session} />}
+        {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
+          session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-market')?.focus()); }}
+          onAdopted={(next, previous) => {
+            publish(next, previous);
+            setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
+            setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+            setScreeningTab('status');
+          }}
+          onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
+      </div>
       {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
@@ -483,29 +506,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
-      {page === 'finance' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
-        scope="finance" comparison={exportComparison} policyDisclosure={disclosure} />}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
         {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
         {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />
           <button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button>
-          {displayedSession && !busy && !needsRefresh && !draftBlocked ?
-            <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}:${currentPolicyTarget?.nonce ?? ''}`}
-              api={api} session={displayedSession} initialTarget={currentPolicyTarget} onAlternative={(origin, create) => task(async () => {
-                if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
-                    !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
-                const newSession = await create();
-                const alternative = { ...newSession, source_selection: origin.source_selection };
-                const reply = await api.compare(origin, alternative);
-                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
-                if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
-                baseline.current = origin.view.request;
-                setPair({ reply, baseline: origin });
-                publish(alternative, origin);
-                setDecisionInherited(true);
-                setMessage('역산 대안을 새 Run으로 생성했습니다. A/B 비교에서 확인하세요.');
-              })} /> : <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>}
+          <p className="cv-reverse-link">목표에 맞는 가정을 거꾸로 찾으려면 <a href="#/reverse">투자조건 역산</a>에서 계산하세요</p>
         </section>}
       </details>}
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
@@ -530,16 +536,31 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             })} />} />
 
     </div>
+    <div className="peak-stack" hidden={page !== 'reverse'}>
+      {page === 'reverse' && (displayedSession && !busy && !needsRefresh && !draftBlocked ?
+            <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}:${currentPolicyTarget?.nonce ?? ''}`}
+              api={api} session={displayedSession} initialTarget={currentPolicyTarget} onAlternative={(origin, create) => task(async () => {
+                if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
+                    !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
+                const newSession = await create();
+                const alternative = { ...newSession, source_selection: origin.source_selection };
+                const reply = await api.compare(origin, alternative);
+                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
+                baseline.current = origin.view.request;
+                setPair({ reply, baseline: origin });
+                publish(alternative, origin);
+                setDecisionInherited(true);
+                setMessage('역산 대안을 새 Run으로 생성했습니다. A/B 비교에서 확인하세요.');
+              })} /> : <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>)}
+    </div>
     <div hidden={page !== 'decision'}>
-      {page === 'decision' && !showPolicy && <button type="button" onClick={() => openPolicy('decision')}>기업 심사 기준 열기</button>}
-      {page === 'decision' && showPolicy && <CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
+      <DecisionBrief policySlot={page === 'decision' ? <CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
         onDisclosure={policy => setPolicyDisclosure(policy && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, policy } : null)}
-        onReturn={() => { setShowPolicy(false); if (policyOrigin.current === 'risk') setFinanceMode('risk'); navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); }}
+        onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') setFinanceMode('risk'); navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
         onReverse={target => { if (!exportSession) return; setPolicyTarget({ ...target, sessionId: exportSession.session_id,
-          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); setFinanceMode('risk'); navigate('finance'); }} />}
-      {page === 'decision' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
-        scope="decision_brief" comparison={exportComparison} policyDisclosure={disclosure} />}
-      <DecisionBrief stress={stress.value} proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} /> : null}
+        stress={stress.value} proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}

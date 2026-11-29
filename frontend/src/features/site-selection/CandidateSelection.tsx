@@ -274,6 +274,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             }, source, original)}>이 사업지로 Plan·Finance 연결</button>
           {!connectLock && !confirmed && selectedSite && !managementProjectId && <p className="cv-tech">위 확인란에 체크하면 연결할 수 있습니다</p>}
         </aside>}
+        <div id="atlas-layer-slot" className="cv-layer-slot" />
       </section>
       <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}
         anchorSiteId={source.mode === 'recorded' || source.mode === 'live' ? selectedSite?.site_id : undefined}

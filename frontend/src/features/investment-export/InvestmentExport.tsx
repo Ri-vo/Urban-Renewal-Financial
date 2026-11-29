@@ -5,6 +5,8 @@ import type { Session } from '../../contracts';
 import { exportTarget, exportVersion, labels, requiredSections, sections } from './export-contract';
 import type { PolicyDisclosure } from '../corporate-policy/policy-contract';
 import type { ExportManifest, ExportRequest, Section } from './export-contract';
+import { CvModal } from '../../shared/ui/CvModal';
+import { UnsupportedHint } from '../../shared/ui/StateBlock';
 
 type Props = {
   api: ReturnType<typeof createApiClient>;
@@ -127,53 +129,55 @@ export function InvestmentExport({ api, session, scope, comparison, policyDisclo
     }
   }
 
-  if (!target) return <p className="peak-notice">Excel 내보내기에는 현재 조건의 계산 결과가 필요합니다.</p>;
-  return <section className="cv-panel cv-stack" aria-label="투자 검토 Excel">
-    <div className="actions">
-      <button aria-expanded={open} onClick={() => {
-        if (open) reset();
-        setOpen(!open);
-      }}>{open ? '내보내기 닫기' : '투자 검토 Excel 내보내기'}</button>
-    </div>
-    {open && <>
-      <fieldset disabled={pending || !!manifest}>
-        <legend>출력할 시트</legend>
-        <div className="actions">{sections.map(key => <label key={key}>
-          <input type="checkbox" checked={selected.includes(key)} disabled={requiredSections.includes(key)}
-            onChange={() => {
-              if (active.current) reset();
-              setSelected(prev => prev.includes(key) ? prev.filter(section => section !== key) : [...prev, key]);
-            }} /> {labels[key]}
-        </label>)}</div>
-      </fieldset>
-      <div className="cv-stack">
-        {policyDisclosure && <label><input type="checkbox" checked={includePolicy} disabled={pending || !!manifest}
+  if (!target) return <div className="cv-export-trigger"><button type="button" disabled aria-describedby="export-why">Excel 내보내기</button>
+    <UnsupportedHint id="export-why">Excel 내보내기에는 현재 조건의 계산 결과가 필요합니다.</UnsupportedHint></div>;
+  const tone = pending ? 'pending' : canRetry ? 'error' : manifest ? 'ready' : status ? 'info' : '';
+  const close = () => { reset(); setOpen(false); };
+  return <div className="cv-export-trigger">
+    <button type="button" aria-haspopup="dialog" aria-label="투자 검토 Excel 내보내기" onClick={() => setOpen(true)}>Excel 내보내기</button>
+    <CvModal open={open} onClose={close} title="투자 검토 Excel 내보내기">
+      <section className="cv-export" aria-label="투자 검토 Excel">
+        <p className="cv-export-target">{scope === 'finance' ? '사업수지' : '판단 보고서'} 현재 계산 판본 기준으로 만듭니다</p>
+        <fieldset disabled={pending || !!manifest} className="cv-export-sheets">
+          <legend>출력할 시트</legend>
+          <div className="cv-export-grid">{sections.map(key => <label key={key} className={requiredSections.includes(key) ? 'is-locked' : undefined}>
+            <input type="checkbox" checked={selected.includes(key)} disabled={requiredSections.includes(key)}
+              onChange={() => {
+                if (active.current) reset();
+                setSelected(prev => prev.includes(key) ? prev.filter(section => section !== key) : [...prev, key]);
+              }} /> {labels[key]}
+          </label>)}</div>
+          <UnsupportedHint id="export-locked">회색 체크는 항상 포함되는 시트예요</UnsupportedHint>
+        </fieldset>
+        {policyDisclosure && <label className="cv-export-policy"><input type="checkbox" checked={includePolicy} disabled={pending || !!manifest}
           onChange={event => { if (active.current) reset(); setIncludePolicy(event.target.checked); }} /> 현재 기업 심사 조건과 결과를 심사 요약에 포함 (기본 제외)</label>}
-        <label>이 파일에 담을 검토 판단 (선택)
-          <select value={decision} disabled={pending || !!manifest} onChange={event => {
-            if (active.current) reset();
-            setDecision(event.target.value as typeof decision);
-          }}>
-            <option value="">미선택</option>
-            <option value="continue">검토 계속</option>
-            <option value="revise">조건 수정</option>
-            <option value="hold">보류</option>
-          </select>
-        </label>
-        <label>이 파일에 담을 검토 메모
-          <textarea value={note} maxLength={2000} disabled={pending || !!manifest} onChange={event => {
-            if (active.current) reset();
-            setNote(event.target.value);
-          }} />
-        </label>
-      </div>
-      <div className="actions">
-        {manifest
-          ? <button disabled={pending} onClick={() => void download()}>XLSX 다운로드</button>
-          : <button disabled={pending} onClick={() => void generate()}>{canRetry ? '생성 다시 시도' : 'Excel 파일 생성'}</button>}
-        {(pending || manifest || canRetry) && <button onClick={() => reset('내보내기를 취소했습니다.')}>내보내기 취소</button>}
-      </div>
-      <p role="status" aria-live="polite">{status}</p>
-    </>}
-  </section>;
+        <div className="cv-export-fields">
+          <label>이 파일에 담을 검토 판단 (선택)
+            <select value={decision} disabled={pending || !!manifest} onChange={event => {
+              if (active.current) reset();
+              setDecision(event.target.value as typeof decision);
+            }}>
+              <option value="">미선택</option>
+              <option value="continue">검토 계속</option>
+              <option value="revise">조건 수정</option>
+              <option value="hold">보류</option>
+            </select>
+          </label>
+          <label>이 파일에 담을 검토 메모
+            <textarea value={note} maxLength={2000} rows={2} disabled={pending || !!manifest} onChange={event => {
+              if (active.current) reset();
+              setNote(event.target.value);
+            }} />
+          </label>
+        </div>
+        <p role="status" aria-live="polite" className={`cv-export-status${tone ? ' is-' + tone : ''}`}>{pending && <span className="cv-state-spinner" aria-hidden="true" />}{status}</p>
+        <div className="cv-export-actions">
+          {(pending || manifest || canRetry) && <button type="button" onClick={() => reset('내보내기를 취소했습니다.')}>내보내기 취소</button>}
+          {manifest
+            ? <button type="button" className="primary" disabled={pending} onClick={() => void download()}>XLSX 다운로드</button>
+            : <button type="button" className="primary" disabled={pending} onClick={() => void generate()}>{canRetry ? '생성 다시 시도' : 'Excel 파일 생성'}</button>}
+        </div>
+      </section>
+    </CvModal>
+  </div>;
 }

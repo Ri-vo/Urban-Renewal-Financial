@@ -25,8 +25,17 @@ def workflow(browser, server, site, output):
         page.get_by_role('button',name='가정 분석 열기',exact=True).click()
     baseline=opening.value.json()
     assert opening.value.status==201
-    page.get_by_text('추가 검토 · 민감도·정비사업',exact=True).click()
-    page.get_by_role('button',name='Risk / 민감도',exact=True).click()
+    # P33 B안 · 투자조건 역산은 개발안 검토 아래 전용 화면
+    nav=page.get_by_role('navigation',name='peak 작업 흐름')
+    def open_reverse():
+        nav.get_by_role('link',name='투자조건 역산',exact=True).click()
+    def open_finance_risk():
+        nav.get_by_role('link',name='사업수지·자금',exact=True).click()
+        advanced=page.locator('details.peak-advanced')
+        if advanced.get_attribute('open') is None:
+            page.get_by_text('추가 검토 · 민감도·정비사업',exact=True).click()
+        page.get_by_role('button',name='Risk / 민감도',exact=True).click()
+    open_reverse()
     reverse=page.get_by_role('region',name='투자조건 역산',exact=True)
     expect(reverse.get_by_label('역산 변수')).to_be_visible()
     if site=='sindang':
@@ -61,8 +70,8 @@ def workflow(browser, server, site, output):
     reverse.get_by_label('목표값',exact=True).fill('193534500000' if site=='sindang' else '84753303655')
     reverse.get_by_role('button',name='투자조건 계산',exact=True).click()
     expect(reverse.get_by_text(f'검증 후보 {middle}',exact=False)).to_be_visible()
-    page.get_by_role('button',name='정비사업 검토',exact=True).click()
-    page.get_by_role('button',name='Risk / 민감도',exact=True).click()
+    open_finance_risk()
+    open_reverse()
     expect(reverse.get_by_text(f'검증 후보 {middle}',exact=False)).to_be_visible()
     reverse.get_by_role('button',name='대안 적용 검토').click()
     reverse.get_by_role('button',name='적용 취소',exact=True).click()
@@ -79,12 +88,14 @@ def workflow(browser, server, site, output):
     retained=page.request.get(f"{origin}/api/x1/sessions/{baseline['session_id']}").json()
     assert retained['event_version']==baseline['event_version'] and retained['view']==baseline['view']
     page.route('**/reverse/baseline',lambda route: route.fulfill(status=503,json={'error':'p33_evaluation_capacity'}))
-    page.get_by_role('button',name='정비사업 검토',exact=True).click()
-    page.get_by_role('button',name='Risk / 민감도',exact=True).click()
+    open_finance_risk()
+    open_reverse()
     expect(reverse.get_by_role('alert')).to_contain_text('실행 한도를 넘었습니다')
+    open_finance_risk()
     expect(page.get_by_role('button',name='민감도 계산',exact=True)).to_be_visible()
     page.unroute('**/reverse/baseline')
     page.get_by_role('button',name='현재 세션 다시 조회',exact=True).click()
+    open_reverse()
     expect(page.get_by_text('투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.',exact=True)).to_be_visible()
     assert page.evaluate('innerWidth')==1440
     assert not errors, errors

@@ -117,7 +117,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
         <ul>{selected.conditions.map(c => <li key={c.id}>{c.required ? '필수' : '참고'}{c.applicable === false ? ' · 적용 제외' : ''} · {names[c.metric]} ({c.unit}) {c.lower && `${c.lower.inclusive ? '≥' : '>'} ${c.lower.value}`} {c.upper && `${c.upper.inclusive ? '≤' : '<'} ${c.upper.value}`}</li>)}</ul>
         <button disabled={!session || busy} onClick={() => void run()}>{busy ? '평가 중' : '현재 Run 평가'}</button>
         {!session && <p>현재 유효한 Finance Run이 필요합니다.</p>}</>}
-      {currentResult && !draft && <div aria-live="polite"><h3>조건별 결과</h3><p>Run {currentResult.baseline.run_id.slice(0, 12)} · 판본 {currentResult.version} · 값은 시나리오 기준입니다.</p>
+      {currentResult && !draft && <div aria-live="polite"><h3>조건별 결과</h3><p>현재 검토 가정으로 계산한 결과입니다.</p>
         <table><thead><tr><th>조건</th><th>구분</th><th>실제값</th><th>상태</th><th>충족 방향 여유</th><th>다음 검토</th></tr></thead><tbody>
           {currentResult.conditions.map((r, i) => { const c = selected.conditions[i]; const targets = reverseTargets(c, r);
             return <tr key={r.id}><th>{names[c.metric]}<details><summary>지표 정의와 근거</summary><p>{String(r.evidence?.definition ?? '정의 없음')} · 사업 단위 · {String(r.evidence?.period ?? '기간 미확인')} · {String(r.evidence?.source ?? '원천 없음')} · 시나리오 한정</p></details></th><td>{c.required ? '필수' : '참고'}</td><td>{r.actual ?? '미산정'} {r.unit}</td><td>{({met:'충족',not_met:'미충족',unknown:'확인 필요',not_applicable:'해당 없음'})[r.status]} · {reasons[r.reason ?? ''] ?? '확인 필요'}</td><td>{r.gaps ? Object.entries(r.gaps).map(([k,v]) => `${k === 'lower' ? '하한' : '상한'}: ${v}`).join(' / ') : '—'}</td>

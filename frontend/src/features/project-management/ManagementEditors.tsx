@@ -144,13 +144,13 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
         <label>담당자<input name="owner" defaultValue={risk.owner ?? ''} /></label>
         <label>대응 기한<input name="due_date" type="date" defaultValue={risk.due_date ?? ''} /></label>
         <label>위험 상태<select name="status" defaultValue={risk.status}>{[...new Set([risk.status, 'open', 'closed'])].map(status =>
-          <option key={status} value={status}>{({ open: '열림', closed: '종료' } as Record<string, string>)[status] ?? status}</option>)}</select></label>
+          <option key={status} value={status}>{({ open: '대응 중', closed: '종료' } as Record<string, string>)[status] ?? status}</option>)}</select></label>
         <label>조치 상태<input name="action_status" required defaultValue={risk.action_status} /></label>
         <label>대응 조치<textarea name="mitigation_action" defaultValue={risk.mitigation_action ?? ''} /></label>
       </>}
       {kind === 'actual' && <>
         <label>실적 월<input name="month" type="month" required defaultValue={actualMonth} /></label>
-        <label>계정 코드<input name="account" required list="pm-actual-accounts" /></label>
+        <label>실적 항목<input name="account" required list="pm-actual-accounts" /></label>
         <datalist id="pm-actual-accounts">{[...new Set(Object.values(project.actuals).flatMap(row => Object.keys(row.values)))].map(account =>
           <option key={account} value={account} />)}</datalist>
         <label>실적 상태<select name="status"><option value="confirmed">확인</option><option value="missing">미입력</option><option value="unsupported">미지원</option></select></label>

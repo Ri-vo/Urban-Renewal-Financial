@@ -143,18 +143,16 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       value:typeof v === 'object' && v ? v.numerator + '/' + v.denominator : String(v ?? '0')});
     configurationChanged();
   }
-  if (!current) return <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>;
+  if (!current) return <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>;
   return <section aria-labelledby="p33-heading" className="risk-workspace">
-    <h4 id="p33-heading">투자조건 역산</h4>
-    <p>가정 시나리오 · 평가한 격자만 검증합니다. 실현 이익과 금융 승인 여부는 별도 판단이 필요합니다.</p>
+    <h4 id="p33-heading">목표 충족 조건 찾기</h4>
+    <p>입력한 범위에서 일정 간격으로 조건을 바꿔 계산합니다. 실제 사업 손익과 대출 승인 여부는 별도로 확인해야 합니다.</p>
     {message && <p role="alert">{message}</p>}
     {base && <>
-      <p>Site {base.baseline.run.mapping.site_id} · Plan {base.baseline.run.binding.plan_id} · Scenario {base.baseline.run.binding.scenario_id}
-        {' · '}Run {base.baseline.run_id.slice(0,12)} · {base.coverage === 'partial' ? '부분 회계 범위' : '선언된 가정 회계 범위'}</p>
-      <details><summary>기준 지표와 자료 판본</summary><p>{base.assumptions}</p>
-        <p>원천 {base.baseline.run.source_snapshot.slice(0,12)} · 모델 {base.baseline.run.binding.model_version}</p>
+      <p>{base.coverage === 'partial' ? '입력 자료에서 확인 가능한 일부 수입과 비용만 계산에 포함합니다.' : '입력한 수입과 비용 범위를 기준으로 계산합니다.'}</p>
+      <details><summary>기준안의 계산 결과</summary>
         <dl>{Object.entries(base.current.metrics).map(([k,v]) => <div key={k}><dt>{metricNames[k]}</dt><dd>{formatted(v)}</dd></div>)}</dl>
-        <details><summary>분양·공사비·금리 근거 원문</summary><pre>{JSON.stringify(base.provenance,null,2)}</pre></details>
+        <details><summary>계산 오류 문의용 기록</summary><pre>{JSON.stringify(base.provenance,null,2)}</pre></details>
       </details>
       <fieldset disabled={busy}>
         <legend>목표와 추가 조건</legend>
@@ -188,7 +186,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       {busy && <button type="button" onClick={() => void cancel()}>역산 취소</button>}
     </>}
     {result && <div aria-live="polite">
-      <p>{statusLabel[result.status]} {result.reason} {result.elapsed_ms == null ? '' : ' · ' + result.elapsed_ms + 'ms'}</p>
+      <p>{statusLabel[result.status]}</p>
       {!!result.regions?.length && <p>{result.regions.length>1?'분리된 충족 지점 묶음':'충족 지점 묶음'} {result.regions.map(([a,b])=>a===b?a:a+'~'+b).join(', ')} · 설정한 간격 적용</p>}
       {result.candidate && <><p>현재 {currentValue} · 검증 후보 {result.best} · {variables[axis]}</p>
         <table><caption>목표 충족과 금융 영향</caption><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>차이</th></tr></thead>
@@ -205,7 +203,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <td>{result.baseline_impact?.periods[i]?.cash_deficit} → {p.cash_deficit}</td>
             <td>{p.debt_draw} / {p.principal_repayment} / {p.closing_debt}</td></tr>)}</tbody></table></details>
         {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div>
-          <p>{currentValue}에서 {result.best}(으)로 변경한 새 대안 Run을 A/B 비교에 연결합니다.</p>
+          <p>{currentValue}에서 {result.best}(으)로 변경한 새 수정안을 만들어 비교 화면에 추가합니다.</p>
           <button type="button" onClick={()=>setConfirm(false)}>적용 취소</button>{' '}
           <button type="button" onClick={() => {
             if (base && result.operation_id && result.candidate_hash) {
@@ -218,7 +216,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       {!!result.evaluations?.length && <details><summary>평가 지점 {result.evaluations.length}개</summary>
         <table><thead><tr><th>값</th><th>상태</th><th>검증 지표</th></tr></thead><tbody>{result.evaluations.map(p=>
           <tr key={p.value}><th>{p.value}</th><td>{{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}</td>
-            <td>{Object.entries(p.metrics ?? {}).map(([k,v])=>metricNames[k]+' '+formatted(v)).join(' · ') || p.reason}</td></tr>)}</tbody></table></details>}
+            <td>{Object.entries(p.metrics ?? {}).map(([k,v])=>metricNames[k]+' '+formatted(v)).join(' · ') || '이 조건의 계산 결과 없음'}</td></tr>)}</tbody></table></details>}
     </div>}
   </section>;
 }

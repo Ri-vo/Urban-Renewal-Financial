@@ -100,7 +100,7 @@ export const claimVersionLabel = (version?: string | null) => {
 };
 
 const observationLabels: Record<string, string> = {
-  observed: '관측값', assumed: '가정값', derived: '계산값', unknown: '미확인', partial: '일부 관측',
+  observed: '자료에 나온 값', assumed: '입력한 가정', derived: '계산 결과', unknown: '미확인', partial: '일부 항목만 확인',
   observed_guideline_statement: '지침 문구 관측', source_internal_inconsistency_do_not_silently_correct: '원천 내부 불일치 · 임의 보정 안 함',
 };
 export const observationLabel = (status?: string | null) => (status && observationLabels[status]) || '상태 미분류';

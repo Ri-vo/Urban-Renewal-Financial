@@ -285,7 +285,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const current = retained ?? await calculateRun(await api.command(base, { operation: 'edit', request }), base.view);
       const reply = await api.compare(current, alternative);
       setPair({ reply, baseline: current });
-      setMessage('현재 A/B 비교 상태를 확인하세요.');
+      setMessage('현재 기준안과 수정안 비교 상태를 확인하세요.');
     } catch (error) {
       if (retained) setPair(null);
       await release(base);
@@ -418,7 +418,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className="intro"><PageHeading title={heading[0]}>{heading[1]}</PageHeading></div>
     <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
-      candidateLabel={market.label}
+      candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
         session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
       adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
@@ -440,9 +440,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label })}
         onExample={example => { if (caseLabel || managementAtlasProjectId) return; void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); }); }}
         onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId) return; void task(async () => {
-          setMessage('Plan·Finance 연결 중 · 원천과 가정 확인');
+          setMessage('사업지 자료와 검토 가정을 불러오는 중');
           await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
-          setMessage('Plan·Finance 연결 완료 · 명시 선택 · 금융 입력은 미검증 가정 · 법적 적용 미판정');
+          setMessage('사업지 검토를 시작했습니다. 금융 입력은 미검증 가정이며 법적 적용 여부는 확인이 필요합니다.');
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
         }); }} /></div>
@@ -479,7 +479,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <ConstructionPricing key={`pricing:${session.session_id}:${session.event_version}`} request={session.view.request}
           disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
+        <details><summary>문의용 계산 설정 보기</summary><p>계산 문제를 문의할 때 사용하는 기록입니다. 입력한 값은 위의 가정과 일정에서 확인할 수 있습니다.</p><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
@@ -504,8 +504,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 setPair({ reply, baseline: origin });
                 publish(alternative, origin);
                 setDecisionInherited(true);
-                setMessage('역산 대안을 새 Run으로 생성했습니다. A/B 비교에서 확인하세요.');
-              })} /> : <p>투자조건 역산 · 현재 계산된 기준 Run이 필요합니다.</p>}
+                setMessage('역산 결과를 수정안으로 만들었습니다. 비교 화면에서 확인하세요.');
+              })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>}
         </section>}
       </details>}
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}

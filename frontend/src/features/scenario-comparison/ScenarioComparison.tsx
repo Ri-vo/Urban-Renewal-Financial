@@ -28,7 +28,7 @@ const blockedReasons: Record<string, string> = {
   incompatible_definition_unit_or_horizon: '두 안의 산정 정의, 단위 또는 기간이 다릅니다.',
   incompatible_periods: '두 안의 계산 기간이 다릅니다.',
   missing_financial_inputs: '비교에 필요한 금융 입력이 없습니다.',
-  run_not_current: '유효한 현재 A/B 계산이 필요합니다.',
+  run_not_current: '유효한 현재 비교에 사용할 계산 결과이 필요합니다.',
   source_not_available: '비교에 필요한 원천 자료를 확인할 수 없습니다.',
   invalid_run_binding: '두 안의 현재 계산을 확인할 수 없습니다.',
 };
@@ -52,7 +52,7 @@ function basisDefinition(session: Session | null) {
 function ConstructionBasis({ baseline, alternative }: { baseline: Session | null; alternative: Session | null }) {
   return <details className="comparison-basis"><summary>비교 기준 보기</summary>
     <div className="evidence-table"><table>
-      <thead><tr><th scope="col">공사비 기준면적</th><th scope="col">기준 A</th><th scope="col">대안 B</th></tr></thead>
+      <thead><tr><th scope="col">공사비 기준면적</th><th scope="col">기준안</th><th scope="col">수정안</th></tr></thead>
       <tbody>
         <tr><th scope="row">면적 정의</th>{[baseline, alternative].map((session, index) => {
           const definition = basisDefinition(session);
@@ -92,8 +92,8 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 }) {
   if (!a && !b) return null;
   const keys = brief ? briefMetrics : Object.keys(labels) as (keyof typeof labels)[];
-  return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 A/B 수지 (원)' : 'A/B 비교 (원)'}</caption>
-    <thead><tr>{['지표', '기준 A', '대안 B', '차이 B−A'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+  return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 기준안과 수정안의 사업수지 (원)' : '기준안과 수정안 비교 (원)'}</caption>
+    <thead><tr>{['지표', '기준안', '수정안', '차이 (수정안 − 기준안)'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{keys.map(key => {
       const metric = key === 'interest_paid' ? null : comparison?.metrics[key];
       const baseline = metric ? metric.baseline : summaryAmount(a, key);
@@ -155,38 +155,41 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const retainedGfa = rateChanged ? unchangedQuantity(alternative, lastRun, draftFootprint) : null;
 
   return <section className="card" aria-labelledby="scenario-comparison-heading">
-    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 시나리오 A/B' : '금융 시나리오 A/B'}</h2>
-    <p>{includesPlanChange ? 'Plan 물량 변경을 포함한 개발안 비교입니다.' : '같은 사업지의 금융 조건을 비교합니다. Plan 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 대안 − 기준 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
+    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '금융 조건 비교'}</h2>
+    <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '같은 사업지의 금융 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
     <section className="run-validity" aria-labelledby="run-validity-heading">
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
-      <dl><div><dt>기준 A</dt><dd>{runStatus(baseline)}</dd></div>
-        <div><dt>대안 B</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
+      <dl><div><dt>기준안</dt><dd>{runStatus(baseline)}</dd></div>
+        <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
       {alternative && !b && !rateChanged && !calculating && <a href="#finance-inputs">입력 및 재계산</a>}
     </section>
-    <button disabled={!ready} onClick={onCompare}>현재 대안으로 A/B 비교</button>
+    <button disabled={!ready} onClick={onCompare}>기준안과 수정안 비교하기</button>
     {rateChanged && <div className="comparison-status">
-      <p className="bad" role="status">B안 금리가 바뀌었습니다.</p>
+      <p className="bad" role="status">수정안 금리가 바뀌었습니다.</p>
       {recalculate}
     </div>}
-    {retainedGfa !== null && !b && <p>대안 B 건축연면적 가정 · {retainedGfa} ㎡</p>}
+    {retainedGfa !== null && !b && <p>수정안 건축연면적 가정 · {retainedGfa} ㎡</p>}
     {blocked && !basisMismatch && <p className="bad" role="status">
       {blockedReasons[blocked] ?? '현재 자료로 두 안을 비교할 수 없습니다.'}
     </p>}
     {!rateChanged && !comparison && <p className="muted">
-      {a && b ? '현재 계산으로 A/B 비교를 실행하세요.' : '유효한 현재 A/B 계산이 필요합니다.'}
+      {a && b ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 계산 결과이 필요합니다.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
     {comparable && <>
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
       <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
-        <thead><tr><th scope="col">월</th><th scope="col">월말 차입잔액 A</th><th scope="col">월말 차입잔액 B</th>
+        <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 차입잔액</th><th scope="col">수정안 월말 차입잔액</th>
           {monthly.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
           <td>{comparisonAmount(period.metrics.closing_debt.baseline)}</td><td>{comparisonAmount(period.metrics.closing_debt.alternative)}</td>
           {monthly.map(([key]) => <td key={key}>{comparisonAmount(period.metrics[key].delta)}</td>)}</tr>)}</tbody>
       </table></div>
-      <p className="muted">변경 입력 · {comparable.changed_input_paths.join(', ')}</p>
+      <p className="muted">변경 입력 · {comparable.changed_input_paths.map(path => ({
+        'plan.areas.building_footprint_m2': '건축면적',
+        'scenario.finance.loan.annual_rate_bps': '연 금리',
+      } as Record<string, string>)[path] ?? (path.startsWith('plan.') ? '개발안 세부 조건' : '금융·사업 가정')).filter((label, index, all) => all.indexOf(label) === index).join(', ')}</p>
       <p><a href="#decision-brief-heading">이 비교로 검토 판단 기록</a></p>
     </>}
     <p className="muted">IRR · DSCR · 모델 미지원</p>

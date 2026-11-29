@@ -79,7 +79,7 @@ function FilterForm({ draft, setDraft, submit, reset, loading }: {
 }
 
 export function MarketDialog(props: Props) {
-  const { session, api, entry, onClose, opener } = props;
+  const { session, api, onClose, opener } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
@@ -200,8 +200,9 @@ export function MarketDialog(props: Props) {
     <header><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
       <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
     </header>
-    <p>{entry} · {props.candidateLabel ?? session?.view.mapping.site_id ?? '선택 사업지 없음'}
-      {session && <> · Scenario {session.view.request.scenario.scenario_id}</>}</p>
+    <p>{mode === 'reference' ? '참고 사업지' : '검토 중인 사업지'} · {mode === 'reference'
+      ? references[reference]
+      : props.candidateLabel ?? (session?.view.mode === 'mock' ? '가정으로 검토 중' : '사업지 이름 미확인')}</p>
     <div role="group" aria-label="시장 근거 연결">
       <button type="button" aria-pressed={mode === 'context'} disabled={adoptionRunning} onClick={() => switchContext('context')}>현재 검토 사업지</button>
       <button type="button" aria-pressed={mode === 'reference'} data-testid="market-reference-mode" disabled={adoptionRunning}
@@ -210,8 +211,8 @@ export function MarketDialog(props: Props) {
     {mode === 'reference' && <label>참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
       value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference)}>
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
-      <span> · 현재 Site·Scenario와 별도의 자료 열람</span></label>}
-    {!context && <p role="status">검토 세션을 연결한 뒤 이용하세요. 참고 사업지는 지금 열람할 수 있습니다.</p>}
+      <span> · 현재 검토와 별도로 참고 자료를 살펴봅니다</span></label>}
+    {!context && <p role="status">사업지를 선택하고 검토를 시작해 주세요. 참고 사업지는 지금 열람할 수 있습니다.</p>}
     {context && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
       submit={e => { e.preventDefault(); if (draft !== filters) setDecisions({}); setFilters(draft); }} reset={() => {
         setDraft(defaultFilters); setFilters(defaultFilters); setDecisions({});
@@ -253,7 +254,7 @@ export function MarketDialog(props: Props) {
     </>}
     <section><h3>Finance 가격 채택</h3>
       <p>{mode === 'reference' ? '참고 사업지는 현재 Finance 입력과 연결되지 않습니다.'
-        : inactive ? '공식 Site 판본, 승인 가격과 검증된 비교 표본이 필요합니다.'
+        : inactive ? '공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
         onClick={() => void previewPrice()}>가격 채택 자격 확인</button>

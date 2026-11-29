@@ -38,10 +38,8 @@ export function StressResult({ value }: { value: StressState }) {
   }
   const result = value.reply.result;
   return <div className="cv-stack">
-    <p className="cv-tech">가정 시나리오 · 결과 ID {result.run_id} · 기준 Run {value.reply.baseline.run_id}</p>
-    <p className="cv-tech">가정 확인 시각 {result.assumption_provenance.created_at} · 세션 사용자 확인</p>
+    <p className="cv-tech">가정을 확인한 시각 {result.assumption_provenance.created_at}</p>
     <p className="cv-tech">직접 공사비 +10% · 선택 수납 3개월 지연 · 조달 일정 고정 · {value.reply.baseline.run.comparison_basis.coverage === 'partial' ? '부분 회계 범위' : '입력자가 선언한 전체 범위'}</p>
-    <p className="cv-tech">사업지 {result.binding.site_id} · Plan {result.binding.plan_id} v{result.binding.plan_version} · 시나리오 {result.binding.scenario_id} v{result.binding.scenario_version} · 원천 {value.reply.baseline.run.source_snapshot}</p>
     <p className="cv-tech">대상 {result.terms.streams.map(stream => labels[stream] + ' ' + result.terms.sales_start[stream]).join(' · ')} · 사용자 확인 가정 · 조합원·임대·기타 수입은 고정 · 월말 부족액은 차입 필요액이나 실제 PF 승인금액과 별도입니다.</p>
     <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
       <table className="cv-table cv-decision-result"><caption>기준과 복합 스트레스 비교</caption>
@@ -100,9 +98,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   }
   return <div className="cv-stack">
     <p>가정 조건 · 직접 공사비 10% 증가 및 확인한 판매 수납 3개월 지연</p>
-    <p>현재 기준 · {session?.view.request.plan.site_id ?? '미연결'} · Plan v{session?.view.request.plan.version} · {session?.view.request.scenario.scenario_id} · 시나리오 v{session?.view.request.scenario.version} · 원천 {session?.view.snapshot_id ?? '미확인'} · 입력 {session?.view.result?.binding.input_hash ?? '미산정'}</p>
-    <p>기준 Run {baselineRunId ?? '확인 중'}</p>
-    <fieldset disabled={!enabled || value.state === 'calculating'}><legend>지연 대상과 기존 판매 시작월 확인</legend>
+    <fieldset disabled={!enabled || value.state === 'calculating'}><legend>어떤 판매 수입이 늦어지는지 선택하세요</legend>
       {(['general_sale', 'commercial'] as Stream[]).map(stream => <div key={stream}>
         <label><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
           setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]}</label>

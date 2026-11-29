@@ -4,3 +4,13 @@
 /urban-renewal-data/fixtures/dev1/synthetic_financed.json text eol=lf
 /services/review_ui/data/r8c_membership_provenance.json text eol=lf
 /tests/fixtures/atlas_membership.json text eol=lf
+
+# DB-L5 evidence packets were pinned with CRLF bytes.
+/experiments/r6-nationwide-catalog/source_manifest.json text eol=crlf
+/experiments/r6-nationwide-catalog/review_evidence.json text eol=crlf
+/services/review_ui/data/gocheok4_buildinghub_20261122.json text eol=crlf
+/services/review_ui/data/administrative_context.json text eol=crlf
+/services/review_ui/data/gocheok4_approved_plan_20250814.json text eol=crlf
+/services/review_ui/data/approval_2026_metadata.json text eol=crlf
+/experiments/r2-screening-rules/evidence/observations.json text eol=crlf
+/experiments/g1-official-boundary/reports/approval_2026_metadata.json text eol=crlf

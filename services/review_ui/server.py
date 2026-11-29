@@ -1,7 +1,8 @@
-"""Same-origin loopback UI over the existing X1 API. Run from repository root."""
+"""Serve the integrated Review UI and APIs from one origin."""
 import argparse
 import os
 import re
+import signal
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -16,6 +17,8 @@ from .atlas_planning import PARCEL_NOTICES, parcel_intersections, parse_request,
 from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
 from .atlas_parcels import InventoryUnavailable
+
+from . import runtime
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -33,6 +36,36 @@ EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(g
 
 
 class Handler(ApiHandler):
+    def check_origin(self):
+        origins = getattr(self.server, 'allowed_origins', None)
+        supplied = self.headers.get_all('Origin', [])
+        if len(supplied) > 1 or (supplied and not supplied[0]):
+            raise SessionError('origin_not_allowed', 403)
+        if origins is None:
+            return super().check_origin()
+        if supplied and supplied[0] not in origins:
+            raise SessionError('origin_not_allowed', 403)
+
+    def readiness(self):
+        failed = []
+        if not (REACT_BUILD / 'index.html').is_file():
+            failed.append('frontend')
+        try:
+            runtime.source_geo_ready()
+        except InventoryUnavailable:
+            failed.append('source_geo')
+        dsn = getattr(self.server, 'management_dsn', None)
+        if dsn:
+            import psycopg
+
+            try:
+                runtime.business_ready(dsn)
+            except (psycopg.Error, ValueError):
+                failed.append('business')
+        if failed:
+            return self.respond(503, {'status': 'unavailable', 'components': failed})
+        return self.respond(200, {'status': 'ready'})
+
     def __getattr__(self, name):
         # BaseHTTPRequestHandler uses attribute lookup for all HTTP methods.
         if name.startswith('do_') and urlsplit(self.path).path.startswith('/api/management/'):
@@ -373,6 +406,8 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed=urlsplit(self.path)
+        if parsed.path == '/ready':
+            return self.readiness()
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)
@@ -620,28 +655,58 @@ class Handler(ApiHandler):
         self.wfile.write(body)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=8767)
-    parser.add_argument('--management-memory', action='store_true',
-                        default=os.environ.get('URF_MANAGEMENT_MEMORY') == '1',
-                        help='Enable temporary loopback management storage; data is lost on restart.')
-    args = parser.parse_args()
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
-    if args.management_memory:
-        from services.management.repository import MemoryRepository
+def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False):
+    if management_dsn and management_memory:
+        raise ValueError('Business PostgreSQL and temporary memory are mutually exclusive')
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.allowed_origins = origins
+    server.management_dsn = management_dsn
+    if management_dsn or management_memory:
         from services.management.service import ManagementService
 
-        server.management_service = ManagementService(MemoryRepository())
-    print(f'Review UI: http://127.0.0.1:{server.server_port}/', flush=True)
-    if args.management_memory:
-        print('Management: temporary memory storage; data is lost on restart.', flush=True)
+        if management_dsn:
+            from services.management.postgres_repository import PostgresRepository
+
+            repository = PostgresRepository.from_dsn(management_dsn)
+        else:
+            from services.management.repository import MemoryRepository
+
+            repository = MemoryRepository()
+        server.management_service = ManagementService(repository)
+    return server
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host', default=os.environ.get('URF_BIND_HOST', '127.0.0.1'))
+    parser.add_argument('--port', type=int, default=os.environ.get('URF_PORT', '8767'))
+    parser.add_argument('--management-memory', action='store_true',
+                        default=os.environ.get('URF_MANAGEMENT_MEMORY') == '1',
+                        help='Enable temporary management storage; data is lost on restart.')
+    args = parser.parse_args()
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+        runtime.load_secrets()
+        origins = runtime.allowed_origins(os.environ.get('URF_ALLOWED_ORIGINS'))
+        if args.host not in ('127.0.0.1', 'localhost') and not origins:
+            raise ValueError('URF_ALLOWED_ORIGINS is required for non-loopback binding')
+        server = create_server(args.host, args.port, origins=origins,
+                               management_dsn=os.environ.get('URF_MANAGEMENT_POSTGRES_DSN'),
+                               management_memory=args.management_memory)
+    except ValueError as error:
+        parser.error(str(error))
+
+    def terminate(_signum, _frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, terminate)
+    with server:
+        print(f'Review UI: http://{args.host}:{server.server_port}/', flush=True)
+        if args.management_memory:
+            print('Management: temporary memory storage; data is lost on restart.', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == '__main__':

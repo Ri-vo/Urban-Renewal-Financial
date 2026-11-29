@@ -217,7 +217,7 @@ def write_case_tables(out_dir):
             'counts_as_case', 'caveat_flags', 'event_types_observed', 'event_types_derived', 'land_date', 'permit_date',
             'construction_start', 'bridge_maturity_latest', 'pf_expected_date', 'mb1_flag', 'key_receipts', 'event_sources', 'reason']
     with open(out_dir / 'case_matrix.csv', 'w', encoding='utf-8', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=cols)
+        w = csv.DictWriter(fh, fieldnames=cols, lineterminator='\n')
         w.writeheader()
         for c in b2_cases.CASES:
             row = {k: ('' if c.get(k) is None else c.get(k)) for k in cols}
@@ -227,7 +227,7 @@ def write_case_tables(out_dir):
             row['mb1_flag'] = b2_ledger.mb1_flag(c.get('bridge_maturity_latest'), c.get('pf_expected_date'))
             w.writerow(row)
     with open(out_dir / 'coverage_gap.csv', 'w', encoding='utf-8', newline='') as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator='\n')
         w.writerow(['case_id', 'item', 'status', 'reason', 'next_source'])
         for c in b2_cases.CASES:
             for item, status, reason, nxt in c['gaps']:

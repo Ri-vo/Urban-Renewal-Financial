@@ -435,6 +435,10 @@ def is_note_row(row):
     return 0 < len(cells) <= 2 and max(w for _, w in cells) >= 3
 
 
+COMBINED_RELATED_HEADERS = {'특수관계여부', '특수관계자유무'}
+RELATED_BORROWER = re.compile(r'([YN])(?:\s+|(?=[가-힣㈜]|\(주\)))(\S.*)')
+
+
 def header_keys(grid, r, as_of):
     """r 행이 세로형 머리글이면 (열 키, 둘째 머리글 여부, 열별 머리글 글자, 만기 뜻 미정) 을, 아니면 None.
     머리글 행에는 글자 있는 원래 칸이 3개 이상 있어야 한다(전폭 '(단위: 백만원)' 행을 머리글로 잡지 않는다, 태영 20261116001348)."""
@@ -455,8 +459,15 @@ def header_keys(grid, r, as_of):
     if 'pf_kind' in keys and 'loan_type' not in keys:
         keys = ['loan_type' if k == 'pf_kind' else k for k in keys]  # v2: 신세계건설 20260316001043 'PF종류'
     named = {k for k in keys if k}
-    if 'borrower' not in named or len(named) < 3 or not (AMOUNT_KEYS & named):
+    if len(named) < 3 or not (AMOUNT_KEYS & named):
         return None
+    if 'borrower' not in named:
+        if not {'guarantee_limit', 'loan_balance', 'loan_period'} <= named or keys.count('related') != 1:
+            return None
+        related = keys.index('related')
+        if squash(texts[related]) not in COMBINED_RELATED_HEADERS:
+            return None
+        keys[related] = 'related_with_borrower'
     return keys, sub is not None, texts, generic
 
 
@@ -504,6 +515,13 @@ def _parse_row_table(table, lines, out, as_of):
             orphan = [c for c in range(first_named, len(row)) if texts[c] and row[c] is not None and row[c]['origin']
                       and (c >= len(head_texts) or not head_texts[c])]
             fields = {keys[c]: texts[c] for c in named if c < len(texts) and keys[c] not in dup}
+            label_map = {keys[c]: head_texts[c] for c in named if c < len(head_texts)}
+            if 'related_with_borrower' in fields:
+                # HL D&I puts the flag and the debtor together under a related-party header.
+                combined = RELATED_BORROWER.fullmatch(fields.pop('related_with_borrower'))
+                if combined:
+                    fields['related'], fields['borrower'] = combined.groups()
+                    label_map['related'] = label_map['borrower'] = label_map.pop('related_with_borrower')
             flines = {k: line for k in fields}
             context = [t for t in texts[:first_named] if t]
             if not squash(fields.get('borrower')):
@@ -514,7 +532,7 @@ def _parse_row_table(table, lines, out, as_of):
                 continue
             rec = {'layout': 'row', 'table': table['index'], 'line': line, 'header_line': header_line, 'pos': r,
                    'header_rows': 2 if two_rows else 1, 'context': context, 'fields': fields, 'field_lines': flines,
-                   'header_text': {keys[c]: head_texts[c] for c in named if c < len(head_texts)},
+                   'header_text': label_map,
                    'unit': unit, 'period': period, 'unit_line': unit_line, 'block': [],
                    'maturity_semantics': 'unspecified_maturity_column' if generic else None}
             if any(c > last_header for c in orphan):
@@ -664,7 +682,7 @@ MATURITY_HDR = re.compile(r'^(대출|차입)?만기(일)?$|^상환기일$')
 COMMITMENT_HDR = re.compile(r'^(약정(액|금액|한도)?|차입한도(액)?|차입금한도|한도(액)?)$')
 TRANCHE = re.compile(r'Tranch(?:e)?\s?([A-Z](?:-\d)?)')
 ORG = re.compile(r'\(주\)|㈜|주식회사|은행|증권|캐피탈|금고|조합|보험|투자|제\S*차|유한회사|PFV|피에프브이|공사|금융')
-RATE_NUM = re.compile(r'(\d{1,2}(?:\.\d+)?)')
+RATE_NUM = re.compile(r'([0-9]{1,2}(?:\.[0-9]+)?)\s*%?')
 
 
 def _b_header(row):
@@ -744,7 +762,7 @@ def _parse_b_table(table, lines, out):
         kind_text = texts[kind_c] if kind_c is not None and kind_c < len(texts) else ''
         tranche = next((m.group(1) for t in texts for m in [TRANCHE.search(t)] if m), None)
         rate_text = texts[rate_c] if rate_c < len(texts) else ''
-        m = RATE_NUM.search(rate_text)
+        m = RATE_NUM.fullmatch(rate_text)
         vals = {'lender': lender, 'kind': kind_text or None, 'tranche': ('Tranche ' + tranche) if tranche else None,
                 'interest_rate': m.group(1) if m else None, 'interest_rate_text': rate_text or None}
         maturity_text = texts[maturity_c] if maturity_c is not None and maturity_c < len(texts) else ''

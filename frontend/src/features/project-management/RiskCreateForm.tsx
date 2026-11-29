@@ -13,13 +13,14 @@ type Props = {
 type Review = { project: Project; changes: History };
 
 export function RiskCreateForm({ project, changes, busy, onCancel, onSave, onCreated }: Props) {
+  const [openedHistory] = useState(changes);
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [refreshRequired, setRefreshRequired] = useState(false);
   const slot = useRef<HTMLParagraphElement>(null);
   const current = review?.project ?? project;
-  const history = review?.changes ?? changes;
+  const history = review?.changes ?? openedHistory;
   const url = '/api/management/projects/' + encodeURIComponent(project.id);
 
   function fail(message: string) {

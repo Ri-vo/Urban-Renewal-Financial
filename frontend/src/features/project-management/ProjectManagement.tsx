@@ -243,7 +243,8 @@ export function ProjectManagement() {
   const viewState = !activeId ? 'empty' : record ? null
     : detail.status === '사업관리 자료 조회 중' ? 'loading'
     : detail.status === '사업관리 저장소 미설정' ? 'unsupported' : 'error';
-  if (viewState) return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
+  // Keep the active risk draft mounted while the post-write project refresh is pending or fails.
+  if (viewState && activeEditor?.kind !== 'risk-create') return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
     <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>정비 사업 관리</h1></div></header>
     {viewState === 'empty' && <StateBlock tone="empty" title="관리 중인 사업이 없습니다"
       action={<a className="peak-button" href="#/decision">판단 보고서로 이동</a>}>

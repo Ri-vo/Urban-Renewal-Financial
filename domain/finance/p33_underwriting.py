@@ -24,8 +24,7 @@ def forward(model):
     if model['version'] != VERSION:
         raise dev1.ContractError('unsupported_p33_version')
     request, total = model['request'], model['construction_total']
-    kwargs = {'construction_total': total}
-    return dev1.calculate(request, dev1.binding(request, **kwargs), **kwargs)
+    return dev1.calculate_fresh(request, construction_total=total)
 
 
 def metric(result, name):
@@ -44,6 +43,11 @@ def metric(result, name):
 
 def candidate(model, variable, value, price_row):
     updated = deepcopy(model)
+    _set_candidate(updated, variable, value, price_row)
+    return updated
+
+
+def _set_candidate(updated, variable, value, price_row):
     request = updated['request']
     scope = request['budget']['base_evidence']
     note = 'P33 candidate assumption; previous evidence is baseline context only.'
@@ -62,7 +66,6 @@ def candidate(model, variable, value, price_row):
         if not isinstance(target, dict):
             raise dev1.ContractError('variable_evidence_unavailable')
         target.update(value=value, status='assumed', note=note)
-    return updated
 
 
 def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpoint=None):
@@ -94,11 +97,16 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     if any(metric(baseline, name) is None for name, _, _ in targets):
         return dict(status='unsupported_metric', best=None, evaluations=[], regions=[])
 
+    # Each evaluation replaces the same field on a private copy. Neither the
+    # original model nor previously returned candidate results are mutated.
+    working = deepcopy(model)
+
     def evaluate(value):
         if checkpoint is not None:
             checkpoint()
         try:
-            result = forward(candidate(model, variable, value, price_row))
+            _set_candidate(working, variable, value, price_row)
+            result = forward(working)
         except dev1.ContractError as ex:
             if str(ex) in ('loan_limit_exceeded', 'draw_outside_loan_window', 'repayment_exceeds_debt'):
                 return dict(value=value, state='infeasible', reason=str(ex))

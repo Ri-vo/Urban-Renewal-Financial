@@ -160,7 +160,7 @@ def support_scope(v1, v2):
 
 def write_csv(path, rows):
     with open(path, 'w', encoding='utf-8', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator='\n')
         w.writeheader()
         w.writerows(rows)
 

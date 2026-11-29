@@ -112,16 +112,26 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
 
 
 def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
-    """Pure calculation: unknowns block totals; negative cash remains unfunded."""
+    """Calculate and verify the caller's complete expected binding."""
+    return _calculate(request, expected, True, general_sale_schedule, construction_schedule, construction_total)
+
+
+def calculate_fresh(request, *, construction_total=None):
+    """Create the binding and result together for a server-owned input."""
+    return _calculate(request, None, False, None, None, construction_total)
+
+
+def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule, construction_total):
     request, expected, construction_total = deepcopy((request, expected, construction_total))
     token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
-    if not isinstance(expected, dict) or set(expected) != set(token):
-        raise ContractError('complete_expected_binding_required')
-    if any(type(expected[k]) is not type(v) or expected[k] != v for k, v in token.items()):
-        return dict(**common, status='stale', economics=None, periods=None, reason='binding_mismatch')
+    if verify_binding:
+        if not isinstance(expected, dict) or set(expected) != set(token):
+            raise ContractError('complete_expected_binding_required')
+        if any(type(expected[k]) is not type(v) or expected[k] != v for k, v in token.items()):
+            return dict(**common, status='stale', economics=None, periods=None, reason='binding_mismatch')
     s, budget, finance = (request[k] for k in ('scenario', 'budget', 'finance'))
     shape(budget, ('scope_note', 'coverage', 'base_evidence', 'revenues', 'costs'), 'budget')
     text(budget['scope_note'], 'scope_note')

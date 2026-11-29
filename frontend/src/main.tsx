@@ -1,3 +1,4 @@
+import { useFixedStress } from './features/fixed-stress/useFixedStress';
 import { MarketDialog } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -383,6 +384,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
+  const stressEnabled = !!currentResult && !busy && !needsRefresh && !draftBlocked;
+  const stress = useFixedStress(api, displayedSession, stressEnabled);
   useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
   const exportSession = currentResult && !busy && !needsRefresh ? displayedSession : null;
@@ -479,7 +482,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <details><summary>전체 가정·기간·회계 범위 원문</summary><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
         <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
       </section>}
-      {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} /></div>}
+      {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
       {page === 'finance' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
         scope="finance" comparison={exportComparison} policyDisclosure={disclosure} />}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
@@ -536,7 +539,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); setFinanceMode('risk'); navigate('finance'); }} />}
       {page === 'decision' && session && <InvestmentExport key={exportKey} api={api} session={exportSession}
         scope="decision_brief" comparison={exportComparison} policyDisclosure={disclosure} />}
-      <DecisionBrief proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+      <DecisionBrief stress={stress.value} proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}

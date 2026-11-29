@@ -8,6 +8,7 @@ import { financeInput, loadReferencedCalculation, requestCalculation, type Manag
 import { decisionData, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
+import { RiskCreateForm } from './RiskCreateForm';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
 import { readPipeline } from '../deal-pipeline/pipeline';
 import './project-management.css';
@@ -33,7 +34,7 @@ export function ProjectManagement() {
   const record = detail.project;
   const mb1 = useManagementComparison(record, operation?.revision ?? 0);
   const comparisonRows = mb1?.comparison?.rows;
-  const [editor, setEditor] = useState<{ kind: EditorKind; project: Project; milestoneId?: string; riskId?: string } | null>(null);
+  const [editor, setEditor] = useState<{ kind: EditorKind | 'risk-create'; project: Project; milestoneId?: string; riskId?: string } | null>(null);
   const activeEditor = editor?.project.id === activeId ? editor : null;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
   const project = { baselineVersion: record ? '기준계획 v' + record.baseline_version : unknown,
@@ -185,6 +186,10 @@ export function ProjectManagement() {
     setPanel(null);
     requestAnimationFrame(() => opener.current?.focus());
   }
+  function closeRiskCreate() {
+    setEditor(current => current?.kind === 'risk-create' ? null : current);
+    requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
+  }
   function onTabKey(event: KeyboardEvent) {
     const next = { ArrowRight: (tab + 1) % 3, ArrowLeft: (tab + 2) % 3, Home: 0, End: 2 }[event.key];
     if (next === undefined) return;
@@ -238,7 +243,8 @@ export function ProjectManagement() {
   const viewState = !activeId ? 'empty' : record ? null
     : detail.status === '사업관리 자료 조회 중' ? 'loading'
     : detail.status === '사업관리 저장소 미설정' ? 'unsupported' : 'error';
-  if (viewState) return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
+  // Keep the active management draft mounted while the post-write project refresh is pending or fails.
+  if (viewState && !activeEditor) return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
     <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>정비 사업 관리</h1></div></header>
     {viewState === 'empty' && <StateBlock tone="empty" title="관리 중인 사업이 없습니다"
       action={<a className="peak-button" href="#/decision">판단 보고서로 이동</a>}>
@@ -254,7 +260,11 @@ export function ProjectManagement() {
   return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm" onKeyDown={event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (panel) { event.preventDefault(); closePanel(); }
-    else if (activeEditor && !saving && !calculating) { event.preventDefault(); setEditor(null); }
+    else if (activeEditor && !saving && !calculating) {
+      event.preventDefault();
+      if (activeEditor.kind === 'risk-create') closeRiskCreate();
+      else setEditor(null);
+    }
   }}>
     <header className="pm-header">
       <div className="pm-title">
@@ -283,7 +293,7 @@ export function ProjectManagement() {
 
     <div className="pm-layout">
       <div className="pm-main">
-        {activeEditor && <ManagementEditor
+        {activeEditor && activeEditor.kind !== 'risk-create' && <ManagementEditor
           key={activeEditor.project.id + ':' + activeEditor.kind + ':' + (activeEditor.milestoneId ?? activeEditor.riskId ?? '')}
           kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
           openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
@@ -294,6 +304,17 @@ export function ProjectManagement() {
             setEditor(current => current === activeEditor ? null : current);
             return result;
           })}
+        />}
+        {activeEditor?.kind === 'risk-create' && <RiskCreateForm
+          key={activeEditor.project.id}
+          project={activeEditor.project} changes={changes} busy={saving || calculating}
+          onCancel={closeRiskCreate}
+          onSave={write => void performWrite(activeEditor.project.id, 'save', write)}
+          onCreated={id => {
+            setEditor(current => current === activeEditor ? null : current);
+            select({ riskId: id, tab: 1 });
+            requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
+          }}
         />}
         {tab !== 1 && activeId && riskReturn.current?.projectId === activeId && <Button onClick={() => {
           const target = riskReturn.current;
@@ -376,7 +397,9 @@ export function ProjectManagement() {
         </section>}
 
         {tab === 1 && <section role="tabpanel" id="pm-panel-1" aria-labelledby="pm-tab-1" className="pm-section">
-          <div className="pm-section-head"><h2>위험·조치</h2><Button disabled>위험 직접 등록</Button></div>
+          <div className="pm-section-head"><h2>위험·조치</h2><Button id="pm-risk-create"
+            disabled={!record || saving || calculating || !!activeEditor}
+            onClick={() => { if (record) setEditor({ kind: 'risk-create', project: record }); }}>위험 직접 등록</Button></div>
           <ul className="pm-surface pm-risk-list">{riskRows.map(item => <li key={item.id}>
             <button aria-pressed={item.id === risk?.id} onClick={() => select({ riskId: item.id })}>
               <span className="pm-risk-top"><strong>{item.title}</strong><Badge tone={item.tone}>{item.status}</Badge></span>

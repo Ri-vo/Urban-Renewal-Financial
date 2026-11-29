@@ -1,0 +1,342 @@
+{
+  "viewport": 1440,
+  "fixture": "synthetic 6 month explicit tail",
+  "baseline": {
+    "session_id": "6dd79dcfec554a5e85dd0816f811cd5a",
+    "event_version": 0,
+    "run_id": "89741e382417624a0d0e144a91a5ec5abb9744f6548ceb17113f866d00d328f7",
+    "run": {
+      "binding": {
+        "contract_version": "dev1-financial-1.0",
+        "quantity_model_version": "c1-proposal-1",
+        "site_id": "synthetic",
+        "plan_id": "AB",
+        "plan_version": 1,
+        "source_version": "synthetic-AB-v1",
+        "scenario_id": "DEV1-synthetic-benchmark",
+        "scenario_version": 1,
+        "model_version": "dev1-monthly-1.0",
+        "quantity_hash": "35f49e6424206a6443ff88f68a86512f9951c388987076694100f60f01ae6d83",
+        "scenario_hash": "ca39a0bb441f6b5f7f290a652a604aa399b96b5a679e8ba93c0d78b15334ac2d",
+        "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd"
+      },
+      "mapping": {
+        "site_id": "mock:demo-1",
+        "site_version": "c6725c5a4790284956f0c39d617cc236cccb71d60d26391d06570f6f6015fb70",
+        "snapshot_id": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04",
+        "plan_site_id": "synthetic",
+        "basis": "Offline synthetic mapping; no verified real-site association"
+      },
+      "revision": 2,
+      "request_sequence": 1,
+      "source_snapshot": "29480468150d5231dc7f9f7fc3a8dc4718c25de3a86b70dbeb494aae515b0d04",
+      "source_mode": "mock",
+      "comparison_basis": {
+        "currency": "KRW",
+        "periods": [
+          "2026-11",
+          "2026-12",
+          "2027-01",
+          "2027-02",
+          "2027-03",
+          "2027-04"
+        ],
+        "plan_id": "AB",
+        "scenario_id": "DEV1-synthetic-benchmark",
+        "reference_date": "2026-11-05",
+        "model": "dev1-monthly-1.0",
+        "contract": "dev1-financial-1.0",
+        "scope_note": "Synthetic modeled-horizon budget; all categories explicitly supplied, no refundable deposits or rights transfer. Declared completeness is a fixture assumption.",
+        "quantity_definition": {
+          "scope": "general_sale_notice",
+          "area_unit": "m2",
+          "area_partition": "synthetic_assumed",
+          "construction_basis": "total_gfa_m2",
+          "source_version": "synthetic-AB-v1"
+        },
+        "base_definitions": {
+          "general_sale": [
+            "2026-11-05",
+            "included"
+          ],
+          "commercial": [
+            "2026-11-05",
+            "included"
+          ],
+          "construction": [
+            "2026-11-05",
+            "included"
+          ]
+        },
+        "stream_definitions": {
+          "revenues": {
+            "member": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "rental": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "other": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ]
+          },
+          "costs": {
+            "land_rights": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "relocation": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "indirect": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "tax": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "contingency": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ],
+            "other": [
+              "Disjoint synthetic category; member economic value differs from modeled collections by explicit assumption.",
+              "included",
+              "2026-11-05",
+              "2026-11-05"
+            ]
+          }
+        },
+        "borrower": "synthetic-project-entity",
+        "purpose": "project_costs",
+        "interest_mode": "opening_balance_rate",
+        "coverage": "declared_complete",
+        "semantic_scope": {
+          "version": "x1-finance-input-1",
+          "source_ref": "explicit-offline-nonrefundable-disjoint-assumptions",
+          "revenue_kinds": {
+            "member": "nonrefundable",
+            "rental": "nonrefundable",
+            "other": "nonrefundable"
+          },
+          "cost_finance": {
+            "construction": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:construction",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "land_rights": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:land_rights",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "relocation": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:relocation",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "indirect": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:indirect",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "tax": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:tax",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "contingency": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:contingency",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            },
+            "other": {
+              "includes_finance": false,
+              "evidence_ref": "explicit-offline-cost:other",
+              "periods": [
+                "2026-11",
+                "2026-12",
+                "2027-01",
+                "2027-02",
+                "2027-03",
+                "2027-04"
+              ],
+              "vat_basis": "included"
+            }
+          }
+        }
+      }
+    }
+  },
+  "run_id": "5dd6535c807b93b478fa3919b7a04db588eae6d319a137b230837cbaaf897f53",
+  "metrics": {
+    "revenue": "1350",
+    "cost_before_finance": "838",
+    "project_profit": "504",
+    "finance_cost": "8",
+    "interest_paid": "5",
+    "first_shortfall_month": "2026-11",
+    "first_shortfall_amount": "112",
+    "maximum_cash_deficit": "966",
+    "peak_debt_before_repayment": "300",
+    "direct_construction": "638",
+    "closing_cash": "134",
+    "closing_debt": "0",
+    "maturity_unpaid_months": []
+  },
+  "screenshots": [
+    "finance.png",
+    "decision.png"
+  ],
+  "page_errors": [],
+  "cases": {
+    "overflow_mixed-receipt_horizon_overflow": {
+      "state": "not_calculable",
+      "reason": "receipt_horizon_overflow",
+      "baseline_run_id": "2eb2f103d4fb67d62e326d808cecab8c4da34dd80e522f4c6cc9701e1afc8520",
+      "input_hash": "49be8092f2f7b9fcaf301c2d71eec426332f5e6a238e4b9b0e0a81bfd27c17ce",
+      "result_id": null,
+      "sales_start": "2026-11",
+      "screenshot": "overflow.png"
+    },
+    "mixed_shared-shared_weights_cannot_isolate_stream": {
+      "state": "not_calculable",
+      "reason": "shared_weights_cannot_isolate_stream",
+      "baseline_run_id": "ba1118465e52ef9031d4fe09c70ce066f2cff99d41d37f0ed3a2af18428b68a7",
+      "input_hash": "5e2ef48f9594e71e306d3babc28094665feeba9e24ae7539058d7bfa325d21cd",
+      "result_id": null,
+      "sales_start": "2026-11",
+      "screenshot": null
+    },
+    "rate_precision_exponent-rate_precision_unrepresentable": {
+      "state": "not_calculable",
+      "reason": "rate_precision_unrepresentable",
+      "baseline_run_id": "c719e6092133044f33b22a2e5dac52b417d869b6254606200fe9453b47f63768",
+      "input_hash": "8b11660d47a7d4b11253c697527bab61e0e2d0c0daf33373603417181d3015aa",
+      "result_id": null,
+      "sales_start": "2026-11",
+      "screenshot": null
+    },
+    "no_sales-no_eligible_sales_cash": {
+      "state": "not_applicable",
+      "reason": "no_eligible_sales_cash",
+      "baseline_run_id": "00700e7fbe5011080ee75df0b29634c8f4fb614285602616f814f8e86db097c0",
+      "input_hash": "45d685cde290a99d41a062f0493a9059195817c2c18fdc46a61d4a26eb93ee05",
+      "result_id": null,
+      "sales_start": "2026-11",
+      "screenshot": null
+    },
+    "partial-calculated": {
+      "state": "calculated",
+      "reason": null,
+      "baseline_run_id": "f04fd7f07055039356ec24f4ef4dc0fd494b25d68511ec5dccb0aebb6652eb2e",
+      "input_hash": "22f0ecfd8d746043f62fc2ec5f1bb855e653272b82aa1c84cb631e64dca24e15",
+      "result_id": "db23af9a2eea4862ba56762b1638164473deadd5ed5a1e8254b5a709437be0e0",
+      "sales_start": "2026-11",
+      "screenshot": null
+    },
+    "large-calculated": {
+      "state": "calculated",
+      "reason": null,
+      "baseline_run_id": "177d5fe1917a9938f65e0f4b5a46b88504f8525ca779f284a872ade40add2264",
+      "input_hash": "a3eb9ae4689ecbdd2a1092ea30d383afd67e158152dbf89b7af6c9c9c54f1855",
+      "result_id": "d736a1e3b6f1c5a72febb6a42c95bc8644340caa8efafd64247c91dc5a19c7e7",
+      "sales_start": "2026-11",
+      "screenshot": "large.png"
+    },
+    "gocheok_p33_aligned_tail-calculated": {
+      "state": "calculated",
+      "reason": null,
+      "baseline_run_id": "dd1ae05fbc92e0188f14c7f1e87656a2045cbbf200049ef82b5d370d9c8ccb92",
+      "input_hash": "cb0e23562fd23680c6e8c261e949cbf32931ed86e1ebe680de4ef236b89961cf",
+      "result_id": "33379c3aaba8788c8a6a63402e5f170a453be48ad3b1d11f39fab8f37190baba",
+      "sales_start": "2025-05",
+      "screenshot": null
+    },
+    "sindang_p33_aligned_tail-calculated": {
+      "state": "calculated",
+      "reason": null,
+      "baseline_run_id": "45780b4e2fe2025f0887ed094cc2a6457a27029a42da2ccffb47dfd5b72fda9f",
+      "input_hash": "6ef8b8dfd9e1d514ac10ad02c8049ac99f8e4731d43f52976e07c43c59e06bef",
+      "result_id": "8d81dbfbce000710b84918eb03955906c4b3f2b763b13b696d3b10345017628d",
+      "sales_start": "2027-01",
+      "screenshot": null
+    },
+    "late_after_draft_edit": "hidden",
+    "navigation_without_recalculation": "one request",
+    "edit_undo_new_run_reset": "passed",
+    "project_switch_reset": "passed",
+    "keyboard_scroll_focus": "passed",
+    "pending_replay": "same operation",
+    "error_recovery": "new operation"
+  }
+}

@@ -19,6 +19,7 @@ class SessionStore:
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
         self._rebinds = {}
+        self._stress = {}
         self._lock = RLock()
         from .p33 import ReverseOperations
         self.reverse = ReverseOperations(self)
@@ -35,6 +36,7 @@ class SessionStore:
             self._jobs[session_id]={}
             self._events[session_id]=0
             self._risk[session_id]={}
+            self._stress[session_id]={}
             if build is None and case == 'synthetic':
                 self._rebinds[session_id] = {}
             return dict(session_id=session_id,event_version=0,view=view)
@@ -79,7 +81,7 @@ class SessionStore:
     def delete(self, session_id):
         with self._lock:
             self._get(session_id)
-            for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk):
+            for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._stress):
                 del storage[session_id]
             self._rebinds.pop(session_id, None)
             self.reverse.remove(session_id)
@@ -199,6 +201,69 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 
+    def run_fixed_stress(self, baseline, operation_id, terms):
+        from .fixed_stress import run
+        if not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128:
+            raise SessionError('invalid_stress_request')
+        try:
+            fingerprint = digest(dict(baseline=baseline, terms=terms))
+        except (TypeError, ValueError):
+            raise SessionError('invalid_stress_request') from None
+        with self._lock:
+            envelope = self._check_risk_baseline(baseline)
+            sid = envelope['session_id']
+            operations = self._stress[sid]
+            if operation_id in operations:
+                old, reply = operations[operation_id]
+                if old != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+                return deepcopy(reply)
+            if len(operations) >= self.max_commands:
+                raise SessionError('command_capacity', 503)
+            pending = dict(contract='fixed-stress-1', baseline=deepcopy(baseline),
+                           operation_id=operation_id, result=dict(state='calculating', reason=None))
+            operations[operation_id] = (fingerprint, pending)
+        try:
+            try:
+                result = run(envelope['view'], terms)
+            except ValueError as error:
+                reasons = {'stress_confirmation_required', 'stress_dependencies_unconfirmed',
+                           'risk_baseline_not_calculable', 'no_eligible_sales_cash',
+                           'shared_weights_cannot_isolate_stream', 'sale_start_or_link_unverified',
+                           'receipts_before_sales_start', 'sale_start_horizon_overflow',
+                           'shared_weight_tail_not_zero', 'rate_precision_unrepresentable',
+                           'calendar_overflow'}
+                reason = str(error) if str(error) in reasons else 'invalid_stress_input'
+                state = 'not_applicable' if reason == 'no_eligible_sales_cash' else 'not_calculable'
+                result = dict(state=state, reason=reason, overflow=[])
+            except Exception:
+                result = dict(state='error', reason='calculation_failed', overflow=[])
+            guidance = {
+                'no_eligible_sales_cash': 'Confirm whether a sales revenue stream exists.',
+                'receipt_horizon_overflow': 'Establish a fully specified baseline horizon covering delayed receipts and recalculate.',
+                'sale_start_horizon_overflow': 'Establish a fully specified baseline horizon covering the delayed sales start.',
+                'shared_weights_cannot_isolate_stream': 'Confirm the linked streams or provide a separately supported exact schedule.',
+                'shared_weight_tail_not_zero': 'Provide a supported receipt schedule that preserves all amounts.',
+                'rate_precision_unrepresentable': 'Provide an exact supported construction pricing basis.',
+                'calculation_failed': 'Retry with a new operation ID after checking the current run.',
+            }
+            if result['state'] != 'calculated':
+                result['recovery'] = guidance.get(result.get('reason'), 'Review the current assumptions and inputs.')
+            if result['state'] == 'calculated':
+                result['run_id'] = digest(dict(baseline=baseline, operation_id=operation_id,
+                                               calculation=result['run_id']))
+            reply = dict(pending, result=result)
+            with self._lock:
+                self._check_risk_baseline(baseline)
+                operations[operation_id] = (fingerprint, deepcopy(reply))
+                return reply
+        except Exception:
+            with self._lock:
+                if (sid in self._stress and operation_id in self._stress[sid]
+                        and self._stress[sid][operation_id][0] == fingerprint):
+                    self._stress[sid].pop(operation_id, None)
+            raise
+
     def command(self, session_id, body, *, market_price_resolver=None):
         with self._lock:
             pipeline=self._get(session_id)
@@ -277,6 +342,7 @@ class SessionStore:
                 raise SessionError('invalid_session_input',422) from None
             self._events[session_id]+=1
             self._risk[session_id].clear()
+            self._stress[session_id].clear()
             result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
             self._commands[session_id][key]=(fingerprint,deepcopy(result))
             return result

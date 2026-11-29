@@ -341,3 +341,155 @@ describes use of public disclosure originals through the API.
 Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /api/p32/market-evidence?site=<site_key>`도 제공한다. 계약과 운영 설정은 [P32 시장 근거 백엔드](../market_intelligence/README.md)를 참조한다.
 
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.
+
+## 고정 복합 스트레스 API · Task B 인계
+
+`POST /api/x1/sessions/{id}/fixed-stress`는 `GET /api/x1/sessions/{id}/risk/baseline`의
+현재 baseline 전체를 사용한다. 요청은 정확히 `baseline`, `operation_id`, `terms`를
+포함한다. operation_id는 공백이 아닌 최대 128자다.
+
+```json
+{
+  "baseline": "<GET risk/baseline 전체 객체>",
+  "operation_id": "stress-1",
+  "terms": {
+    "version": "fixed-stress-1",
+    "sales_start": {"general_sale": "2026-11", "commercial": "2026-11"},
+    "streams": ["general_sale", "commercial"],
+    "other_revenues_unaffected": true,
+    "financing_fixed": true
+  }
+}
+```
+
+시작월과 해당 수납 계정은 확인된 가정으로 제출한다. 현재 공유 수납 가중치의
+양수 일반분양·상가 계정 전체를 포함해야 한다. 수납 없는 계정은 streams에서
+제외한다. 나머지 수입이 영향을 받지 않고 조달 일정이 고정된다는 명시 확인이
+필요하다. 기존 원가·수납·대출 조건, VAT 및 사업 범위는 기준 Run에서 가져온다.
+
+응답은 `contract`, 요청과 같은 `baseline`, `operation_id`, `result`를 포함한다.
+`baseline`의 세션·이벤트·Run·binding·source snapshot 및 비교 범위를 현재 화면과
+대조하고, 응답 도착 후에도 현재 입력이 같은지 확인한다. 값은 해당 baseline에만
+유효하다. 결과의 `run_id`는 baseline, operation 및 변형 결과를 결속한다.
+
+- `calculating`은 같은 요청이 실행 중임을 뜻한다. 같은 요청을 재전송해 확인한다.
+- `calculated`는 `baseline`, `stress`, `delta`, `monthly`, `streams`,
+  `binding`, `run_id`, `terms`, `assumption_provenance`, `metric_reasons`,
+  `limitations`, `unsupported`를 제공한다.
+- `not_applicable`은 판매 수납이 0원인 경우다.
+- `not_calculable`은 `reason`, `recovery`, `overflow`를 제공한다. 기간 초과 시
+  `overflow`는 `stream`, `month`, `amount` 목록이다.
+- `error`는 `calculation_failed`와 복구 안내를 제공한다. 새 operation ID로 재시도한다.
+
+예시 응답의 핵심은 다음과 같다.
+
+```json
+{"contract":"fixed-stress-1","baseline":"<동일 baseline 객체>","operation_id":"stress-1",
+ "result":{"state":"not_calculable","reason":"receipt_horizon_overflow",
+           "overflow":[{"stream":"general_sale","month":"2027-04","amount":"600"}],
+           "recovery":"Establish a fully specified baseline horizon covering delayed receipts and recalculate."}}
+```
+
+계산 성공 예시에서 아래는 요약 일부이며 실제 응답에는 명시한 월별 원장,
+계정 배분, 전체 binding과 제한도 포함된다.
+
+```json
+{"contract":"fixed-stress-1","baseline":"<동일 baseline 객체>","operation_id":"stress-1",
+ "result":{"state":"calculated","reason":null,"overflow":[],"run_id":"<64자 해시>",
+           "baseline":{"project_profit":"562","first_shortfall_month":null,
+                       "first_shortfall_amount":"0","maximum_cash_deficit":"0"},
+           "stress":{"project_profit":"504","first_shortfall_month":"2026-11",
+                     "first_shortfall_amount":"112","maximum_cash_deficit":"966"},
+           "delta":{"project_profit":"-58","first_shortfall_month":null,
+                    "first_shortfall_amount":"112","maximum_cash_deficit":"966"}}}
+```
+계산 결과의 각 metric map에는 `revenue`, `direct_construction`,
+`cost_before_finance`, `project_profit`, `finance_cost`, `interest_paid`,
+`first_shortfall_month`, `first_shortfall_amount`, `maximum_cash_deficit`,
+`peak_debt_before_repayment`, `closing_cash`, `closing_debt`,
+`maturity_unpaid_months`가 있다. 금액은 부호 있는 원화 정수의 10진 문자열이다.
+부분 회계 범위의 사업이익은 null이며 `metric_reasons.project_profit`은
+`partial_coverage`다. 최초 부족이 없으면 월은 null이고 금액은 "0"이다.
+월과 월 배열은 YYYY-MM 문자열이다. delta는 복합−기준이며 월 및 배열에는 null이다.
+`monthly`의 baseline/stress 배열은 월·월초 현금/차입·수납·지급·사업/금융/출자
+현금흐름·기말 현금/차입·부족·이자·수수료·인출·상환·출자·분배·만기 미상환을
+담는다. `streams`는 계정별 side, 인식 총액, 기간 내 현금 총액, 월별 배분을
+제공한다. 월별 원장과 계정 금액도 문자열이며 `maturity_unpaid`는 불리언이다.
+PF 적격성·실제 조달 한도·트랜치는 `unsupported`의 null과 reason으로 표시한다.
+
+동일 baseline·operation ID·terms의 완료 응답은 재생되며 실행 중 재시도는
+`calculating`을 반환한다. 동일 ID에 다른 요청은 409 `operation_id_conflict`다.
+편집·Undo·재계산 및 기타 세션 이벤트는 결과를 무효화하고 이전 baseline은
+409 `risk_baseline_changed`다. 다른 사업의 baseline은 거부된다. 실패한 실행은
+같은 ID로 재생되므로 재실행 시 새 ID를 사용한다. 저장은 프로세스 내이며
+서버 재시작 후 재계산해야 한다.
+
+주요 비계산 reason은 `stress_confirmation_required`,
+`stress_dependencies_unconfirmed`, `no_eligible_sales_cash`,
+`shared_weights_cannot_isolate_stream`, `sale_start_or_link_unverified`,
+`receipts_before_sales_start`, `receipt_horizon_overflow`,
+`sale_start_horizon_overflow`, `shared_weight_tail_not_zero`,
+`rate_precision_unrepresentable`, `calendar_overflow`,
+`invalid_stress_input`, `blocked_missing_inputs`다. 비용 단가의 정확한 표현 범위를
+넘거나 혼합 판매의 일부만 지연하는 경우 명시 거부한다. DEV1의 일반분양 정확 원장
+override는 현재 X1 세션 계약 및 결속에서 전달하지 않으므로 자동 재분류하지 않는다.
+분석기간 연장과 차입·상환 변경을 자동으로 수행하지 않는다.
+
+### Task B 화면 연동 및 Task C 인계
+
+Finance의 확인 입력은 스트레스 요청에만 사용하고 기준 Run을 변경하지 않는다.
+`App`의 단일 `useFixedStress` 상태를 Finance와 Decision에 전달한다.
+세션·이벤트·요청 순서·원천·mapping·결과 binding이 바뀌거나 편집 초안/작업
+진행 중이면 결과를 숨긴다. 전달된 baseline과 operation ID, 원천 및 binding,
+기간과 계정 배분 길이, 정수 문자열 delta를 검사한 후 표시한다. 네트워크 오류
+등 완료 여부가 모호할 때는 같은 operation ID로 확인하고, 확정된 계산 실패는
+새 operation ID로 재시도한다. 결과 금액은 문자열로 포맷하고 Number로 변환하지 않는다.
+
+`frontend/tests/fixed-stress.test.ts`는 X1 loopback HTTP, 응답 검증, 큰 정수,
+공유 화면 렌더링, 보류·재생·중복 요청, 지연 응답 무효화 및 후속 실행을 확인한다.
+Task C는 실제 1440px 화면에서 시작월·대상 입력, Finance↔Decision 전환, 편집·Undo·
+사업 전환 중 지연 응답, 분석기간 초과와 재시도, 정확한 원 단위 화면 및 접근성을
+확인한다. Task A의 실패 재시도 HTTP 검증도 Task C에서 수행한다. 선택적 혼합 판매와
+단가 정밀도 초과는 현재 미지원으로 표시한다.
+
+### Task C 수락 및 I1/I2 인계
+
+가정의 확인 주체는 인증된 개인 식별이 아닌 현재 세션 사용자이며, 서버가 생성한
+UTC 확인 시각·가정 버전·기준 입력 hash를 결과에 기록한다. 기준 Run이 바뀌면
+대상·시작월·다른 수입·고정 조달 확인을 초기화한다. 가정 편집 중에는 기존 결과가
+마지막으로 확인한 가정의 결과임을 표시한다. 실행 중 같은 operation의 확인 요청을
+허용하고 늦게 도착한 보류 응답은 완료 결과를 덮어쓰지 않는다.
+
+| 원래 수락 항목 | 판정 | 근거 |
+| --- | --- | --- |
+| 동일 Site/Plan·가정의 결합 재계산과 기준 보존 | 충족 | 독립 유리수 oracle 기준·단일·복합 및 전체 월별 원장, 1440px 실제 요청과 기준 불변 |
+| 직접 공사비 기준·반올림·수납 금액 보존 | 충족 | 단가/명시 총액, 원 단위 경계 및 계정 배분 대조 |
+| 선택한 혼합 판매 일부만 지연 | 승인 범위에서 미지원 | X1 정확 수납 원장 결속 부재. 실제 화면에서 사유를 표시하고 결과를 내지 않음 |
+| C1 정밀도 범위를 초과한 단가 | 승인 범위에서 미지원 | 단가를 임의 반올림하지 않고 화면에서 사유 표시 |
+| 결과·차이·부족월/금액·차입·금융비 및 출처 | 충족 | Finance/Decision 동일 Run 및 원장, 큰 정수 문자열 확인. 실제 PF 적격·트랜치는 null |
+| 편집·Undo·Run 교체·프로젝트 전환 및 지연 응답 | 충족 | 실제 화면 편집/Undo/재계산/제안 전환 및 지연 응답 차단, HTTP 중 기준 변경 409 |
+| 기간 초과·0 판매·부분 회계·오류/재시도 | 충족 | 실제 화면의 구체적 거부/이연 금액, 부분 사업이익 null, HTTP 실패 재생 및 새 ID 복구 |
+| Finance↔Decision 전환과 동일 결과 | 충족 | 실제 화면 동일 Run·수치 및 전환 중 단일 실행 요청 |
+| 1440px 시각·접근성 | 부분 충족 | 실제 화면과 레이블, 월별 표 가로 스크롤 키보드 포커스 확인. 전체 키보드 경로, 스크린리더 및 명암비 전수 검증은 미수행 |
+| 실제 사업·PF 및 I1/I2 출시 | 미검증 | 고척4·신당10은 명시적 연장·금융 가정을 둔 fixture. 실제 약정, 운영 환경 및 전체 제품 E2E는 별도 검증 |
+
+재현은 `npm --prefix frontend ci`, `npm --prefix frontend run build` 후
+Python Playwright와 설치된 Chrome에서 `python -B -m tests.fixed_stress_browser`를
+실행한다. 캡처는 `experiments/finance-combined-stress/acceptance/`에 보관했으며
+`results.json`은 fixture, 기준 binding, 결과 ID, 반례 상태 및 캡처 경로를 담는다.
+고척4/신당10의 연장·가격·조달은 연구 가정이다. 1440px 캡처는 대상 섹션 이미지다.
+
+`python -B -m pytest -q tests/test_fixed_stress.py tests/test_rs1_risk.py
+tests/test_rv3_r5_risk.py tests/test_p32_adoption.py tests/test_p33_product.py
+tests/test_investment_export.py tests/test_p35_policy.py tests/test_review_ui.py
+services/x1_consumer/test_comparison.py services/x1_consumer/test_sessions.py
+urban-renewal-data/tests/test_dev1_model.py urban-renewal-data/tests/test_c1_finance_bridge.py
+urban-renewal-data/tests/test_quantity_finance_adapter.py`는 138 tests 및 33 subtests,
+`npm --prefix frontend test`는 133 tests 통과했다. typecheck와 build도 통과했다.
+Node 20은 설치된 Mapbox 의존성의 Node 22 이상 명시 조건을 충족하지 않는다.
+이번 로컬 빌드와 오프라인 경로는 통과했으나 지원 Node 환경에서의 I1 재검증이
+필요하다. react-test-renderer 폐기 예정 경고와 큰 번들 경고도 관찰됐다.
+
+I1은 통합 환경의 지원 Node 버전, 전체 브라우저 경로, 접근성 및 회귀를 확인한다.
+I2는 공식 사업·법적/금융 근거, 운영 데이터·실제 PF 주장과 배포를 별도 판정한다.
+현재 권고는 조건부 시나리오 구현의 통합 검토이며 제품 출시 승인 근거는 미완료다.

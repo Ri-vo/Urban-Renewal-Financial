@@ -25,6 +25,7 @@ DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
+STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
@@ -221,6 +222,46 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'risk_operation_failed'})
 
+    def fixed_stress_request(self, session_id):
+        from services.x1_consumer.fixed_stress import run
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            body = self.read_body()
+            if (not isinstance(body, dict) or set(body) != {'baseline', 'terms', 'operation_id'}
+                    or not isinstance(body['baseline'], dict)
+                    or body['baseline'].get('session_id') != session_id):
+                raise SessionError('invalid_stress_request')
+            reply = self.store().run_fixed_stress(body['baseline'], body['operation_id'], body['terms'])
+            # Convert modeled money only, leaving binding versions and booleans intact.
+            result = reply['result']
+            for group in ('baseline', 'stress', 'delta'):
+                if group in result:
+                    result[group] = {key: str(value) if type(value) is int else value
+                                     for key, value in result[group].items()}
+            for rows in result.get('monthly', {}).values():
+                for row in rows:
+                    for key, value in row.items():
+                        if type(value) is int:
+                            row[key] = str(value)
+            for lines in result.get('streams', {}).values():
+                for line in lines.values():
+                    for key in ('economic_total', 'cash_total'):
+                        if type(line[key]) is int:
+                            line[key] = str(line[key])
+                    if line['allocations'] is not None:
+                        line['allocations'] = [str(amount) for amount in line['allocations']]
+            self.respond(200, reply)
+        except ConnectionError:
+            return
+        except SessionError as error:
+            self.respond(error.status, {'error': error.code})
+        except (KeyError, TypeError, ValueError, RecursionError):
+            self.respond(400, {'error': 'invalid_stress_request'})
+        except Exception:
+            self.respond(500, {'error': 'stress_calculation_failed'})
+
     def sales_timing_request(self, session_id):
         from .sales_timing import run_pair
         try:
@@ -289,6 +330,8 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'export_generation_failed'})
 
     def do_POST(self):
+        if match := STRESS_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.fixed_stress_request(match[1])
         if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.policy_request(match[1])
         if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):

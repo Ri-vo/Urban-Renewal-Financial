@@ -1,3 +1,4 @@
+import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
@@ -274,6 +275,34 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       });
       checkBinding(reply.session_id === session.session_id && reply.event_version === session.event_version &&
         reply.source_snapshot === session.view.snapshot_id && JSON.stringify(reply.inputs) === JSON.stringify(inputs));
+      return reply;
+    },
+    async fixedStress(session: Session, baseline: RiskBaseline, operationId: string, terms: StressTerms, signal?: AbortSignal) {
+      checkBinding(matchesRiskBaseline(baseline, session));
+      const reply = await request(replySchema, sessionPath(session) + '/fixed-stress', signal, 'POST', {
+        baseline, operation_id: operationId, terms,
+      });
+      checkBinding(matchesRiskBaseline(reply.baseline, session) && sameJson(reply.baseline, baseline) &&
+        reply.operation_id === operationId);
+      if (reply.result.state === 'calculated') {
+        const result = reply.result;
+        const fixed = ['contract_version', 'model_version', 'quantity_model_version', 'site_id', 'plan_id',
+          'plan_version', 'source_version', 'scenario_id', 'scenario_version', 'quantity_hash'] as const;
+        checkBinding(sameJson(result.terms, terms) &&
+          result.assumption_provenance.baseline_input_hash === baseline.run.binding.input_hash &&
+          fixed.every(key => result.binding[key] === baseline.run.binding[key]) &&
+          sameJson(result.monthly.baseline.map(row => row.month), baseline.run.comparison_basis.periods) &&
+          sameJson(result.monthly.stress.map(row => row.month), baseline.run.comparison_basis.periods) &&
+          sameJson(Object.keys(result.streams.baseline).sort(), Object.keys(result.streams.stress).sort()) &&
+          Object.values(result.streams.baseline).every(line => line.allocations.length === result.monthly.baseline.length) &&
+          Object.values(result.streams.stress).every(line => line.allocations.length === result.monthly.stress.length) &&
+          (Object.keys(result.delta) as (keyof typeof result.delta)[]).every(key => {
+            const before = result.baseline[key], after = result.stress[key], change = result.delta[key];
+            if (typeof before === 'string' && typeof after === 'string' && typeof change === 'string' &&
+                key !== 'first_shortfall_month') return BigInt(after) - BigInt(before) === BigInt(change);
+            return change === null;
+          }));
+      }
       return reply;
     },
     async riskBaseline(session: Session, signal?: AbortSignal) {

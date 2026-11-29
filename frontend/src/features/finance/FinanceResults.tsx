@@ -1,3 +1,6 @@
+import { StressControls } from '../fixed-stress/FixedStress';
+import type { StressState } from '../fixed-stress/useFixedStress';
+import type { StressTerms } from '../fixed-stress/contract';
 import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
@@ -80,7 +83,10 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
 const won = (value: number | null | undefined) => value == null ? '미산정' : `${money.format(value)}원`;
 
 /** 사업수지와 월별 자금 흐름 · 캔버스 v0.4 배치. 값은 현재 API 계산에서만 온다. */
-export function Finance({ session }: { session: Session | null }) {
+export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null }: {
+  session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
+  onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
+}) {
   const result = reviewState.currentResult(session);
   const area = quantity.safeParse(result?.quantity);
   const funding = result && fundingSummary(result.periods);
@@ -95,12 +101,6 @@ export function Finance({ session }: { session: Session | null }) {
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
   const rows = allMonths ? result.periods : result.periods.slice(0, 12);
   const flowMax = Math.max(1, ...result.periods.map(p => Math.max(p.receipts + p.debt_draw, p.payments + p.principal_repayment + p.interest_paid)));
-  const base = [
-    ['가정 매출', won(result.economics.revenue)], ['금융 전 비용', won(result.economics.cost_before_finance)],
-    ['범위 내 사업이익', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : won(result.economics.project_profit)],
-    ['상환 전 최대 차입잔액', won(funding.peakDebt)], ['누적 지급 이자', won(funding.paidInterest)],
-    ['최대 월말 부족액', won(result.maximum_cash_deficit)], ['첫 월말 자금 부족', firstShortfall],
-  ];
   return <section aria-label="Finance 계산 결과" className="cv-stack-32" style={{ gap: 40 }}>
     <section aria-labelledby="finance-summary" className="cv-stack" style={{ gap: 20 }}>
       <h3 id="finance-summary" className="cv-h2">결과 요약</h3>
@@ -115,7 +115,7 @@ export function Finance({ session }: { session: Session | null }) {
             <div key={label}><dt>{label}</dt><dd className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{value}</dd><small>{sub}</small></div>)}</dl></section>
       </div>
       <a href="#finance-scenario" className="cv-panel cv-stress-link">
-        <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>최대 차입 미산정 · PF 한도 초과 미산정</strong></span>
+        <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>{stress.state === 'calculated' ? '스트레스 결과 확인 · PF 한도 초과 미산정' : '스트레스 미산정 · PF 한도 초과 미산정'}</strong></span>
         <span className="peak-button">조건 비교 보기</span>
       </a>
       <FinanceSafetyDisclosure session={session} current />
@@ -170,14 +170,8 @@ export function Finance({ session }: { session: Session | null }) {
     <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
       <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
         <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 A안·B안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
-      <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
-        {/* TODO(API): 스트레스 조건 계산 API가 생기면 오른쪽 두 열을 채운다. 그 전에는 숫자를 만들지 않는다. */}
-        <table className="cv-table cv-decision-result"><caption className="peak-sr-only">기본 조건과 스트레스 조건 비교</caption>
-          <thead><tr><th scope="col">항목</th><th scope="col">기본 조건</th><th scope="col">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</th><th scope="col">차이</th></tr></thead>
-          <tbody>{base.map(([label, value], index) => <tr key={label} className={index % 2 ? '' : 'is-alt'}><th scope="row">{label}</th><td>{value}</td><td className="cv-muted">미산정</td><td><span className="cv-badge cv-b-sand">계산 연결 전</span></td></tr>)}</tbody>
-        </table>
-      </div>
-      <p className="cv-tech">스트레스 조건은 기본 조건에서 공사비 단가를 10% 올리고 분양 시작을 3개월 늦춘 조건입니다<br />스트레스 계산이 연결되기 전에는 값을 표시하지 않습니다</p>
+      <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
+        canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
     </section>
   </section>;
 }

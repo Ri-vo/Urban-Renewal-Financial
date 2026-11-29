@@ -5,7 +5,7 @@ const milestone = z.object({
   actual_date:textOrNull,owner:textOrNull,status:z.string(),evidence:textOrNull,
   predecessors:z.array(z.string()),
 }).passthrough();
-const risk = z.object({
+export const riskSchema = z.object({
   id:z.string(),cause:z.string(),impact:z.string(),status:z.string(),
   milestone_id:textOrNull,change_id:textOrNull,finance_ref:textOrNull,owner:textOrNull,
   due_date:textOrNull,mitigation_action:textOrNull,action_status:z.string(),
@@ -20,7 +20,7 @@ export const projectSchema = z.object({
     site:z.record(z.string(),z.unknown()),
   }).passthrough(),
   milestones:z.record(z.string(),milestone),
-  risks:z.record(z.string(),risk),
+  risks:z.record(z.string(),riskSchema),
   actuals:z.record(z.string(),actual),
   forecast:z.record(z.string(),z.unknown()).optional(),
   calculations:z.record(z.string(),z.unknown()).optional(),
@@ -85,7 +85,7 @@ export async function saveAssignment(project: Project, riskId: string, owner: st
     }),
   });
   if (!reply.ok) throw new Error(reply.status === 409 ? 'management_conflict' : reply.status === 503 ? 'management_unconfigured' : 'management_write_failed');
-  const saved = risk.parse(await reply.json());
+  const saved = riskSchema.parse(await reply.json());
   if (saved.id !== riskId || saved.owner !== owner.trim() || saved.due_date !== (due || null)) {
     throw Error('management_assignment_mismatch');
   }

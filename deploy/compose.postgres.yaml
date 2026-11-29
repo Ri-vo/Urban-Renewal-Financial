@@ -1,0 +1,12 @@
+services:
+  peak:
+    environment:
+      URF_SOURCE_GEO_MODE: postgres
+      URF_SOURCE_GEO_POSTGRES_DSN_FILE: /run/secrets/source_geo_dsn
+      URF_MANAGEMENT_POSTGRES_DSN_FILE: /run/secrets/business_dsn
+    secrets: [source_geo_dsn, business_dsn]
+secrets:
+  source_geo_dsn:
+    file: ${PEAK_SOURCE_GEO_DSN_FILE:?Set the external Source & Geo DSN file}
+  business_dsn:
+    file: ${PEAK_BUSINESS_DSN_FILE:?Set the external Business DSN file}

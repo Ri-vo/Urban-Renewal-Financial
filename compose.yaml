@@ -1,0 +1,24 @@
+services:
+  peak:
+    image: ${PEAK_IMAGE:-peak:local}
+    build:
+      context: .
+      args:
+        VCS_REF: ${PEAK_REVISION:-unknown}
+    platform: linux/amd64
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PEAK_HOST_PORT:-8767}:${URF_PORT:-8767}"
+    environment:
+      URF_BIND_HOST: 0.0.0.0
+      URF_PORT: ${URF_PORT:-8767}
+      URF_ALLOWED_ORIGINS: ${URF_ALLOWED_ORIGINS:-http://localhost:${PEAK_HOST_PORT:-8767},http://127.0.0.1:${PEAK_HOST_PORT:-8767}}
+      URF_SOURCE_GEO_MODE: ${URF_SOURCE_GEO_MODE:-file}
+      URF_MANAGEMENT_MEMORY: ${URF_MANAGEMENT_MEMORY:-0}
+      URF_P32_SNAPSHOT_SHA256: ${URF_P32_SNAPSHOT_SHA256:-}

@@ -1,0 +1,96 @@
+{
+ "overlap_in_dev1": {
+  "20260401000309": [
+   "r10-c1"
+  ],
+  "20260408001333": [
+   "r10-c2"
+  ],
+  "20261113001461": [
+   "r10-c3",
+   "r10-c4"
+  ],
+  "20261117000120": [
+   "r10-c4"
+  ]
+ },
+ "before": {
+  "v1": {
+   "n": 469,
+   "ok": 422,
+   "blocked": 15,
+   "wrong_auto": 25,
+   "wrong_blocked": 0,
+   "row_not_found": 7,
+   "accuracy": 0.8998
+  },
+  "v2": {
+   "n": 469,
+   "ok": 422,
+   "blocked": 15,
+   "wrong_auto": 25,
+   "wrong_blocked": 0,
+   "row_not_found": 7,
+   "accuracy": 0.8998
+  },
+  "v3": {
+   "n": 469,
+   "ok": 429,
+   "blocked": 15,
+   "wrong_auto": 25,
+   "wrong_blocked": 0,
+   "row_not_found": 0,
+   "accuracy": 0.9147
+  },
+  "v3_exact": {
+   "n": 469,
+   "ok": 429,
+   "blocked": 15,
+   "wrong_auto": 25,
+   "wrong_blocked": 0,
+   "row_not_found": 0,
+   "accuracy": 0.9147
+  }
+ },
+ "after_excluding_overlap": {
+  "v1": {
+   "n": 133,
+   "ok": 126,
+   "blocked": 0,
+   "wrong_auto": 0,
+   "wrong_blocked": 0,
+   "row_not_found": 7,
+   "accuracy": 0.9474
+  },
+  "v2": {
+   "n": 133,
+   "ok": 126,
+   "blocked": 0,
+   "wrong_auto": 0,
+   "wrong_blocked": 0,
+   "row_not_found": 7,
+   "accuracy": 0.9474
+  },
+  "v3": {
+   "n": 133,
+   "ok": 133,
+   "blocked": 0,
+   "wrong_auto": 0,
+   "wrong_blocked": 0,
+   "row_not_found": 0,
+   "accuracy": 1.0
+  },
+  "v3_exact": {
+   "n": 133,
+   "ok": 133,
+   "blocked": 0,
+   "wrong_auto": 0,
+   "wrong_blocked": 0,
+   "row_not_found": 0,
+   "accuracy": 1.0
+  }
+ },
+ "v2_to_v3_after": {
+  "row_not_found->ok": 7
+ }
+}

@@ -193,14 +193,14 @@ def write_case_tables(out_dir):
             'conversion_date', 'conversion_date_kind', 'land_date', 'permit_date', 'construction_start',
             'key_receipts', 'reason']
     with open(out_dir / 'case_matrix.csv', 'w', encoding='utf-8', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=cols)
+        w = csv.DictWriter(fh, fieldnames=cols, lineterminator='\n')
         w.writeheader()
         for c in CASES:
             row = {k: ('' if c.get(k) is None else c.get(k)) for k in cols}
             row['caveat_flags'] = ';'.join(c.get('caveat_flags', []))
             w.writerow(row)
     with open(out_dir / 'coverage_gap.csv', 'w', encoding='utf-8', newline='') as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator='\n')
         w.writerow(['case_id', 'item', 'status', 'reason', 'next_source'])
         for c in CASES:
             for item, status, reason, nxt in c['gaps']:

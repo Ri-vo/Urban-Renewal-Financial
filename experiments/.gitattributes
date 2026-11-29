@@ -1,0 +1,5 @@
+/r10-b/*.csv text eol=lf
+/r10-b1/case_matrix.csv text eol=lf
+/r10-b1/coverage_gap.csv text eol=lf
+/r10-b2/case_matrix.csv text eol=lf
+/r10-b2/coverage_gap.csv text eol=lf

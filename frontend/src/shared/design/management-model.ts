@@ -51,7 +51,7 @@ export type ManagementState =
 function recordSite(site: unknown) {
   const value = record(site);
   if (typeof value?.name === 'string' && value.name.trim()) return value.name;
-  return typeof value?.id === 'string' && value.id.trim() ? value.id : null;
+  return null;
 }
 
 export function parseProjects(value: unknown): ManagementProject[] {
@@ -74,7 +74,7 @@ export function parseProjects(value: unknown): ManagementProject[] {
     const site = (registration as Record<string, unknown>).site;
     const identity = recordSite(site);
     const pending = record.pending_change_count;
-    return { id: record.id, proposalId, baselineVersion: record.baseline_version, name: identity ?? proposalId,
+    return { id: record.id, proposalId, baselineVersion: record.baseline_version, name: identity ?? '사업지명 미확인',
       pendingChanges: typeof pending === 'number' && Number.isSafeInteger(pending) && pending >= 0 ? pending : null };
   });
 }

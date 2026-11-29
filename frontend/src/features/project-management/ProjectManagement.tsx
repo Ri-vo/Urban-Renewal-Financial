@@ -6,7 +6,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
 import { saveAssignment, type Project } from './live';
 import { financeInput, loadReferencedCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
-import { decisionData, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
+import { decisionData, decisionLabels, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
 import { useEditorFocus } from './useEditorFocus';
@@ -177,7 +177,7 @@ export function ProjectManagement() {
     String(unassigned || ''), record && !recalculated ? '1' : ''];
   const decisionAtRegistration = mb1?.decision?.status === 'captured' ? {
     date: mb1.decision.snapshot.registered_at,
-    title: mb1.decision.snapshot.decision,
+    title: decisionLabels[mb1.decision.snapshot.decision] ?? unknown,
     rows: [
       ['판단 메모', mb1.decision.snapshot.note], ['기준판본', 'v1'],
       ['개발안', mb1.decision.snapshot.plan_ref], ['금융 시나리오', mb1.decision.snapshot.scenario_ref],
@@ -361,7 +361,6 @@ export function ProjectManagement() {
         <a className="peak-button" data-return-anchor="atlas" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
         <a className="peak-button" data-return-anchor="origin-proposal" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
         <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
-        <Button disabled>당시 판단 다시 열기</Button>
         <small>{mb1?.decision?.status === 'captured' ? '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다' : '당시 판단 스냅샷 미지원'}</small>
       </div>
     </header>

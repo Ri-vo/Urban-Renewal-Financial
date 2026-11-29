@@ -20,7 +20,7 @@ test('in-page anchors and invalid project paths do not select a project', () => 
 test('management list contains only recorded ID, proposal and baseline version', () => {
   assert.deepEqual(parseProjects([]), []);
   const row = { id: 'p-1', baseline_version: 2, registration: { proposal_id: 'q-1' }, pendingChanges: 42 };
-  assert.deepEqual(parseProjects([row]), [{ id: 'p-1', proposalId: 'q-1', baselineVersion: 2, name: 'q-1', pendingChanges: null }]);
+  assert.deepEqual(parseProjects([row]), [{ id: 'p-1', proposalId: 'q-1', baselineVersion: 2, name: '사업지명 미확인', pendingChanges: null }]);
   assert.throws(() => parseProjects({ projects: [] }), /invalid_management_list/);
 });
 test('duplicate, invalid and unbound project rows fail closed', () => {

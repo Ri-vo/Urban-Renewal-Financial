@@ -15,7 +15,7 @@ function money(value: unknown) {
   const remainder = (units % 100_000_000n).toString().padStart(8, '0').replace(/0+$/, '');
   return (value < 0 ? '−' : '') + whole + (remainder ? '.' + remainder : '');
 }
-const decisionLabels: Record<string, string> = { continue: '검토 계속', revise: '조건 수정', hold: '보류' };
+export const decisionLabels: Record<string, string> = { continue: '검토 계속', revise: '조건 수정', hold: '보류' };
 
 type Detail = { status: string; project: Project | null; history: History;
   current: ManagementCalculation | null; baseline: ManagementCalculation | null };

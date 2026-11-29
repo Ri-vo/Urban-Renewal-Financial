@@ -1,0 +1,28 @@
+{
+  "project_a": "7b6c8cbb78e548698894133f33d057aa",
+  "project_b": "97fa133c3f87494fb7c021e6103db244",
+  "created_risk": {
+    "id": "0958f8fa279148af80f8dbe51ad6b2e8",
+    "finance_ref": "49995e136cad4591b127910ac3ef9a2c",
+    "milestone_id": "ee1e138488aa44fb8b96737e3816eadb",
+    "change_id": "06bbae6c9b514165b7a6981e96501e55",
+    "forecast_version": 3
+  },
+  "foreign_reference_rejections": {
+    "milestone_id": {
+      "id": "625270ace0f94f988a40e89d2075a2f4",
+      "status": 400,
+      "error": "invalid_reference"
+    },
+    "change_id": {
+      "id": "c652a297b0fd49e5a0bb0236073b1735",
+      "status": 400,
+      "error": "invalid_reference"
+    },
+    "finance_ref": {
+      "id": "e6f43640e7a0499094937340b82b93cf",
+      "status": 400,
+      "error": "invalid_reference"
+    }
+  }
+}

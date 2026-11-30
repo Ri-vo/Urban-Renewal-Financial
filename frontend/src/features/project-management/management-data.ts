@@ -1,3 +1,4 @@
+import { displayEok, exactWon } from '../finance/money-format';
 import { useEffect, useState } from 'react';
 import { loadProject } from '../../api';
 import { actualLabel, loadHistory, timeline, type History, type Project } from './live';
@@ -111,30 +112,28 @@ export function financeData(detail: Detail) {
   ] as const).map(([item, a, b]) => {
     const delta = amountDelta(a, b);
     return { item, baseline: money(a), actual: unset, before: unset, after: money(b),
-      delta: delta === null ? unset : (delta > 0 ? '+' : '') + money(delta) };
+      delta: delta === null ? unset : (delta > 0 ? '+' : '') + money(delta),
+      display: { baseline: displayEok(a), after: displayEok(b), delta: delta === null ? unset : (delta > 0 ? '+' : '') + displayEok(delta) },
+      exact: { baseline: exactWon(a), after: exactWon(b), delta: exactWon(delta) } };
   });
   const periods = new Map(latest?.periods.map(item => [item.month, item]));
   const actuals = new Map(Object.values(detail.project?.actuals ?? {}).map(item => [item.month, item]));
   const months = [...new Set([...periods.keys(), ...actuals.keys()])].sort().map((month): {
     month: string; payment: string; receipt: string; pf: string; draw: string; bridge: string;
-    balance: string; state: MonthState; actuals: string[];
+    balance: string; state: MonthState; actuals: string[]; display: { payment: string; receipt: string; draw: string; balance: string }; exact: { payment: string; receipt: string; draw: string; balance: string };
   } => {
     const period = periods.get(month);
     const actual = actuals.get(month);
     const state: MonthState = actual && Object.values(actual.values).some(value => value.status === 'missing') ? 'missing' : '';
     return { month, payment: money(period?.payments), receipt: money(period?.receipts), pf: '미지원',
       draw: money(period?.debt_draw), bridge: '미지원', balance: money(period?.closing_cash), state,
+      display: { payment: displayEok(period?.payments), receipt: displayEok(period?.receipts), draw: displayEok(period?.debt_draw), balance: displayEok(period?.closing_cash) },
+      exact: { payment: exactWon(period?.payments), receipt: exactWon(period?.receipts), draw: exactWon(period?.debt_draw), balance: exactWon(period?.closing_cash) },
       actuals: Object.entries(actuals.get(month)?.values ?? {}).map(([label, value]) =>
         label + ' ' + (value.status === 'confirmed' ? money(value.value) : actualLabel(value.status, value.value))),
     };
   });
   return { forecast, months, recalculated: latest !== null,
-    costs: [
-      { label: '총 사업비', value: unset, note: '승인 총사업비 집계 근거 미확인' },
-      { label: '계약 확정액', value: unset, note: '계약 확정액 집계 미지원' },
-      { label: '실지급액', value: unset, note: '지급 계정 범위와 집계 기간 미확인' },
-      { label: '앞으로 예상 비용', value: unset, note: '확인 실적과 전망의 잔여 비용 집계 미지원' },
-      { label: '완료 예상 총사업비', value: unset, note: '실적과 전망의 합산 근거 미확인' },
-    ],
+    costs: forecast.map(row => ({ label: row.item, value: row.display.after, note: '최신 전망 · 억원', exact: row.exact.after })),
   };
 }

@@ -572,31 +572,32 @@ export function ProjectManagement() {
             <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
           {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
+          {recalculated && <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong title={cost.exact}>{cost.value}</strong><small>{cost.note}</small></div>)}</div>}
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-forecast">
-              <caption className="peak-sr-only">기준계획·확인 실적·최신 전망 비교 (억원)</caption>
-              <thead><tr><th scope="col">항목</th><th scope="col">{project.baselineVersion}</th><th scope="col">확인 실적</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
-              <tbody>{forecast.map(item => <tr key={item.item}><th scope="row">{item.item}</th><td>{item.baseline}</td><td className="muted">{item.actual}</td>
-                <td className={recalculated ? 'pm-strong' : 'pm-stale-value'}>{recalculated ? item.after : item.before}</td>
-                <td>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.delta}</Badge>}</td></tr>)}</tbody>
+              <caption className="peak-sr-only">기준계획·최신 전망 비교 (억원)</caption>
+              <thead><tr><th scope="col">항목</th><th scope="col">{project.baselineVersion}</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
+              <tbody>{forecast.map(item => <tr key={item.item}><th scope="row">{item.item}</th><td title={item.exact.baseline}>{item.display.baseline}</td>
+                <td title={item.exact.after} className={recalculated ? 'pm-strong' : 'pm-stale-value'}>{recalculated ? item.display.after : item.before}</td>
+                <td title={item.exact.delta}>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.display.delta}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
-          <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong>{cost.value}</strong><small>{cost.note}</small></div>)}</div>
+          <p className="muted">확인 실적과 전망은 별도 자료입니다. 승인 총사업비·계약 확정액·실지급액·잔여 비용·완료 예상 총사업비의 집계는 미지원 또는 근거 미확인입니다.</p>
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-months-table">
               <caption className="peak-sr-only">월별 자금 흐름 (억원)</caption>
-              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">PF 인출</th><th scope="col">브릿지</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
+              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">단일 차입 인출</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
               <tbody>{months.map(item => <tr key={item.month}
                 className={[item.month === month?.month ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
                 <th scope="row"><button className="pm-row-button" aria-pressed={item.month === month?.month} onClick={() => select({ month: item.month })}>{item.month}</button></th>
-                <td>{item.payment}</td><td>{item.receipt}</td><td>{item.pf}</td><td>{item.bridge}</td>
-                <td className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.balance}</td>
+                <td title={item.exact.payment}>{item.display.payment}</td><td title={item.exact.receipt}>{item.display.receipt}</td><td title={item.exact.draw}>{item.display.draw}</td>
+                <td title={item.exact.balance} className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.display.balance}</td>
                 <td>{item.state && <Badge tone={item.state === 'missing' ? 'sand' : 'brown'}>{monthTag[item.state]}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
           {month && <div className="pm-panel pm-why">
             <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{month.actuals.join(" · ") || "확인 실적 미입력"}</p>
-              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · 브릿지 ${month.bridge}`}</small></div>
+              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · PF/브릿지 구분 미지원`}</small></div>
             <Button onClick={event => openPanel({ kind: 'evidence', key: 'month:' + month.month }, event.currentTarget)}>입력·근거 열기</Button>
           </div>}
         </section>}

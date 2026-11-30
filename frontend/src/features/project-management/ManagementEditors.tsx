@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useManagementDirty } from './useManagementDirty';
 import { compositionInputs } from '../finance/FinanceAssumptionForm';
 import { projectSchema, read, writeManagement, type Project } from './live';
 import { requestSchema } from '../../contracts';
@@ -21,6 +22,7 @@ type Props = {
   pfDates?: { bridge_maturity: string | null; first_pf_expected_draw: string | null };
   saving: boolean;
   onCancel: () => void;
+  onDirty: (dirty: boolean) => void;
   onSave: (write: () => Promise<string>) => void;
 };
 
@@ -56,21 +58,22 @@ export function applyManagementFinance(snapshot: Record<string, unknown>, values
   return { ...snapshot, finance_input: nextInput };
 }
 
-export function ManagementEditor({ kind, project, openedVersion, milestoneId, riskId, month, comparison, pfDates, saving, onCancel, onSave }: Props) {
+export function ManagementEditor({ kind, project, openedVersion, milestoneId, riskId, month, comparison, pfDates, saving, onCancel, onSave, onDirty }: Props) {
   const milestone = milestoneId ? project.milestones[milestoneId] : undefined;
   const risk = riskId ? project.risks[riskId] : undefined;
   const baseline = kind === 'baseline';
   const [baselineSnapshot, setBaselineSnapshot] = useState<Record<string, unknown> | null>(null);
   const [baselineError, setBaselineError] = useState(false);
+  const [baselineVersionLoaded, setBaselineVersionLoaded] = useState<number | null>(null);
   useEffect(() => {
     if (!baseline) return;
     const controller = new AbortController();
-    setBaselineSnapshot(null); setBaselineError(false);
+    setBaselineError(false);
     void read('/api/management/projects/' + encodeURIComponent(project.id) + '/baselines/' + project.baseline_version, controller.signal)
       .then(raw => {
         const parsed = z.object({ version: z.number(), snapshot: z.record(z.string(), z.unknown()) }).parse(raw);
         if (parsed.version !== project.baseline_version) throw Error('baseline_version_mismatch');
-        if (!controller.signal.aborted) setBaselineSnapshot(parsed.snapshot);
+        if (!controller.signal.aborted) { setBaselineSnapshot(parsed.snapshot); setBaselineVersionLoaded(parsed.version); }
       }).catch(() => { if (!controller.signal.aborted) setBaselineError(true); });
     return () => controller.abort();
   }, [baseline, project.id, project.baseline_version]);
@@ -78,16 +81,18 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
   const parsedInput = requestSchema.safeParse(snapshot?.finance_input);
   const input = parsedInput.success ? parsedInput.data : null;
   const fields = input ? compositionInputs(input) : null;
+  const draft = useManagementDirty(onDirty, baseline ? baselineSnapshot : true);
   const actualMonth = month ?? '';
   const currentVersion = baseline ? project.baseline_version : project.forecast_version;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? '').trim();
     const reason = value('reason');
     const evidence = value('evidence') || null;
-    if (!reason || (openedVersion !== currentVersion && !form.has('confirm_version'))) return;
+    if (!reason || (baseline && baselineVersionLoaded !== currentVersion) || (openedVersion !== currentVersion && !form.has('confirm_version'))) return;
     onSave(async () => {
       const expected_version = project.forecast_version;
       if (kind === 'milestone') {
@@ -158,7 +163,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
     });
   }
 
-  return <form className="pm-panel pm-editor" onSubmit={submit}>
+  return <form ref={draft.ref} className="pm-panel pm-editor" onSubmit={submit} onInput={draft.changed} onChange={draft.changed}>
     <fieldset disabled={saving}>
       <legend>{{ milestone: milestone ? '일정 수정' : '일정 등록', actual: '월별 실적 입력', baseline: '기준계획 개정', forecast: '전망 수정', pf: 'PF 일정 수정', risk: '위험 조치 수정' }[kind]}</legend>
       <div className="pm-editor-fields">
@@ -217,7 +222,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
       </label>}
       <div className="pm-editor-actions">
         <button type="button" onClick={onCancel}>취소</button>
-        <button type="submit" className="primary" disabled={(baseline && !snapshot) || (!milestone && (baseline || kind === 'forecast') && !fields)}>저장</button>
+        <button type="submit" className="primary" disabled={(baseline && (baselineError || baselineVersionLoaded !== currentVersion)) || (!milestone && (baseline || kind === 'forecast') && !fields)}>저장</button>
       </div>
     </fieldset>
   </form>;

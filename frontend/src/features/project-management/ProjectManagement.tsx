@@ -64,15 +64,23 @@ function activityDate(value: string) {
 
 
 export function ProjectManagement() {
-  const { page, managementProjectId, reloadManagement } = useWorkspace();
+  const { page, managementProjectId, reloadManagement, setManagementNavigationGuard } = useWorkspace();
   const activeId = page === 'manage' ? managementProjectId : null;
   const [operations, setOperations] = useState<Record<string, { revision: number; pending?: 'save' | 'calculate'; message: string }>>({});
   const operation = activeId ? operations[activeId] : undefined;
   const detail = useManagementDetail(activeId, operation?.revision ?? 0);
-  const record = detail.project;
-  const mb1 = useManagementComparison(record, operation?.revision ?? 0);
-  const comparisonRows = mb1?.comparison?.rows;
   const [editor, setEditor] = useState<{ kind: EditorKind | 'risk-create'; project: Project; milestoneId?: string; riskId?: string } | null>(null);
+  // Retain the original row while refresh is pending or the selected record was removed.
+  const loaded = detail.project;
+  const opened = editor?.project.id === activeId ? editor : null;
+  const record = loaded && opened ? { ...loaded,
+    milestones: opened.milestoneId && !loaded.milestones[opened.milestoneId] && opened.project.milestones[opened.milestoneId]
+      ? { ...loaded.milestones, [opened.milestoneId]: opened.project.milestones[opened.milestoneId] } : loaded.milestones,
+    risks: opened.riskId && !loaded.risks[opened.riskId] && opened.project.risks[opened.riskId]
+      ? { ...loaded.risks, [opened.riskId]: opened.project.risks[opened.riskId] } : loaded.risks,
+  } : loaded ?? opened?.project ?? null;
+  const mb1 = useManagementComparison(loaded, operation?.revision ?? 0);
+  const comparisonRows = mb1?.comparison?.rows;
   const activeEditor = editor?.project.id === activeId ? editor : null;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
   const project = { baselineVersion: record ? '기준계획 ' + record.baseline_version + '차' : unknown,
@@ -81,14 +89,38 @@ export function ProjectManagement() {
   const [selections, setSelections] = useState<Record<string, Selection>>({});
   const { tab, scheduleId: selectedSchedule, riskId: selectedRisk, month: selectedMonth } =
     (activeId && selections[activeId]) || defaultSelection;
+  const dirty = useRef(false);
+  const busyGuard = useRef(false);
+  function setDirty(value: boolean) { dirty.current = value; }
+  function discardDraft() {
+    if (busyGuard.current || writing.current.size > 0) return false;
+    if (dirty.current && !window.confirm('저장하지 않은 변경사항을 폐기하시겠습니까?')) return false;
+    dirty.current = false;
+    return true;
+  }
+  useEffect(() => {
+    setManagementNavigationGuard(() => discardDraft());
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirty.current || busyGuard.current) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => { setManagementNavigationGuard(null); window.removeEventListener('beforeunload', beforeUnload); };
+  }, []);
   function select(change: Partial<Selection>) {
+    const current = (activeId && selections[activeId]) || defaultSelection;
+    const effective = { ...current, scheduleId: current.scheduleId ?? Object.keys(record?.milestones ?? {})[0] ?? null, riskId: current.riskId ?? Object.keys(record?.risks ?? {})[0] ?? null };
+    if (Object.entries(change).every(([key, value]) => effective[key as keyof Selection] === value)) return true;
+    if (!discardDraft()) return false;
+    setEditor(null); setAssignment(null);
     if (activeId) setSelections(all => ({ ...all, [activeId]: { ...(all[activeId] ?? defaultSelection), ...change } }));
+    return true;
   }
   const setTab = (tab: number) => select({ tab });
   const setSelectedSchedule = (scheduleId: string | null) => select({ scheduleId });
   const [assignment, setAssignment] = useState<{ projectId: string; riskId: string; value: Assignment } | null>(null);
   const saving = operation?.pending === 'save';
   const calculating = operation?.pending === 'calculate';
+  busyGuard.current = saving || calculating;
   const message = operation?.message;
   const [panel, setPanel] = useState<{ kind: 'evidence'; key: string } | { kind: 'decision' } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -98,10 +130,14 @@ export function ProjectManagement() {
   const writing = useRef(new Set<string>());
   const editorFocus = useEditorFocus(activeId, !!record, !!editor, saving || calculating);
   function openEditor(next: NonNullable<typeof editor>, target: HTMLButtonElement) {
+    if (!discardDraft()) return;
+    setAssignment(null);
     editorFocus.remember(target.id, next.project.id);
     setEditor(next);
   }
-  function closeEditor(expected = editor) {
+  function closeEditor(expected = editor, force = false) {
+    if (!force && !discardDraft()) return;
+    dirty.current = false;
     if (expected) editorFocus.restore(expected.project.id);
     setEditor(current => current === expected ? null : current);
   }
@@ -166,7 +202,10 @@ export function ProjectManagement() {
   const form = assignment && assignment.projectId === record?.id && assignment.riskId === risk?.id
     ? assignment.value : { owner: risk?.owner ?? '', due: risk?.due ?? '' };
   function setForm(value: Assignment) {
-    if (record && risk) setAssignment({ projectId: record.id, riskId: risk.id, value });
+    if (record && risk) {
+      setDirty(value.owner !== (risk.owner ?? '') || value.due !== (risk.due ?? ''));
+      setAssignment({ projectId: record.id, riskId: risk.id, value });
+    }
   }
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
@@ -234,6 +273,7 @@ export function ProjectManagement() {
     requestAnimationFrame(() => opener.current?.focus());
   }
   function closeRiskCreate() {
+    if (!discardDraft()) return;
     setEditor(current => current?.kind === 'risk-create' ? null : current);
     requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
   }
@@ -241,13 +281,13 @@ export function ProjectManagement() {
     const next = { ArrowRight: (tab + 1) % 3, ArrowLeft: (tab + 2) % 3, Home: 0, End: 2 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    setTab(next);
-    tabRefs.current[next]?.focus();
+    if (setTab(next)) tabRefs.current[next]?.focus();
   }
   async function assign() {
     if (!record || !risk || !riskOwners.includes(form.owner) || !form.owner || !form.due) return;
     await performWrite(record.id, 'save', async () => {
       await saveAssignment(record, risk.id, form.owner, form.due);
+      setDirty(false);
       setAssignment(value => value?.projectId === record.id && value.riskId === risk.id ? null : value);
       reloadManagement();
       return '서버 저장 응답 확인 · 실제 기록을 다시 조회합니다';
@@ -309,21 +349,22 @@ export function ProjectManagement() {
           kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
           openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
           comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
-          saving={saving || calculating || !record} onCancel={() => closeEditor()}
+          saving={saving || calculating || !loaded} onDirty={setDirty} onCancel={() => closeEditor()}
           onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
             const result = await write();
-            closeEditor(activeEditor);
+            closeEditor(activeEditor, true);
             return result;
           })}
         /> : null;
   const riskCreateNode = activeEditor?.kind === 'risk-create' ? <RiskCreateForm
           key={activeEditor.project.id}
-          project={activeEditor.project} changes={changes} busy={saving || calculating}
-          onCancel={closeRiskCreate}
+          project={activeEditor.project} changes={changes} busy={saving || calculating || !loaded}
+          onDirty={setDirty} onCancel={closeRiskCreate}
           onSave={write => void performWrite(activeEditor.project.id, 'save', write)}
           onCreated={id => {
+            setDirty(false);
             setEditor(current => current === activeEditor ? null : current);
-            select({ riskId: id, tab: 1 });
+            setSelections(all => ({ ...all, [activeEditor.project.id]: { ...(all[activeEditor.project.id] ?? defaultSelection), riskId: id, tab: 1 } }));
             requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
           }}
         /> : null;
@@ -387,12 +428,12 @@ export function ProjectManagement() {
               <Button id="pm-milestone-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record, milestoneId: row.id }, event.currentTarget)}>기준일 개정</Button>
             </>}
           </div>}
-          {mb1?.pf && <div className="pm-panel">
-            <p>브릿지 만기 {mb1.pf.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1.pf.first_pf_expected_draw ?? '미확정'}</p>
-            <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
+          {(mb1?.pf || activeEditor?.kind === 'pf') && <div className="pm-panel">
+            <p>브릿지 만기 {mb1?.pf?.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1?.pf?.first_pf_expected_draw ?? '미확정'}</p>
+            {mb1?.pf && <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>}
             {record && <Button id="pm-pf-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'pf', project: record }, event.currentTarget)}>PF 일정 수정</Button>}
             {editorAt('pf')}
-            {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
+            {mb1?.pf?.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
               select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
           </div>}
@@ -472,9 +513,9 @@ export function ProjectManagement() {
               <dt>담당 · 기한</dt><dd>{`${risk.owner ?? '미지정'} · ${risk.due ?? '미지정'}`}</dd>
             </dl>
             {risk.needsAssignment && <form className="pm-panel pm-assign" onSubmit={event => { event.preventDefault(); void assign(); }}>
-              <label>담당자<select value={form.owner} onChange={event => setForm({ ...form, owner: event.target.value })}>{riskOwners.map(owner => <option key={owner}>{owner}</option>)}</select></label>
-              <label>대응 기한<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} /></label>
-              <Button kind="primary" type="submit" disabled={!form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
+              <label>담당자<select disabled={!!activeEditor || saving || calculating} value={form.owner} onChange={event => setForm({ ...form, owner: event.target.value })}>{riskOwners.map(owner => <option key={owner}>{owner}</option>)}</select></label>
+              <label>대응 기한<input type="date" disabled={!!activeEditor || saving || calculating} value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} /></label>
+              <Button kind="primary" type="submit" disabled={!!activeEditor || !form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
             </form>}
             <div className="actions">
               {record && <Button id="pm-risk-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'risk', project: record, riskId: risk.id }, event.currentTarget)}>위험 조치 수정</Button>}
@@ -484,7 +525,7 @@ export function ProjectManagement() {
               }}>원인 일정 열기</Button>
               <Button id="pm-risk-finance" onClick={() => {
                 if (activeId) riskReturn.current = { projectId: activeId, riskId: risk.id, target: '#pm-risk-finance' };
-                const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1.pf.first_pf_expected_draw
+                const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1?.pf?.first_pf_expected_draw
                   : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
                 if (linkedDate) {
                   const linkedMonth = months.findIndex(item => item.month === linkedDate.slice(0, 7));

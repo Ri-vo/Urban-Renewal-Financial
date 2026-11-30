@@ -1,0 +1,156 @@
+import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Layer, Map, Source, type MapRef } from 'react-map-gl/maplibre';
+import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { parcelGeoJSON, polygonFeature, type AtlasPolygons } from './atlas-map-geometry';
+import type { ParcelFeature } from './parcel-data';
+import type { Bounds } from './parcel-projection';
+import { StateBlock } from '../../shared/ui/StateBlock';
+
+const style: StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f2eee5' } }],
+};
+const parcelFill = 'atlas-parcel-fill';
+const interactiveLayers = [parcelFill];
+const fit = { padding: 36, maxZoom: 18, duration: 0 };
+const loadTimeout = 20_000;
+
+export type AtlasViewport = { bounds: Bounds; zoom: number };
+
+type Props = {
+  active: boolean;
+  focus: Bounds | null;
+  candidateBounds: Bounds | null;
+  loadedBounds: Bounds | null;
+  parcels: ParcelFeature[];
+  selected: ReadonlySet<string>;
+  busy: boolean;
+  onParcel: (pnu: string) => void;
+  /** Initial and settled camera bounds, including container resizes. WGS84 west/south/east/north. */
+  onViewportChange?: (viewport: AtlasViewport) => void;
+  empty?: ReactNode;
+  buildings?: AtlasPolygons;
+  planning?: AtlasPolygons;
+};
+
+export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
+  onParcel, onViewportChange, empty, buildings, planning }: Props) {
+  const map = useRef<MapRef>(null);
+  const [initialBounds, setInitialBounds] = useState(focus);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [hover, setHover] = useState(false);
+  const lastFocus = useRef<Bounds | null>(focus);
+  const parcelData = useMemo(() => parcelGeoJSON(parcels, selected), [parcels, selected]);
+  const coverage = useMemo<AtlasPolygons>(() => {
+    if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
+    const [w, s, e, n] = loadedBounds;
+    return { type: 'FeatureCollection', features: [polygonFeature('loaded', [[[
+      [w, s], [e, s], [e, n], [w, n], [w, s],
+    ]]])] };
+  }, [loadedBounds]);
+  useEffect(() => {
+    if (focus && !initialBounds) {
+      lastFocus.current = focus;
+      setInitialBounds(focus);
+    }
+  }, [focus, initialBounds]);
+
+  useEffect(() => {
+    if (!initialBounds || ready || failed) return;
+    const timer = window.setTimeout(() => setFailed(true), loadTimeout);
+    return () => window.clearTimeout(timer);
+  }, [initialBounds, ready, failed]);
+
+  const reportViewport = useCallback((instance: MapLibreMap) => {
+    if (!active || !onViewportChange) return;
+    const bounds = instance.getBounds();
+    onViewportChange({
+      bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+      zoom: instance.getZoom(),
+    });
+  }, [active, onViewportChange]);
+
+  const fitFocus = useCallback(() => {
+    const instance = map.current;
+    if (!active || !ready || !focus || !instance || lastFocus.current === focus || !instance.getContainer().clientWidth) return;
+    lastFocus.current = focus;
+    instance.fitBounds(focus, fit);
+  }, [active, ready, focus]);
+  useEffect(fitFocus, [fitFocus]);
+
+  if (failed) return <div className="cv-atlas-map-fallback">
+    <StateBlock tone="error" title="지도를 표시할 수 없습니다" compact
+      action={<button type="button" className="peak-button" onClick={() => {
+        const bounds = focus ?? initialBounds;
+        lastFocus.current = bounds;
+        setInitialBounds(bounds);
+        setReady(false);
+        setFailed(false);
+      }}>지도 다시 열기</button>}>
+      등록 후보 목록과 주소 검색을 계속 사용할 수 있습니다.
+    </StateBlock>
+    {empty}
+  </div>;
+  if (!initialBounds) return empty;
+
+  return <>
+    <Map ref={map} workerUrl={workerUrl} mapStyle={style} style={{ width: '100%', height: '100%' }}
+      initialViewState={{ bounds: initialBounds, fitBoundsOptions: fit }}
+      attributionControl={false} renderWorldCopies={false} dragRotate={false} touchPitch={false}
+      pitchWithRotate={false} maxPitch={0} interactiveLayerIds={interactiveLayers}
+      cursor={!busy && hover ? 'pointer' : undefined}
+      onMouseMove={event => setHover(Boolean(event.features?.length))}
+      onMouseOut={() => setHover(false)}
+      onClick={event => {
+        const pnu: unknown = event.features?.[0]?.properties.pnu;
+        if (!busy && typeof pnu === 'string') onParcel(pnu);
+      }}
+      onLoad={event => {
+        event.target.once('webglcontextlost', () => setFailed(true));
+        setReady(true);
+        reportViewport(event.target);
+      }}
+      onError={() => setFailed(true)}
+      onMoveEnd={event => { if (ready) reportViewport(event.target); }}
+      onResize={fitFocus}
+    >
+      <Source id="atlas-loaded" type="geojson" data={coverage}>
+        <Layer id="atlas-loaded-fill" type="fill" paint={{ 'fill-color': '#faf8f2' }} />
+        <Layer id="atlas-loaded-line" type="line" paint={{ 'line-color': '#817363', 'line-width': 1.5, 'line-dasharray': [3, 3] }} />
+      </Source>
+      <Source id="atlas-parcels" type="geojson" data={parcelData}>
+        <Layer id={parcelFill} type="fill" paint={{
+          'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', '#fff'],
+        }} />
+        <Layer id="atlas-parcel-line" type="line" paint={{
+          'line-color': ['case', ['boolean', ['get', 'selected'], false], '#9a4523', '#b6afa3'],
+          'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
+        }} />
+      </Source>
+      <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
+        <Layer id="atlas-planning-fill" type="fill" paint={{ 'fill-color': '#3c72a0', 'fill-opacity': .25 }} />
+        <Layer id="atlas-planning-line" type="line" paint={{ 'line-color': '#315d80' }} />
+      </Source>
+      <Source id="atlas-buildings" type="geojson" data={buildings ?? emptyOverlay}>
+        <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#51392c', 'fill-opacity': .45 }} />
+        <Layer id="atlas-buildings-line" type="line" paint={{ 'line-color': '#51392c' }} />
+      </Source>
+    </Map>
+    {empty}
+    <div className="cv-atlas-map-tools" role="group" aria-label="지도 조작">
+      <button type="button" className="peak-button" aria-label="확대" disabled={!ready}
+        onClick={() => map.current?.zoomIn({ duration: 0 })}>+</button>
+      <button type="button" className="peak-button" aria-label="축소" disabled={!ready}
+        onClick={() => map.current?.zoomOut({ duration: 0 })}>−</button>
+      <button type="button" className="peak-button" disabled={!ready || !candidateBounds}
+        onClick={() => { if (candidateBounds) map.current?.fitBounds(candidateBounds, fit); }}>후보 위치</button>
+    </div>
+  </>;
+}
+
+const emptyOverlay: AtlasPolygons = { type: 'FeatureCollection', features: [] };

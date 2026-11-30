@@ -1,11 +1,11 @@
 import { createPortal } from 'react-dom';
-import { CvModal } from '../../shared/ui/CvModal';
+import { AtlasMapCanvas } from './AtlasMapCanvas';
+import { drawableParcels, parcelBounds } from './atlas-map-geometry';
 import { useAtlasLayers } from './atlas-layers';
 import { parcelMapProjection } from './parcel-data';
-import { MAP_WIDTH, MAP_HEIGHT } from './parcel-projection';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, projectParcels, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
@@ -15,24 +15,51 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   anchorSiteId?: string; referenceSiteId?: string;
 }) {
   const [features, setFeatures] = useState<ParcelFeature[]>([]);
+  const [referenceParcels, setReferenceParcels] = useState<ParcelFeature[]>([]);
+  const [searchParcelsAt, setSearchParcelsAt] = useState<ParcelFeature[]>([]);
   const [selected, setSelected] = useState<Record<string, ParcelFeature>>({});
   const [details, setDetails] = useState<Record<string, ParcelDetails>>({});
   const [query, setQuery] = useState('');
   const [mapFull, setMapFull] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const wasExpanded = useRef(false);
   useEffect(() => { if (!active) setMapFull(false); }, [active]);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (mapFull && active) {
+      if (!element.open) {
+        element.showModal();
+        wasExpanded.current = true;
+        closeButton.current?.focus({ preventScroll: true });
+      }
+    } else {
+      if (element.open) element.close();
+      if (wasExpanded.current && active) expandButton.current?.focus({ preventScroll: true });
+      wasExpanded.current = false;
+    }
+  }, [active, mapFull]);
+  useEffect(() => { setQuery(''); }, [anchorSiteId, referenceSiteId]);
   const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const background: string[] = [];
-  const projection = useMemo(() => parcelMapProjection(features), [features]);
-  const layers = useAtlasLayers(active, projection);
+  const parcels = useMemo(() => drawableParcels(features), [features]);
+  const loadedBounds = useMemo(() => parcelBounds(parcels), [parcels]);
+  const candidateBounds = useMemo(() => parcelBounds(drawableParcels(referenceParcels)), [referenceParcels]);
+  const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
+  const focus = searchBounds ?? candidateBounds ?? loadedBounds;
+  const projection = useMemo(() => parcelMapProjection(parcels), [parcels]);
+  const layers = useAtlasLayers(active, projection, referenceSiteId ?? anchorSiteId);
   const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
-  const parcels = useMemo(() => projectParcels(features, projection), [features, projection]);
-  const omitted = useMemo(() => features.length - new Set(parcels.map(parcel => parcel.feature.properties.pnu)).size, [features, parcels]);
-  const status = [message, omitted ? `SVG에서 표현할 수 없는 필지 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
+  const selectedIds = useMemo(() => new Set(Object.keys(selected)), [selected]);
+  const omitted = features.length - parcels.length;
+  const status = [message, omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, map_area_m2, source_edition, reference_date } = feature.properties;
     const detail = details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
@@ -56,7 +83,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     ? chosen.reduce((sum, parcel) => sum + (parcel.mapArea ?? 0), 0) : null;
   const unmapped = chosen.filter(parcel => !parcel.site).length;
   // 지도 영역이 비었을 때 이유를 조회 중 · 0건 · 미지원 · 실패로 나눠 보여준다
-  const emptyTone: StateTone = /조회 중/.test(message) ? 'loading'
+  const emptyTone: StateTone = omitted ? 'error' : /조회 중/.test(message) ? 'loading'
     : /미설정|연결되지 않아|사용 불가|사용할 수 없|인증 실패|지원 범위 밖/.test(message) ? 'unsupported'
     : /실패|제한|초과/.test(message) ? 'error' : 'empty';
   const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지도에서 필지를 확인할 수 없습니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
@@ -65,6 +92,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   useEffect(() => {
     if (!active) return;
     setCandidates([]);
+    setReferenceParcels([]);
+    setSearchParcelsAt([]);
     setSearching(false);
     setSelected({});
     setDetails({});
@@ -73,16 +102,22 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     void request.run(async signal => {
       const site = referenceSiteId ?? anchorSiteId;
       const anchors = site ? await loadCandidateParcels(site, signal) : [];
-      if (referenceSiteId) return { features: anchors, message: anchors.length
+      if (referenceSiteId) return { anchors, features: anchors, message: anchors.length
         ? '등록 사업지의 참고 필지 · 공식 소속 별도 확인' : '표시할 등록 사업지 참고 필지가 없습니다' };
-      const view = await neighborhood(anchors, signal);
-      return { ...view, message: view.message || '후보 참고 위치 주변 지적 조회 · 공식 사업지 경계 미확인' };
+      try {
+        const view = await neighborhood(anchors, signal);
+        return { anchors, ...view, message: view.message || '후보 참고 위치 주변 지적 조회 · 공식 사업지 경계 미확인' };
+      } catch (error) {
+        if (signal.aborted) throw error;
+        return { anchors, features: [], message: parcelFailure(error) };
+      }
     }, reply => {
       if ('error' in reply) {
         setFeatures([]);
         setMessage(parcelFailure(reply.error));
         return;
       }
+      setReferenceParcels(reply.value.anchors);
       setFeatures(reply.value.features);
       setMessage(reply.value.message);
     });
@@ -101,18 +136,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     return () => controller.abort();
   }, [active, selected]);
 
-  const mapSvg = (label: string) => <svg ref={label === '필지 지도 · 주황은 선택한 필지' ? layers.svg : undefined} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
-            {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-            {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
-              stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
-              onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
-            <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
-            <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
-            {layers.overlay}
-          </svg>;
-
-  function toggle(feature: ParcelFeature) {
-    const id = feature.properties.pnu;
+  function toggle(id: string) {
+    const feature = visibleByPnu.get(id);
+    if (busy || !feature) return;
     setSelected(value => {
       const next = { ...value };
       if (next[id]) delete next[id];
@@ -169,7 +195,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
       setCandidates(reply.value.candidates ?? []);
       setFeatures(reply.value.features);
-      setSelected(Object.fromEntries((reply.value.selected ?? []).map(feature => [feature.properties.pnu, feature])));
+      const matchedParcels = reply.value.selected ?? [];
+      setSearchParcelsAt(matchedParcels);
+      setSelected(Object.fromEntries(matchedParcels.map(feature => [feature.properties.pnu, feature])));
       setMessage(reply.value.message);
     });
   }
@@ -195,29 +223,43 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
         })}
       </ul>}
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
-      <div className="cv-parcel-canvas">
-        {mapSvg('필지 지도 · 주황은 선택한 필지')}
-        {!parcels.length && <StateBlock tone={emptyTone} title={emptyTitle} compact
-          action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
-          {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}{emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}</StateBlock>}
-        {layers.legend}
-        <button type="button" className="peak-button cv-map-full-open" onClick={() => setMapFull(true)}>지도 확대</button>
+      <div ref={layers.frame} className="cv-atlas-map-frame">
+        <dialog ref={dialog} className="cv-atlas-map-dialog"
+          role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '필지 지도 확대' : '필지 지도'}
+          onClose={() => setMapFull(false)}>
+          {mapFull && <div className="cv-atlas-map-head">
+            <h3>필지 지도 확대</h3>
+            <p>선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
+            <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
+          </div>}
+          <div className="cv-parcel-canvas cv-atlas-map-canvas">
+            <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
+              parcels={parcels} selected={selectedIds} busy={busy} onParcel={toggle}
+              buildings={layers.buildings} planning={layers.planning}
+              empty={!parcels.length && <StateBlock tone={emptyTone} title={emptyTitle} compact
+                action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
+                {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}
+                {emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}
+              </StateBlock>} />
+            {layers.legend}
+            <button ref={expandButton} type="button" className="peak-button cv-map-full-open"
+              hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
+          </div>
+          {!!parcels.length && <div className="cv-atlas-map-key">
+            <span><i className="cv-atlas-map-extent" />불러온 도형 범위</span>
+            <span><i className="cv-atlas-map-selection" />선택 필지</span>
+            <span>빈 영역의 자료 제공 여부 미확인 · 이동 시 추가 조회 없음</span>
+            <select aria-label="표시 필지 선택 또는 해제" value="" disabled={busy}
+              onChange={event => toggle(event.currentTarget.value)}>
+              <option value="" disabled>표시 필지 선택 / 해제</option>
+              {parcels.map(({ properties: { pnu, address } }) => <option key={pnu} value={pnu}>
+                {address ?? pnu}{selectedIds.has(pnu) ? ' (선택됨)' : ''}
+              </option>)}
+            </select>
+          </div>}
+          {mapFull && layers.statuses}
+        </dialog>
       </div>
-      <CvModal open={mapFull && active} onClose={() => setMapFull(false)} title="필지 지도 확대" wide>
-        <p>동일 조회 범위 확대 · 선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
-        <div className="cv-parcel-canvas"><svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label="확대 필지 지도 · 주황은 선택한 필지">
-          {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-          {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
-            stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
-            onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
-          <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
-          <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
-          {layers.overlay}
-        </svg>
-          {layers.legend}
-        </div>
-        {layers.statuses}
-      </CvModal>
       <div className="cv-panel cv-parcel-summary">
         <div>{summaryItems.map(([label, value]) =>
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>

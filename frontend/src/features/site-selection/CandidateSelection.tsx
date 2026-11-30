@@ -302,7 +302,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         </aside>}
         <div id="atlas-layer-slot" className="cv-layer-slot" />
       </section>
-      <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}
+      <ParcelMap key={source.snapshot_id} active={active}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />

@@ -186,16 +186,3 @@ export async function loadParcelDetails(parcel: ParcelFeature, signal: AbortSign
 export function parcelMapProjection(features: ParcelFeature[]) {
   return parcelProjection(extent(features));
 }
-
-export function projectParcels(features: ParcelFeature[], projection = parcelMapProjection(features)) {
-  const rings = features.flatMap(feature => {
-    const parts = polygons(feature);
-    // Skip the entire parcel if the SVG would omit an interior ring.
-    return parts.some(polygon => polygon.length !== 1) ? []
-      : parts.map(([points], index) => ({ feature, index, points }));
-  });
-  if (!projection) return [];
-  return rings.map(({ feature, index, points }) => ({
-    feature, index, points: points.map(point => projection.project(point).join(',')).join(' '),
-  }));
-}

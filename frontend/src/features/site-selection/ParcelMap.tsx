@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
-import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, ViewportRequests, viewportStatus } from './atlas-viewport';
+import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportStatus } from './atlas-viewport';
 import { ParcelDetailRequests } from './parcel-details-requests';
 import { drawableParcels, parcelBounds } from './atlas-map-geometry';
 import { useAtlasLayers } from './atlas-layers';
@@ -78,10 +78,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
-  const selectedIds = useMemo(() => new Set(Object.values(selected).filter(item => {
-    const current = merged.features.find(feature => feature.properties.pnu === item.properties.pnu);
-    return current && !stale.has(item.properties.pnu) && !merged.conflicts.has(item.properties.pnu) && item.properties.source_edition && current.properties.source_edition === item.properties.source_edition;
-  }).map(item => item.properties.pnu)), [selected, merged]);
+  const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
   const status = [message, viewportMessage, staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
@@ -166,15 +163,16 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   useEffect(() => {
     const conflicts = new Set([...merged.conflicts, ...changedSelections(selectedRef.current, merged.features)]);
     if (!conflicts.size) return;
+    for (const id of conflicts) {
+      if (!selectedRef.current[id]) continue;
+      detailRequests.current.invalidate(id);
+      detailControllers.current.get(id)?.abort();
+      detailControllers.current.delete(id);
+    }
+    const selectedSnapshot = selectedRef.current;
     setStale(previous => {
-      const next = recordSelectionConflicts(previous, selectedRef.current, merged.features, merged.conflicts);
-      for (const id of conflicts) {
-        if (!selectedRef.current[id]) continue;
-        detailRequests.current.invalidate(id);
-        detailControllers.current.get(id)?.abort();
-        detailControllers.current.delete(id);
-      }
-      return next.size === previous.size ? previous : next;
+      const next = recordSelectionConflicts(previous, selectedSnapshot, merged.features, merged.conflicts);
+      return next.size === previous.size && [...next].every(id => previous.has(id)) ? previous : next;
     });
   }, [merged]);
 
@@ -184,9 +182,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view);
     void viewportRequest.current.request(view, reply => {
       const incoming = reply?.state === 'ok' ? reply.features : [];
-      const invalid = changedSelections(selectedRef.current, incoming);
+      const selectedSnapshot = selectedRef.current;
+      const invalid = changedSelections(selectedSnapshot, incoming);
       if (invalid.length) {
-        setStale(previous => recordSelectionConflicts(previous, selectedRef.current, incoming));
+        setStale(previous => recordSelectionConflicts(previous, selectedSnapshot, incoming));
         for (const id of invalid) {
           detailRequests.current.invalidate(id);
           detailControllers.current.get(id)?.abort();
@@ -349,7 +348,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
             <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
-              buildings={layers.buildings} planning={layers.planning}
+              buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
+              administrativeLabels={layers.administrativeLabels}
               empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}

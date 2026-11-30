@@ -40,3 +40,20 @@ DB-L3은 결과 JSON의 `last_index_id` / 지역별 `last_index_ids`를 저장�
 - 단순 선형 추정: 지적 6,110,547행 × 792.33B + 건물 2,993,871행 × 684.69B = 총 약 **6.89GB** (표본 포함, 테이블+모든 인덱스). 표본 외 남은 부분 약 6.74GB. 현재 가용량상 단계적 적재는 가능성이 높지만 나머지 형상 분포, 인덱스 성장, WAL·동시 작업과 임시 공간의 실제 peak를 반영하지 않아 30GB 충분을 보장하지 않는다. 재평가 후 DB-L3 실행 여부를 결정한다.
 
 원천 ZIP·대형 SQLite·API 응답은 커밋하지 않았다. 계획구역, 시장 거래·단지·모델·경쟁률·입주 전체와 추가 원본/신원 대사는 후속이다. 실제 사업의 공식 범위, 법률 적용 및 금융 활용을 이 적재로 승인하지 않는다.
+
+## Administrative boundary source assessment and synthetic fixture
+
+The current implementation is a disabled-by-default synthetic-only contract. No real administrative dataset has been acquired or loaded. The migration `0005_administrative_boundaries.sql` is unexecuted against production. The import command accepts a normalized GeoJSON FeatureCollection explicitly marked `synthetic: true`, `crs: EPSG:4326` or `EPSG:5186`, and properties `level`, `code`, `name`. It validates geometry, code lengths and duplicates and writes a single transaction. The edition and reference date are supplied explicitly. It rejects non-synthetic input.
+
+`python -m services.source_geo.administrative_ingest <fixture.json> --edition <id> --classification legal --reference-date YYYY-MM-DD`
+
+The command requires `SOURCE_GEO_POSTGRES_DSN` and database name `source_geo`. Only run against an isolated fixture database. `ATLAS_ADMIN_BOUNDARY_EDITION` enables read-only lookup of an imported synthetic edition in Postgres mode. Synthetic geometry is clearly labelled as such. The current reader also rejects non-synthetic editions. Real ingestion, data validation, permission review and deployment are separate future work.
+
+Official candidate sources reviewed on 2026-11-30:
+
+- [MOLIT nationwide legal eup/myeon/dong standard data](https://www.data.go.kr/data/15029173/standard.do) describes nationwide legal districts and mentions zipped shapefiles. The catalog lists WMS/LINK, real-time updates, and Korea Open Government License type 1 attribution. Actual file edition, identifiers, CRS, geometry validity, exact acquisition path, third-party rights, standalone redistribution, public-service deployment and overseas provision were not verified. No file was acquired. The [KOGL type 1 terms](https://www.kogl.or.kr/info/licenseType1.do) generally allow commercial use and online sharing with attribution. The catalog license label alone does not resolve the separate spatial-data and third-party conditions.
+- [MOLIT administrative district map](https://www.data.go.kr/data/15059008/openapi.do) lists nationwide sido, sigungu, eup/myeon/dong and ri API layers, real-time updates, a January 2025 temporal reference, type 1 attribution and third-party rights. The page does not establish a suitable downloadable edition, CRS or self-hosted redistribution and overseas permissions. Administrative-dong and legal-dong are distinct classifications and cannot be substituted.
+- [MOIS sigungu legal boundaries](https://www.data.go.kr/data/15153310/openapi.do) describes a JSON API sourced from the Korea Local Information Research & Development Institute and lists unrestricted usage. Coverage, CRS, edition, exact geometry/identifiers, public redistribution and overseas provision remain unverified.
+- [MOLIT legal district WMS/WFS](https://www.data.go.kr/data/15123903/openapi.do) describes nationwide legal sigungu, eup/myeon/dong and ri boundaries with type 1 attribution, LINK and real-time update metadata. This is an API description, not a verified permission to archive and redistribute a downloaded edition.
+
+The product frontend has no references to `/api/atlas/reference-wfs` or `/api/atlas/reference-wms`. The server retains those opt-in preview routes and their regression tests. The optional Guro-gu preview instructions in `services/review_ui/README.md` describe a legacy frontend flow absent from the current product. Planning, address resolution and reference intersections have separate external dependencies. Administrative context does not supply roads, imagery, a general basemap or a redevelopment boundary.

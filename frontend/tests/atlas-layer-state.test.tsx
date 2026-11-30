@@ -32,7 +32,7 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
     await act(async () => { renderer = create(<Harness viewport={view} />); });
     await act(wait);
     assert.equal(calls.length, 0);
-    const checkbox = renderer!.root.findByType('input');
+    const checkbox = renderer!.root.findAllByType('input')[1];
     const select = renderer!.root.findByType('select');
     await act(async () => {
       checkbox.props.onChange({ currentTarget: { checked: true } });

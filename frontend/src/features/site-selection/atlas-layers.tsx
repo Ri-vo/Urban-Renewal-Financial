@@ -170,15 +170,65 @@ function layerRow(label: string, control: ReactNode, enabled: boolean, viewport:
   </li>;
 }
 
+const administrativeReply = z.object({
+  type: z.literal('FeatureCollection'),
+  state: z.enum(['ok', 'partial', 'empty', 'outside', 'unavailable', 'query_failed']),
+  coverage: z.string(), level: z.enum(['sido', 'sigungu', 'emd']),
+  source: z.object({ edition: z.string(), classification: z.enum(['legal', 'administrative']),
+    name: z.string(), url: z.string(), reference_date: z.string(), synthetic: z.boolean() }).nullable(),
+  features: z.array(z.object({ type: z.literal('Feature'),
+    geometry: z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()) }),
+    properties: z.object({ code: z.string(), label: z.string(),
+      label_position: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]) }) })),
+});
+
+export async function loadAdministrative(viewport: Viewport, signal: AbortSignal) {
+  const params = new URLSearchParams({ bbox: viewport.bounds.join(','), zoom: String(viewport.zoom) });
+  const response = await fetch('/api/atlas/administrative-boundaries?' + params, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]), cache: 'no-store',
+  });
+  if (!response.ok) throw Error('administrative_boundary_http_' + response.status);
+  const result = administrativeReply.parse(await response.json());
+  const valid = renderLayerFeatures(result.features);
+  const ids = new Set(valid.geometry.features.map(feature => feature.id));
+  return { ...result, geometry: valid.geometry,
+    features: result.features.filter(feature => ids.has(JSON.stringify([feature.properties.label,
+      feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates]))),
+    omitted: valid.omitted, partial: valid.partial };
+}
+
+function useAdministrative(enabled: boolean, viewport: Viewport | null) {
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{ viewport: Viewport; data: Awaited<ReturnType<typeof loadAdministrative>> | null }>();
+  useEffect(() => {
+    setResult(undefined);
+    if (!enabled || !viewport) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void loadAdministrative(viewport, controller.signal).then(data => {
+        if (!controller.signal.aborted) setResult({ viewport, data });
+      }).catch(() => {
+        if (!controller.signal.aborted) setResult({ viewport, data: null });
+      });
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [enabled, viewport, revision]);
+  return { data: enabled && result?.viewport === viewport ? result.data : undefined,
+    retry: () => { setResult(undefined); setRevision(value => value + 1); } };
+}
+
 export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, siteId?: string) {
   const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(false);
+  const [showAdministrative, setShowAdministrative] = useState(false);
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer | null>(null);
   useEffect(() => {
     setShowBuildings(false);
     setSelectedPlanning(null);
   }, [siteId]);
   const viewport = active ? currentViewport : null;
+  const administrativeRequest = useAdministrative(showAdministrative && active, viewport);
+  const administrative = administrativeRequest.data;
   const buildingRequest = useLayer(showBuildings ? 'buildings' : null, viewport);
   const planningRequest = useLayer(selectedPlanning, viewport);
   const building = buildingRequest.data;
@@ -188,6 +238,20 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">레이어</h3>
       <ul>
+        <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
+          onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
+          {showAdministrative && <p className="cv-tech" role="status">{!viewport ? '지도 범위 없음' :
+            administrative === undefined ? '조회 중' : administrative === null ? '조회 실패' :
+              [({ ok: '조회 완료', partial: '일부 결과', empty: '조회 결과 0건',
+                outside: '지원 범위 밖', unavailable: '자료 사용 불가', query_failed: '조회 실패' })[administrative.state],
+                administrative.source && [administrative.source.name, administrative.source.edition,
+                  administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
+                  administrative.source.synthetic ? '합성 자료' : ''].filter(Boolean).join(' · '),
+                '제공 범위 ' + administrative.coverage, administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
+              ].filter(Boolean).join(' · ')}</p>}
+          {administrative?.source?.url.startsWith('https://') &&
+            <a href={administrative.source.url} target="_blank" rel="noreferrer">행정경계 출처</a>}
+        </li>
         {layerRow('건물', <label className="cv-check"><input type="checkbox" checked={showBuildings}
           onChange={event => setShowBuildings(event.currentTarget.checked)} /> 건물 윤곽</label>, showBuildings, viewport, building)}
         {layerRow(selectedPlanning ? planningLayers[selectedPlanning] : '', <label className="cv-layer-select">도시계획
@@ -199,6 +263,8 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
             {Object.entries(planningLayers).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>, !!selectedPlanning, viewport, plan)}
       </ul>
+      {showAdministrative && (administrative === null || (administrative?.state === 'unavailable' || administrative?.state === 'query_failed')) &&
+        <button type="button" className="peak-button" onClick={administrativeRequest.retry}>행정경계 다시 조회</button>}
       {showBuildings && building === null && <button type="button" className="peak-button" onClick={buildingRequest.retry}>건물 다시 조회</button>}
       {selectedPlanning && plan === null && <button type="button" className="peak-button" onClick={planningRequest.retry}>도시계획 다시 조회</button>}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다{(showBuildings || selectedPlanning) && viewport ? ` · 조회 범위 기준 zoom ${viewport.zoom}` : ''}</p>
@@ -214,6 +280,9 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         {viewport && `조회 범위 기준 zoom ${viewport.zoom} · `}불러온 범위의 레이어 · 참고 표시
       </p>}
     </>,
+    administrative: administrative?.geometry,
+    administrativeLabels: administrative?.features.map(feature => ({ id: feature.properties.code,
+      name: feature.properties.label, position: feature.properties.label_position })),
     buildings: building?.geometry,
     planning: plan?.geometry,
   };

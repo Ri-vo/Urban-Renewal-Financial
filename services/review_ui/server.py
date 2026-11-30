@@ -622,6 +622,17 @@ class Handler(ApiHandler):
                 return self.respond(503 if error.code == 'credential_missing' else 502, {'error': error.code})
             except ConnectionError:
                 return
+        if parsed.path == '/api/atlas/administrative-boundaries':
+            from .atlas_administrative import query
+            try:
+                self.check_origin()
+                return self.respond(200, query(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/buildings':
             from .source_geo_postgres import buildings, database_mode
             try:

@@ -224,3 +224,5 @@
 .peak-app .cv-atlas-map-official { background: #c57443; border: 2px solid #62351e; }
 
 .peak-app .cv-atlas-map-search { border: 2px dashed #335f75; }
+
+.peak-app .cv-atlas-admin-label { background: #faf8f2; color: #46545a; padding: 2px 5px; border-radius: 4px; font-size: 12px; pointer-events: none; white-space: nowrap; }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Layer, Map, Source, type MapRef } from 'react-map-gl/maplibre';
+import { Layer, Map, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -36,12 +36,14 @@ type Props = {
   /** Initial and settled camera bounds, including container resizes. WGS84 west/south/east/north. */
   onViewportChange?: (viewport: AtlasViewport) => void;
   empty?: ReactNode;
+  administrative?: AtlasPolygons;
+  administrativeLabels?: { id: string; name: string; position: [number, number] }[];
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, search, empty, buildings, planning }: Props) {
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
@@ -126,6 +128,12 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
         <Layer id="atlas-loaded-fill" type="fill" paint={{ 'fill-color': '#faf8f2' }} />
         <Layer id="atlas-loaded-line" type="line" paint={{ 'line-color': '#817363', 'line-width': 1.5, 'line-dasharray': [3, 3] }} />
       </Source>
+      <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
+        <Layer id="atlas-administrative-line" type="line" paint={{ 'line-color': '#6d7980', 'line-width': 1.5, 'line-dasharray': [3, 2] }} />
+      </Source>
+      {administrativeLabels?.map(label => <Marker key={label.id} longitude={label.position[0]} latitude={label.position[1]}>
+        <span className="cv-atlas-admin-label">{label.name}</span>
+      </Marker>)}
       <Source id="atlas-parcels" type="geojson" data={parcelData}>
         <Layer id={parcelFill} type="fill" paint={{
           'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', ['boolean', ['get', 'official'], false], '#c57443', ['boolean', ['get', 'reference'], false], '#fce1cf', '#fff'],

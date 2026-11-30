@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { loadCatalogMembership, loadViewportParcels, type ParcelFeature } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
@@ -72,6 +73,18 @@ export function recordSelectionConflicts(
     if (selected[id]) next.add(id);
   }
   return next;
+}
+
+export function useSelectedParcelIds(
+  selected: Record<string, ParcelFeature>,
+  merged: ReturnType<typeof mergeParcels>,
+  stale: ReadonlySet<string>,
+) {
+  return useMemo(() => new Set(Object.values(selected).filter(item => {
+    const current = merged.features.find(feature => feature.properties.pnu === item.properties.pnu);
+    return current && !stale.has(item.properties.pnu) && !merged.conflicts.has(item.properties.pnu) &&
+      item.properties.source_edition && current.properties.source_edition === item.properties.source_edition;
+  }).map(item => item.properties.pnu)), [selected, merged, stale]);
 }
 
 export function selectedMapArea(feature: ParcelFeature, stale: ReadonlySet<string>) {

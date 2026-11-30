@@ -244,6 +244,8 @@ The response has `state` (`ok`, `partial`, `unavailable`, `query_failed`, or `zo
 
 The source PRJ WKT is used directly with `always_xy` to transform to WGS84; automatic pyproj EPSG identification has not matched the embedded 5186 declaration exactly. Source geometry alignment and edition applicability require independent validation. These polygons and use labels do not establish legal applicability or development capacity.
 
+Atlas building and planning layer clients may request `view=map` to receive only `building_id` and `label` when present in each feature's properties. Geometry, ordering, layer-level source metadata and response states are preserved. Requests without `view` retain the full properties; other values return 400.
+
 ### GET /api/atlas/catalog
 
 Read-only R6 MOLIT 15160169 historical snapshot search. Optional single parameters `q` (substring in name/province/city), `province`, `city`, `type`, `stage` (exact source values), `page` (1-based) and `page_size` (1–100, default 20). The response `atlas-r6-catalog-v1` includes `state` (`ready`, `empty`, or `stale`), source URL, SHA-256, reference and retrieval dates, total snapshot and filtered counts, pagination, and source-row keyed records. `stale` means more than 365 days after the reference date; it does not establish currency before then. Invalid queries return 400; unavailable or integrity-invalid snapshots return 503. Raw fields preserve recorded zeros and missing tokens; normalized `households` is null for missing and 0 for recorded zero. `confirmed_identity_only` is a dated, bounded identity review, not verified geometry or legal status. PNU, coordinates, geometry and legal area remain null, and legal verdict remains `needs_expert`. Records cannot create or select a finance Site.

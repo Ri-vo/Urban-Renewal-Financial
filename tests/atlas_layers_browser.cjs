@@ -45,6 +45,9 @@ async function run() {
       if (process.env.ATLAS_DEBUG && url.pathname.startsWith('/api')) console.log(url.pathname + url.search, reply.status, body.toString().slice(0, 180));
       if (['/api/atlas/buildings', '/api/atlas/planning'].includes(url.pathname)) {
         const data = JSON.parse(body.toString());
+        assert.equal(url.searchParams.get('view'), 'map');
+        assert(data.features.every(feature =>
+          Object.keys(feature.properties).every(key => key === 'building_id' || key === 'label')));
         requests.push({ path: url.pathname, params: Object.fromEntries(url.searchParams),
           status: reply.status, state: data.state, features: data.features.length });
       }

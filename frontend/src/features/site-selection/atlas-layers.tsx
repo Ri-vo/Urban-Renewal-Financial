@@ -94,7 +94,7 @@ const states = {
 
 async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
   const { bbox, project } = viewport.projection;
-  const params = new URLSearchParams({ bbox: bbox.join(',') });
+  const params = new URLSearchParams({ bbox: bbox.join(','), view: 'map' });
   const isBuilding = layer === 'buildings';
   params.set(isBuilding ? 'zoom' : 'layer', isBuilding ? String(viewport.zoom) : layer);
   const response = await fetch('/api/atlas/' + (isBuilding ? 'buildings' : 'planning') + '?' + params, {

@@ -1,8 +1,11 @@
 """Bounded read-only access to the deployed Source & Geo snapshot."""
+import atexit
 import json
 import os
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import date, timedelta
+from queue import Empty, LifoQueue
+from threading import BoundedSemaphore
 from urllib.parse import parse_qs
 
 from shapely.geometry import box, mapping, shape
@@ -20,6 +23,10 @@ BUILDING_EDITIONS = {
 }
 BUILDING_SHARDS = ['AL_D010_11_20261109', 'AL_D010_41_20261109(2)',
                    'AL_D010_41_20261109(3)', 'AL_D010_41_20261109']
+POOL_SIZE = 4
+POOL_WAIT_SECONDS = 2
+READ_OPTIONS = ('-c default_transaction_read_only=on -c statement_timeout=15000 '
+                '-c lock_timeout=3000 -c idle_in_transaction_session_timeout=20000')
 
 
 def database_mode():
@@ -29,20 +36,83 @@ def database_mode():
     return mode == 'postgres'
 
 
+class SourceGeoPool:
+    def __init__(self, size=POOL_SIZE, wait=POOL_WAIT_SECONDS):
+        self.slots = BoundedSemaphore(size)
+        self.idle = LifoQueue()
+        self.wait = wait
+
+    def _checkout(self, driver, dsn):
+        while True:
+            try:
+                saved_dsn, db = self.idle.get_nowait()
+            except Empty:
+                return driver.connect(dsn, connect_timeout=5, options=READ_OPTIONS)
+            if saved_dsn == dsn and not db.closed and not db.broken:
+                return db
+            self._close(db)
+
+    @staticmethod
+    def _close(db):
+        with suppress(Exception):
+            db.close()
+
+    def close_idle(self):
+        while True:
+            try:
+                _, db = self.idle.get_nowait()
+            except Empty:
+                return
+            self._close(db)
+
+    @contextmanager
+    def borrow(self, driver, dsn):
+        if not self.slots.acquire(timeout=self.wait):
+            raise InventoryUnavailable('source_geo_unavailable')
+        db = None
+        discard = False
+        try:
+            db = self._checkout(driver, dsn)
+            yield db
+        except driver.OperationalError:
+            discard = True
+            raise
+        finally:
+            try:
+                if db is not None:
+                    if not discard and not db.closed and not db.broken:
+                        try:
+                            db.rollback()
+                        except Exception:
+                            discard = True
+                    else:
+                        discard = True
+                    if discard:
+                        self._close(db)
+                    else:
+                        self.idle.put((dsn, db))
+            finally:
+                self.slots.release()
+
+
+_pool = SourceGeoPool()
+atexit.register(_pool.close_idle)
+
+
 @contextmanager
 def connection():
-    # Import lazily so existing file-only deployments do not need psycopg.
+    dsn = os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN')
+    if not dsn:
+        raise InventoryUnavailable('source_geo_unconfigured')
     try:
+        # File-only installations do not need psycopg.
         import psycopg
-        dsn = os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN')
-        if not dsn:
-            raise InventoryUnavailable('source_geo_unconfigured')
-        with psycopg.connect(dsn, connect_timeout=5, options='-c default_transaction_read_only=on') as db:
+        with _pool.borrow(psycopg, dsn) as db:
             yield db
     except InventoryUnavailable:
         raise
     except Exception:
-        # Do not include connection errors: drivers may include connection details.
+        # Driver failures may contain connection configuration.
         raise InventoryUnavailable('source_geo_unavailable') from None
 
 

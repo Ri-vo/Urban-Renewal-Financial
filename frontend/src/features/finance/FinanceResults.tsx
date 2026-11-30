@@ -101,7 +101,9 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
 
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <FinanceSafetyDisclosure session={session} current={false} />
-    <p className="peak-notice" role="status">{session?.view.calculation_error ? `계산 오류 · ${session.view.calculation_error.code}` : '미산정 · 현재 입력으로 재계산하세요.'}</p>
+    <p className="peak-notice" role="status">{session?.view.calculation_error
+      ? '현재 조건으로 결과를 계산하지 못했습니다. 금융 가정과 일정을 확인한 뒤 재계산하세요.'
+      : '미산정 · 현재 입력으로 재계산하세요.'}</p>
   </section>;
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
@@ -109,7 +111,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
   const flowMax = Math.max(1, ...result.periods.map(p => Math.max(p.receipts + p.debt_draw, p.payments + p.principal_repayment + p.interest_paid)));
   return <section aria-label="Finance 계산 결과" className="cv-stack-32" style={{ gap: 40 }}>
     <section aria-labelledby="finance-summary" className="cv-stack" style={{ gap: 20 }}>
-      <h3 id="finance-summary" className="cv-h2">결과 요약</h3>
+      <h3 id="finance-summary" tabIndex={-1} className="cv-h2">결과 요약</h3>
       <div className="cv-finance-cards">
         <section className="cv-surface cv-finance-card" aria-label="현재 가정 경제성 요약"><span className="cv-eyebrow">사업수지</span>
           <dl>{[['가정 매출 (원)', money.format(result.economics.revenue)], ['금융 전 비용 (원)', money.format(result.economics.cost_before_finance)],

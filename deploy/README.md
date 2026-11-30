@@ -22,7 +22,7 @@ docker compose down
 | `URF_MANAGEMENT_POSTGRES_DSN[_FILE]` | Business 앱 계정 연결. 미설정 시 사업관리 저장소는 기본적으로 503을 반환한다. |
 | `URF_MANAGEMENT_MEMORY=1` | 개발용 사업관리 메모리 저장소. Business DSN과 동시에 사용할 수 없다. 컨테이너 재시작 시 X1 세션 및 메모리 사업관리 데이터가 소멸한다. PostgreSQL 사업관리 레코드는 DB에 남는다. |
 | `ATLAS_PARCEL_EXTRACT`, `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`, `ATLAS_POSTGIS_DSN[_FILE]` | 기존 Atlas 선택 옵션. Compose 오버라이드에서 컨테이너 경로를 환경변수에 주입하고 승인된 로컬 데이터만 읽기 전용으로 마운트한다. |
-| `P32_MARKET_SNAPSHOT`, `URF_P32_SNAPSHOT_SHA256` | 파일 모드의 외부 검토 스냅샷 경로와 PostgreSQL 모드의 승인된 스냅샷 SHA-256. |
+| `P32_MARKET_SNAPSHOT`, `URF_P32_SNAPSHOT_SHA256` | 파일 모드의 컨테이너 내부 경로와 PostgreSQL 모드의 승인된 스냅샷 SHA-256. 파일 모드는 Compose 오버라이드에서 해당 자료를 읽기 전용으로 마운트한다. |
 | 공급자 키 | `DATA_GO_KR_SERVICE_KEY`, `VWORLD_API_KEY`, `v_world_api`, `road_add_search_api`, `ATLAS_JUSO_SEARCH_KEY`, `DART_API_KEY`에 기존 값을 주입할 수 있다. 각 키는 `_FILE`도 지원한다. 기존 `VWORLD_DOMAIN` 및 선택 기능 플래그는 오버라이드의 환경변수로 전달한다. |
 
 `/health`는 기존 liveness 응답을 유지한다. `/ready`는 프런트엔드 진입 파일과 구성된 PostgreSQL 연결·대표 테이블 읽기를 확인하며 실패 시 503과 구성요소 이름만 반환한다. Docker healthcheck가 `/ready`를 사용한다. 선택적 데이터 판본, 운영 권한, 쓰기 성공은 실제 API 검증에서 확인한다. Origin 검사는 기존 요청 검증에 적용된다. 제한된 서비스 접근은 배포 환경의 TLS와 인증 프록시 또는 사설 접근 경로에서 시행한다.

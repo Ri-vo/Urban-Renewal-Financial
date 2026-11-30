@@ -1,18 +1,71 @@
-.p32-market-dialog .p32-filter {
+.p32-market-inline,
+.p32-market-dialog[open] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  align-items: end;
-  gap: 0.5rem;
+  gap: 16px;
+  min-width: 0;
+  border-radius: 16px;
+  background: #fff;
+}
+.p32-market-inline { padding: clamp(16px, 2vw, 28px); }
+.p32-market-dialog[open] { width: min(70rem, calc(100vw - 32px)); }
+.peak-app :is(.p32-market-inline, .p32-market-dialog) :is(h2, h3, p) { margin-block: 0; }
+.peak-app .p32-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   border: 0;
-  padding: 0.75rem 0;
+  padding: 0;
+}
+.p32-context { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.p32-context label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.p32-context-mode { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #ebeae5; }
+.peak-app .p32-context-mode button { min-height: 36px; border: 0; background: transparent; color: #3d3c35; }
+.peak-app .p32-context-mode button[aria-pressed=true] { background: #fff; color: #26251e; }
+.p32-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: end;
+  gap: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
   margin: 0;
+  min-width: 0;
+  background: #f7f6f2;
 }
+.p32-filter label { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
+.p32-filter :is(input, select) { width: 100%; min-width: 0; }
+.p32-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #efeee9;
+  color: #3d3c35;
+}
+.p32-status-error { background: #f4e9d6; color: #604915; }
+.p32-status-error span { flex: 1 1 24rem; }
+.p32-market-inline section,
+.p32-market-dialog section { display: grid; gap: 8px; min-width: 0; padding-block: 12px; }
+.p32-market-inline section + section,
+.p32-market-dialog section + section { border-top: 1px solid #e8e5dc; }
+.p32-table { overflow-x: auto; }
+.p32-summary details { overflow-wrap: anywhere; }
+.peak-app .p32-adoption { padding: 14px; border-radius: 12px; background: #f7f6f2; }
+.p32-adoption button { justify-self: start; }
 
-.p32-market-dialog .p32-table {
-  overflow-x: auto;
-}
-
-.p32-market-dialog header,
-.p32-market-dialog section {
-  margin-block-end: 1rem;
-}
+.p32-design-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+.p32-design-summary { min-width: 0; }
+.p32-design-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid #e6e5e0; border-radius: 12px; background: #e6e5e0; }
+.p32-design-metrics > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 15px; background: #faf9f6; }
+.p32-design-metrics span, .p32-design-comparison span { color: #5f5e56; font-size: 13px; }
+.p32-design-metrics strong { overflow-wrap: anywhere; font-size: 19px; line-height: 1.35; }
+.p32-design-metrics small { color: #5f5e56; }
+.p32-design-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.p32-design-comparison > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.p32-design-comparison strong { overflow-wrap: anywhere; }
+@media (max-width: 850px) { .p32-design-overview { grid-template-columns: 1fr; } }

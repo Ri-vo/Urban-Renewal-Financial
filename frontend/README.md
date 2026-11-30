@@ -78,20 +78,14 @@ providers, including the recorded Site and simulated empty/error/stale fixtures.
 the React state selectors, renders components and checks the live loopback API for fallback,
 conflicts, job completion, stale output and Undo.
 
-## Atlas map handoff
+## Atlas 브라우저 검증
 
-- D1/D4 can place `AtlasMap` alongside the candidate list. Pass eligible marker
-  props, the current candidate ID, the busy state, and the existing candidate
-  selection handler. Keep the list and confirmation controls independently usable.
-  Marker selection updates the candidate and clears confirmation. Only the existing
-  confirm-and-connect action submits the Site ID and B1 snapshot to Review/X1.
-- The inline style uses a plain background with no tile, sprite, or glyph
-  provider. Geometry must be a B1 Point with explicit synthetic provenance.
-  The normal offline fixtures have no displayable positions. Gocheok 4 keeps
-  Unknown geometry and the explicit Recorded path. A future basemap or real-site
-  overlay requires separate provider terms, data display rights and provenance.
-- DEV2/I1 can replay `python -m tests.fm1_browser tmp/fm1-browser` and
-  `python -m tests.rt6_browser tmp/rt6-browser` after building, with Chrome and
-  Python Playwright installed. FM1 supplies two points in the test server only.
-  The replay covers keyboard and pointer selection, explicit confirmation,
-  context loss, an unavailable map bundle, and the existing finance boundary.
+프로덕션 빌드 후 Chrome 및 Python Playwright로 현재 등록 후보와 전국 카탈로그의
+기록 사업지 초기화, 입력 보호, 가정 검토, 복원 및 시장 자료의 가격 채택 차단을 점검합니다.
+
+~~~sh
+python -m tests.peak_project_review_browser tmp/peak-project-review
+~~~
+
+독립 개발용 합성 도형 지도는 테스트용 SP2 진입점에서 검증합니다.
+사업지 및 필지 열람은 Atlas의 기본 지도와 전국 후보 상세를 사용합니다.

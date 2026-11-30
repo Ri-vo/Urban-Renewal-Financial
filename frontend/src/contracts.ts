@@ -156,6 +156,17 @@ const legalNoticeEvidence = z.object({
     change_details: z.null(), effective_date: z.null(), current_disclosure_status: z.null(),
   }),
 });
+const projectObservation = z.object({
+  label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
+  version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
+  applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
+});
+const projectReview = z.object({
+  catalog_id: id, key: z.enum(['gocheok4', 'sindang10']), official_project_id: id,
+  identity_url: officialUrl, catalog_date: evidenceDate, status: z.literal('partial'),
+  spatial: z.array(projectObservation), finance: z.array(projectObservation),
+});
+export type ProjectReview = z.infer<typeof projectReview>;
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),
   source: z.literal('sites'),
@@ -165,6 +176,7 @@ const siteSource = z.looseObject({
   records: z.array(site).nullable(),
   total_count: counter.nullable().optional(),
   legal_notice_evidence: legalNoticeEvidence.optional().catch(undefined),
+  project_review: projectReview.optional(),
 });
 const sourceResponse = siteSource.extend({ fallback: siteSource.nullable().optional() });
 const sourceView = z.looseObject({
@@ -204,6 +216,7 @@ export const selectionSchema = z.object({
   site_id: id,
   use_fallback: z.boolean(),
   confirm_assumptions: z.literal(true),
+  catalog_id: id.optional(),
 });
 const selectionReply = selectionSchema.extend({
   selected_mode: mode, original_state: sourceState, mapping_verified: z.literal(false),
@@ -283,9 +296,10 @@ export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snap
 const screening = z.looseObject({
   contract_version: z.literal('b2-screening-1'),
   state: id,
-  rule_scope: z.looseObject({ active_real_rules: z.literal(0), activation: id }),
+  rule_scope: z.looseObject({ active_real_rules: z.literal(0), activation: id.optional() }),
   result: z.looseObject({ threshold: z.string().nullable() }).nullable(),
-}).refine(s => s.rule_scope.activation === 'synthetic' || s.result?.threshold == null);
+}).refine(s => s.result === null || (s.rule_scope.activation !== undefined &&
+  (s.rule_scope.activation === 'synthetic' || s.result.threshold === null)));
 export const viewSchema = z.looseObject({
   contract_version: z.literal('x1-session-candidate-1'),
   revision: version, request_sequence: counter, snapshot_id: snapshot,

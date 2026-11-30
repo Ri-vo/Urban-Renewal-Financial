@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session, SiteSource } from '../../contracts';
-import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel } from '../screening/evidence-copy';
+import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel, sourceName } from '../screening/evidence-copy';
 import {
   candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
   type EvidenceContext, type EvidenceEntry,
@@ -10,6 +10,8 @@ import {
 const entries = { inspector: '후보 상세', screening: '자료 확인', brief: '판단 보고서' };
 const fieldLabels: Record<string, string> = {
   site_name: '사업지 이름', bcr: '자료에 나온 건폐율', far: '자료에 나온 용적률',
+  jurisdiction: '관할 지역', district: '관할 지역', sigungu: '시군구', project_type: '사업 유형',
+  business_type: '사업 유형', project_stage: '추진 단계', stage: '추진 단계', housing_total: '기록 총세대', lot_address: '기록 주소',
 };
 
 const originalAccess = {
@@ -69,7 +71,7 @@ function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
     {priorAmendment && <p>{priorAmendment.number}는 이전 변경 고시 {priorAmendment.cites_prior_amendment}을 인용합니다.</p>}
     <h4>이후 고시 변경 내역</h4>
     <p>{change.authority} · {change.number} · <time dateTime={change.record_date}>{change.record_date}</time></p>
-    {change.document_access === 'contents_unavailable' && <p>Change record found · document contents unavailable.</p>}
+    {change.document_access === 'contents_unavailable' && <p>변경 기록은 확인했으나 문서 내용을 열람할 수 없습니다.</p>}
     <p>변경 내용·효력 발생일·현재 공개 여부 미확인.
       {metadataUrl && <> <a href={metadataUrl} target="_blank" rel="noopener noreferrer">정보공개포털 기록 (새 탭)</a></>}
     </p>
@@ -99,7 +101,7 @@ export function EvidenceReader(props: ReaderProps) {
     : props.candidate;
   const source = 'session' in props ? props.session.view.source : props.source;
   const row = current && source && selectedEvidenceRow(source, current.siteId, current.siteVersion);
-  const fields = row ? Object.keys(row.fields) : [];
+  const fields = row ? Object.keys(fieldLabels).filter(key => Object.hasOwn(row.fields, key)) : [];
   const projection = !context || invalidated ? null : 'sessionId' in context
     ? ('session' in props ? projectEvidence(props.session, context, field) : null)
     : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, field) : null);
@@ -148,14 +150,14 @@ export function EvidenceReader(props: ReaderProps) {
       {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
       {context && !stale && !unavailable && fields.length > 0 &&
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
-          {fields.map(key => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : key}</option>)}
+          {fields.map((key, index) => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${index + 1}`}</option>)}
         </select></label>}
       {projection?.state === 'available' ? <>
         <h3>{projection.notices ? '서울시 사업지 목록에 나온 값' : '자료에 나온 값'}</h3>
         <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : String(projection.observation.value)}
           {' '}{projection.observation.unit ?? '단위 미확인'} · {observationLabel(projection.observation.status)}</p>
         <details><summary>어떤 자료를 사용했나요?</summary><dl>
-          <dt>자료 이름</dt><dd>{projection.source.id === 'OA-22856' ? '서울시 정비사업 목록' : projection.source.id ?? '미확인'}</dd>
+          <dt>자료 이름</dt><dd>{sourceName(projection.source.id)}</dd>
           <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
           <dt>기준일 / 조회일</dt><dd>{projection.source.referenceDate ?? '미확인'} / {projection.source.retrievedAt ?? '미확인'}</dd>
           <dt>이 자료로 확인할 수 있는 내용</dt><dd>{plainText(projection.source.scope, '자세한 내용은 원문에서 확인해 주세요')}</dd>
@@ -166,7 +168,6 @@ export function EvidenceReader(props: ReaderProps) {
           <dl>
             <dt>원문 접근</dt><dd>{originalAccess[projection.original.access][0]}</dd>
             <dt>문서 내 위치</dt><dd>{projection.original.locator ?? '미확인'}</dd>
-            <dt>원문 관리번호</dt><dd>{projection.source.recordId ?? '미확인'}</dd>
             <dt>적용 판본</dt><dd>미확정</dd>
           </dl>
           <p>{originalAccess[projection.original.access][1]}</p>
@@ -177,7 +178,7 @@ export function EvidenceReader(props: ReaderProps) {
               <thead><tr><th scope="col">비교 항목</th>{projection.original.conflicts.map((version, i) =>
                 <th scope="col" key={i}>{version.version ?? '판본 미확인'}</th>)}</tr></thead>
               <tbody>
-                <tr><th scope="row">출처</th>{projection.original.conflicts.map((version, i) => <td key={i}>{version.sourceId ?? '미확인'}</td>)}</tr>
+                <tr><th scope="row">출처</th>{projection.original.conflicts.map((version, i) => <td key={i}>{sourceName(version.sourceId)}</td>)}</tr>
                 <tr><th scope="row">기준일</th>{projection.original.conflicts.map((version, i) => <td key={i}>{version.referenceDate ?? '미확인'}</td>)}</tr>
                 <tr><th scope="row">효력 상태</th>{projection.original.conflicts.map((version, i) => <td key={i}>{effectiveStatus[version.effectiveStatus]}</td>)}</tr>
               </tbody>

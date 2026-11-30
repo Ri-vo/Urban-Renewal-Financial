@@ -1,5 +1,5 @@
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
-import { MarketDialog } from './features/market/MarketDialog';
+import { MarketDialog, type MarketReference } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
@@ -7,15 +7,15 @@ import { CandidateSelection } from './features/site-selection/CandidateSelection
 import { CandidateSummary } from './features/screening/ScreeningSummary';
 import type { Source } from './features/site-selection/CandidateSelection';
 import { Composition, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
-import type { CompositionDraft } from './features/finance/FinanceAssumptionForm';
+import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
 import { Finance } from './features/finance/FinanceResults';
 import { InvestmentExport } from './features/investment-export/InvestmentExport';
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
-import { RecordedRebind } from './features/recorded-rebind/RecordedRebind';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
-import { capturePlan, planFootprint, validFootprint } from './features/spatial-studio/studio-model';
+import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { capturePlan, planFootprint, quantityForPlan, validFootprint } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
@@ -53,10 +53,10 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject, managementAtlasProjectId, reloadManagement } = useWorkspace();
-  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string } | null>(null);
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
+  liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
+  const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
+  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
-  const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
+  const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? (independent ? 'assumed' : 'candidate'));
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
   const seenMemoRevision = useRef(memoRevision);
   useEffect(() => {
@@ -90,19 +90,21 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (memo.state === 'saved') setReview(current => ({ ...current, note: memo.note }));
     } catch { /* Preserve current input when storage is unavailable. */ }
   }, [proposalId, memoRevision]);
-  const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
-    ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
-    : '검토할 후보를 선택하세요.');
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
+  const [draftReset, resetDraft] = useState(0);
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [pricingDirty, setPricingDirty] = useState(false);
   const compositionFormId = useId();
-  const [timing, setTiming] = useState<TimingReply | null>(null);
+  const [timing, setTiming] = useState<TimingReply | null>(liveReview?.timing ?? null);
+  const [timingDraft, setTimingDraft] = useState(false);
   const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
@@ -112,9 +114,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const transferred = useRef(false);
   function currentLiveReview() {
     return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current } : undefined;
+      screeningTemplate: screeningTemplate.current, timing } : undefined;
   }
-  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
+  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
   useEffect(() => () => {
     const live = liveSessions.current;
     if (transferred.current || !live) return;
@@ -145,18 +147,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
-  async function task(work: () => Promise<void>) {
+  async function task(work: () => Promise<void>, failure?: string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setTiming(null);
-    setTimingError('');
+    setMessageError(false);
     try {
       await work();
     } catch (error) {
       const sourceChanged = error instanceof ApiError && error.code === 'source_snapshot_changed';
-      setMessage(sourceChanged ? '원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.'
-        : '작업 실패 · 연결과 현재 입력을 확인한 뒤 다시 시도하세요.');
+      setMessageError(true);
+      setMessage(sourceChanged ? '원천 자료가 달라져 열지 못했습니다. 후보 자료를 다시 조회한 뒤 검토를 시작하세요.'
+        : failure ?? '작업을 완료하지 못했습니다. 현재 입력을 확인하고 다시 시도하세요.');
     } finally {
       lock.current = false;
       setBusy(false);
@@ -196,6 +198,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     baselinePlan.current = capturePlan(next, next.view.request);
     setCaseName(example);
     setFinanceMode('finance');
+    setScreeningTab('status');
+    setScheduleDirty(false);
+    setPricingDirty(false);
+    setTiming(null); setTimingDraft(false); setTimingError('');
     setEntryMode(entry);
     setSaved(null);
     if (!preserveJudgment) setReview(blankNote);
@@ -208,7 +214,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setLastRun(reviewState.currentResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(entry === 'assumed' ? '가정 경제성 · 공식 Site 미연결 · 현재 입력으로 재계산하세요.' : '후보 선택 완료 · 원천과 가정을 확인하세요.');
+    setMessage(entry === 'assumed' ? '독립 가정 분석을 열었습니다. 예시 입력을 확인한 뒤 재계산하세요.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -225,6 +231,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }
       const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
       screeningTemplate.current = next.view;
+      setScreeningTab('status');
       baseline.current = inputs.restoreA;
       baselinePlan.current = capturePlan(next, inputs.restoreA);
       publish(hideResult(reply), next);
@@ -236,33 +243,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
-  function openRebound(target: Session) {
-    const origin = currentLiveReview();
-    if (!origin || !onRebound || storageUnavailable) return false;
-    const request = target.view.request;
-    const opened = onRebound(origin, { session: target, baseline: request, pair: null, lastRun: target,
-      screeningTemplate: target.view, needsRefresh: false, decisionInherited: false },
-      reviewState.saveInputs({ ...blankNote, case: 'gocheok_hold', entryMode: 'candidate',
-        restoreA: request, restoreB: request, sourceSelection: target.source_selection,
-        sourceSnapshot: target.view.snapshot_id }));
-    if (opened) transferred.current = true;
-    return opened;
-  }
-
-  function recoverOrigin() {
-    if (!session) return;
-    const origin = session;
-    void task(async () => {
-      await restore({ ...review, decisionBasis, case: caseName, entryMode,
-        restoreA: baseline.current ?? origin.view.request, restoreB: origin.view.request,
-        sourceSelection: null, sourceSnapshot: origin.view.snapshot_id });
-      await release(origin);
-    });
-  }
-
   async function createBoundSession(example: typeof caseName, selection?: SourceSelection | null) {
     if (selection) {
-      const { response } = await api.source(selection.source_case);
+      const { response } = selection.catalog_id ? await api.projectSource(selection.catalog_id) : await api.source(selection.source_case);
       const source = selection.use_fallback ? response.fallback : response;
       if (!source) throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       return selectSource(selection, source, response);
@@ -296,6 +279,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   function publish(reply: Session, previous: Session) {
     setSession({ ...reply, source_selection: previous.source_selection });
+    setTiming(null); setTimingError('');
+    setPricingDirty(false);
     setNeedsRefresh(false);
     setDraft(null);
     setFootprintDraft(null);
@@ -313,8 +298,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       return;
     }
     setMessage(command.operation === 'undo'
-      ? '직전 대안 입력 복원 · 재계산 전 미산정'
-      : '조건 적용 완료 · 이전 결과를 숨겼습니다.');
+      ? '직전 입력을 복원했습니다. 사업수지에서 재계산하면 복원한 조건의 결과를 볼 수 있습니다.'
+      : '수정안에 적용했습니다. 사업수지에서 재계산하면 변경한 조건의 결과를 볼 수 있습니다.');
   }
 
   async function refresh(base: Session) {
@@ -338,7 +323,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setCalculating(false);
     }
     publish(reply, base);
-    setMessage('현재 계산 상태를 확인하세요.');
+    setMessage(reviewState.currentResult(reply) ? '현재 수정안과 금융 가정으로 계산했습니다. 아래 결과 요약과 월별 원장을 확인하세요.'
+      : '현재 가정으로 계산 결과를 표시할 수 없습니다. 결과 영역의 확인 항목을 확인하세요.');
     if (pair && reviewState.currentResult(reply)) await compare({ ...reply, source_selection: base.source_selection });
   }
 
@@ -362,16 +348,22 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   useEffect(() => {
     if (!entryRequest) return;
-    if (entryRequest.mode === 'candidate') setEntryMode('candidate');
-    else void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'));
+    if (entryRequest.mode === 'assumed' && !session && !saved) {
+      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+        '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
+    }
     onEntryHandled?.();
   }, [entryRequest]);
 
+  const project = session?.view.source.project_review;
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-  useEffect(() => {
-    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : saved?.restoreB.plan.site_id ?? '검토 대상 미선택'));
-  }, [caseLabel, selectedName, entryMode, !!session, saved]);
-
+  const reviewLabel = entryMode === 'assumed' ? '독립 가정 분석'
+    : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
+  const activeCandidate = session?.source_selection
+    ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
+    : undefined;
+  const planVersion = session?.view.request.plan.version;
+  const appliedUnits = session ? quantityForPlan(session)?.values.general_sale_units : undefined;
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
   const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
@@ -379,7 +371,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty;
+  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
   const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
@@ -399,7 +391,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const exportKey = exportSession
     ? [exportSession.session_id, exportSession.event_version, exportComparison?.pair_id].join(':') : 'unavailable';
   const canCalculate = reviewState.canCalculate(session, {
-    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint),
+    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint, project ? 4 : 1),
   }, screeningTemplate.current);
   const canCompare = !busy && !needsRefresh && !!currentResult &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
@@ -415,63 +407,124 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     decision: ['판단과 근거', undefined],
   };
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
-  function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
-  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
+  function startAssumed() {
+    if (independent || caseLabel) {
+      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+        '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
+    } else {
+      onOpenIndependent?.();
+    }
+  }
+  const switchDraftBlocked = draftBlocked || timingDraft;
+  const switchBlocked = busy || switchDraftBlocked || needsRefresh;
+  const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
+  const editKey = [session?.session_id, session?.event_version, draftReset].join(':');
+  function confirmReplacement() {
+    return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 금융 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
+  }
+  function discardDraft() {
+    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setTimingDraft(false); setTimingError('');
+    resetDraft(reset => reset + 1);
+  }
+  function applyMarketPrice(next: Session, previous: Session) {
+    if (pair) void release(pair.baseline);
+    publish(next, previous);
+    setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
+    setDecisionInherited(true);
+    setMessage('승인된 가격을 현재 금융 가정에 반영했습니다. 사업수지에서 재계산하세요.');
+  }
+  return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
     <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
         <InvestmentExport key={`${exportKey}:${page}`} api={api} session={exportSession}
           scope={page === 'finance' ? 'finance' : 'decision_brief'} comparison={exportComparison} policyDisclosure={disclosure} />
       </div>}
     </div>
-    <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
+    {session && reviewStage && <section className="cv-review-context" aria-label="현재 검토 대상">
+      <div><span>{entryMode === 'assumed' ? '사업지 미연결' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
+        <strong>{reviewLabel}</strong></div>
+      <div><span>{page === 'screening' ? '자료 범위' : '현재 계산에 쓰는 개발안'}</span>
+        <strong>{page === 'screening' ? (project ? '사업지 기록 · 부분 자료' : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정')
+          : '수정안 (B) · 판본 ' + planVersion}</strong></div>
+      <p>{page === 'spatial' ? '기준안 (A)은 최초 입력입니다. 적용한 수정안 (B)을 사업수지에서 계산합니다.'
+        : project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
+        : page === 'finance' ? '개발 물량과 금융 입력을 검토용 가정으로 사용합니다.'
+        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>
+    </section>}
+    <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
+      role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
+      projectReference={market.reference ?? (!market.siteId ? project?.key : undefined)}
+      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id : undefined)}
       session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
         session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
       adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
       onAdopted={(next, previous) => {
-        publish(next, previous);
-        setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
-        setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+        applyMarketPrice(next, previous);
         setMarket(null);
       }}
       onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
-    {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
+    {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
+        '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
-      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
         managementProjectId={managementAtlasProjectId}
-        connectLock={caseLabel && !managementAtlasProjectId ? '독립 제안 검토 중에는 다른 사업지를 연결할 수 없습니다.' : undefined}
-        onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label })}
-        onExample={example => { if (caseLabel || managementAtlasProjectId) return; void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); }); }}
-        onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId) return; void task(async () => {
-          setMessage('사업지 자료와 검토 가정을 불러오는 중');
-          await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
-          setMessage('사업지 검토를 시작했습니다. 금융 입력은 미검증 가정이며 법적 적용 여부는 확인이 필요합니다.');
+        activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
+        onResume={() => navigate('screening')}
+        onOpenCandidate={independent && !managementAtlasProjectId ? onOpenCandidate : undefined}
+        switchBlocked={switchBlocked}
+        connectLock={caseLabel && !managementAtlasProjectId ? '이 제안의 입력을 보존하려면 업무 홈에서 새 사업지 검토를 여세요.' : undefined}
+        onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label,
+          reference: siteId === 'seoul:OA-22856:1081' && siteVersion === '07fc3b2ee27f98099fa661ede66c2dcfc363a9f80bfc0e0d0f323df23a0f1bcd' &&
+            session?.view.snapshot_id !== snapshot ? 'gocheok4' : undefined })}
+        onProjectMarket={(opener, source) => {
+          const site = source.records?.[0];
+          if (!site || !source.project_review) return;
+          setMarket({ entry: 'Atlas Inspector', opener, siteId: site.site_id, siteVersion: site.version,
+            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: source.project_review.key, officialId: source.project_review.official_project_id });
+        }}
+        onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId || !confirmReplacement()) return; void task(async () => {
+          if (!selection.catalog_id || selection.catalog_id !== source.project_review?.catalog_id) {
+            throw new ApiError('binding_mismatch');
+          }
+          setMessage('사업지 기록과 검토 입력을 불러오는 중');
+          await replace('gocheok_hold', () => selectSource(selection, source, original));
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
-        }); }} /></div>
+        }, session ? '새 사업지를 연결하지 못했습니다. 기존 검토 대상과 입력을 유지했습니다. 다시 시도하세요.'
+          : '사업지를 연결하지 못했습니다. 후보 상세에서 다시 시도하세요.'); }} /></div>
     </div>
     <div className="peak-stack" hidden={page !== 'screening'}>
       <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>
-      {session && <div role="tablist" aria-label="확인 항목 점검 보기" className="cv-screen-tabs">
+      {session && <div role="tablist" aria-label="확인 항목 점검 보기" className="cv-screen-tabs" onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 'status' : event.key === 'End' ? 'market'
+          : screeningTab === 'status' ? 'market' : 'status';
+        setScreeningTab(next);
+        document.getElementById('screening-tab-' + next)?.focus();
+      }}>
         <button type="button" role="tab" id="screening-tab-status" aria-selected={screeningTab === 'status'} aria-controls="screening-panel"
-          onClick={() => setScreeningTab('status')}>자료 상태</button>
+          tabIndex={screeningTab === 'status' ? 0 : -1} onClick={() => setScreeningTab('status')}>자료 상태</button>
         <button type="button" role="tab" id="screening-tab-market" data-testid="market-open-screening" aria-selected={screeningTab === 'market'} aria-controls="screening-panel"
-          onClick={() => setScreeningTab('market')}>시장 근거</button>
+          tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
-        {(!session || screeningTab === 'status') && <CandidateSummary session={session} />}
+        {(!session || screeningTab === 'status') && <>
+          {project && <ProjectReviewEvidence project={project} page="screening" />}
+          <CandidateSummary session={session} />
+        </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
-          session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
-          onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-market')?.focus()); }}
+          projectReference={project?.key} projectOfficialId={project?.official_project_id} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
-            publish(next, previous);
-            setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
-            setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+            applyMarketPrice(next, previous);
             setScreeningTab('status');
           }}
           onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
@@ -480,31 +533,63 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
+      {project && <ProjectReviewEvidence project={project} page="spatial" />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
         footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh}
-        formId={compositionFormId} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+        financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+        onApply={() => {
+          const request = session.view.request;
+          if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
+          void task(() => mutate(session, { operation: 'edit', request: {
+            ...request, plan: { ...request.plan,
+              ...(project ? { evidence_status: Number(footprint) === Number(baselinePlan.current && planFootprint(baselinePlan.current.request))
+                ? 'observed' : 'assumed' } : {}),
+              areas: { ...request.plan.areas as object, building_footprint_m2: footprint },
+            },
+          } }));
+        }}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
     <div className="cv-stack-32 peak-stack" hidden={page !== 'finance'}>
-      {session && <nav className="cv-finance-modes" aria-label="분석 모드"><a href="#/atlas" aria-current={entryMode !== 'assumed' ? 'page' : undefined}>{entryMode !== 'assumed' && typeof selectedName === 'string' ? `사업지 연결 · ${selectedName}` : '사업지 연결'}</a><a href="#/finance" aria-current={entryMode === 'assumed' ? 'page' : undefined}>가정 분석 · 사업지 없음</a></nav>}
-      <button type="button" data-testid="market-open-finance" onClick={event =>
-        setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
-      {entryMode === 'assumed' && session && <section aria-label="사업지 연결" className="cv-panel cv-unlinked"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다<br />사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다</p>
-        {session.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}</section>}
+      <div className="cv-finance-toolbar">
+        <div className="cv-finance-modes" role="group" aria-label="분석 모드">
+          <button type="button" aria-pressed={entryMode === 'candidate'} disabled={switchBlocked || (entryMode === 'candidate' && !!session)}
+            onClick={onOpenCandidate}>사업지 검토</button>
+          <button type="button" aria-pressed={entryMode === 'assumed'} disabled={switchBlocked || (entryMode === 'assumed' && !!session)}
+            onClick={independent ? startAssumed : onOpenIndependent}>독립 가정 분석</button>
+        </div>
+        {session && entryMode === 'candidate' && <a className="peak-button" href="#/atlas">검토 대상 변경</a>}
+        <button type="button" data-testid="market-open-finance" onClick={event =>
+          setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
+        {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
+      </div>
+      {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
+        <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
+      {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
-        <h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
-        <Composition key={'composition:' + session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
+        <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
+          <a href="#/spatial">수정안 물량 편집</a></div>
+        <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {appliedFootprint ?? '미입력'}{appliedFootprint && '㎡'}
+          {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
+        {project ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh}
+          blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+          onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
+            ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
+          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
-          onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
+          onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
+            ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
         {draftBlocked && <p className="cv-note-sand" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
+        {pricingDirty && <p className="cv-tech">공사비 기준을 저장하거나 편집을 취소한 뒤 재계산하세요.</p>}
         {scheduleDirty && <p className="cv-tech">기간·월별 가정을 먼저 적용한 뒤 재계산하세요.</p>}
-        {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
+        {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
+        {!busy && !needsRefresh && !draftBlocked && !currentResult && <p className="cv-tech">현재 조건의 계산 결과가 없습니다. 재계산을 누르면 결과를 확인할 수 있습니다.</p>}
         <FinanceAssumptionNotice session={session} />
-        <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <ConstructionPricing key={`pricing:${session.session_id}:${session.event_version}`} request={session.view.request}
-          disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <details><summary>문의용 계산 설정 보기</summary><p>계산 문제를 문의할 때 사용하는 기록입니다. 입력한 값은 위의 가정과 일정에서 확인할 수 있습니다.</p><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
-        <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request}
+          disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
+          '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
@@ -517,7 +602,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </details>}
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
-        recalculate={rateChanged && canCalculate && !scheduleDirty && session && (!draft || draft.valid) ? (
+        recalculate={!project && rateChanged && canCalculate && !scheduleDirty && !pricingDirty && session && (!draft || draft.valid) ? (
           draftBlocked
             ? <button type="submit" form={compositionFormId} data-recalculate>다시 계산</button>
             : <button onClick={() => void task(() => calculate(session))}>다시 계산</button>
@@ -525,11 +610,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         ready={canCompare}
         onCompare={() => { if (session) void task(() => compare(session)); }}
         timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
-          <SalesTiming key={session.session_id} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
-            onDirty={() => { setTiming(null); setTimingError(''); }}
+          <SalesTiming key={[session.session_id, draftReset].join(':')} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
+            onDirty={() => { setTiming(null); setTimingDraft(true); setTimingError(''); }}
             onRun={inputs => void task(async () => {
               try {
                 setTiming(await api.salesTiming(session, inputs));
+                setTimingDraft(false); setTimingError('');
                 setMessage('계약·수납 시차 비교 결과를 확인하세요.');
               } catch (error) {
                 setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');

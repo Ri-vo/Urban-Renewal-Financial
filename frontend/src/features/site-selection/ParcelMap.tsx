@@ -57,9 +57,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const unmapped = chosen.filter(parcel => !parcel.site).length;
   // 지도 영역이 비었을 때 이유를 조회 중 · 0건 · 미지원 · 실패로 나눠 보여준다
   const emptyTone: StateTone = /조회 중/.test(message) ? 'loading'
-    : /미설정|사용 불가|인증 실패|지원 범위 밖/.test(message) ? 'unsupported'
+    : /미설정|연결되지 않아|사용 불가|사용할 수 없|인증 실패|지원 범위 밖/.test(message) ? 'unsupported'
     : /실패|제한|초과/.test(message) ? 'error' : 'empty';
-  const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지적 자료를 쓸 수 없는 상태입니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
+  const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지도에서 필지를 확인할 수 없습니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
   const summaryItems: [string, string][] = [['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`], ['면적 반영', chosen.length ? `0 / ${chosen.length}건` : '–']];
 
   useEffect(() => {

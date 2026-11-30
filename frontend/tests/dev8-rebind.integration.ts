@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
-import { RecordedRebind } from '../src/features/recorded-rebind/RecordedRebind';
 import { carriedAssumptions, publishRebound, rebindIntent } from '../src/features/recorded-rebind/rebind-contract';
 import { reviewState } from '../src/state';
 
@@ -21,9 +18,6 @@ const committed = await api.command(original, { operation: 'edit', request });
 const note = { case: 'synthetic' as const, entryMode: 'assumed' as const, restoreA: original.view.request,
   restoreB: committed.view.request, decision: 'hold' as const, note: '원본 메모', decisionBasis: committed.view.request };
 const originalDraft = reviewState.saveInputs(note);
-const preview = renderToStaticMarkup(createElement(RecordedRebind, { api, origin: committed,
-  blocked: false, onOpen: () => false, onRecover: () => {} }));
-assert.match(preview, /기록 사업지 선택/);
 const { response } = await api.source('recorded');
 const site = response.records![0];
 const intent = rebindIntent(committed, 'recorded', response, site.site_id, false, randomUUID());

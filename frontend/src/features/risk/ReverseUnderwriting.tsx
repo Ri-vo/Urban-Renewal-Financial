@@ -58,7 +58,7 @@ function failure(e: unknown) {
 type Rule = { metric: string; op: string; value: string; percentDraft?: string };
 
 // Keep API fractions exact; the editable percentage is a separate decimal draft.
-function percentageFraction(raw: string): string {
+export function percentageFraction(raw: string): string {
   if (raw.length > 64 || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return '';
   const [whole, fraction = ''] = raw.replace(/^-/, '').split('.');
   let n = BigInt((whole || '0') + fraction);
@@ -69,7 +69,7 @@ function percentageFraction(raw: string): string {
   return (raw.startsWith('-') && n !== 0n ? '-' : '') + n + '/' + d;
 }
 
-function percentageText(value: string): { text: string; approximate: boolean } {
+export function percentageText(value: string): { text: string; approximate: boolean } {
   if (!/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(value)) return { text: '', approximate: false };
   const [numerator, denominator] = value.split('/').map(BigInt);
   const scale = 10n ** 16n;
@@ -217,6 +217,8 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <option value="true">예</option><option value="false">아니요</option></select></label> :
             rule.metric === 'profit_margin' ? <label>목표값 (%)<input inputMode="decimal" value={rule.percentDraft ?? percentageText(rule.value).text}
               onChange={e => {setRule({...rule, percentDraft:e.target.value, value:percentageFraction(e.target.value)});configurationChanged();}} />
+              {rule.percentDraft !== undefined && !/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value) &&
+                <small>지원되는 범위의 백분율을 입력하세요. 정확한 분자·분모는 각각 16자리 이내여야 합니다.</small>}
               {rule.percentDraft === undefined && percentageText(rule.value).approximate &&
                 <small>표시값은 근사치이며 수정하지 않으면 기존 정확한 비율을 유지합니다.</small>}
             </label> : <label>목표값<input value={rule.value} onChange={e => {setRule({...rule,value:e.target.value});configurationChanged();}} /></label>}

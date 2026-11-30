@@ -4,6 +4,7 @@ import type { SourceSelection } from '../../contracts';
 import type { Source } from './CandidateSelection';
 import type { CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
+import { evidenceUrl } from '../evidence/evidence-reader';
 
 const verificationLabels = {
   confirmed_identity_only: '사업지 식별만 확인',
@@ -88,9 +89,9 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <div><dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd></div>
       <div><dt>사업 유형</dt><dd>{record.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>
       <div><dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
-      <div><dt>원천</dt><dd><a href={source.url}>국토교통부 전국 도시정비사업 CSV</a></dd></div>
+      <div><dt>원천</dt><dd>{evidenceUrl(source.url) ? <a href={evidenceUrl(source.url)!} target="_blank" rel="noopener noreferrer">국토교통부 전국 도시정비사업 CSV</a> : '국토교통부 전국 도시정비사업 CSV'}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
-      <div><dt>카탈로그 검토 상태</dt><dd>{project ? <a href={project.identity_url}>공식 사업지 기록 연결</a> : verificationLabels[record.verification]}</dd></div>
+      <div><dt>카탈로그 검토 상태</dt><dd>{project ? (evidenceUrl(project.identity_url) ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록 연결</a> : '공식 사업지 기록 연결') : verificationLabels[record.verification]}</dd></div>
       <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
       <div><dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd></div>

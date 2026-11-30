@@ -675,4 +675,20 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);
+// A changed/expired anonymous workspace must not restore another workspace's
+// tab drafts, proposal registry, or corporate policy. The scope is not a credential.
+const alphaScope = document.querySelector<HTMLMetaElement>('meta[name="peak-alpha-workspace"]')?.content;
+const root = document.getElementById('root')!;
+let canOpen = true;
+if (alphaScope) {
+  try {
+    if (sessionStorage.getItem('peak-alpha-workspace') !== alphaScope) {
+      sessionStorage.clear();
+      sessionStorage.setItem('peak-alpha-workspace', alphaScope);
+    }
+  } catch {
+    canOpen = false;
+    root.textContent = '검토 자료를 안전하게 분리할 수 없습니다. 새 브라우저 프로필에서 다시 접속하세요.';
+  }
+}
+if (canOpen) createRoot(root).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);

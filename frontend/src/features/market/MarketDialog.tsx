@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { Housing, obj, Sources, Supply, Table, value, won } from './MarketEvidenceSections';
+import { Housing, obj, quartiles, Sources, Supply, Table, value, won } from './MarketEvidenceSections';
 import { MarketSummary } from './MarketSummary';
 import type { MarketEvidence, PriceIntent, PricePreview } from './market-contract';
 
@@ -261,11 +261,19 @@ export function MarketDialog(props: Props) {
       {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
     </section>
     </div>
+    {analysis?.state === 'empty' && <p className="p32-status">자료 조회를 완료했습니다. 현재 조건에 맞는 거래가 없습니다. 기간이나 범위를 바꿔 다시 조회하세요.</p>}
+    {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
+    {result && <details><summary>거래 및 단지 가중 가격 분포</summary>
+      <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).transaction_weighted_krw_per_exclusive_m2)}</p>
+      <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).complex_weighted_krw_per_exclusive_m2)}</p>
+    </details>}
     {context && !filtersUnavailable && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
       submit={e => { e.preventDefault(); if (draft !== filters) setDecisions({}); setFilters(draft); }} reset={() => {
         setDraft(defaultFilters); setFilters(defaultFilters); setDecisions({});
       }} />}
+
     {result && <>
+
       <section><h3>비교 단지</h3><label>정렬 <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}>
         <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
         {!complexes.length && <p>선택할 수 있는 단지가 없습니다.</p>}
@@ -290,6 +298,7 @@ export function MarketDialog(props: Props) {
       <Housing market={market} housingType={housingType} setHousingType={value => { if (!adoptionRunning) setHousingType(value); }} />
       <Supply indicators={result.indicators} />
     </>}
+
     {result && <Sources evidence={result} />}
   </>;
   if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-labelledby={title}>{body}</section>;

@@ -5,7 +5,8 @@ import re
 import signal
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import BoundedSemaphore, Lock
+from time import monotonic
 from urllib.parse import urlsplit, parse_qs
 from services.x1_consumer.api import Handler as ApiHandler
 from services.x1_consumer.sessions import SessionError
@@ -19,6 +20,8 @@ from .atlas_inventory_source import inventory_source
 from .atlas_parcels import InventoryUnavailable
 
 from . import runtime
+from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
+                           MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
@@ -36,6 +39,68 @@ EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(g
 
 
 class Handler(ApiHandler):
+    def handle_one_request(self):
+        self.alpha_workspace = None
+        self.alpha_cookie = None
+        self._alpha_slot = False
+        self._alpha_lease = False
+        try:
+            return super().handle_one_request()
+        finally:
+            if self._alpha_lease:
+                with STORE_INIT:
+                    active = self.server.alpha_active
+                    owner = self.alpha_workspace
+                    active[owner] -= 1
+                    if not active[owner]:
+                        del active[owner]
+                    if owner in self.server.alpha_stores:
+                        store, _ = self.server.alpha_stores[owner]
+                        self.server.alpha_stores[owner] = (store, monotonic())
+            if self._alpha_slot:
+                self.server.alpha_request_slots.release()
+
+    def _reject_access(self, error):
+        import json
+        body = json.dumps({'error': error.code}).encode('utf-8')
+        self.close_connection = True
+        self.send_response(error.status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+        return False
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        alpha = getattr(self.server, 'alpha_access', None)
+        if alpha is None:
+            return True
+        try:
+            self.alpha_workspace, self.alpha_cookie = alpha.authorize(
+                self.headers, self.command, self.path, self.client_address[0], self.server.server_port)
+            if urlsplit(self.path).path not in ('/health', '/ready'):
+                if not self.server.alpha_request_slots.acquire(blocking=False):
+                    raise AccessError('request_capacity', 503)
+                self._alpha_slot = True
+                with STORE_INIT:
+                    now = monotonic()
+                    stores, active = self.server.alpha_stores, self.server.alpha_active
+                    for owner, (_, last_used) in list(stores.items()):
+                        if owner not in active and now - last_used >= STORE_IDLE_TTL:
+                            del stores[owner]
+                    if self.alpha_workspace is not None:
+                        owner = self.alpha_workspace
+                        active[owner] = active.get(owner, 0) + 1
+                        self._alpha_lease = True
+        except AccessError as error:
+            return self._reject_access(error)
+        return True
+
     def check_origin(self):
         origins = getattr(self.server, 'allowed_origins', None)
         supplied = self.headers.get_all('Origin', [])
@@ -170,7 +235,33 @@ class Handler(ApiHandler):
 
     def store(self):
         with STORE_INIT:
-            return super().store()
+            alpha = getattr(self.server, 'alpha_access', None)
+            if alpha is None:
+                return super().store()
+            owner = getattr(self, 'alpha_workspace', None)
+            if owner is None:
+                raise SessionError('workspace_required', 401)
+            stores = self.server.alpha_stores
+            if owner not in stores:
+                if len(stores) >= MAX_RESIDENT_STORES:
+                    raise SessionError('session_capacity', 503)
+                from services.x1_consumer.factory import build_pipeline
+                from services.x1_consumer.sessions import SessionStore
+                stores[owner] = (SessionStore(lambda case: build_pipeline(case, calculate=False),
+                                              max_sessions=MAX_SESSIONS_PER_WORKSPACE), monotonic())
+            store, _ = stores[owner]
+            stores[owner] = (store, monotonic())
+            return store
+
+    def management_service(self):
+        service = getattr(self.server, 'management_service', None)
+        if service is None or getattr(self.server, 'alpha_access', None) is None:
+            return service
+        owner = getattr(self, 'alpha_workspace', None)
+        if owner is None:
+            raise SessionError('workspace_required', 401)
+        from services.management.service import ManagementService
+        return ManagementService(service.repository.for_workspace(owner))
 
     def policy_request(self, session_id):
         from domain.finance.p35_policy import evaluate
@@ -326,11 +417,14 @@ class Handler(ApiHandler):
     def investment_export_request(self, session_id, action):
         try:
             self.check_origin()
-            host = self.headers.get('Host')
-            origin = self.headers.get('Origin')
-            if (host not in (f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}')
-                    or origin != f'http://{host}' or self.client_address[0] != '127.0.0.1'):
-                raise SessionError('origin_not_allowed', 403)
+            # Alpha requests have already passed ingress, cookie, Host and
+            # Origin checks. Keep the offline-only legacy rule.
+            if getattr(self, 'alpha_workspace', None) is None:
+                host = self.headers.get('Host')
+                origin = self.headers.get('Origin')
+                if (host not in (f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}')
+                        or origin != f'http://{host}' or self.client_address[0] != '127.0.0.1'):
+                    raise SessionError('origin_not_allowed', 403)
             if urlsplit(self.path).query:
                 raise SessionError('invalid_query')
             body = self.read_body()
@@ -674,7 +768,15 @@ class Handler(ApiHandler):
             if entrypoint:
                 return self.respond(503, {'error': 'frontend_not_built'})
             return self.respond(404, {'error': 'not_found'})
+        if entrypoint and getattr(self, 'alpha_workspace', None) is not None:
+            scope = AlphaAccess.storage_scope(self.alpha_workspace)
+            marker = f'<meta name="peak-alpha-workspace" content="{scope}">'.encode('ascii')
+            if b'</head>' not in body:
+                return self.respond(503, {'error': 'frontend_entry_invalid'})
+            body = body.replace(b'</head>', marker + b'</head>', 1)
         self.send_response(200)
+        if entrypoint and getattr(self, 'alpha_cookie', None):
+            self.send_header('Set-Cookie', self.alpha_cookie)
         self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -690,10 +792,17 @@ class Handler(ApiHandler):
         self.wfile.write(body)
 
 
-def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False):
+def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False, alpha_access=None):
     if management_dsn and management_memory:
         raise ValueError('Business PostgreSQL and temporary memory are mutually exclusive')
+    if alpha_access is not None and origins != frozenset((alpha_access.origin,)):
+        raise ValueError('Alpha origin must match server origins')
     server = ThreadingHTTPServer((host, port), Handler)
+    server.alpha_access = alpha_access
+    if alpha_access is not None:
+        server.alpha_stores = {}
+        server.alpha_active = {}
+        server.alpha_request_slots = BoundedSemaphore(MAX_ACTIVE_REQUESTS)
     server.allowed_origins = origins
     server.management_dsn = management_dsn
     if management_dsn or management_memory:
@@ -724,9 +833,15 @@ def main():
         origins = runtime.allowed_origins(os.environ.get('URF_ALLOWED_ORIGINS'))
         if args.host not in ('127.0.0.1', 'localhost') and not origins:
             raise ValueError('URF_ALLOWED_ORIGINS is required for non-loopback binding')
+        alpha_access = AlphaAccess.from_environment(os.environ, origins)
+        management_dsn = os.environ.get('URF_MANAGEMENT_POSTGRES_DSN')
+        if alpha_access is not None and alpha_access.secure:
+            if args.management_memory or not management_dsn:
+                raise ValueError('Public Alpha requires persistent Business storage')
+            runtime.business_security_acceptance(management_dsn)
         server = create_server(args.host, args.port, origins=origins,
-                               management_dsn=os.environ.get('URF_MANAGEMENT_POSTGRES_DSN'),
-                               management_memory=args.management_memory)
+                               management_dsn=management_dsn,
+                               management_memory=args.management_memory, alpha_access=alpha_access)
     except ValueError as error:
         parser.error(str(error))
 

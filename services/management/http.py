@@ -40,7 +40,9 @@ def dispatch(handler, method):
         allowed = next((methods for pattern, methods in ROUTES if pattern.fullmatch(parsed.path)), None)
         if allowed is None:
             raise ManagementError('not_found', 404)
-        service = getattr(handler.server, 'management_service', None)
+        # The integrated HTTP handler selects the cookie-verified repository.
+        resolve = getattr(handler, 'management_service', None)
+        service = resolve() if callable(resolve) else getattr(handler.server, 'management_service', None)
         if service is None:
             raise ManagementError('management_storage_unconfigured',503)
         if method not in allowed:

@@ -30,7 +30,9 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
 };
 
 function OfficialProjectRecord({ project }: { project: ProjectReview }) {
-  return <><a href={project.identity_url}>공식 사업 번호 {project.official_project_id}</a> · 카탈로그 기준일 {project.catalog_date}</>;
+  const url = evidenceUrl(project.identity_url);
+  return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {project.official_project_id}</a>
+    : <>공식 사업 번호 {project.official_project_id}</>} · 카탈로그 기준일 {project.catalog_date}</>;
 }
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;

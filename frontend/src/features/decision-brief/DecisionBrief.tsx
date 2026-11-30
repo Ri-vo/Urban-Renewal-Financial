@@ -13,7 +13,7 @@ import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/Scen
 import type { ComparisonView } from '../scenario-comparison/ScenarioComparison';
 import type { ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import { compositionInputs } from '../finance/FinanceAssumptionForm';
+import { compositionInputs, reviewInterestRate } from '../finance/FinanceAssumptionForm';
 import { FinanceSafetyDisclosure, fundingSummary } from '../finance/FinanceResults';
 import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
@@ -97,17 +97,27 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const siteNameValue = siteRecord?.fields.site_name?.value;
   const siteName = typeof siteNameValue === 'string' ? siteNameValue.trim() : '';
   const siteLabel = siteName || (session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결');
+  const project = session?.view.source.project_review;
+  const appliedFootprint = request && (request.plan.areas as { building_footprint_m2?: unknown } | undefined)?.building_footprint_m2;
+  const footprint = typeof appliedFootprint === 'string' || typeof appliedFootprint === 'number' ? appliedFootprint : null;
+  const totalUnits = request?.plan.total_units;
+  const quantitySummary = project && typeof totalUnits === 'number'
+    ? '기록 총세대 ' + totalUnits.toLocaleString('ko-KR') + '세대'
+    : footprint == null ? '건축면적 미확인' : '건축면적 ' + Number(footprint).toLocaleString('ko-KR') + ' m²';
   const facts = [
     ['사업지', siteLabel, session ? modeLabel(session.view.mode) : '출처·판본 미확인'],
-    ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', values?.plan.areas.building_footprint_m2 ? `건축면적 ${Number(values.plan.areas.building_footprint_m2).toLocaleString('ko-KR')} m²` : '물량 미확인'],
-    ['계산에 사용한 가정', request ? '분양가·공사비·대출 금리' : '미확인', '아래 가정 항목에서 입력값을 확인할 수 있습니다'],
+    ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', quantitySummary],
+    [project ? '사업수지 자료' : '계산에 사용한 가정', project ? '부분 자료' : request ? '분양가·공사비·대출 금리' : '미확인',
+      project ? '금융 약정·사업비 확인 필요' : '아래 가정 항목에서 입력값을 확인할 수 있습니다'],
   ];
-  const rateBps = values?.finance.loan.annual_rate_bps.value;
+  const rateBps = request && reviewInterestRate(request);
+  const unitCost = request?.scenario.construction_rate_krw_m2;
   const assumptions = [
-    ['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대'],
-    ['공사비 단가', values?.scenario.construction_rate_krw_m2, '원/m²'],
-    ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%'],
-    ['기준 건축면적', values?.plan.areas.building_footprint_m2, 'm²'],
+    ...(project ? [] : [['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대', '가정']] as const),
+    ['공사비 단가', typeof unitCost === 'string' || typeof unitCost === 'number' ? unitCost : null, '원/m²', '가정'],
+    ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%', '가정'],
+    ['건축면적', footprint, 'm²', project?.spatial.some(row => row.label === '건축면적' && row.applied &&
+      Number(row.value) === Number(footprint)) ? '기록' : '가정'],
   ] as const;
   const baselineResults = [
     ['가정 매출', amount(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit)],
@@ -170,7 +180,12 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   }
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
     <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">판단 요약</h2>
-    {(!result || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
+    {project && !result && !needsRecheck && <div className="peak-notice" role="status">
+      <strong>기록 자료로 검토 중 · 사업수지 미산정</strong>
+      <p>공사비·월별 지출과 금융 약정이 미확인입니다. 판단 사유와 필요한 자료를 아래에 기록할 수 있습니다.</p>
+      <a className="peak-button" href="#/finance">사업수지와 미입력 항목 확인</a>
+    </div>}
+    {(!result || needsRecheck) && (!project || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
     <div className="cv-decision-grid">
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
@@ -180,8 +195,8 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
         {policySlot}
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
-          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num">{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</strong><span><span className="cv-badge cv-b-sand">가정</span></span></div>)}</div>
-          <p className="cv-tech">개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.</p>
+          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num">{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</strong><span><span className="cv-badge cv-b-sand">{value == null ? '미확인' : status}</span></span></div>)}</div>
+          <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>
         <section aria-labelledby="dc-result" className="cv-stack">
           <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : '현재 입력의 결과 미산정'}</span></div>

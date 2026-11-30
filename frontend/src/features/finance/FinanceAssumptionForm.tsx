@@ -22,6 +22,61 @@ export function compositionInputs(request: ReviewRequest) {
   return result.success ? result.data : null;
 }
 
+const projectFinance = z.looseObject({
+  scenario: z.looseObject({ construction_rate_krw_m2: decimal }),
+  finance: z.looseObject({ loan: z.looseObject({ annual_rate_bps: z.looseObject({ value: integer.nullable() }) }) }),
+});
+
+export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, onCalculate }: {
+  session: Session; busy: boolean; blocked: boolean;
+  onDraftChange: (value: CompositionDraft) => void;
+  onCalculate: (request: ReviewRequest, changed: boolean) => void;
+}) {
+  const request = session.view.request;
+  const current = projectFinance.safeParse(request).data;
+  if (!current) return <p>금융 가정 입력을 불러올 수 없습니다.</p>;
+  const appliedCost = current.scenario.construction_rate_krw_m2;
+  const explicitCost = !!request.p33_construction_total;
+  const appliedRate = current.finance.loan.annual_rate_bps.value;
+  function read(form: HTMLFormElement) {
+    const cost = form.elements.namedItem('cost') as HTMLInputElement;
+    const rate = form.elements.namedItem('rate') as HTMLInputElement;
+    const values = { cost: cost.value || null, rate: rate.value ? rate.valueAsNumber : null };
+    return { values, valid: cost.validity.valid && rate.validity.valid &&
+      (values.rate === null || Number.isSafeInteger(values.rate)) &&
+      (values.cost === null || Number.isFinite(cost.valueAsNumber)),
+      dirty: (values.cost === null) !== (appliedCost === null) ||
+        Number(values.cost) !== Number(appliedCost) || values.rate !== appliedRate };
+  }
+  return <form onInput={event => {
+    const draft = read(event.currentTarget);
+    onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid, rate: draft.values.rate ?? NaN });
+  }} onSubmit={event => {
+    event.preventDefault();
+    const { values, valid, dirty } = read(event.currentTarget);
+    if (blocked || !valid) return;
+    const next = {
+      ...request, scenario: { ...request.scenario, construction_rate_krw_m2: values.cost },
+      finance: { ...current.finance, loan: { ...current.finance.loan,
+        annual_rate_bps: { ...current.finance.loan.annual_rate_bps, value: values.rate,
+          status: values.rate === null ? 'unknown' : 'assumed', note: values.rate === null ? 'Unavailable.' : 'User-entered annual rate assumption.' },
+      } },
+    };
+    onCalculate(next, dirty);
+  }}>
+    <fieldset disabled={busy}>
+      <legend>사용자 금융 가정</legend>
+      <p>계약상 공사비 기준면적, 총사업비 세부 항목, 월별 수납·지출과 대출 약정이 확인되어야 전체 사업수지를 계산할 수 있습니다.</p>
+      <div className="fields">
+        <label>공사비 단가 가정 (원/㎡)<input name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''} /></label>
+        <label>연 금리 가정 (bps)<input name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''} /></label>
+      </div>
+      {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
+      <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>
+    </fieldset>
+  </form>;
+}
+
 const fields = [
   { name: 'price', label: '일반분양 단가 (원/세대)', step: '1' },
   { name: 'cost', label: '공사비 단가 (원/㎡)', step: '0.001' },
@@ -36,7 +91,7 @@ export type CompositionDraft = {
 };
 
 export function reviewInterestRate(request: ReviewRequest) {
-  return compositionInputs(request)?.finance.loan.annual_rate_bps.value ?? null;
+  return projectFinance.safeParse(request).data?.finance.loan.annual_rate_bps.value ?? null;
 }
 
 export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false }: {

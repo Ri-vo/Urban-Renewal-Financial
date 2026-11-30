@@ -25,9 +25,9 @@ export function planFootprint(request: ReviewRequest) {
   return areas.data?.building_footprint_m2 ?? null;
 }
 
-export function validFootprint(raw: string) {
+export function validFootprint(raw: string, precision = 1) {
   return /^\d{1,24}(?:\.\d+)?$/.test(raw) && Number(raw) > 0 &&
-    Number.isFinite(Number(raw)) && !/[1-9]/.test(raw.split('.')[1]?.slice(1) ?? '');
+    Number.isFinite(Number(raw)) && !/[1-9]/.test(raw.split('.')[1]?.slice(precision) ?? '');
 }
 
 function compatiblePlans(a: ReviewRequest, b: ReviewRequest) {
@@ -84,7 +84,8 @@ export type BaselinePlan = ReturnType<typeof capturePlan>;
 export function draftFootprintDifference(baseline: BaselinePlan | null, alternative: Session, raw: string) {
   const a = baseline && planFootprint(baseline.request);
   const { view } = alternative;
-  return a !== null && baseline && validFootprint(a) && validFootprint(raw) && usableSource(alternative) &&
+  return a !== null && baseline && validFootprint(a, alternative.view.source.project_review ? 4 : 1) &&
+    validFootprint(raw, alternative.view.source.project_review ? 4 : 1) && usableSource(alternative) &&
     baseline.snapshot === view.snapshot_id && baseline.site === view.mapping.site_id &&
     baseline.siteVersion === view.mapping.site_version && compatiblePlans(baseline.request, view.request)
     ? difference(a, raw) : null;

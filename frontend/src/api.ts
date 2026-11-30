@@ -330,6 +330,13 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkBinding(reply.fixture_case === sourceCase);
       return reply;
     },
+    async projectSource(catalogId: string, signal?: AbortSignal) {
+      const reply = await request(sourceSchema, '/api/review/project-source?' +
+        new URLSearchParams({ catalog_id: catalogId }), signal);
+      checkBinding(reply.fixture_case === 'recorded' && !reply.simulated &&
+        reply.response.project_review?.catalog_id === catalogId && reply.response.records?.length === 1);
+      return reply;
+    },
     async create(exampleCase: ExampleCase, signal?: AbortSignal) {
       const reply = await request(sessionSchema, '/api/x1/sessions', signal, 'POST', { case: exampleCase });
       checkBinding(reply.event_version === 0);
@@ -340,7 +347,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       const context = reply.source_selection;
       checkBinding(reply.event_version === 0 && context &&
         context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&
-        context.source_case === selection.source_case && context.use_fallback === selection.use_fallback &&
+        context.source_case === selection.source_case && context.catalog_id === selection.catalog_id && context.use_fallback === selection.use_fallback &&
         context.selected_mode === reply.view.mode &&
         reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
       return reply;

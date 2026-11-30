@@ -10,7 +10,8 @@ const references = {
   gocheok4: '고척4', cheolsan10_11: '철산10·11', choryang3: '초량3', gwacheon4: '과천4',
   daeyeon3: '대연3', lh_daejeon_daedong_2_1bl: 'LH 대전대동2 1BL', sindang10: '신당10', yeouido_sibeom: '여의도시범',
 };
-type Reference = keyof typeof references;
+export type MarketReference = keyof typeof references;
+type Reference = MarketReference;
 const defaultFilters = {
   scope: 'primary', months: '12', radius_m: '', area_min: '', area_max: '',
   age_min: '', age_max: '', property_type: 'apartment', area_m2: '',
@@ -18,7 +19,7 @@ const defaultFilters = {
 type Filters = typeof defaultFilters;
 type Override = 'include' | 'exclude';
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string;
+  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string; projectReference?: Reference; projectOfficialId?: string;
   opener: HTMLElement; onClose: () => void; adoptionBlocked: boolean; inline?: boolean;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -87,8 +88,8 @@ export function MarketDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
-  const [mode, setMode] = useState<'context' | 'reference'>(session || props.candidateLabel ? 'context' : 'reference');
-  const [reference, setReference] = useState<Reference>('gocheok4');
+  const [mode, setMode] = useState<'context' | 'reference'>(props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
+  const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? (session ? 'gocheok4' : ''));
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [decisions, setDecisions] = useState<Record<string, Override>>({});
@@ -135,6 +136,13 @@ export function MarketDialog(props: Props) {
     if (pinnedVersion.current?.context === context) params.set('evidence_version', pinnedVersion.current.version);
     void api.marketEvidence(params, mode === 'context' ? session : null, controller.signal).then(data => {
       if (controller.signal.aborted || signatureRef.current !== signature) return;
+      if (mode === 'reference' && reference === props.projectReference && props.projectOfficialId) {
+        const official = data.site.official_ref;
+        if (!Array.isArray(official) || official[0] !== 'seoul_cleanup' || official[1] !== props.projectOfficialId) {
+          setPacket({ signature, code: 'market_site_binding_unverified', error: '이 사업지와 일치하는 시장 자료 판본을 확인할 수 없습니다.' });
+          return;
+        }
+      }
       const version = data.analysis?.evidence_version;
       if (version) pinnedVersion.current = { context, version };
       setPacket({ signature, data });
@@ -142,7 +150,7 @@ export function MarketDialog(props: Props) {
       if (!controller.signal.aborted && signatureRef.current === signature) setPacket({ signature, error: errorCopy(error), code: error instanceof ApiError ? error.code : undefined });
     });
     return () => controller.abort();
-  }, [api, context, mode, query, reference, session, signature]);
+  }, [api, context, mode, props.projectOfficialId, props.projectReference, query, reference, session, signature]);
 
   useEffect(() => {
     setAdoptionMessage('');
@@ -209,17 +217,21 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>{props.inline ? '자료 상태로 돌아가기' : '검토 화면으로 돌아가기'}</button>
     </header>
     <div className="p32-context">
+    {props.projectReference && <p><strong>{props.candidateLabel ?? references[props.projectReference]}</strong> ·
+      {mode === 'reference' && reference === props.projectReference ? ' 이 사업지의 기록 시장 자료를 참고로 조회합니다.'
+        : mode === 'reference' ? ' 별도로 선택한 참고 사업지를 조회합니다.' : ' 현재 검토 자료의 가격 채택 조건을 확인합니다.'}</p>}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
-      <button type="button" aria-pressed={mode === 'context'} disabled={adoptionRunning} onClick={() => switchContext('context')}>현재 검토 사업지</button>
+      <button type="button" aria-pressed={mode === 'context'} disabled={adoptionRunning || !session} onClick={() => switchContext('context')}>현재 검토 사업지</button>
       <button type="button" aria-pressed={mode === 'reference'} data-testid="market-reference-mode" disabled={adoptionRunning}
         onClick={() => switchContext('reference')}>참고 사업지</button>
     </div>
     {mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
-      value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference)}>
+      value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference | '')}>
+      <option value="">참고 사업지 선택</option>
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       : <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
     </div>
-    {!context && <p className="p32-status" role="status">현재 사업지의 시장 자료를 보려면 검토 대상을 먼저 연결하세요. 참고 사업지는 지금 조회할 수 있습니다.</p>}
+    {!context && <p className="p32-status" role="status">조회할 참고 사업지를 선택하세요. 사업지에 연결된 승인 가격은 해당 검토에서 확인할 수 있습니다.</p>}
     {pending && !result && <p className="p32-status" role="status">시장 근거를 조회하는 중입니다.</p>}
     {current?.error && <div className="p32-status p32-status-error" role="alert"><span>{current.error}</span>
       <button type="button" className="secondary" onClick={() => {

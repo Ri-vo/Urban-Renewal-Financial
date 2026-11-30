@@ -146,10 +146,11 @@ interface Props {
   active?: boolean;
   onExample: (example: keyof typeof exampleLabels) => void;
   onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
+  onProjectMarket?: (opener: HTMLElement, source: Source) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onExample, onSource, onMarket }: Props) {
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onExample, onSource, onMarket, onProjectMarket }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('recorded');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -327,7 +328,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details></>}
-    {active && !managementProjectId && <NationwideCatalog api={api} />}
+    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+      currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}

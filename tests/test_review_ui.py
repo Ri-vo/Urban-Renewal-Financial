@@ -31,6 +31,61 @@ class ReviewUiTests(unittest.TestCase):
     def command(self,s,op,**extra):
         return self.api('/api/x1/sessions/'+s['session_id']+'/commands',dict(operation=op,operation_id=op+str(s['event_version']),revision=s['view']['revision'],**extra))
 
+    def test_catalog_review_binds_recorded_projects_without_filling_finance_gaps(self):
+        from urllib.parse import urlencode
+        from services.review_ui.project_review import CATALOG_EDITION
+
+        def inspect_row(ordinal):
+            url = self.url + '/api/review/project-source?' + urlencode(
+                {'catalog_id': f'{CATALOG_EDITION}:{ordinal}'})
+            with urlopen(url, timeout=10) as response:
+                return json.load(response)['response']
+
+        def select(source):
+            return dict(source_case='recorded', catalog_id=source['project_review']['catalog_id'],
+                        source_snapshot=source['snapshot_id'], site_id=source['records'][0]['site_id'],
+                        use_fallback=False, confirm_assumptions=True)
+
+        gocheok, sindang = inspect_row(806), inspect_row(1185)
+        with self.assertRaises(HTTPError) as unsupported:
+            inspect_row(1161)
+        self.assertEqual(unsupported.exception.code, 404)
+        for mismatch in ({'catalog_id': select(sindang)['catalog_id']}, {'site_id': select(sindang)['site_id']},
+                         {'source_snapshot': '0' * 64}):
+            with self.assertRaises(HTTPError) as rejected:
+                self.api('/api/review/sessions', {**select(gocheok), **mismatch})
+            self.assertEqual(rejected.exception.code, 409)
+
+        first = self.api('/api/review/sessions', select(gocheok))
+        second = self.api('/api/review/sessions', select(sindang))
+        initial = first['view']['request']
+        self.assertEqual(initial['plan']['areas']['building_footprint_m2'], '6820.3287')
+        self.assertEqual(initial['plan']['areas']['legal_site_area_m2'], '33672.80')
+        self.assertEqual(initial['plan']['areas']['observed_total_gfa_m2'], '147240.4031')
+        self.assertIsNone(initial['plan']['construction_basis_area_m2'])
+        self.assertEqual(initial['plan']['products'][0]['private_m2'], '59.9816')
+        self.assertEqual(sum(row['price_krw'] * row['units'] for row in initial['scenario']['price_rows']),
+                         584_993_500_000)
+        first['view']['request']['plan']['areas']['building_footprint_m2'] = '6900'
+        edited = self.command(first, 'edit', request=first['view']['request'])
+        screening = first['view']
+        attached = self.command(edited, 'attach_screening', input=screening['screening_input'],
+                                rule_id=screening['rule_id'], mapping={**screening['screening_mapping'],
+                                    'plan_version': edited['view']['request']['plan']['version']})
+        for session in (attached, second):
+            reply = self.command(session, 'calculate')['view']
+            self.assertEqual(reply['result']['status'], 'blocked_missing_inputs')
+            self.assertIsNone(reply['result']['periods'])
+            self.assertEqual(reply['legal_status'], 'needs_expert')
+            self.assertIsNone(reply['claim_boundary']['legal_threshold'])
+            self.assertNotIn('verified_site_identity', reply['claim_boundary'])
+        plan = second['view']['request']['plan']
+        self.assertEqual(plan['total_units'], 1426)
+        self.assertEqual(plan['allocations'], dict(general_sale=None, member_including_reserved=None, rental=261))
+        self.assertIsNone(plan['products'])
+        self.assertIsNone(plan['areas']['building_footprint_m2'])
+        self.assertIsNone(second['view']['request']['scenario']['price_rows'])
+
     def test_react_entry_and_assets_preserve_security_and_api_routes(self):
         with TemporaryDirectory() as directory:
             build = Path(directory)

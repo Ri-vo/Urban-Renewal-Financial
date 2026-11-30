@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
-import { CatalogCandidateDetails } from './CatalogCandidateDetails';
+import { CatalogCandidateDetails, type ProjectActions } from './CatalogCandidateDetails';
 import type { CatalogQuery } from './catalog-contract';
 
-type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'>;
+type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog' | 'projectSource'>;
 type Reply = Awaited<ReturnType<CatalogApi['catalog']>>;
 type CatalogState = { status: 'loading' | 'error' } | { status: Reply['state']; reply: Reply };
 
@@ -20,7 +20,7 @@ const statusLabels = {
   error: '전국 후보를 불러오지 못했습니다. 다시 조회하거나 위 등록 후보에서 검토를 시작하세요.',
 };
 
-export function NationwideCatalog({ api }: { api: CatalogApi }) {
+export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & ProjectActions) {
   const [request] = useState(() => new LatestRequest());
   const [draft, setDraft] = useState<CatalogQuery>({});
   const [query, setQuery] = useState<CatalogQuery>({ page: 1, page_size: 20 });
@@ -60,7 +60,7 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
   return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
     <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
       {reply && <span className="cv-small">전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
-    <p><strong>참고 열람 전용.</strong> 이 목록에서는 사업지 기록만 조회할 수 있습니다. 개발안과 사업수지는 위 등록 후보를 연결해 검토하세요.</p>
+    <p>전국 후보를 검색하고 사업지 기록이 연결된 후보는 현재 확인할 수 있는 자료로 검토를 시작하세요.</p>
     <form aria-label="전국 카탈로그 검색" className="cv-catalog-form" onSubmit={event => {
       event.preventDefault();
       load({ ...draft, page: 1, page_size: 20 });
@@ -76,7 +76,7 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
     {state.status === 'error' && <button type="button" className="secondary"
       onClick={() => load({ ...query })}>다시 조회</button>}
     {reply && <>
-      {detailOpen && selected && <CatalogCandidateDetails key={selected.catalog_id} record={selected}
+      {detailOpen && selected && <CatalogCandidateDetails key={selected.catalog_id} record={selected} api={api} {...actions}
         onBack={() => {
           setDetailOpen(false);
           requestAnimationFrame(() => selectedButton.current?.focus());

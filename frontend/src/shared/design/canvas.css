@@ -659,3 +659,13 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-review-workspace #message.peak-error { background:#f3deda; color:#712e24; }
 .peak-app .cv-review-workspace > .cv-review-context { margin:0; }
 .peak-app .cv-finance-inputs .cv-input-provenance { flex-basis:100%; margin:0; color:#514e45; font-size:14px; }
+
+.peak-app .cv-project-facts {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));
+  gap:16px 20px;
+  margin:0;
+}
+.peak-app .cv-project-facts dt { color:#5f5e56; font-size:13px; }
+.peak-app .cv-project-facts dd { display:grid; gap:2px; margin:0; }
+.peak-app .cv-project-facts dd span { color:#5f5e56; font-size:12px; overflow-wrap:anywhere; }

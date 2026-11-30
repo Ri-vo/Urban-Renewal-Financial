@@ -667,3 +667,9 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-project-facts dt { color:#5f5e56; font-size:13px; }
 .peak-app .cv-project-facts dd { display:grid; gap:2px; margin:0; }
 .peak-app .cv-project-facts dd span { color:#5f5e56; font-size:12px; overflow-wrap:anywhere; }
+
+.peak-app .cv-atlas-address-search { display:grid; gap:8px; padding:12px; min-width:0; }
+.peak-app .cv-atlas-address-search .cv-address-list { padding:0; max-height:320px; overflow:auto; }
+.peak-app .cv-atlas-address-search .cv-parcel-search { padding:0; flex-wrap:wrap; }
+.peak-app .cv-atlas-address-search .cv-parcel-search .cv-input { min-width:120px; }
+.peak-app .cv-atlas-address-search details { overflow-wrap:anywhere; }

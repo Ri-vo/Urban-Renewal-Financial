@@ -75,7 +75,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const focus = searchBounds ?? candidateBounds;
   const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId);
   const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
+  const [addressSlot, setAddressSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); setAddressSlot(document.getElementById('atlas-address-slot')); }, []);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
@@ -307,17 +308,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     });
   }
 
-  return <section aria-labelledby="parcel-map-title" className="cv-stack">
-    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
-    {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
-    <div className="cv-surface cv-parcel-map">
+  const addressSearch = <section className="cv-surface cv-atlas-address-search" aria-label="필지 주소 검색"><h3 className="cv-h2">필지 주소 검색</h3>
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
         <span className="cv-input" style={{ flex: 1 }}><input value={query} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
         <button type="submit" className="peak-button">주소 검색</button>
       </form>
-      {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
-        {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
-          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
+      {message && <p role="status" className="cv-small">{message}</p>}
       {!!candidates.length && <p className="cv-small cv-address-count">후보 {candidates.length}건 · 하나를 고르면 지도에 표시합니다</p>}
       {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
@@ -325,11 +321,20 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           return <li key={index}><button type="button" className="cv-address-choice"
             disabled={busy || !exact || !candidate.pnu} onClick={() => find(candidate)}>
             <strong>{candidate.road_address}</strong><span>지번 · {candidate.lot_address || '미제공'}</span>
-            <span className="cv-small">{!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : `PNU ${candidate.pnu} · 이 주소 선택`}</span>
-          </button></li>;
+            <span className="cv-small">{!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : '정확한 주소 · 선택 가능'}</span>
+          </button>{candidate.pnu && <details><summary>필지 식별 정보</summary><span className="cv-small">PNU {candidate.pnu}</span></details>}</li>;
         })}
       </ul>}
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
+    </section>;
+  return <section aria-labelledby="parcel-map-title" className="cv-stack">
+    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
+    {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
+    <div className="cv-surface cv-parcel-map">
+      {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
+      {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
+        {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
+          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
       <div ref={layers.frame} className="cv-atlas-map-frame">
         <dialog ref={dialog} className="cv-atlas-map-dialog"
           role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '필지 지도 확대' : '필지 지도'}

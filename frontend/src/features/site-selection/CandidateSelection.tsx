@@ -250,6 +250,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     </p>}
     {source && choices.length > 0 && <><div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
+        <div id="atlas-address-slot" />
         <h3 id="atlas-candidates" className="cv-h2" ref={candidateHeading} tabIndex={-1}>등록 후보</h3>
         <form className="cv-atlas-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
           <label className="cv-input" style={{ flex: 1 }}><span className="peak-sr-only">후보명 · 지역 · 사업 유형 검색</span>

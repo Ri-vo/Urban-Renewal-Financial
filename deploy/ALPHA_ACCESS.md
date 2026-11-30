@@ -28,7 +28,11 @@ location = /health { return 404; }
 location = /ready { return 404; }
 location / {
     proxy_pass http://127.0.0.1:8767;
+    proxy_http_version 1.0;
+    proxy_request_buffering on;
     proxy_pass_request_headers off;
+    proxy_set_header Connection close;
+    proxy_set_header Transfer-Encoding "";
     proxy_set_header Host peak.example.invalid;
     proxy_set_header Origin $http_origin;
     proxy_set_header Cookie $http_cookie;
@@ -47,3 +51,5 @@ location / {
 
 ## 검증 범위
 tests/test_alpha_access.py, services/management/test_postgres_repository.py, 전체 core 및 frontend typecheck/build를 #235/#236 최종 통합 트리에서 실행한다. 실제 HTTPS 프록시 쿠키 속성, 재방문, 위조 헤더·교차 워크스페이스 요청, 동일 참조 사업 등록, PostgreSQL 재시작, P34 다운로드, 실제 데이터 권리·DB 역할 및 롤백을 별도로 검증한다. 이 설정 문서는 운영 검증 결과가 아니다.
+
+업스트림은 버퍼링된 HTTP/1.0 요청과 Nginx가 계산한 Content-Length를 사용한다. 브라우저의 Content-Length를 수동으로 복사하지 않는다. Chunked/중복 Content-Length 헤더는 백엔드에서 거부한다. 실제 프록시에서 HTTP/2 브라우저 POST가 정상 변환되고 P34 XLSX가 다운로드되는지 확인한다.

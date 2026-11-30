@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ProjectReview, Session } from '../../contracts';
+import { evidenceUrl } from '../evidence/evidence-reader';
 
 const status = { observed: '기록', derived: '산출', estimate: '계획 추계' };
 const saleRows = z.array(z.object({ row_id: z.string(), type_id: z.string(),
@@ -10,9 +11,10 @@ const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value)
 export function ProjectReviewEvidence({ project, page, session }: {
   project: ProjectReview; page: 'screening' | 'spatial' | 'finance'; session?: Session | null;
 }) {
+  const identityUrl = evidenceUrl(project.identity_url);
   if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
     <h3 className="cv-h2">사업지 검토 자료</h3>
-    <p><a href={project.identity_url}>공식 사업지 기록</a> · 전국 카탈로그 기준일 {project.catalog_date}</p>
+    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
     <p>부분 자료로 검토 중입니다. 공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
     <p>{project.key === 'gocheok4' ? '인가 물량과 최초 분양공고를 열람할 수 있습니다. 후속 변경과 실제 계약·수납은 확인이 필요합니다.'
       : '정비계획의 총세대수와 임대 세대수를 개발안에 연결했습니다. 일반분양 배분, 현행 설계와 금융 약정은 미확인입니다.'}</p>
@@ -25,7 +27,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
       : '공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.'}</p>
     <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
       <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>
-        <span>{status[row.status]} · {row.applied ? '초기 입력' : '참고'} · <a href={row.url}>{row.version}</a> · {row.date}</span></dd>
+        <span>{status[row.status]} · {row.applied ? '초기 입력' : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
     </div>)}</dl>
     {!!prices?.length && <details><summary>최초 분양공고 · 주택형 및 층별 가격</summary>
       <table className="cv-table"><thead><tr><th>주택형</th><th>층</th><th>세대수</th><th>공고 가격 (원)</th></tr></thead>

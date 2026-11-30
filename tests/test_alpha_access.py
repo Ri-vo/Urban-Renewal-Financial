@@ -205,3 +205,27 @@ def test_workspace_management(server):
         expected_version=1, snapshot={}, reason='own'))[0] == 200
     assert request(server, base + '?proposal_id=' + body['proposal_id'], cookie=b) == (200, [second])
     assert request(server, base, cookie=b, method='POST', body=dict(body, workspace_id='a' * 64))[0] == 400
+
+
+def test_homepage_cookie_renewal_preserves_management_scope(server):
+    from services.review_ui import alpha_access as policy
+    now = 1800000000
+    with patch.object(policy, 'time', return_value=now):
+        cookie, html = visit(server)
+        status, first = request(server, '/api/management/projects', cookie=cookie,
+                                method='POST', body=registration())
+        assert status == 201
+    with patch.object(policy, 'time', return_value=now + policy.WORKSPACE_TTL - policy.WORKSPACE_RENEW_WINDOW):
+        status, projects, api_headers = request(server, '/api/management/projects', cookie=cookie, with_headers=True)
+        assert status == 200 and projects == [first] and 'Set-Cookie' not in api_headers
+        status, refreshed_html, home_headers = request(server, '/', cookie=cookie, with_headers=True)
+        assert status == 200 and refreshed_html == html
+        renewed = home_headers['Set-Cookie'].split(';')[0]
+        assert renewed != cookie
+    with patch.object(policy, 'time', return_value=now + policy.WORKSPACE_TTL):
+        assert request(server, '/api/management/projects', cookie=cookie)[0] == 401
+        assert request(server, '/api/management/projects', cookie=renewed) == (200, [first])
+        status, _, new_headers = request(server, '/', cookie=cookie, with_headers=True)
+        assert status == 200
+        replacement = new_headers['Set-Cookie'].split(';')[0]
+        assert request(server, '/api/management/projects', cookie=replacement) == (200, [])

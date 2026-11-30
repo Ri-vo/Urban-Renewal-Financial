@@ -1,6 +1,7 @@
 """Run only against an empty, disposable PostgreSQL database."""
 from decimal import Decimal
 import multiprocessing
+from secrets import token_urlsafe
 import os
 from pathlib import Path
 import unittest
@@ -46,7 +47,19 @@ class PostgresIntegrationTest(unittest.TestCase):
         with psycopg.connect(dsn) as conn:
             conn.execute(migration.read_text(encoding="utf-8-sig"))
             conn.execute(migration.with_name("0002_app_access.sql").read_text(encoding="utf-8-sig"))
+            # Existing data predates ownership: the migration must not adopt it.
+            legacy_id = '1' * 32
+            conn.execute("""INSERT INTO management.projects
+                (project_id, proposal_id, baseline_version, forecast_version, payload)
+                VALUES (%s,%s,1,1,%s::json)""",
+                (legacy_id, 'legacy-before-0003', _json(dict(registration={'proposal_id': 'legacy-before-0003'},
+                    calculations={}, milestones={}, risks={}, actuals={}))))
+            conn.execute("INSERT INTO management.baselines VALUES (%s,1,%s::json)",
+                         (legacy_id, _json({'version': 1})))
+            conn.execute("INSERT INTO management.forecasts VALUES (%s,1,%s::json)", (legacy_id, '{}'))
             conn.execute(migration.with_name("0003_workspace_ownership.sql").read_text(encoding="utf-8-sig"))
+            self.assertEqual(conn.execute("SELECT workspace_id FROM management.projects WHERE project_id=%s",
+                                          (legacy_id,)).fetchone(), ('',))
 
         ctx = multiprocessing.get_context("spawn")
         start, results = ctx.Event(), ctx.Queue()
@@ -98,11 +111,34 @@ class PostgresIntegrationTest(unittest.TestCase):
             ManagementService(reopened).calculation(finance_id, result["id"]), result
         )
 
+        password = token_urlsafe(32)
+        from psycopg import sql
         with psycopg.connect(dsn) as conn:
-            conn.execute("CREATE ROLE peak_test_app LOGIN")
+            conn.execute(sql.SQL("CREATE ROLE peak_test_app LOGIN PASSWORD {}").format(sql.Literal(password)))
             conn.execute("GRANT peak_management_app TO peak_test_app")
 
-        app_dsn = psycopg.conninfo.make_conninfo(dsn, user="peak_test_app")
+        app_dsn = psycopg.conninfo.make_conninfo(dsn, user="peak_test_app", password=password)
+        from services.review_ui.runtime import business_security_acceptance
+        business_security_acceptance(app_dsn)
+        with self.assertRaises(ValueError):
+            business_security_acceptance(dsn)
+        with psycopg.connect(dsn) as conn:
+            conn.execute("ALTER ROLE peak_test_app BYPASSRLS")
+        try:
+            with self.assertRaises(ValueError):
+                business_security_acceptance(app_dsn)
+        finally:
+            with psycopg.connect(dsn) as conn:
+                conn.execute("ALTER ROLE peak_test_app NOBYPASSRLS")
+        with psycopg.connect(dsn) as conn:
+            conn.execute("ALTER TABLE management.forecasts DISABLE ROW LEVEL SECURITY")
+        try:
+            with self.assertRaises(ValueError):
+                business_security_acceptance(app_dsn)
+        finally:
+            with psycopg.connect(dsn) as conn:
+                conn.execute("ALTER TABLE management.forecasts ENABLE ROW LEVEL SECURITY")
+        business_security_acceptance(app_dsn)
         app_repository = PostgresRepository.from_dsn(app_dsn)
         app_service = ManagementService(app_repository)
         from services.management.service import ManagementError
@@ -115,7 +151,7 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.assertNotEqual(a['id'], b['id'])
         self.assertEqual(alice.listing(), [a])
         self.assertEqual(bob.listing(), [b])
-        for foreign, service in ((a['id'], bob), (b['id'], alice), (pid, alice)):
+        for foreign, service in ((a['id'], bob), (b['id'], alice), (pid, alice), (legacy_id, alice)):
             with self.assertRaises(ManagementError):
                 service.get(foreign)
             with self.assertRaises(ManagementError):
@@ -128,8 +164,11 @@ class PostgresIntegrationTest(unittest.TestCase):
             for table in ("projects", "baselines", "forecasts", "change_events"):
                 self.assertEqual(conn.execute(f"SELECT count(*) FROM management.{table}").fetchone()[0], 0)
             conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + 'a' * 64,))
-            self.assertEqual(conn.execute("SELECT project_id FROM management.projects").fetchall(), [(a['id'],)])
-            self.assertEqual(conn.execute("SELECT project_id FROM management.baselines").fetchall(), [(a['id'],)])
+            for table in ("projects", "baselines", "forecasts", "change_events"):
+                self.assertEqual(conn.execute(f"SELECT DISTINCT project_id FROM management.{table}").fetchall(), [(a['id'],)])
+            conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + 'b' * 64,))
+            for table in ("projects", "baselines", "forecasts", "change_events"):
+                self.assertEqual(conn.execute(f"SELECT DISTINCT project_id FROM management.{table}").fetchall(), [(b['id'],)])
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with psycopg.connect(app_dsn) as conn:
                 conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + 'a' * 64,))

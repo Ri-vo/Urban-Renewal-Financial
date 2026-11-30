@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { Housing, obj, quartiles, Sources, state, Supply, Table, value, won } from './MarketEvidenceSections';
+import { Housing, obj, Sources, Supply, Table, value, won } from './MarketEvidenceSections';
+import { MarketSummary } from './MarketSummary';
 import type { MarketEvidence, PriceIntent, PricePreview } from './market-contract';
 
 const references = {
@@ -115,6 +116,12 @@ export function MarketDialog(props: Props) {
   const housing = obj(market.exploratory_housing_prices);
   const pending = Boolean(context) && !current;
   const picked = adoption?.signature === signature + ':' + housingType ? adoption : null;
+  const rows = session?.view.request.scenario.price_rows;
+  const candidateRow = picked?.reply.state === 'eligible' && picked.reply.candidate && Array.isArray(rows)
+    ? rows.map(obj).filter(row => row.row_id === picked.reply.candidate?.row_id) : [];
+  const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' ? candidateRow[0].price_krw : null;
+  const targetArea = picked?.intent.exclusive_m2 ? Number(picked.intent.exclusive_m2) : NaN;
+  const currentPerM2 = currentPrice !== null && Number.isFinite(targetArea) && targetArea > 0 ? currentPrice / targetArea : null;
 
   useEffect(() => {
     if (!props.inline) {
@@ -206,7 +213,6 @@ export function MarketDialog(props: Props) {
   const inactive = mode === 'reference' || !session || !result?.binding || !analysis?.sample_version;
   const filtersUnavailable = current?.code === 'market_snapshot_unavailable' ||
     current?.code === 'market_site_binding_unverified' || current?.code === 'unknown_market_site';
-  const summary = obj(analysis?.summary);
   const complexes = [...(analysis?.complexes ?? [])].sort((a, b) =>
     sortBy === 'distance' ? (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity)
       : sortBy === 'amount' ? (b.median_krw_per_exclusive_m2 ?? -1) - (a.median_krw_per_exclusive_m2 ?? -1)
@@ -237,21 +243,29 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" onClick={() => {
         pinnedVersion.current = undefined; setDecisions({}); setReload(n => n + 1);
       }}>시장 자료 다시 조회</button></div>}
+    <div className="p32-design-overview">
+      {result ? <MarketSummary result={result} currentPerM2={currentPerM2} /> : <section className="p32-design-summary"><h3>시장 요약</h3><p>현재 조건의 시장 자료를 확인할 수 없습니다.</p></section>}
+    <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
+      <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong>{currentPrice === null ? '대상 확인 필요' : won(currentPrice)}</strong></div><div><span>제안 가격 · 원/세대</span><strong>{picked?.reply.state === 'eligible' && picked.reply.candidate ? won(picked.reply.candidate.price_krw) : '미확인'}</strong></div></div>
+      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
+        : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
+          : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
+      <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
+        onClick={() => void previewPrice()}>가격 채택 자격 확인</button>
+      {picked?.reply.state === 'ineligible' && <ul>{picked.reply.reasons.map(r => <li key={r}>{errorCopy(new Error(r))}</li>)}</ul>}
+      {picked?.reply.state === 'eligible' && picked.reply.candidate && <div role="group" aria-label="가격 채택 확인">
+        <p>{housingType} · 전용 {picked.intent.exclusive_m2}㎡ · {won(picked.reply.candidate.price_krw)} · 승인 근거 {picked.reply.candidate.approval_ref}</p>
+        <button type="button" onClick={() => void applyPrice()} disabled={adoptionRunning || props.adoptionBlocked}>확인하여 채택</button>
+        <button type="button" className="secondary" onClick={() => setAdoption(undefined)} disabled={adoptionRunning}>취소</button>
+      </div>}
+      {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
+    </section>
+    </div>
     {context && !filtersUnavailable && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
       submit={e => { e.preventDefault(); if (draft !== filters) setDecisions({}); setFilters(draft); }} reset={() => {
         setDraft(defaultFilters); setFilters(defaultFilters); setDecisions({});
       }} />}
-
     {result && <>
-      <section className="p32-summary" data-testid="market-summary"><h3>시장 요약</h3><p>{result.site.names.join(' / ')} · {state(analysis?.state ?? market.state)}</p>
-        {analysis?.state === 'empty' && <p className="p32-status">자료 조회를 완료했습니다. 현재 조건에 맞는 거래가 없습니다. 기간이나 범위를 바꿔 다시 조회하세요.</p>}
-        {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
-        <p>거래 {value(summary.transaction_count)}건 · 비교 단지 {value(summary.complex_count)}개 · {value(filters.months)}개월</p>
-        <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(summary.transaction_weighted_krw_per_exclusive_m2)}</p>
-        <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(summary.complex_weighted_krw_per_exclusive_m2)}</p>
-        <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)}</p>
-        {analysis?.evidence_version && <details><summary>조회 자료 판본</summary><p>{analysis.evidence_version}</p></details>}
-      </section>
       <section><h3>비교 단지</h3><label>정렬 <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}>
         <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
         {!complexes.length && <p>선택할 수 있는 단지가 없습니다.</p>}
@@ -276,20 +290,6 @@ export function MarketDialog(props: Props) {
       <Housing market={market} housingType={housingType} setHousingType={value => { if (!adoptionRunning) setHousingType(value); }} />
       <Supply indicators={result.indicators} />
     </>}
-    <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
-      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
-        : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
-          : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
-      <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
-        onClick={() => void previewPrice()}>가격 채택 자격 확인</button>
-      {picked?.reply.state === 'ineligible' && <ul>{picked.reply.reasons.map(r => <li key={r}>{errorCopy(new Error(r))}</li>)}</ul>}
-      {picked?.reply.state === 'eligible' && picked.reply.candidate && <div role="group" aria-label="가격 채택 확인">
-        <p>{housingType} · 전용 {picked.intent.exclusive_m2}㎡ · {won(picked.reply.candidate.price_krw)} · 승인 근거 {picked.reply.candidate.approval_ref}</p>
-        <button type="button" onClick={() => void applyPrice()} disabled={adoptionRunning || props.adoptionBlocked}>확인하여 채택</button>
-        <button type="button" className="secondary" onClick={() => setAdoption(undefined)} disabled={adoptionRunning}>취소</button>
-      </div>}
-      {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
-    </section>
     {result && <Sources evidence={result} />}
   </>;
   if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-labelledby={title}>{body}</section>;

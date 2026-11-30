@@ -101,7 +101,7 @@ export function EvidenceReader(props: ReaderProps) {
     : props.candidate;
   const source = 'session' in props ? props.session.view.source : props.source;
   const row = current && source && selectedEvidenceRow(source, current.siteId, current.siteVersion);
-  const fields = row ? Object.keys(row.fields) : [];
+  const fields = row ? Object.keys(fieldLabels).filter(key => Object.hasOwn(row.fields, key)) : [];
   const projection = !context || invalidated ? null : 'sessionId' in context
     ? ('session' in props ? projectEvidence(props.session, context, field) : null)
     : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, field) : null);
@@ -168,7 +168,6 @@ export function EvidenceReader(props: ReaderProps) {
           <dl>
             <dt>원문 접근</dt><dd>{originalAccess[projection.original.access][0]}</dd>
             <dt>문서 내 위치</dt><dd>{projection.original.locator ?? '미확인'}</dd>
-            <dt>원문 관리번호</dt><dd>{projection.source.recordId ?? '미확인'}</dd>
             <dt>적용 판본</dt><dd>미확정</dd>
           </dl>
           <p>{originalAccess[projection.original.access][1]}</p>

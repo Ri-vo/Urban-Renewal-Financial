@@ -107,6 +107,7 @@ def run(page, directory, use_postgres):
     page.screenshot(path=directory / 'after-gocheok-conditional-finance.png')
 
     stage('판단 보고서')
+    page.get_by_text('항목별 제약·근거 열람', exact=True).click()
     expect(page.get_by_role('link', name='공식 사업 번호 530900000056X73')).to_be_visible()
     expect(page.get_by_role('region', name='제약').get_by_text('법적 적용 미판정 · 전문가 검토 필요', exact=False)).to_be_visible()
     screenshot('decision-gocheok')
@@ -189,6 +190,7 @@ def run(page, directory, use_postgres):
     screenshot('finance-sindang')
     stage('판단 보고서')
     expect(context).to_contain_text('신당10')
+    page.get_by_text('항목별 제약·근거 열람', exact=True).click()
     expect(page.get_by_role('link', name='공식 사업 번호 140900000749O48')).to_be_visible()
     page.get_by_role('radio', name='보류', exact=False).check()
     page.get_by_role('textbox', name='판단 메모', exact=True).fill('기록 자료 검토 후 실사')

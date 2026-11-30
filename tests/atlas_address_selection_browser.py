@@ -72,7 +72,7 @@ def run(output):
         expect(field).to_be_visible()
         section = page.get_by_role('region', name='지도에서 필지 찾기')
         choices = section.get_by_role('list', name='도로명 주소 후보')
-        status = section.get_by_role('status')
+        status = section.get_by_role('status').or_(section.get_by_role('alert'))
         submit = section.get_by_role('button', name='주소 검색', exact=True)
         cancel = section.get_by_role('button', name='주소 검색 취소', exact=True)
         def search(query=ROAD):
@@ -142,7 +142,7 @@ def run(output):
             unselected()
             if number in (95, 94):
                 expect(choices.get_by_role('button')).to_be_disabled()
-        for mode, message in [('inventory', '인벤토리 미설정'), ('stale', '판본 불일치')]:
+        for mode, message in [('inventory', '현재 지적 자료가 연결되지 않아'), ('stale', '판본 불일치')]:
             AddressHandler.mode = mode
             search(); expect(choices).to_be_visible()
             choices.get_by_role('button').first.click()

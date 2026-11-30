@@ -210,7 +210,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
           {timing && <details><summary>일반분양 수납 검토 근거</summary><p>가정에 따른 계산 · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>
         <section aria-labelledby="dc-limit" className="cv-stack"><h3 id="dc-limit" className="cv-h2">제약</h3>
-          <details open>
+          <details>
             <summary>항목별 제약·근거 열람</summary>
             <ClaimBoundary session={session} readerEntry="brief" />
             <FinanceSafetyDisclosure session={session} current={!!result} />

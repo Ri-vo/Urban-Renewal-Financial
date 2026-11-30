@@ -123,6 +123,7 @@ jobs:
           python -m pip install playwright==1.64.1
           python -m tests.peak_project_review_browser tmp/peak-project-review
           python -m tests.mb1_browser
+          python -m tests.atlas_address_selection_browser --output tmp/atlas-address
           python -m tests.sp2_browser tmp/sp2-browser
           python -m tests.fs2_browser tmp/fs2-browser
       - uses: actions/upload-artifact@v4
@@ -132,5 +133,6 @@ jobs:
           path: |
             tmp/peak-project-review/
             tmp/mb1-browser/
+            tmp/atlas-address/
             tmp/sp2-browser/
             tmp/fs2-browser/

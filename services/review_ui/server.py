@@ -633,13 +633,17 @@ class Handler(ApiHandler):
             self.wfile.write(png)
             return
         if parsed.path == '/api/review/project-source':
-            from .project_review import inspect_project
+            from .project_review import inspect_project, project_catalog_id
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True)
-                if set(query) != {'catalog_id'} or len(query['catalog_id']) != 1 or not query['catalog_id'][0]:
+                if len(query) != 1:
                     raise SessionError('invalid_project_review_query')
-                inspection, _ = inspect_project(query['catalog_id'][0])
+                key, values = next(iter(query.items()))
+                if key not in ('catalog_id', 'site_id') or len(values) != 1 or not values[0]:
+                    raise SessionError('invalid_project_review_query')
+                catalog_id = project_catalog_id(values[0]) if key == 'site_id' else values[0]
+                inspection, _ = inspect_project(catalog_id)
                 return self.respond(200, inspection)
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})

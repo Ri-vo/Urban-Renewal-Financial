@@ -139,6 +139,13 @@ def sindang_inputs(request):
     return list(quantities.values()), finance
 
 
+def project_catalog_id(site_id):
+    for catalog_id, (_, _, _, code, _) in PROJECTS.items():
+        if site_id == 'seoul:OA-22856:' + code:
+            return catalog_id
+    raise SessionError('project_review_unavailable', 404)
+
+
 def inspect_project(catalog_id):
     from .atlas_catalog import search
     from .source_geo_postgres import catalog, database_mode

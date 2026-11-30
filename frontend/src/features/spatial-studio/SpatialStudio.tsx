@@ -86,7 +86,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
       </section>
 
       <section aria-labelledby={`${title}-result`} className="cv-stack">
-        <div className="cv-head-row"><h3 id={`${title}-result`} className="cv-h2">물량 결과 · A와 B 비교</h3><span className="cv-sub">2D 물량표 · 3D 미표시</span></div>
+        <div className="cv-head-row"><h3 id={`${title}-result`} className="cv-h2">물량 결과 · A와 B 비교</h3></div>
         <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
           <table className="cv-table"><caption className="peak-sr-only">적용된 C1 물량 · 입력 가정에 따른 계산</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">수정안</th><th scope="col">차이 (수정안 − 기준안)</th></tr></thead>
@@ -99,7 +99,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <Button disabled={!compareReady || pending} onClick={onCompare} style={{ alignSelf: 'flex-start' }}>현재 기준안과 수정안의 물량 확인</Button>
         <div className="cv-panel cv-studio-checks">
           <span className="cv-eyebrow">적용 전 확인</span>
-          <div>{[['계산에 사용한 값', '검토를 위해 입력한 개발안 가정'], ['법적 적합', '전문가 검토 필요'], ['3D', '데이터·권리 미확인']].map(([label, detail]) =>
+          <div>{[['계산에 사용한 값', '검토를 위해 입력한 개발안 가정'], ['법적 적합', '전문가 검토 필요']].map(([label, detail]) =>
             <div key={label}><strong>{label}</strong><span>{detail}</span></div>)}</div>
         </div>
       </section>
@@ -122,7 +122,6 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <span className="cv-eyebrow">비교의 경계</span>
         <h3 id={`${title}-boundary`} className="cv-h2">물량과 금융 조건을 따로 확인</h3>
         <div className="cv-fact"><span>대출 금리 · 금융 가정</span><span className="cv-big">{rateBps == null ? '미입력' : `${Number(rateBps) / 100} %`}</span></div>
-        <p className="cv-tech">3D를 열 수 없어도 이 2D 표와 되돌리기, 근거 상태는 그대로 유지됩니다</p>
       </aside>
     </div>
   </section>;

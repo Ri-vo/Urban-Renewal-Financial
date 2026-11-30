@@ -121,21 +121,16 @@ jobs:
         if: ${{ hashFiles('frontend/package-lock.json') != '' }}
         run: |
           python -m pip install playwright==1.64.1
-          python -m tests.fm1_browser tmp/fm1-browser
-          python -m tests.bm4_browser tmp/bm4-browser
+          python -m tests.peak_project_review_browser tmp/peak-project-review
+          python -m tests.mb1_browser
           python -m tests.sp2_browser tmp/sp2-browser
-          python -m tests.rt6_browser tmp/rt6-browser
-          python -m tests.site_identity_browser tmp/rt6-browser/pipeline-site-identity.png
           python -m tests.fs2_browser tmp/fs2-browser
-          python -m tests.rv3_browser tmp/rv3-browser
       - uses: actions/upload-artifact@v4
         if: ${{ always() && hashFiles('frontend/package-lock.json') != '' }}
         with:
           name: react-browser-evidence
           path: |
-            tmp/fm1-browser/
-            tmp/bm4-browser/
+            tmp/peak-project-review/
+            tmp/mb1-browser/
             tmp/sp2-browser/
-            tmp/rt6-browser/
             tmp/fs2-browser/
-            tmp/rv3-browser/

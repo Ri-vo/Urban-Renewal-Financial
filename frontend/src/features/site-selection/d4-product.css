@@ -48,17 +48,15 @@
 .d4-judgment .product-evidence-reader { --ink: #15283c; --muted: #637384; --focus: #2459a8; --surface: #ffffff; }
 
 /* Full D4 spatial composition, scoped away from Finance/Brief/shared D13. */
-.d4-source-layout,.d4-atlas-layout{--surface:#151922;--ink:#F4F5F7;--muted:#A6ADBA;--line:#2A313F;background:var(--surface);color:var(--ink);border-color:var(--line);font-family:Pretendard,system-ui,'Malgun Gothic',sans-serif;color-scheme:dark}
-.d4-source-layout .muted,.d4-atlas-layout .muted,.d4-atlas-layout dt{color:var(--muted)}
-.d4-source-layout .eyebrow,.d4-atlas-layout .eyebrow{color:#B7C5E0}
-.d4-source-layout h2{font-size:28px;margin-bottom:24px}
-.d4-source-layout .fields{grid-template-columns:minmax(260px,440px) 1fr;align-items:center;gap:24px}
-.d4-source-layout select,.d4-atlas-layout select{background:#0B0D11;color:var(--ink);border-color:#6B7280}
-.d4-source-layout button,.d4-atlas-layout button{background:#F4F5F7;color:#0B0D11;border:1px solid #6B7280}
+.d4-atlas-layout{--surface:#151922;--ink:#F4F5F7;--muted:#A6ADBA;--line:#2A313F;background:var(--surface);color:var(--ink);border-color:var(--line);font-family:Pretendard,system-ui,'Malgun Gothic',sans-serif;color-scheme:dark}
+.d4-atlas-layout .muted,.d4-atlas-layout dt{color:var(--muted)}
+.d4-atlas-layout .eyebrow{color:#B7C5E0}
+.d4-atlas-layout select{background:#0B0D11;color:var(--ink);border-color:#6B7280}
+.d4-atlas-layout button{background:#F4F5F7;color:#0B0D11;border:1px solid #6B7280}
 .d4-atlas-layout .secondary{background:transparent;color:var(--ink)}
-.d4-source-layout .bad,.d4-atlas-layout .bad{color:#DDA59D}
-.d4-source-layout summary,.d4-atlas-layout summary{color:#B7C5E0;padding:8px 0;cursor:pointer}
-.d4-source-layout :focus-visible,.d4-atlas-layout :focus-visible{outline:3px solid #B7C5E0;outline-offset:4px}
+.d4-atlas-layout .bad{color:#DDA59D}
+.d4-atlas-layout summary{color:#B7C5E0;padding:8px 0;cursor:pointer}
+.d4-atlas-layout :focus-visible{outline:3px solid #B7C5E0;outline-offset:4px}
 .d4-atlas-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.5fr);gap:20px 32px;padding:32px}
 .d4-atlas-title{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .d4-atlas-title h2{font-size:30px;margin:8px 0}.d4-atlas-title p{margin:0}
@@ -81,10 +79,10 @@
 .d4-screening-layout .claim-overview{grid-column:1;grid-row:3;margin:0}
 .d4-screening-layout .claim-overview>div{grid-template-columns:minmax(110px,.8fr) minmax(0,1fr);padding:15px 0}
 .d4-screening-layout>.d4-technical{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
-@media(max-width:850px){.d4-atlas-layout,.d4-screening-layout{display:block;padding:20px}.d4-atlas-layout>*{margin-bottom:20px}.d4-atlas-layout .d4-inspector{margin-bottom:20px}.d4-screening-layout .d4-next-action{border:0;padding:16px 0}.d4-source-layout .fields{grid-template-columns:1fr}}
-@media(forced-colors:active){.d4-source-layout,.d4-atlas-layout,.d4-atlas-layout .d4-inspector{background:Canvas;color:CanvasText;border-color:CanvasText}.d4-candidate-list button[aria-pressed=true]{border:3px solid Highlight}}
+@media(max-width:850px){.d4-atlas-layout,.d4-screening-layout{display:block;padding:20px}.d4-atlas-layout>*{margin-bottom:20px}.d4-atlas-layout .d4-inspector{margin-bottom:20px}.d4-screening-layout .d4-next-action{border:0;padding:16px 0}}
+@media(forced-colors:active){.d4-atlas-layout,.d4-atlas-layout .d4-inspector{background:Canvas;color:CanvasText;border-color:CanvasText}.d4-candidate-list button[aria-pressed=true]{border:3px solid Highlight}}
 
-.card.d4-source-layout,.card.d4-atlas-layout{background:#151922;border-color:#2A313F;color:#F4F5F7}
+.card.card.d4-atlas-layout{background:#151922;border-color:#2A313F;color:#F4F5F7}
 .d4-screening-layout .claim-overview dd{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1fr);align-items:start;gap:12px}
 .d4-screening-layout .claim-overview dd>details{margin:0}
 .d4-screening-layout .claim-overview>div{padding:18px 0}

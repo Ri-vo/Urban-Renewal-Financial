@@ -1,16 +1,13 @@
 import { observationLabel, plainText } from '../screening/evidence-copy';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { LatestRequest } from '../../api';
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, LatestRequest } from '../../api';
 import { NationwideCatalog } from './NationwideCatalog';
 import type { createApiClient } from '../../api';
-import { syntheticPoint } from './atlas-geometry';
-import { atlasPosition } from './atlas-candidate';
-import { exampleCase, selectable, sourceCase } from '../../contracts';
-import type { ExampleCase, Session, SourceCase, SourceSelection } from '../../contracts';
+import { selectable } from '../../contracts';
+import type { SourceSelection } from '../../contracts';
 import { sourceProblem } from './candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
-import { candidateEvidenceContext } from '../evidence/evidence-reader';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { candidateEvidenceContext, evidenceUrl } from '../evidence/evidence-reader';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
 import { loadProject } from '../../api';
@@ -18,33 +15,6 @@ import { managementAtlasReference } from '../../shared/design/management-model';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
 export type Source = Inspection['response'];
-
-const AtlasMap = lazy(() => import('./atlas-map').catch(() => ({
-  default: () => <p role="status">지도를 사용할 수 없습니다. 후보 목록에서 선택하세요.</p>,
-})));
-
-const GuroReferenceMap = lazy(() => import('./atlas-map').then(module => ({
-  default: module.GuroDistrictReferenceMap,
-})).catch(() => ({
-  default: () => <p role="status">참고 지도 모듈을 사용할 수 없습니다. 후보 목록을 사용하세요.</p>,
-})));
-
-const sourceLabels: Record<SourceCase, string> = {
-  mock: '합성 후보 · 검토 예시',
-  recorded: '기록 자료 · 저장된 관찰',
-  empty: '정상 0건 · 상태 시험',
-  auth_error: '인증 오류 · 상태 시험',
-  timeout: '시간 초과 · 상태 시험',
-  source_failure: '원천 실패 · 상태 시험',
-  stale: '오래된 원천 · 상태 시험',
-  version_changed: '버전 변경 · 상태 시험',
-};
-
-export const exampleLabels = {
-  synthetic: '합성 사업지 · 산술 검토',
-  gocheok_hold: '고척4 법규 미판정 + 합성 금융',
-  missing_area: '법정 면적 결측',
-} satisfies Partial<Record<ExampleCase, string>>;
 
 const sourceStateLabels: Record<string, string> = {
   ready: '자료 조회 완료', partial: '일부 자료만 확인', missing_fields: '필수 자료 일부 미확인',
@@ -105,22 +75,18 @@ export function siteName(site: NonNullable<Source['records']>[number]) {
   return typeof value === 'string' && value ? value : '이름 미확인 후보';
 }
 
-export function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
-  return <>{Object.entries(site.fields).map(([key, { value, evidence }]) =>
-    <p className="muted" key={key}>
-      {key}: {value == null ? 'Unknown' : JSON.stringify(value)} · {evidence.status}
-      {' · 기준 '}{evidence.reference_date ?? '미확인'}{' · 조회 '}{evidence.retrieved_at ?? '미확인'}
-      {' · 범위 '}{evidence.spatial_scope ?? '미확인'}{' · 단위 '}{evidence.unit ?? '미확인'}
-    </p>)}</>;
-}
-
 export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
-  const rows = [['사업지 이름', ['site_name']], ...candidateFactRows] as const;
+  const rows = [
+    ['사업지 이름', ['site_name']], ...candidateFactRows,
+    ['기록 총세대', ['housing_total']], ['기록 주소', ['lot_address']],
+  ] as const;
   return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
     const field = keys.map(key => site.fields[key]).find(item => item?.value != null);
+    const url = evidenceUrl(field?.evidence.source_url);
     return <div key={label}>
       <dt>{label}</dt>
       <dd>{candidateFact(site, keys) ?? '미확인'}
+        {url && <p><a href={url}>출처 열기</a></p>}
         {field && <p className="muted">{observationLabel(field.evidence.status)}
           {' · 자료 기준일 '}{field.evidence.reference_date ?? '미확인'}
           {field.evidence.source_id === 'OA-22856' && ' · 서울시 정비사업 목록'}
@@ -142,54 +108,67 @@ interface Props {
   switchBlocked?: boolean;
   api: ReturnType<typeof createApiClient>;
   busy: boolean;
-  activeExample?: keyof typeof exampleLabels;
   active?: boolean;
-  onExample: (example: keyof typeof exampleLabels) => void;
   onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onExample, onSource, onMarket, onProjectMarket }: Props) {
-  const [caseName, setCaseName] = useState(activeExample);
-  const [fixture, setFixture] = useState<SourceCase>('recorded');
+export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket }: Props) {
   const [inspection, setInspection] = useState<Inspection | null>(null);
-  const [fallback, setFallback] = useState(false);
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
-  const [referenceOpen, setReferenceOpen] = useState(false);
   const matrixOpener = useRef<HTMLButtonElement | null>(null);
   const inspectorHeading = useRef<HTMLHeadingElement>(null);
-  const sourceHeading = useRef<HTMLElement>(null);
+  const candidateHeading = useRef<HTMLHeadingElement>(null);
   const [readerOpenerContainer, setReaderOpenerContainer] = useState<HTMLDivElement | null>(null);
   const [matrixReturn, setMatrixReturn] = useState(false);
   const [status, setStatus] = useState('등록 후보를 불러오는 중입니다.');
+  const [retryInspection, setRetryInspection] = useState(false);
   const [request] = useState(() => new LatestRequest());
   const [reference, setReference] = useState<ReturnType<typeof managementAtlasReference>>(null);
   useEffect(() => () => request.invalidate(), [request]);
-  useEffect(() => setCaseName(activeExample), [activeExample]);
 
-  const original = inspection?.response;
-  const source = fallback ? original?.fallback : original;
-  useEffect(() => { matrixOpener.current = null; setMatrixReturn(false); }, [source?.snapshot_id, fallback]);
+  const source = inspection?.response;
+  useEffect(() => { matrixOpener.current = null; setMatrixReturn(false); }, [source?.snapshot_id]);
   const choices = source && selectable(source) ? (source.records ?? []).filter(row => !managementProjectId ||
     (!!reference && source.mode === 'recorded' && source.source_version === reference.sourceVersion &&
      source.snapshot_id === reference.snapshot && row.site_id === reference.siteId && row.version === reference.siteVersion)) : [];
   const matches = choices.filter(site => matchesSearch(site, query));
   const matchingIds = new Set(matches.map(site => site.site_id));
   const selectedSite = matches.find(site => site.site_id === siteId);
-  const isConnected = (site: NonNullable<typeof selectedSite>) => activeCandidate?.id === site.site_id &&
-    activeCandidate.version === site.version && activeCandidate.snapshot === source?.snapshot_id;
-  const connected = !!selectedSite && isConnected(selectedSite);
+  const selectedId = selectedSite?.site_id;
+  const selectedVersion = selectedSite?.version;
+  const [projectLookup, setProjectLookup] = useState<{
+    siteId: string; version: string; source?: Source; error?: 'unsupported' | 'failed';
+  }>();
+  const [projectRetry, setProjectRetry] = useState(0);
+  useEffect(() => {
+    setProjectLookup(undefined);
+    if (!active || managementProjectId || !selectedId || !selectedVersion) return;
+    const request = new AbortController();
+    const binding = { siteId: selectedId, version: selectedVersion };
+    void api.projectSource({ siteId: selectedId }, request.signal).then(
+      ({ response }) => {
+        if (!request.signal.aborted) setProjectLookup(response.records?.[0]?.version === selectedVersion
+          ? { ...binding, source: response } : { ...binding, error: 'failed' });
+      },
+      error => {
+        if (!request.signal.aborted) setProjectLookup({ ...binding,
+          error: error instanceof ApiError && error.status === 404 ? 'unsupported' : 'failed' });
+      },
+    );
+    return () => request.abort();
+  }, [active, api, managementProjectId, selectedId, selectedVersion, projectRetry]);
+
+  const lookup = projectLookup?.siteId === selectedId && projectLookup?.version === selectedVersion
+    ? projectLookup : undefined;
+  const reviewSource = lookup?.source;
+  const project = reviewSource?.project_review;
+  const connected = !!project && activeCandidate?.snapshot === reviewSource?.snapshot_id;
   const referenceOnly = !!managementProjectId || !!connectLock;
-  const markers = source && !fallback && inspection?.fixture_case === 'mock'
-    ? matches.flatMap(site => {
-      const point = syntheticPoint(source, site);
-      return point ? [{ ...point, siteId: site.site_id, name: siteName(site) }] : [];
-    })
-    : [];
 
   function chooseSite(nextSiteId: string) {
     if (busy || !matchingIds.has(nextSiteId)) return;
@@ -220,19 +199,20 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     resetSearch();
     request.invalidate();
     setInspection(null);
-    setFallback(false);
   }
 
   function inspect() {
     clear();
+    setRetryInspection(false);
     setStatus('등록 후보를 불러오는 중입니다.');
     void request.run(async signal => {
       const bound = managementProjectId
         ? managementAtlasReference(await loadProject(managementProjectId, signal), managementProjectId) : null;
       if (managementProjectId && !bound) throw Error('management_atlas_unbound');
-      return { data: await api.source(managementProjectId ? 'recorded' : fixture, signal), bound };
+      return { data: await api.source('recorded', signal), bound };
     }, outcome => {
       if ('error' in outcome) {
+        setRetryInspection(true);
         setStatus('자료 응답을 확인할 수 없습니다. 다시 조회하세요. 후보 건수는 확인할 수 없습니다.');
         return;
       }
@@ -248,7 +228,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
       }
       if (bound) { setSiteId(bound.siteId); setStatus('등록 당시 원천 확인 · 현재 지적 자료는 참고용입니다.'); return; }
       if (selectable(response)) setSiteId(response.records?.[0]?.site_id ?? '');
-      setStatus(selectable(response) ? '' : '현재 자료에서 연결할 후보를 확인할 수 없습니다. 다른 자료를 열거나 다시 조회하세요.');
+      setStatus('');
     });
   }
 
@@ -260,14 +240,17 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     {!managementProjectId && <section className="cv-review-context" aria-label="현재 검토 대상">
       <div><span>현재 검토 대상</span><strong>{currentReview ?? '연결된 사업지 없음'}</strong></div>
       {activeCandidate ? <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>
-        : <p>등록 후보는 검토에 연결할 수 있습니다. 전국 카탈로그는 참고 열람용입니다.</p>}
+        : <p>등록 후보와 전국 카탈로그에서 기록 자료가 연결된 사업지를 검토할 수 있습니다.</p>}
     </section>}
-    {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && !status.includes('중입니다') &&
+    {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && retryInspection &&
       <button type="button" className="secondary" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}
-    {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
-    {inspection && original && source && choices.length > 0 && <><div className="cv-atlas">
+    {source && !selectable(source) && <p role="status" className="peak-notice">{sourceProblem(source.state)}
+      {['timeout', 'source_failure', 'stale', 'version_changed'].includes(source.state) &&
+        <button type="button" className="secondary" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}
+    </p>}
+    {source && choices.length > 0 && <><div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
-        <h3 id="atlas-candidates" className="cv-h2">등록 후보</h3>
+        <h3 id="atlas-candidates" className="cv-h2" ref={candidateHeading} tabIndex={-1}>등록 후보</h3>
         <form className="cv-atlas-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
           <label className="cv-input" style={{ flex: 1 }}><span className="peak-sr-only">후보명 · 지역 · 사업 유형 검색</span>
             <input type="search" placeholder="후보 이름 또는 사업지" value={searchDraft} disabled={busy} onChange={event => setSearchDraft(event.target.value)} /></label>
@@ -278,13 +261,13 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.</p> :
           <ul aria-label="등록 후보 찾아보기" className="cv-surface cv-atlas-list">{matches.map(site => <li key={site.site_id}>
             <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
-              <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{isConnected(site) ? '검토 연결됨' : referenceOnly ? '참고 열람' : site.site_id === siteId ? '상세 열람 중' : '검토 연결 가능'}</span></span>
+              <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{site.site_id === siteId && connected ? '검토 연결됨' : site.site_id === siteId ? '상세 열람 중' : '기록 후보'}</span></span>
               <span className="cv-sub">{candidateFacts(site).map(({ label, value }) => `${label} ${value}`).join(' · ')}</span>
               <span className="cv-small">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}{typeof site.fields.site_name?.evidence.source_id === 'string' && ` · ${site.fields.site_name.evidence.source_id === 'OA-22856' ? '서울시 정비사업 목록' : '자료 상세에서 출처 확인'}`}</span>
             </button>
           </li>)}</ul>}
         {selectedSite && <aside className="cv-surface cv-atlas-detail d4-inspector" aria-label="열람 중인 사업지 상세">
-          <span className="cv-small">{connected ? '현재 검토 대상' : referenceOnly ? '참고 열람' : '검토 연결 가능'}</span><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
+          <span className="cv-small">{connected ? '현재 검토 대상' : project && !referenceOnly ? '부분 자료로 검토 가능' : '참고 열람'}</span><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
           {matrixReturn && <button type="button" className="secondary" onClick={() => {
             if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
           }}>비교표로 돌아가기</button>}
@@ -293,36 +276,38 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             {connected ? <><p>이미 이 사업지를 검토 중입니다. 입력과 계산 결과를 이어서 볼 수 있습니다.</p>
               <button className="primary" type="button" onClick={onResume}>자료 확인 계속</button></>
             : referenceOnly ? <p>{connectLock ?? '등록 당시 사업지 자료를 참고용으로 열었습니다.'}</p>
+            : lookup?.error === 'unsupported' ? <p>참고 열람만 가능합니다. 검토에 사용할 기록 입력이 연결되지 않았습니다.</p>
+            : lookup?.error === 'failed' ? <div role="status"><p>사업지 검토 자료를 불러오지 못했습니다.</p>
+              <button type="button" className="secondary" disabled={busy} onClick={() => {
+                setProjectLookup(undefined); setProjectRetry(value => value + 1);
+              }}>검토 자료 다시 조회</button></div>
+            : !project || !reviewSource ? <p role="status">검토에 연결할 수 있는 기록 자료를 확인하는 중입니다.</p>
             : onOpenCandidate ? <><p>독립 가정 분석을 보존하면서 별도의 사업지 검토를 열 수 있습니다.</p>
               <button className="primary" disabled={switchBlocked} type="button" onClick={onOpenCandidate}>사업지 검토 열기</button>
               {switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}</>
             : <>{currentReview && <p>연결하면 현재 검토 대상이 바뀌며 기존 입력과 결과는 새 사업지에 이어지지 않습니다.</p>}
               <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
-                <span>사업지 기록으로 대상을 확인합니다. 계획 물량과 금융 입력은 검토용 가정으로 시작합니다.</span></label>
+                <span>기록된 사업지와 검토 자료의 범위를 확인했습니다. 미확인 항목은 미입력으로 시작합니다.</span></label>
               <button className="primary" disabled={busy || !confirmed} type="button" onClick={() => onSource({
-                source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
-                site_id: selectedSite.site_id, use_fallback: fallback, confirm_assumptions: true,
-              }, source, original)}>{currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}</button></>}
+                source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: reviewSource.snapshot_id,
+                site_id: selectedSite.site_id, use_fallback: false, confirm_assumptions: true,
+              }, reviewSource, reviewSource)}>{currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}</button></>}
           </div>
-          {onMarket && <button type="button" onClick={event =>
+          {project && reviewSource && onProjectMarket ? <button type="button" onClick={event =>
+            onProjectMarket(event.currentTarget, reviewSource)}>시장 근거</button>
+          : onMarket && <button type="button" onClick={event =>
             onMarket(event.currentTarget, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite))}>시장 근거</button>}
-          <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
-          <details><summary>문의용 자료 번호</summary><p className="muted">사업지 식별번호 {selectedSite.site_id} · 자료 버전 {selectedSite.version} · {sourceModeLabel(source.mode)} · {sourceLabel(source.state)} · 조회 기록 번호 {source.snapshot_id}</p></details>
-          {markers.length === 0 && <p className="cv-tech">검증된 사업지 핀이 없습니다 · 행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다</p>}
-          {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
-            <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
-          </Suspense>}
         </aside>}
         <div id="atlas-layer-slot" className="cv-layer-slot" />
       </section>
       <ParcelMap key={`${source.snapshot_id}:${selectedSite?.site_id ?? ''}`} active={active}
-        anchorSiteId={source.mode === 'recorded' || source.mode === 'live' ? selectedSite?.site_id : undefined}
+        anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
     </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
-      <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}:${fallback}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}
+      <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
@@ -333,62 +318,6 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}
-      focusFallback={() => inspectorHeading.current ?? sourceHeading.current} />
-    <details className="peak-inset"><summary>행정구 참고 지도</summary>
-      <p className="eyebrow">보조 자료 · 행정구 경계</p>
-      <h2>구로구 주변 행정구 참고 지도</h2>
-      <p className="muted">선택 사업지와 연결되지 않는 독립 시군구 경계 미리보기입니다. 외부 데이터는 지도 열기 시에만 요청합니다. 실사업 위치, 구역 Polygon, 법적 판정에는 사용하지 않습니다.</p>
-      <button type="button" className="secondary"
-        onClick={() => setReferenceOpen(open => !open)}
-        aria-expanded={referenceOpen}>
-        {referenceOpen ? '참고 지도 닫기' : '참고 지도 열기 (내부 실험)'}
-      </button>
-      {referenceOpen && <Suspense fallback={<p role="status">참고 지도 모듈 로딩 중</p>}>
-        <GuroReferenceMap />
-      </Suspense>}
-    </details>
-    <details className="peak-inset"><summary>합성 예시 및 상태 시험</summary>
-      <label>계약 Fixture<select value={caseName} disabled={busy || !!managementProjectId} onChange={e => {
-        const value = exampleCase.parse(e.target.value);
-        if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
-      }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button disabled={busy || !!managementProjectId || !!connectLock} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
-      <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
-    </details>
-    <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
-      <div className="fields">
-        <label>원천 조회 모드<select value={fixture} disabled={busy || !!managementProjectId} onChange={e => {
-          clear();
-          setFixture(sourceCase.parse(e.target.value));
-          setStatus('원천 조회를 실행하세요.');
-        }}>{sourceCase.options.map(key => <option key={key} value={key}>{sourceLabels[key]}</option>)}</select></label>
-        <div><button disabled={busy} onClick={inspect}>자료 조회 / 다시 조회</button>
-          {original?.fallback && !fallback && <button disabled={busy} className="secondary" onClick={() => {
-            setFallback(true);
-            resetSearch();
-            clearSelection();
-            setSiteId(original.fallback?.records?.[0]?.site_id ?? '');
-          }}>기록자료를 명시적으로 열기</button>}</div>
-      </div>
-      {source && original && <>
-        <p>{inspection?.simulated ? '상태 시험 / 외부 조회 없음' : sourceModeLabel(original.mode)} · 처음 조회한 자료 {sourceModeLabel(original.mode)} · {sourceLabel(original.state)}</p>
-        {fallback && <p className="bad">명시적으로 선택한 기록 후보 · 원 조회 {original.state} 유지</p>}
-        <p>{sourceLabel(source.state)} · 조회 시점 {sourceLabel(source.freshness.retrieval)} · 자료 기준일 {sourceLabel(source.freshness.reference)}</p>
-        <p className="muted">자료 출처 {sourceModeLabel(source.mode)} · 자료 기준일 {referenceDates(choices)} · 전체 제공 범위 미검증</p>
-        {source.state === 'empty' && source.records?.length === 0
-          ? <p>{sourceProblem('empty')}</p>
-          : !selectable(source) && <p className="bad">{sourceProblem(source.state)}</p>}
-        {choices.length > 0 && <details><summary>조회된 원천 행·근거 전체 ({choices.length})</summary>
-          {choices.map(site => <div key={site.site_id}>
-            <h3>{siteName(site)}</h3><CandidateEvidenceDetails site={site} />
-          </div>)}
-        </details>}
-        <details><summary>문의용 조회 기록</summary><pre>{JSON.stringify({
-          contract: source.contract_version, source_version: source.source_version,
-          snapshot: source.snapshot_id, limitations: source.limitations,
-        }, null, 2)}</pre></details>
-      </>}
-      <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
-    </details>
+      focusFallback={() => inspectorHeading.current ?? candidateHeading.current} />
   </>;
 }

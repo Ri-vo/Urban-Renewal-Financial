@@ -158,9 +158,6 @@
 .peak-app .cv-finance-modes button { min-height:40px; padding:0 16px; border:0; border-radius:9999px; background:transparent; color:#514E45; }
 .peak-app .cv-finance-modes button[aria-pressed=true] { background:#FFFFFF; color:#26251E; font-weight:700; opacity:1; }
 .peak-app .cv-finance-modes button:enabled:hover { background:#E1E0DA; }
-.peak-app .cv-unlinked { padding:28px 32px; display:flex; flex-direction:column; gap:20px; }
-.peak-app .cv-unlinked > strong { font-size:18px; line-height:27px; }
-.peak-app .cv-unlinked p { margin:0; color:#5F5E56; }
 .peak-app .cv-finance-inputs form fieldset { margin:0; padding:0; border:0; display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
 .peak-app .cv-finance-inputs legend { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .peak-app .cv-finance-inputs .fields { display:flex; flex-wrap:wrap; gap:16px; margin:0; }
@@ -287,7 +284,6 @@
 .peak-landing .peak-landing-nav-inner { width:auto; }
 .peak-landing .peak-landing-nav { padding:0; height:auto; display:block; }
 .peak-landing .peak-landing-nav nav a { font-size:15px; }
-.peak-app .peak-constraint-chips .cv-badge { padding:4px 8px; }
 
 /* page lead — canvas: max 620px, 18/28, manual line breaks */
 .peak-app .peak-page-heading .peak-lead { max-width:620px; white-space:pre-line; }

@@ -101,7 +101,7 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`
       : '검증된 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
-    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : '공식 사업지·필지 소속 미확인'}</p>
+    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : project ? '공식 필지 소속 미확인' : '공식 사업지·필지 소속 미확인'}</p>
     {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>
       필지번호 {row.pnu} · 근거 판본 {row.source_version}
     </li>)}</ul>}

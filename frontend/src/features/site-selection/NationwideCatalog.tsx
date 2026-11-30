@@ -59,7 +59,7 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
   const canReset = labels.some(([key]) => draft[key] || query[key]) || (query.page ?? 1) > 1;
   return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
     <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
-      {reply && <span className="cv-small">전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
+      {reply && <span className="cv-small">전체 기록 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
     <p>전국 후보를 검색하고 사업지 기록이 연결된 후보는 현재 확인할 수 있는 자료로 검토를 시작하세요.</p>
     <form aria-label="전국 카탈로그 검색" className="cv-catalog-form" onSubmit={event => {
       event.preventDefault();

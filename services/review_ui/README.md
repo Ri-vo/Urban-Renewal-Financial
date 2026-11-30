@@ -43,7 +43,7 @@ With Chrome and Python Playwright installed, run the browser replay after buildi
 It starts the Python server, tests the built React app and writes screenshots.
 
 ```sh
-python -m tests.rt6_browser tmp/rt6-evidence
+python -m tests.peak_project_review_browser tmp/peak-project-review
 ```
 
 
@@ -52,7 +52,7 @@ python -m tests.rt6_browser tmp/rt6-evidence
 저장소를 받은 뒤 저장소 루트에서 `python -m pip install -r requirements.txt`로
 의존성을 설치하고 프런트엔드를 빌드합니다. 루트 `.env`에 팀 개발 설정이
 준비되어 있으면 `python -m tools.team_review`로 실행합니다. 브라우저에서
-`http://127.0.0.1:8767/`을 열고 **참고 지도 열기**를 누릅니다.
+`http://127.0.0.1:8767/#/atlas`를 열어 필지 지도를 확인합니다.
 LLM에 맡길 때는 “저장소 루트에서 팀 Review 도구를 실행하고 접속 주소를 알려줘”라고
 요청하면 됩니다. 설정 파일 내용은 출력할 필요가 없습니다.
 
@@ -135,14 +135,11 @@ only a stable error code (400 invalid query, 404 disabled, 503 missing credentia
 loopback server and responses are transient. Both modes identify the provider and
 unverified edition and label the boundary as administrative reference.
 
-With Chrome and Playwright installed, run the offline tests and optional live
-replay. The latter uses the existing R3 credential loader and requires
-`python-dotenv` from the R3 requirements. CI uses only local fixtures.
+Atlas 제품에서 행정구 참고 지도를 제거했습니다. 기존 읽기 전용 진단 API의 응답·경계는
+오프라인 계약 테스트로 확인합니다. 팀 환경에서 WFS 진단은 `python -m tools.team_review --check-wfs`로 실행합니다.
 
 ```sh
 python -m pytest tests/test_reference_wfs.py tests/test_reference_wms.py -q -p no:cacheprovider
-python -m tests.bm4_browser tmp/bm4-offline
-python -m tests.bm4_browser tmp/bm4-live --live-env /path/to/existing/.env
 ```
 
 ### Atlas 지적 필지 지도

@@ -35,9 +35,8 @@ class ReviewUiTests(unittest.TestCase):
         from urllib.parse import urlencode
         from services.review_ui.project_review import CATALOG_EDITION
 
-        def inspect_row(ordinal):
-            url = self.url + '/api/review/project-source?' + urlencode(
-                {'catalog_id': f'{CATALOG_EDITION}:{ordinal}'})
+        def inspect_source(**query):
+            url = self.url + '/api/review/project-source?' + urlencode(query)
             with urlopen(url, timeout=10) as response:
                 return json.load(response)['response']
 
@@ -46,10 +45,17 @@ class ReviewUiTests(unittest.TestCase):
                         source_snapshot=source['snapshot_id'], site_id=source['records'][0]['site_id'],
                         use_fallback=False, confirm_assumptions=True)
 
-        gocheok, sindang = inspect_row(806), inspect_row(1185)
-        with self.assertRaises(HTTPError) as unsupported:
-            inspect_row(1161)
-        self.assertEqual(unsupported.exception.code, 404)
+        gocheok = inspect_source(catalog_id=f'{CATALOG_EDITION}:806')
+        sindang = inspect_source(catalog_id=f'{CATALOG_EDITION}:1185')
+        for site_id, expected in (('seoul:OA-22856:1081', gocheok), ('seoul:OA-22856:2065', sindang)):
+            self.assertEqual(inspect_source(site_id=site_id), expected)
+        for unsupported_query in ({'catalog_id': f'{CATALOG_EDITION}:1161'}, {'site_id': 'seoul:OA-22856:1'}):
+            with self.assertRaises(HTTPError) as unsupported:
+                inspect_source(**unsupported_query)
+            self.assertEqual(unsupported.exception.code, 404)
+        with self.assertRaises(HTTPError) as invalid:
+            inspect_source(catalog_id=f'{CATALOG_EDITION}:806', site_id='seoul:OA-22856:1081')
+        self.assertEqual(invalid.exception.code, 400)
         for mismatch in ({'catalog_id': select(sindang)['catalog_id']}, {'site_id': select(sindang)['site_id']},
                          {'source_snapshot': '0' * 64}):
             with self.assertRaises(HTTPError) as rejected:

@@ -1,6 +1,9 @@
 """Focused mode, failure and snapshot-integrity boundaries for DB-L5."""
 from contextlib import contextmanager
 import json
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -49,6 +52,55 @@ def test_editions_must_match_pinned_sources():
             return Result()
     with pytest.raises(InventoryUnavailable, match='source_geo_edition_mismatch'):
         pg.editions(Database(), 'parcel_editions', {'one': 'right'})
+
+
+def test_source_geo_pool_reuses_connections_and_bounds_parallel_wait():
+    import psycopg
+
+    db = Mock(closed=False, broken=False)
+    driver = SimpleNamespace(connect=Mock(return_value=db), OperationalError=psycopg.OperationalError)
+    pool = pg.SourceGeoPool(size=1, wait=0.02)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with pool.borrow(driver, 'fixture') as first:
+            def busy_checkout():
+                with pool.borrow(driver, 'fixture'):
+                    pytest.fail('checkout exceeded the connection limit')
+            with pytest.raises(InventoryUnavailable, match='source_geo_unavailable'):
+                worker.submit(busy_checkout).result(timeout=1)
+    for _ in range(19):
+        with pool.borrow(driver, 'fixture') as reused:
+            assert reused is first
+    assert db.rollback.call_count == 20
+    driver.connect.assert_called_once_with('fixture', connect_timeout=5, options=pg.READ_OPTIONS)
+    for option in ('default_transaction_read_only=on', 'statement_timeout=15000',
+                   'lock_timeout=3000', 'idle_in_transaction_session_timeout=20000'):
+        assert option in pg.READ_OPTIONS
+    pool.close_idle()
+    db.close.assert_called_once()
+
+
+def test_source_geo_pool_replaces_failed_connections_and_dsn_changes():
+    import psycopg
+
+    lost, failed_rollback, previous_dsn, recovered = [Mock(closed=False, broken=False) for _ in range(4)]
+    failed_rollback.rollback.side_effect = psycopg.OperationalError()
+    driver = SimpleNamespace(connect=Mock(side_effect=[lost, failed_rollback, previous_dsn, recovered]),
+                             OperationalError=psycopg.OperationalError)
+    pool = pg.SourceGeoPool(size=1)
+    with pytest.raises(psycopg.OperationalError):
+        with pool.borrow(driver, 'fixture'):
+            raise psycopg.OperationalError()
+    with pytest.raises(ValueError):
+        with pool.borrow(driver, 'fixture'):
+            raise ValueError('query handling failed')
+    with pool.borrow(driver, 'fixture') as db:
+        assert db is previous_dsn
+    with pool.borrow(driver, 'changed') as db:
+        assert db is recovered
+    for db in (lost, failed_rollback, previous_dsn):
+        db.close.assert_called_once()
+    recovered.rollback.assert_called_once()
+    pool.close_idle()
 
 
 def test_zoom_gate_does_not_require_a_database(monkeypatch):

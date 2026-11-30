@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore, Lock
 from time import monotonic
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlsplit, parse_qs, urlencode
 from services.x1_consumer.api import Handler as ApiHandler
 from services.x1_consumer.sessions import SessionError
 
@@ -36,6 +36,22 @@ P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
+
+
+def atlas_layer_response(query, retrieve):
+    params = parse_qs(query, keep_blank_values=True)
+    view = params.pop('view', None)
+    if view is None:
+        return retrieve(query)
+    if view != ['map']:
+        raise ValueError('invalid_layer_view')
+    result = retrieve(urlencode(params, doseq=True))
+    return {**result, 'features': [
+        {'type': feature['type'], 'geometry': feature['geometry'],
+         'properties': {key: value for key, value in feature['properties'].items()
+                        if key in ('building_id', 'label')}}
+        for feature in result['features']
+    ]}
 
 
 class Handler(ApiHandler):
@@ -610,7 +626,8 @@ class Handler(ApiHandler):
             from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, (buildings if database_mode() else query_buildings)(parsed.query))
+                retrieve = buildings if database_mode() else query_buildings
+                return self.respond(200, atlas_layer_response(parsed.query, retrieve))
             except InventoryUnavailable:
                 return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
@@ -646,7 +663,8 @@ class Handler(ApiHandler):
         if parsed.path == '/api/atlas/planning':
             try:
                 self.check_origin()
-                return self.respond(200, response_for(*parse_request(parsed.query)))
+                return self.respond(200, atlas_layer_response(parsed.query,
+                                    lambda query: response_for(*parse_request(query))))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:

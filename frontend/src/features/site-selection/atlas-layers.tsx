@@ -42,8 +42,7 @@ const planning = collection.extend({
 });
 
 export function renderLayerFeatures(rows: unknown[], project: (point: Position) => Position) {
-  const paths: { id: string; d: string }[] = [];
-  const seen = new Map<string, Set<string>>();
+  const paths = new Map<string, { path: { id: string; d: string }; rendered: Set<string> }>();
   let omitted = 0;
   let partial = 0;
   let duplicates = 0;
@@ -64,7 +63,8 @@ export function renderLayerFeatures(rows: unknown[], project: (point: Position) 
       continue;
     }
     const id = properties.building_id ?? JSON.stringify([properties.label, valid]);
-    const rendered = seen.get(id) ?? new Set<string>();
+    const existing = paths.get(id);
+    const rendered = existing?.rendered ?? new Set<string>();
     const d = valid.map(part => part.map(points => 'M' + points.map(project).map(p => p.join(',')).join('L') + 'Z').join(''))
       .filter(path => {
         if (rendered.has(path)) return false;
@@ -76,15 +76,14 @@ export function renderLayerFeatures(rows: unknown[], project: (point: Position) 
       continue;
     }
     if (valid.length !== parts.length) partial++;
-    if (seen.has(id)) {
-      paths.find(path => path.id === id)!.d += d;
+    if (existing) {
+      existing.path.d += d;
       duplicates++;
     } else {
-      paths.push({ id, d });
-      seen.set(id, rendered);
+      paths.set(id, { path: { id, d }, rendered });
     }
   }
-  return { paths, omitted, partial, duplicates };
+  return { paths: Array.from(paths.values(), entry => entry.path), omitted, partial, duplicates };
 }
 
 const states = {
@@ -95,7 +94,7 @@ const states = {
 
 async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
   const { bbox, project } = viewport.projection;
-  const params = new URLSearchParams({ bbox: bbox.join(',') });
+  const params = new URLSearchParams({ bbox: bbox.join(','), view: 'map' });
   const isBuilding = layer === 'buildings';
   params.set(isBuilding ? 'zoom' : 'layer', isBuilding ? String(viewport.zoom) : layer);
   const response = await fetch('/api/atlas/' + (isBuilding ? 'buildings' : 'planning') + '?' + params, {

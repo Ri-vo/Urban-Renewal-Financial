@@ -1,8 +1,9 @@
 """Exercise the built React Atlas against real Review HTTP handler responses in-process."""
 import json
+import os
 import sqlite3
 import sys
-from contextlib import closing
+from contextlib import closing, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -65,7 +66,8 @@ def serve():
         index = Path(temporary) / 'fixture.sqlite'
         create_index(index)
         path = index
-        with use_synthetic_catalog(), \
+        identity = nullcontext() if os.environ.get('ATLAS_CATALOG_ONLY') else use_synthetic_catalog()
+        with identity, \
                 patch('services.review_ui.atlas_parcels.candidate_response', side_effect=outlines), \
                 patch('services.review_ui.server.query_buildings', side_effect=lambda qs: query(qs, path)), \
                 patch('services.review_ui.atlas_planning.retrieve', side_effect=planning_features):

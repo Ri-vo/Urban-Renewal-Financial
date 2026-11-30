@@ -182,12 +182,12 @@ class PostgisInventory:
         ]
 
 
-def parcel_membership(feature, membership, *, fallback_edition=None):
+def parcel_membership(feature, membership, *, fallback_edition=None, legacy=None):
     props = feature['properties']
     pnu = props['pnu']
     edition = props.get('source_edition') or fallback_edition
     return {**feature, 'properties': {
-        **props, 'site_id': membership.legacy_candidates().get(pnu),
+        **props, 'site_id': (membership.legacy_candidates() if legacy is None else legacy).get(pnu),
         'membership': membership.lookup(pnu=pnu, parcel_edition=edition),
     }}
 
@@ -211,8 +211,14 @@ def viewport_response(inventory, bounds, zoom, membership=None):
         if len(features) > cap:
             return 200, collection(state='zoom_in_required', **metadata)
         if features:
-            membership = recorded_membership() if membership is None else membership() if callable(membership) else membership
-        enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'])
+            try:
+                membership = recorded_membership() if membership is None else membership() if callable(membership) else membership
+            except InventoryUnavailable:
+                from domain.site_parcel_membership import MembershipService
+                membership = MembershipService(None, 'unavailable')
+                metadata['membership_state'] = 'unavailable'
+        legacy = membership.legacy_candidates() if features else {}
+        enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'], legacy=legacy)
                     for feature in features)
         return 200, collection(enriched, state='ok', inventory_mode=getattr(inventory, 'inventory_mode', None),
                                **metadata)

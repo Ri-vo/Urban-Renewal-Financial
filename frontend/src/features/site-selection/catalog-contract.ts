@@ -15,6 +15,12 @@ export const catalogSchema = z.object({
   total_snapshot_records: z.literal(1566), total: z.number().int().nonnegative(),
   page: z.number().int().positive(), page_size: z.number().int().min(1).max(100),
   records: z.array(recordSchema), limitations: z.array(z.string()),
+  filter_options: z.object({
+    provinces: z.array(z.string()),
+    cities: z.array(z.object({ province: z.string(), name: z.string() })),
+    types: z.array(z.string()),
+    stages: z.array(z.string()),
+  }).optional(),
 }).refine(reply => {
   const ids = new Set(reply.records.map(row => row.catalog_id));
   return ids.size === reply.records.length && reply.records.every(row =>
@@ -23,4 +29,4 @@ export const catalogSchema = z.object({
 }, 'Invalid catalog row identity');
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
-export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number };
+export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1 };

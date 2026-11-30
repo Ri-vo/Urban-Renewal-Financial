@@ -268,9 +268,15 @@ The response has `state` (`ok`, `partial`, `unavailable`, `query_failed`, or `zo
 
 The source PRJ WKT is used directly with `always_xy` to transform to WGS84; automatic pyproj EPSG identification has not matched the embedded 5186 declaration exactly. Source geometry alignment and edition applicability require independent validation. These polygons and use labels do not establish legal applicability or development capacity.
 
+Atlas building and planning layer clients may request `view=map` to receive only `building_id` and `label` when present in each feature's properties. Geometry, ordering, layer-level source metadata and response states are preserved. Requests without `view` retain the full properties; other values return 400.
+
 ### GET /api/atlas/catalog
 
 Read-only R6 MOLIT 15160169 historical snapshot search. Optional single parameters `q` (substring in name/province/city), `province`, `city`, `type`, `stage` (exact source values), `page` (1-based) and `page_size` (1–100, default 20). The response `atlas-r6-catalog-v1` includes `state` (`ready`, `empty`, or `stale`), source URL, SHA-256, reference and retrieval dates, total snapshot and filtered counts, pagination, and source-row keyed records. `stale` means more than 365 days after the reference date; it does not establish currency before then. Invalid queries return 400; unavailable or integrity-invalid snapshots return 503. Raw fields preserve recorded zeros and missing tokens; normalized `households` is null for missing and 0 for recorded zero. `confirmed_identity_only` is a dated, bounded identity review, not verified geometry or legal status. PNU, coordinates, geometry and legal area remain null, and legal verdict remains `needs_expert`. Records cannot create or select a finance Site.
+
+With `include_filters=1`, the same response includes `filter_options` with sorted string arrays `provinces`, `types`, and `stages`, and `cities` entries containing `province` and `name`. These choices use the full response snapshot, irrespective of search results and page. Leading and trailing whitespace and recognized missing values are removed. An empty `province` on a city entry denotes missing parent provenance. Omit the parameter or pass `0` to retain the existing response fields. Other values return 400.
+
+Source & Geo PostgreSQL reads share up to four connections per process. Checkout waits at most two seconds when all slots are in use. New connections retain the five-second connection timeout and use read-only transactions, a 15-second statement timeout, a three-second lock timeout, and a 20-second idle transaction timeout. Reads are rolled back between borrowers. A failed connection is discarded and a later request can establish a replacement. Existing endpoint-specific unavailable responses apply during saturation or an outage.
 
 ### GET /api/atlas/redevelopment-boundaries
 

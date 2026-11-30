@@ -31,15 +31,23 @@ async function run() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     let missingIndex = false;
+    let catalogUnavailable = false;
     let delay = false;
     let release;
     await page.route(origin + '/**', async route => {
       const url = new URL(route.request().url());
+      if (catalogUnavailable && url.pathname === '/api/atlas/catalog') {
+        await route.fulfill({ status: 503, json: { error: 'catalog_unavailable' } });
+        return;
+      }
       const reply = await bridge(url.pathname + url.search, missingIndex);
       const body = Buffer.from(reply.body, 'base64');
       if (process.env.ATLAS_DEBUG && url.pathname.startsWith('/api')) console.log(url.pathname + url.search, reply.status, body.toString().slice(0, 180));
       if (['/api/atlas/buildings', '/api/atlas/planning'].includes(url.pathname)) {
         const data = JSON.parse(body.toString());
+        assert.equal(url.searchParams.get('view'), 'map');
+        assert(data.features.every(feature =>
+          Object.keys(feature.properties).every(key => key === 'building_id' || key === 'label')));
         requests.push({ path: url.pathname, params: Object.fromEntries(url.searchParams),
           status: reply.status, state: data.state, features: data.features.length });
       }
@@ -49,6 +57,85 @@ async function run() {
       await route.fulfill({ status: reply.status, headers: reply.headers, body });
     });
     await page.goto(origin + '/#/atlas');
+    const catalog = page.locator('section[aria-labelledby="catalog-title"]');
+    const [province, city, type, stage] = await Promise.all(
+      [0, 1, 2, 3].map(index => catalog.getByRole('combobox').nth(index)));
+    try {
+      await catalog.locator('tbody tr').first().waitFor({ timeout: 8000 });
+    } catch (error) {
+      console.error('Catalog startup:', errors, (await page.locator('body').innerText()).slice(-1600));
+      throw error;
+    }
+    const choices = control => control.locator('option').evaluateAll(options =>
+      options.map(option => option.value).filter(Boolean));
+    const provinces = await choices(province);
+    assert(provinces.length > 1);
+    assert((await choices(type)).length > 1);
+    assert((await choices(stage)).length > 1);
+    const allCities = await choices(city);
+    await province.selectOption(provinces[0]);
+    const localCities = await choices(city);
+    assert(localCities.length > 0 && localCities.length < allCities.length);
+    await city.selectOption(localCities[0]);
+    await province.selectOption(provinces[1]);
+    assert.equal(await city.inputValue(), '');
+    await province.selectOption(provinces[0]);
+    await city.selectOption(localCities[0]);
+    const form = catalog.locator('form');
+    const catalogSearch = form.locator('button[type="submit"]');
+    const waitCatalog = () => page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/atlas/catalog');
+    const [filtered] = await Promise.all([waitCatalog(), catalogSearch.click()]);
+    const filteredData = await filtered.json();
+    assert(filteredData.total > 0 && filteredData.total < 1566);
+    const params = new URL(filtered.url()).searchParams;
+    assert.equal(params.get('province'), provinces[0]);
+    assert.equal(params.get('city'), localCities[0]);
+    await catalog.locator('tbody tr').first().waitFor();
+    await catalog.screenshot({ path: resolve(output, 'catalog-filters.png') });
+    await form.getByRole('searchbox').fill('this-catalog-candidate-does-not-exist');
+    const [empty] = await Promise.all([waitCatalog(), catalogSearch.click()]);
+    assert.equal((await empty.json()).total, 0);
+    assert.deepEqual(await choices(city), localCities);
+    catalogUnavailable = true;
+    await catalogSearch.click();
+    await catalog.locator('.cv-catalog-status.is-error').waitFor();
+    assert(await province.isDisabled());
+    catalogUnavailable = false;
+    const [reset] = await Promise.all([waitCatalog(), form.locator('button[type="button"]').click()]);
+    assert.equal((await reset.json()).total, 1566);
+    assert.equal(await province.inputValue(), '');
+    assert.equal(await city.inputValue(), '');
+    assert.equal(await form.getByRole('searchbox').inputValue(), '');
+    if (process.env.ATLAS_CATALOG_ONLY) {
+      const detail = catalog.locator('.cv-atlas-detail');
+      const opening = catalog.locator('tbody tr button').first();
+      const [unbound] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).searchParams.has('catalog_id')
+          && new URL(response.url()).pathname === '/api/review/project-source'),
+        opening.click(),
+      ]);
+      assert.equal(unbound.status(), 404);
+      assert.equal(await detail.locator('.cv-atlas-confirm').count(), 0);
+      await detail.locator('.cv-head-row button').click();
+      await opening.waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-pressed') === 'true');
+      await form.getByRole('searchbox').fill('고척');
+      await Promise.all([waitCatalog(), catalogSearch.click()]);
+      const registered = catalog.getByRole('button', {name: '고척제4 상세', exact: true});
+      const [source] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).pathname === '/api/review/project-source'),
+        registered.click(),
+      ]);
+      assert.equal(source.status(), 200);
+      const connect = detail.locator('.cv-atlas-connection button.primary');
+      await connect.waitFor();
+      assert(await connect.isDisabled());
+      await detail.getByRole('checkbox').check();
+      assert(await connect.isEnabled());
+      console.log('PASS Chrome 1440 CSS px: catalog filters, detail return and focus, recorded project confirmation, unsupported candidate');
+      return;
+    }
     const section = page.locator('section[aria-labelledby="parcel-map-title"]');
     // Atlas B안 · 레이어는 왼쪽 레이어 카드(지도 밖)에서 켜고, 상태도 카드 안에 표시한다
     const layerPanel = page.getByRole('region', { name: '레이어', exact: true });

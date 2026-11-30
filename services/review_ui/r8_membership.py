@@ -227,16 +227,18 @@ def _file_membership():
 
 def recorded_membership():
     from .source_geo_postgres import connection, database_mode
-    from .evidence_packets import packet
+    from .evidence_packets import packet_batch
     if not database_mode():
         return _file_membership()
-    def load(db, path, expected):
-        name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
-        return packet(db, ('r8:membership:' + name, expected))
+    identities = [('r8:membership:' + name, expected) for name, expected in REPORTS.items()]
+    identities.append(('r8:membership:projection', PROJECTION_SHA))
     with connection() as db:
         try:
-            return MembershipService(_recorded_repository(R8, PROJECTION,
-                loader=lambda path, expected: load(db, path, expected)))
+            documents = packet_batch(db, identities)
+            def load(path, expected):
+                name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
+                return documents['r8:membership:' + name, expected]
+            return MembershipService(_recorded_repository(R8, PROJECTION, loader=load))
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, StopIteration):
             from .atlas_parcels import InventoryUnavailable
             raise InventoryUnavailable('source_geo_evidence_mismatch') from None

@@ -48,8 +48,40 @@ Compose는 경로가 가리키는 파일을 컨테이너에 읽기 전용으로 
 ## DB-L6 인수 조건
 
 1. 배포 VM과 사설 연결 경로를 확정하고 컨테이너에서 DNS, 네트워크, TLS를 확인한다.
-2. Business 전용 쓰기 계정과 Source & Geo 전용 읽기 계정, 비밀 배치·회전 및 읽기 전용 마운트를 검증한다. Business 마이그레이션 0001–0003 및 Source & Geo 0001–0004 적용 상태와 DB-L5 근거 판본을 확인한다. Source & Geo 0004는 autocommit으로 실행한다.
+2. Business 전용 쓰기 계정과 Source & Geo 전용 읽기 계정, 비밀 배치·회전 및 읽기 전용 마운트를 검증한다. Business 마이그레이션 0001–0003 및 Source & Geo 0001–0005 적용 상태와 DB-L5 근거 판본을 확인한다. Source & Geo 0004는 autocommit으로 실행한다.
 3. 실제 배포 환경에서 사업관리 등록·조회·재시작 이후 영속성, Atlas/B1/R8 조회, P32 승인 판본과 Finance 흐름 및 연결 실패 응답을 테스트한다.
 4. 승인된 HTTPS·접근 제어, 이미지 보관·배포 권한, 관측과 장애 대응, 이전 digest 복귀 절차를 운영 환경에서 확인한다.
 
 [DB-L6 작업](https://app.notion.com/p/42617e46209281dfb9cedb017ca109c8) · [DB-L5 Source & Geo 계약](../services/source_geo/DB_L5.md)
+
+
+## 로컬 개발 (컨테이너 없이)
+
+Python 3.12, Node.js 22 및 npm을 준비하고 저장소 루트에서 가상환경을 생성·활성화한다. Windows PowerShell에서는 `.venv\Scripts\python.exe`를 직접 사용해도 된다.
+
+```sh
+python -m venv .venv
+# Activate the virtual environment for your shell.
+python -m pip install -r requirements-dev.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m services.review_ui.server --port 8767
+```
+
+http://127.0.0.1:8767/ 에서 빌드된 앱을 확인한다. 프런트엔드 개발 시 Python 서버와 별도로 `npm --prefix frontend run dev`를 실행한다. 기본 Vite 개발 포트는 5173이다. 프런트엔드 수정 후 기본 서버에서 확인하려면 다시 빌드한다. 루트의 `frontend_not_built` 오류는 빌드 여부를 먼저 확인한다.
+
+팀 승인 로컬 공급자 설정은 `python -m tools.team_review --settings-file .env.enc --port 8767`로 전달할 수 있다. `--check-wfs`는 진단용이며 제품 화면의 고정 구로구 참고 지도는 제거되었다. 암호와 키를 Git·채팅·로그에 기록하지 않는다. 명시 설정 파일은 로컬 기본 설정보다 우선하며 팀 암호문 공유는 개별 권한 철회를 보장하지 않는다.
+
+레거시 로컬 GIS 검증이 필요한 경우 승인된 원천에 한해 `tools.extract_atlas_parcels --help`, `tools.index_atlas_parcels --help`, `tools.index_atlas_buildings --help`를 참조한다. 실제 원천 ZIP·GeoJSON·SQLite는 커밋하지 않는다. 로컬 지적 인벤토리는 명시 GeoJSON, SQLite, PostGIS 순으로 선택되며 명시 원천 오류를 다른 원천으로 자동 대체하지 않는다. Source & Geo PostgreSQL 제품 모드와 구분한다.
+
+### 개발 검증
+
+```sh
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+python -m tools.verify root
+python -m tests.rt1_http_runner
+```
+
+실제 화면 검증이 필요한 경우 [브라우저 QA](../services/review_ui/BROWSER_QA.md)를 참조한다. 합성 회귀는 실제 제공처·운영 DB·법적 적합성 검증을 대체하지 않는다.

@@ -8,7 +8,7 @@ This directory provides **navigation**, not a second source of requirements or t
 | --- | --- | --- |
 | Architecture and entrypoints | [Architecture inventory](ARCHITECTURE_INVENTORY.md) (C0; may be in a separate PR) | [Review server](../services/review_ui/server.py), [React entry](../frontend/src/main.tsx) |
 | Review routes and claims | [Review API contract](../services/review_ui/API_CONTRACT.md) | [X1 schema](../services/x1_consumer/schema.json), [comparison schema](../services/x1_consumer/comparison.schema.json) |
-| React input / API behavior | [Frontend README](../frontend/README.md) | [React API](../frontend/src/api.ts), [state](../frontend/src/state.ts) |
+| React input / API behavior | [Review API contract](../services/review_ui/API_CONTRACT.md) | [React API](../frontend/src/api.ts), [state](../frontend/src/state.ts) |
 | Source provenance | [B1 README](../services/data_adapter/README.md) | [B1 schema](../services/data_adapter/schema.json), [R3 import provenance](../services/data_adapter/r3_imports.json) |
 | Screening safety | [B2 README](../services/screening_adapter/README.md) | [B2 schema](../services/screening_adapter/schema.json), [R2 engine](../experiments/r2-screening-rules/screening.py) |
 | Session/finance/claims | [X1 README](../services/x1_consumer/README.md) | [Finance safety handoff](../services/x1_consumer/FINANCE_SAFETY_HANDOFF.md) |

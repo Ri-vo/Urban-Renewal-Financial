@@ -4,7 +4,7 @@ Finance 또는 판단과 근거에서 현재 계산이 준비되면 **투자 검
 
 ## 계약과 보관
 
-- 세 경로 모두 같은 루프백 Review UI의 POST 요청이다. 경로는 `/api/x1/sessions/{session_id}/investment-export/{generate|download|cancel}`이다. 요구되는 JSON 요청에는 크기 제한이 적용된다. 로컬 Host, 브라우저 Origin 및 루프백 발신 주소를 함께 확인한다. 이 배포 모델에서 세션 ID는 위치 선택에 사용한다. 네트워크 서비스로 배포하는 경우 독립 인증, 세션 소유권 검사, 권한 경계가 필요하다.
+- 세 경로 모두 같은 루프백 Review UI의 POST 요청이다. 경로는 `/api/x1/sessions/{session_id}/investment-export/{generate|download|cancel}`이다. 요구되는 JSON 요청에는 크기 제한이 적용된다. 로컬 Host, 브라우저 Origin 및 루프백 발신 주소를 함께 확인한다. 이 배포 모델에서 세션 ID는 위치 선택에 사용한다. 인증된 Alpha 모드에서는 공통 ingress 인증·Host·Origin 검사와 사용자별 SessionStore를 적용하며 위 루프백 IP 제한을 대신한다. 내보내기 계약과 권리 검증은 변경하지 않는다. 외부 접속 설정 및 제한은 [Alpha 운영 계약](../../deploy/ALPHA_ACCESS.md)을 참조한다.
 - `generate` 요청은 `p34-export-1`, 32자리 소문자 16진수 작업 ID, `finance | decision_brief`, `xlsx`, `current | historical`, 정확한 `target`, `sections`, 선택적 `comparison` 및 `decision`을 받는다. 비교 참조는 X1 비교 ID 및 기준 A의 전체 판본 참조를 쓴다. 의견은 대상과 동일한 판본에 연결한다. 데이터 본문과 권리 승인은 클라이언트 입력으로 받지 않는다.
 - `target`은 세션·이벤트, 입력 개정 및 요청 순번, 자료 목록과 Site 식별값·판본, 원천 스냅샷 및 DEV1/C1 결합 판본 필드를 포함한다. 레거시 X1은 이전 계산 출력 사본을 보관하지 않는다. `historical` 모드는 `export_history_unavailable`로 거절하며 저장된 입력에서 보고서를 다시 만들지 않는다.
 - SessionStore 안에서 현재 계산 및 비교를 검증하고 출력 전용 표를 복사한다. 렌더러는 세션 잠금 밖에서 실행한다. 새 입력은 이미 동결된 자료를 변경할 수 없다. 화면 이동, 입력 편집, 갱신, A/B 교체 시 이전 화면의 작업 응답을 폐기한다. 이미 만든 파일은 기간 안에 해당 요청으로 다시 받을 수 있다. 명시적으로 취소하거나 해당 세션을 해제하면 다운로드 권한이 사라진다.

@@ -589,4 +589,20 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);
+// An authenticated identity change must never restore the previous identity's
+// tab drafts, proposal registry, or corporate policy from this origin.
+const alphaScope = document.querySelector<HTMLMetaElement>('meta[name="peak-alpha-user"]')?.content;
+const root = document.getElementById('root')!;
+let canOpen = true;
+if (alphaScope) {
+  try {
+    if (sessionStorage.getItem('peak-alpha-user') !== alphaScope) {
+      sessionStorage.clear();
+      sessionStorage.setItem('peak-alpha-user', alphaScope);
+    }
+  } catch {
+    canOpen = false;
+    root.textContent = '검토 자료를 안전하게 분리할 수 없습니다. 새 브라우저 프로필에서 다시 접속하세요.';
+  }
+}
+if (canOpen) createRoot(root).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);

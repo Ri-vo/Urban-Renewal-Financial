@@ -7,6 +7,7 @@ from urllib.request import ProxyHandler, build_opener
 
 FILE_SECRETS = (
     'URF_SOURCE_GEO_POSTGRES_DSN', 'URF_MANAGEMENT_POSTGRES_DSN',
+    'URF_ALPHA_PROXY_TOKEN',
     'ATLAS_POSTGIS_DSN', 'DATA_GO_KR_SERVICE_KEY', 'VWORLD_API_KEY',
     'v_world_api', 'road_add_search_api', 'ATLAS_JUSO_SEARCH_KEY', 'DART_API_KEY',
 )

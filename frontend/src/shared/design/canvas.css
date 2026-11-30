@@ -618,6 +618,12 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-catalog-table thead th { font-size:13px; color:#5F5E56; font-weight:500; border-bottom:1px solid #E6E5E0; }
 .peak-app .cv-catalog-table tr.is-selected { background:#FBE3D5; }
 .peak-app .cv-catalog-table td:last-child { text-align:right; }
+.peak-app .cv-catalog-form { padding:16px; background:#faf9f6; border-radius:12px; }
+.peak-app .cv-catalog-form label:first-child { flex:1 1 210px; }
+.peak-app .cv-catalog-form label:not(:first-child) { flex:1 1 110px; }
+.peak-app .cv-catalog-form label:not(:first-child) input { width:100%; min-width:0; }
+.peak-app .cv-catalog-table th, .peak-app .cv-catalog-table td { vertical-align:middle; }
+.peak-app .cv-catalog-head .cv-small { color:#5f5e56; font-variant-numeric:tabular-nums; }
 .peak-app .cv-catalog-pages { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .peak-app .cv-catalog-pages button { height:34px; min-height:34px; font-size:14px; }
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { riskRunRequest, salePriceScope } from '../src/features/risk/risk-contract';
 import type { Session } from '../src/contracts';
+import { percentageFraction, percentageText } from '../src/features/risk/ReverseUnderwriting';
 import { riskChange, riskValues } from '../src/features/risk/risk-input';
 
 test('percent and bp inputs produce exact ordered absolute values, including zero', () => {
@@ -63,4 +64,18 @@ test('UI-D3 plots actual numeric points including separated feasible regions, ne
   assert.equal(graphPoints(result,'financing_sufficient').length,0);
   assert.equal(numericMetric('1/5','profit_margin'),20);
   assert.equal(numericMetric('true','financing_sufficient'),null);
+});
+
+
+test('reverse profit-margin percentages keep exact API fractions', () => {
+  for (const [raw, expected] of [['10', '1/10'], ['12.5', '1/8'], ['-2.75', '-11/400'], ['.01', '1/10000'], ['0', '0/1'], ['-0', '0/1'], ['100', '1/1']]) {
+    assert.equal(percentageFraction(raw), expected);
+    const shown = percentageText(expected);
+    assert.equal(shown.approximate, false);
+    assert.equal(percentageFraction(shown.text), expected);
+  }
+  for (const raw of ['', '1e-2', '1/3', '-']) assert.equal(percentageFraction(raw), '');
+  assert.equal(percentageText('1/3').approximate, true);
+  assert.equal(percentageText('-1/3').approximate, true);
+  assert.doesNotMatch(percentageFraction('0.00000000000001'), /^-?\d{1,16}\/[1-9]\d{0,15}$/);
 });

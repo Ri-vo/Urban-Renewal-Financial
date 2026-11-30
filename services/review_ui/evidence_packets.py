@@ -22,6 +22,11 @@ def packet_text(db, identity):
         (sid,)).fetchone()
     if not row:
         raise InventoryUnavailable('source_geo_evidence_missing')
+    return _checked_packet_text(row, identity)
+
+
+def _checked_packet_text(row, identity):
+    source, expected = identity
     if row[0] != expected or not isinstance(row[1], dict) or row[2:] != ('observed', source, 'observed', source):
         raise InventoryUnavailable('source_geo_evidence_mismatch')
     text = row[1].get('text')
@@ -35,6 +40,25 @@ def packet(db, identity):
         return json.loads(packet_text(db, identity))
     except (ValueError, TypeError):
         raise InventoryUnavailable('source_geo_evidence_mismatch') from None
+
+
+def packet_batch(db, identities):
+    expected = {f'{source}:{digest}': (source, digest) for source, digest in identities}
+    rows = db.execute('''SELECT s.snapshot_id,s.sha256,r.payload,s.status,r.source_identifier,r.status,s.source_id
+        FROM evidence.source_snapshots s JOIN evidence.source_records r ON r.snapshot_id=s.snapshot_id
+        WHERE s.snapshot_id=ANY(%s) AND r.record_key='document' ''', (list(expected),)).fetchall()
+    documents = {}
+    for sid, *row in rows:
+        identity = expected[sid]
+        if identity in documents:
+            raise InventoryUnavailable('source_geo_evidence_mismatch')
+        try:
+            documents[identity] = json.loads(_checked_packet_text(tuple(row), identity))
+        except (ValueError, TypeError):
+            raise InventoryUnavailable('source_geo_evidence_mismatch') from None
+    if len(documents) != len(expected):
+        raise InventoryUnavailable('source_geo_evidence_missing')
+    return documents
 
 
 def r6_packets(db):

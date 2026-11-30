@@ -42,6 +42,8 @@ def request(server, path, *, cookie=None, method='GET', body=None, overrides=Non
     headers = {'Host': 'peak.example.invalid', 'X-Peak-Proxy-Token': PROXY}
     if cookie is not None:
         headers['Cookie'] = cookie
+        workspace = cookie.split('=', 1)[1].split('.', 1)[0]
+        headers['X-Peak-Workspace-Scope'] = AlphaAccess.storage_scope(workspace)
     if method not in ('GET', 'HEAD'):
         headers['Origin'] = ORIGIN
     if body is not None:
@@ -106,6 +108,10 @@ def test_visitor_cookie_and_ingress(server):
     endpoint = '/api/x1/sessions'
     forged = a[:-1] + ('0' if a[-1] != '0' else '1')
     assert request(server, endpoint, method='POST', body={}, cookie=forged)[0] == 401
+    assert request(server, endpoint, method='POST', body={}, cookie=a,
+                   overrides={'X-Peak-Workspace-Scope': None})[0] == 409
+    assert request(server, endpoint, method='POST', body={}, cookie=a,
+                   overrides={'X-Peak-Workspace-Scope': AlphaAccess.storage_scope(b.split('=', 1)[1].split('.', 1)[0])})[0] == 409
     assert request(server, endpoint, method='POST', body={})[0] == 401
     assert request(server, '/', cookie=forged, with_headers=True)[2]['Set-Cookie'].split(';')[0] != a
     for overrides in ({'Host': 'evil.invalid'}, {'Origin': 'https://evil.invalid'},

@@ -120,6 +120,10 @@ class AlphaAccess:
                for name in headers.keys()):
             raise AccessError('untrusted_forwarded_header', 403)
         path = urlsplit(target).path
+        if len(target) > 8192:
+            raise AccessError('request_target_too_long', 414)
+        if headers.get_all('Transfer-Encoding', []) or len(headers.get_all('Content-Length', [])) > 1:
+            raise AccessError('invalid_request_framing', 400)
         hosts = headers.get_all('Host', [])
         origins = headers.get_all('Origin', [])
         tokens = headers.get_all('X-Peak-Proxy-Token', [])
@@ -140,6 +144,14 @@ class AlphaAccess:
             raise AccessError('not_found', 404)
         workspace = self._credential(headers)
         if workspace is not None:
+            # A stale tab must not submit or retrieve private work under a
+            # replacement cookie issued in another tab. This marker is public;
+            # the authenticated cookie remains the sole ownership credential.
+            scoped = (method not in ('GET', 'HEAD') or
+                      path.startswith(('/api/management/', '/api/x1/sessions/')) or
+                      path in ('/api/p32/market-evidence', '/api/review/contract-disclosures'))
+            if scoped and headers.get_all('X-Peak-Workspace-Scope', []) != [self.storage_scope(workspace)]:
+                raise AccessError('workspace_changed', 409)
             return workspace, None
         if method == 'GET' and path == '/':
             return self._issue()

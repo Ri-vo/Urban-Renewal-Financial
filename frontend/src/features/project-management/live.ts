@@ -1,3 +1,4 @@
+import { workspaceHeaders } from '../../shared/alpha-workspace';
 import { z } from 'zod';
 const textOrNull = z.string().nullable();
 const milestone = z.object({
@@ -39,7 +40,8 @@ export type State =
 
 export function managementFetch(url: string, init: RequestInit = {}) {
   const deadline = AbortSignal.timeout(15_000);
-  return fetch(url, { ...init, signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
+  return fetch(url, { ...init, headers: workspaceHeaders(init.headers),
+    signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline });
 }
 
 export async function read(url:string,signal:AbortSignal):Promise<unknown> {

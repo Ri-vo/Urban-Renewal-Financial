@@ -1,3 +1,4 @@
+import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
@@ -74,7 +75,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkCancellation();
       const response = await send(path, {
         method, signal: combined, cache: 'no-store',
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        headers: workspaceHeaders(body ? { 'Content-Type': 'application/json' } : undefined),
         body: body ? JSON.stringify(body) : undefined,
       });
       const raw = await response.text();
@@ -162,7 +163,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       const deadline = AbortSignal.timeout(timeoutMs);
       const response = await send(sessionPath(session) + '/investment-export/download', {
         method: 'POST', signal: AbortSignal.any([signal, deadline]), cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: workspaceHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ operation_id: manifest.operation_id, export_id: manifest.export_id }),
       });
       if (!response.ok) {

@@ -3,7 +3,7 @@
 ## 정책
 로그인, 가입, 사용자 사전 승인 없이 공개 HTTPS 홈페이지를 사용할 수 있다. 프록시 비밀은 사용자 인증이 아니라 컨테이너 ingress의 신뢰 경계다. 별도의 장기 워크스페이스 서명 비밀로 서버가 발급한 CSPRNG 256-bit 식별자와 만료 시각을 HMAC 인증한다. 쿠키의 위변조/만료/미존재 시 홈페이지 GET에서 새 ID를 발급하며 API에서는 401로 거부한다. 쿠키는 HttpOnly, Secure(HTTPS), SameSite=Lax, Path=/, host-only, 30일 절대 만료이다. HTTPS에서는 __Host-peak_workspace 이름을 사용하고 명시적 로컬 HTTP 테스트는 별도 이름을 사용한다. Lax는 외부 링크를 통한 재방문에서 기존 쿠키를 유지하기 위한 선택이며 모든 변경 요청은 정확한 Origin을 요구한다. 서명 비밀을 유지하면 재시작 후 같은 쿠키로 Business 데이터를 다시 열 수 있다. 쿠키 삭제·만료 또는 비밀 회전 시 기존 데이터는 자동 복구하지 않는다. 브라우저 사용자와 실제 인물의 신원은 동일하지 않다.
 
-기존 X1 SessionStore를 워크스페이스별로 분리한다. 같은 쿠키를 가진 탭은 같은 서버 워크스페이스에 접근하고 서로 다른 브라우저 쿠키는 접근할 수 없다. 기존 검토 세션은 서버 재시작 또는 2시간 미사용 후 소멸한다. 기존 탭 저장 입력·제안·기업 기준은 공개 비밀이 아닌 별도의 scope marker가 다르면 초기화한다. 기존 탭 복원 범위를 확대하지 않는다. 동일 브라우저의 다른 탭에서 쿠키를 삭제하거나 교체하면 열린 탭도 다시 불러와야 한다. 교차 기기 복구는 지원하지 않는다.
+기존 X1 SessionStore를 워크스페이스별로 분리한다. 같은 쿠키를 가진 탭은 같은 서버 워크스페이스에 접근하고 서로 다른 브라우저 쿠키는 접근할 수 없다. 기존 검토 세션은 서버 재시작 또는 2시간 미사용 후 소멸한다. 기존 탭 저장 입력·제안·기업 기준은 공개 비밀이 아닌 별도의 scope marker가 다르면 초기화한다. 기존 탭 복원 범위를 확대하지 않는다. 동일 브라우저의 다른 탭에서 쿠키를 삭제하거나 교체하면 이전 탭의 비밀이 아닌 scope 헤더가 새 쿠키와 일치하지 않아 변경 및 private 조회가 409로 거부된다. 열린 탭을 다시 불러와야 한다. 교차 기기 복구는 지원하지 않는다.
 
 Management는 모든 워크스페이스에 허용한다. Business DB 0003으로 각 사업에 workspace_id를 추가하고 proposal_id를 해당 범위에서만 고유하게 유지한다. 모든 기존 서비스 작업의 트랜잭션은 해당 소유권의 사업·기준·전망·이력만 읽고 쓴다. 저장소의 쿼리 필터와 PostgreSQL RLS를 중첩 적용하고 소유권 변경을 트리거로 차단한다. 앱 DB 역할에 BYPASSRLS 및 객체 소유권을 부여하지 않는다. 등록 body의 owner는 기존 업무 표시값이지 보안 식별자가 아니다. 기존 소유권 없는 기록은 빈 workspace_id의 로컬 전용 데이터로 유지하고 외부 사용자에게 배정하지 않는다. 인증 쿠키를 가진 기존 브라우저는 PostgreSQL 재시작 후에도 같은 사업을 조회할 수 있다. 데이터 자동 삭제나 계정 복구는 지원하지 않으며 만료된 쿠키로 남은 기록의 보존·삭제 정책은 운영자가 확정해야 한다.
 
@@ -32,6 +32,7 @@ location / {
     proxy_set_header Host peak.example.invalid;
     proxy_set_header Origin $http_origin;
     proxy_set_header Cookie $http_cookie;
+    proxy_set_header X-Peak-Workspace-Scope $http_x_peak_workspace_scope;
     proxy_set_header Content-Type $content_type;
     # Root-readable include supplies proxy_set_header X-Peak-Proxy-Token "<secret>";
     include /etc/nginx/peak-alpha-proxy-secret.conf;

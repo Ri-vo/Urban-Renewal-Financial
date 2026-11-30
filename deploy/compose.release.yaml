@@ -1,0 +1,21 @@
+services:
+  peak:
+    image: ${PEAK_IMAGE:?immutable image required}
+    platform: linux/amd64
+    init: true
+    read_only: true
+    tmpfs: [/tmp:mode=1777]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PEAK_HOST_PORT:-8767}:8767"
+    env_file: ${PEAK_RUNTIME_ENV:?runtime env required}
+    volumes:
+      - ${PEAK_DATA_DIR:?data directory required}:/var/lib/peak
+      - ${PEAK_SECRETS_DIR:?secrets directory required}:/run/peak-secrets:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

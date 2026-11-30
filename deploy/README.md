@@ -43,8 +43,7 @@ Compose는 경로가 가리키는 파일을 컨테이너에 읽기 전용으로 
 
 - Node와 Python 베이스를 이미지 다이제스트로 고정했다. `npm ci`는 기존 npm 잠금 파일을 사용하고, pip는 Linux amd64 CPython 3.12 wheel과 전이 의존성을 버전 및 SHA-256으로 검증한다. Python 버전이나 플랫폼을 바꿀 경우 잠금 파일을 다시 검증한다.
 - `services/`의 X1·Screening fixture, B1 `_r3` 기록, Review UI 계획·법률·공간 자료와 JSON 스키마를 함께 제공한다. `experiments/`에서 필요한 것은 R6 파서·manifest·검토 레지스트리와 출처 검증 바이트, R8 멤버십 보고서, R8/B1 법률 설명에 쓰이는 파일 및 상위 R2·G1 연결 근거다. 정확한 경로는 `.dockerignore`의 허용 목록에 있다. `urban-renewal-data/`의 재현 도구와 원시 GIS 아카이브, 선택적 P32 스냅샷은 별도 관리한다.
-- `Peak container` 워크플로는 `main` 푸시 시 전체 커밋 SHA 태그와 OCI revision 라벨이 있는 이미지를 빌드하고 실행·재시작을 확인한다. DB-L6 승인 이후 같은 검증된 이미지를 비공개 레지스트리에 게시하는 단계, 환경 승인, 인증과 배포를 연결한다. 배포에서 태그와 레지스트리 digest를 함께 기록하고, 서비스에는 digest를 지정한다.
-- 롤백은 검증된 이전 이미지 digest와 그 이미지에 맞는 환경·데이터 판본을 선택한 뒤 `PEAK_IMAGE=<registry/image@sha256:...> docker compose ... up -d --no-build --wait`로 수행한다. 이전 이미지의 DB 스키마 호환성을 사전에 확인한다. 재기동 후 liveness, readiness, 대표 API를 다시 검사한다. 앱 이미지 롤백으로 DB 데이터는 되돌아가지 않는다.
+- 이미지 게시, 서버 설정, 자동 배포와 롤백은 [배포 자동화](AUTOMATION.md)를 참조한다.
 
 ## DB-L6 인수 조건
 

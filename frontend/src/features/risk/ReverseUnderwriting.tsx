@@ -1,3 +1,5 @@
+import { displayWon, groupedDecimal } from '../finance/money-format';
+import { ReverseGraphs } from './ReverseGraphs';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
@@ -30,6 +32,18 @@ function formatted(v: ReverseValue | undefined): string {
   const scaled = (numerator < 0n ? -numerator : numerator) * 10000n / BigInt(v.denominator);
   const percent = (numerator < 0n ? '-' : '') + String(scaled / 100n) + '.' + String(scaled % 100n).padStart(2,'0');
   return `약 ${percent}% (${v.numerator}/${v.denominator})`;
+}
+
+function summaryValue(v: ReverseValue | undefined) {
+  if (typeof v === 'string') return displayWon(v);
+  if (v && typeof v === 'object') {
+    const numerator = BigInt(v.numerator);
+    const scaled = (numerator < 0n ? -numerator : numerator) * 10000n / BigInt(v.denominator);
+    if (scaled === 0n && numerator !== 0n) return (numerator < 0n ? '−' : '') + '0.01% 미만';
+    const fraction = String(scaled % 100n).padStart(2, '0').replace(/0+$/, '');
+    return (numerator < 0n ? '−' : '') + groupedDecimal(String(scaled / 100n)) + (fraction ? '.' + fraction : '') + '%';
+  }
+  return formatted(v);
 }
 
 function failure(e: unknown) {
@@ -211,6 +225,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       {evaluations.length > 1 && <div className="cv-reverse-strip" role="img" aria-label={`평가 지점 ${evaluations.length}개 · 충족 ${evaluations.filter(p=>p.state==='feasible').length}개`}>
         {evaluations.map(p => <span key={p.value} className={`is-${p.state}${String(p.value) === String(result.best) ? ' is-best' : ''}`} title={`${p.value} · ${{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}`} />)}
         <span className="cv-reverse-strip-legend"><i className="is-feasible" />충족 <i className="is-infeasible" />미충족 <i className="is-unknown" />미산정</span></div>}
+      <ReverseGraphs result={result} variableLabel={variables[axis]} metricNames={metricNames} fallbackTargets={allRules} />
       {!!result.regions?.length && <p>{result.regions.length>1?'분리된 충족 지점 묶음':'충족 지점 묶음'} {result.regions.map(([a,b])=>a===b?a:a+'~'+b).join(', ')} · 설정한 간격 적용</p>}
       {result.candidate && <><p>현재 {currentValue} · 검증 후보 {result.best} · {variables[axis]}</p>
         <table className="cv-reverse-table"><caption>목표 충족과 금융 영향</caption><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>차이</th></tr></thead>
@@ -218,14 +233,14 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             const baselineValue=result.baseline_impact?.metrics[k];
             const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
             return <tr key={k}><th>{metricNames[k]}</th>
-              <td>{formatted(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+r.value).join(' · ') || '—'}</td>
-              <td>{formatted(v)}</td><td>{delta===null?'—':formatted(delta)}</td></tr>;
+              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+r.value).join(' · ') || '—'}</td>
+              <td title={formatted(v)}>{summaryValue(v)}</td><td title={delta === null ? undefined : formatted(delta)}>{delta===null?'—':displayWon(delta)}</td></tr>;
           })}</tbody></table>
         <details><summary>월별 현금·부채·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th><th>인출 / 상환 / 종료 부채 (B)</th></tr></thead>
           <tbody>{result.candidate.periods.map((p,i)=><tr key={String(p.month)}><th>{p.month}</th>
-            <td>{result.baseline_impact?.periods[i]?.closing_cash} → {p.closing_cash}</td>
-            <td>{result.baseline_impact?.periods[i]?.cash_deficit} → {p.cash_deficit}</td>
-            <td>{p.debt_draw} / {p.principal_repayment} / {p.closing_debt}</td></tr>)}</tbody></table></details>
+            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.closing_cash)} → {groupedDecimal(p.closing_cash)}</td>
+            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.cash_deficit)} → {groupedDecimal(p.cash_deficit)}</td>
+            <td>{groupedDecimal(p.debt_draw)} / {groupedDecimal(p.principal_repayment)} / {groupedDecimal(p.closing_debt)}</td></tr>)}</tbody></table></details>
         {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div className="cv-reverse-confirm">
           <p>{currentValue}에서 {result.best}(으)로 변경한 새 수정안을 만들어 비교 화면에 추가합니다.</p>
           <button type="button" onClick={()=>setConfirm(false)}>적용 취소</button>{' '}

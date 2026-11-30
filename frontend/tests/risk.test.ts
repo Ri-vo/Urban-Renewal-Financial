@@ -48,3 +48,19 @@ test('sale-price disclosure names the single affected row and excludes all other
   assert.match(label, /나머지 1개 가격 행은 유지/);
   assert.match(label, /전체 가격표 일괄 변경은 미지원/);
 });
+
+import { graphPoints, numericMetric } from '../src/features/risk/reverse-graph';
+import type { ReverseResult } from '../src/features/risk/reverse-contract';
+test('UI-D3 plots actual numeric points including separated feasible regions, never invents missing or boolean metrics', () => {
+  const result: ReverseResult = { status: 'incomplete', best: '30', regions: [['10','10'],['30','30']], evaluations: [
+    {value:'10',state:'feasible',metrics:{project_profit:'50', profit_margin:{numerator:'1',denominator:'5'},financing_sufficient:true}},
+    {value:'20',state:'unknown',metrics:{project_profit:null}},
+    {value:'30',state:'feasible',metrics:{project_profit:'-10'}},
+    {value:'40',state:'infeasible',metrics:{project_profit:'0'}},
+  ]};
+  assert.deepEqual(graphPoints(result,'project_profit').map(p => [p.value,p.y,p.state]), [['10',50,'feasible'],['30',-10,'feasible'],['40',0,'infeasible']]);
+  assert.equal(graphPoints(result,'profit_margin')[0].y, 20);
+  assert.equal(graphPoints(result,'financing_sufficient').length,0);
+  assert.equal(numericMetric('1/5','profit_margin'),20);
+  assert.equal(numericMetric('true','financing_sufficient'),null);
+});

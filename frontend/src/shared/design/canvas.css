@@ -673,3 +673,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-atlas-address-search .cv-parcel-search { padding:0; flex-wrap:wrap; }
 .peak-app .cv-atlas-address-search .cv-parcel-search .cv-input { min-width:120px; }
 .peak-app .cv-atlas-address-search details { overflow-wrap:anywhere; }
+
+.peak-app .cv-reverse-graph { margin:12px 0; padding:12px; border:1px solid #E6E5E0; border-radius:12px; }
+.peak-app .cv-reverse-graph svg { display:block; width:100%; height:auto; }
+.peak-app .cv-reverse-graph figcaption { font-size:14px; line-height:1.5; }

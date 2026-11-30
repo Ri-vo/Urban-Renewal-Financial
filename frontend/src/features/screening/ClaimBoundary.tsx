@@ -3,8 +3,8 @@ import type { ProjectReview, Session } from '../../contracts';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
+import { evidenceRightsRestricted, evidenceUrl, selectedEvidenceRow } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { CvModal } from '../../shared/ui/CvModal';
 import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
 const axisNames = {
@@ -29,7 +29,9 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
 };
 
 function OfficialProjectRecord({ project }: { project: ProjectReview }) {
-  return <><a href={project.identity_url}>공식 사업 번호 {project.official_project_id}</a> · 카탈로그 기준일 {project.catalog_date}</>;
+  const url = evidenceUrl(project.identity_url);
+  return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {project.official_project_id}</a>
+    : <>공식 사업 번호 {project.official_project_id}</>} · 카탈로그 기준일 {project.catalog_date}</>;
 }
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
@@ -41,16 +43,19 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const identityRecord = (selectedKey: keyof typeof axisNames) => selectedKey === 'official_identity' ? project : undefined;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
-  const [sourceOpen, setSourceOpen] = useState(false);
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : identityRecord(key) ? '기록 연결' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : identityRecord(key) ? 'muted' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
-  const open = (key: keyof typeof axisNames) => {
-    setSelected(key);
-    const heading = document.getElementById('screening-evidence-title');
-    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    heading?.focus({ preventScroll: true });
-  };
+  const selectedRow = selectedEvidenceRow(session.view.source, session.view.mapping.site_id, session.view.mapping.site_version);
+  const permitted = !!selectedRow && !evidenceRightsRestricted(selectedRow.usage_rights) &&
+    !evidenceRightsRestricted(claim.usage_rights) && !evidenceRightsRestricted(session.view.source.usage_rights);
+  const sources = permitted ? axis.source.filter(item => !evidenceRightsRestricted(item.usage_rights)) : [];
+  const sourceNames = [...new Set(sources.flatMap(item => item.source_id === 'OA-22856' ? ['서울시 정비사업 목록'] : []))];
+  const urls = [...new Set(sources.flatMap(item => {
+    if (item.document_access === 'access_denied') return [];
+    const url = evidenceUrl(item.source_url);
+    return url ? [url] : [];
+  }))];
   return <div className="cv-stack-32">
     <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
     <div className="cv-split-right">
@@ -59,7 +64,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
         <div className="cv-surface cv-claim-rows claim-overview">{keys.map(key => {
           const item = claim.axes[key];
           const record = identityRecord(key);
-          const guidance = !record && claimGuidance(key, item.state, item.reason);
           return <div className="cv-claim-row" key={key}>
             <strong>{axisNames[key]}</strong>
             <span><span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></span>
@@ -70,20 +74,9 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
                 <div><dt>범위</dt><dd>{plainText(item.scope)}</dd></div>
                 <div><dt>다음 할 일</dt><dd>{plainText(item.next_action)}</dd></div>
               </dl>}
-              <button type="button" className="cv-link-button" aria-label={`${axisNames[key]} 근거 열람으로 이동`} onClick={() => open(key)}>근거 열람으로 이동</button>
             </details>
-            {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>자료별로 어디까지 확인했는지 보기</button>
-        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="자료별로 어디까지 확인했는지 보기" wide>
-          <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
-          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별로 어디까지 확인했는지 보기</caption>
-            <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? (claim.axes[key].as_of.join(', ') || '미확인')}</td>{key === 'official_identity' && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
-          </table>
-          <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
-        </CvModal>
       </section>
       <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
         <span className="cv-eyebrow">다음 검토</span>
@@ -105,10 +98,10 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
         <div className="cv-panel cv-evidence-detail" aria-live="polite">
           <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
           {selected === 'official_identity' && project ? <p><OfficialProjectRecord project={project} /></p> : <>
-          <div className="cv-evidence-meta">{[['출처', `${modeLabel(claim.mode)} · ${rightsLabel(claim.usage_rights)}`], ['기준일', axis.as_of.join(', ') || '미확인'], ['판본', claimVersionLabel(claim.version)], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
+          <div className="cv-evidence-meta">{[['출처', sourceNames.join(', ') || '미확인'], ['기준일', axis.as_of.join(', ') || '미확인'], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{`원문 미제공 · ${reasonLabel(axis.reason, selected)}`}</p></div>
-          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {axisQuestions[selected]}</p>
+          <div className="cv-evidence-source"><span className="cv-small">원문</span>{urls.length ? urls.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>) : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}</div>
+          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {reasonLabel(axis.reason, selected)}</p>
           <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>
           </>}
         </div>

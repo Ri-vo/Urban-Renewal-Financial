@@ -799,10 +799,13 @@ def main():
         if args.host not in ('127.0.0.1', 'localhost') and not origins:
             raise ValueError('URF_ALLOWED_ORIGINS is required for non-loopback binding')
         alpha_access = AlphaAccess.from_environment(os.environ, origins)
-        if alpha_access is not None and alpha_access.secure and args.management_memory:
-            raise ValueError('Public Alpha requires persistent Business storage, not memory mode')
+        management_dsn = os.environ.get('URF_MANAGEMENT_POSTGRES_DSN')
+        if alpha_access is not None and alpha_access.secure:
+            if args.management_memory or not management_dsn:
+                raise ValueError('Public Alpha requires persistent Business storage')
+            runtime.business_security_acceptance(management_dsn)
         server = create_server(args.host, args.port, origins=origins,
-                               management_dsn=os.environ.get('URF_MANAGEMENT_POSTGRES_DSN'),
+                               management_dsn=management_dsn,
                                management_memory=args.management_memory, alpha_access=alpha_access)
     except ValueError as error:
         parser.error(str(error))

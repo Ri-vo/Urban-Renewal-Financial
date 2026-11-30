@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 SECRET = re.compile(r'[A-Za-z0-9_-]{43,128}')
 CREDENTIAL = re.compile(r'([0-9a-f]{64})\.([0-9]{1,12})\.([0-9a-f]{64})')
 WORKSPACE_TTL = 30 * 24 * 60 * 60
+WORKSPACE_RENEW_WINDOW = 7 * 24 * 60 * 60
 STORE_IDLE_TTL = 2 * 60 * 60
 MAX_RESIDENT_STORES = 64
 MAX_SESSIONS_PER_WORKSPACE = 16
@@ -75,7 +76,7 @@ class AlphaAccess:
     def _mac(self, payload):
         return hmac_new(self._workspace_secret, ('peak-workspace-v1:' + self.origin + ':' + payload).encode('ascii'), sha256).hexdigest()
 
-    def _credential(self, headers):
+    def _verified_credential(self, headers):
         found = []
         for header in headers.get_all('Cookie', []):
             for part in header.split(';'):
@@ -93,7 +94,11 @@ class AlphaAccess:
             return None
         if not compare_digest(signature, self._mac(workspace + '.' + expires)):
             return None
-        return workspace
+        return workspace, int(expires)
+
+    def _credential(self, headers):
+        verified = self._verified_credential(headers)
+        return verified[0] if verified else None
 
     def _issue(self):
         now = monotonic()
@@ -104,13 +109,16 @@ class AlphaAccess:
                 raise AccessError('workspace_creation_rate', 429)
             self._issued.append(now)
         workspace = token_hex(32)
+        return workspace, self._cookie(workspace)
+
+    def _cookie(self, workspace):
         payload = workspace + '.' + str(int(time()) + WORKSPACE_TTL)
         value = payload + '.' + self._mac(payload)
         cookie = (f'{self.cookie_name}={value}; Path=/; Max-Age={WORKSPACE_TTL}; '
                   'HttpOnly; SameSite=Lax')
         if self.secure:
             cookie += '; Secure'
-        return workspace, cookie
+        return cookie
 
     def authorize(self, headers, method, target, peer, port):
         if not target.startswith('/') or target.startswith('//'):
@@ -142,8 +150,9 @@ class AlphaAccess:
             raise AccessError('ingress_not_allowed', 403)
         if path in INTERNAL_ONLY:
             raise AccessError('not_found', 404)
-        workspace = self._credential(headers)
-        if workspace is not None:
+        verified = self._verified_credential(headers)
+        if verified is not None:
+            workspace, expires = verified
             # A stale tab must not submit or retrieve private work under a
             # replacement cookie issued in another tab. This marker is public;
             # the authenticated cookie remains the sole ownership credential.
@@ -152,7 +161,11 @@ class AlphaAccess:
                       path in ('/api/p32/market-evidence', '/api/review/contract-disclosures'))
             if scoped and headers.get_all('X-Peak-Workspace-Scope', []) != [self.storage_scope(workspace)]:
                 raise AccessError('workspace_changed', 409)
-            return workspace, None
+            # Renew only on a normal homepage navigation near expiration.
+            # A new signature retains the workspace and its non-secret tab scope.
+            renew = (method == 'GET' and path == '/'
+                     and expires - int(time()) <= WORKSPACE_RENEW_WINDOW)
+            return workspace, self._cookie(workspace) if renew else None
         if method == 'GET' and path == '/':
             return self._issue()
         if method in ('GET', 'HEAD') and path.startswith(('/assets/', '/design/')):

@@ -30,14 +30,14 @@ CREATE POLICY changes_workspace ON management.change_events TO peak_management_a
 -- Never allow the app to change the security owner of an existing project,
 -- even if an SQL operation attempted to update its transaction scope.
 CREATE FUNCTION management.prevent_workspace_change() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $function$
 BEGIN
     IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id THEN
         RAISE insufficient_privilege USING MESSAGE = 'Project workspace is immutable';
     END IF;
     RETURN NEW;
 END;
-$;
+$function$;
 CREATE TRIGGER project_workspace_immutable
 BEFORE UPDATE OF workspace_id ON management.projects
 FOR EACH ROW EXECUTE FUNCTION management.prevent_workspace_change();

@@ -104,7 +104,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [scheduleDirty, setScheduleDirty] = useState(false);
   const [pricingDirty, setPricingDirty] = useState(false);
   const compositionFormId = useId();
-  const [timing, setTiming] = useState<TimingReply | null>(null);
+  const [timing, setTiming] = useState<TimingReply | null>(liveReview?.timing ?? null);
+  const [timingDraft, setTimingDraft] = useState(false);
   const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
@@ -114,9 +115,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const transferred = useRef(false);
   function currentLiveReview() {
     return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current } : undefined;
+      screeningTemplate: screeningTemplate.current, timing } : undefined;
   }
-  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
+  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
   useEffect(() => () => {
     const live = liveSessions.current;
     if (transferred.current || !live) return;
@@ -152,8 +153,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     lock.current = true;
     setBusy(true);
     setMessageError(false);
-    setTiming(null);
-    setTimingError('');
     try {
       await work();
     } catch (error) {
@@ -203,6 +202,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setScreeningTab('status');
     setScheduleDirty(false);
     setPricingDirty(false);
+    setTiming(null); setTimingDraft(false); setTimingError('');
     setEntryMode(entry);
     setSaved(null);
     if (!preserveJudgment) setReview(blankNote);
@@ -304,6 +304,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   function publish(reply: Session, previous: Session) {
     setSession({ ...reply, source_selection: previous.source_selection });
+    setTiming(null); setTimingError('');
     setPricingDirty(false);
     setNeedsRefresh(false);
     setDraft(null);
@@ -439,14 +440,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       onOpenIndependent?.();
     }
   }
-  const switchBlocked = busy || draftBlocked || needsRefresh;
+  const switchDraftBlocked = draftBlocked || timingDraft;
+  const switchBlocked = busy || switchDraftBlocked || needsRefresh;
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
   const editKey = [session?.session_id, session?.event_version, draftReset].join(':');
   function confirmReplacement() {
-    return !draftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 금융 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
+    return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 금융 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
   }
   function discardDraft() {
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setTimingDraft(false); setTimingError('');
     resetDraft(reset => reset + 1);
   }
   function applyMarketPrice(next: Session, previous: Session) {
@@ -583,7 +586,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
       </div>
-      {draftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
+      {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}
       {entryMode === 'assumed' && session && <section aria-label="사업지 연결" className="cv-panel cv-unlinked"><strong>독립 검토에 사업지를 연결하는 방법</strong><p>현재 가정을 기록 사업지에 연결하려면 아래에서 사업지 자료와 적용 범위를 확인하세요.</p>
@@ -632,11 +635,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         ready={canCompare}
         onCompare={() => { if (session) void task(() => compare(session)); }}
         timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
-          <SalesTiming key={session.session_id} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
-            onDirty={() => { setTiming(null); setTimingError(''); }}
+          <SalesTiming key={[session.session_id, draftReset].join(':')} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
+            onDirty={() => { setTiming(null); setTimingDraft(true); setTimingError(''); }}
             onRun={inputs => void task(async () => {
               try {
                 setTiming(await api.salesTiming(session, inputs));
+                setTimingDraft(false); setTimingError('');
                 setMessage('계약·수납 시차 비교 결과를 확인하세요.');
               } catch (error) {
                 setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');

@@ -99,6 +99,8 @@ def run(page, directory, use_postgres):
     page.get_by_role('button', name='사업지 검토', exact=True).click()
     expect(context).to_contain_text('고척4')
     expect(rate).to_have_value('525')
+    page.get_by_text('계약 속도·중도금 수납 시차 비교', exact=True).click()
+    expect(page.get_by_role('region', name='계약·수납 시차 비교 결과')).to_be_visible()
     page.get_by_role('button', name='독립 가정 분석', exact=True).click()
     expect(ledger).to_have_text(independent)
     page.get_by_role('button', name='사업지 검토', exact=True).click()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
+import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
@@ -18,6 +19,7 @@ export interface LiveReview {
   baseline: ReviewRequest | null;
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
+  timing?: TimingReply | null;
   decisionInherited: boolean;
 }
 export interface ReviewWorkspaceProps {

@@ -150,7 +150,7 @@ export function EvidenceReader(props: ReaderProps) {
       {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
       {context && !stale && !unavailable && fields.length > 0 &&
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
-          {fields.map(key => <option key={key} value={key}>{fieldLabels[key]}</option>)}
+          {fields.map((key, index) => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${index + 1}`}</option>)}
         </select></label>}
       {projection?.state === 'available' ? <>
         <h3>{projection.notices ? '서울시 사업지 목록에 나온 값' : '자료에 나온 값'}</h3>
@@ -158,6 +158,7 @@ export function EvidenceReader(props: ReaderProps) {
           {' '}{projection.observation.unit ?? '단위 미확인'} · {observationLabel(projection.observation.status)}</p>
         <details><summary>어떤 자료를 사용했나요?</summary><dl>
           <dt>자료 이름</dt><dd>{sourceName(projection.source.id)}</dd>
+          <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
           <dt>기준일 / 조회일</dt><dd>{projection.source.referenceDate ?? '미확인'} / {projection.source.retrievedAt ?? '미확인'}</dd>
           <dt>이 자료로 확인할 수 있는 내용</dt><dd>{plainText(projection.source.scope, '자세한 내용은 원문에서 확인해 주세요')}</dd>
           <dt>자료 방식 / 상태</dt><dd>{modeLabel(projection.source.mode)} / {reasonLabel(projection.source.state)}</dd>

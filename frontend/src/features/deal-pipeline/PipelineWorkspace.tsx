@@ -236,7 +236,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'existing' && <div className="cv-review-bar">
         <form className="cv-review-add" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
-          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
+          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
           if (saved) event.currentTarget.reset();
         }}><fieldset disabled={busy || !!loaded.warning}><legend className="peak-sr-only">수동 제안 등록</legend>
           <div className="cv-review-inline">
@@ -245,6 +245,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           </div>
           <details className="cv-review-more"><summary>제안 자료·출처 함께 적기</summary><div className="cv-review-more-fields">
             <label className="cv-field">제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
+            <label className="cv-field">공식 Site ID 참고값 (선택·미확인)<span className="cv-input"><input name="official" maxLength={200} /></span></label>
           </div></details>
         </fieldset></form>
         <span className="cv-review-spacer" />

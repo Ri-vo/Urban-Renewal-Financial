@@ -19,6 +19,8 @@ export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence
   return <section className="p32-design-summary" data-testid="market-summary">
     <h3>시장 요약</h3>
     <p>{result.site.names.join(' / ')} · {state(analysis?.state ?? result.indicators.resale_market.state)}</p>
+    {analysis?.state === 'empty' && <p className="p32-status">자료 조회를 완료했습니다. 현재 조건에 맞는 거래가 없습니다. 기간이나 범위를 바꿔 다시 조회하세요.</p>}
+    {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
     <div className="p32-design-metrics">{metrics.map(([label, number, basis]) =>
       <div key={label}><span>{label}</span><strong>{number}</strong><small>{basis}</small></div>)}</div>
     <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)}</p>

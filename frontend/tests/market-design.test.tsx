@@ -43,3 +43,14 @@ test('market provenance displays approved fields and never renders unexpected me
   const summary = renderToStaticMarkup(<MarketSummary result={evidence} currentPerM2={null} />);
   assert.ok(!summary.includes('fixture'));
 });
+
+test('empty and unavailable analyses retain distinct guidance', () => {
+  const empty = result(null);
+  if (!empty.analysis) throw new Error('missing fixture analysis');
+  empty.analysis.state = 'empty';
+  assert.match(renderToStaticMarkup(<MarketSummary result={empty} currentPerM2={null} />), /현재 조건에 맞는 거래가 없습니다/);
+  const unavailable = result(null);
+  if (!unavailable.analysis) throw new Error('missing fixture analysis');
+  unavailable.analysis.state = 'unavailable';
+  assert.match(renderToStaticMarkup(<MarketSummary result={unavailable} currentPerM2={null} />), /비교 거래 자료가 제공되지 않습니다/);
+});

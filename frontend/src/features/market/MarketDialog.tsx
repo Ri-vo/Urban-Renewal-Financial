@@ -118,10 +118,28 @@ export function MarketDialog(props: Props) {
   const pending = Boolean(context) && !current;
   const picked = adoption?.signature === signature + ':' + housingType ? adoption : null;
   const rows = session?.view.request.scenario.price_rows;
-  const candidateRow = picked?.reply.state === 'eligible' && picked.reply.candidate && Array.isArray(rows)
-    ? rows.map(obj).filter(row => row.row_id === picked.reply.candidate?.row_id) : [];
-  const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' ? candidateRow[0].price_krw : null;
-  const targetArea = picked?.intent.exclusive_m2 ? Number(picked.intent.exclusive_m2) : NaN;
+  const area = obj(obj(housing.models)[housingType]).target_exclusive_m2;
+  const targetArea = mode === 'context' && typeof area === 'string' && /^\d+(?:\.\d+)?$/.test(area) ? Number(area) : NaN;
+  const products = session?.view.request.plan.products;
+  const priceRows = Array.isArray(rows) ? rows.map(obj) : [];
+  const planProducts = Array.isArray(products) ? products.map(obj) : [];
+  // Match a single general-sale product and its per-unit price row without asserting adoption eligibility.
+  const matches = mode === 'context' && Number.isFinite(targetArea) && targetArea > 0
+    ? planProducts.filter(p => p.allocation === 'general_sale' &&
+        (typeof p.private_m2 === 'number' || typeof p.private_m2 === 'string' && /^\d+(?:\.\d+)?$/.test(p.private_m2)) &&
+        Number(p.private_m2) === targetArea) : [];
+  const product = matches.length === 1 ? matches[0] : null;
+  const fallbackRows = product && typeof product.type_id === 'string' && product.type_id &&
+    planProducts.filter(p => p.type_id === product.type_id).length === 1
+    ? priceRows.filter(row => row.type_id === product.type_id) : [];
+  const candidateRow = mode === 'context' && picked?.reply.state === 'eligible' && picked.reply.candidate
+    ? priceRows.filter(row => row.row_id === picked.reply.candidate?.row_id)
+    : fallbackRows.length === 1 && typeof fallbackRows[0].row_id === 'string' && fallbackRows[0].row_id &&
+        priceRows.filter(row => row.row_id === fallbackRows[0].row_id).length === 1 &&
+        typeof fallbackRows[0].units === 'number' && Number.isSafeInteger(fallbackRows[0].units) &&
+        fallbackRows[0].units > 0 && fallbackRows[0].units === product?.units ? fallbackRows : [];
+  const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' &&
+    Number.isSafeInteger(candidateRow[0].price_krw) ? candidateRow[0].price_krw : null;
   const offeredPrice = picked?.reply.state === 'eligible' ? picked.reply.candidate?.price_krw ?? null : null;
   const priceDifference = currentPrice !== null && offeredPrice !== null && Number.isSafeInteger(currentPrice) && Number.isSafeInteger(offeredPrice) && Number.isSafeInteger(offeredPrice - currentPrice) ? offeredPrice - currentPrice : null;
   const priceChangePercent = priceDifference !== null && currentPrice !== null && currentPrice > 0 ? 100 * priceDifference / currentPrice : null;

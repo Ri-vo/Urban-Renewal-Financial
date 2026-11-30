@@ -62,8 +62,8 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <div className="cv-stack">
           <div className="cv-head"><h3 className="cv-h2">수정안 (B) 물량</h3><span className="cv-sub">건축면적 편집</span></div>
           <div className="cv-surface cv-studio-editor">
-            <div className="cv-label"><label htmlFor={`${title}-units`}>일반분양 세대수</label><span className="cv-input"><input id={`${title}-units`} readOnly value={currentPlan?.allocations?.general_sale ?? single?.units ?? ''} placeholder="물량별 상세 원문 확인" aria-describedby={`${title}-scope`} /><span aria-hidden="true">세대</span></span></div>
-            <div className="cv-label"><label htmlFor={`${title}-area`}>주택형 단위면적 (m²)</label><span className="cv-input"><input id={`${title}-area`} readOnly value={single?.private_m2 ?? ''} placeholder="주택형별 원문 확인" aria-describedby={`${title}-scope`} /><span aria-hidden="true">m²</span></span></div>
+            <div className="cv-label"><span>일반분양 세대수 · 읽기 전용</span><strong>{currentPlan?.allocations?.general_sale ?? single?.units ?? '물량별 상세 원문 확인'}{(currentPlan?.allocations?.general_sale ?? single?.units) != null ? ' 세대' : ''}</strong></div>
+            <div className="cv-label"><span>주택형 단위면적 · 읽기 전용</span><strong>{single?.private_m2 ?? '주택형별 원문 확인'}{single?.private_m2 != null ? ' m²' : ''}</strong></div>
             <div className="cv-label"><label htmlFor={`${title}-footprint`}>건축면적 (m²)</label><span className="cv-input"><input id={`${title}-footprint`} type="number" min="0.1" step={project ? "0.0001" : "0.1"} value={footprint} disabled={locked} aria-invalid={dirty && !valid || undefined} onChange={event => onFootprint(event.target.value)} /><span aria-hidden="true">m²</span></span></div>
             {dirty && !valid && <p className="bad" role="status">건축면적을 0m²보다 크게 입력하세요.</p>}
             {project && <p>{applied === null ? '건축면적 미확인 · 수정안에 가정을 입력할 수 있습니다.'

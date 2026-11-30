@@ -168,7 +168,7 @@ def main():
         os.environ['P32_MARKET_SNAPSHOT'] = str(args.market_file.resolve(strict=True))
     use_postgres = os.environ.get('URF_SOURCE_GEO_MODE') == 'postgres'
     if use_postgres:
-        expect.set_options(timeout=15_000)
+        expect.set_options(timeout=30_000)
     args.directory.mkdir(parents=True, exist_ok=True)
     server = create_server('127.0.0.1', 0)
     thread = Thread(target=server.serve_forever, daemon=True)

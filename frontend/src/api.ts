@@ -58,13 +58,14 @@ function sameSession(a: Session, b: Session) {
     previous.scenario.scenario_id === current.scenario.scenario_id;
 }
 
-export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10_000 }: ClientOptions = {}) {
+export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: configuredTimeout }: ClientOptions = {}) {
+  const timeoutMs = configuredTimeout ?? 10_000;
   async function request<T>(
     schema: z.ZodType<T>, path: string, signal?: AbortSignal,
-    method = 'GET', body?: object,
+    method = 'GET', body?: object, requestTimeoutMs = timeoutMs,
   ): Promise<T> {
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), timeoutMs);
+    const timer = setTimeout(() => deadline.abort(), requestTimeoutMs);
     const combined = signal ? AbortSignal.any([deadline.signal, signal]) : deadline.signal;
     function checkCancellation() {
       if (signal?.aborted) throw new ApiError('cancelled');
@@ -112,6 +113,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     return group;
   }
 
+  const projectTimeoutMs = configuredTimeout ?? 25_000;
   return {
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
       conditions: PolicyCondition[], signal?: AbortSignal) {
@@ -332,7 +334,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     },
     async projectSource(catalogId: string, signal?: AbortSignal) {
       const reply = await request(sourceSchema, '/api/review/project-source?' +
-        new URLSearchParams({ catalog_id: catalogId }), signal);
+        new URLSearchParams({ catalog_id: catalogId }), signal, 'GET', undefined, projectTimeoutMs);
       checkBinding(reply.fixture_case === 'recorded' && !reply.simulated &&
         reply.response.project_review?.catalog_id === catalogId && reply.response.records?.length === 1);
       return reply;
@@ -343,7 +345,8 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       return reply;
     },
     async select(selection: SourceSelection, signal?: AbortSignal) {
-      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection);
+      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection,
+        selection.catalog_id ? projectTimeoutMs : timeoutMs);
       const context = reply.source_selection;
       checkBinding(reply.event_version === 0 && context &&
         context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&

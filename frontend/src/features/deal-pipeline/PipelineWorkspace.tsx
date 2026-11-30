@@ -201,6 +201,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   return <>
     <div data-workspace-page="home" hidden={page !== 'home'}>
       <PageHeading title={homeTab === 'start' ? '업무 시작하기' : '기존 제안 검토'}>후보 탐색, 받은 제안 검토, 가정 분석 중 지금 할 일을 고르세요</PageHeading>
+      <div className="peak-tabs" role="group" aria-label="Home 업무 전환">
+        <button type="button" aria-pressed={homeTab === 'start'} disabled={busy} onClick={() => setHomeTab('start')}>업무 시작</button>
+        <button type="button" aria-pressed={homeTab === 'existing'} disabled={busy} onClick={() => setHomeTab('existing')}>기존 제안 검토</button>
+      </div>
       <div className="peak-section-head">
         <div className="peak-kpis" aria-label="제안 현황">
           {([
@@ -232,7 +236,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           <span className="peak-managed-badges"><span>{`기준계획 v${project.baselineVersion}`}</span>{project.pendingChanges !== null && project.pendingChanges > 0 && <span>{`영향 검토 ${project.pendingChanges}건`}</span>}</span>
           <a className="peak-button" href={`#/manage/${project.id}`}>관리 페이지</a></div>)}
       </section>}
-      {homeTab === 'existing' && <button type="button" onClick={() => setHomeTab('start')}>업무 시작으로 돌아가기</button>}
       {homeTab === 'existing' && <div className="cv-review-bar">
         <form className="cv-review-add" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;

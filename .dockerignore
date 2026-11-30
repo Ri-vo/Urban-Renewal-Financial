@@ -27,6 +27,11 @@
 !experiments/r8-legal-api/reports/readiness_matrix.json
 !experiments/r2-screening-rules/evidence/observations.json
 !experiments/g1-official-boundary/reports/approval_2026_metadata.json
+!experiments/p33-data-acquisition/field_evidence_matrix.csv
+!experiments/p33-data-acquisition/fixtures/gocheok4.partial.v3.json
+!experiments/p33-data-acquisition/fixtures/sindang10.partial.v2.json
+!experiments/p33-data-acquisition/site_crosswalk.json
+!experiments/p33-data-acquisition/site_crosswalk_p0.json
 
 services/source_geo/ingest*.py
 services/source_geo/market_ingest.py

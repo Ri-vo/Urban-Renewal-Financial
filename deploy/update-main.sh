@@ -37,8 +37,8 @@ fi
 echo "Building main revision $revision"
 context=$(mktemp -d "$root/build.XXXXXXXX")
 trap 'rm -rf -- "$context"' EXIT
-if ! git -C "$repo" archive "$revision" -- Dockerfile .dockerignore frontend domain services experiments deploy |
-  tar -x -C "$context"; then
+if ! git -C "$repo" -c tar.umask=0022 archive "$revision" -- Dockerfile .dockerignore frontend domain services experiments deploy |
+  tar --same-permissions -x -C "$context"; then
   printf 'Archive failed\n' > "$failed"
   exit 1
 fi

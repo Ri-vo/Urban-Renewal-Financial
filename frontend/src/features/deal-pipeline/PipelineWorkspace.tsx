@@ -14,6 +14,7 @@ import { readProposalNote, saveProposalNote } from './proposal-note';
 
 export interface LiveReview {
   session: Session;
+  pendingReverse?: Map<string, Session[]>;
   pair: { reply: Comparison; baseline: Session } | null;
   lastRun: Session | null;
   baseline: ReviewRequest | null;

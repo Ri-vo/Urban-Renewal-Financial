@@ -93,3 +93,19 @@ test('graph retains neighboring integer values above binary safe precision', () 
 test('graph distinguishes closely spaced exact ratios', () => {
   assert.deepEqual(ratioGraphPositions(['9007199254740992/10000000000000000', '9007199254740993/10000000000000000', '9007199254740994/10000000000000000']), [0, 0.5, 1]);
 });
+
+
+test('reverse application remains owned through comparison failure and transfers on retry', async () => {
+  const { retainAlternative, takeAlternatives, transferAlternative } = await import('../src/features/risk/reverse-session');
+  const origin = { session_id: 'origin' } as Session;
+  const alternative = { session_id: 'alternative' } as Session;
+  const pending = new Map<string, Session[]>();
+  retainAlternative(pending, origin, alternative); // compare failed; backend will replay this session
+  retainAlternative(pending, origin, alternative); // idempotent retry
+  assert.deepEqual(pending.get('origin'), [alternative]);
+  transferAlternative(pending, origin, alternative); // compare succeeded; caller owns it
+  assert.deepEqual(takeAlternatives(pending, origin), []);
+  retainAlternative(pending, origin, alternative);
+  assert.deepEqual(takeAlternatives(pending, origin), [alternative]); // origin closed or changed
+  assert.deepEqual(takeAlternatives(pending, origin), []);
+});

@@ -1,3 +1,4 @@
+import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
 import { MarketDialog, type MarketReference } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -110,10 +111,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
+  const pendingReverse = useRef(liveReview?.pendingReverse ?? new Map<string, Session[]>());
   const liveSessions = useRef(liveReview);
   const transferred = useRef(false);
   function currentLiveReview() {
-    return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
+    return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
       screeningTemplate: screeningTemplate.current, timing } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
@@ -121,7 +123,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const live = liveSessions.current;
     if (transferred.current || !live) return;
     if (retainLiveReview) { retainLiveReview(live); return; }
-    for (const owned of [live.session, live.pair?.baseline]) {
+    for (const owned of [live.session, live.pair?.baseline, ...[...(live.pendingReverse?.values() ?? [])].flat()]) {
       if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
     }
   }, []);
@@ -165,7 +167,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
+  async function releasePending(origin: Session) {
+    const pending = takeAlternatives(pendingReverse.current, origin);
+    await Promise.all(pending.map(async item => { try { await api.delete(item); } catch { /* Server storage is bounded. */ } }));
+  }
+
   async function release(old: Session) {
+    await releasePending(old);
     try { await api.delete(old); } catch { /* Server storage is bounded. */ }
   }
 
@@ -278,6 +286,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
 
   function publish(reply: Session, previous: Session) {
+    if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
     setTiming(null); setTimingError('');
     setPricingDirty(false);
@@ -636,6 +645,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 const alternative = { ...newSession, source_selection: origin.source_selection };
                 if (alternative.session_id === origin.session_id ||
                     alternative.session_id === pair?.baseline.session_id) throw new ApiError('binding_mismatch');
+                retainAlternative(pendingReverse.current, origin, alternative);
                 let reply: Comparison;
                 try {
                   reply = await api.compare(origin, alternative);
@@ -644,6 +654,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                   // The server retains this idempotent application for retry.
                   throw error;
                 }
+                transferAlternative(pendingReverse.current, origin, alternative);
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
                 baselinePlan.current = capturePlan(origin, origin.view.request);

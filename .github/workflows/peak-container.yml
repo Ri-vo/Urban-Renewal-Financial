@@ -67,6 +67,10 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
     concurrency:
       group: peak-deployment
       cancel-in-progress: false
@@ -79,6 +83,13 @@ jobs:
         if: ${{ vars.PEAK_DEPLOY_HOST != '' }}
         with:
           persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        if: ${{ vars.PEAK_DEPLOY_HOST != '' && vars.PEAK_DEPLOY_IAP_PROVIDER != '' }}
+        with:
+          workload_identity_provider: ${{ vars.PEAK_DEPLOY_IAP_PROVIDER }}
+          project_id: ${{ vars.PEAK_DEPLOY_IAP_PROJECT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: ${{ vars.PEAK_DEPLOY_HOST != '' && vars.PEAK_DEPLOY_IAP_PROVIDER != '' }}
       - name: Install release and deploy
         if: ${{ vars.PEAK_DEPLOY_HOST != '' }}
         env:
@@ -86,22 +97,37 @@ jobs:
           USERNAME: ${{ vars.PEAK_DEPLOY_USER }}
           ROOT: ${{ vars.PEAK_DEPLOY_PATH }}
           PORT: ${{ vars.PEAK_DEPLOY_SSH_PORT || '22' }}
+          IAP_PROVIDER: ${{ vars.PEAK_DEPLOY_IAP_PROVIDER }}
+          IAP_PROJECT: ${{ vars.PEAK_DEPLOY_IAP_PROJECT }}
+          IAP_ZONE: ${{ vars.PEAK_DEPLOY_IAP_ZONE }}
           SSH_KEY: ${{ secrets.PEAK_DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.PEAK_DEPLOY_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: ${{ needs.publish.outputs.image }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           [[ "$HOST" =~ ^[A-Za-z0-9.-]+$ && "$USERNAME" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ && "$ROOT" =~ ^/[A-Za-z0-9_./-]+$ && "$ROOT" != *..* && "$PORT" =~ ^[0-9]+$ ]]
-          [[ -n "$SSH_KEY" && -n "$KNOWN_HOSTS" && "$IMAGE" =~ ^[a-z0-9./_-]+@sha256:[a-f0-9]{64}$ ]]
+          [[ -n "$SSH_KEY" && -n "$KNOWN_HOSTS" && "$IMAGE" =~ ^ghcr\.io/[a-z0-9_-]+/peak@sha256:[a-f0-9]{64}$ ]]
+          [[ "$GITHUB_ACTOR" =~ ^[A-Za-z0-9_-]+(\[bot\])?$ && -n "$GHCR_TOKEN" ]]
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/peak_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/peak_key ~/.ssh/known_hosts
           target="$USERNAME@$HOST"
           bundle="$ROOT/releases/$SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          ssh=(ssh -i ~/.ssh/peak_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$target")
+          ssh=(ssh -i ~/.ssh/peak_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          if [[ -n "$IAP_PROVIDER$IAP_PROJECT$IAP_ZONE" ]]; then
+            [[ -n "$IAP_PROVIDER" && "$IAP_PROJECT" =~ ^[a-z][a-z0-9-]+$ && "$IAP_ZONE" =~ ^[a-z][a-z0-9-]+$ ]]
+            ssh+=(-o "ProxyCommand=gcloud compute start-iap-tunnel %h %p --listen-on-stdin --project=$IAP_PROJECT --zone=$IAP_ZONE --verbosity=warning")
+          fi
+          ssh+=("$target")
           "${ssh[@]}" "mkdir -p '$bundle'"
           tar -C deploy -cf - compose.release.yaml release.sh | "${ssh[@]}" "tar -xf - -C '$bundle'"
-          "${ssh[@]}" "bash '$bundle/release.sh' '$ROOT' '$IMAGE' '$bundle'"
+          printf '%s\n' "$GHCR_TOKEN" | "${ssh[@]}" "set -eu
+            DOCKER_CONFIG=\$(mktemp -d /dev/shm/peak-ghcr.XXXXXXXX)
+            export DOCKER_CONFIG
+            trap 'rm -rf -- \"\$DOCKER_CONFIG\"' EXIT
+            docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin
+            bash '$bundle/release.sh' '$ROOT' '$IMAGE' '$bundle'"
           echo "Deployed $IMAGE" >> "$GITHUB_STEP_SUMMARY"

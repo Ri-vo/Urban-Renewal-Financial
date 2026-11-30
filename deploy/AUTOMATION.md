@@ -4,7 +4,7 @@
 
 ## 서버 사전 준비
 
-Linux amd64 서버에 Docker Engine, Compose v2 (`--wait` 지원), Bash, flock, tar를 설치한다. 배포 계정이 Docker와 설치 경로에 접근해야 한다. 설치 디렉터리의 `data/`, `secrets/`, `runtime.env`, `deploy.env`는 서버가 소유하고 배포 번들로 덮어쓰지 않는다. 서버에서는 사전에 GHCR에 `read:packages` 권한으로 `docker login ghcr.io`를 수행한다. 이 인증은 배포 계정의 Docker 자격증명 저장소에 보관하고 회전한다. 이미지가 공개되어 있으면 인증이 필요 없다.
+Linux amd64 서버에 Docker Engine, Compose v2 (`--wait` 지원), Bash, flock, tar를 설치한다. 배포 계정이 Docker와 설치 경로에 접근해야 한다. 설치 디렉터리의 `data/`, `secrets/`, `runtime.env`, `deploy.env`는 서버가 소유하고 배포 번들로 덮어쓰지 않는다. Actions는 `packages: read` 권한의 작업 토큰을 SSH 표준 입력으로 전달해 서버의 임시 Docker 설정에서 GHCR에 로그인한다. 배포가 끝나면 메모리 파일시스템의 임시 설정을 제거한다. 수동 배포에서 비공개 이미지를 내려받으려면 실행 계정의 Docker CLI에 별도로 GHCR 읽기 권한을 제공한다.
 
 예시 (실제 값과 비밀은 서버에서만 작성):
 
@@ -34,6 +34,11 @@ DSN 파일은 서버의 `secrets/`에 별도로 작성하고 컨테이너 UID 10
 | `PEAK_DEPLOY_USER` | SSH 계정 |
 | `PEAK_DEPLOY_PATH` | 공백 없는 절대 설치 경로 (예: `/srv/peak`) |
 | `PEAK_DEPLOY_SSH_PORT` | 선택 사항. 기본 22 |
+| `PEAK_DEPLOY_IAP_PROVIDER` | IAP 사용 시 GitHub OIDC를 신뢰하는 GCP Workload Identity Provider의 전체 리소스 이름 |
+| `PEAK_DEPLOY_IAP_PROJECT` | IAP 대상 GCP 프로젝트 ID |
+| `PEAK_DEPLOY_IAP_ZONE` | IAP 대상 GCE 인스턴스의 존 |
+
+IAP를 사용할 때는 세 IAP 변수를 함께 설정하고 `PEAK_DEPLOY_HOST`에 GCE 인스턴스 이름을 지정한다. Workload Identity Provider는 저장소 및 소유자 ID, `main` ref, 이 워크플로로 제한한다. 해당 주체에는 인스턴스 조회 권한과 대상 VM의 SSH 포트로 터널링할 권한이 필요하다. 배포 작업은 OIDC로 인증한 뒤 OpenSSH의 `ProxyCommand`로 IAP를 사용한다. `PEAK_DEPLOY_KNOWN_HOSTS`의 호스트명은 IAP 인스턴스 이름과 일치해야 한다. 세 IAP 변수가 모두 비어 있으면 기존 직접 SSH 경로가 사용된다.
 
 Repository secrets `PEAK_DEPLOY_SSH_KEY`에 배포 전용 개인키, `PEAK_DEPLOY_KNOWN_HOSTS`에 독립적으로 확인한 서버 host key의 known_hosts 줄을 지정한다. DB 비밀은 GitHub에 넣지 않는다. GitHub Environment의 승인 대기 기능은 사용하지 않는다. 승인된 서버 설정 후에는 성공한 이미지가 자동 배포된다. Actions 동시 실행 제한과 서버의 `flock`이 교체를 직렬화한다.
 

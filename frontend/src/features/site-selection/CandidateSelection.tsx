@@ -135,6 +135,11 @@ export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
 interface Props {
   managementProjectId?: string | null;
   connectLock?: string;
+  activeCandidate?: { id: string; version: string; snapshot: string };
+  currentReview?: string;
+  onResume?: () => void;
+  onOpenCandidate?: () => void;
+  switchBlocked?: boolean;
   api: ReturnType<typeof createApiClient>;
   busy: boolean;
   activeExample?: keyof typeof exampleLabels;
@@ -144,7 +149,7 @@ interface Props {
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, onExample, onSource, onMarket }: Props) {
+export function CandidateSelection({ api, busy, activeExample = 'synthetic', active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onExample, onSource, onMarket }: Props) {
   const [caseName, setCaseName] = useState(activeExample);
   const [fixture, setFixture] = useState<SourceCase>('recorded');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -159,7 +164,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   const sourceHeading = useRef<HTMLElement>(null);
   const [readerOpenerContainer, setReaderOpenerContainer] = useState<HTMLDivElement | null>(null);
   const [matrixReturn, setMatrixReturn] = useState(false);
-  const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
+  const [status, setStatus] = useState('등록 후보를 불러오는 중입니다.');
   const [request] = useState(() => new LatestRequest());
   const [reference, setReference] = useState<ReturnType<typeof managementAtlasReference>>(null);
   useEffect(() => () => request.invalidate(), [request]);
@@ -174,6 +179,10 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   const matches = choices.filter(site => matchesSearch(site, query));
   const matchingIds = new Set(matches.map(site => site.site_id));
   const selectedSite = matches.find(site => site.site_id === siteId);
+  const isConnected = (site: NonNullable<typeof selectedSite>) => activeCandidate?.id === site.site_id &&
+    activeCandidate.version === site.version && activeCandidate.snapshot === source?.snapshot_id;
+  const connected = !!selectedSite && isConnected(selectedSite);
+  const referenceOnly = !!managementProjectId || !!connectLock;
   const markers = source && !fallback && inspection?.fixture_case === 'mock'
     ? matches.flatMap(site => {
       const point = syntheticPoint(source, site);
@@ -215,7 +224,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
 
   function inspect() {
     clear();
-    setStatus('조회 중 · 이전 후보 숨김');
+    setStatus('등록 후보를 불러오는 중입니다.');
     void request.run(async signal => {
       const bound = managementProjectId
         ? managementAtlasReference(await loadProject(managementProjectId, signal), managementProjectId) : null;
@@ -238,7 +247,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
       }
       if (bound) { setSiteId(bound.siteId); setStatus('등록 당시 원천 확인 · 현재 지적 자료는 참고용입니다.'); return; }
       if (selectable(response)) setSiteId(response.records?.[0]?.site_id ?? '');
-      setStatus('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');
+      setStatus(selectable(response) ? '' : '현재 자료에서 연결할 후보를 확인할 수 없습니다. 다른 자료를 열거나 다시 조회하세요.');
     });
   }
 
@@ -247,6 +256,13 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   }, [active]);
 
   return <>
+    {!managementProjectId && <section className="cv-review-context" aria-label="현재 검토 대상">
+      <div><span>현재 검토 대상</span><strong>{currentReview ?? '연결된 사업지 없음'}</strong></div>
+      {activeCandidate ? <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>
+        : <p>등록 후보는 검토에 연결할 수 있습니다. 전국 카탈로그는 참고 열람용입니다.</p>}
+    </section>}
+    {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && !status.includes('중입니다') &&
+      <button type="button" className="secondary" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}
     {source && !selectable(source) && <p className="peak-notice">{sourceProblem(source.state)}</p>}
     {inspection && original && source && choices.length > 0 && <><div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
@@ -259,19 +275,34 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         </form>
         <p role="status" className="cv-sub">불러온 후보 {choices.length}건{query && ` · 검색 일치 후보 ${matches.length}건`}</p>
         {matches.length === 0 ? <p>검색 조건에 맞는 후보가 없습니다. 검색어를 바꾸거나 초기화하세요.</p> :
-          <ul aria-label="검토할 사업지" className="cv-surface cv-atlas-list">{matches.map(site => <li key={site.site_id}>
+          <ul aria-label="등록 후보 찾아보기" className="cv-surface cv-atlas-list">{matches.map(site => <li key={site.site_id}>
             <button type="button" disabled={busy} aria-pressed={site.site_id === siteId} onClick={() => chooseSite(site.site_id)}>
-              <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{site.site_id === siteId ? '선택됨' : '상세 확인'}</span></span>
+              <span className="cv-atlas-row"><strong>{siteName(site)}</strong><span className={`cv-badge ${site.site_id === siteId ? 'cv-b-brown' : 'cv-b-neutral'}`}>{isConnected(site) ? '검토 연결됨' : referenceOnly ? '참고 열람' : site.site_id === siteId ? '상세 열람 중' : '검토 연결 가능'}</span></span>
               <span className="cv-sub">{candidateFacts(site).map(({ label, value }) => `${label} ${value}`).join(' · ')}</span>
               <span className="cv-small">자료 기준일 {referenceDates([site])} · {sourceModeLabel(source.mode)}{typeof site.fields.site_name?.evidence.source_id === 'string' && ` · ${site.fields.site_name.evidence.source_id === 'OA-22856' ? '서울시 정비사업 목록' : '자료 상세에서 출처 확인'}`}</span>
             </button>
           </li>)}</ul>}
-        {selectedSite && <aside className="cv-surface cv-atlas-detail d4-inspector" aria-label="선택한 사업지 상세">
-          <span className="cv-small">선택한 후보 상세</span><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
+        {selectedSite && <aside className="cv-surface cv-atlas-detail d4-inspector" aria-label="열람 중인 사업지 상세">
+          <span className="cv-small">{connected ? '현재 검토 대상' : referenceOnly ? '참고 열람' : '검토 연결 가능'}</span><h3 ref={inspectorHeading} tabIndex={-1}>{siteName(selectedSite)}</h3>
           {matrixReturn && <button type="button" className="secondary" onClick={() => {
             if (matrixOpener.current?.isConnected) { matrixOpener.current.focus(); matrixOpener.current.scrollIntoView({ block: 'center' }); }
           }}>비교표로 돌아가기</button>}
           <CandidateFacts site={selectedSite} />
+          <div className="cv-atlas-connection">
+            {connected ? <><p>이미 이 사업지를 검토 중입니다. 입력과 계산 결과를 이어서 볼 수 있습니다.</p>
+              <button className="primary" type="button" onClick={onResume}>자료 확인 계속</button></>
+            : referenceOnly ? <p>{connectLock ?? '등록 당시 사업지 자료를 참고용으로 열었습니다.'}</p>
+            : onOpenCandidate ? <><p>독립 가정 분석을 보존하면서 별도의 사업지 검토를 열 수 있습니다.</p>
+              <button className="primary" disabled={switchBlocked} type="button" onClick={onOpenCandidate}>사업지 검토 열기</button>
+              {switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}</>
+            : <>{currentReview && <p>연결하면 현재 검토 대상이 바뀌며 기존 입력과 결과는 새 사업지에 이어지지 않습니다.</p>}
+              <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
+                <span>사업지 기록으로 대상을 확인합니다. 계획 물량과 금융 입력은 검토용 가정으로 시작합니다.</span></label>
+              <button className="primary" disabled={busy || !confirmed} type="button" onClick={() => onSource({
+                source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
+                site_id: selectedSite.site_id, use_fallback: fallback, confirm_assumptions: true,
+              }, source, original)}>{currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}</button></>}
+          </div>
           {onMarket && <button type="button" onClick={event =>
             onMarket(event.currentTarget, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite))}>시장 근거</button>}
           <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
@@ -282,16 +313,6 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
             <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
           </Suspense>}
-          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy || !!managementProjectId || !!connectLock || !selectedSite} onChange={e => setConfirmed(e.target.checked)} />
-            <span>원천은 식별·근거로만 쓰고, 면적·세대수·가격·금융 입력은 검증되지 않은 가정임을 확인합니다</span></label>
-          <p className="cv-tech">자료의 수치를 수지 입력에 자동 반영하지 않습니다.</p>
-          {connectLock && <p className="cv-note-sand">{connectLock}</p>}
-          <button className="primary" disabled={busy || !!managementProjectId || !!connectLock || !confirmed || !selectedSite}
-            onClick={() => onSource({
-              source_case: inspection.fixture_case, source_snapshot: source.snapshot_id,
-              site_id: siteId, use_fallback: fallback, confirm_assumptions: true,
-            }, source, original)}>이 사업지 검토 시작</button>
-          {!connectLock && !confirmed && selectedSite && !managementProjectId && <p className="cv-tech">위 확인란에 체크하면 연결할 수 있습니다</p>}
         </aside>}
         <div id="atlas-layer-slot" className="cv-layer-slot" />
       </section>
@@ -367,6 +388,5 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
       </>}
       <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
     </details>
-    <p role="status" className="peak-status">{status}</p>
   </>;
 }

@@ -16,8 +16,8 @@ const statusLabels = {
   loading: '전국 후보를 불러오는 중입니다.',
   ready: '전국 후보를 불러왔습니다.',
   empty: '검색 조건에 맞는 후보가 없습니다.',
-  stale: '오래된 스냅샷입니다. 현재 사업 상태는 미확인입니다.',
-  error: '전국 카탈로그를 불러오지 못했습니다.',
+  stale: '과거 기록을 표시합니다. 현재 사업 상태는 별도로 확인해야 합니다.',
+  error: '전국 후보를 불러오지 못했습니다. 다시 조회하거나 위 등록 후보에서 검토를 시작하세요.',
 };
 
 export function NationwideCatalog({ api }: { api: CatalogApi }) {
@@ -60,7 +60,7 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
   return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
     <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
       {reply && <span className="cv-small">전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
-    <p className="cv-small">과거 스냅샷에 수록된 후보입니다 · 현재 사업 상태, 공식 필지 소속, 경제성은 미확인입니다 · 지도에 지적 자료가 없어도 조회할 수 있습니다</p>
+    <p><strong>참고 열람 전용.</strong> 이 목록에서는 사업지 기록만 조회할 수 있습니다. 개발안과 사업수지는 위 등록 후보를 연결해 검토하세요.</p>
     <form aria-label="전국 카탈로그 검색" className="cv-catalog-form" onSubmit={event => {
       event.preventDefault();
       load({ ...draft, page: 1, page_size: 20 });

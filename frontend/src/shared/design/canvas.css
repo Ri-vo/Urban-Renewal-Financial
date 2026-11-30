@@ -155,9 +155,9 @@
 
 /* 사업수지와 월별 자금 흐름 */
 .peak-app .cv-finance-modes { align-self:flex-start; display:flex; gap:4px; padding:4px; border-radius:9999px; background:#EBEAE5; }
-.peak-app .cv-finance-modes a { height:40px; padding:0 18px; border-radius:9999px; display:inline-flex; align-items:center; color:#5F5E56; text-decoration:none; font-size:16px; }
-.peak-app .cv-finance-modes a[aria-current] { background:#FFFFFF; color:#26251E; font-weight:700; }
-.peak-app .cv-finance-modes a:hover:not([aria-current]) { background:#E1E0DA; }
+.peak-app .cv-finance-modes button { min-height:40px; padding:0 16px; border:0; border-radius:9999px; background:transparent; color:#514E45; }
+.peak-app .cv-finance-modes button[aria-pressed=true] { background:#FFFFFF; color:#26251E; font-weight:700; opacity:1; }
+.peak-app .cv-finance-modes button:enabled:hover { background:#E1E0DA; }
 .peak-app .cv-unlinked { padding:28px 32px; display:flex; flex-direction:column; gap:20px; }
 .peak-app .cv-unlinked > strong { font-size:18px; line-height:27px; }
 .peak-app .cv-unlinked p { margin:0; color:#5F5E56; }
@@ -474,8 +474,9 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-check input { width:18px; height:18px; margin:0; accent-color:#543E35; }
 
 /* 페이지 머리글 도구 (P34 A) */
-.peak-app .intro.has-tools { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; }
-.peak-app .cv-page-tools { display:flex; gap:8px; align-items:center; flex:none; padding-top:8px; }
+.peak-app .intro.has-tools { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:8px 24px; }
+.peak-app .intro.has-tools .peak-page-heading { flex:1 1 32rem; min-width:0; }
+.peak-app .cv-page-tools { display:flex; gap:8px; align-items:center; min-width:0; padding-top:8px; }
 .peak-app .cv-export-trigger { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
 .peak-app .cv-export { display:flex; flex-direction:column; gap:18px; border:0; padding:0; }
 .peak-app .cv-export-target { color:#5F5E56; font-size:15px; line-height:22px; }
@@ -628,23 +629,33 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-screen-tabs { display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#EBEAE5; align-self:flex-start; }
 .peak-app .cv-screen-tabs [role=tab] { height:36px; min-height:36px; border:0; background:transparent; font-weight:500; padding:0 16px; }
 .peak-app .cv-screen-tabs [role=tab][aria-selected=true] { background:#FFFFFF; font-weight:700; }
-.peak-app .p32-market-inline { background:#FFFFFF; border-radius:20px; padding:24px 28px; display:flex; flex-direction:column; gap:16px; }
-.peak-app .p32-market-inline header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-.peak-app .p32-market-inline h2 { margin:0; font-size:24px; line-height:32px; }
-.peak-app .p32-market-inline h3 { margin:0 0 8px; font-size:18px; line-height:26px; }
-.peak-app .p32-market-inline section { display:flex; flex-direction:column; gap:6px; }
-.peak-app .p32-market-inline section p { margin:0; }
-.peak-app .p32-adoption { padding:16px 18px; border-radius:14px; background:#FAF9F6; }
-.peak-app .p32-adoption-why { color:#6E5520; display:flex; gap:6px; align-items:baseline; }
-.peak-app .p32-adoption-why::before { content:""; width:6px; height:6px; border-radius:3px; background:#C9A86A; flex:none; transform:translateY(-2px); }
 @media (max-width: 1180px) { .peak-app .cv-reverse { grid-template-columns:1fr; } }
-
-.peak-app .p32-market-inline header { padding:0; border:0; }
-.peak-app .p32-market-inline header h2 { padding:0; }
-.peak-app .p32-market-inline .p32-filter { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px 14px; align-items:end; border:0; margin:0; padding:14px 16px; border-radius:14px; background:#FAF9F6; min-width:0; }
-.peak-app .p32-market-inline .p32-filter label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#3D3C35; min-width:0; }
-.peak-app .p32-market-inline .p32-filter label :is(input,select) { width:100%; min-width:0; }
-.peak-app .p32-market-inline [role=group] { display:inline-flex; gap:4px; padding:4px; border-radius:10px; background:#F2F1ED; align-self:flex-start; }
-.peak-app .p32-market-inline [role=group] button { height:34px; min-height:34px; border:0; background:transparent; }
-.peak-app .p32-market-inline [role=group] button[aria-pressed=true] { background:#FFFFFF; font-weight:700; }
 .peak-app .cv-layer-row .cv-tech strong { font-size:inherit; font-weight:700; }
+
+.peak-app .cv-review-context {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 30px;
+  margin:0 0 18px; padding:14px 18px; border-radius:12px; background:#EFEEE9; color:#3D3C35;
+}
+.peak-app .cv-review-context > div { display:grid; gap:2px; }
+.peak-app .cv-review-context > div > span { font-size:13px; }
+.peak-app .cv-review-context strong { font-size:16px; color:#26251E; }
+.peak-app .cv-review-context p { margin:0; font-size:14px; }
+.peak-app .cv-atlas .cv-atlas-connection { display:grid; gap:8px; padding:12px 0; border-block:1px solid #E6E5E0; }
+.peak-app .cv-atlas-connection p { margin:0; font-size:14px; color:#514E45; }
+.peak-app .cv-atlas-connection .cv-atlas-confirm { margin:0; font-size:14px; }
+.peak-app .cv-atlas-source-status { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 12px; }
+.peak-app .cv-finance-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.peak-app .cv-finance-quantity { margin:0; color:#3D3C35; font-size:14px; }
+.peak-app .cv-finance-conditions { display:grid; gap:8px; padding:14px 18px; border-radius:12px; background:#EFEEE9; }
+.peak-app .cv-finance-conditions h3 { margin:0; font-size:16px; }
+.peak-app .cv-finance-conditions p { margin:0; font-size:14px; color:#514E45; }
+.peak-app .cv-finance-conditions dl { margin:0; display:grid; gap:8px 14px; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); }
+.peak-app .cv-finance-conditions dt { color:#514E45; font-size:13px; }
+.peak-app .cv-finance-conditions dd { margin:2px 0 0; font-weight:600; }
+
+.peak-app .peak-main .cv-review-workspace { gap:20px; }
+.peak-app .cv-review-workspace .intro { max-width:none; margin:0; }
+.peak-app .cv-review-workspace #message { margin:0; border:0; }
+.peak-app .cv-review-workspace #message.peak-error { background:#f3deda; color:#712e24; }
+.peak-app .cv-review-workspace > .cv-review-context { margin:0; }
+.peak-app .cv-finance-inputs .cv-input-provenance { flex-basis:100%; margin:0; color:#514e45; font-size:14px; }

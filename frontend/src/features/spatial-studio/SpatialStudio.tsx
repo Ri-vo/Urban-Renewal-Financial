@@ -14,11 +14,11 @@ function deltaBadge(delta: string | null) {
 }
 
 /** 물량 편집 · 캔버스 v0.4 배치(입력 | 물량 결과, 수량 대조 | 비교의 경계). */
-export function SpatialStudio({ session, baseline, baselineRun, footprint, pending, locked, formId,
-  compareReady, onFootprint, onCancel, onUndo, onCompare }: {
+export function SpatialStudio({ session, baseline, baselineRun, footprint, pending, locked, financeDraftDirty,
+  compareReady, onFootprint, onCancel, onApply, onUndo, onCompare }: {
   session: Session; baseline: BaselinePlan | null; baselineRun: Session | null;
-  footprint: string; pending: boolean; locked: boolean; formId: string; compareReady: boolean;
-  onFootprint: (value: string) => void; onCancel: () => void; onUndo: () => void; onCompare: () => void;
+  footprint: string; pending: boolean; locked: boolean; financeDraftDirty: boolean; compareReady: boolean;
+  onFootprint: (value: string) => void; onCancel: () => void; onApply: () => void; onUndo: () => void; onCompare: () => void;
 }) {
   const title = useId();
   const plan = session.view.request.plan;
@@ -32,10 +32,10 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
   const values = compositionInputs(session.view.request);
   const rateBps = values?.finance.loan.annual_rate_bps.value;
   const finance = [
-    ['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대'],
+    ['첫 일반분양 가격 항목', values?.scenario.price_rows[0].price_krw, '원/세대'],
     ['공사비 단가', values?.scenario.construction_rate_krw_m2, '원/m²'],
-    ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%'],
-    ['기준 건축면적', values?.plan.areas.building_footprint_m2, 'm²'],
+    ['가정 대출 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%'],
+    ['기준안 (A) 건축면적', baseline && planFootprint(baseline.request), 'm²'],
   ] as const;
   const shown = quantities.filter(row => row.key === 'general_sale_units' || row.key === 'building_footprint_m2');
   return <section className="cv-stack-32" aria-labelledby={title}>
@@ -43,19 +43,20 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
     <div className="cv-split-left">
       <section aria-label="입력" className="cv-stack-32">
         <div className="cv-stack">
-          <div className="cv-head"><h3 className="cv-h2">수정안 물량</h3><span className="cv-sub">기준안은 처음 조건으로 유지됩니다</span></div>
+          <div className="cv-head"><h3 className="cv-h2">수정안 (B) 물량</h3><span className="cv-sub">건축면적 편집</span></div>
           <div className="cv-surface cv-studio-editor">
             <div className="cv-label"><label htmlFor={`${title}-units`}>일반분양 세대수</label><span className="cv-input"><input id={`${title}-units`} readOnly value={single?.units ?? ''} placeholder="물량별 상세 원문 확인" aria-describedby={`${title}-scope`} /><span aria-hidden="true">세대</span></span></div>
             <div className="cv-label"><label htmlFor={`${title}-area`}>주택형 단위면적 (m²)</label><span className="cv-input"><input id={`${title}-area`} readOnly value={single?.private_m2 ?? ''} placeholder="주택형별 원문 확인" aria-describedby={`${title}-scope`} /><span aria-hidden="true">m²</span></span></div>
             <div className="cv-label"><label htmlFor={`${title}-footprint`}>건축면적 (m²)</label><span className="cv-input"><input id={`${title}-footprint`} type="number" min="0.1" step="0.1" value={footprint} disabled={locked} aria-invalid={dirty && !valid || undefined} onChange={event => onFootprint(event.target.value)} /><span aria-hidden="true">m²</span></span></div>
             {dirty && !valid && <p className="bad" role="status">건축면적을 0m²보다 크게 입력하세요.</p>}
-            <div className="cv-studio-actions"><Button disabled={locked} onClick={onUndo}>되돌리기</Button><Button kind="primary" type="submit" form={formId} disabled={locked || !dirty || !valid} loading={locked} loadingLabel="적용 중…">수정안에 적용</Button></div>
+            <div className="cv-studio-actions"><Button disabled={locked || financeDraftDirty} onClick={onUndo}>되돌리기</Button><Button kind="primary" onClick={onApply} disabled={locked || financeDraftDirty || !dirty || !valid} loading={locked} loadingLabel="적용 중…">수정안에 적용</Button></div>
             {dirty && <div className="cv-studio-applied"><span>편집 중 건축면적 입력 차이 (수정안 − 기준안) · {draftDelta === null ? '표시 보류' : `${draftDelta} m²`}</span><Button disabled={locked} onClick={onCancel}>편집 취소</Button></div>}
-            <p id={`${title}-scope`} className="cv-tech">세대수·단위면적은 현재 편집 계약에서 읽기 전용입니다. 건축면적은 Finance와 공유하는 미검증 가정이며 공사비 기준면적과 별도입니다.</p>
+            {financeDraftDirty && <p className="cv-note-sand">사업수지에 편집 중인 금융 입력이 있습니다. <a href="#/finance">사업수지</a>에서 먼저 적용하거나 되돌리세요.</p>}
+            <p id={`${title}-scope`} className="cv-tech">세대수와 주택형 면적은 현재 가정에서 가져온 읽기 전용 값입니다. 건축면적을 적용하면 사업수지의 수정안에도 반영됩니다. 공사비 기준면적은 별도 항목입니다.</p>
           </div>
         </div>
         <div className="cv-stack">
-          <div className="cv-head"><h3 className="cv-h2">금융 가정 4개</h3><span className="cv-sub">물량과 별개로 사업수지에서 계산합니다</span></div>
+          <div className="cv-head"><h3 className="cv-h2">사업수지에 적용된 입력</h3><span className="cv-sub">수정안의 금융 가정과 비교용 기준안 면적</span></div>
           <div className="cv-panel cv-facts cv-studio-finance">{finance.map(([label, value, unit]) => <div className="cv-fact" key={label}><span>{label}</span><span>{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</span></div>)}</div>
           <a href="#/finance" className="peak-button" style={{ alignSelf: 'flex-start' }}>사업수지에서 계산하기</a>
         </div>
@@ -69,9 +70,9 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
             <tbody>{quantities.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td className="cv-a">{row.a ?? '미산정'}</td><td className="cv-b">{row.b ?? '미산정'}</td><td>{deltaBadge(row.delta)}</td></tr>)}</tbody>
           </table>
         </div>
-        <p className="cv-note-sand">입력 가정에 따른 물량입니다 · 법적 허용 규모 또는 인허가 가능 여부를 뜻하지 않습니다 · 계산·버전 확인 전에는 차이를 표시하지 않습니다</p>
-        {pending && <p role="status" className="cv-tech">입력 변경 · 적용 후 현재 입력으로 Finance에서 재계산하세요.</p>}
-        {!baselineRun && <p className="cv-tech">{plan.plan_id.startsWith('rebound-plan-') ? '이전 가정을 연결한 사업지는 독립된 기준안 계산을 아직 연결할 수 없습니다.' : '기준안의 현재 계산이 연결되면 물량 차이를 표시합니다.'}</p>}
+        <p className="cv-note-sand">검토용 가정에서 계산한 물량입니다. 공식 물량과 인허가 가능 규모는 별도 확인이 필요합니다.</p>
+        {pending && <p role="status" className="cv-tech">편집을 적용한 뒤 사업수지에서 재계산하면 현재 물량과 차이를 확인할 수 있습니다.</p>}
+        {!baselineRun && <p className="cv-tech">{plan.plan_id.startsWith('rebound-plan-') ? '이전 가정을 연결한 사업지는 독립된 기준안 계산을 아직 연결할 수 없습니다.' : '수정안을 사업수지에서 계산한 뒤 아래 버튼으로 기준안과 비교하세요.'}</p>}
         <Button disabled={!compareReady || pending} onClick={onCompare} style={{ alignSelf: 'flex-start' }}>현재 기준안과 수정안의 물량 확인</Button>
         <div className="cv-panel cv-studio-checks">
           <span className="cv-eyebrow">적용 전 확인</span>
@@ -83,7 +84,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
 
     <div className="cv-split-right">
       <section aria-labelledby={`${title}-cmp`} className="cv-stack">
-        <div className="cv-head"><h3 id={`${title}-cmp`} className="cv-h2">기준안과 수정안 수량 대조</h3><span className="cv-sub">같은 사업지 · 금융 조건 비교와 별개</span></div>
+        <div className="cv-head"><h3 id={`${title}-cmp`} className="cv-h2">기준안과 수정안 수량 대조</h3><span className="cv-sub">같은 검토 대상의 기준안과 수정안</span></div>
         <p>두 안의 물량은 검토를 위해 입력한 가정으로 계산합니다. 인허가 문서에서 확정한 물량은 별도로 확인해야 합니다.</p>
         <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
           <table className="cv-table cv-table-plain"><caption className="peak-sr-only">기준안과 수정안 물리적 값 대조</caption>
@@ -92,12 +93,12 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
 </tbody>
           </table>
         </div>
-        <p className="cv-tech">입력 가정의 단순 뺄셈입니다<br />실제 판본과 물량 검증 전입니다</p>
+        <p className="cv-tech">차이는 같은 조건으로 연결된 계산에서만 표시합니다.</p>
       </section>
       <aside aria-labelledby={`${title}-boundary`} className="cv-panel cv-studio-boundary">
         <span className="cv-eyebrow">비교의 경계</span>
-        <h3 id={`${title}-boundary`} className="cv-h2">물량과 금융 가정은 섞지 않습니다</h3>
-        <div className="cv-fact"><span>PF 금리 · 금융 가정</span><span className="cv-big">{rateBps == null ? '미입력' : `${Number(rateBps) / 100} %`}</span></div>
+        <h3 id={`${title}-boundary`} className="cv-h2">물량과 금융 조건을 따로 확인</h3>
+        <div className="cv-fact"><span>대출 금리 · 금융 가정</span><span className="cv-big">{rateBps == null ? '미입력' : `${Number(rateBps) / 100} %`}</span></div>
         <p className="cv-tech">3D를 열 수 없어도 이 2D 표와 되돌리기, 근거 상태는 그대로 유지됩니다</p>
       </aside>
     </div>

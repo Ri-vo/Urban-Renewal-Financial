@@ -32,6 +32,7 @@ export function CatalogCandidateDetails({ record, onBack }: { record: CatalogRec
   const source = record.source_snapshot;
   return <section className="cv-surface cv-atlas-detail" aria-label="전국 카탈로그 후보 상세">
     <h3 ref={heading} tabIndex={-1}>{record.raw_fields['구역명칭']}</h3>
+    <p className="cv-note-sand">참고 열람 전용 · 이 상세 화면에서는 개발안이나 사업수지 검토를 시작할 수 없습니다.</p>
     <button type="button" className="secondary" onClick={onBack}>목록으로 돌아가기</button>
     <dl>
       <dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd>
@@ -46,8 +47,8 @@ export function CatalogCandidateDetails({ record, onBack }: { record: CatalogRec
       <dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd>
       <dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd>
     </dl>
-    <p role="status">{failed ? 'R8 필지 근거를 조회하지 못했습니다.'
-      : !membership ? 'R8 필지 근거를 확인하는 중입니다.'
+    <p role="status">{failed ? '필지 근거를 조회하지 못했습니다.'
+      : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`
       : '검증된 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
     <p>{official.length > 0 ? '공식 소속이 확인된 필지' : '공식 사업지·필지 소속 미확인'}</p>

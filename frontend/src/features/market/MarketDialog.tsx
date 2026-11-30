@@ -27,17 +27,19 @@ function errorCopy(error: unknown) {
   const code = error instanceof ApiError ? error.code : undefined;
   const reasons: Record<string, string> = {
     market_site_binding_unverified: '현재 사업지에 확인된 공식 판본 연결이 없습니다. 참고 사업지를 별도로 열람할 수 있습니다.',
-    market_scenario_changed: 'Scenario가 변경됐습니다. 새로 읽어 주세요.',
-    market_evidence_changed: '시장 근거 판본이 변경됐습니다. 새로 읽기에서 최신 판본을 확인하세요.',
-    market_snapshot_unavailable: '시장 근거 스냅샷을 사용할 수 없습니다.',
-    invalid_market_query: '범위 및 면적·연령 입력을 확인하세요.',
-    invalid_market_site_query: '범위 및 면적·연령 입력을 확인하세요.',
+    market_scenario_changed: '검토 조건이 바뀌었습니다. 현재 조건으로 시장 자료를 다시 조회하세요.',
+    market_evidence_changed: '시장 자료가 갱신됐습니다. 다시 조회해 최신 자료를 확인하세요.',
+    market_snapshot_unavailable: '시장 자료를 불러올 수 없습니다. 현재 조건의 거래 건수와 가격을 확인할 수 없습니다. 잠시 후 다시 조회하세요.',
+    invalid_market_query: '공간 범위와 면적·건축연령의 최솟값 및 최댓값을 확인하세요.',
+    invalid_market_site_query: '공간 범위와 면적·건축연령의 최솟값 및 최댓값을 확인하세요.',
+    unknown_market_site: '이 참고 사업지의 자료가 제공되지 않습니다. 다른 참고 사업지를 선택하세요.',
+    market_comparable_selection_out_of_scope: '현재 범위에서 사용할 수 없는 비교 단지가 있습니다. 선택을 초기화하고 다시 조회하세요.',
     approved_market_price_unavailable: '승인된 시장 가격 없음',
     verified_site_binding_required: '공식 사업지 판본 연결 필요',
     market_sample_required: '검증된 비교 표본 필요',
     housing_type_required: '공식 주택형과 면적 선택 필요',
   };
-  return (code && reasons[code]) || (error instanceof Error && reasons[error.message]) || '시장 근거를 확인할 수 없습니다.';
+  return (code && reasons[code]) || (error instanceof Error && reasons[error.message]) || '시장 자료 조회를 완료하지 못했습니다. 다시 조회하세요.';
 }
 
 function filterQuery(filters: Filters, decisions: Record<string, Override>) {
@@ -72,6 +74,8 @@ function FilterForm({ draft, setDraft, submit, reset, loading }: {
     ] as const).map(([key, label, min, step]) =>
       <label key={key}>{label}<input type="number" min={min} step={step} value={draft[key]}
         disabled={key === 'radius_m' && draft.scope === 'district'} max={key === 'area_m2' ? 500 : undefined}
+        placeholder={key === 'area_min' ? '기본 59' : key === 'area_max' ? '기본 85'
+          : key === 'radius_m' && draft.scope !== 'district' ? (draft.scope === 'relaxed' ? '기본 1500' : '기본 1000') : undefined}
         onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>)}
     <button type="submit" data-testid="market-filter-submit" disabled={loading}>필터 적용</button>
     <button type="button" className="secondary" onClick={reset}>선택 초기화</button>
@@ -83,7 +87,7 @@ export function MarketDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
-  const [mode, setMode] = useState<'context' | 'reference'>('context');
+  const [mode, setMode] = useState<'context' | 'reference'>(session || props.candidateLabel ? 'context' : 'reference');
   const [reference, setReference] = useState<Reference>('gocheok4');
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
@@ -91,7 +95,7 @@ export function MarketDialog(props: Props) {
   const [reload, setReload] = useState(0);
   const [housingType, setHousingType] = useState('');
   const [sortBy, setSortBy] = useState<'distance' | 'amount' | 'trades'>('trades');
-  const [packet, setPacket] = useState<{ signature: string; data?: MarketEvidence; error?: string }>();
+  const [packet, setPacket] = useState<{ signature: string; data?: MarketEvidence; error?: string; code?: string }>();
   const [adoption, setAdoption] = useState<{ signature: string; intent: PriceIntent; reply: PricePreview }>();
   const [adoptionMessage, setAdoptionMessage] = useState('');
   const [adoptionRunning, setAdoptionRunning] = useState(false);
@@ -112,8 +116,10 @@ export function MarketDialog(props: Props) {
   const picked = adoption?.signature === signature + ':' + housingType ? adoption : null;
 
   useEffect(() => {
-    if (!props.inline) dialog.current?.showModal();
-    heading.current?.focus();
+    if (!props.inline) {
+      dialog.current?.showModal();
+      heading.current?.focus();
+    }
     return () => { if (!props.inline && opener.isConnected) opener.focus(); };
   }, [opener, props.inline]);
   useEffect(() => {
@@ -133,7 +139,7 @@ export function MarketDialog(props: Props) {
       if (version) pinnedVersion.current = { context, version };
       setPacket({ signature, data });
     }, error => {
-      if (!controller.signal.aborted && signatureRef.current === signature) setPacket({ signature, error: errorCopy(error) });
+      if (!controller.signal.aborted && signatureRef.current === signature) setPacket({ signature, error: errorCopy(error), code: error instanceof ApiError ? error.code : undefined });
     });
     return () => controller.abort();
   }, [api, context, mode, query, reference, session, signature]);
@@ -145,6 +151,7 @@ export function MarketDialog(props: Props) {
   }, [signature, housingType]);
 
   function switchContext(nextMode: typeof mode, nextReference = reference) {
+    if (nextMode === mode && nextReference === reference) return;
     setMode(nextMode); setReference(nextReference); setDecisions({}); setHousingType('');
     pinnedVersion.current = undefined;
     setReload(n => n + 1);
@@ -189,6 +196,8 @@ export function MarketDialog(props: Props) {
   }
 
   const inactive = mode === 'reference' || !session || !result?.binding || !analysis?.sample_version;
+  const filtersUnavailable = current?.code === 'market_snapshot_unavailable' ||
+    current?.code === 'market_site_binding_unverified' || current?.code === 'unknown_market_site';
   const summary = obj(analysis?.summary);
   const complexes = [...(analysis?.complexes ?? [])].sort((a, b) =>
     sortBy === 'distance' ? (a.distance_m ?? Infinity) - (b.distance_m ?? Infinity)
@@ -196,36 +205,40 @@ export function MarketDialog(props: Props) {
       : b.transactions - a.transactions || a.id.localeCompare(b.id));
 
   const body = <>
-    <header><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
+    <header className="p32-header"><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
       <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>{props.inline ? '자료 상태로 돌아가기' : '검토 화면으로 돌아가기'}</button>
     </header>
-    <p>{mode === 'reference' ? '참고 사업지' : '검토 중인 사업지'} · {mode === 'reference'
-      ? references[reference]
-      : props.candidateLabel ?? (session?.view.mode === 'mock' ? '가정으로 검토 중' : '사업지 이름 미확인')}</p>
-    <div role="group" aria-label="시장 근거 연결">
+    <div className="p32-context">
+    <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
       <button type="button" aria-pressed={mode === 'context'} disabled={adoptionRunning} onClick={() => switchContext('context')}>현재 검토 사업지</button>
       <button type="button" aria-pressed={mode === 'reference'} data-testid="market-reference-mode" disabled={adoptionRunning}
         onClick={() => switchContext('reference')}>참고 사업지</button>
     </div>
-    {mode === 'reference' && <label>참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
+    {mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
       value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference)}>
-      {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
-      <span> · 현재 검토와 별도로 참고 자료를 살펴봅니다</span></label>}
-    {!context && <p role="status">사업지를 선택하고 검토를 시작해 주세요. 참고 사업지는 지금 열람할 수 있습니다.</p>}
-    {context && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
+      {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+      : <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
+    </div>
+    {!context && <p className="p32-status" role="status">현재 사업지의 시장 자료를 보려면 검토 대상을 먼저 연결하세요. 참고 사업지는 지금 조회할 수 있습니다.</p>}
+    {pending && !result && <p className="p32-status" role="status">시장 근거를 조회하는 중입니다.</p>}
+    {current?.error && <div className="p32-status p32-status-error" role="alert"><span>{current.error}</span>
+      <button type="button" className="secondary" onClick={() => {
+        pinnedVersion.current = undefined; setDecisions({}); setReload(n => n + 1);
+      }}>시장 자료 다시 조회</button></div>}
+    {context && !filtersUnavailable && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
       submit={e => { e.preventDefault(); if (draft !== filters) setDecisions({}); setFilters(draft); }} reset={() => {
         setDraft(defaultFilters); setFilters(defaultFilters); setDecisions({});
       }} />}
-    {pending && <p role="status">시장 근거 조회 중</p>}
-    {current?.error && <p role="alert">{current.error} <button type="button" className="secondary" onClick={() => {
-      pinnedVersion.current = undefined; setDecisions({}); setReload(n => n + 1);
-    }}>새로 읽기</button></p>}
+
     {result && <>
-      <section data-testid="market-summary"><h3>시장 요약</h3><p>{result.site.names.join(' / ')} · {state(analysis?.state ?? market.state)}</p>
+      <section className="p32-summary" data-testid="market-summary"><h3>시장 요약</h3><p>{result.site.names.join(' / ')} · {state(analysis?.state ?? market.state)}</p>
+        {analysis?.state === 'empty' && <p className="p32-status">자료 조회를 완료했습니다. 현재 조건에 맞는 거래가 없습니다. 기간이나 범위를 바꿔 다시 조회하세요.</p>}
+        {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
         <p>거래 {value(summary.transaction_count)}건 · 비교 단지 {value(summary.complex_count)}개 · {value(filters.months)}개월</p>
         <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(summary.transaction_weighted_krw_per_exclusive_m2)}</p>
         <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(summary.complex_weighted_krw_per_exclusive_m2)}</p>
-        <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)} · 근거 판본 {value(analysis?.evidence_version)}</p>
+        <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)}</p>
+        {analysis?.evidence_version && <details><summary>조회 자료 판본</summary><p>{analysis.evidence_version}</p></details>}
       </section>
       <section><h3>비교 단지</h3><label>정렬 <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}>
         <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
@@ -252,8 +265,8 @@ export function MarketDialog(props: Props) {
       <Supply indicators={result.indicators} />
     </>}
     <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
-      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지는 현재 Finance 입력과 연결되지 않습니다.'
-        : inactive ? '공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
+      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
+        : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
         onClick={() => void previewPrice()}>가격 채택 자격 확인</button>

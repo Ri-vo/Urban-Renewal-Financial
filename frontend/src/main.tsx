@@ -114,6 +114,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const pendingReverse = useRef(liveReview?.pendingReverse ?? new Map<string, Session[]>());
   const liveSessions = useRef(liveReview);
   const transferred = useRef(false);
+  const captureLock = useRef(false);
+  const reverseVisited = useRef(false);
+  if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
       screeningTemplate: screeningTemplate.current, timing } : undefined;
@@ -443,6 +446,20 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setDecisionInherited(true);
     setMessage('승인된 가격을 현재 금융 가정에 반영했습니다. 사업수지에서 재계산하세요.');
   }
+  function captureReview() {
+    if (!onCapture || !session || switchBlocked || storageUnavailable || captureLock.current) return;
+    captureLock.current = true;
+    try {
+      const restoreA = baseline.current; const live = currentLiveReview();
+      if (restoreA && live) transferred.current = onCapture(live,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
+          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
+    } catch { transferred.current = false; }
+    if (!transferred.current) {
+      captureLock.current = false;
+      setMessageError(true); setMessage('제안 보관에 실패했습니다. 현재 검토를 유지하고 다시 시도하세요.');
+    }
+  }
   return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
     <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
@@ -631,7 +648,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
     </div>
     <div className="peak-stack" hidden={page !== 'reverse'}>
-      {page === 'reverse' && (displayedSession && !busy && !needsRefresh && !draftBlocked ?
+      {(reverseVisited.current && displayedSession && !busy && !needsRefresh && !draftBlocked ?
             <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}:${currentPolicyTarget?.nonce ?? ''}`}
               api={api} session={displayedSession} initialTarget={currentPolicyTarget} onAlternative={(origin, create) => task(async () => {
                 if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
@@ -662,12 +679,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>)}
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief policySlot={page === 'decision' ? <CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
+      <DecisionBrief policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
         onDisclosure={policy => setPolicyDisclosure(policy && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, policy } : null)}
         onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') setFinanceMode('risk'); navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
         onReverse={target => { if (!exportSession) return; setPolicyTarget({ ...target, sessionId: exportSession.session_id,
-          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} /> : null}
-        stress={stress.value} proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} />}
+        stress={stress.value} proposalId={proposalId} onCaptureProposal={onCapture && !switchBlocked && !storageUnavailable ? () => captureReview() : undefined} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
         comparison={comparison} timing={displayedTiming} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}
@@ -686,12 +703,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
-      const restoreA = baseline.current; const live = currentLiveReview();
-      if (restoreA && live) transferred.current = onCapture(live,
-        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
-          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
-    }}>이 검토를 Pipeline에 보관</button></details>}
+    {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={switchBlocked || storageUnavailable} onClick={() => captureReview()}>이 검토를 Pipeline에 보관</button></details>}
   </div>;
 }
 

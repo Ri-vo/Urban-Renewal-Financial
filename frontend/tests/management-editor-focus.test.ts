@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
-import { managementDraftChanged } from '../src/features/project-management/useManagementDirty';
+import { managementDraftChanged, mayDiscardManagementDraft } from '../src/features/project-management/useManagementDirty';
 import { useEditorFocus } from '../src/features/project-management/useEditorFocus';
 
 test('editor focus survives cancel, loading/remount and project switches without stealing focus', async () => {
@@ -75,4 +75,17 @@ test('draft comparison permits unchanged values and retains invalid or changed e
   assert.equal(managementDraftChanged(original, JSON.stringify([['forecast_date', '2026-12-02'], ['reason', '']]), false), true);
   assert.equal(managementDraftChanged(original, original, true), true);
   assert.equal(managementDraftChanged(original, original, false), false);
+});
+
+
+test('navigation and editor changes retain dirty input on cancel and cannot interrupt a save', () => {
+  let confirmations = 0;
+  const cancel = () => { confirmations++; return false; };
+  assert.equal(mayDiscardManagementDraft(false, false, cancel), true);
+  assert.equal(confirmations, 0);
+  assert.equal(mayDiscardManagementDraft(true, false, cancel), false);
+  assert.equal(confirmations, 1);
+  assert.equal(mayDiscardManagementDraft(true, true, cancel), false);
+  assert.equal(confirmations, 1);
+  assert.equal(mayDiscardManagementDraft(true, false, () => true), true);
 });

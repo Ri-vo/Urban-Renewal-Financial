@@ -8,6 +8,10 @@ export function managementDraftChanged(initial: string, current: string, invalid
   return invalid || initial !== current;
 }
 
+export function mayDiscardManagementDraft(dirty: boolean, busy: boolean, confirm: () => boolean) {
+  return !busy && (!dirty || confirm());
+}
+
 export function useManagementDirty(onDirty: (dirty: boolean) => void, ready: unknown = true) {
   const ref = useRef<HTMLFormElement>(null);
   const initial = useRef('');

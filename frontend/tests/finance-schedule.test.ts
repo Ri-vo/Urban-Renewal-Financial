@@ -87,7 +87,7 @@ test('management finance fields preserve untouched snapshot and validate numeric
   assert.equal(compositionInputs(actual)!.scenario.price_rows[0].price_krw, 123);
   assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps.value, 0);
   assert.deepEqual(actual.budget, r.budget);
-  assert.deepEqual(changed.other, before.other);
+  assert.deepEqual((changed as Record<string, unknown>).other, before.other);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, rate: '-1' }), /유효한/);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, price: '9007199254740992' }), /유효한/);
 });

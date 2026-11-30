@@ -9,6 +9,7 @@ import { financeInput, loadReferencedCalculation, requestCalculation, type Manag
 import { decisionData, decisionLabels, financeData, scheduleData, managementActions, managementOrigin, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
+import { mayDiscardManagementDraft } from './useManagementDirty';
 import { useEditorFocus } from './useEditorFocus';
 import { RiskCreateForm } from './RiskCreateForm';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
@@ -92,8 +93,8 @@ export function ProjectManagement() {
   const busyGuard = useRef(false);
   function setDirty(value: boolean) { dirty.current = value; }
   function discardDraft() {
-    if (busyGuard.current || writing.current.size > 0) return false;
-    if (dirty.current && !window.confirm('저장하지 않은 변경사항을 폐기하시겠습니까?')) return false;
+    if (!mayDiscardManagementDraft(dirty.current, busyGuard.current || writing.current.size > 0,
+      () => window.confirm('저장하지 않은 변경사항을 폐기하시겠습니까?'))) return false;
     dirty.current = false;
     return true;
   }

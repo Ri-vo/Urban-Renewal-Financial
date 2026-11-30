@@ -197,7 +197,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
           <div className="cv-surface cv-decision-target">{facts.map(([label, value, sub]) => <div key={label}><span className="cv-small">{label}</span><strong>{value}</strong><span className="cv-small">{sub}</span></div>)}</div>
-          <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>{boundaryEvidence.length > 0 && <details><summary>필지·경계 근거</summary><ul>{boundaryEvidence.map(row => <li key={row.label + row.version}>{row.label} · {row.value} {row.unit} · {row.date} · <a href={row.url}>원문</a></li>)}</ul></details>}
+          <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>{boundaryEvidence.length > 0 && <details><summary>필지·획지 관련 자료</summary><ul>{boundaryEvidence.map(row => <li key={row.label + row.version}>{row.label} · {row.value} {row.unit} · {row.date} · <a href={row.url}>원문</a></li>)}</ul></details>}
         </section>
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}

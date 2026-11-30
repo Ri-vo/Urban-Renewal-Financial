@@ -6,7 +6,7 @@ import { drawableParcels, parcelBounds } from './atlas-map-geometry';
 import { useAtlasLayers } from './atlas-layers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { isExactAddress, loadCandidateParcels, loadCatalogMembership, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
@@ -18,7 +18,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [features, setFeatures] = useState<ParcelFeature[]>([]);
   const [viewportMessage, setViewportMessage] = useState('');
   const [viewportBounds, setViewportBounds] = useState<AtlasViewport['bounds'] | null>(null);
-  const [membership, setMembership] = useState<Awaited<ReturnType<typeof loadCatalogMembership>> | null>(null);
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
   const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
@@ -68,8 +67,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
     return !merged.conflicts.has(feature.properties.pnu);
   }).map(feature => feature.properties.pnu)), [referenceParcels, merged]);
-  const officialIds = useMemo(() => officialParcelIds(membership, referenceSiteId ?? anchorSiteId, sourceVersion, referenceIds),
-    [membership, sourceVersion, referenceSiteId, anchorSiteId, referenceIds]);
+  const officialIds = useMemo(() => officialParcelIds(referenceParcels, referenceSiteId ?? anchorSiteId, sourceVersion, referenceIds),
+    [referenceParcels, sourceVersion, referenceSiteId, anchorSiteId, referenceIds]);
   const candidateBounds = useMemo(() => parcelBounds(drawableParcels(referenceParcels)), [referenceParcels]);
   const searchIds = useMemo(() => new Set(searchParcelsAt.map(feature => feature.properties.pnu)), [searchParcelsAt]);
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
@@ -87,7 +86,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);
     const detail = editionValid && details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
     const membership = detail?.membership;
-    const related = membership?.mode === 'recorded' && membership.state === 'available'
+    const related = membership?.mode === 'recorded' && (membership.state === 'available' || membership.state === 'incomplete')
       ? membership.relationships.filter(row => row.pnu === pnu && row.source_version === sourceVersion &&
         row.pnu_identity.status === 'success' && row.official_membership.status === 'success' && siteIds.includes(row.site_id))
       : [];
@@ -123,7 +122,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     detailControllers.current.clear();
     detailRequests.current.clear();
     setStale(new Set());
-    setMembership(null);
     setFeatures([]);
     setViewportBounds(null);
     setViewportMessage('');
@@ -139,18 +137,14 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       return;
     }
     void candidateRequest.run(async signal => {
-      const [anchors, evidence] = await Promise.all([
-        loadCandidateParcels(site, signal),
-        loadCatalogMembership(site, signal).catch(() => null),
-      ]);
-      return { anchors, evidence };
+      const anchors = await loadCandidateParcels(site, signal);
+      return { anchors };
     }, reply => {
       if ('error' in reply) {
         setMessage(parcelFailure(reply.error));
         return;
       }
       setReferenceParcels(reply.value.anchors);
-      setMembership(reply.value.evidence);
       setMessage(reply.value.anchors.length ? '후보 참고 필지 · 공식 소속 별도 확인' : '표시할 후보 참고 필지가 없습니다');
     });
     return () => {

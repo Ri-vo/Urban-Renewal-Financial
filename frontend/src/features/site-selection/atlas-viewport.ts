@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { loadCatalogMembership, loadViewportParcels, type ParcelFeature } from './parcel-data';
+import { loadViewportParcels, type ParcelFeature } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
@@ -105,13 +105,18 @@ export function viewportStatus(reply: ViewportReply | null) {
 }
 
 export function officialParcelIds(
-  membership: Awaited<ReturnType<typeof loadCatalogMembership>> | null,
+  reference: ParcelFeature[],
   site: string | undefined,
   sourceVersion: string,
-  reference: ReadonlySet<string>,
+  compatible: ReadonlySet<string>,
 ) {
-  if (!site || membership?.mode !== 'recorded' || membership.state !== 'available') return new Set<string>();
-  return new Set(membership.relationships.filter(row => row.site_id === site &&
-    row.source_version === sourceVersion && row.pnu_identity.status === 'success' &&
-    row.official_membership.status === 'success' && reference.has(row.pnu)).map(row => row.pnu));
+  if (!site) return new Set<string>();
+  return new Set(reference.filter(feature => {
+    const membership = feature.properties.membership;
+    return compatible.has(feature.properties.pnu) && membership?.mode === 'recorded' &&
+      (membership.state === 'available' || membership.state === 'incomplete') &&
+      membership.relationships.some(row => row.pnu === feature.properties.pnu && row.site_id === site &&
+        row.source_version === sourceVersion && row.pnu_identity.status === 'success' &&
+        row.official_membership.status === 'success');
+  }).map(feature => feature.properties.pnu));
 }

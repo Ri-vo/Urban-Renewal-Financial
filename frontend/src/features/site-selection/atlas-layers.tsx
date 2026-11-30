@@ -175,7 +175,7 @@ const administrativeReply = z.object({
   state: z.enum(['ok', 'partial', 'empty', 'outside', 'unavailable', 'query_failed']),
   coverage: z.string(), level: z.enum(['sido', 'sigungu', 'emd']),
   source: z.object({ edition: z.string(), classification: z.enum(['legal', 'administrative']),
-    name: z.string(), url: z.string(), reference_date: z.string(), synthetic: z.boolean() }).nullable(),
+    name: z.string(), url: z.string(), reference_date: z.string(), synthetic: z.boolean(), license: z.string().nullish() }).nullable(),
   features: z.array(z.object({ type: z.literal('Feature'),
     geometry: z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()) }),
     properties: z.object({ code: z.string(), label: z.string(),
@@ -246,7 +246,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
                 outside: '지원 범위 밖', unavailable: '자료 사용 불가', query_failed: '조회 실패' })[administrative.state],
                 administrative.source && [administrative.source.name, administrative.source.edition,
                   administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
-                  administrative.source.synthetic ? '합성 자료' : ''].filter(Boolean).join(' · '),
+                  administrative.source.synthetic ? '합성 자료' : '', administrative.source.license ?? ''].filter(Boolean).join(' · '),
                 '제공 범위 ' + administrative.coverage, administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
               ].filter(Boolean).join(' · ')}</p>}
           {administrative?.source?.url.startsWith('https://') &&

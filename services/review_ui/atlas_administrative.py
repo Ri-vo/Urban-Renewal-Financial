@@ -28,15 +28,13 @@ def query(query_string):
             return {**result, 'state': 'outside'}
         x1, y1, x2, y2 = native_bounds(bounds)
         with connection() as db:
-            meta = db.execute("""SELECT classification,source_name,source_url,reference_date,synthetic
+            meta = db.execute("""SELECT classification,source_name,source_url,reference_date,synthetic,provenance->>'license'
                 FROM geo.administrative_editions WHERE edition=%s""", (edition,)).fetchone()
             if not meta:
                 return result
-            classification, name, url, date, synthetic = meta
-            if not synthetic:
-                return result
+            classification, name, url, date, synthetic, license_name = meta
             source = {'edition': edition, 'classification': classification, 'name': name,
-                      'url': url, 'reference_date': date.isoformat(), 'synthetic': synthetic}
+                      'url': url, 'reference_date': date.isoformat(), 'synthetic': synthetic, 'license': license_name}
             result['source'] = source
             rows = db.execute("""SELECT code,name,
                 public.ST_AsGeoJSON(public.ST_Transform(public.ST_SimplifyPreserveTopology(geom,%s),4326)),

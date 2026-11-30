@@ -32,7 +32,7 @@ class Cursor:
         elif 'SELECT name, public.ST_Equals' in sql:
             self.result = (self.records[(params[2], params[3])], True)
         elif 'INSERT INTO geo.administrative_editions' in sql:
-            self.edition = (params[1], params[5], params[4], True)
+            self.edition = (params[1], params[5], params[4], params[7], params[3], params[2], params[6].obj['license'])
         elif 'INSERT INTO geo.administrative_boundaries' in sql:
             self.records[(params[1], params[2])] = params[3]
         return self
@@ -70,8 +70,8 @@ def test_synthetic_import_repeated_and_edition_conflict(tmp_path):
 
 def test_geometry_crs_identity_and_duplicate_fail_closed(tmp_path):
     path = fixture(tmp_path)
-    digest, rows, crs = validate_fixture(path)
-    assert len(digest) == 64 and len(rows) == 1 and crs == 'EPSG:4326'
+    digest, rows, crs, synthetic, _ = validate_fixture(path)
+    assert len(digest) == 64 and len(rows) == 1 and crs == 'EPSG:4326' and synthetic
     value = json.loads(path.read_text())
     value['features'].append(value['features'][0])
     path.write_text(json.dumps(value))
@@ -84,9 +84,9 @@ def test_geometry_crs_identity_and_duplicate_fail_closed(tmp_path):
     with pytest.raises(ValueError, match='unsupported_crs'):
         validate_fixture(path)
     value = json.loads(fixture(tmp_path).read_text())
-    value['synthetic'] = False
+    value.pop('synthetic')
     path.write_text(json.dumps(value))
-    with pytest.raises(ValueError, match='synthetic'):
+    with pytest.raises(ValueError, match='synthetic_flag'):
         validate_fixture(path)
 
 
@@ -106,7 +106,7 @@ def test_levels_bounds_failure_and_feature_cap(monkeypatch):
     class DB:
         def execute(self, sql, args):
             if 'administrative_editions' in sql:
-                return Result([('legal', 'Synthetic', 'synthetic:fixture', date(2026, 1, 1), True)])
+                return Result([('legal', 'Synthetic', 'synthetic:fixture', date(2026, 1, 1), True, 'fixture')])
             assert args[1:3] == ('test', 'sigungu')
             geometry = json.dumps(mapping(box(126, 37, 127, 38)))
             point = json.dumps({'type': 'Point', 'coordinates': [126.5, 37.5]})
@@ -152,7 +152,7 @@ def test_empty_failure_non_synthetic_and_byte_limit(monkeypatch):
         records = []
         def execute(self, sql, args):
             if 'administrative_editions' in sql:
-                return Result([('legal', 'Synthetic', 'synthetic:fixture', date(2026, 1, 1), self.synthetic)])
+                return Result([('legal', 'Synthetic', 'synthetic:fixture', date(2026, 1, 1), self.synthetic, 'fixture')])
             return Result(self.records)
 
     db = DB()
@@ -163,7 +163,7 @@ def test_empty_failure_non_synthetic_and_byte_limit(monkeypatch):
     query = 'bbox=126,37,127,38&zoom=14'
     assert api.query(query)['state'] == 'empty'
     db.synthetic = False
-    assert api.query(query)['state'] == 'unavailable'
+    assert api.query(query)['state'] == 'empty'
     db.synthetic = True
     geometry = json.dumps(mapping(box(126, 37, 127, 38)))
     point = json.dumps({'type': 'Point', 'coordinates': [126.5, 37.5]})
@@ -177,3 +177,50 @@ def test_empty_failure_non_synthetic_and_byte_limit(monkeypatch):
         yield
     monkeypatch.setattr(api, 'connection', failed)
     assert api.query(query)['state'] == 'query_failed'
+
+def test_real_edition_requires_metadata_and_is_idempotent(tmp_path):
+    path = fixture(tmp_path)
+    payload = json.loads(path.read_text(encoding='utf8'))
+    payload['synthetic'] = False
+    path.write_text(json.dumps(payload), encoding='utf8')
+    conn = Conn()
+    with pytest.raises(ValueError, match='source_metadata_required'):
+        ingest(conn, path, edition='real-v1', classification='administrative', reference_date='2025-06-30')
+    metadata = dict(source_name='National Data Agency SGIS', source_url='https://www.data.go.kr/data/15129688/fileData.do',
+                    license_name='unrestricted')
+    first = ingest(conn, path, edition='real-v1', classification='administrative', reference_date='2025-06-30', **metadata)
+    second = ingest(conn, path, edition='real-v1', classification='administrative', reference_date='2025-06-30', **metadata)
+    assert first['synthetic'] is False and first['inserted'] == 1 and second['inserted'] == 0
+    with pytest.raises(ValueError, match='edition_conflict'):
+        ingest(conn, path, edition='real-v1', classification='administrative', reference_date='2025-06-30',
+               **{**metadata, 'license_name': 'different'})
+
+def test_sgis_normalizer_preserves_classification_codes_and_crs(tmp_path):
+    import zipfile
+    import shapefile
+    from pyproj import CRS
+    from services.source_geo.normalize_sgis import LAYERS, normalize
+
+    archive = tmp_path / 'sgis-fixture.zip'
+    with zipfile.ZipFile(archive, 'w') as zipped:
+        for level, (basename, code_field, name_field) in LAYERS.items():
+            path = tmp_path / basename
+            writer = shapefile.Writer(str(path), shapeType=shapefile.POLYGON, encoding='utf8')
+            writer.field('BASE_DATE', 'C', 8)
+            writer.field(code_field, 'C', 10)
+            writer.field(name_field, 'C', 25)
+            writer.poly([[[950000, 1950000], [950000, 1951000], [951000, 1951000],
+                          [951000, 1950000], [950000, 1950000]]])
+            writer.record('20250630', {'sido': '11', 'sigungu': '11010', 'emd': '11010530'}[level], 'Fixture')
+            writer.close()
+            path.with_suffix('.prj').write_text(CRS.from_epsg(5179).to_wkt(), encoding='utf8')
+            path.with_suffix('.cpg').write_text('UTF-8', encoding='ascii')
+            for suffix in ('.shp', '.shx', '.dbf', '.prj', '.cpg'):
+                zipped.write(path.with_suffix(suffix), 'boundary/' + basename + suffix)
+    output = tmp_path / 'normalized.json'
+    summary = normalize(archive, output, ('11',))
+    assert summary['classification'] == 'administrative'
+    assert summary['counts'] == {'sido': 1, 'sigungu': 1, 'emd': 1}
+    digest, rows, crs, synthetic, provenance = validate_fixture(output)
+    assert len(digest) == 64 and len(rows) == 3 and crs == 'EPSG:5179' and not synthetic
+    assert provenance['archive_sha256'] == summary['archive_sha256']

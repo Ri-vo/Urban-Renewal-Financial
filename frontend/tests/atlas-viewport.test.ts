@@ -59,15 +59,16 @@ test('viewport statuses distinguish limits, coverage, empty results and failures
   assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'feature_limit' }), /건수 한도/);
 });
 
-test('official classification requires recorded matching identity, site, version and parcel edition compatibility', () => {
+test('official classification uses parcel-edition-bound recorded evidence', () => {
   const row = { pnu: 'a', site_id: 'site', site_name: 'Site', source_version: 'v1',
     pnu_identity: { status: 'success' as const }, official_membership: { status: 'success' as const } };
-  const evidence = { mode: 'recorded' as const, state: 'available', relationships: [row] };
-  assert.deepEqual([...officialParcelIds(evidence, 'site', 'v1', new Set(['a']))], ['a']);
-  assert.equal(officialParcelIds({ ...evidence, mode: 'synthetic' }, 'site', 'v1', new Set(['a'])).size, 0);
-  assert.equal(officialParcelIds(evidence, 'other', 'v1', new Set(['a'])).size, 0);
-  assert.equal(officialParcelIds(evidence, 'site', 'v2', new Set(['a'])).size, 0);
-  assert.equal(officialParcelIds(evidence, 'site', 'v1', new Set()).size, 0);
-  assert.equal(officialParcelIds({ ...evidence, relationships: [{ ...row,
-    official_membership: { status: 'blocked' } }] }, 'site', 'v1', new Set(['a'])).size, 0);
+  const evidence = { mode: 'recorded' as const, state: 'incomplete', relationships: [row] };
+  const parcel = { ...feature('a'), properties: { ...feature('a').properties, membership: evidence } };
+  assert.deepEqual([...officialParcelIds([parcel], 'site', 'v1', new Set(['a']))], ['a']);
+  assert.equal(officialParcelIds([parcel], 'other', 'v1', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds([parcel], 'site', 'v2', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds([parcel], 'site', 'v1', new Set()).size, 0);
+  const blocked = { ...parcel, properties: { ...parcel.properties, membership: { ...evidence,
+    relationships: [{ ...row, official_membership: { status: 'blocked' as const } }] } } };
+  assert.equal(officialParcelIds([blocked], 'site', 'v1', new Set(['a'])).size, 0);
 });

@@ -9,10 +9,16 @@ const geometry = z.discriminatedUnion('type', [
   z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(rings).min(1) }),
 ]);
 const area = z.number().positive();
+const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
+const membership = z.object({
+  state: z.string(), mode: z.enum(['recorded', 'synthetic']).nullable(),
+  relationships: z.array(z.object({ pnu: z.string().regex(/^\d{10}[12]\d{8}$/), site_id: z.string(), site_name: z.string(), source_version: z.string(),
+    pnu_identity: fact, official_membership: fact, reference_overlap: fact.optional() })),
+});
 const feature = z.object({
   type: z.literal('Feature'), geometry,
   properties: z.object({ pnu, address: z.string().nullish(), map_area_m2: area.nullish(),
-    source_edition: z.string().nullish(), reference_date: z.string().nullish() }),
+    source_edition: z.string().nullish(), reference_date: z.string().nullish(), membership: membership.optional() }),
 });
 const collection = z.object({
   type: z.literal('FeatureCollection'),
@@ -30,12 +36,6 @@ const search = collection.extend({
     'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
   candidates: z.array(z.object({ road_address: z.string(), lot_address: z.string().default(''),
     pnu: pnu.nullable().catch(null), different_road: z.boolean() })).default([]),
-});
-const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
-const membership = z.object({
-  state: z.string(), mode: z.enum(['recorded', 'synthetic']).nullable(),
-  relationships: z.array(z.object({ pnu: z.string().regex(/^\d{10}[12]\d{8}$/), site_id: z.string(), site_name: z.string(), source_version: z.string(),
-    pnu_identity: fact, official_membership: fact, reference_overlap: fact.optional() })),
 });
 const candidate = collection.extend({
   state: z.literal('ok'), queried_site_id: z.string(), membership,

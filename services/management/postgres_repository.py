@@ -74,6 +74,7 @@ class PostgresRepository:
             conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             conn.execute("SET LOCAL lock_timeout = '2s'")
             conn.execute("SET LOCAL statement_timeout = '15s'")
+            conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + self._workspace,))
             conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
             state = self._load(conn)
             before = deepcopy(state)

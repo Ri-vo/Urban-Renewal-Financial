@@ -123,8 +123,16 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.assertEqual(ManagementService(PostgresRepository.from_dsn(app_dsn).for_workspace('a' * 64)).get(a['id']), a)
         with self.assertRaises(ManagementError):
             app_service.get(a['id'])
+        # A missing context (including a pre-0003 application) sees no rows.
+        with psycopg.connect(app_dsn) as conn:
+            for table in ("projects", "baselines", "forecasts", "change_events"):
+                self.assertEqual(conn.execute(f"SELECT count(*) FROM management.{table}").fetchone()[0], 0)
+            conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + 'a' * 64,))
+            self.assertEqual(conn.execute("SELECT project_id FROM management.projects").fetchall(), [(a['id'],)])
+            self.assertEqual(conn.execute("SELECT project_id FROM management.baselines").fetchall(), [(a['id'],)])
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with psycopg.connect(app_dsn) as conn:
+                conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + 'a' * 64,))
                 conn.execute("UPDATE management.projects SET workspace_id=%s WHERE project_id=%s", ('b' * 64, a['id']))
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with psycopg.connect(app_dsn) as conn:

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
 import { managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, proposalIdFromHash, type WorkspacePage } from './management-model';
 import { useManagementProjects, type ManagementState } from './management-projects';
@@ -12,6 +12,7 @@ const WorkspaceContext = createContext<{
   managementAtlasProjectId: string | null;
   originProposalId: string | null;
   reloadManagement: () => void;
+  setManagementNavigationGuard: (guard: (() => boolean) | null) => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -28,8 +29,13 @@ export function WorkspaceShell({
   const [managementAtlasProjectId, setManagementAtlasProjectId] = useState(() => managementAtlasProjectIdFromHash(location.hash));
   const [originProposalId, setOriginProposalId] = useState(() => proposalIdFromHash(location.hash));
   const { management, reloadManagement } = useManagementProjects();
+  const guard = useRef<(() => boolean) | null>(null);
+  const acceptedHash = useRef(location.hash);
+  function setManagementNavigationGuard(next: (() => boolean) | null) { guard.current = next; }
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
+    if (location.hash !== hash && guard.current && !guard.current()) return;
+    acceptedHash.current = hash;
     if (location.hash !== hash) location.hash = hash;
     setManagementProjectId(null);
     setManagementAtlasProjectId(null);
@@ -38,6 +44,11 @@ export function WorkspaceShell({
   }
   useEffect(() => {
     function changed() {
+      if (location.hash.startsWith('#/') && location.hash !== acceptedHash.current && guard.current && !guard.current()) {
+        history.replaceState(history.state, '', acceptedHash.current || location.pathname + location.search);
+        return;
+      }
+      if (location.hash.startsWith('#/')) acceptedHash.current = location.hash;
       const next = pageFromHash(location.hash) ?? (location.hash.startsWith('#/') ? 'landing' : null);
       if (next) {
         setPage(next);
@@ -76,7 +87,7 @@ export function WorkspaceShell({
   return <WorkspaceContext value={{
     page,
     navigate,
-    management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement
+    management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement, setManagementNavigationGuard
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');

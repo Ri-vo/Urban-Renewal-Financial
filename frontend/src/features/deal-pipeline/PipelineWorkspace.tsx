@@ -178,7 +178,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   function openDeal(deal: DealCase) {
     pendingDetailFocus.current = deal.local_deal_id;
-    if (!commit({ ...pipeline, activeId: deal.local_deal_id })) pendingDetailFocus.current = null;
+    if (!commit({ ...pipeline, activeId: deal.local_deal_id })) {
+      pendingDetailFocus.current = null;
+      setMessage('제안 선택을 저장하지 못했습니다. 사업관리로 돌아가 등록 당시 읽기 전용 근거를 확인하세요.');
+    }
     // When the selected case is already active, React may not rerun the effect.
     if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
   }

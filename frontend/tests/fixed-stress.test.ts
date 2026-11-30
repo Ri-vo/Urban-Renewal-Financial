@@ -217,9 +217,11 @@ test('Finance and Decision render the same bound stress Run and values', async (
   }));
   assert.doesNotMatch(finance, new RegExp(fixture.reply.result.run_id));
   assert.doesNotMatch(decision, new RegExp(fixture.reply.result.run_id));
+  assert.match(finance, /직접 공사비 \+10% · 일반분양·상가 수납 3개월 지연/);
   assert.match(finance, /966원/);
   assert.match(decision, /966원/);
-  assert.match(decision, /현재 기준 결과/);
+  assert.match(decision, /기준과 복합 스트레스 비교/);
+  assert.doesNotMatch(decision, /현재 기준 결과/);
 });
 
 test('frontend API consumes the loopback HTTP response from X1', async () => {

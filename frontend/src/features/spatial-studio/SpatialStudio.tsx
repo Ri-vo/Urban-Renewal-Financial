@@ -82,6 +82,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <div className="cv-stack">
           <div className="cv-head"><h3 className="cv-h2">사업수지에 적용된 입력</h3><span className="cv-sub">수정안의 금융 가정과 비교용 기준안 면적</span></div>
           <div className="cv-panel cv-facts cv-studio-finance">{finance.map(([label, value, unit]) => <div className="cv-fact" key={label}><span>{label}</span><span title={unit.startsWith('원/') ? exactWon(value) : undefined}>{value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit}</span></div>)}</div>
+          <details><summary>금융 가정 원 단위 확인</summary><dl>{finance.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}{unit.slice(1)}</dd></div>)}</dl></details>
           <a href="#/finance" className="peak-button" style={{ alignSelf: 'flex-start' }}>사업수지에서 계산하기</a>
         </div>
       </section>

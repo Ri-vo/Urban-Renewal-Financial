@@ -545,9 +545,9 @@ export function ProjectManagement() {
           </details>)}
           {mb1?.comparison && !saving && !calculating && (() => {
             const { baseline, current, actuals_integration, unsupported } = mb1.comparison.finance;
-            return <div className="pm-surface pm-table-scroll">
+            return <details className="pm-surface pm-table-scroll"><summary>관리 금융 지표 상세</summary>
               <table className="pm-table">
-                <caption>관리 금융 지표 (원)</caption>
+                <caption>관리 금융 지표 상세 (원)</caption>
                 <thead><tr><th scope="col">지표</th><th scope="col">기준계획</th><th scope="col">최신 전망</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
@@ -565,13 +565,14 @@ export function ProjectManagement() {
               </table>
               <p title={actuals_integration.reason ?? undefined}>실적 반영 수치 · 미산정</p>
               <p title={unsupported.pf_limit_excess_shortfall.reason ?? undefined}>PF 한도 초과 부족액 · 미산정</p>
-            </div>;
+            </details>;
           })()}
           <div className="pm-section-head">
             <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
             <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
           {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
+          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small></div>)}</div>}
           {recalculated && <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong title={cost.exact}>{cost.value}</strong><small>{cost.note}</small></div>)}</div>}
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-forecast">
@@ -582,6 +583,7 @@ export function ProjectManagement() {
                 <td title={item.exact.delta}>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.display.delta}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
+          <details><summary>비교 금액 원 단위</summary><dl>{forecast.map(item => <div key={item.item}><dt>{item.item}</dt><dd>기준 {item.exact.baseline} · 전망 {item.exact.after} · 차이 {item.exact.delta}</dd></div>)}</dl></details>
           <p className="muted">확인 실적과 전망은 별도 자료입니다. 승인 총사업비·계약 확정액·실지급액·잔여 비용·완료 예상 총사업비의 집계는 미지원 또는 근거 미확인입니다.</p>
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-months-table">

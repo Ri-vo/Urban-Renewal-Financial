@@ -47,7 +47,7 @@ test('summary displays provider amounts, valid zero and supported period without
   const html = renderToStaticMarkup(createElement(Finance, { session: session() }));
   assert.match(html, /가정 매출/);
   assert.match(html, /범위 내 사업이익/);
-  assert.match(html, /<dd>0<\/dd>/);
+  assert.match(html, /<dd title="0원">0원<\/dd>/);
   assert.match(html, /2026-01/);
   assert.ok(html.indexOf('현재 가정 경제성 요약') < html.indexOf('대안 월별 수지'));
   const partial = renderToStaticMarkup(createElement(Finance, { session: session(null) }));
@@ -80,7 +80,7 @@ test('missing opening debt leaves peak unassessed and does not mark a fallback m
   const ledger = html.slice(html.indexOf('<table class="cv-ledger cv-ledger2"'));
   assert.doesNotMatch(ledger, /class="is-peak"|개월차 · 상환 전 최대 차입/);
   assert.doesNotMatch(html, /fill="#543E35"/);
-  assert.match(html, /상환 전 최대 차입잔액 \(원\)<\/dt><dd>미산정<\/dd>/);
+  assert.match(html, /상환 전 최대 차입잔액<\/dt><dd title="미산정">미산정<\/dd>/);
 });
 
 test('stale, calculating and unsupported sessions never render summary or ledger numbers', () => {

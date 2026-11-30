@@ -562,6 +562,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <button type="button" data-testid="market-open-finance" onClick={event =>
           setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
+        {session && <a className="peak-button" href="#finance-detailed-inputs">상세 금융 가정과 일정</a>}
       </div>
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
@@ -588,7 +589,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
       {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
-      {session && <section className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
+      {session && <section id="finance-detailed-inputs" className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
         <h3 className="cv-h2">상세 금융 가정과 일정</h3>
         <FinanceAssumptionNotice session={session} />
         <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />

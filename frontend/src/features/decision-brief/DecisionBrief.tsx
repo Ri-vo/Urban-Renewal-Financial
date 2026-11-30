@@ -113,11 +113,15 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   ];
   const rateBps = request && reviewInterestRate(request);
   const unitCost = request?.scenario.construction_rate_krw_m2;
+  const recordedSaleUnits = project?.spatial.find(row => row.label === '일반분양');
+  const constructionPeriod = project?.finance.find(row => row.label.includes('공사기간'));
+  const boundaryEvidence = project?.spatial.filter(row => /필지|경계|획지/.test(row.label)) ?? [];
   const assumptions = [
     ...(project ? [] : [['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대', '가정']] as const),
     ['공사비 단가', typeof unitCost === 'string' || typeof unitCost === 'number' ? unitCost : null, '원/m²', '가정'],
     ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%', '가정'],
-    ['일반분양 세대수', quantityForPlan(session)?.values.general_sale_units, '세대', '계산 물량'],
+    ['공사기간', constructionPeriod?.value, constructionPeriod?.unit ?? '개월', constructionPeriod ? '공시 기록' : '미확인'],
+    ['일반분양 세대수', quantityForPlan(session)?.values.general_sale_units ?? recordedSaleUnits?.value, '세대', recordedSaleUnits ? '기록·계산 물량' : '계산 물량'],
     ['건축면적', footprint, 'm²', project?.spatial.some(row => row.label === '건축면적' && row.applied &&
       Number(row.value) === Number(footprint)) ? '기록' : '가정'],
   ] as const;
@@ -127,6 +131,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit), exactWon(result?.maximum_cash_deficit)],
     ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
+  const hasStress = stress.state === 'calculated' && stress.reply.result.state === 'calculated';
   const [steps, setSteps] = useState<boolean[]>([false, false, false]);
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
   const [registeredId, setRegisteredId] = useState<string | null>(null);
@@ -192,22 +197,25 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
           <div className="cv-surface cv-decision-target">{facts.map(([label, value, sub]) => <div key={label}><span className="cv-small">{label}</span><strong>{value}</strong><span className="cv-small">{sub}</span></div>)}</div>
-          <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>
+          <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>{boundaryEvidence.length > 0 && <details><summary>필지·획지 관련 자료</summary><ul>{boundaryEvidence.map(row => <li key={row.label + row.version}>{row.label} · {row.value} {row.unit} · {row.date} · <a href={row.url}>원문</a></li>)}</ul></details>}
         </section>
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') ? exactWon(value) : undefined}>{value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit}</strong><span><span className="cv-badge cv-b-sand">{value == null ? '미확인' : status}</span></span></div>)}</div>
+          <details><summary>금융 가정 원 단위 확인</summary><dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}{unit.slice(1)}</dd></div>)}</dl></details>
+          <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다. 금융 계산 기간 {result?.periods[0]?.month ?? '미확인'} ~ {result?.periods.at(-1)?.month ?? '미확인'}.</p>
           <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>
         <section aria-labelledby="dc-result" className="cv-stack">
           <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : '현재 입력의 결과 미산정'}</span></div>
-          <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
+          {!hasStress && <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
             <table className="cv-table cv-decision-result"><caption>현재 기준 결과</caption>
               <thead><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>
               <tbody>{baselineResults.map(([label, value, exact]) => <tr key={label}><th scope="row">{label}</th><td title={exact}>{value}</td></tr>)}</tbody>
             </table>
-          </div>
-          {stress.state === 'calculated' && stress.reply.result.state === 'calculated' ? <details><summary>기준과 스트레스 상세 비교 · 최대 월말 부족액 {displayWon(stress.reply.result.stress.maximum_cash_deficit)}</summary><StressResult value={stress} /></details> : <StressResult value={stress} />}
+            <details><summary>기준 결과 정확한 금액</summary><dl>{baselineResults.filter(([, , exact]) => exact).map(([label, , exact]) => <div key={label}><dt>{label}</dt><dd>{exact}</dd></div>)}</dl></details>
+          </div>}
+          <StressResult value={stress} />
           <details><summary>같은 사업지 기준안과 수정안 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">현재 수정안으로 비교를 실행해 주세요.</p>}</details>
           {timing && <details><summary>일반분양 수납 검토 근거</summary><p>가정에 따른 계산 · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>

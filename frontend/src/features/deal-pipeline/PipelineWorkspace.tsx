@@ -295,7 +295,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             </form>
             <details className="cv-review-history"><summary>이력·출처·복원 범위 확인</summary>
               <p>{overview.detail} · {overview.action}</p>
-              <p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
+              <p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
               <p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p>
               <p>검토 메모는 이 제안의 동일 탭 기록에 저장됩니다</p>
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>

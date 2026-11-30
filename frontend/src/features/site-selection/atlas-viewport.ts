@@ -1,0 +1,78 @@
+import { loadCatalogMembership, loadViewportParcels, type ParcelFeature } from './parcel-data';
+import type { AtlasViewport } from './AtlasMapCanvas';
+
+type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
+
+export class ViewportRequests {
+  private controller?: AbortController;
+  private key = '';
+
+  constructor(private readonly load = loadViewportParcels) {}
+
+  invalidate() {
+    this.controller?.abort();
+    this.controller = undefined;
+    this.key = '';
+  }
+
+  async request(view: AtlasViewport, publish: (result: ViewportReply | null) => void, start?: () => void) {
+    const key = JSON.stringify([view.bounds, view.zoom]);
+    if (key === this.key) return;
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
+    this.key = key;
+    start?.();
+    try {
+      const result = await this.load(view.bounds, view.zoom, controller.signal);
+      if (this.controller === controller && !controller.signal.aborted) publish(result);
+    } catch {
+      if (this.controller === controller && !controller.signal.aborted) {
+        this.key = '';
+        publish(null);
+      }
+    }
+  }
+}
+
+export function mergeParcels(reference: ParcelFeature[], visible: ParcelFeature[]) {
+  const merged = new Map(visible.map(feature => [feature.properties.pnu, feature]));
+  const conflicts = new Set<string>();
+  for (const feature of reference) {
+    const id = feature.properties.pnu;
+    const existing = merged.get(id);
+    if (existing && (!existing.properties.source_edition || !feature.properties.source_edition ||
+      existing.properties.source_edition !== feature.properties.source_edition)) {
+      merged.delete(id);
+      conflicts.add(id);
+    } else {
+      merged.set(id, existing ?? feature);
+    }
+  }
+  return { features: [...merged.values()], conflicts };
+}
+
+export function viewportStatus(reply: ViewportReply | null) {
+  if (!reply) return '현재 범위 조회 실패 · 후보 참고 필지는 유지됩니다';
+  if (reply.state === 'zoom_in_required') {
+    if (reply.reason === 'insufficient_zoom') return '확대가 필요합니다';
+    if (reply.reason === 'feature_limit') return '조회 건수 한도를 초과했습니다';
+    return '확대가 필요하거나 조회 건수 한도를 초과했습니다';
+  }
+  if (reply.state !== 'ok') return '현재 범위 자료를 사용할 수 없습니다';
+  if (reply.coverage === 'outside') return '현재 범위는 지원 범위 밖입니다';
+  const coverage = { full: '제공 범위 전체', partial: '제공 범위 일부', unknown: '제공 범위 미확인', outside: '지원 범위 밖' }[reply.coverage];
+  return reply.features.length ? `현재 범위 조회 완료 · ${coverage}` : `반환된 필지 0건 · ${coverage} · 필지 존재 여부 미확인`;
+}
+
+export function officialParcelIds(
+  membership: Awaited<ReturnType<typeof loadCatalogMembership>> | null,
+  site: string | undefined,
+  sourceVersion: string,
+  reference: ReadonlySet<string>,
+) {
+  if (!site || membership?.mode !== 'recorded' || membership.state !== 'available') return new Set<string>();
+  return new Set(membership.relationships.filter(row => row.site_id === site &&
+    row.source_version === sourceVersion && row.pnu_identity.status === 'success' &&
+    row.official_membership.status === 'success' && reference.has(row.pnu)).map(row => row.pnu));
+}

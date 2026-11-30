@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mergeParcels, officialParcelIds, ViewportRequests, viewportStatus } from '../src/features/site-selection/atlas-viewport';
+import { parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
+import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
+import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
+
+const feature = (pnu: string, edition = 'v1') => ({
+  type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] },
+  properties: { pnu, source_edition: edition },
+}) as ParcelFeature;
+const view: AtlasViewport = { bounds: [126, 37, 127, 38], zoom: 17.2 };
+const reply: Awaited<ReturnType<typeof import('../src/features/site-selection/parcel-data').loadViewportParcels>> = { type: 'FeatureCollection', state: 'ok', coverage: 'full', features: [] };
+
+test('viewport requests pass exact bounds and zoom, deduplicate, abort and reject stale results', async () => {
+  const pending: Array<{ signal: AbortSignal; resolve: (value: typeof reply) => void }> = [];
+  const received: unknown[] = [];
+  const requests = new ViewportRequests(async (bounds, zoom, signal) => {
+    received.push([bounds, zoom]);
+    return new Promise(resolve => pending.push({ signal, resolve }));
+  });
+  const published: unknown[] = [];
+  const first = requests.request(view, value => published.push(value));
+  await requests.request(view, value => published.push(value));
+  assert.equal(pending.length, 1);
+  const next = { ...view, zoom: 18 };
+  const second = requests.request(next, value => published.push(value));
+  assert.equal(pending[0].signal.aborted, true);
+  pending[0].resolve(reply);
+  pending[1].resolve({ ...reply, coverage: 'partial' });
+  await Promise.all([first, second]);
+  assert.deepEqual(received, [[view.bounds, 17.2], [view.bounds, 18]]);
+  assert.equal(published.length, 1);
+  assert.equal((published[0] as { coverage: string }).coverage, 'partial');
+  requests.invalidate();
+  const third = requests.request(next, () => {});
+  assert.equal(pending.length, 3);
+  pending[2].resolve(reply);
+  await third;
+});
+
+test('candidate merge rejects edition conflicts and preserves independent selected and membership styling', () => {
+  const reference = feature('a');
+  const visible = feature('a');
+  const general = feature('b');
+  assert.deepEqual(mergeParcels([reference], [visible, general]).features, [visible, general]);
+  const conflict = mergeParcels([reference], [feature('a', 'v2'), general]);
+  assert.deepEqual(conflict.features, [general]);
+  assert.deepEqual([...conflict.conflicts], ['a']);
+  const result = parcelGeoJSON([reference], new Set(['a']), new Set(['a']), new Set(['a']));
+  assert.deepEqual(result.features[0].properties, { pnu: 'a', selected: true, reference: true, official: true });
+});
+
+test('viewport statuses distinguish limits, coverage, empty results and failures', () => {
+  assert.match(viewportStatus(null), /失敗|실패/);
+  assert.match(viewportStatus({ ...reply, features: [], coverage: 'outside' }), /지원 범위 밖/);
+  assert.match(viewportStatus(reply), /0건/);
+  assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'insufficient_zoom' }), /확대가 필요/);
+  assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'feature_limit' }), /건수 한도/);
+});
+
+test('official classification requires recorded matching identity, site, version and parcel edition compatibility', () => {
+  const row = { pnu: 'a', site_id: 'site', site_name: 'Site', source_version: 'v1',
+    pnu_identity: { status: 'success' as const }, official_membership: { status: 'success' as const } };
+  const evidence = { mode: 'recorded' as const, state: 'available', relationships: [row] };
+  assert.deepEqual([...officialParcelIds(evidence, 'site', 'v1', new Set(['a']))], ['a']);
+  assert.equal(officialParcelIds({ ...evidence, mode: 'synthetic' }, 'site', 'v1', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds(evidence, 'other', 'v1', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds(evidence, 'site', 'v2', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds(evidence, 'site', 'v1', new Set()).size, 0);
+  assert.equal(officialParcelIds({ ...evidence, relationships: [{ ...row,
+    official_membership: { status: 'blocked' } }] }, 'site', 'v1', new Set(['a'])).size, 0);
+});

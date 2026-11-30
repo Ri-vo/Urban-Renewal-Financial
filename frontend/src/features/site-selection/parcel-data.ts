@@ -21,6 +21,8 @@ const collection = z.object({
 const viewport = collection.extend({
   state: z.enum(['ok', 'zoom_in_required', 'unavailable', 'query_failed']),
   coverage: z.enum(['full', 'partial', 'outside', 'unknown']),
+  min_zoom: z.number().optional(),
+  reason: z.enum(['insufficient_zoom', 'feature_limit']).optional(),
 });
 const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
@@ -73,8 +75,12 @@ export async function loadCatalogMembership(siteId: string, signal: AbortSignal)
   return reply;
 }
 
+export function loadViewportParcels(bounds: Bounds, zoom: number, signal: AbortSignal) {
+  return get('parcels', { bbox: bounds.join(','), zoom: String(zoom) }, viewport, signal);
+}
+
 function loadParcels(bounds: Bounds, signal: AbortSignal) {
-  return get('parcels', { bbox: bounds.join(','), zoom: '17' }, viewport, signal);
+  return loadViewportParcels(bounds, 17, signal);
 }
 
 const addressText = (value: string) => value.normalize('NFKC').split(' (', 1)[0].trim().replace(/\s+/g, ' ')

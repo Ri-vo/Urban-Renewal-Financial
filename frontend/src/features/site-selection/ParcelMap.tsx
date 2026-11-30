@@ -1,11 +1,12 @@
 import { createPortal } from 'react-dom';
-import { AtlasMapCanvas } from './AtlasMapCanvas';
+import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
+import { mergeParcels, officialParcelIds, ViewportRequests, viewportStatus } from './atlas-viewport';
 import { drawableParcels, parcelBounds } from './atlas-map-geometry';
 import { useAtlasLayers } from './atlas-layers';
 import { parcelMapProjection } from './parcel-data';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, loadCatalogMembership, loadParcelDetails, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
@@ -15,6 +16,15 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   anchorSiteId?: string; referenceSiteId?: string;
 }) {
   const [features, setFeatures] = useState<ParcelFeature[]>([]);
+  const [viewportMessage, setViewportMessage] = useState('');
+  const [viewportBounds, setViewportBounds] = useState<AtlasViewport['bounds'] | null>(null);
+  const [membership, setMembership] = useState<Awaited<ReturnType<typeof loadCatalogMembership>> | null>(null);
+  const viewportRequest = useRef(new ViewportRequests());
+  const lastViewport = useRef<AtlasViewport | null>(null);
+  const detailCache = useRef(new Map<string, ParcelDetails>());
+  const currentFeatures = useRef<ParcelFeature[]>([]);
+  currentFeatures.current = features;
+  const [candidateRequest] = useState(() => new LatestRequest());
   const [referenceParcels, setReferenceParcels] = useState<ParcelFeature[]>([]);
   const [searchParcelsAt, setSearchParcelsAt] = useState<ParcelFeature[]>([]);
   const [selected, setSelected] = useState<Record<string, ParcelFeature>>({});
@@ -47,22 +57,38 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const parcels = useMemo(() => drawableParcels(features), [features]);
-  const loadedBounds = useMemo(() => parcelBounds(parcels), [parcels]);
+  const merged = useMemo(() => mergeParcels(referenceParcels, features), [referenceParcels, features]);
+  const parcels = useMemo(() => drawableParcels(merged.features), [merged]);
+  const loadedBounds = viewportBounds;
+  const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
+    const visible = features.find(item => item.properties.pnu === feature.properties.pnu);
+    return !visible || Boolean(feature.properties.source_edition && feature.properties.source_edition === visible.properties.source_edition);
+  }).map(feature => feature.properties.pnu)), [referenceParcels, features]);
+  const officialIds = useMemo(() => officialParcelIds(membership, referenceSiteId ?? anchorSiteId, sourceVersion, referenceIds),
+    [membership, sourceVersion, referenceSiteId, anchorSiteId, referenceIds]);
   const candidateBounds = useMemo(() => parcelBounds(drawableParcels(referenceParcels)), [referenceParcels]);
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
-  const focus = searchBounds ?? candidateBounds ?? loadedBounds;
-  const projection = useMemo(() => parcelMapProjection(parcels), [parcels]);
+  const focus = searchBounds ?? candidateBounds;
+  const projection = useMemo(() => parcelMapProjection(searchParcelsAt.length ? searchParcelsAt : referenceParcels), [searchParcelsAt, referenceParcels]);
   const layers = useAtlasLayers(active, projection, referenceSiteId ?? anchorSiteId);
   const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
-  const selectedIds = useMemo(() => new Set(Object.keys(selected)), [selected]);
-  const omitted = features.length - parcels.length;
-  const status = [message, omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const selectedIds = useMemo(() => new Set(Object.values(selected).filter(item => {
+    const current = merged.features.find(feature => feature.properties.pnu === item.properties.pnu);
+    return current && item.properties.source_edition && current.properties.source_edition === item.properties.source_edition;
+  }).map(item => item.properties.pnu)), [selected, merged]);
+  const omitted = merged.features.length - parcels.length;
+  const staleSelected = Object.values(selected).filter(item => {
+    const current = features.find(feature => feature.properties.pnu === item.properties.pnu);
+    return current && (!item.properties.source_edition || item.properties.source_edition !== current.properties.source_edition);
+  });
+  const status = [message, viewportMessage, staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, map_area_m2, source_edition, reference_date } = feature.properties;
-    const detail = details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
+    const current = features.find(feature => feature.properties.pnu === pnu);
+    const editionValid = !current || Boolean(source_edition && current.properties.source_edition === source_edition);
+    const detail = editionValid && details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
     const membership = detail?.membership;
     const related = membership?.mode === 'recorded' && membership.state === 'available'
       ? membership.relationships.filter(row => row.pnu === pnu && row.source_version === sourceVersion &&
@@ -94,45 +120,90 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     setCandidates([]);
     setReferenceParcels([]);
     setSearchParcelsAt([]);
-    setSearching(false);
     setSelected({});
     setDetails({});
+    detailCache.current.clear();
+    setMembership(null);
     setFeatures([]);
-    setMessage('필지 자료 조회 중');
-    void request.run(async signal => {
-      const site = referenceSiteId ?? anchorSiteId;
-      const anchors = site ? await loadCandidateParcels(site, signal) : [];
-      if (referenceSiteId) return { anchors, features: anchors, message: anchors.length
-        ? '등록 사업지의 참고 필지 · 공식 소속 별도 확인' : '표시할 등록 사업지 참고 필지가 없습니다' };
-      try {
-        const view = await neighborhood(anchors, signal);
-        return { anchors, ...view, message: view.message || '후보 참고 위치 주변 지적 조회 · 공식 사업지 경계 미확인' };
-      } catch (error) {
-        if (signal.aborted) throw error;
-        return { anchors, features: [], message: parcelFailure(error) };
-      }
+    setViewportBounds(null);
+    setViewportMessage('');
+    viewportRequest.current.invalidate();
+    lastViewport.current = null;
+    request.invalidate();
+    setSearching(false);
+    setMessage('후보 참고 필지 조회 중');
+    const site = referenceSiteId ?? anchorSiteId;
+    if (!site) {
+      setMessage('주소 또는 PNU로 위치를 검색하세요');
+      return;
+    }
+    void candidateRequest.run(async signal => {
+      const [anchors, evidence] = await Promise.all([
+        loadCandidateParcels(site, signal),
+        loadCatalogMembership(site, signal).catch(() => null),
+      ]);
+      return { anchors, evidence };
     }, reply => {
       if ('error' in reply) {
-        setFeatures([]);
         setMessage(parcelFailure(reply.error));
         return;
       }
       setReferenceParcels(reply.value.anchors);
-      setFeatures(reply.value.features);
-      setMessage(reply.value.message);
+      setMembership(reply.value.evidence);
+      setMessage(reply.value.anchors.length ? '후보 참고 필지 · 공식 소속 별도 확인' : '표시할 후보 참고 필지가 없습니다');
     });
-    return () => request.invalidate();
-  }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, revision]);
+    return () => {
+      candidateRequest.invalidate();
+      request.invalidate();
+      viewportRequest.current.invalidate();
+    };
+  }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, candidateRequest, revision]);
+
+  useEffect(() => {
+    for (const feature of features) {
+      const prefix = feature.properties.pnu + ':';
+      const current = prefix + feature.properties.source_edition;
+      for (const key of detailCache.current.keys()) {
+        if (key.startsWith(prefix) && key !== current) detailCache.current.delete(key);
+      }
+    }
+  }, [features]);
+
+  const onViewportChange = useCallback((view: AtlasViewport) => {
+    lastViewport.current = view;
+    void viewportRequest.current.request(view, reply => {
+      setFeatures(reply?.state === 'ok' ? reply.features : []);
+      setViewportBounds(reply?.state === 'ok' ? view.bounds : null);
+      setViewportMessage(viewportStatus(reply));
+    }, () => {
+      setViewportMessage('현재 범위 조회 중 · 이전 범위 필지는 숨김');
+      setFeatures([]);
+      setViewportBounds(null);
+    });
+  }, []);
 
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
-    setDetails({});
+    const next: Record<string, ParcelDetails> = {};
     for (const feature of Object.values(selected)) {
+      const { pnu, source_edition } = feature.properties;
+      const key = pnu + ':' + source_edition;
+      const cached = detailCache.current.get(key);
+      if (cached) {
+        next[pnu] = cached;
+        continue;
+      }
       void loadParcelDetails(feature, controller.signal).then(detail => {
-        if (detail && !controller.signal.aborted) setDetails(value => ({ ...value, [detail.pnu]: detail }));
-      }).catch(() => { /* Keep unavailable fields unset. */ });
+        if (!detail || controller.signal.aborted) return;
+        const current = currentFeatures.current.find(item => item.properties.pnu === pnu);
+        if (current && current.properties.source_edition !== source_edition) return;
+        detailCache.current.set(key, detail);
+        while (detailCache.current.size > 200) detailCache.current.delete(detailCache.current.keys().next().value!);
+        setDetails(value => ({ ...value, [pnu]: detail }));
+      }).catch(() => { /* Unavailable fields stay unset. */ });
     }
+    setDetails(next);
     return () => controller.abort();
   }, [active, selected]);
 
@@ -151,19 +222,15 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     request.invalidate();
     setCandidates([]);
     setSearching(false);
-    setFeatures([]);
-    setSelected({});
-    setDetails({});
+    setSearchParcelsAt([]);
     setMessage(message);
   }
 
   function find(candidate?: AddressCandidate) {
     const value = query.trim();
-    if (!value || referenceSiteId) return;
+    if (!value) return;
     if (candidate && (!candidate.pnu || !isExactAddress(candidate, value) || !candidates.includes(candidate))) return;
-    setFeatures([]);
-    setSelected({});
-    setDetails({});
+    setSearchParcelsAt([]);
     if (!candidate) setCandidates([]);
     setSearching(true);
     setMessage('주소·PNU 조회 중');
@@ -184,20 +251,19 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
         if (!feature.properties.source_edition) throw Error('atlas_edition_missing');
         await loadParcelDetails(feature, signal);
       }
-      const view = await neighborhood(search.features, signal, true);
+
       const [first] = search.features;
       const label = search.features.length === 1 ? first.properties.address ?? first.properties.pnu
         : `검색 필지 ${search.features.length}건`;
-      return { ...view, selected: search.features, message: [`지적 조회 기준 ${label}`, '등록 후보 선택 유지',
-        search.state === 'partial' ? '일부 필지 조회' : '', view.message].filter(Boolean).join(' · ') };
+      return { features: search.features, selected: search.features, message: [`지적 조회 기준 ${label}`, '등록 후보 선택 유지',
+        search.state === 'partial' ? '일부 필지 조회' : ''].filter(Boolean).join(' · ') };
     }, reply => {
       setSearching(false);
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
       setCandidates(reply.value.candidates ?? []);
-      setFeatures(reply.value.features);
       const matchedParcels = reply.value.selected ?? [];
       setSearchParcelsAt(matchedParcels);
-      setSelected(Object.fromEntries(matchedParcels.map(feature => [feature.properties.pnu, feature])));
+      setSelected(value => ({ ...value, ...Object.fromEntries(matchedParcels.map(feature => [feature.properties.pnu, feature])) }));
       setMessage(reply.value.message);
     });
   }
@@ -207,10 +273,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
     <div className="cv-surface cv-parcel-map">
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
-        <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
-        <button type="submit" className="peak-button" disabled={!!referenceSiteId}>주소 검색</button>
+        <span className="cv-input" style={{ flex: 1 }}><input value={query} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
+        <button type="submit" className="peak-button">주소 검색</button>
       </form>
-      {status && parcels.length > 0 && <p className="cv-parcel-message" role="status">{status}</p>}
+      {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
+        {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
+          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
       {!!candidates.length && <p className="cv-small cv-address-count">후보 {candidates.length}건 · 하나를 고르면 지도에 표시합니다</p>}
       {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
@@ -234,9 +302,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
             <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
-              parcels={parcels} selected={selectedIds} busy={busy} onParcel={toggle}
+              parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning}
-              empty={!parcels.length && <StateBlock tone={emptyTone} title={emptyTitle} compact
+              empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}
                 {emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}
@@ -246,9 +314,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
               hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
           </div>
           {!!parcels.length && <div className="cv-atlas-map-key">
-            <span><i className="cv-atlas-map-extent" />불러온 도형 범위</span>
+            <span><i className="cv-atlas-map-extent" />현재 조회 범위</span>
+            <span><i className="cv-atlas-map-reference" />후보 참고 필지</span>
+            <span><i className="cv-atlas-map-official" />공식 편입 확인</span>
             <span><i className="cv-atlas-map-selection" />선택 필지</span>
-            <span>빈 영역의 자료 제공 여부 미확인 · 이동 시 추가 조회 없음</span>
             <select aria-label="표시 필지 선택 또는 해제" value="" disabled={busy}
               onChange={event => toggle(event.currentTarget.value)}>
               <option value="" disabled>표시 필지 선택 / 해제</option>
@@ -267,10 +336,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       </div>
       {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>미매핑 필지 {unmapped}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p>}
     </div>
-    <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel" onToggle={event => { if (event.currentTarget.open && parcel.siteId && !busy) onSite(parcel.siteId); }}>
+    <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">
       <summary><span><strong>{parcel.addr}</strong><span className="cv-sub">지도 산출 {format(parcel.mapArea)} m² · 공식 지적 {parcel.officialArea === null ? '미확인' : format(parcel.officialArea)} m²</span></span>
         <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">경계 판본 미확인</span>}</span></summary>
       <dl>{[['PNU', parcel.pnu], ['지정현황', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {parcel.siteId && <button type="button" className="peak-button" disabled={busy || !!referenceSiteId}
+        onClick={() => onSite(parcel.siteId!)}>등록 후보 보기</button>}
     </details>)}</div>
     <p className="cv-tech">Atlas 지적 자료 · 면적은 확인한 범위에서만 표시하며 금융 입력에는 자동 반영하지 않습니다</p>
   </section>;

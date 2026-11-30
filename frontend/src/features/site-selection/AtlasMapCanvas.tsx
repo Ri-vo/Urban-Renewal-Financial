@@ -28,6 +28,8 @@ type Props = {
   loadedBounds: Bounds | null;
   parcels: ParcelFeature[];
   selected: ReadonlySet<string>;
+  reference: ReadonlySet<string>;
+  official: ReadonlySet<string>;
   busy: boolean;
   onParcel: (pnu: string) => void;
   /** Initial and settled camera bounds, including container resizes. WGS84 west/south/east/north. */
@@ -38,14 +40,14 @@ type Props = {
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, empty, buildings, planning }: Props) {
+  onParcel, onViewportChange, reference, official, empty, buildings, planning }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
   const lastFocus = useRef<Bounds | null>(focus);
-  const parcelData = useMemo(() => parcelGeoJSON(parcels, selected), [parcels, selected]);
+  const parcelData = useMemo(() => parcelGeoJSON(parcels, selected, reference, official), [parcels, selected, reference, official]);
   const coverage = useMemo<AtlasPolygons>(() => {
     if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
     const [w, s, e, n] = loadedBounds;
@@ -117,7 +119,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       }}
       onError={() => setFailed(true)}
       onMoveEnd={event => { if (ready) reportViewport(event.target); }}
-      onResize={fitFocus}
+      onResize={event => { fitFocus(); if (ready) reportViewport(event.target); }}
     >
       <Source id="atlas-loaded" type="geojson" data={coverage}>
         <Layer id="atlas-loaded-fill" type="fill" paint={{ 'fill-color': '#faf8f2' }} />
@@ -125,10 +127,13 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       </Source>
       <Source id="atlas-parcels" type="geojson" data={parcelData}>
         <Layer id={parcelFill} type="fill" paint={{
-          'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', '#fff'],
+          'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', ['boolean', ['get', 'official'], false], '#c57443', ['boolean', ['get', 'reference'], false], '#fce1cf', '#fff'],
         }} />
+        <Layer id="atlas-parcel-official" type="line"
+          filter={['==', ['get', 'official'], true]}
+          paint={{ 'line-color': '#62351e', 'line-width': 4 }} />
         <Layer id="atlas-parcel-line" type="line" paint={{
-          'line-color': ['case', ['boolean', ['get', 'selected'], false], '#9a4523', '#b6afa3'],
+          'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
         }} />
       </Source>

@@ -43,11 +43,11 @@ export function parcelBounds(features: ParcelFeature[]): Bounds | null {
   return bounds[2] > bounds[0] && bounds[3] > bounds[1] ? bounds : null;
 }
 
-export function parcelGeoJSON(features: ParcelFeature[], selected: ReadonlySet<string>): AtlasPolygons {
+export function parcelGeoJSON(features: ParcelFeature[], selected: ReadonlySet<string>, reference: ReadonlySet<string> = new Set(), official: ReadonlySet<string> = new Set()): AtlasPolygons {
   return {
     type: 'FeatureCollection',
     features: features.map(({ geometry, properties: { pnu } }) => ({
-      type: 'Feature', id: pnu, geometry, properties: { pnu, selected: selected.has(pnu) },
+      type: 'Feature', id: pnu, geometry, properties: { pnu, selected: selected.has(pnu), reference: reference.has(pnu), official: official.has(pnu) },
     })),
   };
 }

@@ -8,6 +8,36 @@ import { Housing, obj, quartiles, Sources, Supply, Table, value, won } from './M
 import { MarketSummary } from './MarketSummary';
 import type { MarketEvidence, PriceIntent, PricePreview } from './market-contract';
 
+function canonicalArea(value: unknown): string | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const raw = String(value);
+  if (!/^\d+(?:\.\d+)?$/.test(raw)) return null;
+  const [whole, fraction = ''] = raw.split('.');
+  const normalized = whole.replace(/^0+(?=\d)/, '') + (fraction.replace(/0+$/, '') ? '.' + fraction.replace(/0+$/, '') : '');
+  return normalized === '0' ? null : normalized;
+}
+
+// Identification only: this never grants eligibility or a confirmation token.
+export function currentAssumptionRow(products: unknown, rows: unknown, area: unknown) {
+  const target = canonicalArea(area);
+  if (!target || !Array.isArray(products) || !Array.isArray(rows)) return null;
+  const planProducts = products.map(obj);
+  const priceRows = rows.map(obj);
+  const matches = planProducts.filter(p => p.allocation === 'general_sale' && canonicalArea(p.private_m2) === target);
+  if (matches.length !== 1) return null;
+  const product = matches[0];
+  if (typeof product.type_id !== 'string' || !product.type_id ||
+      planProducts.filter(p => p.type_id === product.type_id).length !== 1) return null;
+  const candidates = priceRows.filter(row => row.type_id === product.type_id);
+  if (candidates.length !== 1) return null;
+  const row = candidates[0];
+  return typeof row.row_id === 'string' && !!row.row_id &&
+    priceRows.filter(r => r.row_id === row.row_id).length === 1 &&
+    typeof row.units === 'number' && Number.isSafeInteger(row.units) && row.units > 0 &&
+    row.units === product.units && typeof row.price_krw === 'number' &&
+    Number.isSafeInteger(row.price_krw) && row.price_krw >= 0 ? row : null;
+}
+
 const references = {
   gocheok4: '고척4', cheolsan10_11: '철산10·11', choryang3: '초량3', gwacheon4: '과천4',
   daeyeon3: '대연3', lh_daejeon_daedong_2_1bl: 'LH 대전대동2 1BL', sindang10: '신당10', yeouido_sibeom: '여의도시범',
@@ -120,24 +150,10 @@ export function MarketDialog(props: Props) {
   const rows = session?.view.request.scenario.price_rows;
   const area = obj(obj(housing.models)[housingType]).target_exclusive_m2;
   const targetArea = mode === 'context' && typeof area === 'string' && /^\d+(?:\.\d+)?$/.test(area) ? Number(area) : NaN;
-  const products = session?.view.request.plan.products;
   const priceRows = Array.isArray(rows) ? rows.map(obj) : [];
-  const planProducts = Array.isArray(products) ? products.map(obj) : [];
-  // Match a single general-sale product and its per-unit price row without asserting adoption eligibility.
-  const matches = mode === 'context' && Number.isFinite(targetArea) && targetArea > 0
-    ? planProducts.filter(p => p.allocation === 'general_sale' &&
-        (typeof p.private_m2 === 'number' || typeof p.private_m2 === 'string' && /^\d+(?:\.\d+)?$/.test(p.private_m2)) &&
-        Number(p.private_m2) === targetArea) : [];
-  const product = matches.length === 1 ? matches[0] : null;
-  const fallbackRows = product && typeof product.type_id === 'string' && product.type_id &&
-    planProducts.filter(p => p.type_id === product.type_id).length === 1
-    ? priceRows.filter(row => row.type_id === product.type_id) : [];
+  const fallback = mode === 'context' ? currentAssumptionRow(session?.view.request.plan.products, rows, area) : null;
   const candidateRow = mode === 'context' && picked?.reply.state === 'eligible' && picked.reply.candidate
-    ? priceRows.filter(row => row.row_id === picked.reply.candidate?.row_id)
-    : fallbackRows.length === 1 && typeof fallbackRows[0].row_id === 'string' && fallbackRows[0].row_id &&
-        priceRows.filter(row => row.row_id === fallbackRows[0].row_id).length === 1 &&
-        typeof fallbackRows[0].units === 'number' && Number.isSafeInteger(fallbackRows[0].units) &&
-        fallbackRows[0].units > 0 && fallbackRows[0].units === product?.units ? fallbackRows : [];
+    ? priceRows.filter(row => row.row_id === picked.reply.candidate?.row_id) : fallback ? [fallback] : [];
   const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' &&
     Number.isSafeInteger(candidateRow[0].price_krw) ? candidateRow[0].price_krw : null;
   const offeredPrice = picked?.reply.state === 'eligible' ? picked.reply.candidate?.price_krw ?? null : null;

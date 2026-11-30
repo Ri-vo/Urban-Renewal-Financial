@@ -122,16 +122,16 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
             <div key={label}><dt>{label}</dt><dd title={exactWon(value)} className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{displayWon(value)}</dd><small>{sub}</small></div>)}<div><dt>첫 월말 자금 부족</dt><dd>{firstShortfall}</dd><small>누적 잔액이 처음 0 아래로</small></div></dl></section>
       </div>
       <a href="#finance-scenario" className="cv-panel cv-stress-link">
-        <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>{stress.state === 'calculated' ? '스트레스 결과 확인 · PF 한도 초과 미산정' : '스트레스 미산정 · PF 한도 초과 미산정'}</strong></span>
+        <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>{stress.state === 'calculated' && stress.reply.result.state === 'calculated' ? '최대 월말 부족액 ' + displayWon(stress.reply.result.stress.maximum_cash_deficit) + ' · 상환 전 최대 차입 ' + displayWon(stress.reply.result.stress.peak_debt_before_repayment) : '스트레스 미산정 · PF 한도 초과 미산정'}</strong></span>
         <span className="peak-button">조건 비교 보기</span>
       </a>
       <FinanceSafetyDisclosure session={session} current />
       <p className="cv-tech">공사비 외 비용 포함 · 부분 범위·미지원이면 전체 사업 손익은 미산정입니다. 차입금은 매출과 구별합니다.</p>
       <p className="cv-tech">금융비용 {money.format(result.economics.finance_cost)}원 · 종료 월말 차입잔액 {money.format(result.closing_debt)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
-      {session && <BudgetBreakdown session={session} />}
       <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위</p>
     </section>
     <CashFlowChart periods={result.periods} />
+    {session && <BudgetBreakdown session={session} />}
     <details className="cv-surface cv-ledger-wrap"><summary>월별 자금 흐름 요약 · 억·만 원</summary>
       <div className="cv-ledger-legend"><span><i className="in" />들어온 돈 · 수납+신규 차입</span><span><i className="out" />나간 돈 · 지급+원금 상환+이자</span></div>
       <table className="cv-ledger2"><caption>월별 자금 흐름 요약 (정확한 금액은 원 단위 원장 참조)</caption><thead><tr><th scope="col">월</th><th scope="col">들어온 돈</th><th scope="col">나간 돈</th><th scope="col">월 순흐름</th><th scope="col">월말 현금 · 차입잔액</th></tr></thead><tbody>{rows.map(period => {

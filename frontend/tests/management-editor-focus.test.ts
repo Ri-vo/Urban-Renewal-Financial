@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
-import { managementDraftChanged, mayDiscardManagementDraft } from '../src/features/project-management/useManagementDirty';
+import { managementDraftChanged, mayDiscardManagementDraft, useManagementDirty } from '../src/features/project-management/useManagementDirty';
 import { useEditorFocus } from '../src/features/project-management/useEditorFocus';
 
 test('editor focus survives cancel, loading/remount and project switches without stealing focus', async () => {
@@ -88,4 +88,33 @@ test('navigation and editor changes retain dirty input on cancel and cannot inte
   assert.equal(mayDiscardManagementDraft(true, true, cancel), false);
   assert.equal(confirmations, 1);
   assert.equal(mayDiscardManagementDraft(true, false, () => true), true);
+});
+
+
+test('form dirty state survives rerender after failed save and clears when original values are restored', async () => {
+  const names = ['FormData', 'HTMLInputElement', 'IS_REACT_ACT_ENVIRONMENT'] as const;
+  const previous = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+  const form = { entries: [['forecast_date', '2026-12-01']], elements: [] };
+  class FakeFormData { constructor(private source: typeof form) {} entries() { return this.source.entries[Symbol.iterator](); } }
+  Object.assign(globalThis, { FormData: FakeFormData, HTMLInputElement: class {}, IS_REACT_ACT_ENVIRONMENT: true });
+  let current = false;
+  function Harness({ revision }: { revision: number }) {
+    const draft = useManagementDirty(value => { current = value; });
+    return React.createElement('form', { ref: draft.ref, onInput: draft.changed, 'data-revision': revision });
+  }
+  let renderer!: ReturnType<typeof create>;
+  try {
+    await act(async () => { renderer = create(React.createElement(Harness, { revision: 0 }), { createNodeMock: () => form }); });
+    form.entries = [['forecast_date', '2026-12-02']];
+    await act(async () => renderer.root.findByType('form').props.onInput({ currentTarget: form }));
+    assert.equal(current, true);
+    await act(async () => renderer.update(React.createElement(Harness, { revision: 1 })));
+    assert.equal(current, true, 'refresh after failure does not clear the draft');
+    form.entries = [['forecast_date', '2026-12-01']];
+    await act(async () => renderer.root.findByType('form').props.onInput({ currentTarget: form }));
+    assert.equal(current, false);
+  } finally {
+    if (renderer) await act(async () => renderer.unmount());
+    names.forEach((name, index) => { const descriptor = previous[index]; if (descriptor) Object.defineProperty(globalThis, name, descriptor); else Reflect.deleteProperty(globalThis, name); });
+  }
 });

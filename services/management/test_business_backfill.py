@@ -82,10 +82,27 @@ class PostgresBackfillTests(unittest.TestCase):
         self.assertEqual(copy_and_verify(connect), counts)
         self.assertEqual(copy_and_verify(connect), counts)
         self.assertEqual((ManagementService(repo).get(pid), ManagementService(repo).history(pid)), before)
+        mirror = ManagementService(PostgresRepository(connect, mirror_business_tables=True))
+        mirror.actual(pid, {
+            "expected_version": 6, "month": "2026-11", "reason": "amended",
+            "values": {"zero": {"status": "confirmed", "value": 0}},
+        })
+        after = ManagementService(PostgresRepository(connect)).get(pid)
+        self.assertEqual(after["actuals"]["2026-11"]["values"], {"zero": {"status": "confirmed", "value": 0}})
+        with connect() as conn:
+            self.assertEqual(conn.execute(
+                "SELECT revision, account_key, amount_krw FROM management.actual_entries"
+            ).fetchall(), [(7, "zero", Decimal(0))])
         with connect() as conn:
             conn.execute("DELETE FROM management.milestones")
             conn.execute("UPDATE management.actual_entries SET amount_krw = 1 WHERE account_key = 'zero'")
         with self.assertRaisesRegex(ValueError, "actual_entries"):
             copy_and_verify(connect)
+        with self.assertRaisesRegex(ValueError, "milestones"):
+            mirror.actual(pid, {
+                "expected_version": 7, "month": "2026-11", "reason": "must roll back",
+                "values": {"zero": {"status": "confirmed", "value": 3}},
+            })
+        self.assertEqual(ManagementService(PostgresRepository(connect)).get(pid), after)
         with connect() as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM management.milestones").fetchone(), (0,))

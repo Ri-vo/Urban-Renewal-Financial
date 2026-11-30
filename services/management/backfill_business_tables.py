@@ -18,6 +18,7 @@ _COLUMNS = {
         "project_id month revision account_key status amount_krw baseline_version comparison_basis evidence"
     ),
 }
+_KEY_WIDTHS = {"milestone_baselines": 3, "milestone_dependencies": 3, "actual_entries": 4}
 
 
 def _date(value):
@@ -97,10 +98,54 @@ def _rows(state):
     return rows
 
 
-def copy_and_verify(connect):
-    """Return copied totals. Any mismatch rolls back the whole copy."""
+def _insert_rows(conn, table, rows, *, ignore_conflicts=False):
+    if not rows:
+        return
     from psycopg.types.json import Jsonb
 
+    names = _COLUMNS[table].split()
+    fields = ", ".join(names)
+    placeholders = ", ".join(["%s"] * len(names))
+    if table == "actual_entries":
+        rows = [(*row[:7], Jsonb(row[7]) if row[7] is not None else None, row[8]) for row in rows]
+    conflict = " ON CONFLICT DO NOTHING" if ignore_conflicts else ""
+    with conn.cursor() as cur:
+        cur.executemany(f"INSERT INTO management.{table} ({fields}) VALUES ({placeholders}){conflict}", rows)
+
+
+def _verify_rows(conn, expected, project_id=None):
+    for table, columns in _COLUMNS.items():
+        fields = ", ".join(columns.split())
+        query = f"SELECT {fields} FROM management.{table}"
+        observed = list(conn.execute(query if project_id is None else query + " WHERE project_id = %s",
+                                     () if project_id is None else (project_id,)))
+        if _ordered(table, observed) != _ordered(table, expected[table]):
+            raise ValueError(f"Backfill parity failed for {table}")
+
+
+def _ordered(table, rows):
+    width = _KEY_WIDTHS.get(table, 2)
+    return sorted(rows, key=lambda row: row[:width])
+
+
+def sync_changed_projects(conn, before, state):
+    """Mirror changed projections within the repository's existing transaction and lock."""
+    for pid, project in state["projects"].items():
+        previous = before["projects"].get(pid)
+        if previous == project:
+            continue
+        old_rows = _rows({"projects": {pid: previous} if previous else {}})
+        new_rows = _rows({"projects": {pid: project}})
+        _verify_rows(conn, old_rows, pid)
+        for table, rows in new_rows.items():
+            if _ordered(table, rows) == _ordered(table, old_rows[table]):
+                continue
+            conn.execute(f"DELETE FROM management.{table} WHERE project_id = %s", (pid,))
+            _insert_rows(conn, table, rows)
+
+
+def copy_and_verify(connect):
+    """Return copied totals. Any mismatch rolls back the whole copy."""
     with connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         conn.execute("SET LOCAL lock_timeout = '2s'")
@@ -109,31 +154,9 @@ def copy_and_verify(connect):
         tables = ", ".join(f"management.{table}" for table in _COLUMNS)
         conn.execute(f"LOCK TABLE {tables} IN SHARE ROW EXCLUSIVE MODE")
         expected = _rows(PostgresRepository._load(conn))
-        for table, columns in _COLUMNS.items():
-            names = columns.split()
-            fields = ", ".join(names)
-            placeholders = ", ".join(["%s"] * len(names))
-            values = expected[table]
-            if values:
-                args = values
-                if table == "actual_entries":
-                    args = [
-                        (*row[:7], Jsonb(row[7]) if row[7] is not None else None, row[8])
-                        for row in values
-                    ]
-                with conn.cursor() as cur:
-                    cur.executemany(
-                        f"INSERT INTO management.{table} ({fields}) VALUES ({placeholders}) "
-                        "ON CONFLICT DO NOTHING", args,
-                    )
-            observed = list(conn.execute(f"SELECT {fields} FROM management.{table}"))
-            # The first two columns may not uniquely identify a row. Use a
-            # sortable, complete identity derived from the declared table key.
-            width = {"milestone_baselines": 3, "milestone_dependencies": 3, "actual_entries": 4}.get(table, 2)
-            def key(row):
-                return row[:width]
-            if sorted(observed, key=key) != sorted(values, key=key):
-                raise ValueError(f"Backfill parity failed for {table}")
+        for table, values in expected.items():
+            _insert_rows(conn, table, values, ignore_conflicts=True)
+        _verify_rows(conn, expected)
         return {table: len(values) for table, values in expected.items()}
 
 

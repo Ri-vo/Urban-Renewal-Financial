@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from decimal import Decimal
 from json import dumps, loads
+import os
 
 
 _TAG = "$peak_value"
@@ -50,14 +51,18 @@ class PostgresRepository:
     All writers must use this protocol. No migration runs on connection.
     """
 
-    def __init__(self, connect):
+    def __init__(self, connect, *, mirror_business_tables=False):
         self._connect = connect
+        self._mirror_business_tables = mirror_business_tables
 
     @classmethod
     def from_dsn(cls, dsn):
         import psycopg
 
-        return cls(lambda: psycopg.connect(dsn, connect_timeout=5))
+        return cls(
+            lambda: psycopg.connect(dsn, connect_timeout=5),
+            mirror_business_tables=os.environ.get("URF_MANAGEMENT_MIRROR_BUSINESS_TABLES") == "1",
+        )
 
     @contextmanager
     def transaction(self):
@@ -70,6 +75,10 @@ class PostgresRepository:
             before = deepcopy(state)
             yield state
             self._save(conn, before, state)
+            if self._mirror_business_tables and before != state:
+                from services.management.backfill_business_tables import sync_changed_projects
+
+                sync_changed_projects(conn, before, state)
 
     @staticmethod
     def _load(conn):

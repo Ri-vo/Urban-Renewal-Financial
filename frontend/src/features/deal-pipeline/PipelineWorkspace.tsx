@@ -143,8 +143,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       entry_origin: entryMode === 'assumed' ? 'manual_proposal' : 'atlas', provenance: JSON.stringify({ mode: session.view.mode, state: session.view.source_state,
         snapshot: session.view.snapshot_id, source_version: session.view.source.source_version }),
       official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), ...evidence }, rawDraft);
-    if (!registered || active || !siteReference(evidence.identity)) return false;
-    // The new DealCase owns this Atlas session; grouping never shares it with another case.
+    if (!registered) return false;
+    // The saved proposal exclusively owns this live review, independently of official identity.
     liveReviews.current.set(id, live);
     liveReviews.current.delete(reviewId);
     return true;
@@ -316,8 +316,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       draftStorageKey={active ? draftKey(active.local_deal_id) : independent ? independentDraftKey : undefined}
       independent={!active && independent} onOpenIndependent={() => openReview('assumed')} onOpenCandidate={() => openReview('candidate', page === 'finance')}
       liveReview={liveReviews.current.get(reviewId)}
-      retainLiveReview={!active || siteReference(active.identity)
-        ? live => liveReviews.current.set(reviewId, live) : undefined}
+      retainLiveReview={live => liveReviews.current.set(reviewId, live)}
       onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
       proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
   </>;

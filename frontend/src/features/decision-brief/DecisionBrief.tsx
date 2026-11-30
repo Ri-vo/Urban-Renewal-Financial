@@ -59,11 +59,12 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   </section>;
 }
 
-export function DecisionBrief({ proposalId, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
+export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
   historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null }, policySlot }: {
   stress?: StressState;
   policySlot?: ReactNode;
   proposalId?: string;
+  onCaptureProposal?: () => void;
   onRegistered?: () => void;
   restoredRequest?: ReviewRequest;
   session: Session | null;
@@ -142,8 +143,9 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   });
   const [managementOwner, setManagementOwner] = useState('');
   const inFlight = useRef(false);
-  const eligible = !!session && !!result && !!proposalId && !!review.decision && !!review.note.trim() &&
+  const readyToRegister = !!session && !!result && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
+  const eligible = readyToRegister && !!proposalId;
   // 등록 버튼이 막힌 이유를 버튼 옆에 하나만 보여준다
   const registerWhy = eligible ? '' : !session || !result ? '현재 조건의 계산 결과가 있어야 등록할 수 있습니다'
     : needsRecheck ? '입력이 바뀌었습니다 · 사업수지에서 다시 계산하세요'
@@ -253,7 +255,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
     </div>
     <section id="register" aria-labelledby="dc-register" className="cv-surface cv-register">
       <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
-        {register === 'idle' && <span className="cv-register-cta">{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
+        {register === 'idle' && <span className="cv-register-cta">{readyToRegister && !proposalId && onCaptureProposal && <Button onClick={onCaptureProposal}>제안으로 보관하고 등록 준비</Button>}{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·대출 금리' : '미확인', '등록 시 함께 저장'],

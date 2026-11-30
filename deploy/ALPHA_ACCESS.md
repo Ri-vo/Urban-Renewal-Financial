@@ -34,3 +34,30 @@ URF_ALPHA_MANAGEMENT_USER=admin
 
 ## 인수와 미검증 범위
 로컬/CI에서 tests/test_alpha_access.py 및 기존 core 회귀와 frontend typecheck/build를 실행하고 #235/#236 최종 통합 트리에서 반복한다. 외부 사용자의 실제 프록시 HTTPS 인증·헤더 덮어쓰기, 다른 사용자 데이터 차단, 게시 포트에서 계산 및 XLSX 다운로드, 실제 DB 데이터 권한, 재시작 후 영속성/rollback, 공급자 데이터 이용권한을 운영 환경에서 확인해야 한다. 이 문서는 설정 계약이며 실서버 인수 증거가 아니다.
+
+### 프록시 설정 예시 (미실행 템플릿)
+
+기존 HTTPS 가상 호스트의 location 내부에 적용한다. 실제 도메인, 인증 파일, upstream 포트와 인증 방식은 운영자가 설정한다. 프록시 비밀은 별도 권한 제한 include 파일에만 기록한다. TLS 인증서/방화벽/DNS는 이 PR 범위가 아니다.
+
+```nginx
+location = /health { return 404; }
+location = /ready { return 404; }
+location / {
+    auth_basic "Peak Alpha";
+    auth_basic_user_file /etc/nginx/peak-alpha.htpasswd;
+    proxy_pass http://127.0.0.1:8767;
+    proxy_pass_request_headers off;
+    proxy_set_header Host peak.example.invalid;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Content-Type $content_type;
+    proxy_set_header X-Peak-User $remote_user;
+    # Root-readable file contains: proxy_set_header X-Peak-Proxy-Token "<generated-secret>";
+    include /etc/nginx/peak-alpha-proxy-secret.conf;
+    proxy_cache off;
+    client_max_body_size 1m;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 120s;
+}
+```
+
+공개 가상 호스트에서 다른 location으로 인증을 우회하지 않도록 한다. 외부 헤더 제거 및 인증 사용자 매핑을 실제 프록시 테스트로 확인한 뒤에만 배포한다. 이 예시에는 도메인/TLS, per-user rate/connection 제한, 운영 인증 파일 자체가 포함되지 않는다.

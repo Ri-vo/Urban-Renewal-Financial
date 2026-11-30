@@ -71,12 +71,14 @@ def dispatch(handler, query):
     try:
         handler.check_origin()
         site, session, scenario, event, expected_version, area, filters = _parse(query)
+        # Resolve a session in the authenticated user's store before loading
+        # reference data. Missing/foreign IDs cannot trigger a snapshot lookup.
+        envelope = handler.store().get(session) if session else None
         sites = get_sites()
         if sites is None:
             raise SessionError('market_snapshot_unavailable', 503)
         binding = None
-        if session:
-            envelope = handler.store().get(session)
+        if envelope is not None:
             if event is not None and int(event) != envelope['event_version']:
                 raise SessionError('market_scenario_changed', 409)
             site, binding = resolve_product_site(sites, envelope, scenario, requested_site=site)

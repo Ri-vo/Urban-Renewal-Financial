@@ -5,7 +5,7 @@
 
 기존 X1 SessionStore를 워크스페이스별로 분리한다. 같은 쿠키를 가진 탭은 같은 서버 워크스페이스에 접근하고 서로 다른 브라우저 쿠키는 접근할 수 없다. 기존 검토 세션은 서버 재시작 또는 2시간 미사용 후 소멸한다. 기존 탭 저장 입력·제안·기업 기준은 공개 비밀이 아닌 별도의 scope marker가 다르면 초기화한다. 기존 탭 복원 범위를 확대하지 않는다. 동일 브라우저의 다른 탭에서 쿠키를 삭제하거나 교체하면 열린 탭도 다시 불러와야 한다. 교차 기기 복구는 지원하지 않는다.
 
-Management는 모든 워크스페이스에 허용한다. Business DB 0003으로 각 사업에 workspace_id를 추가하고 proposal_id를 해당 범위에서만 고유하게 유지한다. 모든 기존 서비스 작업의 트랜잭션은 해당 소유권의 사업·기준·전망·이력만 읽고 쓴다. 등록 body의 owner는 기존 업무 표시값이지 보안 식별자가 아니다. 기존 소유권 없는 기록은 빈 workspace_id의 로컬 전용 데이터로 유지하고 외부 사용자에게 배정하지 않는다. 인증 쿠키를 가진 기존 브라우저는 PostgreSQL 재시작 후에도 같은 사업을 조회할 수 있다. 데이터 자동 삭제나 계정 복구는 지원하지 않으며 만료된 쿠키로 남은 기록의 보존·삭제 정책은 운영자가 확정해야 한다.
+Management는 모든 워크스페이스에 허용한다. Business DB 0003으로 각 사업에 workspace_id를 추가하고 proposal_id를 해당 범위에서만 고유하게 유지한다. 모든 기존 서비스 작업의 트랜잭션은 해당 소유권의 사업·기준·전망·이력만 읽고 쓴다. 저장소의 쿼리 필터와 PostgreSQL RLS를 중첩 적용하고 소유권 변경을 트리거로 차단한다. 앱 DB 역할에 BYPASSRLS 및 객체 소유권을 부여하지 않는다. 등록 body의 owner는 기존 업무 표시값이지 보안 식별자가 아니다. 기존 소유권 없는 기록은 빈 workspace_id의 로컬 전용 데이터로 유지하고 외부 사용자에게 배정하지 않는다. 인증 쿠키를 가진 기존 브라우저는 PostgreSQL 재시작 후에도 같은 사업을 조회할 수 있다. 데이터 자동 삭제나 계정 복구는 지원하지 않으며 만료된 쿠키로 남은 기록의 보존·삭제 정책은 운영자가 확정해야 한다.
 
 Source & Geo는 기존 읽기 전용 연결 및 승인된 참조 데이터 공유를 유지하고 Business 앱 계정과 분리한다. SP2/WFS/WMS 시험 및 진단 스키마는 공개하지 않는다. 기존 제품 API의 필요한 ID·근거 판본은 유지한다.
 
@@ -18,7 +18,7 @@ URF_ALPHA_PROXY_TOKEN_FILE=/run/peak-secrets/alpha-proxy-token
 URF_ALPHA_WORKSPACE_SECRET_FILE=/run/peak-secrets/alpha-workspace-secret
 ```
 
-독립된 CSPRNG 비밀 두 개를 각각 생성한다(예: python -c "import secrets; print(secrets.token_urlsafe(32))"). 프록시와 컨테이너만 ingress 비밀을 공유하고 서명 비밀은 컨테이너만 읽는다. 운영 서명 비밀을 재시작 시 보존한다. 공개 Origin은 두 비밀 없이 시작하지 않는다. 기존 로컬 개발 모드는 유지한다. 공개 모드에서는 임시 Business 메모리 저장을 금지한다. 0003을 먼저 적용하고 readiness에서 workspace_id를 읽을 수 있는지 확인한다. 기존 버전으로 롤백할 때 **공개 ingress를 먼저 차단**한다. 소유권 없는 구버전이 새 DB의 모든 행을 읽을 수 있으므로 공개 롤백은 소유권 호환 버전으로만 허용한다.
+독립된 CSPRNG 비밀 두 개를 각각 생성한다(예: python -c "import secrets; print(secrets.token_urlsafe(32))"). 프록시와 컨테이너만 ingress 비밀을 공유하고 서명 비밀은 컨테이너만 읽는다. 운영 서명 비밀을 재시작 시 보존한다. 공개 Origin은 두 비밀 없이 시작하지 않는다. 기존 로컬 개발 모드는 유지한다. 공개 모드에서는 임시 Business 메모리 저장을 금지한다. 0003을 먼저 적용하고 readiness에서 workspace_id를 읽을 수 있는지 확인한다. 새 release.sh는 Alpha runtime.env에서 소유권 계약 레이블이 없는 이전 이미지로 롤백하지 않는다. 운영 VM의 설치된 controller 스크립트를 먼저 교체하고 테스트해야 한다. 구버전은 RLS로 업무 행을 읽지 못하지만 다른 공개 API 보호도 호환되지 않으므로 최초 전환과 수동 구버전 복원 시 **공개 ingress를 먼저 차단**한다. 호환 이미지 사이 기존 rollback 절차는 유지한다.
 
 ## 프록시 계약 (미실행 예시)
 공개 가상 호스트의 Host를 정확히 검증하고 HTTP는 HTTPS로만 리디렉션한다. 외부 사용자가 보내는 ingress 비밀·Forwarded·X-Forwarded-*·X-Real-IP 등은 전달하지 않는다. Cookie 및 Origin은 그대로 보존한다. 사용자 인증 프록시는 필요 없다. 다음은 실제 TLS/도메인/속도 제한 구성 전의 템플릿이다.

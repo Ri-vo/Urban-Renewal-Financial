@@ -18,8 +18,19 @@ compose() {
   local bundle=$1 ref=$2
   PEAK_IMAGE="$ref" docker compose --project-name "${PEAK_PROJECT_NAME:-peak}" --env-file "$root/deploy.env" -f "$bundle/compose.release.yaml" "${@:3}"
 }
+# A pre-ownership image must not be restored under the public Alpha runtime.
+# Do not source runtime.env or print any secret values.
+alpha_runtime=false
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?URF_ALPHA_(PROXY_TOKEN|WORKSPACE_SECRET)(_FILE)?[[:space:]]*=' "$root/runtime.env"; then
+  alpha_runtime=true
+fi
+alpha_compatible() {
+  [[ "$alpha_runtime" != true ]] ||
+    [[ "$(docker image inspect --format '{{index .Config.Labels "org.peak.alpha-workspace-contract"}}' "$1")" == 1 ]]
+}
 accept() {
   local bundle=$1 ref=$2
+  alpha_compatible "$ref" || { echo 'Image lacks Alpha workspace contract; refusing public runtime' >&2; return 1; }
   compose "$bundle" "$ref" up -d --no-build --pull never --wait --wait-timeout 120 || return 1
   # Probe the actual mapped port from inside the container; no external network needed.
   compose "$bundle" "$ref" exec -T peak python -c "import urllib.request; [urllib.request.urlopen('http://127.0.0.1:8767/'+p, timeout=10).read() for p in ('health','ready')]"
@@ -41,12 +52,18 @@ if [[ -n "$existing" ]]; then
   previous_id=$(docker image inspect --format '{{.Id}}' "$previous_image")
   [[ "$actual" == "$previous_id" ]] || { echo 'Running image differs from recorded state' >&2; exit 2; }
 fi
+alpha_compatible "$image" || { echo 'Requested image lacks Alpha workspace contract' >&2; exit 2; }
 echo "Deploying $image"
 if ! accept "$release" "$image"; then
   echo 'Deployment failed; service logs follow' >&2
   compose "$release" "$image" ps -a || true
   compose "$release" "$image" logs --no-color --tail 100 peak || true
   if [[ -n "$previous_image" ]]; then
+    if ! alpha_compatible "$previous_image"; then
+      echo 'Prior image lacks Alpha workspace contract; stopping failed service instead of unsafe rollback' >&2
+      compose "$release" "$image" rm -sf peak || true
+      exit 1
+    fi
     echo "Restoring $previous_image" >&2
     if accept "$previous_release" "$previous_image"; then
       echo 'Rollback succeeded' >&2

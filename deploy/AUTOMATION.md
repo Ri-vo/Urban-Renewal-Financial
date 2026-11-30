@@ -51,3 +51,7 @@ sudo -H -u peakdeploy bash -c '
 '
 sudo systemctl start peak-update.timer
 ```
+
+## 익명 Alpha 롤백 경계 (#229)
+
+공개 ingress 활성화 전 운영 VM의 설치된 controller/release.sh를 소유권 계약 레이블 확인 버전으로 갱신한다. Alpha 비밀이 runtime.env에 선언된 상태에서는 org.peak.alpha-workspace-contract=1이 없는 이미지의 시작 및 자동/수동 rollback을 거부한다. 최초 전환 실패 시 호환 이전 이미지가 없으면 서비스를 중지하고 운영자가 공개 ingress를 닫은 상태에서 복구한다. 기존 호환 이미지 간 자동 rollback 및 health/readiness는 유지한다. 실제 VM에서 이 경계 및 설치된 controller 버전을 검증하기 전 공개하지 않는다.

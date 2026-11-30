@@ -29,4 +29,3 @@ export function currentAssumptionRow(products: unknown, rows: unknown, area: unk
     row.units === product.units && typeof row.price_krw === 'number' &&
     Number.isSafeInteger(row.price_krw) && row.price_krw >= 0 ? row : null;
 }
-

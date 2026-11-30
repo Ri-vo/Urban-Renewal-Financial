@@ -4,6 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Sources } from '../src/features/market/MarketEvidenceSections';
 import { MarketSummary } from '../src/features/market/MarketSummary';
+import { currentAssumptionRow } from '../src/features/market/MarketDialog';
 import { marketEvidenceSchema } from '../src/features/market/market-contract';
 
 function result(summary: unknown) {
@@ -53,4 +54,17 @@ test('empty and unavailable analyses retain distinct guidance', () => {
   if (!unavailable.analysis) throw new Error('missing fixture analysis');
   unavailable.analysis.state = 'unavailable';
   assert.match(renderToStaticMarkup(<MarketSummary result={unavailable} currentPerM2={null} />), /비교 거래 자료가 제공되지 않습니다/);
+});
+
+
+test('current price identification is independent of eligibility but rejects ambiguous or mismatched rows', () => {
+  const product = { type_id: 'S60', private_m2: '60.00', allocation: 'general_sale', units: 5 };
+  const row = { row_id: 's60', type_id: 'S60', units: 5, price_krw: 750000000 };
+  assert.deepEqual(currentAssumptionRow([product], [row], '60'), row);
+  assert.equal(currentAssumptionRow([product], [row], '60.00000000000000001'), null);
+  assert.equal(currentAssumptionRow([product, {...product, type_id: 'other'}], [row], '60'), null);
+  assert.equal(currentAssumptionRow([product], [row, {...row, row_id: 'other'}], '60'), null);
+  assert.equal(currentAssumptionRow([product], [{...row, units: 4}], '60'), null);
+  assert.equal(currentAssumptionRow([product], [row], undefined), null);
+  assert.equal(currentAssumptionRow([{...product, allocation: 'member'}], [row], '60'), null);
 });

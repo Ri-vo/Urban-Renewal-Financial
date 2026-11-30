@@ -4,7 +4,6 @@ import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { CvModal } from '../../shared/ui/CvModal';
 import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
 const axisNames = {
@@ -47,17 +46,10 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
-  const [sourceOpen, setSourceOpen] = useState(false);
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
   const example = claim.mode === 'mock' ? exampleEvidence[selected] : null;
-  const open = (key: keyof typeof axisNames) => {
-    setSelected(key);
-    const heading = document.getElementById('screening-evidence-title');
-    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    heading?.focus({ preventScroll: true });
-  };
   return <div className="cv-stack-32">
     <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
     <div className="cv-split-right">
@@ -65,7 +57,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
         <h3 id="screening-status" className="cv-h2">항목별 확인 상태</h3>
         <div className="cv-surface cv-claim-rows claim-overview">{keys.map(key => {
           const item = claim.axes[key];
-          const guidance = claimGuidance(key, item.state, item.reason);
           return <div className="cv-claim-row" key={key}>
             <strong>{axisNames[key]}</strong>
             <span><span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></span>
@@ -76,20 +67,9 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
                 <div><dt>범위</dt><dd>{plainText(item.scope)}</dd></div>
                 <div><dt>다음 할 일</dt><dd>{plainText(item.next_action)}</dd></div>
               </dl>
-              <button type="button" className="cv-link-button" aria-label={`${axisNames[key]} 근거 열람으로 이동`} onClick={() => open(key)}>근거 열람으로 이동</button>
             </details>
-            {guidance && <p className="cv-claim-guidance">{guidance}</p>}
           </div>;
         })}</div>
-        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>자료별로 어디까지 확인했는지 보기</button>
-        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="자료별로 어디까지 확인했는지 보기" wide>
-          <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
-          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별로 어디까지 확인했는지 보기</caption>
-            <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></tr>)}</tbody>
-          </table>
-          <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
-        </CvModal>
       </section>
       <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
         <span className="cv-eyebrow">다음 검토</span>

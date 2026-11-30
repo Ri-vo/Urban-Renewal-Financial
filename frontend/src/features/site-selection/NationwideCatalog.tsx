@@ -72,7 +72,7 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
       <button type="submit" className="primary">전국 검색</button>
       <button type="button" className="secondary" disabled={!canReset} onClick={resetSearch}>초기화</button>
     </form>
-    <p role="status" className={`cv-catalog-status is-${state.status}`}>{state.status === 'loading' && <span className="cv-state-spinner" aria-hidden="true" />}{statusLabels[state.status]}</p>
+    <p role="status" className={state.status === 'ready' ? 'peak-sr-only' : `cv-catalog-status is-${state.status}`}>{state.status === 'loading' && <span className="cv-state-spinner" aria-hidden="true" />}{statusLabels[state.status]}</p>
     {state.status === 'error' && <button type="button" className="secondary"
       onClick={() => load({ ...query })}>다시 조회</button>}
     {reply && <>

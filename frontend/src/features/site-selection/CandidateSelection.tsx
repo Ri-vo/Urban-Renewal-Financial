@@ -159,7 +159,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
   const sourceHeading = useRef<HTMLElement>(null);
   const [readerOpenerContainer, setReaderOpenerContainer] = useState<HTMLDivElement | null>(null);
   const [matrixReturn, setMatrixReturn] = useState(false);
-  const [status, setStatus] = useState('자료를 조회하면 기준일·조회일·결측과 오류를 구분합니다.');
+  const [status, setStatus] = useState('');
   const [request] = useState(() => new LatestRequest());
   const [reference, setReference] = useState<ReturnType<typeof managementAtlasReference>>(null);
   useEffect(() => () => request.invalidate(), [request]);
@@ -215,7 +215,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
 
   function inspect() {
     clear();
-    setStatus('조회 중 · 이전 후보 숨김');
+    setStatus('');
     void request.run(async signal => {
       const bound = managementProjectId
         ? managementAtlasReference(await loadProject(managementProjectId, signal), managementProjectId) : null;
@@ -236,9 +236,8 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         setStatus('등록 사업지·원천 판본을 현재 기록 자료에서 확인할 수 없습니다.');
         return;
       }
-      if (bound) { setSiteId(bound.siteId); setStatus('등록 당시 원천 확인 · 현재 지적 자료는 참고용입니다.'); return; }
-      if (selectable(response)) setSiteId(response.records?.[0]?.site_id ?? '');
-      setStatus('원천 상태 확인 완료. 금융 시나리오에는 자동 대입하지 않았습니다.');
+      if (bound) { setSiteId(bound.siteId); setStatus(''); return; }
+      setStatus('');
     });
   }
 
@@ -277,7 +276,6 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
           <p className="cv-tech">현재 확인 범위 · {atlasPosition(source, selectedSite).description}</p>
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
-          <details><summary>문의용 자료 번호</summary><p className="muted">사업지 식별번호 {selectedSite.site_id} · 자료 버전 {selectedSite.version} · {sourceModeLabel(source.mode)} · {sourceLabel(source.state)} · 조회 기록 번호 {source.snapshot_id}</p></details>
           {markers.length === 0 && <p className="cv-tech">검증된 사업지 핀이 없습니다 · 행정구 참고 지도는 이 후보의 실제 위치나 공식 정비구역 경계를 나타내지 않습니다</p>}
           {markers.length > 0 && <Suspense fallback={<p role="status">지도를 불러오는 중입니다. 후보 목록에서 계속 선택할 수 있습니다.</p>}>
             <AtlasMap key={source.snapshot_id} markers={markers} selectedSiteId={siteId} disabled={busy} onSelect={chooseSite} />
@@ -324,15 +322,15 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         <GuroReferenceMap />
       </Suspense>}
     </details>
-    <details className="peak-inset"><summary>합성 예시 및 상태 시험</summary>
+    {import.meta.env.DEV && <details className="peak-inset"><summary>합성 예시 및 상태 시험</summary>
       <label>계약 Fixture<select value={caseName} disabled={busy || !!managementProjectId} onChange={e => {
         const value = exampleCase.parse(e.target.value);
         if (value in exampleLabels) setCaseName(value as keyof typeof exampleLabels);
       }}>{Object.entries(exampleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <button disabled={busy || !!managementProjectId || !!connectLock} onClick={() => onExample(caseName)}>선택 / 새 검토</button>
       <p className="muted">공식 경계·필지 소속 미검증 · Live 수집 비활성</p>
-    </details>
-    <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
+    </details>}
+    {import.meta.env.DEV && <details className="peak-inset d4-source-layout"><summary ref={element => { sourceHeading.current = element; }} tabIndex={0}>자료 조회 및 원천 설정</summary>
       <div className="fields">
         <label>원천 조회 모드<select value={fixture} disabled={busy || !!managementProjectId} onChange={e => {
           clear();
@@ -366,7 +364,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
         }, null, 2)}</pre></details>
       </>}
       <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
-    </details>
-    <p role="status" className="peak-status">{status}</p>
+    </details>}
+    {status && <div className="peak-notice peak-error" role="alert"><p>{status}</p><button type="button" disabled={busy} onClick={inspect}>다시 조회</button></div>}
   </>;
 }

@@ -8,7 +8,7 @@ import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
 import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
-import { Button, Tabs } from '../../previews/evidence-and-claims/primitives';
+import { Button } from '../../previews/evidence-and-claims/primitives';
 import { readProposalNote, saveProposalNote } from './proposal-note';
 
 export interface LiveReview {
@@ -61,7 +61,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     try {
       saveProposalNote(sessionStorage, id, note);
       setMemoRevision(value => value + 1);
-      setMessage('메모를 동일 탭에 저장했습니다.');
+      setMessage('');
     } catch { setMessage('메모 저장 실패 · 입력을 유지했습니다.'); }
   }
   const [showArchived, setShowArchived] = useState(false);
@@ -96,14 +96,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       return next;
     });
   }
-  function commit(next: Pipeline, successAnnouncement?: string) {
+  function commit(next: Pipeline) {
     if (loaded.warning) { setMessage(loaded.warning); return false; }
     try {
       savePipeline(sessionStorage, next);
       setPipeline(next);
-      setMessage(successAnnouncement
-        ? `${successAnnouncement} · 동일 탭에 임시 보관했습니다. 계산 결과는 저장하지 않습니다.`
-        : '동일 탭 임시 보관 · 계산 결과는 저장하지 않습니다.');
+      setMessage('');
       return true;
     } catch {
       setMessage('탭 저장 실패 · 기존 제안·현재 검토·입력 유지, 다시 시도하세요.');
@@ -120,7 +118,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         if (loaded.warning) throw Error('storage_version');
         sessionStorage.setItem(draftKey(deal.local_deal_id), reviewState.saveInputs(draft));
       }
-      const registered = commit(next, `제안 등록 완료: ${deal.display_name}`);
+      const registered = commit(next);
       if (!registered && rawDraft) sessionStorage.removeItem(draftKey(deal.local_deal_id));
       return registered;
     } catch { setMessage('제안 입력 저장 실패 · 기존 제안·현재 검토 유지'); return false; }
@@ -170,12 +168,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   function changeArchiveState(deal: DealCase) {
     const archiving = deal.lifecycle === 'active';
     pendingArchiveFocus.current = true;
-    if (!commit(updateDeal(pipeline, deal.local_deal_id, { lifecycle: archiving ? 'archived' : 'active' }),
-      `${deal.display_name} · ${archiving ? '아카이브 완료' : '다시 활성화 완료'}`)) pendingArchiveFocus.current = false;
+    if (!commit(updateDeal(pipeline, deal.local_deal_id, { lifecycle: archiving ? 'archived' : 'active' }))) pendingArchiveFocus.current = false;
   }
   function openDeal(deal: DealCase) {
     pendingDetailFocus.current = deal.local_deal_id;
-    if (!commit({ ...pipeline, activeId: deal.local_deal_id }, `제안 상세 열기 완료: ${deal.display_name}`)) pendingDetailFocus.current = null;
+    if (!commit({ ...pipeline, activeId: deal.local_deal_id })) pendingDetailFocus.current = null;
     // When the selected case is already active, React may not rerun the effect.
     if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
   }
@@ -208,7 +205,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             [loaded.warning ? null : cases.filter(deal => deal.lifecycle === 'archived').length, '보관함', '삭제하지 않은 제안'],
           ] as const).map(([value, label]) => <div key={label}><strong>{value ?? '확인 불가'}{value !== null && <small>건</small>}</strong><span>{label}</span></div>)}
         </div>
-        <Tabs labels={['업무 시작', '기존 제안 검토']} value={homeTab === 'start' ? '업무 시작' : '기존 제안 검토'} onChange={label => setHomeTab(label === '업무 시작' ? 'start' : 'existing')} />
       </div>
       <p className="peak-status" role="status">{message || (management.status === 'error' ? '관리 사업 목록 조회 실패' :
         management.status === 'unconfigured' ? '사업관리 저장소 미설정' : '')}</p>
@@ -233,19 +229,19 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           <span className="peak-managed-badges"><span>{`기준계획 v${project.baselineVersion}`}</span>{project.pendingChanges !== null && project.pendingChanges > 0 && <span>{`영향 검토 ${project.pendingChanges}건`}</span>}</span>
           <a className="peak-button" href={`#/manage/${project.id}`}>관리 페이지</a></div>)}
       </section>}
+      {homeTab === 'existing' && <button type="button" onClick={() => setHomeTab('start')}>업무 시작으로 돌아가기</button>}
       {homeTab === 'existing' && <div className="cv-review-bar">
         <form className="cv-review-add" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
-          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
+          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
           if (saved) event.currentTarget.reset();
         }}><fieldset disabled={busy || !!loaded.warning}><legend className="peak-sr-only">수동 제안 등록</legend>
           <div className="cv-review-inline">
             <label className="cv-field">제안 이름<span className="cv-input"><input ref={proposalName} name="name" required maxLength={120} placeholder="예: 중앙역 제안" /></span></label>
             <Button type="submit">화면에 제안 추가</Button>
           </div>
-          <details className="cv-review-more"><summary>출처·공식 ID 함께 적기</summary><div className="cv-review-more-fields">
+          <details className="cv-review-more"><summary>제안 자료·출처 함께 적기</summary><div className="cv-review-more-fields">
             <label className="cv-field">제안 자료·출처<textarea name="provenance" maxLength={2000} /></label>
-            <label className="cv-field">공식 Site ID 참고값 (선택·미확인)<span className="cv-input"><input name="official" maxLength={200} /></span></label>
           </div></details>
         </fieldset></form>
         <span className="cv-review-spacer" />

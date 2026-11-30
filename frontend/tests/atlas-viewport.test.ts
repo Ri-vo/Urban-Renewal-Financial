@@ -48,7 +48,7 @@ test('candidate merge rejects edition conflicts and preserves independent select
   assert.deepEqual(conflict.features, [general]);
   assert.deepEqual([...conflict.conflicts], ['a']);
   const result = parcelGeoJSON([reference], new Set(['a']), new Set(['a']), new Set(['a']));
-  assert.deepEqual(result.features[0].properties, { pnu: 'a', selected: true, reference: true, official: true });
+  assert.deepEqual(result.features[0].properties, { pnu: 'a', selected: true, reference: true, official: true, search: false });
 });
 
 test('viewport statuses distinguish limits, coverage, empty results and failures', () => {

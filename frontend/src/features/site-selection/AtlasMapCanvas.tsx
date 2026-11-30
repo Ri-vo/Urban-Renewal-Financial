@@ -30,6 +30,7 @@ type Props = {
   selected: ReadonlySet<string>;
   reference: ReadonlySet<string>;
   official: ReadonlySet<string>;
+  search: ReadonlySet<string>;
   busy: boolean;
   onParcel: (pnu: string) => void;
   /** Initial and settled camera bounds, including container resizes. WGS84 west/south/east/north. */
@@ -40,14 +41,14 @@ type Props = {
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, empty, buildings, planning }: Props) {
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
   const lastFocus = useRef<Bounds | null>(focus);
-  const parcelData = useMemo(() => parcelGeoJSON(parcels, selected, reference, official), [parcels, selected, reference, official]);
+  const parcelData = useMemo(() => parcelGeoJSON(parcels, selected, reference, official, search), [parcels, selected, reference, official, search]);
   const coverage = useMemo<AtlasPolygons>(() => {
     if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
     const [w, s, e, n] = loadedBounds;
@@ -132,6 +133,9 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
         <Layer id="atlas-parcel-official" type="line"
           filter={['==', ['get', 'official'], true]}
           paint={{ 'line-color': '#62351e', 'line-width': 4 }} />
+        <Layer id="atlas-parcel-search" type="line"
+          filter={['==', ['get', 'search'], true]}
+          paint={{ 'line-color': '#335f75', 'line-width': 3, 'line-dasharray': [2, 2] }} />
         <Layer id="atlas-parcel-line" type="line" paint={{
           'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],

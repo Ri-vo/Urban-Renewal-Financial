@@ -35,21 +35,47 @@ export class ViewportRequests {
   }
 }
 
-export function mergeParcels(reference: ParcelFeature[], visible: ParcelFeature[]) {
-  const merged = new Map(visible.map(feature => [feature.properties.pnu, feature]));
+export function mergeParcels(...collections: ParcelFeature[][]) {
+  const merged = new Map<string, ParcelFeature>();
   const conflicts = new Set<string>();
-  for (const feature of reference) {
-    const id = feature.properties.pnu;
-    const existing = merged.get(id);
-    if (existing && (!existing.properties.source_edition || !feature.properties.source_edition ||
-      existing.properties.source_edition !== feature.properties.source_edition)) {
-      merged.delete(id);
-      conflicts.add(id);
-    } else {
-      merged.set(id, existing ?? feature);
+  for (const collection of collections) {
+    for (const feature of collection) {
+      const id = feature.properties.pnu;
+      if (conflicts.has(id)) continue;
+      const existing = merged.get(id);
+      if (existing && (!existing.properties.source_edition || !feature.properties.source_edition ||
+        existing.properties.source_edition !== feature.properties.source_edition)) {
+        merged.delete(id);
+        conflicts.add(id);
+      } else {
+        merged.set(id, feature);
+      }
     }
   }
   return { features: [...merged.values()], conflicts };
+}
+
+export function changedSelections(selected: Record<string, ParcelFeature>, incoming: ParcelFeature[]) {
+  return incoming.flatMap(feature => {
+    const previous = selected[feature.properties.pnu];
+    return previous && (!previous.properties.source_edition ||
+      previous.properties.source_edition !== feature.properties.source_edition) ? [feature.properties.pnu] : [];
+  });
+}
+
+export function recordSelectionConflicts(
+  previous: ReadonlySet<string>, selected: Record<string, ParcelFeature>,
+  incoming: ParcelFeature[], conflicts: ReadonlySet<string> = new Set(),
+) {
+  const next = new Set([...previous].filter(id => selected[id]));
+  for (const id of [...changedSelections(selected, incoming), ...conflicts]) {
+    if (selected[id]) next.add(id);
+  }
+  return next;
+}
+
+export function selectedMapArea(feature: ParcelFeature, stale: ReadonlySet<string>) {
+  return stale.has(feature.properties.pnu) ? null : feature.properties.map_area_m2 ?? null;
 }
 
 export function viewportStatus(reply: ViewportReply | null) {

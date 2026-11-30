@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { MAP_WIDTH, type parcelProjection, type Position } from './parcel-projection';
+import type { Position } from './parcel-projection';
+import type { AtlasViewport } from './AtlasMapCanvas';
 import { polygonFeature, validMapRing, type AtlasPolygons } from './atlas-map-geometry';
 
 const planningLayers = {
@@ -12,8 +13,7 @@ const planningLayers = {
 };
 type PlanningLayer = keyof typeof planningLayers;
 type Layer = 'buildings' | PlanningLayer;
-type Projection = NonNullable<ReturnType<typeof parcelProjection>>;
-type Viewport = { projection: Projection; zoom: number };
+type Viewport = AtlasViewport;
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const ring = z.array(point).refine(validMapRing);
@@ -79,8 +79,8 @@ const states = {
   unavailable: '미설정 또는 제공처 응답 불가', query_failed: '건물 인덱스 조회 실패',
 };
 
-async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
-  const { bbox } = viewport.projection;
+export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
+  const bbox = viewport.bounds;
   const params = new URLSearchParams({ bbox: bbox.join(','), view: 'map' });
   const isBuilding = layer === 'buildings';
   params.set(isBuilding ? 'zoom' : 'layer', isBuilding ? String(viewport.zoom) : layer);
@@ -112,6 +112,7 @@ async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) 
 }
 
 function useLayer(layer: Layer | null, viewport: Viewport | null) {
+  const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{
     layer: Layer; viewport: Viewport; data: Awaited<ReturnType<typeof loadLayer>> | null;
   }>();
@@ -119,17 +120,19 @@ function useLayer(layer: Layer | null, viewport: Viewport | null) {
     setResult(undefined);
     if (!layer || !viewport) return;
     const controller = new AbortController();
-    void loadLayer(layer, viewport, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult({ layer, viewport, data });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ layer, viewport, data: null });
-    });
-    return () => controller.abort();
-  }, [layer, viewport]);
-  return result?.layer === layer && result.viewport === viewport ? result.data : undefined;
+    const timer = window.setTimeout(() => {
+      void loadLayer(layer, viewport, controller.signal).then(data => {
+        if (!controller.signal.aborted) setResult({ layer, viewport, data });
+      }).catch(() => {
+        if (!controller.signal.aborted) setResult({ layer, viewport, data: null });
+      });
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [layer, viewport, revision]);
+  return { data: result?.layer === layer && result.viewport === viewport ? result.data : undefined, retry: () => { setResult(undefined); setRevision(value => value + 1); } };
 }
 
-type LayerResult = ReturnType<typeof useLayer>;
+type LayerResult = ReturnType<typeof useLayer>['data'];
 
 function layerStatus(label: string, enabled: boolean, viewport: Viewport | null, data: LayerResult, showLabel = true) {
   if (!enabled) return null;
@@ -167,31 +170,19 @@ function layerRow(label: string, control: ReactNode, enabled: boolean, viewport:
   </li>;
 }
 
-export function useAtlasLayers(active: boolean, projection: Projection | null, siteId?: string) {
+export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, siteId?: string) {
   const frame = useRef<HTMLDivElement>(null);
-  const [pixelsPerUnit, setPixelsPerUnit] = useState(0);
   const [showBuildings, setShowBuildings] = useState(false);
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer | null>(null);
   useEffect(() => {
     setShowBuildings(false);
     setSelectedPlanning(null);
   }, [siteId]);
-  useEffect(() => {
-    const element = frame.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width } = entry.contentRect;
-      setPixelsPerUnit(width / MAP_WIDTH);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  // Preserve the existing loaded-data window and inline scale for layer requests.
-  const zoom = projection && pixelsPerUnit > 0 ? projection.zoom(pixelsPerUnit) : null;
-  const viewport = useMemo(() => active && projection && zoom !== null ? { projection, zoom } : null,
-    [active, projection, zoom]);
-  const building = useLayer(showBuildings ? 'buildings' : null, viewport);
-  const plan = useLayer(selectedPlanning, viewport);
+  const viewport = active ? currentViewport : null;
+  const buildingRequest = useLayer(showBuildings ? 'buildings' : null, viewport);
+  const planningRequest = useLayer(selectedPlanning, viewport);
+  const building = buildingRequest.data;
+  const plan = planningRequest.data;
   return {
     frame,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
@@ -208,6 +199,8 @@ export function useAtlasLayers(active: boolean, projection: Projection | null, s
             {Object.entries(planningLayers).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>, !!selectedPlanning, viewport, plan)}
       </ul>
+      {showBuildings && building === null && <button type="button" className="peak-button" onClick={buildingRequest.retry}>건물 다시 조회</button>}
+      {selectedPlanning && plan === null && <button type="button" className="peak-button" onClick={planningRequest.retry}>도시계획 다시 조회</button>}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다{(showBuildings || selectedPlanning) && viewport ? ` · 조회 범위 기준 zoom ${viewport.zoom}` : ''}</p>
     </section>,
     legend: (plan?.geometry.features.length || building?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">

@@ -3,11 +3,13 @@ set -Eeuo pipefail
 
 # Arguments are passed as positional values by the workflow, never sourced as shell.
 root=${1:?installation path required}
-image=${2:?digest image required}
+image=${2:?local revision image required}
 release=${3:?release directory required}
-[[ "$image" =~ ^[a-z0-9./_:-]+@sha256:[a-f0-9]{64}$ ]] || { echo 'Invalid image digest' >&2; exit 2; }
+revision_image='^peak-local:[a-f0-9]{40}$'
+[[ "$image" =~ $revision_image ]] || { echo 'Invalid local revision image' >&2; exit 2; }
 [[ "$root" = /* && "$release" = "$root"/releases/* && "$release" != *..* ]] || { echo 'Invalid release path' >&2; exit 2; }
 test -f "$root/deploy.env" && test -f "$root/runtime.env" && test -d "$root/secrets" || { echo 'Missing server configuration' >&2; exit 2; }
+cd -- "$root"
 mkdir -p "$root/data"
 exec 9>"$root/deploy.lock"
 flock -x 9
@@ -18,7 +20,7 @@ compose() {
 }
 accept() {
   local bundle=$1 ref=$2
-  compose "$bundle" "$ref" up -d --no-build --wait --wait-timeout 120 || return 1
+  compose "$bundle" "$ref" up -d --no-build --pull never --wait --wait-timeout 120 || return 1
   # Probe the actual mapped port from inside the container; no external network needed.
   compose "$bundle" "$ref" exec -T peak python -c "import urllib.request; [urllib.request.urlopen('http://127.0.0.1:8767/'+p, timeout=10).read() for p in ('health','ready')]"
 }
@@ -28,16 +30,19 @@ if [[ -f "$root/current" ]]; then
   [[ ${#state[@]} == 2 ]] || { echo 'Incomplete prior state' >&2; exit 2; }
   previous_image=${state[0]}
   previous_release=${state[1]}
-  [[ "$previous_image" =~ ^[a-z0-9./_:-]+@sha256:[a-f0-9]{64}$ && "$previous_release" = "$root"/releases/* && -f "$previous_release/compose.release.yaml" ]] || { echo 'Invalid prior state' >&2; exit 2; }
+  [[ "$previous_image" =~ $revision_image && "$previous_release" = "$root"/releases/* && -f "$previous_release/compose.release.yaml" ]] || { echo 'Invalid prior state' >&2; exit 2; }
 fi
+revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+[[ "$revision" == "${image#peak-local:}" ]] || { echo 'Local image revision does not match its tag' >&2; exit 2; }
 existing=$(compose "$release" "$image" ps -aq peak)
 if [[ -n "$existing" ]]; then
   [[ -n "$previous_image" ]] || { echo 'Unmanaged existing service; refusing replacement' >&2; exit 2; }
-  actual=$(docker inspect --format '{{.Config.Image}}' "$existing")
-  [[ "$actual" == "$previous_image" ]] || { echo 'Running image differs from recorded state' >&2; exit 2; }
+  actual=$(docker inspect --format '{{.Image}}' "$existing")
+  previous_id=$(docker image inspect --format '{{.Id}}' "$previous_image")
+  [[ "$actual" == "$previous_id" ]] || { echo 'Running image differs from recorded state' >&2; exit 2; }
 fi
 echo "Deploying $image"
-if ! compose "$release" "$image" pull || ! accept "$release" "$image"; then
+if ! accept "$release" "$image"; then
   echo 'Deployment failed; service logs follow' >&2
   compose "$release" "$image" ps -a || true
   compose "$release" "$image" logs --no-color --tail 100 peak || true
@@ -51,9 +56,13 @@ if ! compose "$release" "$image" pull || ! accept "$release" "$image"; then
     fi
   else
     echo 'No prior release; stopping failed container' >&2
-    compose "$release" "$image" stop peak || true
+    compose "$release" "$image" rm -sf peak || true
   fi
   exit 1
+fi
+if [[ -n "$previous_image" && "$previous_image" != "$image" ]]; then
+  printf '%s\n%s\n' "$previous_image" "$previous_release" > "$root/previous.tmp"
+  mv "$root/previous.tmp" "$root/previous"
 fi
 printf '%s\n%s\n' "$image" "$release" > "$root/current.tmp"
 mv "$root/current.tmp" "$root/current"

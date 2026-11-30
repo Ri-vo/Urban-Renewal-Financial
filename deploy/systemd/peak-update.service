@@ -1,0 +1,14 @@
+[Unit]
+Description=Build and deploy an updated Peak main revision
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=peakdeploy
+Group=peakdeploy
+Environment=GIT_TERMINAL_PROMPT=0
+UMask=0077
+TimeoutStartSec=25min
+ExecStart=/bin/bash /usr/local/lib/peak/update-main.sh /srv/peak

@@ -24,6 +24,7 @@ export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence
     {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
     <div className="p32-design-metrics">{metrics.map(([label, number, basis, exact]) =>
       <div key={label}><span>{label}</span><strong title={exact}>{number}</strong><small>{basis}</small></div>)}</div>
+    <details><summary>시장 요약 정확한 금액</summary><dl>{metrics.filter(([, , , exact]) => exact).map(([label, , , exact]) => <div key={label}><dt>{label}</dt><dd>{exact}</dd></div>)}</dl></details>
     <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)}</p>
   </section>;
 }

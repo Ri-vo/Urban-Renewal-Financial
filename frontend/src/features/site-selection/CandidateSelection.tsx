@@ -115,6 +115,8 @@ interface Props {
 }
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket }: Props) {
+  const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
+  const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -250,7 +252,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     </p>}
     {source && choices.length > 0 && <><div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
-        <div id="atlas-address-slot" />
+        <div ref={setAddressSlot} />
         <h3 id="atlas-candidates" className="cv-h2" ref={candidateHeading} tabIndex={-1}>등록 후보</h3>
         <form className="cv-atlas-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
           <label className="cv-input" style={{ flex: 1 }}><span className="peak-sr-only">후보명 · 지역 · 사업 유형 검색</span>
@@ -301,9 +303,9 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
         </aside>}
-        <div id="atlas-layer-slot" className="cv-layer-slot" />
+        <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
-      <ParcelMap key={source.snapshot_id} active={active}
+      <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />

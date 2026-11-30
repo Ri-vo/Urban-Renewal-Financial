@@ -49,7 +49,7 @@ test('sale-price disclosure names the single affected row and excludes all other
   assert.match(label, /전체 가격표 일괄 변경은 미지원/);
 });
 
-import { graphPoints, numericMetric } from '../src/features/risk/reverse-graph';
+import { graphPoints, numericMetric, rangeText, integerGraphPosition, ratioGraphPositions } from '../src/features/risk/reverse-graph';
 import type { ReverseResult } from '../src/features/risk/reverse-contract';
 test('UI-D3 plots actual numeric points including separated feasible regions, never invents missing or boolean metrics', () => {
   const result: ReverseResult = { status: 'incomplete', best: '30', regions: [['10','10'],['30','30']], evaluations: [
@@ -63,4 +63,18 @@ test('UI-D3 plots actual numeric points including separated feasible regions, ne
   assert.equal(graphPoints(result,'financing_sufficient').length,0);
   assert.equal(numericMetric('1/5','profit_margin'),20);
   assert.equal(numericMetric('true','financing_sufficient'),null);
+});
+
+test('reverse regions describe only evaluated points within the search', () => {
+  assert.equal(rangeText([['10','30']], '30', {lower:'10',upper:'30'}), '10~30 (검색 범위 10~30)');
+  assert.equal(rangeText([['10','10'],['30','30']], '30', {lower:'10',upper:'40'}), '30');
+});
+
+test('graph retains neighboring integer values above binary safe precision', () => {
+  assert.equal(integerGraphPosition('9007199254740993', '9007199254740992', '9007199254740994'), 0.5);
+  assert.equal(integerGraphPosition('9007199254740994', '9007199254740992', '9007199254740994'), 1);
+});
+
+test('graph distinguishes closely spaced exact ratios', () => {
+  assert.deepEqual(ratioGraphPositions(['9007199254740992/10000000000000000', '9007199254740993/10000000000000000', '9007199254740994/10000000000000000']), [0, 0.5, 1]);
 });

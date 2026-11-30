@@ -19,3 +19,14 @@ test('UI-D1 summary formats retain zero, small signed values, missing and exact 
   assert.equal(displayEok(-1), '−0.01 초과(음수)');
   assert.equal(displayEok(0), '0');
 });
+
+test('equivalent decimal representations share compact monetary formatting', () => {
+  for (const value of [12345, '12345', '12345.00']) assert.equal(displayWon(value), '1.2만원');
+  for (const value of [-12345.5, '-12345.5', '-12345.50']) assert.equal(displayWon(value), '−1.2만원');
+  assert.equal(displayWon('-0.000001'), '-0.000001원');
+  assert.equal(displayWon('0.000001'), '0.000001원');
+  assert.equal(displayWon('-0.00'), displayWon(0));
+  assert.equal(displayWon('0001.0'), displayWon(1));
+  assert.equal(displayWon(0.0000001), displayWon('0.0000001'));
+  assert.equal(displayWon(-0.0000001), displayWon('-0.0000001'));
+});

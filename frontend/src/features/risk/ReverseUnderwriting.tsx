@@ -1,5 +1,6 @@
 import { displayWon, groupedDecimal } from '../finance/money-format';
 import { ReverseGraphs } from './ReverseGraphs';
+import { rangeText } from './reverse-graph';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
@@ -62,16 +63,6 @@ type Props = {
   initialTarget?: { metric: string; op: string; value: string } | null;
 };
 
-/** 충족 구간을 사람이 읽는 말로 · 평가 범위 끝에 닿은 구간만 이상/이하로 말한다 */
-function rangeText(regions: [unknown, unknown][] | undefined, best: unknown, bounds: { lower: string; upper: string }) {
-  const hit = (regions ?? []).find(([a, b]) => { try { return BigInt(String(a)) <= BigInt(String(best)) && BigInt(String(best)) <= BigInt(String(b)); } catch { return false; } });
-  if (!hit) return `${best}에서`;
-  const [a, b] = hit.map(String);
-  if (a === b) return `${a}에서`;
-  if (b === bounds.upper.trim()) return `${a} 이상이면`;
-  if (a === bounds.lower.trim()) return `${b} 이하이면`;
-  return `${a}~${b} 구간에서`;
-}
 
 export function ReverseUnderwriting({api, session, onAlternative, initialTarget}: Props) {
   const [base,setBase] = useState<ReverseBaseline | null>(null);
@@ -219,7 +210,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     {!result && <div className="cv-reverse-placeholder"><span className="cv-step is-muted">3</span><p>목표와 범위를 정하고 투자조건 계산을 누르면 결과가 여기에 보입니다</p></div>}
     {result && <div aria-live="polite" className="cv-reverse-out">
       {result.candidate && result.best != null && <div className="cv-reverse-summary"><span className="cv-small">역산 결과 · 가정 시나리오</span>
-        <strong>{variables[axis]} {rangeText(result.regions, result.best, bounds)} 목표 충족</strong>
+        <strong>{variables[axis]} {rangeText(result.regions, result.best, bounds)}의 평가 지점에서 목표 충족</strong>
         <span className="cv-small">현재 값 {currentValue ?? '미산정'} · 평가 지점 {evaluations.length}개 · 나머지 입력은 고정</span></div>}
       <p className={`cv-reverse-status is-${result.status}`}>{statusLabel[result.status]}</p>
       {evaluations.length > 1 && <div className="cv-reverse-strip" role="img" aria-label={`평가 지점 ${evaluations.length}개 · 충족 ${evaluations.filter(p=>p.state==='feasible').length}개`}>

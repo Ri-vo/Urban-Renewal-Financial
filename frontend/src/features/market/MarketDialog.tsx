@@ -252,6 +252,7 @@ export function MarketDialog(props: Props) {
     <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
       <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong title={exactWon(currentPrice)}>{displayWon(currentPrice, '대상 확인 필요')}</strong></div><div><span>제안 가격 · 원/세대</span><strong title={exactWon(offeredPrice)}>{displayWon(offeredPrice, '미확인')}</strong></div></div>
       {!inactive && priceDifference !== null && <p title={exactWon(priceDifference)}>동일 주택형 · 제안 − 현재 {priceDifference > 0 ? '+' : ''}{displayWon(priceDifference)}{priceChangePercent !== null && <> ({priceChangePercent > 0 ? '+' : ''}{Math.abs(priceChangePercent) > 0 && Math.abs(priceChangePercent) < 0.01 ? (priceChangePercent < 0 ? '−0.01% 초과(음수)' : '0.01% 미만') : new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 }).format(priceChangePercent) + '%'})</>}</p>}
+      <details><summary>가격 원 단위 확인</summary><p>현재 {exactWon(currentPrice)} · 제안 {exactWon(offeredPrice)}{!inactive && priceDifference !== null && <> · 차이 {exactWon(priceDifference)}</>}</p></details>
       <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
         : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>

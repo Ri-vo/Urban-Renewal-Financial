@@ -11,9 +11,9 @@ import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
-  anchorSiteId?: string; referenceSiteId?: string;
+  anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
 }) {
   const [features, setFeatures] = useState<ParcelFeature[]>([]);
   const [viewportMessage, setViewportMessage] = useState('');
@@ -74,14 +74,11 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
   const focus = searchBounds ?? candidateBounds;
   const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId);
-  const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
-  const [addressSlot, setAddressSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); setAddressSlot(document.getElementById('atlas-address-slot')); }, []);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
-  const status = [message, viewportMessage, staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const status = [viewportMessage, staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, source_edition, reference_date } = feature.properties;
     const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);

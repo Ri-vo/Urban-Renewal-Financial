@@ -11,15 +11,28 @@ export function compactWon(value: number) {
 }
 export const fullWon = (value: number) => `${full.format(value)}원`;
 
+function decimalNumber(value: number): string {
+  const raw = String(value);
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(raw);
+  if (!match) return raw;
+  const digits = match[2] + (match[3] ?? '');
+  const point = match[2].length + Number(match[4]);
+  return match[1] + (point <= 0 ? '0.' + '0'.repeat(-point) + digits
+    : point >= digits.length ? digits + '0'.repeat(point - digits.length)
+    : digits.slice(0, point) + '.' + digits.slice(point));
+}
+
 /** Group exact source decimals; do not convert precise strings to binary floats. */
 export function groupedDecimal(value: unknown, missing = '미산정'): string {
   if (typeof value !== 'string' && typeof value !== 'number') return missing;
   if (typeof value === 'number' && !Number.isFinite(value)) return missing;
-  const raw = String(value);
+  const raw = typeof value === 'number' ? decimalNumber(value) : String(value);
   const match = /^([+−-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
   if (!match) return typeof value === 'number' ? raw : missing;
   const fraction = (match[3] ?? '').replace(/0+$/, '');
-  return match[1] + match[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
+  const whole = match[2].replace(/^0+(?=\d)/, '');
+  const sign = /^0+$/.test(whole) && !fraction ? '' : match[1] === '+' ? '' : match[1];
+  return sign + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
 }
 export function exactWon(value: unknown, missing = '미산정'): string {
   const raw = groupedDecimal(value, missing);
@@ -29,16 +42,17 @@ export function exactWon(value: unknown, missing = '미산정'): string {
 export function displayWon(value: unknown, missing = '미산정'): string {
   if (typeof value !== 'string' && typeof value !== 'number') return missing;
   if (typeof value === 'number' && !Number.isFinite(value)) return missing;
-  if (typeof value === 'number' && !Number.isInteger(value)) {
-    return Math.abs(value) >= 10000 ? compactWon(value) + '원' : exactWon(value, missing);
-  }
-  if (!/^-?\d+$/.test(String(value))) return exactWon(value, missing);
-  const integer = BigInt(String(value));
-  const magnitude = integer < 0n ? -integer : integer;
-  const unit = magnitude >= 100000000n ? 100000000n : magnitude >= 10000n ? 10000n : 1n;
+  const raw = typeof value === 'number' ? decimalNumber(value) : String(value);
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
+  if (!match) return exactWon(value, missing);
+  const fraction = match[3] ?? '';
+  const scale = 10n ** BigInt(fraction.length);
+  const magnitude = BigInt(match[2] + fraction);
+  const unit = magnitude >= 100000000n * scale ? 100000000n : magnitude >= 10000n * scale ? 10000n : 1n;
   if (unit === 1n) return exactWon(value, missing);
-  const tenths = (magnitude * 10n + unit / 2n) / unit;
-  return (integer < 0n ? '−' : '') + groupedDecimal(String(tenths / 10n)) +
+  const divisor = unit * scale;
+  const tenths = (magnitude * 10n + divisor / 2n) / divisor;
+  return (match[1] && magnitude ? '−' : '') + groupedDecimal(String(tenths / 10n)) +
     (tenths % 10n ? '.' + String(tenths % 10n) : '') + (unit === 100000000n ? '억원' : '만원');
 }
 /** Compact presentation in a column with the fixed unit 억원. */

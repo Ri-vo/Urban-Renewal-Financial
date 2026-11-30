@@ -35,8 +35,11 @@ export function groupedDecimal(value: unknown, missing = '미산정'): string {
   return sign + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
 }
 export function exactWon(value: unknown, missing = '미산정'): string {
-  const raw = groupedDecimal(value, missing);
-  return raw === missing ? missing : raw + '원';
+  const grouped = groupedDecimal(value, missing);
+  if (grouped === missing) return missing;
+  const source = typeof value === 'number' ? decimalNumber(value) : String(value);
+  const fraction = /\.(\d+)$/.exec(source)?.[1];
+  return (fraction ? grouped.replace(/\.\d+$/, '') + '.' + fraction : grouped) + '원';
 }
 /** Use integer arithmetic for large money, including API integer strings. */
 export function displayWon(value: unknown, missing = '미산정'): string {
@@ -49,7 +52,7 @@ export function displayWon(value: unknown, missing = '미산정'): string {
   const scale = 10n ** BigInt(fraction.length);
   const magnitude = BigInt(match[2] + fraction);
   const unit = magnitude >= 100000000n * scale ? 100000000n : magnitude >= 10000n * scale ? 10000n : 1n;
-  if (unit === 1n) return exactWon(value, missing);
+  if (unit === 1n) return groupedDecimal(value, missing) + '원';
   const divisor = unit * scale;
   const tenths = (magnitude * 10n + divisor / 2n) / divisor;
   return (match[1] && magnitude ? '−' : '') + groupedDecimal(String(tenths / 10n)) +

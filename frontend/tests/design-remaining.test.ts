@@ -8,7 +8,7 @@ test('P28 identical names and site references do not collapse independent propos
 test('P29 failed cell gates do not disclose values, sources or URLs; unaffected facts stay usable',()=>{for(const state of ['normal','rights','date','coverage','definition','source_error'] as const){assert.equal(areaCell('b',state).value,null);assert.equal(areaCell('b',state).source,null);assert.equal(areaCell('b',state).asOf,null)}for(const state of ['rights','date','coverage','definition'] as const){assert.equal(areaCell('c',state).value,null);assert.equal(areaCell('c',state).source,null);assert.equal(areaCell('a',state).value,12000)}assert.equal(areaText(areaCell('a','zero')),'0 ㎡');assert.equal(areaText(areaCell('b','zero')),'비교불가')});
 test('P29 detail mutation invalidates only its site and never restores prior numeric results',()=>{const changed=new Set<'a'|'b'|'c'>(['c']);assert.equal(areaCell('c','normal',changed).value,null);assert.equal(areaCell('a','normal',changed).value,12000);for(const id of ['a','b','c'] as const)assert.equal(areaCell(id,'all_blocked').value,null)});
 
-import { displayWon, groupedDecimal, displayEok } from '../src/features/finance/money-format';
+import { displayWon, groupedDecimal, displayEok, exactWon } from '../src/features/finance/money-format';
 test('UI-D1 summary formats retain zero, small signed values, missing and exact decimals', () => {
   assert.equal(displayWon(1234567890), '12.3억원');
   assert.equal(displayWon('-1'), '-1원');
@@ -25,6 +25,7 @@ test('equivalent decimal representations share compact monetary formatting', () 
   for (const value of [-12345.5, '-12345.5', '-12345.50']) assert.equal(displayWon(value), '−1.2만원');
   assert.equal(displayWon('-0.000001'), '-0.000001원');
   assert.equal(displayWon('0.000001'), '0.000001원');
+  assert.equal(exactWon('12345.5000'), '12,345.5000원');
   assert.equal(displayWon('-0.00'), displayWon(0));
   assert.equal(displayWon('0001.0'), displayWon(1));
   assert.equal(displayWon(0.0000001), displayWon('0.0000001'));

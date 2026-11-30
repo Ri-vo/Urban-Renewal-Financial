@@ -9,7 +9,7 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
 
 ## 격리 검증
 
-빈 일회용 PostgreSQL 17 데이터베이스에 대한 연결만 PEAK_TEST_POSTGRES_DSN으로 제공한다. 비밀번호를 저장소나 로그에 기록하지 않는다. 아래 테스트가 0001 마이그레이션을 트랜잭션으로 적용한다. 운영 데이터베이스에서는 실행하지 않는다.
+빈 일회용 PostgreSQL 17 데이터베이스에 대한 연결만 PEAK_TEST_POSTGRES_DSN으로 제공한다. 비밀번호를 저장소나 로그에 기록하지 않는다. 아래 테스트가 0001–0003 마이그레이션을 트랜잭션으로 적용한다. 운영 데이터베이스에서는 실행하지 않는다.
 
     python -m pip install -r services/management/requirements-postgres.txt
     python -m unittest services.management.test_postgres_repository
@@ -18,8 +18,12 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
 
 ## 앱 연결 준비와 권한 분리
 
-- 격리 환경에서 0001과 0002를 순서대로 각각 트랜잭션으로 적용한다. 0002는 역할 생성 권한과 대상 객체의 권한을 부여할 수 있는 관리 계정으로 PostgreSQL 클러스터마다 한 번만 실행한다. 이미 같은 이름의 역할이 있으면 중단하므로 소유권과 멤버십을 확인한 뒤 진행한다.
+- 격리 환경에서 0001, 0002 및 0003을 순서대로 각각 트랜잭션으로 적용한다. 0002는 역할 생성 권한과 대상 객체의 권한을 부여할 수 있는 관리 계정으로 PostgreSQL 클러스터마다 한 번만 실행한다. 이미 같은 이름의 역할이 있으면 중단하므로 소유권과 멤버십을 확인한 뒤 진행한다.
 - 승인된 앱 로그인 계정에만 peak_management_app 멤버십과 대상 DB CONNECT 권한을 부여한다. 앱 로그인은 스키마나 테이블의 소유자가 아니어야 한다. 판본과 이력에 UPDATE/DELETE 권한이 없다.
 - 앱 시작 환경에 비밀 경로로 URF_MANAGEMENT_POSTGRES_DSN을 주입하고, python -m services.management.postgres_server --port 8767로 실행한다. 이 프로세스는 루프백에만 바인딩한다. DSN이 비어 있으면 기존 503 동작을 유지한다.
 - 잠금 대기 2초 및 SQL 문 실행 15초를 넘기면 PostgreSQL이 요청을 중단하고 트랜잭션을 롤백한다. HTTP 계약은 기존 management_operation_failed 503을 반환한다.
 - 운영 전환 전에는 업무 데이터로 복원 및 앱 중지·재시작 절차를 검증한다. 롤백은 PostgreSQL 앱 프로세스를 중지하고 기존 앱 시작 설정으로 되돌린 뒤 Business DB를 보존한다.
+
+## 0003 익명 워크스페이스 소유권
+
+0001–0002 이후 0003_workspace_ownership.sql을 관리 계정으로 트랜잭션 적용한다. 기존 행은 빈 workspace_id에 남으며 공개 쿠키로 접근할 수 없다. 모든 프로젝트·기준·전망·이력 읽기는 선택된 서버 검증 workspace_id로 제한된다. 동일 proposal_id는 서로 다른 워크스페이스에서 독립 등록할 수 있다. 앱의 소유권 변경 권한은 제거한다. 이 정책은 DB 계정별 RLS가 아니라 애플리케이션 저장소의 스코프 검증이다. 마이그레이션 후 이전 버전 앱을 공개 ingress에 노출하면 격리가 깨지므로 롤백 시 외부 ingress를 먼저 닫고 호환되는 소유권 버전으로만 복구한다.

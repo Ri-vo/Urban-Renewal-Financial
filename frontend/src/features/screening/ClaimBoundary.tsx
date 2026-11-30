@@ -3,6 +3,7 @@ import type { Session } from '../../contracts';
 import { reviewState } from '../../state';
 import { claimGuidance } from '../site-selection/candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
+import { evidenceRightsRestricted, evidenceUrl, selectedEvidenceRow } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
@@ -27,18 +28,6 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
   scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
 };
 
-// 합성(mock) 자료일 때 근거 열람에 보여줄 예시 값 · 캔버스 시안과 같은 문구
-// TODO(API): 실제 원천(recorded·live)이면 이 표 대신 claim 값이 그대로 표시된다.
-const exampleEvidence: Record<keyof typeof axisNames, { src: string; date: string; ver: string; scope: string; why: string }> = {
-  catalog: { src: '합성 후보 목록', date: '미확인', ver: '합성 자료 v1', scope: '후보 1건', why: '목록 범위가 일부 지역으로 제한됨' },
-  official_identity: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '공식 사업 식별자와 연결되지 않음' },
-  spatial: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '법정 대지·필지 경계 미확인' },
-  administrative_edition: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '유효 인가·변경 고시를 찾지 못함' },
-  legal_applicability: { src: '자동 판정 꺼짐', date: '해당 없음', ver: '해당 없음', scope: '판정하지 않음', why: '조례·예외 조건은 전문가 독립 검토 대상' },
-  finance_input: { src: '사용자 가정', date: '입력 시점', ver: '가정', scope: '금융 계산에 사용하는 가정', why: '검토를 위해 입력한 가정' },
-  scenario: { src: '없음', date: '해당 없음', ver: '없음', scope: '없음', why: '계산 실행 전' },
-};
-
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
 const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unknown: 'neutral', not_tested: 'neutral' } as const;
 
@@ -49,7 +38,17 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
   const axis = claim.axes[selected];
-  const example = claim.mode === 'mock' ? exampleEvidence[selected] : null;
+  const selectedRow = selectedEvidenceRow(session.view.source, session.view.mapping.site_id, session.view.mapping.site_version);
+  const permitted = !!selectedRow && !evidenceRightsRestricted(selectedRow.usage_rights) &&
+    !evidenceRightsRestricted(claim.usage_rights) && !evidenceRightsRestricted(session.view.source.usage_rights);
+  const sources = permitted ? axis.source.filter(item => !evidenceRightsRestricted(item.usage_rights)) : [];
+  const sourceNames = [...new Set(sources.flatMap(item => typeof item.source_id === 'string' ? [item.source_id] : []))];
+  const versions = [...new Set(sources.flatMap(item => typeof item.source_version === 'string' ? [item.source_version] : []))];
+  const urls = [...new Set(sources.flatMap(item => {
+    if (item.document_access === 'access_denied') return [];
+    const url = evidenceUrl(item.source_url);
+    return url ? [url] : [];
+  }))];
   return <div className="cv-stack-32">
     <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
     <div className="cv-split-right">
@@ -90,11 +89,11 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <button key={key} type="button" className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
         <div className="cv-panel cv-evidence-detail" aria-live="polite">
           <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
-          <div className="cv-evidence-meta">{[['출처', example?.src ?? `${modeLabel(claim.mode)} · ${rightsLabel(claim.usage_rights)}`], ['기준일', axis.as_of.join(', ') || example?.date || '미확인'], ['판본', example?.ver ?? claimVersionLabel(claim.version)], ['적용 범위', example?.scope ?? plainText(axis.scope)]].map(([k, v]) =>
+          <div className="cv-evidence-meta">{[['출처', sourceNames.join(', ') || '미확인'], ['기준일', axis.as_of.join(', ') || '미확인'], ['판본', versions.join(', ') || '미확인'], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : `원문 미제공 · ${reasonLabel(axis.reason, selected)}`}</p></div>
-          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
-          {!example && <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>}
+          <div className="cv-evidence-source"><span className="cv-small">원문</span>{urls.length ? urls.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>) : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}</div>
+          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {reasonLabel(axis.reason, selected)}</p>
+          <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>
         </div>
       </div>
     </section>

@@ -9,6 +9,7 @@ revision_image='^peak-local:[a-f0-9]{40}$'
 [[ "$image" =~ $revision_image ]] || { echo 'Invalid local revision image' >&2; exit 2; }
 [[ "$root" = /* && "$release" = "$root"/releases/* && "$release" != *..* ]] || { echo 'Invalid release path' >&2; exit 2; }
 test -f "$root/deploy.env" && test -f "$root/runtime.env" && test -d "$root/secrets" || { echo 'Missing server configuration' >&2; exit 2; }
+cd -- "$root"
 mkdir -p "$root/data"
 exec 9>"$root/deploy.lock"
 flock -x 9

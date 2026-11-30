@@ -7,6 +7,7 @@ operation=${2:-poll}
 [[ "$root" = /* ]] || exit 2
 case "$operation" in poll|retry|rollback) ;; *) exit 2 ;; esac
 controller=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+cd -- "$root"
 mkdir -p -- "$root/releases" "$root/failed"
 exec 9>"$root/update.lock"
 flock -x 9

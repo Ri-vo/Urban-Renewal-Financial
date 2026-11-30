@@ -26,16 +26,19 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
   const [query, setQuery] = useState<CatalogQuery>({ page: 1, page_size: 20 });
   const [state, setState] = useState<CatalogState>({ status: 'loading' });
 
+  const [filterOptions, setFilterOptions] = useState<Reply['filter_options']>();
   const [selectedId, setSelectedId] = useState('');
   const [detailOpen, setDetailOpen] = useState(false);
   const selectedButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    void request.run(signal => api.catalog(query, signal), outcome => {
+    void request.run(signal => api.catalog({ ...query, include_filters: 1 }, signal), outcome => {
       if ('error' in outcome) {
+        setFilterOptions(undefined);
         setState({ status: 'error' });
         return;
       }
+      setFilterOptions(outcome.value.filter_options);
       setState({ status: outcome.value.state, reply: outcome.value });
     });
     return () => request.invalidate();
@@ -57,6 +60,14 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
   const selected = reply?.records.find(record => record.catalog_id === selectedId);
   const pageCount = reply ? Math.ceil(reply.total / reply.page_size) : 0;
   const canReset = labels.some(([key]) => draft[key] || query[key]) || (query.page ?? 1) > 1;
+  const choices = {
+    province: filterOptions?.provinces ?? [],
+    city: [...new Set(filterOptions?.cities
+      .filter(city => !draft.province || city.province === draft.province)
+      .map(city => city.name))],
+    type: filterOptions?.types ?? [],
+    stage: filterOptions?.stages ?? [],
+  };
   return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
     <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
       {reply && <span className="cv-small">전체 스냅샷 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
@@ -66,8 +77,17 @@ export function NationwideCatalog({ api }: { api: CatalogApi }) {
       load({ ...draft, page: 1, page_size: 20 });
     }}>
       {labels.map(([key, label]) => <label key={key}>{label}
-        <input type={key === 'q' ? 'search' : 'text'} value={draft[key] ?? ''} maxLength={100}
-          onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
+        {key === 'q' ? <input type="search" value={draft.q ?? ''} maxLength={100}
+          onChange={event => setDraft({ ...draft, q: event.target.value })} /> :
+          <select disabled={!filterOptions} value={draft[key] ?? ''} onChange={event => {
+            const value = event.target.value;
+            setDraft(current => key === 'province'
+              ? { ...current, province: value, city: '' }
+              : { ...current, [key]: value });
+          }}>
+            <option value="">전체</option>
+            {choices[key].map(value => <option key={value} value={value}>{value}</option>)}
+          </select>}
       </label>)}
       <button type="submit" className="primary">전국 검색</button>
       <button type="button" className="secondary" disabled={!canReset} onClick={resetSearch}>초기화</button>

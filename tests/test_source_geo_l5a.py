@@ -50,6 +50,9 @@ class EvidenceDB:
             return Result([(r['source_row'], r['raw']) for r in self.records if r['source_row'] in args[1]])
         if 'FROM catalog.redevelopment_projects' in sql:
             records = self.records
+            if 'SELECT DISTINCT province,district,project_type,stage' in sql:
+                fields = atlas_catalog.R6.FIELDS
+                return Result(list({tuple(r['raw'][fields[i]] for i in (0, 1, 4, 3)) for r in records}))
             vals = list(args[1:])
             if 'strpos(lower' in sql:
                 q = vals.pop(0); vals = vals[2:]
@@ -78,6 +81,22 @@ def database(monkeypatch):
                                     'q=고척', 'stage=없는단계', 'page=999'])
 def test_r6_db_matches_file(database, query):
     assert pg.catalog(query) == atlas_catalog.search(query)
+
+
+def test_catalog_filter_options_offer_the_entire_snapshot_even_for_empty_results(database):
+    first = atlas_catalog.search('include_filters=1&page_size=1')
+    empty = pg.catalog('include_filters=1&q=no-such-catalog-project')
+    assert first == pg.catalog('include_filters=1&page_size=1')
+    assert empty['total'] == 0
+    assert empty['filter_options'] == first['filter_options']
+    options = first['filter_options']
+    assert len(options['provinces']) > 1
+    assert len(options['cities']) > len(options['provinces'])
+    assert all(item['province'] in options['provinces'] or item['province'] == ''
+               for item in options['cities'])
+    for search in (atlas_catalog.search, pg.catalog):
+        with pytest.raises(ValueError, match='invalid_catalog_query'):
+            search('include_filters=bad')
 
 
 def test_r6_missing_or_tampered_review_fails_closed(database):

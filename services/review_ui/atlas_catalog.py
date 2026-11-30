@@ -21,19 +21,39 @@ def _parse_snapshot(raw):
     return records
 
 
+def filter_options(rows):
+    provinces, cities, types, stages = set(), set(), set(), set()
+    for row in rows:
+        province, city, project_type, stage = (value.strip() for value in row)
+        if province not in R6.MISSING:
+            provinces.add(province)
+        if city not in R6.MISSING:
+            cities.add((province if province not in R6.MISSING else '', city))
+        if project_type not in R6.MISSING:
+            types.add(project_type)
+        if stage not in R6.MISSING:
+            stages.add(stage)
+    return {
+        'provinces': sorted(provinces),
+        'cities': [{'province': province, 'name': city} for province, city in sorted(cities)],
+        'types': sorted(types),
+        'stages': sorted(stages),
+    }
+
+
 def search(query, *, today=None):
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size'}
+    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters'}
     if set(params) - allowed or any(len(v) != 1 or len(v[0]) > 100 for v in params.values()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
     try:
         page = int(values.get('page', '1'))
         size = int(values.get('page_size', '20'))
-        if page < 1 or not 1 <= size <= 100:
+        if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
@@ -69,10 +89,16 @@ def search(query, *, today=None):
         output.append(item)
     reference = date.fromisoformat(source['reference_date'])
     stale = (today or date.today()) > reference + timedelta(days=365)
-    return {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
+    response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
             'state': 'stale' if stale else ('ready' if matched else 'empty'),
             'source': source, 'total_snapshot_records': len(records), 'total': len(matched),
             'page': page, 'page_size': size, 'records': output,
             'limitations': ['Historical catalog observations; current status and coverage are unverified.',
                             'Identity-only review does not verify geometry, legal applicability or investment availability.',
                             'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}
+    if values.get('include_filters') == '1':
+        response['filter_options'] = filter_options(
+            (r['raw'][fields[0]], r['raw'][fields[1]], r['raw'][fields[4]], r['raw'][fields[3]])
+            for r in records
+        )
+    return response

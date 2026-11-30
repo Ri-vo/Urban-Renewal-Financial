@@ -59,7 +59,9 @@ class IndexedParcelInventory:
                       'reference_date': None, 'map_area_m2': area}
         if attributes:
             shard, source_row, source_attributes = raw
-            properties.update(source_shard=shard, source_row=source_row, source_attributes=json.loads(source_attributes))
+            properties.update(source_shard=shard, source_row=source_row,
+                              source_attributes=json.loads(source_attributes)
+                              if isinstance(source_attributes, str) else source_attributes)
         return {'type': 'Feature', 'geometry': mapping(shapely.orient_polygons(geom)), 'properties': properties}
 
     @staticmethod
@@ -98,17 +100,20 @@ class IndexedParcelInventory:
 
     def candidates(self, pnus):
         return [(p['source_edition'], None, p['pnu'], f['geometry'])
-                for f in self.find_parcels(pnus=pnus, limit=len(pnus)) for p in [f['properties']]]
+                for f in self.find_parcels(pnus=pnus, limit=len(pnus), attributes=False)
+                for p in [f['properties']]]
 
-    def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
+    def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):
         result = {}
-        columns = 'pnu,address,area,geometry,shard,source_row,attributes'
+        columns = 'pnu,address,area,geometry'
+        if attributes:
+            columns += ',shard,source_row,attributes'
         for region, (path, edition, _, _) in self.files.items():
             with self._open(path) as db:
                 def add(rows):
                     for row in rows:
                         if row[0] not in result:
-                            result[row[0]] = self._feature(row, region, edition, self._wgs(row[3]), attributes=True)
+                            result[row[0]] = self._feature(row, region, edition, self._wgs(row[3]), attributes=attributes)
                         if len(result) >= limit:
                             return True
                     return False

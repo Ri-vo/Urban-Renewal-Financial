@@ -31,10 +31,15 @@ async function run() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     let missingIndex = false;
+    let catalogUnavailable = false;
     let delay = false;
     let release;
     await page.route(origin + '/**', async route => {
       const url = new URL(route.request().url());
+      if (catalogUnavailable && url.pathname === '/api/atlas/catalog') {
+        await route.fulfill({ status: 503, json: { error: 'catalog_unavailable' } });
+        return;
+      }
       const reply = await bridge(url.pathname + url.search, missingIndex);
       const body = Buffer.from(reply.body, 'base64');
       if (process.env.ATLAS_DEBUG && url.pathname.startsWith('/api')) console.log(url.pathname + url.search, reply.status, body.toString().slice(0, 180));
@@ -49,6 +54,51 @@ async function run() {
       await route.fulfill({ status: reply.status, headers: reply.headers, body });
     });
     await page.goto(origin + '/#/atlas');
+    const catalog = page.locator('section[aria-labelledby="catalog-title"]');
+    const [province, city, type, stage] = await Promise.all(
+      [0, 1, 2, 3].map(index => catalog.getByRole('combobox').nth(index)));
+    await catalog.locator('.cv-catalog-status.is-ready,.cv-catalog-status.is-stale').waitFor();
+    const choices = control => control.locator('option').evaluateAll(options =>
+      options.map(option => option.value).filter(Boolean));
+    const provinces = await choices(province);
+    assert(provinces.length > 1);
+    assert((await choices(type)).length > 1);
+    assert((await choices(stage)).length > 1);
+    const allCities = await choices(city);
+    await province.selectOption(provinces[0]);
+    const localCities = await choices(city);
+    assert(localCities.length > 0 && localCities.length < allCities.length);
+    await city.selectOption(localCities[0]);
+    await province.selectOption(provinces[1]);
+    assert.equal(await city.inputValue(), '');
+    await province.selectOption(provinces[0]);
+    await city.selectOption(localCities[0]);
+    const form = catalog.locator('form');
+    const catalogSearch = form.locator('button[type="submit"]');
+    const waitCatalog = () => page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/atlas/catalog');
+    const [filtered] = await Promise.all([waitCatalog(), catalogSearch.click()]);
+    const filteredData = await filtered.json();
+    assert(filteredData.total > 0 && filteredData.total < 1566);
+    const params = new URL(filtered.url()).searchParams;
+    assert.equal(params.get('province'), provinces[0]);
+    assert.equal(params.get('city'), localCities[0]);
+    await catalog.locator('tbody tr').first().waitFor();
+    await catalog.screenshot({ path: resolve(output, 'catalog-filters.png') });
+    await form.getByRole('searchbox').fill('this-catalog-candidate-does-not-exist');
+    const [empty] = await Promise.all([waitCatalog(), catalogSearch.click()]);
+    assert.equal((await empty.json()).total, 0);
+    assert.deepEqual(await choices(city), localCities);
+    catalogUnavailable = true;
+    await catalogSearch.click();
+    await catalog.locator('.cv-catalog-status.is-error').waitFor();
+    assert(await province.isDisabled());
+    catalogUnavailable = false;
+    const [reset] = await Promise.all([waitCatalog(), form.locator('button[type="button"]').click()]);
+    assert.equal((await reset.json()).total, 1566);
+    assert.equal(await province.inputValue(), '');
+    assert.equal(await city.inputValue(), '');
+    assert.equal(await form.getByRole('searchbox').inputValue(), '');
     const section = page.locator('section[aria-labelledby="parcel-map-title"]');
     // Atlas B안 · 레이어는 왼쪽 레이어 카드(지도 밖)에서 켜고, 상태도 카드 안에 표시한다
     const layerPanel = page.getByRole('region', { name: '레이어', exact: true });

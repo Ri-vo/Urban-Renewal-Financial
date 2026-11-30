@@ -94,14 +94,16 @@ class PostgresParcelInventory:
                     break
         return features, 'unknown', sources
 
-    def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
+    def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):
         result = {}
+        columns = 'pnu,address,area_m2,public.ST_AsBinary(geom)'
+        if attributes:
+            columns += ',source_shard,source_row,attributes'
         with connection() as db:
             editions(db, 'parcel_editions', PARCEL_EDITIONS)
             for edition in PARCEL_EDITIONS:
                 region = edition.split('_')[2]
                 selected = sorted(p for p in pnus if p[:2] == region)[:limit]
-                columns = 'pnu,address,area_m2,public.ST_AsBinary(geom),source_shard,source_row,attributes'
                 queries = []
                 if selected:
                     queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND pnu=ANY(%s) ORDER BY pnu LIMIT %s', (edition, selected, limit)))
@@ -116,17 +118,16 @@ class PostgresParcelInventory:
                 for sql, args in queries:
                     for row in db.execute(sql, args):
                         if row[0] not in result:
-                            raw = list(row)
-                            raw[6] = json.dumps(raw[6], ensure_ascii=False)
                             geom = IndexedParcelInventory._wgs(bytes(row[3]))
-                            result[row[0]] = IndexedParcelInventory._feature(raw, region, edition, geom, attributes=True)
+                            result[row[0]] = IndexedParcelInventory._feature(row, region, edition, geom, attributes=attributes)
                         if len(result) >= limit:
                             return list(result.values())
         return list(result.values())
 
     def candidates(self, pnus):
         return [(p['source_edition'], None, p['pnu'], f['geometry'])
-                for f in self.find_parcels(pnus=pnus, limit=len(pnus)) for p in [f['properties']]]
+                for f in self.find_parcels(pnus=pnus, limit=len(pnus), attributes=False)
+                for p in [f['properties']]]
 
 
 def buildings(query):
@@ -167,16 +168,16 @@ def buildings(query):
 
 
 def catalog(query, *, today=None):
-    from .atlas_catalog import R6
+    from .atlas_catalog import R6, filter_options
     from .evidence_packets import r6_packets
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size'} or any(
+        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters'} or any(
                 len(v) != 1 or len(v[0]) > 100 for v in params.values()):
             raise ValueError()
         values = {k: v[0].strip() for k, v in params.items()}
         page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
-        if page < 1 or not 1 <= size <= 100:
+        if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
@@ -209,6 +210,12 @@ def catalog(query, *, today=None):
         rows = [] if offset >= total else db.execute(
             f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
             [*args, size, offset]).fetchall()
+        options = None
+        if values.get('include_filters') == '1':
+            options = filter_options(db.execute(
+                '''SELECT DISTINCT province,district,project_type,stage
+                   FROM catalog.redevelopment_projects WHERE snapshot_id=%s''',
+                (snapshot,)).fetchall())
     output = []
     for ordinal, raw in rows:
         item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
@@ -221,10 +228,13 @@ def catalog(query, *, today=None):
                     coordinates=None, legal_site_area=None)
         output.append(item)
     stale = (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365)
-    return {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
+    response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
             'state': 'stale' if stale else ('ready' if total else 'empty'), 'source': source,
             'total_snapshot_records': total_snapshot, 'total': total, 'page': page, 'page_size': size,
             'records': output, 'limitations': [
                 'Historical catalog observations; current status and coverage are unverified.',
                 'Identity-only review does not verify geometry, legal applicability or investment availability.',
                 'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}
+    if options is not None:
+        response['filter_options'] = options
+    return response

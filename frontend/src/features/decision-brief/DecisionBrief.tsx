@@ -1,4 +1,4 @@
-import { modeLabel } from '../screening/evidence-copy';
+import { modeLabel, sourceName } from '../screening/evidence-copy';
 import type { ReactNode } from 'react';
 import { StressResult } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
@@ -45,11 +45,11 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   return <section>
     <h3>{title}</h3>
     {evidence ? <>
-      <p>원천 판본 {evidence.sourceVersion} · 자료 모드 {evidence.mode}</p>
+      <p>원천 판본 {evidence.sourceVersion} · 자료 방식 {modeLabel(evidence.mode)}</p>
       {evidence.references.length > 0 ? <div className="evidence-table"><table aria-label={title}>
         <thead><tr><th scope="col">출처</th><th scope="col">자료 판본</th><th scope="col">기준일</th></tr></thead>
         <tbody>{evidence.references.map(reference => <tr key={JSON.stringify(reference)}>
-          <td>{reference.sourceId ?? '미확인'}</td><td>{reference.version ?? '미확인'}</td>
+          <td>{sourceName(reference.sourceId)}</td><td>{reference.version ?? '미확인'}</td>
           <td>{reference.referenceDate ?? '미확인'}</td>
         </tr>)}</tbody>
       </table></div> : <p>출처·자료 판본·기준일 미확인</p>}
@@ -95,7 +95,7 @@ export function DecisionBrief({ proposalId, onRegistered, session, baseline, com
   const siteRecord = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id);
   const siteNameValue = siteRecord?.fields.site_name?.value;
   const siteName = typeof siteNameValue === 'string' ? siteNameValue.trim() : '';
-  const siteLabel = siteName || (session?.view.mapping.site_id ?? restoredRequest?.plan.site_id ?? '미연결');
+  const siteLabel = siteName || (session || restoredRequest ? '사업지 이름 미확인' : '미연결');
   const project = session?.view.source.project_review;
   const appliedFootprint = request && (request.plan.areas as { building_footprint_m2?: unknown } | undefined)?.building_footprint_m2;
   const footprint = typeof appliedFootprint === 'string' || typeof appliedFootprint === 'number' ? appliedFootprint : null;

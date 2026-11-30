@@ -4,6 +4,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sessionSchema } from '../src/contracts';
 import { Finance } from '../src/features/finance/FinanceResults';
+import { DecisionBrief } from '../src/features/decision-brief/DecisionBrief';
+import { ClaimBoundary } from '../src/features/screening/ClaimBoundary';
+import { sourceName } from '../src/features/screening/evidence-copy';
 import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/features/finance/finance-disclosure';
 import { hideResult, reviewState } from '../src/state';
 
@@ -160,4 +163,25 @@ test('cash deficit and distribution warning are explained without claiming real 
   assert.match(html, /실제 사업의 분배 가능성을 확정하는 판정은 아닙니다/);
   assert.match(html, /이것만으로 만기 상환 실패라고 판단하지 않습니다/);
   assert.match(html, /차입잔액 0원이어도 월말 부족액이 남으면/);
+});
+
+
+test('presentation keeps identifiers and calculation errors out of ordinary screens', () => {
+  const current = session();
+  current.view.calculation_state = 'error';
+  current.view.calculation_error = { code: 'internal_calculation_failure', retryable: true };
+  const finance = renderToStaticMarkup(createElement(Finance, { session: current }));
+  assert.match(finance, /금융 가정과 일정을 확인한 뒤 재계산/);
+  assert.doesNotMatch(finance, /internal_calculation_failure/);
+  const brief = renderToStaticMarkup(createElement(DecisionBrief, {
+    session: current, baseline: null, comparison: null, review: { decision: '', note: '' },
+    storageUnavailable: false, onRetrySave() {}, busy: false, editable: true, onChange() {},
+  }));
+  assert.match(brief, /사업지 이름 미확인/);
+  assert.doesNotMatch(brief, />synthetic</);
+  const claims = renderToStaticMarkup(createElement(ClaimBoundary, { session: current }));
+  assert.doesNotMatch(claims, /실제 화면에서는|합성 자료 v1/);
+  assert.match(claims, /법적 적용 미판정/);
+  assert.equal(sourceName('OA-22856'), '서울시 정비사업 목록');
+  assert.equal(sourceName('internal-source'), '출처명 미확인');
 });

@@ -104,3 +104,6 @@ const observationLabels: Record<string, string> = {
   observed_guideline_statement: '지침 문구 관측', source_internal_inconsistency_do_not_silently_correct: '원천 내부 불일치 · 임의 보정 안 함',
 };
 export const observationLabel = (status?: string | null) => (status && observationLabels[status]) || '상태 미분류';
+
+/** 표시 가능한 출처명만 제공하며, 알 수 없는 식별자는 원문 링크와 판본으로 확인한다. */
+export const sourceName = (id?: string | null) => id === 'OA-22856' ? '서울시 정비사업 목록' : '출처명 미확인';

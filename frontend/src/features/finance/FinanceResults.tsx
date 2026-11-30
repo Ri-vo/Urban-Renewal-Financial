@@ -104,7 +104,6 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
     <p className="peak-notice" role="status">{session?.view.calculation_error
       ? '현재 조건으로 결과를 계산하지 못했습니다. 금융 가정과 일정을 확인한 뒤 재계산하세요.'
       : '미산정 · 현재 입력으로 재계산하세요.'}</p>
-    {session?.view.calculation_error && <details><summary>문의용 계산 오류 정보</summary>{session.view.calculation_error.code}</details>}
   </section>;
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';

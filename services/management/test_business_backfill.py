@@ -6,8 +6,9 @@ from decimal import Decimal
 import os
 from pathlib import Path
 import unittest
+from unittest.mock import Mock
 
-from services.management.backfill_business_tables import _rows, copy_and_verify
+from services.management.backfill_business_tables import _rows, copy_and_verify, read_verified_business_tables
 from services.management.postgres_repository import PostgresRepository
 from services.management.repository import MemoryRepository
 from services.management.service import ManagementService
@@ -42,6 +43,24 @@ def populate(repository):
 
 
 class BusinessProjectionTests(unittest.TestCase):
+    def test_verified_read_preserves_business_state_and_rejects_missing_rows(self):
+        repository = MemoryRepository()
+        populate(repository)
+        with repository.transaction() as stored:
+            state = deepcopy(stored)
+
+        expected_rows = _rows(state)
+        connection = Mock()
+        connection.execute.side_effect = [list(reversed(rows)) for rows in expected_rows.values()]
+        result = deepcopy(state)
+        read_verified_business_tables(connection, result)
+        self.assertEqual(result, state)
+
+        connection.execute.side_effect = [[]]
+        with self.assertRaisesRegex(ValueError, "milestones"):
+            read_verified_business_tables(connection, result)
+        self.assertEqual(result, state)
+
     def test_current_values_and_historical_boundaries(self):
         repository = MemoryRepository()
         pid, first, second = populate(repository)

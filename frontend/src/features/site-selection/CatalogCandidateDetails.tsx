@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { ApiError, type createApiClient } from '../../api';
+import type { SourceSelection } from '../../contracts';
+import type { Source } from './CandidateSelection';
 import type { CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
 
@@ -10,10 +13,30 @@ const verificationLabels = {
 
 type Membership = Awaited<ReturnType<typeof loadCatalogMembership>>;
 
-export function CatalogCandidateDetails({ record, onBack }: { record: CatalogRecord; onBack: () => void }) {
+export type ProjectActions = {
+  busy: boolean; connectLock?: string; activeSnapshot?: string; currentReview?: string;
+  onSource: (selection: SourceSelection, source: Source, original: Source) => void;
+  onResume?: () => void;
+  onProjectMarket?: (opener: HTMLElement, source: Source) => void;
+};
+type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'>;
+export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock, activeSnapshot, currentReview,
+  onSource, onResume, onProjectMarket }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
+  const [lookup, setLookup] = useState<{ source?: Source; error?: 'unavailable' | 'failed' }>({});
+  const [confirmed, setConfirmed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const request = new AbortController();
+    void api.projectSource(record.catalog_id, request.signal).then(
+      reply => { if (!request.signal.aborted) setLookup({ source: reply.response }); },
+      error => { if (!request.signal.aborted) setLookup({ error: error instanceof ApiError && error.status === 404
+        ? 'unavailable' : 'failed' }); },
+    );
+    return () => request.abort();
+  }, [api, record.catalog_id, retry]);
   useEffect(() => {
     heading.current?.focus();
     const request = new AbortController();
@@ -30,30 +53,58 @@ export function CatalogCandidateDetails({ record, onBack }: { record: CatalogRec
   const official = relationships.filter(row =>
     row.pnu_identity.status === 'success' && row.official_membership.status === 'success');
   const source = record.source_snapshot;
+  const project = lookup.source?.project_review;
+  const isActive = activeSnapshot !== undefined && activeSnapshot === lookup.source?.snapshot_id;
+  function connect() {
+    const selected = lookup.source;
+    const site = selected?.records?.[0];
+    if (!selected || !site || !project || !confirmed) return;
+    onSource({ source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: selected.snapshot_id,
+      site_id: site.site_id, use_fallback: false, confirm_assumptions: true }, selected, selected);
+  }
   return <section className="cv-surface cv-atlas-detail" aria-label="전국 카탈로그 후보 상세">
-    <h3 ref={heading} tabIndex={-1}>{record.raw_fields['구역명칭']}</h3>
-    <button type="button" className="secondary" onClick={onBack}>목록으로 돌아가기</button>
-    <dl>
-      <dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd>
-      <dt>사업 유형</dt><dd>{record.raw_fields['사업유형']?.trim() || '미확인'}</dd>
-      <dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd>
-      <dt>원천</dt><dd><a href={source.url}>국토교통부 전국 도시정비사업 CSV</a> · {record.source_row}행</dd>
-      <dt>자료 기준일</dt><dd>{source.reference_date}</dd>
-      <dt>후보 ID</dt><dd style={{ overflowWrap: 'anywhere' }}>{record.catalog_id}</dd>
-      <dt>검토 상태</dt><dd>{verificationLabels[record.verification]}</dd>
-      <dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd>
-      <dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd>
-      <dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd>
-      <dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd>
+    <div className="cv-head-row"><h3 ref={heading} tabIndex={-1}>{record.raw_fields['구역명칭']}</h3>
+      <button type="button" className="secondary" onClick={onBack}>목록으로 돌아가기</button></div>
+    <div className="cv-atlas-connection">
+      {project ? <>
+        <strong>부분 자료로 검토 가능</strong>
+        <p>연결된 사업지 자료를 개발안과 사업수지에서 확인할 수 있습니다. 미확인 항목은 미입력으로 시작합니다.</p>
+        {isActive ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
+          : connectLock ? <p>{connectLock}</p> : <>
+            <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
+              onChange={event => setConfirmed(event.target.checked)} /> 기록된 사업지와 검토 자료의 범위를 확인했습니다.</label>
+            <button type="button" className="primary" disabled={busy || !confirmed} onClick={connect}>
+              {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
+            </button>
+          </>}
+        {lookup.source && onProjectMarket && <button type="button" onClick={event => {
+          if (lookup.source) onProjectMarket(event.currentTarget, lookup.source);
+        }}>이 사업지 시장 근거</button>}
+      </> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
+        : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
+      {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}
+    </div>
+    <dl className="cv-project-facts">
+      <div><dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd></div>
+      <div><dt>사업 유형</dt><dd>{record.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>
+      <div><dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
+      <div><dt>원천</dt><dd><a href={source.url}>국토교통부 전국 도시정비사업 CSV</a></dd></div>
+      <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
+      <div><dt>카탈로그 검토 상태</dt><dd>{project ? <a href={project.identity_url}>공식 사업지 기록 연결</a> : verificationLabels[record.verification]}</dd></div>
+      <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
+      <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
+      <div><dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd></div>
+      <div><dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd></div>
     </dl>
-    <p role="status">{failed ? 'R8 필지 근거를 조회하지 못했습니다.'
-      : !membership ? 'R8 필지 근거를 확인하는 중입니다.'
+
+    <p role="status">{failed ? '필지 근거를 조회하지 못했습니다.'
+      : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`
       : '검증된 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
-    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : '공식 사업지·필지 소속 미확인'}</p>
+    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : project ? '공식 필지 소속 미확인' : '공식 사업지·필지 소속 미확인'}</p>
     {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>
       필지번호 {row.pnu} · 근거 판본 {row.source_version}
     </li>)}</ul>}
-    <p>현재 사업 상태와 경제성은 미확인입니다. 사업지 검토는 등록 후보 목록에서 시작할 수 있습니다.</p>
+    <p>현재 사업 상태와 경제성은 미확인입니다.</p>
   </section>;
 }

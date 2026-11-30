@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
+import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
@@ -18,6 +19,7 @@ export interface LiveReview {
   baseline: ReviewRequest | null;
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
+  timing?: TimingReply | null;
   decisionInherited: boolean;
 }
 export interface ReviewWorkspaceProps {
@@ -25,16 +27,21 @@ export interface ReviewWorkspaceProps {
   memoRevision?: number;
   entryRequest?: { mode: 'candidate' | 'assumed'; sequence: number };
   onEntryHandled?: () => void;
+  independent?: boolean;
+  onOpenIndependent?: () => void;
+  onOpenCandidate?: () => void;
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
   onCapture?: (live: LiveReview, rawDraft: string, entryMode: 'candidate' | 'assumed') => boolean;
-  onRebound?: (origin: LiveReview, target: LiveReview, rawDraft: string) => boolean;
   liveReview?: LiveReview;
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
   onDraftSaved?: () => void;
 }
+const independentDraftKey = 'peak:independent-review:inputs';
+const workspaceModeKey = 'peak:workspace-mode';
+
 const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, originProposalId } = useWorkspace();
@@ -45,9 +52,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     catch { return { value: emptyPipeline(), warning: '탭 저장 접근 실패 · 현재 화면에서만 유지' }; }
   });
   const [pipeline, setPipeline] = useState(loaded.value);
+  const [independent, setIndependent] = useState(() => {
+    try { return !loaded.value.activeId && sessionStorage.getItem(workspaceModeKey) === 'independent'; }
+    catch { return false; }
+  });
   const [identityIssues, setIdentityIssues] = useState(() => new Map<string, string>());
   const liveReviews = useRef(new Map<string, LiveReview>());
-  const reboundContexts = useRef(new Set<string>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
   const [, setDraftRevision] = useState(0);
@@ -137,23 +147,18 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     if (!registered || active || !siteReference(evidence.identity)) return false;
     // The new DealCase owns this Atlas session; grouping never shares it with another case.
     liveReviews.current.set(id, live);
+    liveReviews.current.delete(reviewId);
     return true;
   }
-  const reviewId = active?.local_deal_id ?? 'legacy-review';
-  function openRebound(origin: LiveReview, target: LiveReview, rawDraft: string) {
-    const { mapping, source } = target.session.view;
-    const name = source.records?.[0]?.fields.site_name?.value;
-    const id = crypto.randomUUID();
-    if (!register({ local_deal_id: id, display_name: typeof name === 'string' ? name : mapping.site_id,
-      entry_origin: 'atlas', provenance: '기록 자료에서 선택',
-      official_id_hint: '', lifecycle: 'active', created_at: new Date().toISOString(),
-      ...identityFromSession(target.session) }, rawDraft)) return false;
-    liveReviews.current.set(reviewId, origin);
-    liveReviews.current.set(id, target);
-    reboundContexts.current.add(reviewId);
-    reboundContexts.current.add(id);
-    pendingDetailFocus.current = id;
-    return true;
+  const reviewId = active?.local_deal_id ?? (independent ? 'independent-review' : 'legacy-review');
+  function openReview(mode: 'candidate' | 'assumed', resume = false) {
+    if (active && !commit({ ...pipeline, activeId: null })) return;
+    const nextIndependent = mode === 'assumed';
+    setIndependent(nextIndependent);
+    try { sessionStorage.setItem(workspaceModeKey, nextIndependent ? 'independent' : 'candidate'); }
+    catch { /* Mode can still be changed in memory. */ }
+    setEntryRequest(value => ({ mode, sequence: (value?.sequence ?? 0) + 1 }));
+    navigate(nextIndependent || (resume && liveReviews.current.has('legacy-review')) ? 'finance' : 'atlas');
   }
   useEffect(() => {
     if (active && pendingDetailFocus.current === active.local_deal_id) {
@@ -215,13 +220,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
         {[
           { image: 'entry-atlas', stage: '후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다', label: '후보 탐색 열기', action: () => {
-            if (!commit({ ...pipeline, activeId: null })) return;
-            setEntryRequest(value => ({ mode: 'candidate', sequence: (value?.sequence ?? 0) + 1 })); navigate('atlas');
+            openReview('candidate');
           } },
           { image: 'entry-proposal', stage: '기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다', label: '제안 목록 열기', action: () => setHomeTab('existing') },
           { image: 'entry-assumed', stage: '명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다', label: '가정 분석 열기', action: () => {
-            if (!commit({ ...pipeline, activeId: null })) return;
-            setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
+            openReview('assumed');
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
@@ -292,23 +295,26 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
             </form>
             <details className="cv-review-history"><summary>이력·출처·복원 범위 확인</summary>
               <p>{overview.detail} · {overview.action}</p>
-              <p>local Deal ID {active.local_deal_id} · {active.lifecycle}</p><p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
+              <p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
               <p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p>
               <p>검토 메모는 이 제안의 동일 탭 기록에 저장됩니다</p>
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
             </details>
             <div className="cv-review-actions"><Button disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy} onClick={() => {
-              if (!commit({ ...pipeline, activeId: null })) return;
-              setEntryRequest(value => ({ mode: 'assumed', sequence: (value?.sequence ?? 0) + 1 })); navigate('finance');
+              openReview('assumed');
             }}>독립 가정 분석</Button></div>
           </aside>;
         })() : pipeline.cases.length > 0 && <aside className="cv-surface cv-review-detail cv-review-pick"><p>왼쪽 목록에서 검토할 제안을 고르세요</p></aside>}
       </div>}
       {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
     </div>
-    <Review key={active?.local_deal_id ?? 'legacy-review'} entryRequest={active ? undefined : entryRequest} draftStorageKey={active ? draftKey(active.local_deal_id) : undefined}
-      liveReview={liveReviews.current.get(reviewId)} retainLiveReview={reboundContexts.current.has(reviewId) || (activeId && siteReference(active?.identity ?? null)) ? live => liveReviews.current.set(reviewId, live) : undefined}
-      onRebound={openRebound} onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
+    <Review key={reviewId} entryRequest={active ? undefined : entryRequest}
+      draftStorageKey={active ? draftKey(active.local_deal_id) : independent ? independentDraftKey : undefined}
+      independent={!active && independent} onOpenIndependent={() => openReview('assumed')} onOpenCandidate={() => openReview('candidate', page === 'finance')}
+      liveReview={liveReviews.current.get(reviewId)}
+      retainLiveReview={!active || siteReference(active.identity)
+        ? live => liveReviews.current.set(reviewId, live) : undefined}
+      onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
       proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
   </>;
 }

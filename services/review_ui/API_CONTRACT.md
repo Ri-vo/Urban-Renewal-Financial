@@ -21,6 +21,30 @@ P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기
 - **Rule OFF.** Keep unapproved real rules inactive, legal status at `needs_expert`, and unknown thresholds null. A supported assumption-based scenario can still calculate.
 - **Finance safety.** Surface unsupported inputs and warnings, and suppress results when the current model cannot calculate. Scenario output carries no actual PF or distribution eligibility. See the [finance safety handoff](../x1_consumer/FINANCE_SAFETY_HANDOFF.md).
 
+## 등록 후보와 전국 후보의 기록 사업지 검토
+
+`GET /api/review/project-source?catalog_id=…`는 연결을 검토한 R6 행에 대해 기존
+`review-source-1` 응답과 `response.project_review`를 반환한다. 이 필드의 근거에는
+값, 상태, 문서 판본, 날짜, 주소, 해시(보존 시), 초기 입력 반영 여부가 포함된다.
+카탈로그의 확인된 행과 문서의 참조는 공식 필지 소속이나 현행 인허가를 보증하지 않는다.
+연결 검토가 없는 행은 404, 판본 또는 행의 불일치는 409, 조회·무결성 실패는 503이다.
+등록 후보는 같은 경로를 단일 `site_id`로 조회한다. 서버가 검토된 OA-22856 식별자를
+같은 R6 행에 연결하며, 클라이언트는 선택한 후보의 식별자와 판본이 맞을 때만 연결한다.
+
+`POST /api/review/sessions`의 기존 명시 확인 요청에 `catalog_id`를 추가하면 동일한
+사업지·자료 스냅샷을 다시 확인하고 기존 X1 세션을 생성한다. 이 경로는
+`source_case=recorded` 및 `use_fallback=false`를 요구하며 독립 분석 재결속을 받지 않는다.
+고척4의 인가 대지·건축·총연면적은 각각 독립된 필드이며, 분양공고 세대·면적·가격은
+최초 공고 범위에 한해 초기 DEV1 값이다. 신당10의 총세대·임대는 변경 계획 값이다.
+필지 교차, 정비구역 면적, 획지 면적 등은 공사비 기준면적에 대입하지 않는다.
+가격은 최초 공고 금액이며 계약 또는 수납 실적을 의미하지 않는다.
+`catalog_id`가 없는 기존 명시 확인 요청은 과거 저장 입력의 재구성 및 회귀·호환성
+호출에 사용된다. 기존 가정의 출처와 보관 판본은 그대로 비교한다.
+월별 일정, 공사비 기준·지출 분해 및 금융 약정의 누락은 차단 상태와 null 결과를 유지한다.
+
+프로젝트별 P32 자료는 검토 대상 이름을 표시하는 읽기 전용 참고 모드로 진입한다.
+현재 세션에서 가격을 채택하려면 기존 P32 공식 판본·비교 표본·승인·명시 확인 조건을 만족해야 한다.
+
 ## B2 historical ratio diagnostics
 
 `POST /api/b2/evaluate` accepts the existing `b2-screening-1` request unchanged.

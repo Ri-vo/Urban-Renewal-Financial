@@ -124,8 +124,8 @@ function extent(features: ParcelFeature[]): Bounds {
 
 export function parcelFailure(error: unknown) {
   const code = error instanceof Error ? error.message : '';
-  if (code === 'inventory_unconfigured') return '지적 인벤토리 미설정 · 로컬 지적 공급 경로를 확인하세요';
-  if (code === 'inventory_unavailable') return '지적 인벤토리 사용 불가 · 로컬 지적 파일과 설정을 확인하세요';
+  if (code === 'inventory_unconfigured') return '현재 지적 자료가 연결되지 않아 지도에서 필지를 확인할 수 없습니다.';
+  if (code === 'inventory_unavailable') return '지적 자료를 사용할 수 없습니다. 등록 후보 목록에서 검토를 계속할 수 있습니다.';
   if (code === 'atlas_http_409' || code === 'atlas_identity_mismatch') return '지적 판본 불일치 · 다시 검색하세요';
   if (code === 'atlas_address_identity_mismatch') return '주소·PNU 불일치 · 다시 검색하세요';
   if (code === 'atlas_edition_missing') return '지적 판본 미확인 · 다시 검색하세요';

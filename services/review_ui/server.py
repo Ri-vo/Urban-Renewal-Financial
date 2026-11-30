@@ -486,6 +486,23 @@ class Handler(ApiHandler):
             if has_rebinding and (not isinstance(rebinding, dict)
                     or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id'}):
                 raise SessionError('invalid_rebind_request')
+            if 'catalog_id' in body:
+                from .project_review import build_project, inspect_project
+                from .selection import FIELDS
+                if (has_rebinding or set(body) != FIELDS | {'catalog_id'}
+                        or body['source_case'] != 'recorded' or body['use_fallback'] is not False
+                        or body['confirm_assumptions'] is not True or not isinstance(body['catalog_id'], str)):
+                    raise SessionError('invalid_project_review_selection')
+                try:
+                    inspection, request = inspect_project(body['catalog_id'])
+                except (OSError, ValueError, KeyError, TypeError, InventoryUnavailable):
+                    raise SessionError('project_evidence_unavailable', 503) from None
+                source = inspection['response']
+                if body['source_snapshot'] != source['snapshot_id'] or body['site_id'] != source['records'][0]['site_id']:
+                    raise SessionError('source_snapshot_changed', 409)
+                result = self.store().create(build=lambda: build_project(source, request))
+                context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
+                return self.respond(201, {**result, 'source_selection': context})
             source, context = select_source(body)
             store = self.store()
             if has_rebinding:
@@ -590,7 +607,6 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
-            from .atlas_parcels import InventoryUnavailable
             from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
@@ -638,7 +654,7 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import InventoryUnavailable, membership_query
+            from .atlas_parcels import membership_query
 
             try:
                 self.check_origin()
@@ -655,7 +671,7 @@ class Handler(ApiHandler):
             return self.atlas_parcel_request(parsed)
         if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
             from .atlas_parcels import (
-                InventoryUnavailable, candidate_response, collection, membership_query, parse_viewport, viewport_response,
+                candidate_response, collection, membership_query, parse_viewport, viewport_response,
             )
             try:
                 self.check_origin()
@@ -710,6 +726,25 @@ class Handler(ApiHandler):
             self.end_headers()
             self.wfile.write(png)
             return
+        if parsed.path == '/api/review/project-source':
+            from .project_review import inspect_project, project_catalog_id
+            try:
+                self.check_origin()
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if len(query) != 1:
+                    raise SessionError('invalid_project_review_query')
+                key, values = next(iter(query.items()))
+                if key not in ('catalog_id', 'site_id') or len(values) != 1 or not values[0]:
+                    raise SessionError('invalid_project_review_query')
+                catalog_id = project_catalog_id(values[0]) if key == 'site_id' else values[0]
+                inspection, _ = inspect_project(catalog_id)
+                return self.respond(200, inspection)
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ConnectionError:
+                return
+            except (OSError, ValueError, KeyError, TypeError, InventoryUnavailable):
+                return self.respond(503, {'error': 'project_evidence_unavailable'})
         if parsed.path=='/api/review/source':
             from .sources import inspect
             query=parse_qs(parsed.query, keep_blank_values=True)

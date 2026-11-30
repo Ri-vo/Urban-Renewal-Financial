@@ -1,18 +1,59 @@
-.p32-market-dialog .p32-filter {
+.p32-market-inline,
+.p32-market-dialog[open] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  align-items: end;
-  gap: 0.5rem;
+  gap: 16px;
+  min-width: 0;
+  border-radius: 16px;
+  background: #fff;
+}
+.p32-market-inline { padding: clamp(16px, 2vw, 28px); }
+.p32-market-dialog[open] { width: min(70rem, calc(100vw - 32px)); }
+.peak-app :is(.p32-market-inline, .p32-market-dialog) :is(h2, h3, p) { margin-block: 0; }
+.peak-app .p32-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   border: 0;
-  padding: 0.75rem 0;
+  padding: 0;
+}
+.p32-context { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.p32-context label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.p32-context-mode { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #ebeae5; }
+.peak-app .p32-context-mode button { min-height: 36px; border: 0; background: transparent; color: #3d3c35; }
+.peak-app .p32-context-mode button[aria-pressed=true] { background: #fff; color: #26251e; }
+.p32-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: end;
+  gap: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
   margin: 0;
+  min-width: 0;
+  background: #f7f6f2;
 }
-
-.p32-market-dialog .p32-table {
-  overflow-x: auto;
+.p32-filter label { display: grid; gap: 4px; min-width: 0; font-size: 14px; }
+.p32-filter :is(input, select) { width: 100%; min-width: 0; }
+.p32-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #efeee9;
+  color: #3d3c35;
 }
-
-.p32-market-dialog header,
-.p32-market-dialog section {
-  margin-block-end: 1rem;
-}
+.p32-status-error { background: #f4e9d6; color: #604915; }
+.p32-status-error span { flex: 1 1 24rem; }
+.p32-market-inline section,
+.p32-market-dialog section { display: grid; gap: 8px; min-width: 0; padding-block: 12px; }
+.p32-market-inline section + section,
+.p32-market-dialog section + section { border-top: 1px solid #e8e5dc; }
+.p32-table { overflow-x: auto; }
+.p32-summary details { overflow-wrap: anywhere; }
+.peak-app .p32-adoption { padding: 14px; border-radius: 12px; background: #f7f6f2; }
+.p32-adoption button { justify-self: start; }

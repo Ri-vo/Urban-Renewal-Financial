@@ -37,15 +37,15 @@ assert.equal(draftFootprintDifference(wrongScope, b, '2600.1'), null);
 
 const noop = () => {};
 const markup = renderToStaticMarkup(createElement(SpatialStudio, {
-  session: b, baseline, baselineRun: a, footprint: '2600.1', formId: 'shared-plan', pending: true,
+  session: b, baseline, baselineRun: a, footprint: '2600.1', financeDraftDirty: false, onApply: noop, pending: true,
   locked: false, compareReady: false, onFootprint: noop, onCancel: noop, onUndo: noop, onCompare: noop,
 }));
 const finance = renderToStaticMarkup(createElement(Composition, {
-  session: b, busy: false, footprint: '2600.1', formId: 'shared-plan', onFootprint: noop, onEdit: noop, onUndo: noop,
+  session: b, busy: false, footprint: '2600.1', onFootprint: noop, onEdit: noop, onUndo: noop,
 }));
-assert.match(markup, /A는 기준값으로 고정됩니다/);
+assert.match(markup, /수정안 \(B\) 물량/);
 assert.match(markup, /일반분양 세대수<\/label>.*?<input[^>]+readOnly=""/);
-assert.match(markup, /form="shared-plan"/);
+assert.match(markup, /type="button"[^>]*>수정안에 적용/);
 assert.match(markup, /value="2600.1"/);
 assert.match(finance, /name="footprint"[^>]+value="2600.1"/);
 assert.doesNotMatch(markup, /Fixture|>9000<|>8400</);

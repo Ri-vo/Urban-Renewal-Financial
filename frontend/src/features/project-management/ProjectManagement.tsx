@@ -6,13 +6,12 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
 import { saveAssignment, type Project } from './live';
 import { financeInput, loadReferencedCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
-import { decisionData, decisionLabels, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
+import { decisionData, decisionLabels, financeData, scheduleData, managementActions, managementOrigin, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
 import { useEditorFocus } from './useEditorFocus';
 import { RiskCreateForm } from './RiskCreateForm';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
-import { readPipeline } from '../deal-pipeline/pipeline';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
@@ -166,11 +165,12 @@ export function ProjectManagement() {
     returnContext.current = { id: activeId, opener: event.currentTarget, x: window.scrollX, y: window.scrollY };
   }
   const proposalId = record?.registration.proposal_id;
-  const registeredName = record && (readPipeline({ getItem: key => window.sessionStorage.getItem(key) })
-    .value.cases.find(item => item.local_deal_id === proposalId)?.display_name
+  const origin = managementOrigin({ getItem: key => window.sessionStorage.getItem(key) }, proposalId);
+  const originalProposal = origin.proposal;
+  const registeredName = record && (originalProposal?.display_name
     ?? (typeof record.registration.site.name === 'string' && record.registration.site.name.trim()
       ? record.registration.site.name : null));
-  const proposalHref = proposalId && /^[A-Za-z0-9-]{1,128}$/.test(proposalId) ? `#/home/proposal/${proposalId}` : undefined;
+  const proposalHref = originalProposal ? `#/home/proposal/${originalProposal.local_deal_id}` : undefined;
 
   const maturity = mb1?.pf?.bridge_maturity ?? null;
   const { axis, yearGroups, schedule, maturityPosition } = scheduleData(record, maturity);
@@ -321,10 +321,7 @@ export function ProjectManagement() {
     }
   }
 
-  const nextActions = [
-    ...(message || detail.status ? [{ title: message || detail.status, detail: '' }] : []),
-    ...riskRows.filter(item => item.needsAssignment).map(item => ({ title: item.title, detail: '담당자·기한 지정' })),
-  ];
+  const nextActions = managementActions(loaded, !!loaded && !detail.status && !saving && !calculating && !recalculated && !!financeInput(loaded));
 
   // 관리 사업이 없거나 아직 못 불러온 상태는 빈 표·간트 대신 이유와 다음 행동을 보여준다
   const viewState = !activeId ? 'empty' : record ? null
@@ -402,7 +399,7 @@ export function ProjectManagement() {
         <a className="peak-button" data-return-anchor="atlas" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
         <a className="peak-button" data-return-anchor="origin-proposal" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
         <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
-        <small>{mb1?.decision?.status === 'captured' ? '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다' : '당시 판단 스냅샷 미지원'}</small>
+        <small>{!proposalHref ? (origin.warning ? '제안 저장소에 접근할 수 없습니다. 등록 당시 근거를 확인하세요.' : '이 탭에 원래 제안이 없습니다. 등록 당시 근거를 확인하세요.') : '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다'}</small>
       </div>
     </header>
 
@@ -610,7 +607,7 @@ export function ProjectManagement() {
           })()}
           <div className="pm-section-head">
             <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
-            <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
+            <Button id="pm-recalculate" kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
           {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
           {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small></div>)}</div>}
@@ -671,7 +668,12 @@ export function ProjectManagement() {
         </section>}
         {!panel && <>
           <section className="pm-surface pm-next"><small className="pm-rail-label">다음 조치</small>
-            {nextActions.map(item => <div key={item.title}><strong role="status">{item.title}</strong><small className="muted">{item.detail}</small></div>)}</section>
+            {nextActions.length ? nextActions.map(item => <div key={item.key}><strong>{item.title}</strong><small className="muted">{item.detail}</small>
+              <button type="button" onClick={() => {
+                if (!select({ tab: item.tab, ...(item.scheduleId ? { scheduleId: item.scheduleId } : {}), ...(item.riskId ? { riskId: item.riskId } : {}) })) return;
+                requestAnimationFrame(() => (item.tab === 2 ? document.getElementById('pm-recalculate') : tabRefs.current[item.tab])?.focus());
+              }}>확인하기</button></div>) : <p>현재 확인할 조치가 없습니다.</p>}</section>
+          {(message || detail.status) && <p role="status">{message || detail.status}</p>}
           <section className="pm-panel pm-history"><small className="pm-rail-label">사업 진행 내역</small>
             {changes.map(change => <button key={change.id} onClick={event => openPanel({ kind: 'evidence', key: change.id }, event.currentTarget)}><small className="muted">{activityDate(change.timestamp)} · {change.actor ?? '작성자 정보 없음'}</small><strong>{activityLabel(change)}</strong><small className="muted">{['registration', 'calculation', 'synthetic'].includes(change.reason) ? null : change.reason}</small></button>)}
             <div><small className="muted">{`${registrationDate?.slice(0, 10) ?? unknown} · ${project.owner}`}</small><strong>{record ? '최초 기준계획 등록' : unknown}</strong><small className="muted">판단 보고서에서 등록</small></div>

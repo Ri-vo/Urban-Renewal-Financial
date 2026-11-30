@@ -75,3 +75,25 @@ test('management tab keyboard navigation wraps, supports Home and End and ignore
   assert.equal(nextManagementTab(1,'Tab'),null);
   assert.equal(nextManagementTab(-1,'Home'),null);
 });
+
+
+test('action list uses recorded unresolved prerequisites, open risks, and calculation state', async () => {
+  const { managementActions } = await import('../src/features/project-management/management-data');
+  const { projectSchema } = await import('../src/features/project-management/live');
+  const milestone = (id: string, predecessors: string[], forecast_date: string | null) => ({ id, name: id, category: 'work', baseline_date: null, forecast_date, actual_date: null, owner: null, status: 'planned', evidence: null, predecessors });
+  const risk = { id: 'r', cause: '위험', impact: '영향', status: 'open', milestone_id: null, change_id: null, finance_ref: null, owner: null, due_date: null, mitigation_action: null, action_status: 'pending', resolution_evidence: null };
+  const project = projectSchema.parse({ id: 'p', baseline_version: 1, forecast_version: 1, registration: { proposal_id: 'q', management_start_date: '2026-01-01', site: {} }, milestones: { a: milestone('a', [], null), b: milestone('b', ['a'], '2026-03-01') }, risks: { r: risk }, actuals: {} });
+  assert.deepEqual(managementActions(project, true).map(item => item.key), ['schedule:a', 'risk:r', 'finance']);
+  assert.deepEqual(managementActions({ ...project, milestones: { ...project.milestones, a: milestone('a', [], '2026-02-01') }, risks: { r: { ...risk, status: 'closed' } } }, false), []);
+});
+
+test('origin link requires a readable registry and a matching proposal', async () => {
+  const { managementOrigin } = await import('../src/features/project-management/management-data');
+  const id = '11111111-1111-4111-8111-111111111111';
+  const registry = { version: 1, activeId: id, cases: [{ local_deal_id: id, display_name: '원래 제안', entry_origin: 'manual_proposal', provenance: '', official_id_hint: '', lifecycle: 'active', created_at: '2026-01-01', identity: null }] };
+  assert.equal(managementOrigin({ getItem: () => JSON.stringify(registry) }, id).proposal?.display_name, '원래 제안');
+  assert.equal(managementOrigin({ getItem: () => JSON.stringify(registry) }, 'other').proposal, undefined);
+  const blocked = managementOrigin({ getItem: () => { throw Error('unavailable'); } }, id);
+  assert.equal(blocked.proposal, undefined);
+  assert.ok(blocked.warning);
+});

@@ -1,3 +1,4 @@
+import { readPipeline } from '../deal-pipeline/pipeline';
 import { displayEok, exactWon } from '../finance/money-format';
 import { useEffect, useState } from 'react';
 import { loadProject } from '../../api';
@@ -136,4 +137,34 @@ export function financeData(detail: Detail) {
   return { forecast, months, recalculated: latest !== null,
     costs: forecast.map(row => ({ label: row.item, value: row.display.after, note: '최신 전망 · 억원', exact: row.exact.after })),
   };
+}
+
+
+export type ManagementAction = { key: string; title: string; detail: string; tab: number; scheduleId?: string; riskId?: string };
+export function managementActions(project: Project | null, recalculationNeeded: boolean): ManagementAction[] {
+  if (!project) return [];
+  const actions: ManagementAction[] = [];
+  for (const milestone of Object.values(project.milestones)) {
+    for (const id of milestone.predecessors) {
+      const prerequisite = project.milestones[id];
+      if (prerequisite && !prerequisite.actual_date && !prerequisite.forecast_date) {
+        if (!actions.some(action => action.key === 'schedule:' + id)) actions.push({
+          key: 'schedule:' + id, title: prerequisite.name + ' 일정 확인',
+          detail: milestone.name + '의 선행조건이 미확정입니다', tab: 0, scheduleId: id,
+        });
+      }
+    }
+  }
+  for (const risk of Object.values(project.risks)) {
+    if (risk.status !== 'closed' && (!risk.owner || !risk.due_date)) actions.push({
+      key: 'risk:' + risk.id, title: risk.cause, detail: '담당자·기한 지정', tab: 1, riskId: risk.id,
+    });
+  }
+  if (recalculationNeeded) actions.push({ key: 'finance', title: '최신 전망 재계산', detail: '현재 판본의 계산 결과가 없습니다', tab: 2 });
+  return actions;
+}
+
+export function managementOrigin(storage: Pick<Storage, 'getItem'>, proposalId: string | undefined) {
+  const pipeline = readPipeline(storage);
+  return { warning: pipeline.warning, proposal: pipeline.warning ? undefined : pipeline.value.cases.find(item => item.local_deal_id === proposalId) };
 }

@@ -55,7 +55,36 @@ function failure(e: unknown) {
   return '역산을 완료하지 못했습니다. ' + code;
 }
 
-type Rule = { metric: string; op: string; value: string };
+type Rule = { metric: string; op: string; value: string; percentDraft?: string };
+
+// Keep API fractions exact; the editable percentage is a separate decimal draft.
+function percentageFraction(raw: string): string {
+  if (raw.length > 64 || !/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return '';
+  const [whole, fraction = ''] = raw.replace(/^-/, '').split('.');
+  let n = BigInt((whole || '0') + fraction);
+  let d = 100n * 10n ** BigInt(fraction.length);
+  let a = n, b = d;
+  while (b) { const remainder = a % b; a = b; b = remainder; }
+  n /= a; d /= a;
+  return (raw.startsWith('-') && n !== 0n ? '-' : '') + n + '/' + d;
+}
+
+function percentageText(value: string): { text: string; approximate: boolean } {
+  if (!/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(value)) return { text: '', approximate: false };
+  const [numerator, denominator] = value.split('/').map(BigInt);
+  const scale = 10n ** 16n;
+  const absolute = (numerator < 0n ? -numerator : numerator) * 100n * scale;
+  const scaled = absolute / denominator;
+  const fraction = (scaled % scale).toString().padStart(16, '0').replace(/0+$/, '');
+  return { text: (numerator < 0n ? '-' : '') + String(scaled / scale) + (fraction ? '.' + fraction : ''),
+    approximate: absolute % denominator !== 0n };
+}
+
+function ruleDisplay(rule: Rule): string {
+  if (rule.metric !== 'profit_margin') return rule.value;
+  const value = percentageText(rule.value);
+  return (value.approximate ? '약 ' : '') + (rule.percentDraft ?? value.text) + '%';
+}
 type Props = {
   api: ReturnType<typeof createApiClient>; session: Session;
   onAlternative: (baseline: Session, created: () => Promise<Session>) => Promise<void>;
@@ -186,10 +215,14 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <option value=">=">이상</option><option value="<=">이하</option></select></label>
           {boolMetric(rule.metric) ? <label>목표값<select value={rule.value} onChange={e => {setRule({...rule,value:e.target.value}); configurationChanged();}}>
             <option value="true">예</option><option value="false">아니요</option></select></label> :
-            <label>목표값{rule.metric==='profit_margin'?' (분자/분모)':''}<input value={rule.value} onChange={e => {setRule({...rule,value:e.target.value});configurationChanged();}} /></label>}
+            rule.metric === 'profit_margin' ? <label>목표값 (%)<input inputMode="decimal" value={rule.percentDraft ?? percentageText(rule.value).text}
+              onChange={e => {setRule({...rule, percentDraft:e.target.value, value:percentageFraction(e.target.value)});configurationChanged();}} />
+              {rule.percentDraft === undefined && percentageText(rule.value).approximate &&
+                <small>표시값은 근사치이며 수정하지 않으면 기존 정확한 비율을 유지합니다.</small>}
+            </label> : <label>목표값<input value={rule.value} onChange={e => {setRule({...rule,value:e.target.value});configurationChanged();}} /></label>}
         </div>
         <button type="button" disabled={rules.length>=11 || !validRules} onClick={() => {setRules([...rules,rule]); configurationChanged();}}>추가 조건으로 고정</button>
-        {rules.length>0 && <ul className="cv-reverse-rules">{rules.map((r,i) => <li key={i}><span>{metricNames[r.metric]} {r.op === '>=' ? '≥' : '≤'} {r.value}</span>
+        {rules.length>0 && <ul className="cv-reverse-rules">{rules.map((r,i) => <li key={i}><span>{metricNames[r.metric]} {r.op === '>=' ? '≥' : '≤'} {ruleDisplay(r)}</span>
           <button type="button" className="cv-link-button" onClick={() => {setRules(rules.filter((_,j)=>i!==j)); configurationChanged();}}>조건 {i+1} 삭제</button></li>)}</ul>}
       </fieldset>
       <fieldset disabled={busy}>

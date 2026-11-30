@@ -322,7 +322,7 @@ export function ProjectManagement() {
     }
   }
 
-  const nextActions = managementActions(loaded, !!loaded && !detail.status && !saving && !calculating && !recalculated && !!financeInput(loaded));
+  const nextActions = managementActions(loaded, !!loaded && !detail.status && !saving && !calculating && !detail.current && !!financeInput(loaded));
 
   // 관리 사업이 없거나 아직 못 불러온 상태는 빈 표·간트 대신 이유와 다음 행동을 보여준다
   const viewState = !activeId ? 'empty' : record ? null

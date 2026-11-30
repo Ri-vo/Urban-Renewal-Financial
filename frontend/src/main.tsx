@@ -1,3 +1,4 @@
+import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
 import { MarketDialog, type MarketReference } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
 import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
-import { capturePlan, planFootprint, quantityForPlan, validFootprint } from './features/spatial-studio/studio-model';
+import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
@@ -110,10 +111,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
+  const pendingReverse = useRef(liveReview?.pendingReverse ?? new Map<string, Session[]>());
   const liveSessions = useRef(liveReview);
   const transferred = useRef(false);
   function currentLiveReview() {
-    return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
+    return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
       screeningTemplate: screeningTemplate.current, timing } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
@@ -121,7 +123,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const live = liveSessions.current;
     if (transferred.current || !live) return;
     if (retainLiveReview) { retainLiveReview(live); return; }
-    for (const owned of [live.session, live.pair?.baseline]) {
+    for (const owned of [live.session, live.pair?.baseline, ...[...(live.pendingReverse?.values() ?? [])].flat()]) {
       if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
     }
   }, []);
@@ -165,7 +167,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
+  async function releasePending(origin: Session) {
+    const pending = takeAlternatives(pendingReverse.current, origin);
+    await Promise.all(pending.map(async item => { try { await api.delete(item); } catch { /* Server storage is bounded. */ } }));
+  }
+
   async function release(old: Session) {
+    await releasePending(old);
     try { await api.delete(old); } catch { /* Server storage is bounded. */ }
   }
 
@@ -278,6 +286,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
 
   function publish(reply: Session, previous: Session) {
+    if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
     setTiming(null); setTimingError('');
     setPricingDirty(false);
@@ -540,13 +549,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onApply={() => {
           const request = session.view.request;
           if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
-          void task(() => mutate(session, { operation: 'edit', request: {
-            ...request, plan: { ...request.plan,
-              ...(project ? { evidence_status: Number(footprint) === Number(baselinePlan.current && planFootprint(baselinePlan.current.request))
-                ? 'observed' : 'assumed' } : {}),
-              areas: { ...request.plan.areas as object, building_footprint_m2: footprint },
-            },
-          } }));
+          void task(() => mutate(session, { operation: 'edit', request: withFootprintAssumption(request, footprint) }));
         }}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
@@ -635,13 +638,26 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                     !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
                 const newSession = await create();
                 const alternative = { ...newSession, source_selection: origin.source_selection };
-                const reply = await api.compare(origin, alternative);
-                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                if (alternative.session_id === origin.session_id ||
+                    alternative.session_id === pair?.baseline.session_id) throw new ApiError('binding_mismatch');
+                retainAlternative(pendingReverse.current, origin, alternative);
+                let reply: Comparison;
+                try {
+                  reply = await api.compare(origin, alternative);
+                  if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                } catch (error) {
+                  // The server retains this idempotent application for retry.
+                  throw error;
+                }
+                transferAlternative(pendingReverse.current, origin, alternative);
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
+                baselinePlan.current = capturePlan(origin, origin.view.request);
                 setPair({ reply, baseline: origin });
                 publish(alternative, origin);
                 setDecisionInherited(true);
+                setFinanceMode('finance');
+                navigate('finance');
                 setMessage('역산 결과를 수정안으로 만들었습니다. 비교 화면에서 확인하세요.');
               })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>)}
     </div>

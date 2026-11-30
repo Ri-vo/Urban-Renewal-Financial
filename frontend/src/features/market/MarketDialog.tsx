@@ -8,6 +8,8 @@ import { Housing, obj, quartiles, Sources, Supply, Table, value, won } from './M
 import { MarketSummary } from './MarketSummary';
 import type { MarketEvidence, PriceIntent, PricePreview } from './market-contract';
 
+import { currentAssumptionRow } from './current-assumption-row';
+
 const references = {
   gocheok4: '고척4', cheolsan10_11: '철산10·11', choryang3: '초량3', gwacheon4: '과천4',
   daeyeon3: '대연3', lh_daejeon_daedong_2_1bl: 'LH 대전대동2 1BL', sindang10: '신당10', yeouido_sibeom: '여의도시범',
@@ -118,10 +120,14 @@ export function MarketDialog(props: Props) {
   const pending = Boolean(context) && !current;
   const picked = adoption?.signature === signature + ':' + housingType ? adoption : null;
   const rows = session?.view.request.scenario.price_rows;
-  const candidateRow = picked?.reply.state === 'eligible' && picked.reply.candidate && Array.isArray(rows)
-    ? rows.map(obj).filter(row => row.row_id === picked.reply.candidate?.row_id) : [];
-  const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' ? candidateRow[0].price_krw : null;
-  const targetArea = picked?.intent.exclusive_m2 ? Number(picked.intent.exclusive_m2) : NaN;
+  const area = obj(obj(housing.models)[housingType]).target_exclusive_m2;
+  const targetArea = mode === 'context' && typeof area === 'string' && /^\d+(?:\.\d+)?$/.test(area) ? Number(area) : NaN;
+  const priceRows = Array.isArray(rows) ? rows.map(obj) : [];
+  const fallback = mode === 'context' ? currentAssumptionRow(session?.view.request.plan.products, rows, area, housingType) : null;
+  const candidateRow = mode === 'context' && picked?.reply.state === 'eligible' && picked.reply.candidate
+    ? priceRows.filter(row => row.row_id === picked.reply.candidate?.row_id) : fallback ? [fallback] : [];
+  const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' &&
+    Number.isSafeInteger(candidateRow[0].price_krw) ? candidateRow[0].price_krw : null;
   const offeredPrice = picked?.reply.state === 'eligible' ? picked.reply.candidate?.price_krw ?? null : null;
   const priceDifference = currentPrice !== null && offeredPrice !== null && Number.isSafeInteger(currentPrice) && Number.isSafeInteger(offeredPrice) && Number.isSafeInteger(offeredPrice - currentPrice) ? offeredPrice - currentPrice : null;
   const priceChangePercent = priceDifference !== null && currentPrice !== null && currentPrice > 0 ? 100 * priceDifference / currentPrice : null;

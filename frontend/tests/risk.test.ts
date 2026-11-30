@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { riskRunRequest, salePriceScope } from '../src/features/risk/risk-contract';
 import type { Session } from '../src/contracts';
+import { percentageFraction, percentageText } from '../src/features/risk/ReverseUnderwriting';
 import { riskChange, riskValues } from '../src/features/risk/risk-input';
 
 test('percent and bp inputs produce exact ordered absolute values, including zero', () => {
@@ -65,6 +66,20 @@ test('UI-D3 plots actual numeric points including separated feasible regions, ne
   assert.equal(numericMetric('true','financing_sufficient'),null);
 });
 
+
+test('reverse profit-margin percentages keep exact API fractions', () => {
+  for (const [raw, expected] of [['10', '1/10'], ['12.5', '1/8'], ['-2.75', '-11/400'], ['.01', '1/10000'], ['0', '0/1'], ['-0', '0/1'], ['100', '1/1']]) {
+    assert.equal(percentageFraction(raw), expected);
+    const shown = percentageText(expected);
+    assert.equal(shown.approximate, false);
+    assert.equal(percentageFraction(shown.text), expected);
+  }
+  for (const raw of ['', '1e-2', '1/3', '-']) assert.equal(percentageFraction(raw), '');
+  assert.equal(percentageText('1/3').approximate, true);
+  assert.equal(percentageText('-1/3').approximate, true);
+  assert.doesNotMatch(percentageFraction('0.00000000000001'), /^-?\d{1,16}\/[1-9]\d{0,15}$/);
+});
+
 test('reverse regions describe only evaluated points within the search', () => {
   assert.equal(rangeText([['10','30']], '30', {lower:'10',upper:'30'}), '10~30 (검색 범위 10~30)');
   assert.equal(rangeText([['10','10'],['30','30']], '30', {lower:'10',upper:'40'}), '30');
@@ -77,4 +92,37 @@ test('graph retains neighboring integer values above binary safe precision', () 
 
 test('graph distinguishes closely spaced exact ratios', () => {
   assert.deepEqual(ratioGraphPositions(['9007199254740992/10000000000000000', '9007199254740993/10000000000000000', '9007199254740994/10000000000000000']), [0, 0.5, 1]);
+});
+
+
+test('reverse application remains owned through comparison failure and transfers on retry', async () => {
+  const { retainAlternative, takeAlternatives, transferAlternative } = await import('../src/features/risk/reverse-session');
+  const origin = { session_id: 'origin' } as Session;
+  const alternative = { session_id: 'alternative' } as Session;
+  const pending = new Map<string, Session[]>();
+  retainAlternative(pending, origin, alternative); // compare failed; backend will replay this session
+  retainAlternative(pending, origin, alternative); // idempotent retry
+  assert.deepEqual(pending.get('origin'), [alternative]);
+  transferAlternative(pending, origin, alternative); // compare succeeded; caller owns it
+  assert.deepEqual(takeAlternatives(pending, origin), []);
+  retainAlternative(pending, origin, alternative);
+  assert.deepEqual(takeAlternatives(pending, origin), [alternative]); // origin closed or changed
+  assert.deepEqual(takeAlternatives(pending, origin), []);
+});
+
+
+test('footprint assumptions stay separate from the comparison baseline and undo source', async () => {
+  const { capturePlan, planFootprint, withFootprintAssumption } = await import('../src/features/spatial-studio/studio-model');
+  const original = { plan: { site_id: 's', evidence_status: 'observed', areas: { building_footprint_m2: '100', other: 'kept' } } } as unknown as Session['view']['request'];
+  const a0 = { view: { request: original, snapshot_id: 'snap', mapping: { site_id: 's', site_version: 'v1' } } } as unknown as Session;
+  const b1 = withFootprintAssumption(original, '120');
+  const b1session = { ...a0, view: { ...a0.view, request: b1 } };
+  const baseline = capturePlan(b1session, b1);
+  const b2 = withFootprintAssumption(b1, '100');
+  assert.equal(planFootprint(baseline.request), '120');
+  assert.equal(planFootprint(b2), '100');
+  assert.equal(b2.plan.evidence_status, 'assumed');
+  assert.equal(original.plan.evidence_status, 'observed');
+  assert.equal((b2.plan.areas as {other: string}).other, 'kept');
+  assert.equal(planFootprint(original), '100'); // an undo restores the original snapshot, not the comparison baseline
 });

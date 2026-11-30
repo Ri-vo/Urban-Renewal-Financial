@@ -105,15 +105,6 @@ export function siteName(site: NonNullable<Source['records']>[number]) {
   return typeof value === 'string' && value ? value : '이름 미확인 후보';
 }
 
-export function Evidence({ site }: { site: NonNullable<Source['records']>[number] }) {
-  return <>{Object.entries(site.fields).map(([key, { value, evidence }]) =>
-    <p className="muted" key={key}>
-      {key}: {value == null ? 'Unknown' : JSON.stringify(value)} · {evidence.status}
-      {' · 기준 '}{evidence.reference_date ?? '미확인'}{' · 조회 '}{evidence.retrieved_at ?? '미확인'}
-      {' · 범위 '}{evidence.spatial_scope ?? '미확인'}{' · 단위 '}{evidence.unit ?? '미확인'}
-    </p>)}</>;
-}
-
 export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
   const rows = [['사업지 이름', ['site_name']], ...candidateFactRows] as const;
   return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
@@ -358,10 +349,7 @@ export function CandidateSelection({ api, busy, activeExample = 'synthetic', act
             <h3>{siteName(site)}</h3><CandidateEvidenceDetails site={site} />
           </div>)}
         </details>}
-        <details><summary>문의용 조회 기록</summary><pre>{JSON.stringify({
-          contract: source.contract_version, source_version: source.source_version,
-          snapshot: source.snapshot_id, limitations: source.limitations,
-        }, null, 2)}</pre></details>
+
       </>}
       <p className="muted">상태 시험은 외부 API를 호출하지 않습니다. 관측 세대수·면적·시세는 금융 가정에 자동 대입하지 않습니다.</p>
     </details>}

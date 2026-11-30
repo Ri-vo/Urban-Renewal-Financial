@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Sources } from '../src/features/market/MarketEvidenceSections';
 import { MarketSummary } from '../src/features/market/MarketSummary';
 import { marketEvidenceSchema } from '../src/features/market/market-contract';
 
@@ -26,4 +27,19 @@ test('missing distributions and an unmatched current assumption are not fabricat
   const html = renderToStaticMarkup(<MarketSummary result={result(null)} currentPerM2={null} />);
   assert.match(html, /미확인/);
   assert.doesNotMatch(html, /0원|0건/);
+});
+
+
+test('market provenance displays approved fields and never renders unexpected metadata', () => {
+  const evidence = result(null);
+  Object.assign(evidence.indicators.resale_market, {
+    source: { source_name: '국토교통부', reference_date: '2026-01-01', notice_number: '제2026-1호',
+      source_url: 'https://example.org/notice', internal_id: 'private-marker', diagnostic: 'diagnostic-marker' },
+    district_scope_provenance: { project_number: '공식-123', backend_extra: 'unexpected-marker' },
+  });
+  const html = renderToStaticMarkup(<Sources evidence={evidence} />);
+  for (const text of ['국토교통부', '2026-01-01', '제2026-1호', '공식-123', 'https://example.org/notice']) assert.ok(html.includes(text));
+  for (const text of ['private-marker', 'diagnostic-marker', 'unexpected-marker', 'internal_id']) assert.ok(!html.includes(text));
+  const summary = renderToStaticMarkup(<MarketSummary result={evidence} currentPerM2={null} />);
+  assert.ok(!summary.includes('fixture'));
 });

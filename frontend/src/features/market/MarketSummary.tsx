@@ -21,6 +21,6 @@ export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence
     <p>{result.site.names.join(' / ')} · {state(analysis?.state ?? result.indicators.resale_market.state)}</p>
     <div className="p32-design-metrics">{metrics.map(([label, number, basis]) =>
       <div key={label}><span>{label}</span><strong>{number}</strong><small>{basis}</small></div>)}</div>
-    <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)} · 근거 판본 {value(analysis?.evidence_version)}</p>
+    <p>수집 범위 {state(analysis?.coverage_state ?? summary.coverage_state ?? analysis?.state)}</p>
   </section>;
 }

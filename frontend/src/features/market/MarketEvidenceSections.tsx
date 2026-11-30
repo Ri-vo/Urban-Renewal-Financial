@@ -76,9 +76,8 @@ export function Housing({ market, housingType, setHousingType }: { market: Field
         <Table heads={['공고일 / 회차', '공고 최고 기본가', '공급 조건', '계약 거래창', '실거래 중위가 대비']}>
           {sale.map((r, i) => {
             const a = obj(r.announced);
-            return <Fragment key={i}>{Object.entries(obj(r.comparisons)).map(([scope, item]) => {
-              const b = obj(item);
-              const label = ({ primary_24m: '기본 24개월', primary_recent_6m: '최근 6개월', relaxed_24m: '완화 24개월', nearby_age_0_5_24m: '준공 0–5년' } as Fields)[scope];
+            return <Fragment key={i}>{Object.entries({ primary_24m: '기본 24개월', primary_recent_6m: '최근 6개월', relaxed_24m: '완화 24개월', nearby_age_0_5_24m: '준공 0–5년' }).filter(([scope]) => obj(r.comparisons)[scope] != null).map(([scope, label]) => {
+              const b = obj(obj(r.comparisons)[scope]);
               return <tr key={scope}><td>{value(a.publication_date)} · {value(a.supply_kind)}</td><td>{won(a.max_krw)}</td>
                 <td>{value(a.supply_conditions)}</td><td>{value(label)} · {Array.isArray(b.contract_window) && b.contract_window.join('–')} · {state(b.notice_relative_to_window)}</td>
                 <td>{quartiles(b.resale_normalized_krw)} · {typeof b.announced_max_vs_resale_median_pct === 'number'
@@ -119,10 +118,21 @@ export function Supply({ indicators }: { indicators: MarketEvidence['indicators'
   </section>;
 }
 
+const sourceFields = [
+  ['source', '출처'], ['source_name', '출처명'], ['provider', '제공기관'],
+  ['name', '자료명'], ['basis', '근거'], ['reference_date', '기준일'],
+  ['reference_month', '기준월'], ['observed_date', '관측일'],
+  ['publication_date', '공고일'], ['notice_number', '고시번호'],
+  ['project_number', '공식 사업번호'], ['url', '원문'], ['source_url', '원문'],
+] as const;
 function SourceFields({ record }: { record: unknown }) {
-  const entries = Object.entries(obj(record)).filter(([, v]) => typeof v === 'string' || typeof v === 'number');
-  return <dl>{entries.map(([key, v]) => <Fragment key={key}><dt>{key}</dt><dd>{typeof v === 'string' && /^https?:\/\//i.test(v)
-    ? <a href={v} target="_blank" rel="noreferrer">{v}</a> : value(v)}</dd></Fragment>)}</dl>;
+  const data = obj(record);
+  return <dl>{sourceFields.map(([key, label]) => {
+    const v = data[key];
+    if ((typeof v !== 'string' || !v) && typeof v !== 'number') return null;
+    return <Fragment key={key}><dt>{label}</dt><dd>{typeof v === 'string' && /^https?:\/\//i.test(v)
+      ? <a href={v} target="_blank" rel="noreferrer">원문 열기</a> : value(v)}</dd></Fragment>;
+  })}</dl>;
 }
 
 export function Sources({ evidence }: { evidence: MarketEvidence }) {

@@ -1,4 +1,5 @@
-import type { FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { compositionInputs } from '../finance/FinanceAssumptionForm';
 import { projectSchema, read, writeManagement, type Project } from './live';
 import { requestSchema } from '../../contracts';
 import { financeInput, requestCalculation } from './finance-api';
@@ -23,11 +24,60 @@ type Props = {
   onSave: (write: () => Promise<string>) => void;
 };
 
+export function applyManagementFinance(snapshot: Record<string, unknown>, values: { price: string; cost: string; rate: string }) {
+  const parsed = requestSchema.safeParse(snapshot.finance_input);
+  const input = parsed.success ? parsed.data : null;
+  const fields = input ? compositionInputs(input) : null;
+  if (!input || !fields) throw Error('현재 금융 입력 형식은 수정할 수 없습니다.');
+  const { price, cost, rate } = values;
+  if (!/^\d+$/.test(price) || !Number.isSafeInteger(Number(price)) ||
+      (cost !== '' && (!Number.isFinite(Number(cost)) || Number(cost) < 0)) ||
+      (rate !== '' && (!/^\d+$/.test(rate) || !Number.isSafeInteger(Number(rate))))) {
+    throw Error('유효한 금융 가정을 입력하세요.');
+  }
+  const raw = snapshot.finance_input as typeof input;
+  const originalRate = fields.finance.loan.annual_rate_bps;
+  const newRate = rate === '' ? null : Number(rate);
+  const rateChanged = newRate !== originalRate.value;
+  const { source_ref: _source, ...rateWithoutSource } = originalRate;
+  const nextRate = rateChanged ? { ...rateWithoutSource, value: newRate,
+    status: newRate === null ? 'unknown' : 'assumed',
+    note: newRate === null ? 'Unavailable.' : 'User-entered annual rate assumption.' } : originalRate;
+  const nextInput = {
+    ...raw,
+    scenario: { ...raw.scenario,
+      price_rows: [{ ...fields.scenario.price_rows[0], price_krw: Number(price) }, ...fields.scenario.price_rows.slice(1)],
+      construction_rate_krw_m2: raw.p33_construction_total ? fields.scenario.construction_rate_krw_m2 :
+        (cost === '' ? null : Number(cost) === Number(fields.scenario.construction_rate_krw_m2) && fields.scenario.construction_rate_krw_m2 !== null
+          ? fields.scenario.construction_rate_krw_m2 : cost) },
+    finance: { ...fields.finance, loan: { ...fields.finance.loan, annual_rate_bps: nextRate } },
+  };
+  if (!requestSchema.safeParse(nextInput).success) throw Error('금융 계산 입력이 계산 API 계약과 일치하지 않습니다.');
+  return { ...snapshot, finance_input: nextInput };
+}
+
 export function ManagementEditor({ kind, project, openedVersion, milestoneId, riskId, month, comparison, pfDates, saving, onCancel, onSave }: Props) {
   const milestone = milestoneId ? project.milestones[milestoneId] : undefined;
   const risk = riskId ? project.risks[riskId] : undefined;
   const baseline = kind === 'baseline';
-  const snapshot = baseline ? undefined : project.forecast;
+  const [baselineSnapshot, setBaselineSnapshot] = useState<Record<string, unknown> | null>(null);
+  const [baselineError, setBaselineError] = useState(false);
+  useEffect(() => {
+    if (!baseline) return;
+    const controller = new AbortController();
+    setBaselineSnapshot(null); setBaselineError(false);
+    void read('/api/management/projects/' + encodeURIComponent(project.id) + '/baselines/' + project.baseline_version, controller.signal)
+      .then(raw => {
+        const parsed = z.object({ version: z.number(), snapshot: z.record(z.string(), z.unknown()) }).parse(raw);
+        if (parsed.version !== project.baseline_version) throw Error('baseline_version_mismatch');
+        if (!controller.signal.aborted) setBaselineSnapshot(parsed.snapshot);
+      }).catch(() => { if (!controller.signal.aborted) setBaselineError(true); });
+    return () => controller.abort();
+  }, [baseline, project.id, project.baseline_version]);
+  const snapshot = baseline ? baselineSnapshot : project.forecast;
+  const parsedInput = requestSchema.safeParse(snapshot?.finance_input);
+  const input = parsedInput.success ? parsedInput.data : null;
+  const fields = input ? compositionInputs(input) : null;
   const actualMonth = month ?? '';
   const currentVersion = baseline ? project.baseline_version : project.forecast_version;
 
@@ -84,22 +134,10 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
           comparison_basis: comparisonBasis,
         });
       } else {
-        const supplied = value('snapshot');
-        const existing = baseline
-          ? await read('/api/management/projects/' + encodeURIComponent(project.id) + '/baselines/' + project.baseline_version, AbortSignal.timeout(15000))
-          : null;
-        let changes: unknown;
-        try {
-          changes = supplied ? JSON.parse(supplied) : {};
-        } catch {
-          throw Error('판본 수정 내용은 JSON 객체로 입력하세요.');
-        }
-        if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw Error('판본 수정 내용은 JSON 객체로 입력하세요.');
-        const prior = baseline ? (existing as { snapshot: Record<string, unknown> }).snapshot : snapshot;
-        const next = { ...prior, ...changes };
-        if ('finance_input' in changes && next.finance_input !== null) {
-          const parsed = requestSchema.safeParse(next.finance_input);
-          if (!parsed.success) throw Error('금융 계산 입력이 계산 API 계약과 일치하지 않습니다.');
+        if (!snapshot) throw Error('현재 판본을 다시 조회하세요.');
+        let next: Record<string, unknown> = snapshot;
+        if (!milestone && input && fields) {
+          next = applyManagementFinance(snapshot, { price: value('price'), cost: value('cost'), rate: value('rate') });
         }
         const saved = projectSchema.parse(await writeManagement(project.id, baseline ? 'baselines' : 'forecast', {
           expected_version: baseline ? project.baseline_version : expected_version, snapshot: next, reason, evidence,
@@ -160,7 +198,15 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
       {(baseline || kind === 'forecast') && <>
         <p>현재 판본 v{baseline ? project.baseline_version : project.forecast_version} · 변경 권한 정책 미확인</p>
         {baseline && milestone && <label>{milestone.name} 기준일<input name="baseline_date" type="date" defaultValue={milestone.baseline_date ?? ''} /></label>}
-        <label>변경할 판본 필드 (JSON 객체)<textarea name="snapshot" rows={4} required={!milestone} /></label>
+        {baselineError && <p role="alert">기준계획을 불러오지 못했습니다. 편집을 닫고 다시 시도하세요.</p>}
+        {baseline && !snapshot && !baselineError && <p>기준계획을 불러오는 중입니다.</p>}
+        {!milestone && fields && input ? <>
+          <p>현재 값은 입력칸에 표시됩니다. 변경값은 저장 후 이력에서 확인할 수 있습니다. 다른 항목은 이 화면에서 수정할 수 없습니다.</p>
+          <label>일반분양 단가 (원/세대) · 현재 {fields.scenario.price_rows[0].price_krw.toLocaleString('ko-KR')}<input name="price" type="number" min="0" step="1" required defaultValue={fields.scenario.price_rows[0].price_krw} /></label>
+          <label>공사비 단가 (원/㎡) · 현재 {fields.scenario.construction_rate_krw_m2 ?? '미확인'}<input name="cost" type="number" min="0" step="0.001" disabled={!!input.p33_construction_total} defaultValue={fields.scenario.construction_rate_krw_m2 ?? ''} /></label>
+          <label>연 금리 (bps) · 현재 {fields.finance.loan.annual_rate_bps.value ?? '미확인'}<input name="rate" type="number" min="0" step="1" defaultValue={fields.finance.loan.annual_rate_bps.value ?? ''} /></label>
+          {input.p33_construction_total && <p>총액 가정이 적용되어 공사비 단가는 여기서 수정할 수 없습니다.</p>}
+        </> : !milestone && snapshot && <p>현재 금융 입력 형식은 이 화면에서 수정할 수 없습니다.</p>}
         {!baseline && <label><input type="checkbox" name="calculate" />저장 후 재계산</label>}
       </>}
       <label>변경 사유<input name="reason" required /></label>
@@ -171,7 +217,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
       </label>}
       <div className="pm-editor-actions">
         <button type="button" onClick={onCancel}>취소</button>
-        <button type="submit" className="primary">저장</button>
+        <button type="submit" className="primary" disabled={(baseline && !snapshot) || (!milestone && (baseline || kind === 'forecast') && !fields)}>저장</button>
       </div>
     </fieldset>
   </form>;

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import type { ReviewRequest } from '../src/contracts';
+import { applyManagementFinance } from '../src/features/project-management/ManagementEditors';
+import { compositionInputs } from '../src/features/finance/FinanceAssumptionForm';
 import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks } from '../src/features/finance/FinanceScheduleEditor';
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
@@ -72,4 +74,20 @@ test('explicit bulk zero fills only blank fields in the selected NEW month and p
   assert.equal(JSON.stringify(d),before);
   assert.equal(fillNewMonthBlanks(c,filled.draft,'2027-02').count,0);
   assert.throws(()=>fillNewMonthBlanks(c,d,'2027-01'),/새로 추가/);
+});
+
+
+test('management finance fields preserve untouched snapshot and validate numeric changes', () => {
+  const r = fixture(); const c = compositionInputs(r)!;
+  const before = { finance_input: r, other: { preserved: 0 } };
+  const unchanged = { price: String(c.scenario.price_rows[0].price_krw), cost: String(c.scenario.construction_rate_krw_m2 ?? ''), rate: String(c.finance.loan.annual_rate_bps.value ?? '') };
+  assert.deepEqual(applyManagementFinance(before, unchanged), before);
+  const changed = applyManagementFinance(before, { ...unchanged, price: '123', rate: '0' });
+  const actual = changed.finance_input as ReviewRequest;
+  assert.equal(compositionInputs(actual)!.scenario.price_rows[0].price_krw, 123);
+  assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps.value, 0);
+  assert.deepEqual(actual.budget, r.budget);
+  assert.deepEqual(changed.other, before.other);
+  assert.throws(() => applyManagementFinance(before, { ...unchanged, rate: '-1' }), /유효한/);
+  assert.throws(() => applyManagementFinance(before, { ...unchanged, price: '9007199254740992' }), /유효한/);
 });

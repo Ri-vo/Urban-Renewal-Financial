@@ -589,16 +589,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   </div>;
 }
 
-// An authenticated identity change must never restore the previous identity's
-// tab drafts, proposal registry, or corporate policy from this origin.
-const alphaScope = document.querySelector<HTMLMetaElement>('meta[name="peak-alpha-user"]')?.content;
+// A changed/expired anonymous workspace must not restore another workspace's
+// tab drafts, proposal registry, or corporate policy. The scope is not a credential.
+const alphaScope = document.querySelector<HTMLMetaElement>('meta[name="peak-alpha-workspace"]')?.content;
 const root = document.getElementById('root')!;
 let canOpen = true;
 if (alphaScope) {
   try {
-    if (sessionStorage.getItem('peak-alpha-user') !== alphaScope) {
+    if (sessionStorage.getItem('peak-alpha-workspace') !== alphaScope) {
       sessionStorage.clear();
-      sessionStorage.setItem('peak-alpha-user', alphaScope);
+      sessionStorage.setItem('peak-alpha-workspace', alphaScope);
     }
   } catch {
     canOpen = false;

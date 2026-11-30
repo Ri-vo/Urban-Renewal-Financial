@@ -40,3 +40,22 @@ DB-L3은 결과 JSON의 `last_index_id` / 지역별 `last_index_ids`를 저장�
 - 단순 선형 추정: 지적 6,110,547행 × 792.33B + 건물 2,993,871행 × 684.69B = 총 약 **6.89GB** (표본 포함, 테이블+모든 인덱스). 표본 외 남은 부분 약 6.74GB. 현재 가용량상 단계적 적재는 가능성이 높지만 나머지 형상 분포, 인덱스 성장, WAL·동시 작업과 임시 공간의 실제 peak를 반영하지 않아 30GB 충분을 보장하지 않는다. 재평가 후 DB-L3 실행 여부를 결정한다.
 
 원천 ZIP·대형 SQLite·API 응답은 커밋하지 않았다. 계획구역, 시장 거래·단지·모델·경쟁률·입주 전체와 추가 원본/신원 대사는 후속이다. 실제 사업의 공식 범위, 법률 적용 및 금융 활용을 이 적재로 승인하지 않는다.
+
+## Administrative boundary editions
+
+The loader accepts normalized GeoJSON `FeatureCollection` inputs explicitly marked `synthetic: true` or `false`, in EPSG:4326, EPSG:5179 or EPSG:5186. Every real edition requires the source name, URL, license, administrative classification and reference date. The importer validates identities, coordinates, geometry and duplicates, stores EPSG:5186 geometry in one transaction, and compares existing rows and source metadata when rerun. Ingestion is independent of the decision to activate a dataset for a particular deployment.
+
+The official [National Data Agency SGIS administrative district statistics and boundaries](https://www.data.go.kr/data/15129688/fileData.do) dataset is listed as nationwide, unrestricted use, updated semiannually. Its 2025 Q2 census administrative boundaries are administrative-dong, not legal-dong. The download contains SHP, DBF, SHX, CPG and PRJ, with 2025-06-30 reference date, UTF-8 attributes and EPSG:5179. Dataset IDs: `SIDO_CD`, `SIGUNGU_CD`, `ADM_CD`. These are SGIS statistical codes and should not be equated to legal-dong codes.
+
+The source archive SHA-256 is `f1cf0f9de453ac7eaacb273f39cee52851183372b9ddfda428a967c3a670b2c6`. Normalizing Seoul and Gyeonggi SGIS region codes 11 and 31 produced 2 sido, 69 sigungu and 1,027 administrative-dong features, with zero invalid geometries or duplicate level/code pairs. The resulting GeoJSON SHA-256 was `ba97ee42ed088b01fa92f1b04794aa33ee38d7a36211a26bc03619cd902444d4`. The full archive has 17, 252 and 3,559 records respectively. Results cover this edition and these two regions and do not establish present administrative status. Source archive and generated geometry are not committed.
+
+```text
+python -m services.source_geo.normalize_sgis <official-archive.zip> <normalized.json>
+python -m services.source_geo.administrative_ingest <normalized.json> --edition sgis-2025q2-11-31 --classification administrative --reference-date 2025-06-30 --source-name "국가데이터처 SGIS 행정구역 경계" --source-url https://www.data.go.kr/data/15129688/fileData.do --license-name "이용허락범위 제한 없음"
+```
+
+The normalizer defaults to Seoul and Gyeonggi and accepts `--regions` for additional SGIS region codes. The importer requires `SOURCE_GEO_POSTGRES_DSN` and database name `source_geo`. Run migration `0005_administrative_boundaries.sql` according to the Source & Geo migration procedure before importing. Set `ATLAS_ADMIN_BOUNDARY_EDITION` and Postgres mode only as a separate deployment decision. No production migration, ingestion or activation occurred in this task.
+
+An isolated PostGIS database verified migration 0001 and 0005, initial insert of 1,098 real features and idempotent repeat with zero inserts, geometry validity and SRID for all rows, GiST query plan, bounded output, zoom-level spatial queries, provenance and a separate synthetic edition.
+
+The existing product frontend has no references to `/api/atlas/reference-wfs` or `/api/atlas/reference-wms`. The server retains those opt-in preview routes and tests. The optional Guro-gu preview instructions in `services/review_ui/README.md` describe a legacy frontend flow absent from the current product. Planning, address resolution and reference intersections have separate external dependencies. Administrative context does not supply roads, imagery, a general basemap or a redevelopment boundary.

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parcelProjection } from '../src/features/site-selection/parcel-projection';
+import { drawableParcels, parcelBounds, parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
+import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
 import { renderLayerFeatures } from '../src/features/site-selection/atlas-layers';
 
-test('fixed SVG padding and scale determine the requested viewport', () => {
+test('fixed overlay padding and scale determine the requested window', () => {
   assert.equal(parcelProjection([0, 0, 0, 0]), null);
   const scale = parcelProjection([126.859, 37.499, 126.86, 37.5])!;
   const [west, south, east, north] = scale.bbox;
@@ -23,10 +25,33 @@ test('interior rings and valid multipolygon parts survive while duplicates and o
   const two = [[5, 5], [6, 5], [6, 6], [5, 6], [5, 5]];
   const feature = { type: 'Feature', properties: { building_id: 'a' },
     geometry: { type: 'MultiPolygon', coordinates: [[exterior, hole], [two], [hole.slice(1)]] } };
-  const result = renderLayerFeatures([feature, feature, null], point => point);
-  assert.equal(result.paths.length, 1);
-  assert.equal(result.paths[0].d.match(/M/g)?.length, 3);
+  const result = renderLayerFeatures([feature, feature, null]);
+  assert.equal(result.geometry.features.length, 1);
+  assert.deepEqual(result.geometry.features[0].geometry, {
+    type: 'MultiPolygon', coordinates: [[exterior, hole], [two]],
+  });
   assert.equal(result.partial, 1);
   assert.equal(result.omitted, 1);
   assert.equal(result.duplicates, 1);
+});
+
+test('parcel GeoJSON retains interior rings, stable PNU and independent selection', () => {
+  const exterior = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]];
+  const hole = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]];
+  const feature = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [exterior, hole] },
+    properties: { pnu: '1153010600101480001', source_edition: 'fixture' },
+  } as ParcelFeature;
+  const other = { ...feature, properties: { pnu: '1153010600101480002' },
+    geometry: { type: 'MultiPolygon', coordinates: [[exterior, hole], [exterior]] },
+  } as ParcelFeature;
+  const invalid = { ...feature, geometry: { type: 'Polygon', coordinates: [exterior.slice(1)] } } as ParcelFeature;
+  const zeroArea = { ...feature, geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 1], [2, 2], [0, 0]]] } } as ParcelFeature;
+  const parcels = drawableParcels([feature, other, invalid, zeroArea]);
+  assert.deepEqual(parcels, [feature, other]);
+  assert.deepEqual(parcelBounds(parcels), [0, 0, 4, 4]);
+  const data = parcelGeoJSON(parcels, new Set([other.properties.pnu]));
+  assert.deepEqual(data.features.map(row => [row.id, row.properties?.selected, row.geometry]), [
+    [feature.properties.pnu, false, feature.geometry],
+    [other.properties.pnu, true, other.geometry],
+  ]);
 });

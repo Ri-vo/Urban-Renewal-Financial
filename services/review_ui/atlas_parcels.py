@@ -200,7 +200,7 @@ def viewport_response(inventory, bounds, zoom, membership=None):
             raise ValueError('invalid_configuration')
         metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None, coverage='unknown', sources=[])
         if zoom < minimum:
-            return 200, collection(state='zoom_in_required', **metadata)
+            return 200, collection(state='zoom_in_required', reason='insufficient_zoom', **metadata)
         row = inventory.viewport(bounds, cap + 1)
         if row is None:
             return 503, collection(state='unavailable', **metadata)
@@ -209,7 +209,7 @@ def viewport_response(inventory, bounds, zoom, membership=None):
         if len(sources) == 1:
             metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
         if len(features) > cap:
-            return 200, collection(state='zoom_in_required', **metadata)
+            return 200, collection(state='zoom_in_required', reason='feature_limit', **metadata)
         if features:
             try:
                 membership = recorded_membership() if membership is None else membership() if callable(membership) else membership

@@ -129,3 +129,100 @@
 .d4-screening-layout .claim-overview dd { display: block; }
 .d4-screening-layout .claim-overview .d4-axis-guidance { margin: 8px 0; line-height: 1.6; color: var(--ink); }
 .d4-screening-layout .claim-overview dd > details { margin-top: 8px; }
+
+/* Atlas product map keeps one canvas when the native dialog enters the top layer. */
+.peak-app .cv-atlas-map-frame { min-width: 0; }
+.peak-app .cv-atlas-map-dialog {
+  box-sizing: border-box;
+  color: inherit;
+}
+.peak-app .cv-atlas-map-dialog:not([open]) {
+  display: block;
+  position: relative;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+}
+.peak-app .cv-atlas-map-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(1180px, calc(100% - 48px));
+  max-width: none;
+  height: min(820px, calc(100% - 48px));
+  padding: 16px;
+  border: 1px solid #d6d5ce;
+  border-radius: 16px;
+  background: #faf8f2;
+}
+.peak-app .cv-atlas-map-dialog::backdrop { background: rgb(38 37 30 / 45%); }
+.peak-app .cv-atlas-map-canvas {
+  aspect-ratio: 640 / 380;
+  background: #f2eee5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.peak-app .cv-atlas-map-dialog[open] .cv-atlas-map-canvas { flex: 1; min-height: 180px; aspect-ratio: auto; }
+.peak-app .cv-atlas-map-head,
+.peak-app .cv-atlas-map-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.peak-app .cv-atlas-map-head h3,
+.peak-app .cv-atlas-map-head p,
+.peak-app .cv-atlas-map-dialog > .cv-tech { margin: 0; }
+.peak-app .cv-atlas-map-head button { margin-inline-start: auto; }
+.peak-app .cv-atlas-map-tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100% - 110px);
+}
+.peak-app .cv-atlas-map-tools .peak-button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  background: #fff;
+  border-color: #d6d5ce;
+}
+.peak-app .cv-atlas-map-key { padding-top: 8px; font-size: 12px; color: #5f5e56; }
+.peak-app .cv-atlas-map-key span { display: inline-flex; align-items: center; gap: 5px; }
+.peak-app .cv-atlas-map-key i { width: 14px; height: 10px; }
+.peak-app .cv-atlas-map-extent { border: 1px dashed #817363; }
+.peak-app .cv-atlas-map-selection { background: #f4a983; border: 1px solid #9a4523; }
+.peak-app .cv-atlas-map-key select { width: auto; max-width: 100%; margin: 0 0 0 auto; }
+.peak-app .cv-atlas-map-canvas .cv-map-full-open[hidden] { display: none; }
+
+.peak-app .cv-atlas-map-canvas .cv-atlas-map-fallback {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  max-height: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.peak-app .cv-atlas-map-canvas .cv-atlas-map-fallback .cv-state {
+  position: static;
+  transform: none;
+  width: min(420px, 100%);
+  margin-inline: auto;
+}
+
+.peak-app .cv-atlas-map-reference { background: #fce1cf; border: 1px solid #b6afa3; }
+.peak-app .cv-atlas-map-official { background: #c57443; border: 2px solid #62351e; }
+
+.peak-app .cv-atlas-map-search { border: 2px dashed #335f75; }
+
+.peak-app .cv-atlas-admin-label { background: #faf8f2; color: #46545a; padding: 2px 5px; border-radius: 4px; font-size: 12px; pointer-events: none; white-space: nowrap; }

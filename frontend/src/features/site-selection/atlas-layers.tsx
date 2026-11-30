@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { MAP_HEIGHT, MAP_WIDTH, type parcelProjection, type Position } from './parcel-projection';
+import type { Position } from './parcel-projection';
+import type { AtlasViewport } from './AtlasMapCanvas';
+import { polygonFeature, validMapRing, type AtlasPolygons } from './atlas-map-geometry';
 
 const planningLayers = {
   LT_C_UQ111: '도시지역',
@@ -11,16 +13,10 @@ const planningLayers = {
 };
 type PlanningLayer = keyof typeof planningLayers;
 type Layer = 'buildings' | PlanningLayer;
-type Projection = NonNullable<ReturnType<typeof parcelProjection>>;
-type Viewport = { projection: Projection; zoom: number };
+type Viewport = AtlasViewport;
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
-const ring = z.array(point).min(4).refine(points => {
-  const first = points[0];
-  const last = points[points.length - 1];
-  return first[0] === last[0] && first[1] === last[1] &&
-    new Set(points.slice(0, -1).map(p => p.join(','))).size >= 3;
-});
+const ring = z.array(point).refine(validMapRing);
 const polygon = z.array(ring).min(1);
 const rawFeature = z.object({
   type: z.literal('Feature'),
@@ -41,8 +37,8 @@ const planning = collection.extend({
   omitted_features: z.number().int().nonnegative().default(0),
 });
 
-export function renderLayerFeatures(rows: unknown[], project: (point: Position) => Position) {
-  const paths = new Map<string, { path: { id: string; d: string }; rendered: Set<string> }>();
+export function renderLayerFeatures(rows: unknown[]) {
+  const partsById = new Map<string, Map<string, Position[][]>>();
   let omitted = 0;
   let partial = 0;
   let duplicates = 0;
@@ -63,27 +59,18 @@ export function renderLayerFeatures(rows: unknown[], project: (point: Position) 
       continue;
     }
     const id = properties.building_id ?? JSON.stringify([properties.label, valid]);
-    const existing = paths.get(id);
-    const rendered = existing?.rendered ?? new Set<string>();
-    const d = valid.map(part => part.map(points => 'M' + points.map(project).map(p => p.join(',')).join('L') + 'Z').join(''))
-      .filter(path => {
-        if (rendered.has(path)) return false;
-        rendered.add(path);
-        return true;
-      }).join('');
-    if (!d) {
-      duplicates++;
-      continue;
-    }
-    if (valid.length !== parts.length) partial++;
-    if (existing) {
-      existing.path.d += d;
-      duplicates++;
-    } else {
-      paths.set(id, { path: { id, d }, rendered });
-    }
+    const existing = partsById.get(id);
+    const rendered = existing ?? new Map<string, Position[][]>();
+    const previousSize = rendered.size;
+    for (const part of valid) rendered.set(JSON.stringify(part), part);
+    if (existing) duplicates++;
+    if (rendered.size > previousSize && valid.length !== parts.length) partial++;
+    if (!existing) partsById.set(id, rendered);
   }
-  return { paths: Array.from(paths.values(), entry => entry.path), omitted, partial, duplicates };
+  const geometry: AtlasPolygons = { type: 'FeatureCollection',
+    features: Array.from(partsById, ([id, parts]) => polygonFeature(id, Array.from(parts.values()))),
+  };
+  return { geometry, omitted, partial, duplicates };
 }
 
 const states = {
@@ -92,8 +79,8 @@ const states = {
   unavailable: '미설정 또는 제공처 응답 불가', query_failed: '건물 인덱스 조회 실패',
 };
 
-async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
-  const { bbox, project } = viewport.projection;
+export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) {
+  const bbox = viewport.bounds;
   const params = new URLSearchParams({ bbox: bbox.join(','), view: 'map' });
   const isBuilding = layer === 'buildings';
   params.set(isBuilding ? 'zoom' : 'layer', isBuilding ? String(viewport.zoom) : layer);
@@ -107,7 +94,7 @@ async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) 
     throw Error('atlas_layer_extent_mismatch');
   }
   const drawable = reply.state === 'ok' || reply.state === 'partial';
-  const shapes = renderLayerFeatures(drawable ? reply.features : [], project);
+  const shapes = renderLayerFeatures(drawable ? reply.features : []);
   const source = 'source_editions' in reply
     ? ['AL_D010', ...reply.source_editions].join(' · ')
     : [reply.source, reply.reference_date ?? '기준일 미제공', reply.observed_at && '조회 ' + reply.observed_at].filter(Boolean).join(' · ');
@@ -125,6 +112,7 @@ async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortSignal) 
 }
 
 function useLayer(layer: Layer | null, viewport: Viewport | null) {
+  const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{
     layer: Layer; viewport: Viewport; data: Awaited<ReturnType<typeof loadLayer>> | null;
   }>();
@@ -132,24 +120,26 @@ function useLayer(layer: Layer | null, viewport: Viewport | null) {
     setResult(undefined);
     if (!layer || !viewport) return;
     const controller = new AbortController();
-    void loadLayer(layer, viewport, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult({ layer, viewport, data });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ layer, viewport, data: null });
-    });
-    return () => controller.abort();
-  }, [layer, viewport]);
-  return result?.layer === layer && result.viewport === viewport ? result.data : undefined;
+    const timer = window.setTimeout(() => {
+      void loadLayer(layer, viewport, controller.signal).then(data => {
+        if (!controller.signal.aborted) setResult({ layer, viewport, data });
+      }).catch(() => {
+        if (!controller.signal.aborted) setResult({ layer, viewport, data: null });
+      });
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [layer, viewport, revision]);
+  return { data: result?.layer === layer && result.viewport === viewport ? result.data : undefined, retry: () => { setResult(undefined); setRevision(value => value + 1); } };
 }
 
-type LayerResult = ReturnType<typeof useLayer>;
+type LayerResult = ReturnType<typeof useLayer>['data'];
 
 function layerStatus(label: string, enabled: boolean, viewport: Viewport | null, data: LayerResult, showLabel = true) {
   if (!enabled) return null;
   return <p className="cv-tech" role="status" data-atlas-layer-status={label}>
     {showLabel && <><strong>{label}</strong>{' · '}</>}
     {!viewport ? '표시할 필지 범위 없음' : data === undefined ? '조회 중' : data === null ? '레이어 응답 처리 실패' :
-      [data.status, `응답 ${data.provided}건 / 표시 ${data.paths.length}건`,
+      [data.status, `응답 ${data.provided}건 / 표시 ${data.geometry.features.length}건`,
         data.omitted ? `잘못된 도형 ${data.omitted}건 제외` : '',
         data.partial ? `일부 도형 제외 ${data.partial}건` : '',
         data.duplicates ? `중복 객체 ${data.duplicates}건 통합` : '',
@@ -180,31 +170,88 @@ function layerRow(label: string, control: ReactNode, enabled: boolean, viewport:
   </li>;
 }
 
-export function useAtlasLayers(active: boolean, projection: Projection | null) {
-  const svg = useRef<SVGSVGElement>(null);
-  const [pixelsPerUnit, setPixelsPerUnit] = useState(0);
+const administrativeReply = z.object({
+  type: z.literal('FeatureCollection'),
+  state: z.enum(['ok', 'partial', 'empty', 'outside', 'unavailable', 'query_failed']),
+  coverage: z.string(), level: z.enum(['sido', 'sigungu', 'emd']),
+  source: z.object({ edition: z.string(), classification: z.enum(['legal', 'administrative']),
+    name: z.string(), url: z.string(), reference_date: z.string(), synthetic: z.boolean(), license: z.string().nullish() }).nullable(),
+  features: z.array(z.object({ type: z.literal('Feature'),
+    geometry: z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()) }),
+    properties: z.object({ code: z.string(), label: z.string(),
+      label_position: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]) }) })),
+});
+
+export async function loadAdministrative(viewport: Viewport, signal: AbortSignal) {
+  const params = new URLSearchParams({ bbox: viewport.bounds.join(','), zoom: String(viewport.zoom) });
+  const response = await fetch('/api/atlas/administrative-boundaries?' + params, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]), cache: 'no-store',
+  });
+  if (!response.ok) throw Error('administrative_boundary_http_' + response.status);
+  const result = administrativeReply.parse(await response.json());
+  const valid = renderLayerFeatures(result.features);
+  const ids = new Set(valid.geometry.features.map(feature => feature.id));
+  return { ...result, geometry: valid.geometry,
+    features: result.features.filter(feature => ids.has(JSON.stringify([feature.properties.label,
+      feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates]))),
+    omitted: valid.omitted, partial: valid.partial };
+}
+
+function useAdministrative(enabled: boolean, viewport: Viewport | null) {
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{ viewport: Viewport; data: Awaited<ReturnType<typeof loadAdministrative>> | null }>();
+  useEffect(() => {
+    setResult(undefined);
+    if (!enabled || !viewport) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void loadAdministrative(viewport, controller.signal).then(data => {
+        if (!controller.signal.aborted) setResult({ viewport, data });
+      }).catch(() => {
+        if (!controller.signal.aborted) setResult({ viewport, data: null });
+      });
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [enabled, viewport, revision]);
+  return { data: enabled && result?.viewport === viewport ? result.data : undefined,
+    retry: () => { setResult(undefined); setRevision(value => value + 1); } };
+}
+
+export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, siteId?: string) {
+  const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(false);
+  const [showAdministrative, setShowAdministrative] = useState(false);
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer | null>(null);
   useEffect(() => {
-    const element = svg.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setPixelsPerUnit(Math.min(width / MAP_WIDTH, height / MAP_HEIGHT));
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const zoom = projection && pixelsPerUnit > 0 ? projection.zoom(pixelsPerUnit) : null;
-  const viewport = useMemo(() => active && projection && zoom !== null ? { projection, zoom } : null,
-    [active, projection, zoom]);
-  const building = useLayer(showBuildings ? 'buildings' : null, viewport);
-  const plan = useLayer(selectedPlanning, viewport);
+    setShowBuildings(false);
+    setSelectedPlanning(null);
+  }, [siteId]);
+  const viewport = active ? currentViewport : null;
+  const administrativeRequest = useAdministrative(showAdministrative && active, viewport);
+  const administrative = administrativeRequest.data;
+  const buildingRequest = useLayer(showBuildings ? 'buildings' : null, viewport);
+  const planningRequest = useLayer(selectedPlanning, viewport);
+  const building = buildingRequest.data;
+  const plan = planningRequest.data;
   return {
-    svg,
+    frame,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">레이어</h3>
       <ul>
+        <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
+          onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
+          {showAdministrative && <p className="cv-tech" role="status">{!viewport ? '지도 범위 없음' :
+            administrative === undefined ? '조회 중' : administrative === null ? '조회 실패' :
+              [({ ok: '조회 완료', partial: '일부 결과', empty: '조회 결과 0건',
+                outside: '지원 범위 밖', unavailable: '자료 사용 불가', query_failed: '조회 실패' })[administrative.state],
+                administrative.source && [administrative.source.name, administrative.source.edition,
+                  administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
+                  administrative.source.synthetic ? '합성 자료' : '', administrative.source.license ?? ''].filter(Boolean).join(' · '),
+                '제공 범위 ' + administrative.coverage, administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
+              ].filter(Boolean).join(' · ')}</p>}
+          {administrative?.source?.url.startsWith('https://') &&
+            <a href={administrative.source.url} target="_blank" rel="noreferrer">행정경계 출처</a>}
+        </li>
         {layerRow('건물', <label className="cv-check"><input type="checkbox" checked={showBuildings}
           onChange={event => setShowBuildings(event.currentTarget.checked)} /> 건물 윤곽</label>, showBuildings, viewport, building)}
         {layerRow(selectedPlanning ? planningLayers[selectedPlanning] : '', <label className="cv-layer-select">도시계획
@@ -216,24 +263,27 @@ export function useAtlasLayers(active: boolean, projection: Projection | null) {
             {Object.entries(planningLayers).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>, !!selectedPlanning, viewport, plan)}
       </ul>
-      <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다{(showBuildings || selectedPlanning) && viewport ? ` · 표시 범위 등가 zoom ${viewport.zoom} · 지도 직접 이동·확대 미지원` : ''}</p>
+      {showAdministrative && (administrative === null || (administrative?.state === 'unavailable' || administrative?.state === 'query_failed')) &&
+        <button type="button" className="peak-button" onClick={administrativeRequest.retry}>행정경계 다시 조회</button>}
+      {showBuildings && building === null && <button type="button" className="peak-button" onClick={buildingRequest.retry}>건물 다시 조회</button>}
+      {selectedPlanning && plan === null && <button type="button" className="peak-button" onClick={planningRequest.retry}>도시계획 다시 조회</button>}
+      <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다{(showBuildings || selectedPlanning) && viewport ? ` · 조회 범위 기준 zoom ${viewport.zoom}` : ''}</p>
     </section>,
-    legend: (plan?.paths.length || building?.paths.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
-      {!!plan?.paths.length && selectedPlanning && <span><i style={{ background: '#3c72a0', opacity: .5 }} />{planningLayers[selectedPlanning]}</span>}
-      {!!building?.paths.length && <span><i style={{ background: '#51392c', opacity: .55 }} />건물 윤곽</span>}
+    legend: (plan?.geometry.features.length || building?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
+      {!!plan?.geometry.features.length && selectedPlanning && <span><i style={{ background: '#3c72a0', opacity: .5 }} />{planningLayers[selectedPlanning]}</span>}
+      {!!building?.geometry.features.length && <span><i style={{ background: '#51392c', opacity: .55 }} />건물 윤곽</span>}
     </div> : null,
     statuses: <>
       {layerStatus('건물', showBuildings, viewport, building)}
       {layerStatus(selectedPlanning ? planningLayers[selectedPlanning] : '', !!selectedPlanning, viewport, plan)}
       {(showBuildings || selectedPlanning) && <p className="cv-tech">
-        {viewport && `표시 범위 등가 zoom ${viewport.zoom} · `}지도 직접 이동·확대 미지원 · 참고 표시
+        {viewport && `조회 범위 기준 zoom ${viewport.zoom} · `}불러온 범위의 레이어 · 참고 표시
       </p>}
     </>,
-    overlay: <g pointerEvents="none" aria-hidden="true">
-      {plan?.paths.map(path => <path key={path.id} data-atlas-layer="planning"
-        d={path.d} fill="#3c72a0" fillOpacity=".25" fillRule="evenodd" stroke="#315d80" />)}
-      {building?.paths.map(path => <path key={path.id} data-atlas-layer="buildings"
-        d={path.d} fill="#51392c" fillOpacity=".45" fillRule="evenodd" stroke="#51392c" />)}
-    </g>,
+    administrative: administrative?.geometry,
+    administrativeLabels: administrative?.features.map(feature => ({ id: feature.properties.code,
+      name: feature.properties.label, position: feature.properties.label_position })),
+    buildings: building?.geometry,
+    planning: plan?.geometry,
   };
 }

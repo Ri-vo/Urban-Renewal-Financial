@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isExactAddress, loadParcelDetails, parcelFailure, resolvePnu, searchParcels } from '../src/features/site-selection/parcel-data';
+import { isExactAddress, loadCandidateParcels, loadParcelDetails, parcelFailure, resolvePnu, searchParcels } from '../src/features/site-selection/parcel-data';
 import { LatestRequest } from '../src/api';
 
 const A = '4121010200102220001';
@@ -67,4 +67,20 @@ test('cancel and re-search discard late responses even when transport ignores ab
   release('old');
   await slow;
   assert.deepEqual(published, [{ value: 'new' }]);
+});
+
+
+test('candidate geometry preserves edition-bound official evidence without requiring a complete parcel set', async t => {
+  const { officialParcelIds } = await import('../src/features/site-selection/atlas-viewport');
+  const site = 'fixture:site';
+  const row = { pnu: A, site_id: site, site_name: 'Synthetic site', source_version: 'v1',
+    pnu_identity: { status: 'success' }, official_membership: { status: 'success' } };
+  const evidence = { mode: 'recorded', state: 'incomplete', relationships: [row] };
+  const parcel = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[126,37],[126.1,37],[126.1,37.1],[126,37]]] },
+    properties: { pnu: A, source_edition: 'fixture', membership: evidence } };
+  t.mock.method(globalThis, 'fetch', async () => json({ ...collection('ok'), queried_site_id: site,
+    membership: evidence, features: [parcel] }));
+  const result = await loadCandidateParcels(site, signal());
+  assert.deepEqual([...officialParcelIds(result, site, 'v1', new Set([A]))], [A]);
+  assert.equal(officialParcelIds(result, site, 'other', new Set([A])).size, 0);
 });

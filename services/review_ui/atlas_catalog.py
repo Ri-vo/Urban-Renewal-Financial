@@ -1,7 +1,9 @@
 """Read-only Atlas access to the pinned R6 research snapshot."""
+import hashlib
 import importlib.util
 import json
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -9,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[2] / 'experiments' / 'r6-nationwide-cata
 SPEC = importlib.util.spec_from_file_location('r6_catalog_validate', ROOT / 'validate.py')
 R6 = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(R6)
+
+
+@lru_cache(maxsize=1)
+def _parse_snapshot(raw):
+    records, failures = R6.parse(raw)
+    if failures or len(records) != 1566:
+        raise ValueError('catalog_integrity_failure')
+    return records
 
 
 def search(query, *, today=None):
@@ -30,11 +40,9 @@ def search(query, *, today=None):
     manifest = json.loads((ROOT / 'source_manifest.json').read_text(encoding='utf8'))
     source = next(s for s in manifest if s['file'] == 'molit.csv')
     raw = (ROOT / 'raw/molit.csv').read_bytes()
-    if R6.sha(ROOT / 'raw/molit.csv') != source['sha256']:
+    if hashlib.sha256(raw).hexdigest() != source['sha256']:
         raise ValueError('catalog_integrity_failure')
-    records, failures = R6.parse(raw)
-    if failures or len(records) != 1566:
-        raise ValueError('catalog_integrity_failure')
+    records = _parse_snapshot(raw)
     reviews = R6.load_review_registry(records, manifest=manifest)
     fields = R6.FIELDS
     def matches(record):
@@ -48,6 +56,7 @@ def search(query, *, today=None):
     output = []
     for record in matched[(page-1)*size:page*size]:
         item = R6.catalog_row(record, source)
+        item['raw_fields'] = item['raw_fields'].copy()
         review = reviews.get(record['source_row'])
         item['source_row'] = record['source_row']
         item['verification'] = review['status'] if review else 'unverified'

@@ -1,5 +1,5 @@
 """Copy legacy business state into 0003 tables and verify the copy atomically."""
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 import os
 
@@ -114,6 +114,7 @@ def _insert_rows(conn, table, rows, *, ignore_conflicts=False):
 
 
 def _verify_rows(conn, expected, project_id=None):
+    verified = {}
     for table, columns in _COLUMNS.items():
         fields = ", ".join(columns.split())
         query = f"SELECT {fields} FROM management.{table}"
@@ -121,11 +122,52 @@ def _verify_rows(conn, expected, project_id=None):
                                      () if project_id is None else (project_id,)))
         if _ordered(table, observed) != _ordered(table, expected[table]):
             raise ValueError(f"Backfill parity failed for {table}")
+        verified[table] = observed
+    return verified
 
 
 def _ordered(table, rows):
     width = _KEY_WIDTHS.get(table, 2)
     return sorted(rows, key=lambda row: row[:width])
+
+
+def _iso(value):
+    return value.isoformat() if value is not None else None
+
+
+def read_verified_business_tables(conn, state):
+    """Read the five projections after verifying parity with the rollback copy."""
+    rows = _verify_rows(conn, _rows(state))
+    projects = state["projects"]
+    for pid, mid, name, category, status, forecast, actual, owner, evidence in rows["milestones"]:
+        projects[pid]["milestones"][mid] = dict(
+            id=mid, name=name, category=category, status=status, forecast_date=_iso(forecast),
+            actual_date=_iso(actual), owner=owner, evidence=evidence, baseline_version=None,
+            baseline_date=None, baseline_history=[], predecessors=[],
+        )
+    for pid, mid, version, day in sorted(rows["milestone_baselines"], key=lambda row: row[:3]):
+        milestone = projects[pid]["milestones"][mid]
+        milestone.update(baseline_version=version, baseline_date=_iso(day))
+        milestone["baseline_history"].append(dict(version=version, date=_iso(day)))
+    for pid, mid, predecessor, _ in sorted(rows["milestone_dependencies"], key=lambda row: (row[0], row[1], row[3])):
+        projects[pid]["milestones"][mid]["predecessors"].append(predecessor)
+    for pid, rid, *values in rows["risks"]:
+        keys = _COLUMNS["risks"].split()[2:]
+        risk = dict(zip(keys, values), id=rid)
+        risk["due_date"] = _iso(risk["due_date"])
+        for field in ("created_at", "updated_at"):
+            risk[field] = risk[field].astimezone(timezone.utc).isoformat()
+        projects[pid]["risks"][rid] = risk
+    for pid, month, _, account, status, amount, version, basis, evidence in rows["actual_entries"]:
+        project = projects[pid]
+        month_key = month.isoformat()[:7]
+        report = project["actuals"][month_key]
+        report["evidence"] = evidence
+        report["values"][account] = dict(status=status, value=int(amount) if amount is not None else None)
+        comparison = project["actual_comparison"][month_key]
+        comparison["baseline_version"] = version
+        if basis is not None:
+            comparison["basis"][account] = basis
 
 
 def sync_changed_projects(conn, before, state):

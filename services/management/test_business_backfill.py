@@ -82,12 +82,15 @@ class PostgresBackfillTests(unittest.TestCase):
         self.assertEqual(copy_and_verify(connect), counts)
         self.assertEqual(copy_and_verify(connect), counts)
         self.assertEqual((ManagementService(repo).get(pid), ManagementService(repo).history(pid)), before)
-        mirror = ManagementService(PostgresRepository(connect, mirror_business_tables=True))
+        mirror = ManagementService(PostgresRepository(connect, read_business_tables=True))
+        self.assertEqual((mirror.get(pid), mirror.history(pid)), before)
         mirror.actual(pid, {
             "expected_version": 6, "month": "2026-11", "reason": "amended",
             "values": {"zero": {"status": "confirmed", "value": 0}},
         })
         after = ManagementService(PostgresRepository(connect)).get(pid)
+        reopened = ManagementService(PostgresRepository(connect, read_business_tables=True))
+        self.assertEqual(reopened.get(pid), after)
         self.assertEqual(after["actuals"]["2026-11"]["values"], {"zero": {"status": "confirmed", "value": 0}})
         with connect() as conn:
             self.assertEqual(conn.execute(

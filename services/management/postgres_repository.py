@@ -51,9 +51,10 @@ class PostgresRepository:
     All writers must use this protocol. No migration runs on connection.
     """
 
-    def __init__(self, connect, *, mirror_business_tables=False):
+    def __init__(self, connect, *, mirror_business_tables=False, read_business_tables=False):
         self._connect = connect
-        self._mirror_business_tables = mirror_business_tables
+        self._read_business_tables = read_business_tables
+        self._mirror_business_tables = mirror_business_tables or read_business_tables
 
     @classmethod
     def from_dsn(cls, dsn):
@@ -62,6 +63,7 @@ class PostgresRepository:
         return cls(
             lambda: psycopg.connect(dsn, connect_timeout=5),
             mirror_business_tables=os.environ.get("URF_MANAGEMENT_MIRROR_BUSINESS_TABLES") == "1",
+            read_business_tables=os.environ.get("URF_MANAGEMENT_READ_BUSINESS_TABLES") == "1",
         )
 
     @contextmanager
@@ -72,6 +74,10 @@ class PostgresRepository:
             conn.execute("SET LOCAL statement_timeout = '15s'")
             conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
             state = self._load(conn)
+            if self._read_business_tables:
+                from services.management.backfill_business_tables import read_verified_business_tables
+
+                read_verified_business_tables(conn, state)
             before = deepcopy(state)
             yield state
             self._save(conn, before, state)

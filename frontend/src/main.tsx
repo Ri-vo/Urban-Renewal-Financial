@@ -542,8 +542,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
           void task(() => mutate(session, { operation: 'edit', request: {
             ...request, plan: { ...request.plan,
-              ...(project ? { evidence_status: Number(footprint) === Number(baselinePlan.current && planFootprint(baselinePlan.current.request))
-                ? 'observed' : 'assumed' } : {}),
+              ...(project ? { evidence_status: 'assumed' } : {}),
               areas: { ...request.plan.areas as object, building_footprint_m2: footprint },
             },
           } }));
@@ -642,7 +641,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                   reply = await api.compare(origin, alternative);
                   if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
                 } catch (error) {
-                  await release(alternative);
+                  // The server retains this idempotent application for retry.
                   throw error;
                 }
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);

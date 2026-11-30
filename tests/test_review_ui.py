@@ -86,6 +86,23 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(plan['areas']['building_footprint_m2'])
         self.assertIsNone(second['view']['request']['scenario']['price_rows'])
 
+    def test_catalog_review_preserves_source_failure_in_postgres_mode(self):
+        from urllib.parse import urlencode
+        from services.review_ui.project_review import CATALOG_EDITION
+
+        catalog_id = CATALOG_EDITION + ':806'
+        with patch.dict('os.environ', {'URF_SOURCE_GEO_MODE': 'postgres', 'URF_SOURCE_GEO_POSTGRES_DSN': ''}):
+            with self.assertRaises(HTTPError) as failure:
+                urlopen(self.url + '/api/review/project-source?' + urlencode({'catalog_id': catalog_id}), timeout=3)
+            self.assertEqual(failure.exception.code, 503)
+            self.assertEqual(json.load(failure.exception)['error'], 'project_evidence_unavailable')
+            selection = dict(source_case='recorded', catalog_id=catalog_id, site_id='seoul:OA-22856:1081',
+                             source_snapshot='0' * 64, use_fallback=False, confirm_assumptions=True)
+            with self.assertRaises(HTTPError) as failure:
+                self.api('/api/review/sessions', selection)
+            self.assertEqual(failure.exception.code, 503)
+            self.assertEqual(json.load(failure.exception)['error'], 'project_evidence_unavailable')
+
     def test_react_entry_and_assets_preserve_security_and_api_routes(self):
         with TemporaryDirectory() as directory:
             build = Path(directory)

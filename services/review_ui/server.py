@@ -513,7 +513,6 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
-            from .atlas_parcels import InventoryUnavailable
             from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
@@ -561,7 +560,7 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import InventoryUnavailable, membership_query
+            from .atlas_parcels import membership_query
 
             try:
                 self.check_origin()
@@ -578,7 +577,7 @@ class Handler(ApiHandler):
             return self.atlas_parcel_request(parsed)
         if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
             from .atlas_parcels import (
-                InventoryUnavailable, candidate_response, collection, membership_query, parse_viewport, viewport_response,
+                candidate_response, collection, membership_query, parse_viewport, viewport_response,
             )
             try:
                 self.check_origin()
@@ -644,6 +643,8 @@ class Handler(ApiHandler):
                 return self.respond(200, inspection)
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
+            except ConnectionError:
+                return
             except (OSError, ValueError, KeyError, TypeError, InventoryUnavailable):
                 return self.respond(503, {'error': 'project_evidence_unavailable'})
         if parsed.path=='/api/review/source':

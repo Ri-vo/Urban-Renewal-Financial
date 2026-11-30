@@ -39,7 +39,7 @@ function summaryValue(v: ReverseValue | undefined) {
   if (v && typeof v === 'object') {
     const numerator = BigInt(v.numerator);
     const scaled = (numerator < 0n ? -numerator : numerator) * 10000n / BigInt(v.denominator);
-    if (scaled === 0n && numerator !== 0n) return (numerator < 0n ? '−' : '') + '0.01% 미만';
+    if (scaled === 0n && numerator !== 0n) return numerator < 0n ? '−0.01% 초과(음수)' : '0.01% 미만';
     const fraction = String(scaled % 100n).padStart(2, '0').replace(/0+$/, '');
     return (numerator < 0n ? '−' : '') + groupedDecimal(String(scaled / 100n)) + (fraction ? '.' + fraction : '') + '%';
   }

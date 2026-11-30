@@ -46,7 +46,7 @@ export function displayEok(value: unknown): string {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) return '미산정';
   const magnitude = BigInt(Math.abs(value));
   const sign = value < 0 ? '−' : '';
-  if (magnitude > 0n && magnitude < 1000000n) return sign + '0.01 미만';
+  if (magnitude > 0n && magnitude < 1000000n) return value < 0 ? '−0.01 초과(음수)' : '0.01 미만';
   const hundredths = (magnitude + 500000n) / 1000000n;
   return sign + groupedDecimal(String(hundredths / 100n)) +
     (hundredths % 100n ? '.' + String(hundredths % 100n).padStart(2, '0').replace(/0+$/, '') : '');

@@ -16,6 +16,6 @@ test('UI-D1 summary formats retain zero, small signed values, missing and exact 
   assert.equal(displayWon(null), '미산정');
   assert.equal(groupedDecimal('123456789012345678.000100'), '123,456,789,012,345,678.0001');
   assert.equal(displayEok(1), '0.01 미만');
-  assert.equal(displayEok(-1), '−0.01 미만');
+  assert.equal(displayEok(-1), '−0.01 초과(음수)');
   assert.equal(displayEok(0), '0');
 });

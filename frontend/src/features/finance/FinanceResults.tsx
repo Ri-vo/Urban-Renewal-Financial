@@ -7,7 +7,7 @@ import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
 import { useState } from 'react';
-import { compactWon } from './money-format';
+import { compactWon, displayWon, exactWon, groupedDecimal } from './money-format';
 import { CashFlowChart } from './CashFlowChart';
 
 const reasons: Record<string, string> = {
@@ -114,13 +114,12 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
       <h3 id="finance-summary" tabIndex={-1} className="cv-h2">결과 요약</h3>
       <div className="cv-finance-cards">
         <section className="cv-surface cv-finance-card" aria-label="현재 가정 경제성 요약"><span className="cv-eyebrow">사업수지</span>
-          <dl>{[['가정 매출 (원)', money.format(result.economics.revenue)], ['금융 전 비용 (원)', money.format(result.economics.cost_before_finance)],
-            ['범위 내 사업이익 (원)', result.economics.project_profit === null ? '미산정 · 부분 범위/미지원' : money.format(result.economics.project_profit)]].map(([label, value]) =>
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+          <dl>{([['가정 매출', result.economics.revenue], ['금융 전 비용', result.economics.cost_before_finance],
+            ['범위 내 사업이익', result.economics.project_profit]] as const).map(([label, value]) =>
+            <div key={label}><dt>{label}</dt><dd title={exactWon(value)}>{value === null ? '미산정 · 부분 범위/미지원' : displayWon(value)}</dd></div>)}</dl></section>
         <section className="cv-surface cv-finance-card" aria-label="자금 요약"><span className="cv-eyebrow">자금</span>
-          <dl>{[['상환 전 최대 차입잔액 (원)', funding.peakDebt === null ? '미산정' : money.format(funding.peakDebt), funding.peakMonth ?? ''],
-            ['첫 월말 자금 부족', firstShortfall, '누적 잔액이 처음 0 아래로'], ['최대 월말 부족액 (원)', money.format(result.maximum_cash_deficit), `종료 월말 현금 ${money.format(result.closing_cash)}원`]].map(([label, value, sub]) =>
-            <div key={label}><dt>{label}</dt><dd className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{value}</dd><small>{sub}</small></div>)}</dl></section>
+          <dl>{([['상환 전 최대 차입잔액', funding.peakDebt, funding.peakMonth ?? ''], ['최대 월말 부족액', result.maximum_cash_deficit, `종료 월말 현금 ${exactWon(result.closing_cash)}`]] as const).map(([label, value, sub]) =>
+            <div key={label}><dt>{label}</dt><dd title={exactWon(value)} className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{displayWon(value)}</dd><small>{sub}</small></div>)}<div><dt>첫 월말 자금 부족</dt><dd>{firstShortfall}</dd><small>누적 잔액이 처음 0 아래로</small></div></dl></section>
       </div>
       <a href="#finance-scenario" className="cv-panel cv-stress-link">
         <span><span className="cv-stress-label">스트레스 조건 · 공사비 +10% · 분양 3개월 지연</span><strong>{stress.state === 'calculated' ? '스트레스 결과 확인 · PF 한도 초과 미산정' : '스트레스 미산정 · PF 한도 초과 미산정'}</strong></span>
@@ -173,7 +172,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
         </table>
       </div>
       {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}
-      <p className="cv-tech"><a href="#scenario-comparison-heading">기준안과 수정안 비교 보기</a> · 수량 / 건축연면적 가정 {area.data?.values.total_gfa_m2 ?? '미산정'} m²</p>
+      <p className="cv-tech"><a href="#scenario-comparison-heading">기준안과 수정안 비교 보기</a> · 수량 / 건축연면적 가정 {groupedDecimal(area.data?.values.total_gfa_m2)} m²</p>
     </section>
     <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
       <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>

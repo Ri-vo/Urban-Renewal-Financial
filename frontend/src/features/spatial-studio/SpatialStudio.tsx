@@ -1,3 +1,4 @@
+import { displayWon, exactWon, groupedDecimal } from '../finance/money-format';
 import { useId } from 'react';
 import { z } from 'zod';
 import type { Session } from '../../contracts';
@@ -14,7 +15,7 @@ const product = z.object({ products: z.array(z.object({ units: z.int().nonnegati
 function deltaBadge(delta: string | null) {
   if (delta === null) return <span className="cv-badge cv-b-sand">표시 보류</span>;
   if (/^0(\.0+)?$/.test(delta)) return <span className="cv-badge cv-b-muted">변화 없음</span>;
-  return <span className="cv-badge cv-b-brown">{delta}</span>;
+  return <span className="cv-badge cv-b-brown">{groupedDecimal(delta)}</span>;
 }
 
 /** 물량 편집 · 캔버스 v0.4 배치(입력 | 물량 결과, 수량 대조 | 비교의 경계). */
@@ -80,7 +81,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         </div>
         <div className="cv-stack">
           <div className="cv-head"><h3 className="cv-h2">사업수지에 적용된 입력</h3><span className="cv-sub">수정안의 금융 가정과 비교용 기준안 면적</span></div>
-          <div className="cv-panel cv-facts cv-studio-finance">{finance.map(([label, value, unit]) => <div className="cv-fact" key={label}><span>{label}</span><span>{value == null ? '미입력' : `${Number(value).toLocaleString('ko-KR')} ${unit}`}</span></div>)}</div>
+          <div className="cv-panel cv-facts cv-studio-finance">{finance.map(([label, value, unit]) => <div className="cv-fact" key={label}><span>{label}</span><span title={unit.startsWith('원/') ? exactWon(value) : undefined}>{value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit}</span></div>)}</div>
           <a href="#/finance" className="peak-button" style={{ alignSelf: 'flex-start' }}>사업수지에서 계산하기</a>
         </div>
       </section>
@@ -90,7 +91,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
           <table className="cv-table"><caption className="peak-sr-only">적용된 C1 물량 · 입력 가정에 따른 계산</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">수정안</th><th scope="col">차이 (수정안 − 기준안)</th></tr></thead>
-            <tbody>{quantities.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td className="cv-a">{row.a ?? '미산정'}</td><td className="cv-b">{row.b ?? '미산정'}</td><td>{deltaBadge(row.delta)}</td></tr>)}</tbody>
+            <tbody>{quantities.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td className="cv-a">{groupedDecimal(row.a)}</td><td className="cv-b">{groupedDecimal(row.b)}</td><td>{deltaBadge(row.delta)}</td></tr>)}</tbody>
           </table>
         </div>
         <p className="cv-note-sand">{project ? '문서에서 연결한 기록과 수정안의 입력값을 표시합니다. 인허가 가능 규모는 별도 확인이 필요합니다.' : '검토용 가정에서 계산한 물량입니다. 공식 물량과 인허가 가능 규모는 별도 확인이 필요합니다.'}</p>
@@ -112,7 +113,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
         <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
           <table className="cv-table cv-table-plain"><caption className="peak-sr-only">기준안과 수정안 물리적 값 대조</caption>
             <thead><tr><th scope="col">물리적 값</th><th scope="col">기준안</th><th scope="col">수정안</th><th scope="col">차이 · 검토용</th></tr></thead>
-            <tbody>{shown.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td>{row.a ?? '미산정'}</td><td>{row.b ?? '미산정'}</td><td>{deltaBadge(row.delta)}</td></tr>)}
+            <tbody>{shown.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td>{groupedDecimal(row.a)}</td><td>{groupedDecimal(row.b)}</td><td>{deltaBadge(row.delta)}</td></tr>)}
 </tbody>
           </table>
         </div>

@@ -1,3 +1,4 @@
+import { displayWon, exactWon } from '../finance/money-format';
 import './market.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -121,6 +122,9 @@ export function MarketDialog(props: Props) {
     ? rows.map(obj).filter(row => row.row_id === picked.reply.candidate?.row_id) : [];
   const currentPrice = candidateRow.length === 1 && typeof candidateRow[0].price_krw === 'number' ? candidateRow[0].price_krw : null;
   const targetArea = picked?.intent.exclusive_m2 ? Number(picked.intent.exclusive_m2) : NaN;
+  const offeredPrice = picked?.reply.state === 'eligible' ? picked.reply.candidate?.price_krw ?? null : null;
+  const priceDifference = currentPrice !== null && offeredPrice !== null && Number.isSafeInteger(currentPrice) && Number.isSafeInteger(offeredPrice) && Number.isSafeInteger(offeredPrice - currentPrice) ? offeredPrice - currentPrice : null;
+  const priceChangePercent = priceDifference !== null && currentPrice !== null && currentPrice > 0 ? 100 * priceDifference / currentPrice : null;
   const currentPerM2 = currentPrice !== null && Number.isFinite(targetArea) && targetArea > 0 ? currentPrice / targetArea : null;
 
   useEffect(() => {
@@ -246,7 +250,8 @@ export function MarketDialog(props: Props) {
     <div className="p32-design-overview">
       {result ? <MarketSummary result={result} currentPerM2={currentPerM2} /> : <section className="p32-design-summary"><h3>시장 요약</h3><p>현재 조건의 시장 자료를 확인할 수 없습니다.</p></section>}
     <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
-      <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong>{currentPrice === null ? '대상 확인 필요' : won(currentPrice)}</strong></div><div><span>제안 가격 · 원/세대</span><strong>{picked?.reply.state === 'eligible' && picked.reply.candidate ? won(picked.reply.candidate.price_krw) : '미확인'}</strong></div></div>
+      <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong title={exactWon(currentPrice)}>{displayWon(currentPrice, '대상 확인 필요')}</strong></div><div><span>제안 가격 · 원/세대</span><strong title={exactWon(offeredPrice)}>{displayWon(offeredPrice, '미확인')}</strong></div></div>
+      {!inactive && priceDifference !== null && <p title={exactWon(priceDifference)}>동일 주택형 · 제안 − 현재 {priceDifference > 0 ? '+' : ''}{displayWon(priceDifference)}{priceChangePercent !== null && <> ({priceChangePercent > 0 ? '+' : ''}{Math.abs(priceChangePercent) > 0 && Math.abs(priceChangePercent) < 0.01 ? (priceChangePercent < 0 ? '−0.01% 미만' : '0.01% 미만') : new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 }).format(priceChangePercent) + '%'})</>}</p>}
       <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
         : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>

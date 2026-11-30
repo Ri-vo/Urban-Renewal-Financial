@@ -52,17 +52,13 @@ def research_rows(key, fields):
 
 
 def gocheok_inputs(source, request):
-    from .legal_packets import HASHES, database_documents
-    from .source_geo_postgres import database_mode
     from .sales_timing import notice
-    path = 'services/review_ui/data/gocheok4_approved_plan_20250814.json'
     notices = source.get('legal_notice_evidence', {}).get('notices', [])
     permit = next((item for item in notices if item['number'] == '구로구 고시 제2025-134호'), None)
     spatial = []
     plan = request['plan']
     if permit:
-        data = database_documents([path])[path] if database_mode() else json.loads(retained(path, HASHES[path]))
-        recorded = data['site']
+        recorded = permit['observations']
         def approved(label, field, unit, applied):
             return observation(label, recorded[field], unit, permit['number'], permit['publication_date'],
                                permit['official_url'], permit['sha256'], applied=applied)
@@ -71,9 +67,12 @@ def gocheok_inputs(source, request):
                              observed_total_gfa_m2=recorded['gross_floor_area_m2'])
         plan['evidence_ids'].append(permit['number'])
         spatial.extend(approved(label, field, unit, used) for label, field, unit, used in (
-            ('정비구역 면적', 'zone_area_m2', '㎡', False), ('대지면적', 'site_area_m2', '㎡', True),
+            ('대지면적', 'site_area_m2', '㎡', True),
             ('건축면적', 'building_footprint_m2', '㎡', True), ('총연면적', 'gross_floor_area_m2', '㎡', True),
         ))
+    spatial.extend(research_rows('gocheok4', (
+        ('구역면적', '구로구 2024-161', '㎡', 'observed'),
+    )).values())
     sale = notice()
     data = json.loads(retained('services/review_ui/data/gocheok4_initial_sale_dataset.json', SALE))
     housing = data['site']

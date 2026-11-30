@@ -561,7 +561,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           const request = session.view.request;
           if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
           void task(() => mutate(session, { operation: 'edit', request: {
-            ...request, plan: { ...request.plan, areas: { ...request.plan.areas as object, building_footprint_m2: footprint } },
+            ...request, plan: { ...request.plan,
+              ...(project ? { evidence_status: Number(footprint) === Number(baselinePlan.current && planFootprint(baselinePlan.current.request))
+                ? 'observed' : 'assumed' } : {}),
+              areas: { ...request.plan.areas as object, building_footprint_m2: footprint },
+            },
           } }));
         }}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}

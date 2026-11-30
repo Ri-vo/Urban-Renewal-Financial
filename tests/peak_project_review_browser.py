@@ -72,6 +72,7 @@ def run(page, directory, use_postgres):
     assert reply['request']['finance']['loan']['annual_rate_bps']['value'] == 525
     assert reply['request']['finance']['loan']['annual_rate_bps']['status'] == 'assumed'
     assert reply['request']['plan']['areas']['building_footprint_m2'] == '6900'
+    assert reply['request']['plan']['evidence_status'] == 'assumed'
     expect(page.get_by_role('region', name='사업지 금융 근거')).to_contain_text('584,993,500,000')
     expect(rate).to_have_value('525')
     screenshot('finance')

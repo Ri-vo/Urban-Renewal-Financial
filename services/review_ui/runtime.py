@@ -70,7 +70,7 @@ def business_ready(dsn):
 
     with psycopg.connect(dsn, connect_timeout=4, options='-c default_transaction_read_only=on') as db:
         db.execute("SET LOCAL statement_timeout = '2s'")
-        db.execute('SELECT 1 FROM management.projects LIMIT 0')
+        db.execute('SELECT workspace_id FROM management.projects LIMIT 0')
         db.execute('SELECT 1 FROM management.baselines LIMIT 0')
         db.execute('SELECT 1 FROM management.forecasts LIMIT 0')
         db.execute('SELECT 1 FROM management.change_events LIMIT 0')

@@ -45,6 +45,8 @@ class PostgresIntegrationTest(unittest.TestCase):
         migration = Path(__file__).with_name("migrations") / "0001_business.sql"
         with psycopg.connect(dsn) as conn:
             conn.execute(migration.read_text(encoding="utf-8-sig"))
+            conn.execute(migration.with_name("0002_app_access.sql").read_text(encoding="utf-8-sig"))
+            conn.execute(migration.with_name("0003_workspace_ownership.sql").read_text(encoding="utf-8-sig"))
 
         ctx = multiprocessing.get_context("spawn")
         start, results = ctx.Event(), ctx.Queue()
@@ -96,15 +98,34 @@ class PostgresIntegrationTest(unittest.TestCase):
             ManagementService(reopened).calculation(finance_id, result["id"]), result
         )
 
-        app_access = migration.with_name("0002_app_access.sql")
         with psycopg.connect(dsn) as conn:
-            conn.execute(app_access.read_text(encoding="utf-8-sig"))
             conn.execute("CREATE ROLE peak_test_app LOGIN")
             conn.execute("GRANT peak_management_app TO peak_test_app")
 
         app_dsn = psycopg.conninfo.make_conninfo(dsn, user="peak_test_app")
         app_repository = PostgresRepository.from_dsn(app_dsn)
         app_service = ManagementService(app_repository)
+        from services.management.service import ManagementError
+        alice = ManagementService(app_repository.for_workspace('a' * 64))
+        bob = ManagementService(app_repository.for_workspace('b' * 64))
+        self.assertEqual(alice.listing(), [])
+        self.assertEqual(bob.listing(), [])
+        a, _ = alice.register(registration())
+        b, _ = bob.register(registration())
+        self.assertNotEqual(a['id'], b['id'])
+        self.assertEqual(alice.listing(), [a])
+        self.assertEqual(bob.listing(), [b])
+        for foreign, service in ((a['id'], bob), (b['id'], alice), (pid, alice)):
+            with self.assertRaises(ManagementError):
+                service.get(foreign)
+            with self.assertRaises(ManagementError):
+                service.revise(foreign, {"expected_version": 1, "snapshot": {}, "reason": "foreign"})
+        self.assertEqual(ManagementService(PostgresRepository.from_dsn(app_dsn).for_workspace('a' * 64)).get(a['id']), a)
+        with self.assertRaises(ManagementError):
+            app_service.get(a['id'])
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            with psycopg.connect(app_dsn) as conn:
+                conn.execute("UPDATE management.projects SET workspace_id=%s WHERE project_id=%s", ('b' * 64, a['id']))
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with psycopg.connect(app_dsn) as conn:
                 conn.execute("DELETE FROM management.change_events")

@@ -7,7 +7,6 @@ export type { WorkspacePage } from './management-model';
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
-  setProject: (label: string) => void;
   management: ManagementState;
   managementProjectId: string | null;
   managementAtlasProjectId: string | null;
@@ -29,7 +28,6 @@ export function WorkspaceShell({
   const [managementAtlasProjectId, setManagementAtlasProjectId] = useState(() => managementAtlasProjectIdFromHash(location.hash));
   const [originProposalId, setOriginProposalId] = useState(() => proposalIdFromHash(location.hash));
   const { management, reloadManagement } = useManagementProjects();
-  const [project, setProject] = useState('검토 대상 미선택');
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
     if (location.hash !== hash) location.hash = hash;
@@ -78,7 +76,7 @@ export function WorkspaceShell({
   return <WorkspaceContext value={{
     page,
     navigate,
-    setProject, management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement
+    management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -87,6 +85,7 @@ export function WorkspaceShell({
         '#scenario-comparison-heading': 'finance',
         '#run-validity-heading': 'finance',
         '#finance-inputs': 'finance',
+        '#finance-summary': 'finance',
         '#workspace-entry-heading': 'home',
         '#decision-brief-heading': 'decision'
       };

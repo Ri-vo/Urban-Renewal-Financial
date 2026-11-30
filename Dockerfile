@@ -22,6 +22,7 @@ ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="Peak" \
       org.opencontainers.image.version="0.0.2" \
       org.opencontainers.image.source="https://github.com/Ri-vo/Urban-Renewal-Financial" \
+      org.peak.alpha-workspace-contract="1" \
       org.opencontainers.image.revision="$VCS_REF"
 COPY --from=python-deps /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" URF_BIND_HOST=0.0.0.0 URF_PORT=8767

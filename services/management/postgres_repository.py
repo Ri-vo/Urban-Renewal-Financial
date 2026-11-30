@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from decimal import Decimal
 from json import dumps, loads
+import re
 
 
 _TAG = "$peak_value"
@@ -50,8 +51,16 @@ class PostgresRepository:
     All writers must use this protocol. No migration runs on connection.
     """
 
-    def __init__(self, connect):
+    def __init__(self, connect, *, workspace=''):
         self._connect = connect
+        if workspace and not re.fullmatch(r'[0-9a-f]{64}', workspace):
+            raise ValueError('Invalid workspace scope')
+        self._workspace = workspace
+
+    def for_workspace(self, workspace):
+        if not re.fullmatch(r'[0-9a-f]{64}', workspace):
+            raise ValueError('Invalid workspace scope')
+        return PostgresRepository(self._connect, workspace=workspace)
 
     @classmethod
     def from_dsn(cls, dsn):
@@ -65,18 +74,19 @@ class PostgresRepository:
             conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             conn.execute("SET LOCAL lock_timeout = '2s'")
             conn.execute("SET LOCAL statement_timeout = '15s'")
+            conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + self._workspace,))
             conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
             state = self._load(conn)
             before = deepcopy(state)
             yield state
             self._save(conn, before, state)
 
-    @staticmethod
-    def _load(conn):
+    def _load(self, conn):
         projects, proposals = {}, {}
         for pid, proposal, baseline, forecast, payload in conn.execute(
             "SELECT project_id, proposal_id, baseline_version, forecast_version, payload::text "
-            "FROM management.projects ORDER BY registration_order"
+            "FROM management.projects WHERE workspace_id=%s ORDER BY registration_order",
+            (self._workspace,),
         ):
             projects[pid] = dict(_from_json(payload), id=pid, baseline_version=baseline,
                                  forecast_version=forecast, baselines=[], changes=[])
@@ -86,21 +96,24 @@ class PostgresRepository:
             ("change_events", "changes", "position"),
         ):
             for pid, payload in conn.execute(
-                f"SELECT project_id, payload::text FROM management.{table} ORDER BY project_id, {order}"
+                f"SELECT h.project_id, h.payload::text FROM management.{table} h "
+                f"JOIN management.projects p ON p.project_id=h.project_id "
+                f"WHERE p.workspace_id=%s ORDER BY h.project_id, h.{order}",
+                (self._workspace,),
             ):
                 projects[pid][field].append(_from_json(payload))
         for pid, snapshot in conn.execute(
             "SELECT p.project_id, f.snapshot::text FROM management.projects p "
             "JOIN management.forecasts f ON f.project_id = p.project_id "
-            "AND f.version = p.forecast_version"
+            "AND f.version = p.forecast_version WHERE p.workspace_id=%s",
+            (self._workspace,),
         ):
             projects[pid]["forecast"] = _from_json(snapshot)
         if any("forecast" not in p or len(p["baselines"]) != p["baseline_version"] for p in projects.values()):
             raise ValueError("Missing management version data")
         return {"projects": projects, "proposals": proposals}
 
-    @staticmethod
-    def _save(conn, before, state):
+    def _save(self, conn, before, state):
         projects, previous = state["projects"], before["projects"]
         proposals = {p["registration"]["proposal_id"]: pid for pid, p in projects.items()}
         if (not previous.keys() <= projects.keys() or len(proposals) != len(projects)
@@ -116,14 +129,17 @@ class PostgresRepository:
             payload = {k: v for k, v in p.items() if k not in (
                 "id", "baseline_version", "forecast_version", "baselines", "forecast", "changes"
             )}
-            conn.execute(
-                "INSERT INTO management.projects "
-                "(project_id, proposal_id, baseline_version, forecast_version, payload) "
-                "VALUES (%s, %s, %s, %s, %s::json) ON CONFLICT (project_id) DO UPDATE SET "
+            updated = conn.execute(
+                "INSERT INTO management.projects AS target "
+                "(project_id, workspace_id, proposal_id, baseline_version, forecast_version, payload) "
+                "VALUES (%s, %s, %s, %s, %s, %s::json) ON CONFLICT (project_id) DO UPDATE SET "
                 "baseline_version = EXCLUDED.baseline_version, "
-                "forecast_version = EXCLUDED.forecast_version, payload = EXCLUDED.payload",
-                (pid, p["registration"]["proposal_id"], baseline, forecast, _json(payload)),
+                "forecast_version = EXCLUDED.forecast_version, payload = EXCLUDED.payload "
+                "WHERE target.workspace_id = EXCLUDED.workspace_id",
+                (pid, self._workspace, p["registration"]["proposal_id"], baseline, forecast, _json(payload)),
             )
+            if updated.rowcount != 1:
+                raise ValueError("Project ownership conflict")
             old_baselines = old["baselines"] if old else []
             old_changes = old["changes"] if old else []
             if p["baselines"][:len(old_baselines)] != old_baselines or p["changes"][:len(old_changes)] != old_changes:

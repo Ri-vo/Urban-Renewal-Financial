@@ -1,4 +1,4 @@
-"""Explicit recorded/mock Site selection into assumed Plan/Finance; no observed-money promotion."""
+"""Legacy assumed-plan selection for saved reviews and compatibility callers."""
 from copy import deepcopy
 from domain.finance.dev1_model import ContractError
 from services.data_adapter.service import digest

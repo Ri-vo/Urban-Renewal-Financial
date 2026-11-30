@@ -1,5 +1,7 @@
 """Startup configuration and dependency probes for the integrated Review UI."""
 import os
+import re
+from secrets import token_hex
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
@@ -7,6 +9,7 @@ from urllib.request import ProxyHandler, build_opener
 
 FILE_SECRETS = (
     'URF_SOURCE_GEO_POSTGRES_DSN', 'URF_MANAGEMENT_POSTGRES_DSN',
+    'URF_ALPHA_PROXY_TOKEN', 'URF_ALPHA_WORKSPACE_SECRET',
     'ATLAS_POSTGIS_DSN', 'DATA_GO_KR_SERVICE_KEY', 'VWORLD_API_KEY',
     'v_world_api', 'road_add_search_api', 'ATLAS_JUSO_SEARCH_KEY', 'DART_API_KEY',
 )
@@ -69,10 +72,90 @@ def business_ready(dsn):
 
     with psycopg.connect(dsn, connect_timeout=4, options='-c default_transaction_read_only=on') as db:
         db.execute("SET LOCAL statement_timeout = '2s'")
-        db.execute('SELECT 1 FROM management.projects LIMIT 0')
+        db.execute('SELECT workspace_id FROM management.projects LIMIT 0')
         db.execute('SELECT 1 FROM management.baselines LIMIT 0')
         db.execute('SELECT 1 FROM management.forecasts LIMIT 0')
         db.execute('SELECT 1 FROM management.change_events LIMIT 0')
+
+
+def business_security_acceptance(dsn):
+    """Read-only startup gate using the actual Business login, not the migration owner.
+
+    Keep the frequent readiness probe lightweight. Re-run on every public
+    process start and after any operational role/schema change.
+    """
+    import psycopg
+
+    tables = {
+        'projects': 'projects_workspace',
+        'baselines': 'baselines_workspace',
+        'forecasts': 'forecasts_workspace',
+        'change_events': 'changes_workspace',
+    }
+
+    def require(condition):
+        if not condition:
+            raise ValueError('Business workspace security contract unavailable')
+
+    def normalized(expression):
+        # pg_get_expr emits redundant grouping and implicit text casts.
+        return re.sub(r'\s+|[()]|::text', '', expression or '')
+
+    try:
+        with psycopg.connect(dsn, connect_timeout=4, options='-c default_transaction_read_only=on') as db:
+            db.execute("SET LOCAL statement_timeout = '5s'")
+            db.execute("SET LOCAL search_path = pg_catalog")
+            require(db.execute("SELECT current_user = session_user AND "
+                               "pg_has_role(current_user, 'peak_management_app', 'USAGE') "
+                               "AND NOT EXISTS (SELECT 1 FROM pg_roles r WHERE "
+                               "(r.rolsuper OR r.rolbypassrls) AND "
+                               "pg_has_role(current_user, r.oid, 'MEMBER'))").fetchone()[0])
+            rows = db.execute(
+                """SELECT c.relname, c.relrowsecurity, row_security_active(c.oid),
+                          pg_has_role(current_user, c.relowner, 'MEMBER')
+                     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                    WHERE n.nspname='management' AND c.relname=ANY(%s)
+                      AND c.relkind='r'""", (list(tables),)).fetchall()
+            require(len(rows) == len(tables) and
+                    all(enabled and active and not owner for _, enabled, active, owner in rows))
+            policies = db.execute(
+                """SELECT c.relname, p.polname, p.polcmd, p.polpermissive,
+                          p.polroles=ARRAY[(SELECT oid FROM pg_roles WHERE rolname='peak_management_app')],
+                          pg_get_expr(p.polqual,p.polrelid), pg_get_expr(p.polwithcheck,p.polrelid)
+                     FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid
+                     JOIN pg_namespace n ON n.oid=c.relnamespace
+                    WHERE n.nspname='management' AND c.relname=ANY(%s)""",
+                (list(tables),)).fetchall()
+            require(len(policies) == len(tables))
+            for table, name, cmd, permissive, roles, using, check in policies:
+                expected = ("current_setting('peak.workspace_scope', true) = 'scope:' || workspace_id"
+                            if table == 'projects' else
+                            f'EXISTS (SELECT 1 FROM management.projects p WHERE p.project_id = {table}.project_id)')
+                require(name == tables[table] and cmd == '*' and permissive and roles
+                        and normalized(using) == normalized(expected)
+                        and normalized(check) == normalized(expected))
+            require(db.execute(
+                """SELECT EXISTS (SELECT 1 FROM pg_attribute
+                       WHERE attrelid='management.projects'::regclass
+                         AND attname='workspace_id' AND attnotnull AND NOT attisdropped
+                         AND atttypid='text'::regtype)
+                   AND EXISTS (SELECT 1 FROM pg_constraint
+                       WHERE conrelid='management.projects'::regclass
+                         AND conname='projects_workspace_proposal_key' AND contype='u'
+                         AND convalidated AND pg_get_constraintdef(oid)='UNIQUE (workspace_id, proposal_id)')
+                   AND EXISTS (SELECT 1 FROM pg_trigger
+                       WHERE tgrelid='management.projects'::regclass
+                         AND tgname='project_workspace_immutable' AND tgenabled IN ('O','A')
+                         AND tgfoid='management.prevent_workspace_change()'::regprocedure
+                         AND NOT tgisinternal AND tgtype=19)""").fetchone()[0])
+            # The identifiers in these queries come only from the fixed table list.
+            for scope in ('', 'scope:' + token_hex(32)):
+                db.execute("SELECT set_config('peak.workspace_scope', %s, true)", (scope,))
+                for table in tables:
+                    require(db.execute(f'SELECT 1 FROM management.{table} LIMIT 1').fetchone() is None)
+    except (psycopg.Error, ValueError, TypeError, KeyError):
+        # Avoid exposing connection settings or driver details to public clients/logs.
+        raise ValueError('Business workspace security contract unavailable') from None
 
 
 def probe():

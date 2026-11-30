@@ -866,14 +866,6 @@ body {
   margin-top:4px;
 }
 /* Existing evidence and candidate behavior, with the approved surfaces. */
-.peak-app .d4-source-layout {
-  background:transparent;
-  padding:0;
-}
-.peak-app .d4-source-layout>.fields {
-  grid-template-columns:minmax(220px,340px) auto;
-  align-items:end;
-}
 .peak-app .d4-atlas-layout {
   display:grid;
   grid-template-columns:minmax(250px,.9fr) minmax(0,1.8fr);
@@ -1542,9 +1534,6 @@ body {
     display:flex;
     flex-direction:column;
   }
-  .peak-app .d4-source-layout>.fields {
-    grid-template-columns:1fr;
-  }
   .peak-app .d4-atlas-layout>button {
     align-self:end;
     white-space:normal;
@@ -1602,7 +1591,7 @@ body {
 .peak-app .d4-atlas-layout>.d4-atlas-map {
   grid-column:1/-1;
 }
-.peak-app :is(.d4-judgment,.d4-source-layout,.d4-atlas-layout,.product-evidence-reader,.site-source-matrix,.source-matrix) {
+.peak-app :is(.d4-judgment,.d4-atlas-layout,.product-evidence-reader,.site-source-matrix,.source-matrix) {
   --canvas:inherit;
   --surface:inherit;
   --surface-alt:inherit;
@@ -1700,9 +1689,6 @@ body {
 /* 판단과 근거 · 결정 지원 선택지와 제약 한 줄 */
 .peak-decision-choice strong { font-size:19px; line-height:28px; }
 .peak-decision-choice small { font-size:16px; line-height:24px; }
-.peak-constraint-chips { display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; margin:4px 0 12px; }
-.peak-constraint-chips span { flex:none; font-size:13px; line-height:20px; padding:4px 8px; border-radius:9999px; white-space:nowrap; background:var(--track); color:var(--strong-muted); }
-.peak-constraint-chips span:first-child { background:var(--warning-bg); color:var(--warning); }
 
 /* 업무 홈 · 관리 중인 사업 한 줄 */
 .peak-managed { display:flex; flex-direction:column; gap:12px; }
@@ -1738,5 +1724,4 @@ body {
   .peak-feature-grid { grid-template-columns:minmax(0,1fr); }
   .peak-landing .peak-prose-lines { white-space:normal; }
   .peak-managed-row { flex-wrap:wrap; }
-  .peak-constraint-chips { flex-wrap:wrap; }
 }

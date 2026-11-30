@@ -1,3 +1,4 @@
+import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
@@ -58,13 +59,14 @@ function sameSession(a: Session, b: Session) {
     previous.scenario.scenario_id === current.scenario.scenario_id;
 }
 
-export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10_000 }: ClientOptions = {}) {
+export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: configuredTimeout }: ClientOptions = {}) {
+  const timeoutMs = configuredTimeout ?? 10_000;
   async function request<T>(
     schema: z.ZodType<T>, path: string, signal?: AbortSignal,
-    method = 'GET', body?: object,
+    method = 'GET', body?: object, requestTimeoutMs = timeoutMs,
   ): Promise<T> {
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), timeoutMs);
+    const timer = setTimeout(() => deadline.abort(), requestTimeoutMs);
     const combined = signal ? AbortSignal.any([deadline.signal, signal]) : deadline.signal;
     function checkCancellation() {
       if (signal?.aborted) throw new ApiError('cancelled');
@@ -74,7 +76,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkCancellation();
       const response = await send(path, {
         method, signal: combined, cache: 'no-store',
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        headers: workspaceHeaders(body ? { 'Content-Type': 'application/json' } : undefined),
         body: body ? JSON.stringify(body) : undefined,
       });
       const raw = await response.text();
@@ -112,6 +114,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     return group;
   }
 
+  const projectTimeoutMs = configuredTimeout ?? 25_000;
   return {
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
       conditions: PolicyCondition[], signal?: AbortSignal) {
@@ -162,7 +165,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       const deadline = AbortSignal.timeout(timeoutMs);
       const response = await send(sessionPath(session) + '/investment-export/download', {
         method: 'POST', signal: AbortSignal.any([signal, deadline]), cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: workspaceHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ operation_id: manifest.operation_id, export_id: manifest.export_id }),
       });
       if (!response.ok) {
@@ -330,17 +333,29 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkBinding(reply.fixture_case === sourceCase);
       return reply;
     },
+    async projectSource(reference: string | { siteId: string }, signal?: AbortSignal) {
+      const byCatalog = typeof reference === 'string';
+      const query = new URLSearchParams(byCatalog ? [['catalog_id', reference]] : [['site_id', reference.siteId]]);
+      const reply = await request(sourceSchema, '/api/review/project-source?' + query,
+        signal, 'GET', undefined, projectTimeoutMs);
+      const source = reply.response;
+      checkBinding(reply.fixture_case === 'recorded' && !reply.simulated && source.mode === 'recorded' &&
+        source.project_review && source.records?.length === 1 &&
+        (byCatalog ? source.project_review.catalog_id === reference : source.records[0].site_id === reference.siteId));
+      return reply;
+    },
     async create(exampleCase: ExampleCase, signal?: AbortSignal) {
       const reply = await request(sessionSchema, '/api/x1/sessions', signal, 'POST', { case: exampleCase });
       checkBinding(reply.event_version === 0);
       return reply;
     },
     async select(selection: SourceSelection, signal?: AbortSignal) {
-      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection);
+      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection,
+        selection.catalog_id ? projectTimeoutMs : timeoutMs);
       const context = reply.source_selection;
       checkBinding(reply.event_version === 0 && context &&
         context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&
-        context.source_case === selection.source_case && context.use_fallback === selection.use_fallback &&
+        context.source_case === selection.source_case && context.catalog_id === selection.catalog_id && context.use_fallback === selection.use_fallback &&
         context.selected_mode === reply.view.mode &&
         reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
       return reply;

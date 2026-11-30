@@ -60,7 +60,12 @@ async function run() {
     const catalog = page.locator('section[aria-labelledby="catalog-title"]');
     const [province, city, type, stage] = await Promise.all(
       [0, 1, 2, 3].map(index => catalog.getByRole('combobox').nth(index)));
-    await catalog.locator('.cv-catalog-status.is-ready,.cv-catalog-status.is-stale').waitFor();
+    try {
+      await catalog.locator('tbody tr').first().waitFor({ timeout: 8000 });
+    } catch (error) {
+      console.error('Catalog startup:', errors, (await page.locator('body').innerText()).slice(-1600));
+      throw error;
+    }
     const choices = control => control.locator('option').evaluateAll(options =>
       options.map(option => option.value).filter(Boolean));
     const provinces = await choices(province);
@@ -102,6 +107,35 @@ async function run() {
     assert.equal(await province.inputValue(), '');
     assert.equal(await city.inputValue(), '');
     assert.equal(await form.getByRole('searchbox').inputValue(), '');
+    if (process.env.ATLAS_CATALOG_ONLY) {
+      const detail = catalog.locator('.cv-atlas-detail');
+      const opening = catalog.locator('tbody tr button').first();
+      const [unbound] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).searchParams.has('catalog_id')
+          && new URL(response.url()).pathname === '/api/review/project-source'),
+        opening.click(),
+      ]);
+      assert.equal(unbound.status(), 404);
+      assert.equal(await detail.locator('.cv-atlas-confirm').count(), 0);
+      await detail.locator('.cv-head-row button').click();
+      await opening.waitFor();
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-pressed') === 'true');
+      await form.getByRole('searchbox').fill('고척');
+      await Promise.all([waitCatalog(), catalogSearch.click()]);
+      const registered = catalog.getByRole('button', {name: '고척제4 상세', exact: true});
+      const [source] = await Promise.all([
+        page.waitForResponse(response => new URL(response.url()).pathname === '/api/review/project-source'),
+        registered.click(),
+      ]);
+      assert.equal(source.status(), 200);
+      const connect = detail.locator('.cv-atlas-connection button.primary');
+      await connect.waitFor();
+      assert(await connect.isDisabled());
+      await detail.getByRole('checkbox').check();
+      assert(await connect.isEnabled());
+      console.log('PASS Chrome 1440 CSS px: catalog filters, detail return and focus, recorded project confirmation, unsupported candidate');
+      return;
+    }
     const section = page.locator('section[aria-labelledby="parcel-map-title"]');
     // Atlas B안 · 레이어는 왼쪽 레이어 카드(지도 밖)에서 켜고, 상태도 카드 안에 표시한다
     const layerPanel = page.getByRole('region', { name: '레이어', exact: true });

@@ -634,13 +634,24 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                     !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
                 const newSession = await create();
                 const alternative = { ...newSession, source_selection: origin.source_selection };
-                const reply = await api.compare(origin, alternative);
-                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                if (alternative.session_id === origin.session_id ||
+                    alternative.session_id === pair?.baseline.session_id) throw new ApiError('binding_mismatch');
+                let reply: Comparison;
+                try {
+                  reply = await api.compare(origin, alternative);
+                  if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                } catch (error) {
+                  await release(alternative);
+                  throw error;
+                }
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
+                baselinePlan.current = capturePlan(origin, origin.view.request);
                 setPair({ reply, baseline: origin });
                 publish(alternative, origin);
                 setDecisionInherited(true);
+                setFinanceMode('finance');
+                navigate('finance');
                 setMessage('역산 결과를 수정안으로 만들었습니다. 비교 화면에서 확인하세요.');
               })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>)}
     </div>

@@ -16,7 +16,7 @@ import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
 import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
-import { capturePlan, planFootprint, quantityForPlan, validFootprint } from './features/spatial-studio/studio-model';
+import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
@@ -549,12 +549,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onApply={() => {
           const request = session.view.request;
           if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
-          void task(() => mutate(session, { operation: 'edit', request: {
-            ...request, plan: { ...request.plan,
-              ...(project ? { evidence_status: 'assumed' } : {}),
-              areas: { ...request.plan.areas as object, building_footprint_m2: footprint },
-            },
-          } }));
+          void task(() => mutate(session, { operation: 'edit', request: withFootprintAssumption(request, footprint) }));
         }}
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>

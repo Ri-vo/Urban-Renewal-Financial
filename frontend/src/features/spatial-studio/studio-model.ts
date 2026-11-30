@@ -25,6 +25,12 @@ export function planFootprint(request: ReviewRequest) {
   return areas.data?.building_footprint_m2 ?? null;
 }
 
+// A user edit is an assumption even when it equals an observed value.
+export function withFootprintAssumption(request: ReviewRequest, footprint: string): ReviewRequest {
+  return { ...request, plan: { ...request.plan, evidence_status: 'assumed',
+    areas: { ...request.plan.areas as object, building_footprint_m2: footprint } } };
+}
+
 export function validFootprint(raw: string, precision = 1) {
   return /^\d{1,24}(?:\.\d+)?$/.test(raw) && Number(raw) > 0 &&
     Number.isFinite(Number(raw)) && !/[1-9]/.test(raw.split('.')[1]?.slice(precision) ?? '');

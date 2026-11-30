@@ -109,3 +109,20 @@ test('reverse application remains owned through comparison failure and transfers
   assert.deepEqual(takeAlternatives(pending, origin), [alternative]); // origin closed or changed
   assert.deepEqual(takeAlternatives(pending, origin), []);
 });
+
+
+test('footprint assumptions stay separate from the comparison baseline and undo source', async () => {
+  const { capturePlan, planFootprint, withFootprintAssumption } = await import('../src/features/spatial-studio/studio-model');
+  const original = { plan: { site_id: 's', evidence_status: 'observed', areas: { building_footprint_m2: '100', other: 'kept' } } } as unknown as Session['view']['request'];
+  const a0 = { view: { request: original, snapshot_id: 'snap', mapping: { site_id: 's', site_version: 'v1' } } } as unknown as Session;
+  const b1 = withFootprintAssumption(original, '120');
+  const b1session = { ...a0, view: { ...a0.view, request: b1 } };
+  const baseline = capturePlan(b1session, b1);
+  const b2 = withFootprintAssumption(b1, '100');
+  assert.equal(planFootprint(baseline.request), '120');
+  assert.equal(planFootprint(b2), '100');
+  assert.equal(b2.plan.evidence_status, 'assumed');
+  assert.equal(original.plan.evidence_status, 'observed');
+  assert.equal((b2.plan.areas as {other: string}).other, 'kept');
+  assert.equal(planFootprint(original), '100'); // an undo restores the original snapshot, not the comparison baseline
+});

@@ -9,6 +9,7 @@ import math
 import os
 import socket
 from datetime import datetime, timezone
+from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -208,6 +209,12 @@ def recover_invalid_evidence(conn, worker):
         print(json.dumps({'partition':key,'recovered':len(recovered),'requests':requests}), flush=True)
 
 
+def reconcile_geometry(conn):
+    """Apply the same transactional repair policy after future acquisitions."""
+    sql = (Path(__file__).with_name('recover_vworld_planning.sql')).read_text(encoding='utf8')
+    conn.execute(sql)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit',type=int)
@@ -233,6 +240,8 @@ def main():
                     recover_invalid_evidence(conn,Worker())
                 else:
                     run(conn,Worker(),args.limit)
+        if not args.recover_invalid_evidence:
+            reconcile_geometry(conn)
 
 
 if __name__=='__main__': main()

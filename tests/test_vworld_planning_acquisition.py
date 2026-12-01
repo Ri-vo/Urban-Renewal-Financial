@@ -4,7 +4,7 @@ import json
 import pytest
 from shapely.geometry import box
 
-from services.source_geo.acquire_vworld_planning import fetch, recover_invalid_evidence, subdivisions, tiles, write_partition
+from services.source_geo.acquire_vworld_planning import fetch, reconcile_geometry, recover_invalid_evidence, subdivisions, tiles, write_partition
 
 
 class Worker:
@@ -76,6 +76,16 @@ def test_recover_invalid_evidence_stores_only_requested_ids_and_fails_closed():
     worker=Worker([])
     recover_invalid_evidence(Connection([]),worker)
     assert worker.stdin.getvalue()==''
+
+
+def test_reconciliation_uses_transactional_sql():
+    class Connection:
+        def execute(self, sql): self.sql = sql
+    conn=Connection()
+    reconcile_geometry(conn)
+    assert 'pg_advisory_xact_lock' in conn.sql
+    assert 'planning_partition_resolution' in conn.sql
+    assert conn.sql.rstrip().endswith('COMMIT;')
 
 
 def test_valid_features_survive_invalid_and_conflict():

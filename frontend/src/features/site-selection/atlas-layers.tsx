@@ -32,21 +32,29 @@ type Viewport = AtlasViewport;
 export function layerEligible(layer: Layer | 'administrative', zoom: number) {
   if (layer === 'administrative') return zoom >= 7 && zoom < 19;
   if (layer === 'buildings') return zoom >= 17;
-  if (layer === 'LT_C_UQ111') return zoom >= 12;
-  return zoom >= 17;
+  if (layer === 'LT_C_UQ111') return zoom >= 7;
+  return zoom >= 13;
 }
 
-export function planningViewportSupported({ bounds: [west, south, east, north] }: Viewport) {
-  return (east - west) * (north - south) * 111 ** 2 * Math.cos((south + north) * Math.PI / 360) <= 9.5;
+export function planningScale(zoom: number) {
+  if (zoom < 11) return 7;
+  if (zoom < 13) return 11;
+  if (zoom < 15) return 13;
+  return zoom < 17 ? 15 : 17;
 }
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const ring = z.array(point).refine(validMapRing);
 const polygon = z.array(ring).min(1);
+const polygonGeometry = z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()).min(1) });
 const rawFeature = z.object({
   type: z.literal('Feature'),
-  geometry: z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()).min(1) }),
-  properties: z.object({ building_id: z.string().optional(), provider_id: z.string().optional(), label: z.string().nullish(), code: z.string().nullish() }),
+  geometry: z.union([polygonGeometry, z.object({ type: z.literal('GeometryCollection'), geometries: z.array(polygonGeometry).min(1) })]),
+  properties: z.object({
+    building_id: z.string().optional(), provider_id: z.string().optional(),
+    label: z.string().nullish(), code: z.string().nullish(), dataset_edition: z.string().optional(),
+    geometry_quality: z.enum(['original_valid', 'repaired_reference']).optional(),
+  }),
 });
 const collection = z.object({
   type: z.literal('FeatureCollection'), features: z.array(z.unknown()), coverage: z.string(),
@@ -62,6 +70,7 @@ const planning = collection.extend({
   omitted_features: z.number().int().nonnegative().default(0),
   partial_reasons: z.array(z.string()).default([]),
   dataset_edition: z.string().optional(),
+  visualization_only: z.boolean().optional(),
 });
 
 export function renderLayerFeatures(rows: unknown[]) {
@@ -77,7 +86,8 @@ export function renderLayerFeatures(rows: unknown[]) {
       continue;
     }
     const { geometry, properties } = feature.data;
-    const parts = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    const members = geometry.type === 'GeometryCollection' ? geometry.geometries : [geometry];
+    const parts = members.flatMap(member => member.type === 'Polygon' ? [member.coordinates] : member.coordinates);
     const valid = parts.flatMap(part => {
       const parsed = polygon.safeParse(part);
       return parsed.success ? [parsed.data] : [];
@@ -113,7 +123,8 @@ export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortS
   const bbox = viewport.bounds;
   const params = new URLSearchParams({ bbox: bbox.join(','), view: 'map' });
   const isBuilding = layer === 'buildings';
-  params.set(isBuilding ? 'zoom' : 'layer', isBuilding ? String(viewport.zoom) : layer);
+  params.set('zoom', String(isBuilding ? viewport.zoom : planningScale(viewport.zoom)));
+  if (!isBuilding) params.set('layer', layer);
   const response = await fetch('/api/atlas/' + (isBuilding ? 'buildings' : 'planning') + '?' + params, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(isBuilding ? 15_000 : 55_000)]), cache: 'no-store',
   });
@@ -139,22 +150,27 @@ export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortS
   };
   const reasons = 'partial_reasons' in reply ? reply.partial_reasons.map(reason => reasonLabels[reason] ?? reason) : [];
   if (!isBuilding) {
-    const repaired = reply.features.filter(feature => typeof feature === 'object' && feature !== null &&
-      'properties' in feature && typeof feature.properties === 'object' && feature.properties !== null &&
-      'geometry_quality' in feature.properties && feature.properties.geometry_quality === 'repaired_reference').length;
+    const repaired = shapes.geometry.features.filter(feature => feature.properties?.geometry_quality === 'repaired_reference').length;
     if (repaired) reasons.push(`기술 복구 참조 도형 ${repaired}건`);
   }
-  const status = reply.state === 'ok' && !reply.features.length ? '조회 결과 0건' : states[reply.state];
+  if ('visualization_only' in reply && reply.visualization_only && viewport.zoom < 17) {
+    reasons.push('축척에 맞춰 단순화한 도형');
+  }
+  const status = 'visualization_only' in reply && reply.visualization_only && reply.state === 'no_result'
+    ? '표시할 도형 없음' : reply.state === 'ok' && !reply.features.length ? '조회 결과 0건' : states[reply.state];
   return { ...shapes, state: reply.state, source, omittedByServer, reasons, status, provided: reply.features.length,
     datasetEdition: 'dataset_edition' in reply ? reply.dataset_edition : undefined,
     edition: 'source_editions' in reply
       ? [...reply.source_editions].sort().join('|') || undefined
       : 'dataset_edition' in reply ? reply.dataset_edition : undefined,
+    // Coverage warnings describe the acquired window and remain conservative within it.
     exhaustive: !shapes.omitted && !shapes.partial && !omittedByServer &&
       (reply.state === 'ok' || reply.state === 'no_result' ||
-        ('source_editions' in reply && drawable && reply.features.length > 0 &&
-          reply.partial_reasons.every(reason => reason === 'invalid_geometries_skipped'))),
-    clipped: issuesNeedExactBounds(reply.state, reply.partial_reasons),
+        (reply.state === 'partial' && reply.partial_reasons.length > 0 && (!isBuilding || reply.features.length > 0) &&
+          reply.partial_reasons.every(reason => isBuilding ? reason === 'invalid_geometries_skipped' :
+            reason === 'outside_dataset_footprint' || reason === 'unresolved_geometry'))),
+    clipped: issuesNeedExactBounds(reply.state, isBuilding ? reply.partial_reasons :
+      reply.partial_reasons.filter(reason => reason !== 'outside_dataset_footprint' && reason !== 'unresolved_geometry')),
     coverage: reply.coverage === 'unknown' ? '미확인' : reply.coverage === 'partial' ? '부분' : reply.coverage };
 }
 
@@ -173,6 +189,7 @@ type SpatialPolicy<T> = {
   load: (view: Viewport, signal: AbortSignal) => Promise<T>;
   scale: (zoom: number) => number;
   supported?: (view: Viewport) => boolean;
+  retainAcrossScales?: boolean;
 };
 
 function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, viewport: Viewport | null, version: string) {
@@ -223,15 +240,16 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
   const retained = policy && lastUsable?.policy === policy && lastUsable.version === version ? lastUsable : undefined;
   return { data: compatible?.view === viewport ? compatible?.data : undefined,
     previous: retained && viewport && viewportOverlaps(retained.acquired, viewport) &&
-      policy?.scale(retained.acquired.zoom) === policy?.scale(viewport.zoom) ? retained.data : undefined,
+      (policy?.retainAcrossScales || policy?.scale(retained.acquired.zoom) === policy?.scale(viewport.zoom)) ? retained.data : undefined,
     retry: () => { cache.clear(); setResult(undefined); setRevision(value => value + 1); } };
 }
 
 function layerPolicy(layer: Layer): SpatialPolicy<Awaited<ReturnType<typeof loadLayer>>> {
   return {
     load: (view, signal) => loadLayer(layer, view, signal),
-    scale: () => 0,
-    supported: layer === 'buildings' ? boundedDisplay : planningViewportSupported,
+    scale: layer === 'buildings' ? () => 0 : planningScale,
+    supported: layer === 'buildings' ? boundedDisplay : undefined,
+    retainAcrossScales: layer !== 'buildings',
   };
 }
 
@@ -316,7 +334,7 @@ export async function loadAdministrative(viewport: Viewport, signal: AbortSignal
     clipped: result.state === 'partial' };
 }
 
-const adminPolicy = { load: loadAdministrative, scale: (zoom: number) => zoom < 8 ? 0 : zoom < 12 ? 1 : 2 };
+const adminPolicy = { load: loadAdministrative, scale: (zoom: number) => zoom < 11 ? 0 : zoom < 13 ? 1 : 2 };
 
 export function useAtlasReferenceTiles(active: boolean) {
   const [enabled, setEnabled] = useState(false);
@@ -335,7 +353,7 @@ export function useAtlasReferenceTiles(active: boolean) {
   return active && enabled;
 }
 
-export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string, referenceTiles = false, version = '') {
+export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string, version = '') {
   const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(true);
   const [showAdministrative, setShowAdministrative] = useState(true);
@@ -343,11 +361,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer[]>(['LT_C_UQ111']);
   const viewport = useMemo(() => active && currentViewport ? currentViewport : null,
     [active, currentViewport?.zoom, currentViewport?.bounds[0], currentViewport?.bounds[1], currentViewport?.bounds[2], currentViewport?.bounds[3]]);
-  const planningSupported = !!viewport && planningViewportSupported(viewport);
-  const eligible = (layer: Layer | 'administrative') => !!viewport && layerEligible(layer, viewport.zoom) &&
-    (layer === 'buildings' || layer === 'administrative' || planningSupported);
-  const zoningImage = referenceTiles && !!viewport && viewport.zoom >= 12 &&
-    !planningSupported && selectedPlanning.includes('LT_C_UQ111');
+  const eligible = (layer: Layer | 'administrative') => !!viewport && layerEligible(layer, viewport.zoom);
   const administrativeRequest = useSpatial(showAdministrative && active && eligible('administrative') ? adminPolicy : null, viewport, version);
   const administrative = administrativeRequest.data;
   const buildingRequest = useLayer(showBuildings && eligible('buildings') ? 'buildings' : null, viewport, version);
@@ -374,7 +388,6 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   })), [displayedAdministrative]);
   return {
     frame,
-    zoningImage,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">레이어</h3>
       <div role="group" aria-label="지도 표시 방식">
@@ -402,8 +415,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         {keys.map((key, i) => layerRow(planningLayers[key], <label className="cv-check"><input type="checkbox"
           checked={selectedPlanning.includes(key)} onChange={event => { const checked = event.currentTarget.checked; setSelectedPlanning(previous => checked
             ? [...previous, key] : previous.filter(value => value !== key)); }} /> {planningLayers[key]}
-          {key === 'LT_C_UQ111' && zoningImage ? ' · 참고 지도 이미지' :
-            selectedPlanning.includes(key) && !eligible(key) ? (viewport && !planningSupported ? ' · 조회 범위를 좁히면 표시' : ' · 확대하면 표시') : ''}</label>,
+          {selectedPlanning.includes(key) && !eligible(key) ? ' · 확대하면 표시' : ''}</label>,
           selectedPlanning.includes(key) && eligible(key), viewport, requests[i].data, !!plans[i]))}
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showParcels}
           onChange={event => setShowParcels(event.currentTarget.checked)} /> 일반 필지 {showParcels && viewport && viewport.zoom < 15 ? '· 확대하면 표시' : ''}</label></li>
@@ -417,8 +429,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
       {editions.size > 1 && <p className="cv-tech" role="status">계획자료 판본이 변경되어 도형 표시를 중단했습니다. 레이어를 다시 조회하세요.</p>}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다. 녹지지역은 법정 용도지역이며 실제 식생을 뜻하지 않습니다.</p>
     </section>,
-    legend: (zoningImage || combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
-      {zoningImage && <span>도시지역 참고 이미지 · 상세 도형은 확대</span>}
+    legend: (combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
       {Array.from(new Set(combined.features.filter(feature => feature.properties?.layer === 'LT_C_UQ111').map(feature => feature.properties?.label ?? '미분류'))).map(label =>
         <span key={label}><i style={{ background: zoningColor(label), opacity: .6 }} />{label}</span>)}
       {keys.slice(1).map((key, i) => plans[i + 1]?.geometry.features.length ? <span key={key}><i style={{ background: ['#476e86', '#a16b44', '#805d83'][i] }} />{planningLayers[key]}</span> : null)}

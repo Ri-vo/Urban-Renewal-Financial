@@ -78,7 +78,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
   const focus = searchBounds ?? candidateBounds;
   const referenceTiles = useAtlasReferenceTiles(active);
-  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, referenceTiles, sourceVersion);
+  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, sourceVersion);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
@@ -371,7 +371,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
             <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
-              administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles} zoningImage={layers.zoningImage}
+              administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
               empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}

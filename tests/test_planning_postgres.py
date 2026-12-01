@@ -25,7 +25,7 @@ def test_query_reports_repair_incomplete_and_truncation_without_provider(monkeyp
 
     class DB:
         def execute(self, sql, params=()):
-            if sql.startswith('SET TRANSACTION'):
+            if sql.startswith(('SET TRANSACTION', 'SET LOCAL')):
                 return Result([])
             if 'planning_active_edition' in sql:
                 return Result([('edition-1', None, 'admin-1')])

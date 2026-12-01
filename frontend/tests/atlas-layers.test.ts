@@ -35,6 +35,25 @@ test('interior rings and valid multipolygon parts survive while duplicates and o
   assert.equal(result.duplicates, 1);
 });
 
+test('generalized zoning keeps disconnected polygons, classification and repair status', () => {
+  const west = [[126, 37], [126.1, 37], [126.1, 37.1], [126, 37]];
+  const east = [[127, 37], [127.1, 37], [127.1, 37.1], [127, 37]];
+  const result = renderLayerFeatures([{
+    type: 'Feature',
+    properties: { provider_id: 'group', label: '준공업지역', code: 'UQ', dataset_edition: 'fixture',
+      geometry_quality: 'repaired_reference' },
+    geometry: { type: 'GeometryCollection', geometries: [
+      { type: 'Polygon', coordinates: [west] },
+      { type: 'MultiPolygon', coordinates: [[east]] },
+    ] },
+  }]);
+  assert.equal(result.omitted, 0);
+  assert.deepEqual(result.geometry.features[0].geometry, { type: 'MultiPolygon', coordinates: [[west], [east]] });
+  assert.equal(result.geometry.features[0].properties?.geometry_quality, 'repaired_reference');
+  assert.equal(result.geometry.features[0].properties?.dataset_edition, 'fixture');
+  assert.equal(zoningColor(result.geometry.features[0].properties?.label), '#ad91b7');
+});
+
 test('parcel GeoJSON retains interior rings, stable PNU and independent selection', () => {
   const exterior = [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]];
   const hole = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]];

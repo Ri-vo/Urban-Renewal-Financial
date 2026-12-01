@@ -10,7 +10,7 @@ MAX_BYTES = 250_000
 
 
 def level_for_zoom(zoom):
-    return ('sido', 1000) if zoom < 8 else ('sigungu', 150) if zoom < 12 else ('emd', 15)
+    return ('sido', 1000) if zoom < 11 else ('sigungu', 150) if zoom < 13 else ('emd', 15)
 
 
 def query(query_string):

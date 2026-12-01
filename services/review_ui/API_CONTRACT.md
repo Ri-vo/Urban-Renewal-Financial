@@ -260,13 +260,15 @@ The draft footprint difference requires a common Site and Site version, source s
 - Recorded summaries validate pinned report bytes and lineage. Archived source digests identify recorded inputs whose private bytes are outside this service. The R8-C archive SHA and report digest identify the Guwol source row and blocked checks. Guwol's residential table is partial. Daeheung's disjoint reference result carries no official exclusion decision. A historical PNU match never substitutes for matching the active cadastral edition. Synthetic positives are fixture-mode contract evidence only.
 
 
-VWorld WMS, WFS and parcel designation requests read `v_world_api` only; planning requests prefer `v_world_api` and fall back to `VWORLD_API_KEY`; `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
+VWorld WMS, WFS and parcel designation requests read `v_world_api`. `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
 
 Atlas reference imagery is optional. `GET /api/atlas/reference-tile-status` exposes only whether the server flag and a credential are present. `GET /api/atlas/reference-tiles/{base|zoning}/{z}/{x}/{y}.png` serves bounded VWorld WMTS Base (7–18) or VWorld WMS `lt_c_uq111` (12–18). Tiles require the regular Origin and Alpha checks, use a fixed source and CRS, and are sent with `Cache-Control: no-store`. Upstream failures return a sanitized 503. The internal WFS and WMS preview routes retain their existing access boundary.
 
-The planning panel uses classified vector polygons inside the provider's 9.5 km² limit. Where the current extent is too wide, the enabled VWorld reference option can show zoning imagery at zoom 12 and above. Its symbology is provider-rendered and its coverage is unverified. All raster imagery is reference context. The existing authoritative parcel and recorded evidence paths supply the inputs for analysis and membership.
+The planning panel reads the active PostGIS planning edition. The map displays zoning and city/province boundaries at zoom 7–10, zoning and municipality/district boundaries at 11–12, and enabled planning layers and neighborhood boundaries at 13–14. Parcels appear at 15 and buildings at 17 when enabled.
 
-The display-parcels response and the map projection of buildings negotiate gzip with the requesting browser. Feature identities, source editions, partial flags and geometry semantics are identical to the uncompressed responses.
+`GET /api/atlas/planning?view=map&bbox=west,south,east,north&layer=...&zoom=...` accepts a zoom from 7 through 24. The server clips viewport geometry and simplifies in EPSG:5186 at 200 m, 65 m, 8 m, and 1 m for the 7, 11, 13, and 15 scale bands. Zoom 17+ uses clipped source detail. Zoning below 15 groups polygon members into GeoJSON GeometryCollections by classification and source geometry status. Scale-specific results carry `visualization_only: true`. Original source geometries remain available to parcel intersection and analytical queries. Each map layer is bounded by 2,000 features and 3 MB of geometry JSON. Source edition, repaired geometry status, partial coverage and truncation remain explicit.
+
+The display-parcels response and the map projections of buildings and planning negotiate gzip with the requesting browser. Feature identities, source editions, partial flags and geometry semantics are identical to the uncompressed responses.
 
 ### 로컬 AL_D002 공간 인덱스
 
@@ -280,7 +282,7 @@ The response has `state` (`ok`, `partial`, `unavailable`, `query_failed`, or `zo
 
 The source PRJ WKT is used directly with `always_xy` to transform to WGS84; automatic pyproj EPSG identification has not matched the embedded 5186 declaration exactly. Source geometry alignment and edition applicability require independent validation. These polygons and use labels do not establish legal applicability or development capacity.
 
-Atlas building and planning layer clients may request `view=map` to receive only `building_id` and `label` when present in each feature's properties. Geometry, ordering, layer-level source metadata and response states are preserved. Requests without `view` retain the full properties; other values return 400.
+Atlas building and planning layer clients may request `view=map` to receive display attributes only. Building identity and planning provider identity, label, code, edition and geometry quality are included where present. Layer-level source metadata and response states remain available. Requests without `view` retain the full properties; other values return 400.
 
 ### GET /api/atlas/catalog
 

@@ -43,17 +43,16 @@ type Props = {
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
   referenceTiles?: boolean;
-  zoningImage?: boolean;
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels, referenceTiles, zoningImage }: Props) {
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
-  const [tileFailure, setTileFailure] = useState<'base' | 'zoning' | null>(null);
+  const [tileFailure, setTileFailure] = useState(false);
   const lastFocus = useRef<Bounds | null>(focus);
   const resizeFrame = useRef<number | undefined>(undefined);
   useEffect(() => () => {
@@ -137,10 +136,9 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       onError={event => {
         if (!event.target) setFailed(true);
         const sourceId = 'sourceId' in event ? event.sourceId : null;
-        if (sourceId === 'atlas-reference-base') setTileFailure('base');
-        if (sourceId === 'atlas-zoning-image') setTileFailure(previous => previous ?? 'zoning');
+        if (sourceId === 'atlas-reference-base') setTileFailure(true);
       }}
-      onMoveStart={() => setTileFailure(null)}
+      onMoveStart={() => setTileFailure(false)}
       onMoveEnd={event => { if (ready) reportViewport(event.target); }}
       onResize={event => {
         if (!ready || resizeFrame.current !== undefined) return;
@@ -170,11 +168,6 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       {administrativeLabels?.map(label => <Marker key={label.id} longitude={label.position[0]} latitude={label.position[1]}>
         <span className="cv-atlas-admin-label">{label.name}</span>
       </Marker>)}
-      {zoningImage && <Source id="atlas-zoning-image" type="raster"
-        tiles={['/api/atlas/reference-tiles/zoning/{z}/{x}/{y}.png']} tileSize={256} minzoom={12} maxzoom={18}
-        bounds={referenceBounds} attribution={referenceAttribution}>
-        <Layer id="atlas-zoning-image-layer" type="raster" paint={{ 'raster-opacity': .45 }} />
-      </Source>}
       <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
         <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
           paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .5 }} />
@@ -209,9 +202,9 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       </Source>
     </Map>
     {empty}
-    {(referenceTiles && tileFailure === 'base' || zoningImage && tileFailure === 'zoning') &&
+    {referenceTiles && tileFailure &&
       <p className="cv-atlas-reference-status" role="status">
-        {tileFailure === 'base' ? '일부 배경지도 이미지 조회 실패' : '일부 도시지역 참고 이미지 조회 실패'}
+        일부 배경지도 이미지 조회 실패
       </p>}
     <div className="cv-atlas-map-tools" role="group" aria-label="지도 조작">
       <button type="button" className="peak-button" aria-label="확대" disabled={!ready}

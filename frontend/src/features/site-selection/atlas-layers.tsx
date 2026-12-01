@@ -216,7 +216,7 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
       } catch {
         if (!controller.signal.aborted) publish({ view: viewport, acquired, data: null, policy, version });
       }
-    }, 200);
+    }, 40);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [cache, policy, viewport, revision, version]);
   const compatible = policy && result?.policy === policy && result.version === version ? result : undefined;

@@ -97,6 +97,7 @@ def write_partition(conn, key, payload, features, requests):
     invalid=[]; conflicts=[]; duplicate_response=[]; seen=set(); duplicates=0; inserted=0
     observed=datetime.now(timezone.utc).isoformat()
     with conn.transaction(), conn.cursor() as cur:
+        valid=[]
         for ordinal,feature in enumerate(features):
             fid=feature.get('id'); raw=feature.get('properties'); geometry=feature.get('geometry')
             try:
@@ -113,20 +114,34 @@ def write_partition(conn, key, payload, features, requests):
             if fid in seen:
                 duplicate_response.append(fid)
             seen.add(fid)
-            geom=json.dumps(geometry,separators=(',',':'))
-            cur.execute("""INSERT INTO geo.planning_zones(snapshot_id,source_key,zone_code,zone_name,status,attributes,geom)
-                VALUES (%s,%s,%s,%s,'vworld_spatial_unverified',%s,
-                public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),4326),5186)) ON CONFLICT DO NOTHING""",
-                (SID,fid,raw.get('atrb_se'),raw.get('dgm_nm') or raw.get('uname'),Jsonb(attrs),geom))
-            if cur.rowcount: inserted+=1; continue
-            row=cur.execute("""SELECT attributes->'properties'=%s AND public.ST_Equals(geom,
-                public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),4326),5186))
-                FROM geo.planning_zones WHERE snapshot_id=%s AND source_key=%s""",(Jsonb(raw),geom,SID,fid)).fetchone()
-            if row and row[0]: duplicates+=1
-            else:
-                conflicts.append(fid)
-                cur.execute("""INSERT INTO evidence.source_records VALUES (%s,%s,%s,'planning_conflict',%s)
-                    ON CONFLICT DO NOTHING""",(SID,key+':conflict:'+str(ordinal),fid,Jsonb(feature)))
+            valid.append({'id':fid,'raw':raw,'attributes':attrs,'geometry':geometry,'ordinal':ordinal,'feature':feature})
+        if valid:
+            values=Jsonb(valid)
+            inserted_ids={row[0] for row in cur.execute("""INSERT INTO geo.planning_zones
+                (snapshot_id,source_key,zone_code,zone_name,status,attributes,geom)
+                SELECT %s, v->>'id', v->'raw'->>'atrb_se',
+                  COALESCE(v->'raw'->>'dgm_nm',v->'raw'->>'uname'),
+                  'vworld_spatial_unverified',v->'attributes',
+                  public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(v->'geometry'),4326),5186)
+                FROM jsonb_array_elements(%s::jsonb) AS t(v)
+                ON CONFLICT DO NOTHING RETURNING source_key""",(SID,values)).fetchall()}
+            inserted=len(inserted_ids)
+            compared=cur.execute("""SELECT v->>'id',
+                z.attributes->'properties'=v->'raw' AND public.ST_Equals(z.geom,
+                public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(v->'geometry'),4326),5186))
+                FROM jsonb_array_elements(%s::jsonb) WITH ORDINALITY AS t(v,n)
+                LEFT JOIN geo.planning_zones z ON z.snapshot_id=%s AND z.source_key=v->>'id'
+                ORDER BY n""",(values,SID)).fetchall()
+            first=set()
+            for item,(fid,equal) in zip(valid,compared,strict=True):
+                if not equal:
+                    conflicts.append(fid)
+                    cur.execute("""INSERT INTO evidence.source_records VALUES (%s,%s,%s,'planning_conflict',%s)
+                        ON CONFLICT DO NOTHING""",(SID,key+':conflict:'+str(item['ordinal']),fid,Jsonb(item['feature'])))
+                elif fid in inserted_ids and fid not in first:
+                    first.add(fid)
+                else:
+                    duplicates+=1
         payload.update(state='partial' if invalid or conflicts or duplicate_response else 'success' if features else 'empty',
                        acquired_at=observed, requests=requests, returned=len(features), inserted=inserted,
                        duplicates=duplicates, invalid_ids=invalid, conflict_ids=conflicts,
@@ -175,6 +190,8 @@ def main():
     worker_port=int(os.environ['VWORLD_WORKER_PORT'])
     with psycopg.connect(dsn,autocommit=True) as conn:
         if conn.execute('SELECT current_database()').fetchone()[0]!='source_geo': raise ValueError('wrong database')
+        if not conn.execute('SELECT pg_try_advisory_lock(hashtext(%s))',(DATASET,)).fetchone()[0]:
+            raise RuntimeError('planning_collector_already_running')
         print('initial_partitions',initialise(conn),flush=True)
         if args.retry_failed:
             conn.execute("UPDATE evidence.source_records SET payload=jsonb_set(payload,'{state}',to_jsonb('pending'::text)) WHERE snapshot_id=%s AND status='planning_partition' AND payload->>'state'='failed'",(SID,))

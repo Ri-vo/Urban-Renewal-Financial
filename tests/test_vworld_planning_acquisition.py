@@ -39,6 +39,12 @@ def test_exact_ceiling_splits_without_accepting_truncated_result():
     assert fetch(worker,'LT_C_UQ111',(0,0,1,1))==(None,1)
 
 
+def test_changed_total_rejects_partition():
+    worker=Worker([response(101,1,[{}]*100),response(102,2,[{},{}])])
+    with pytest.raises(RuntimeError,match='provider_total_changed'):
+        fetch(worker,'LT_C_UQ111',(0,0,1,1))
+
+
 def test_provider_errors_are_not_empty_results():
     worker=Worker([{'http':200,'body':{'response':{'status':'ERROR','error':{'code':'LIMIT_EXCEEDED'}}}}])
     with pytest.raises(RuntimeError,match='LIMIT_EXCEEDED'):
@@ -51,12 +57,12 @@ def test_valid_features_survive_invalid_and_conflict():
         def __enter__(self): return self
         def __exit__(self,*args): pass
         def execute(self,sql,params):
-            if sql.startswith('INSERT'):
-                self.rowcount = int(params[1].endswith('.new'))
+            if 'RETURNING source_key' in sql:
+                self.result = [('LT_C_UQ111.new',)]
             elif sql.startswith('SELECT'):
-                self.result = (False,)
+                self.result = [('LT_C_UQ111.new',True),('LT_C_UQ111.conflict',False)]
             return self
-        def fetchone(self): return self.result
+        def fetchall(self): return self.result
     class Transaction:
         def __enter__(self): pass
         def __exit__(self,*args): pass

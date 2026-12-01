@@ -3,7 +3,7 @@ import test from 'node:test';
 import { parcelProjection } from '../src/features/site-selection/parcel-projection';
 import { drawableParcels, parcelBounds, parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
 import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
-import { renderLayerFeatures } from '../src/features/site-selection/atlas-layers';
+import { renderLayerFeatures, zoningColor } from '../src/features/site-selection/atlas-layers';
 
 test('fixed overlay padding and scale determine the requested window', () => {
   assert.equal(parcelProjection([0, 0, 0, 0]), null);
@@ -54,4 +54,19 @@ test('parcel GeoJSON retains interior rings, stable PNU and independent selectio
     [feature.properties.pnu, false, feature.geometry],
     [other.properties.pnu, true, other.geometry],
   ]);
+});
+
+
+test('retained zoning names survive conversion and receive explicit color families', () => {
+  const ring = [[126, 37], [127, 37], [127, 38], [126, 37]];
+  const names = ['제1종일반주거지역', '제2종일반주거지역', '제3종일반주거지역', '준공업지역', '자연녹지지역', '생산녹지지역', '일반상업지역', '미확인'];
+  const features = names.map((label, index) => ({ type: 'Feature', properties: { label, code: String(index) }, geometry: { type: 'Polygon', coordinates: [ring] } }));
+  const result = renderLayerFeatures(features);
+  assert.deepEqual(result.geometry.features.map(feature => feature.properties?.label), names);
+  assert.equal(result.geometry.features[3].properties?.code, '3');
+  assert.equal(zoningColor('제1종일반주거지역'), '#e4ca73');
+  assert.equal(zoningColor('준공업지역'), '#ad91b7');
+  assert.equal(zoningColor('자연녹지지역'), '#a1b996');
+  assert.equal(zoningColor('일반상업지역'), '#c87c77');
+  assert.equal(zoningColor('미확인'), '#a4a7a5');
 });

@@ -49,7 +49,7 @@ def atlas_layer_response(query, retrieve):
     return {**result, 'features': [
         {'type': feature['type'], 'geometry': feature['geometry'],
          'properties': {key: value for key, value in feature['properties'].items()
-                        if key in ('building_id', 'label')}}
+                        if key in ('building_id', 'label', 'code')}}
         for feature in result['features']
     ]}
 

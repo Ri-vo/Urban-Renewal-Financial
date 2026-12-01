@@ -134,9 +134,22 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       {administrativeLabels?.map(label => <Marker key={label.id} longitude={label.position[0]} latitude={label.position[1]}>
         <span className="cv-atlas-admin-label">{label.name}</span>
       </Marker>)}
+      <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
+        <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
+          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .5 }} />
+        <Layer id="atlas-planning-zoning-line" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
+          paint={{ 'line-color': '#77766c', 'line-width': 1 }} />
+        <Layer id="atlas-planning-landscape" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ121']}
+          paint={{ 'line-color': '#476e86', 'line-width': 2, 'line-dasharray': [2, 2] }} />
+        <Layer id="atlas-planning-height" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ123']}
+          paint={{ 'line-color': '#a16b44', 'line-width': 2, 'line-dasharray': [1, 2] }} />
+        <Layer id="atlas-planning-district" type="line" filter={['==', ['get', 'layer'], 'LT_C_UPISUQ161']}
+          paint={{ 'line-color': '#805d83', 'line-width': 2, 'line-dasharray': [4, 2] }} />
+      </Source>
       <Source id="atlas-parcels" type="geojson" data={parcelData}>
         <Layer id={parcelFill} type="fill" paint={{
           'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', ['boolean', ['get', 'official'], false], '#c57443', ['boolean', ['get', 'reference'], false], '#fce1cf', '#fff'],
+          'fill-opacity': ['case', ['any', ['boolean', ['get', 'selected'], false], ['boolean', ['get', 'official'], false], ['boolean', ['get', 'reference'], false]], 0.85, 0.25],
         }} />
         <Layer id="atlas-parcel-official" type="line"
           filter={['==', ['get', 'official'], true]}
@@ -148,10 +161,6 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
           'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
         }} />
-      </Source>
-      <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
-        <Layer id="atlas-planning-fill" type="fill" paint={{ 'fill-color': '#3c72a0', 'fill-opacity': .25 }} />
-        <Layer id="atlas-planning-line" type="line" paint={{ 'line-color': '#315d80' }} />
       </Source>
       <Source id="atlas-buildings" type="geojson" data={buildings ?? emptyOverlay}>
         <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#51392c', 'fill-opacity': .45 }} />

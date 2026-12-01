@@ -31,12 +31,10 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
     await act(wait);
-    assert.equal(calls.length, 0);
+    assert.equal(calls.length, 1);
     const checkbox = renderer!.root.findAllByType('input')[1];
-    const select = renderer!.root.findByType('select');
     await act(async () => {
       checkbox.props.onChange({ currentTarget: { checked: true } });
-      select.props.onChange({ currentTarget: { value: 'LT_C_UQ111' } });
     });
     await act(wait);
     assert.equal(calls.length, 2);
@@ -73,4 +71,41 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
     globalThis.fetch = previousFetch;
     Object.assign(globalThis, { window: previousWindow, IS_REACT_ACT_ENVIRONMENT: false });
   }
+});
+
+
+test('planning layers can overlap and preferences survive site changes', async () => {
+  const oldFetch = globalThis.fetch;
+  const oldWindow = globalThis.window;
+  Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input), 'http://local');
+    const layer = url.searchParams.get('layer')!;
+    calls.push(layer);
+    return new Response(JSON.stringify({ type: 'FeatureCollection', coverage: 'unknown', state: 'ok', layer,
+      extent: url.searchParams.get('bbox')!.split(',').map(Number), source: 'fixture', observed_at: null,
+      reference_date: null, features: [{type: 'Feature', properties: { label: layer === 'LT_C_UQ111' ? '준공업지역' : '경관지구' },
+        geometry: {type: 'Polygon', coordinates: [[[126,37],[127,37],[127,38],[126,37]]]}}] }));
+  };
+  const view: AtlasViewport = { bounds: [126.1, 37.1, 126.2, 37.2], zoom: 17 };
+  let latest: ReturnType<typeof useAtlasLayers>;
+  let renderer: ReactTestRenderer;
+  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site); return latest.controls; }
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 250));
+  try {
+    await act(async () => { renderer = create(<Harness site="one" />); });
+    await act(wait);
+    const landscape = renderer!.root.findAllByType('input')[3];
+    await act(async () => { landscape.props.onChange({ currentTarget: { checked: true } }); });
+    await act(wait);
+    assert.deepEqual(calls, ['LT_C_UQ111', 'LT_C_UQ121']);
+    assert.deepEqual(latest!.planning.features.map(f => f.properties?.layer), ['LT_C_UQ111', 'LT_C_UQ121']);
+    await act(async () => { renderer!.update(<Harness site="two" />); });
+    await act(wait);
+    assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
+    assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
+    assert.equal(calls.length, 2);
+    await act(async () => { renderer!.unmount(); });
+  } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, {window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false}); }
 });

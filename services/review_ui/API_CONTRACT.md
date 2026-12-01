@@ -258,7 +258,7 @@ The draft footprint difference requires a common Site and Site version, source s
 - Recorded summaries validate pinned report bytes and lineage. Archived source digests identify recorded inputs whose private bytes are outside this service. The R8-C archive SHA and report digest identify the Guwol source row and blocked checks. Guwol's residential table is partial. Daeheung's disjoint reference result carries no official exclusion decision. A historical PNU match never substitutes for matching the active cadastral edition. Synthetic positives are fixture-mode contract evidence only.
 
 
-VWorld WMS, WFS and parcel designation requests read `v_world_api` only; `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
+VWorld WMS, WFS and parcel designation requests read `v_world_api` only; planning requests prefer `v_world_api` and fall back to `VWORLD_API_KEY`; `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
 
 ### 로컬 AL_D002 공간 인덱스
 
@@ -527,3 +527,5 @@ Node 20은 설치된 Mapbox 의존성의 Node 22 이상 명시 조건을 충족�
 I1은 통합 환경의 지원 Node 버전, 전체 브라우저 경로, 접근성 및 회귀를 확인한다.
 I2는 공식 사업·법적/금융 근거, 운영 데이터·실제 PF 주장과 배포를 별도 판정한다.
 현재 권고는 조건부 시나리오 구현의 통합 검토이며 제품 출시 승인 근거는 미완료다.
+
+Planning responses distinguish `auth_failed`, `provider_failed`, `feature_limit`, `incomplete` and `invalid_response`, alongside existing extent and empty states. Coverage remains unknown; `partial` indicates omitted geometry. The provider cap remains 500 features and the query area limit 9.5 km².

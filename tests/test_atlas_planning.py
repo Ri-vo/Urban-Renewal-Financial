@@ -56,6 +56,38 @@ class AtlasPlanningTests(unittest.TestCase):
         self.assertEqual(result['plan_notices']['boundary_status'], 'unverified')
         self.assertEqual(result['plan_notices']['related'], [])
 
+    def test_failure_states_and_existing_classification(self):
+        bounds = (126.85, 37.5, 126.851, 37.501)
+        for error, state in [('planning_auth_failed', 'auth_failed'), ('planning_provider_error', 'provider_failed'),
+                             ('planning_feature_limit', 'feature_limit'), ('planning_incomplete', 'incomplete'),
+                             ('planning_invalid_feature', 'invalid_response')]:
+            with self.subTest(state=state), patch('services.review_ui.atlas_planning.retrieve', side_effect=ValueError(error)):
+                self.assertEqual(response_for('LT_C_UQ111', bounds)['state'], state)
+        with self.assertRaisesRegex(ValueError, 'planning_feature_limit'):
+            parse_page({'response': {'status': 'OK', 'record': {'total': 501, 'current': 100},
+                                     'page': {'total': 6}}}, 1)
+        properties = feature_properties('LT_C_UQ111', {'uname': '준공업지역', 'atrb_se': 'test'}, box(*bounds))
+        self.assertEqual((properties['label'], properties['code']), ('준공업지역', 'test'))
+
+    def test_map_projection_keeps_only_rendering_attributes(self):
+        from services.review_ui.server import atlas_layer_response
+        item = {'type': 'Feature', 'geometry': mapping(box(126, 37, 127, 38)),
+                'properties': {'label': '준공업지역', 'code': 'UQ', 'notice_id': 'private-to-detail'}}
+        result = atlas_layer_response('view=map&layer=LT_C_UQ111&bbox=126,37,127,38',
+                                      lambda query: {'features': [item]})
+        self.assertEqual(result['features'][0]['properties'], {'label': '준공업지역', 'code': 'UQ'})
+
+    @patch.dict('os.environ', {'VWORLD_API_KEY': 'fallback', 'VWORLD_DOMAIN': 'https://example.test'}, clear=True)
+    def test_planning_uses_legacy_key_fallback(self):
+        from services.review_ui.atlas_planning import retrieve
+        body = {'response': {'status': 'NOT_FOUND', 'record': {'total': 0, 'current': 0}, 'page': {'total': 0}}}
+        retrieve.cache_clear()
+        with patch('services.review_ui.atlas_planning.requests.get', return_value=Mock(status_code=200, json=Mock(return_value=body))) as get:
+            retrieve('LT_C_UQ111', (126.85, 37.5, 126.851, 37.501), 0)
+        self.assertEqual(get.call_args.kwargs['params']['key'], 'fallback')
+        self.assertEqual(get.call_args.kwargs['params']['domain'], 'https://example.test')
+        retrieve.cache_clear()
+
     def test_topology(self):
         parcel = box(0, 0, 2, 2)
         self.assertEqual(intersection(parcel, box(0, 0, 3, 3)), 'contained')
@@ -67,7 +99,7 @@ class AtlasPlanningTests(unittest.TestCase):
         self.assertEqual(parse_page({'response': {
             'status': 'NOT_FOUND', 'record': {'total': '0', 'current': '0'}, 'page': {'total': '0'},
         }}, 1), ([], 0, 0))
-        with self.assertRaisesRegex(ValueError, 'planning_provider_error'):
+        with self.assertRaisesRegex(ValueError, 'planning_auth_failed'):
             parse_page({'response': {'status': 'ERROR', 'error': {'code': 'INVALID_KEY'}}}, 1)
         with self.assertRaisesRegex(ValueError, 'planning_incomplete'):
             parse_page({'response': {'status': 'OK', 'record': {'total': 2, 'current': 1},
@@ -83,7 +115,7 @@ class AtlasPlanningTests(unittest.TestCase):
         self.assertEqual(response_for(layer, (126, 37, 127, 38))['state'], 'zoom_in')
         with patch('services.review_ui.atlas_planning.retrieve', side_effect=requests.Timeout):
             result = response_for(layer, (126.85, 37.5, 126.851, 37.501))
-        self.assertEqual((result['state'], result['coverage'], result['features']), ('unavailable', 'unknown', []))
+        self.assertEqual((result['state'], result['coverage'], result['features']), ('provider_failed', 'unknown', []))
 
     @patch.dict('os.environ', {'v_world_api': 'fixture-vworld', 'VWORLD_DOMAIN': 'http://localhost'}, clear=True)
     @patch('services.review_ui.atlas_designations.requests.get')

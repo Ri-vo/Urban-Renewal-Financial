@@ -26,6 +26,7 @@ test('administrative layer is opt-in, rejects stale viewport results and can rec
   }
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
+    await act(async () => { renderer!.root.findAllByType('input')[2].props.onChange({ currentTarget: { checked: false } }); });
     await act(wait);
     assert.equal(requests.length, 0);
     const admin = renderer!.root.findAllByType('input')[0];

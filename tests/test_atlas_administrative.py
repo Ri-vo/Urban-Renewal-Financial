@@ -91,7 +91,7 @@ def test_geometry_crs_identity_and_duplicate_fail_closed(tmp_path):
 
 
 def test_levels_bounds_failure_and_feature_cap(monkeypatch):
-    assert [api.level_for_zoom(z)[0] for z in (5, 9, 14)] == ['sido', 'sigungu', 'emd']
+    assert [api.level_for_zoom(z)[0] for z in (7, 10.9, 11, 12.9, 13)] == ['sido', 'sido', 'sigungu', 'sigungu', 'emd']
     monkeypatch.delenv('ATLAS_ADMIN_BOUNDARY_EDITION', raising=False)
     assert api.query('bbox=126,37,127,38&zoom=9')['state'] == 'unavailable'
     monkeypatch.setenv('ATLAS_ADMIN_BOUNDARY_EDITION', 'test')
@@ -116,7 +116,7 @@ def test_levels_bounds_failure_and_feature_cap(monkeypatch):
     def connect():
         yield DB()
     monkeypatch.setattr(api, 'connection', connect)
-    result = api.query('bbox=126,37,127,38&zoom=9')
+    result = api.query('bbox=126,37,127,38&zoom=11')
     assert result['state'] == 'partial' and len(result['features']) == 100
     assert result['source']['edition'] == 'test' and result['source']['synthetic']
     assert api.query('bbox=0,0,1,1&zoom=9')['state'] == 'outside'

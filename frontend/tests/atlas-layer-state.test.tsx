@@ -8,15 +8,15 @@ import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanva
 test('zoom policy independently gates administrative, zoning, districts and buildings', () => {
   assert.equal(layerEligible('administrative', 7), true);
   assert.equal(layerEligible('administrative', 19), false);
-  assert.equal(layerEligible('LT_C_UQ111', 11.9), false);
-  assert.equal(layerEligible('LT_C_UQ111', 12), true);
-  assert.equal(layerEligible('LT_C_UQ121', 16.9), false);
-  assert.equal(layerEligible('LT_C_UQ121', 17), true);
+  assert.equal(layerEligible('LT_C_UQ111', 6.9), false);
+  assert.equal(layerEligible('LT_C_UQ111', 7), true);
+  assert.equal(layerEligible('LT_C_UQ121', 12.9), false);
+  assert.equal(layerEligible('LT_C_UQ121', 13), true);
   assert.equal(layerEligible('buildings', 16.9), false);
   assert.equal(layerEligible('buildings', 17), true);
 });
 
-test('preset preferences survive scale transitions without retaining a stale planning edition', async () => {
+test('planning remains visible across overlapping scale transitions', async () => {
   const oldFetch = globalThis.fetch;
   const oldWindow = globalThis.window;
   Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
@@ -27,7 +27,7 @@ test('preset preferences survive scale transitions without retaining a stale pla
   let latest: ReturnType<typeof useAtlasLayers>;
   let renderer: ReactTestRenderer;
   function Harness({ view, site }: { view: AtlasViewport; site: string }) {
-    latest = useAtlasLayers(true, view, site, true); return <>{latest.controls}{latest.legend}</>;
+    latest = useAtlasLayers(true, view, site); return <>{latest.controls}{latest.legend}</>;
   }
   try {
     await act(async () => { renderer = create(<Harness view={base} site="a" />); });
@@ -56,19 +56,18 @@ test('preset preferences survive scale transitions without retaining a stale pla
     const wide: AtlasViewport = { bounds: [126, 37, 126.1, 37.1], zoom: 14 };
     await act(async () => { renderer!.update(<Harness view={wide} site="b" />); });
     await act(wait);
-    assert.equal(latest!.zoningImage, true);
-    assert.equal(latest!.planning.features.length, 0);
-    assert.equal(calls.length, 2);
+    assert.equal(latest!.planning.features.length, 1);
+    assert.equal(calls[2].url.searchParams.get('zoom'), '13');
+    await act(async () => { resolveZoning(2); await Promise.resolve(); });
     const far = { ...wide, zoom: 10 };
     await act(async () => { renderer!.update(<Harness view={far} site="b" />); });
     await act(wait);
-    assert.equal(latest!.planning.features.length, 0);
-    assert.equal(latest!.zoningImage, false);
+    assert.equal(latest!.planning.features.length, 1);
+    assert.equal(calls[3].url.searchParams.get('zoom'), '7');
     assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
-    assert.equal(calls.length, 2);
-    await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
-    await act(wait);
-    assert.equal(calls.length, 3);
+    await act(async () => { resolveZoning(3); await Promise.resolve(); });
+    await act(async () => { renderer!.update(<Harness view={{ ...wide, zoom: 6 }} site="b" />); });
+    assert.equal(latest!.planning.features.length, 0);
     await act(async () => { renderer!.unmount(); });
   } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, { window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false }); }
 });

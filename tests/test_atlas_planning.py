@@ -87,7 +87,13 @@ class AtlasPlanningTests(unittest.TestCase):
         self.assertEqual(parse_request('layer=LT_C_UQ111&bbox=126,37,127,38')[0], layer)
         with self.assertRaisesRegex(ValueError, 'invalid_planning_layer'):
             parse_request('layer=arbitrary&bbox=126,37,127,38')
-        self.assertEqual(response_for(layer, (126, 37, 127, 38))['state'], 'zoom_in')
+        query = 'layer=LT_C_UQ111&bbox=126,37,127,38&zoom='
+        for invalid in ('nan', 'inf', '6', '25', '7&zoom=11'):
+            with self.assertRaisesRegex(ValueError, 'invalid_planning_(zoom|query)'):
+                parse_request(query + invalid, map_view=True)
+        with patch('services.review_ui.planning_postgres.query', return_value=[{'state': 'ok'}]) as read:
+            self.assertEqual(response_for(*parse_request(query + '7', map_view=True), map_view=True)['state'], 'ok')
+        self.assertEqual(read.call_args.kwargs['zoom'], 7)
         from services.review_ui.atlas_parcels import InventoryUnavailable
         with patch('services.review_ui.planning_postgres.query', side_effect=InventoryUnavailable('offline')):
             result = response_for(layer, (126.85, 37.5, 126.851, 37.501))

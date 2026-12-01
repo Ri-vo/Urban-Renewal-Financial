@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadLayer, planningViewportSupported } from '../src/features/site-selection/atlas-layers';
+import { loadLayer, planningScale } from '../src/features/site-selection/atlas-layers';
 
 test('layer clients use actual viewport and their own API parameters', async () => {
   const previous = globalThis.fetch;
@@ -22,7 +22,7 @@ test('layer clients use actual viewport and their own API parameters', async () 
     assert.equal(urls[0].searchParams.get('bbox'), '126.1,37.1,126.2,37.2');
     assert.equal(urls[0].searchParams.get('zoom'), '15.75');
     assert.equal(urls[1].searchParams.get('layer'), 'LT_C_UQ111');
-    assert.equal(urls[1].searchParams.has('zoom'), false);
+    assert.equal(urls[1].searchParams.get('zoom'), '15');
     assert.equal(urls[1].searchParams.get('bbox'), urls[0].searchParams.get('bbox'));
     assert.match(building.status, /제한/);
     assert.match(planning.status, /0건/);
@@ -31,8 +31,7 @@ test('layer clients use actual viewport and their own API parameters', async () 
   }
 });
 
-test('planning uses an application area limit without the old provider extent', () => {
-  assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.83, 37.51], zoom: 15 }), true);
-  assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.84, 37.52], zoom: 15 }), false);
-  assert.equal(planningViewportSupported({ bounds: [123.99, 37.48, 124.01, 37.5], zoom: 17 }), true);
+test('planning cache and API share the geometry scale bands', () => {
+  assert.deepEqual([7, 10.9, 11, 12.9, 13, 14.9, 15, 16.9, 17, 20].map(planningScale),
+    [7, 7, 11, 11, 13, 13, 15, 15, 17, 17]);
 });

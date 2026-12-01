@@ -23,6 +23,7 @@ BUILDING_EDITIONS = {
 }
 BUILDING_SHARDS = ['AL_D010_11_20261109', 'AL_D010_41_20261109(2)',
                    'AL_D010_41_20261109(3)', 'AL_D010_41_20261109']
+DISPLAY_FETCH_ROWS = 1000
 POOL_SIZE = 4
 POOL_WAIT_SECONDS = 2
 READ_OPTIONS = ('-c default_transaction_read_only=on -c statement_timeout=15000 '
@@ -174,9 +175,10 @@ class PostgresParcelInventory:
         with connection() as db:
             editions(db, 'parcel_editions', PARCEL_EDITIONS)
             # One bounded nearest-neighbour query avoids exhausting the budget in
-            # the first edition. The native-CRS GiST KNN operator keeps ordering
-            # close to the viewport centre without transferring all candidates.
+            # the first edition. Order by native-CRS distance with stable ties.
+            # The planner can use spatial filtering followed by a sort.
             with db.cursor(name='atlas_display') as cur:
+                cur.itersize = DISPLAY_FETCH_ROWS
                 cur.execute('''SELECT pnu,address,area_m2,
                     public.ST_AsGeoJSON(public.ST_Transform(
                         CASE WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0) ELSE geom END,4326),15), edition
@@ -252,6 +254,7 @@ def buildings(query, *, map_view=False):
         columns = ("jsonb_strip_nulls(jsonb_build_object('building_id',attributes->'building_id',"
                    "'label',attributes->'label','code',attributes->'code'))" if map_view else 'attributes')
         with db.cursor(name='atlas_buildings') as cur:
+            cur.itersize = DISPLAY_FETCH_ROWS
             cur.execute(f'''SELECT {columns},public.ST_AsGeoJSON(public.ST_Transform(geom,4326),15)
                 FROM geo.buildings WHERE edition=ANY(%s)
                 AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)

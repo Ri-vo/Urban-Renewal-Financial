@@ -262,6 +262,12 @@ The draft footprint difference requires a common Site and Site version, source s
 
 VWorld WMS, WFS and parcel designation requests read `v_world_api` only; planning requests prefer `v_world_api` and fall back to `VWORLD_API_KEY`; `VWORLD_DOMAIN` defaults to `http://localhost`. Missing credentials and provider failures do not imply a negative designation. Consumers: Atlas map and reference preview; integration owner: Review UI / I1.
 
+Atlas reference imagery is optional. `GET /api/atlas/reference-tile-status` exposes only whether the server flag and a credential are present. `GET /api/atlas/reference-tiles/{base|zoning}/{z}/{x}/{y}.png` serves bounded VWorld WMTS Base (7–18) or VWorld WMS `lt_c_uq111` (12–18). Tiles require the regular Origin and Alpha checks, use a fixed source and CRS, and are sent with `Cache-Control: no-store`. Upstream failures return a sanitized 503. The internal WFS and WMS preview routes retain their existing access boundary.
+
+The planning panel uses classified vector polygons inside the provider's 9.5 km² limit. Where the current extent is too wide, the enabled VWorld reference option can show zoning imagery at zoom 12 and above. Its symbology is provider-rendered and its coverage is unverified. All raster imagery is reference context. The existing authoritative parcel and recorded evidence paths supply the inputs for analysis and membership.
+
+The display-parcels response and the map projection of buildings negotiate gzip with the requesting browser. Feature identities, source editions, partial flags and geometry semantics are identical to the uncompressed responses.
+
 ### 로컬 AL_D002 공간 인덱스
 
 `ATLAS_PARCEL_INDEX`는 `parcels-11.sqlite`와 `parcels-41.sqlite`가 있는 디렉터리입니다. 지적 뷰포트, 주소·PNU, 필지 상세, 후보 참고 윤곽은 기존 API를 사용합니다. 뷰포트는 읽기 전용 RTree 후보를 EPSG:4326으로 변환해 실제 교차를 검사합니다. `map_area_m2`는 EPSG:5186 원천 도형 면적입니다. 공식 지적면적은 별도 필드이며 기준일 미제공 시 `reference_date: null`을 유지합니다. 주소 응답의 내부 DBF 행은 서버 인벤토리에만 보관합니다. 기존 zoom gate와 응답 상한을 유지합니다.

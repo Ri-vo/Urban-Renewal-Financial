@@ -27,6 +27,12 @@ docker compose down
 
 `/health`는 기존 liveness 응답을 유지한다. `/ready`는 프런트엔드 진입 파일과 구성된 PostgreSQL 연결·대표 테이블 읽기를 확인하며 실패 시 503과 구성요소 이름만 반환한다. Docker healthcheck가 `/ready`를 사용한다. 선택적 데이터 판본, 운영 권한, 쓰기 성공은 실제 API 검증에서 확인한다. Origin 검사는 기존 요청 검증에 적용된다. 외부 Origin은 익명 Alpha ingress 설정 없이는 서버 시작이 거부된다. [Alpha 운영 계약](ALPHA_ACCESS.md)에 따라 TLS, 프록시 비밀, 워크스페이스 쿠키 서명 비밀 및 사설 접근 경로를 설정한다. Business DB는 소유권 마이그레이션 0003을 요구한다.
 
+## Atlas 참고지도
+
+운영 배포에서 VWorld WMTS Base와 용도지역 WMS를 표시하려면 해당 서비스에 등록된 운영 키와 `VWORLD_DOMAIN`이 필요하다. 운영 도메인, WMTS·WMS·2D Data 권한, 호출 한도, 출처 표기 및 서비스 제공 조건을 확인한 후 Compose 오버라이드에 `ATLAS_ENABLE_VWORLD_REFERENCE_TILES=1`을 설정한다. 키는 기존 시크릿 파일 옵션 `v_world_api_FILE` 또는 `VWORLD_API_KEY_FILE`로 전달한다. 타일은 같은 Origin에서 제공하고 디스크나 배포 캐시에 저장하지 않는다. 공식 출처는 [VWorld](https://www.vworld.kr/)다.
+
+플래그를 끈 환경에서 상세 도시계획 벡터는 기존 VWorld 설정을 이용한다. 광역에서는 구성된 행정경계 판본과 기존 후보 안내를 사용한다.
+
 ## 외부 PostgreSQL 사용
 
 ```sh

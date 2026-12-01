@@ -4,6 +4,11 @@ import type { AtlasViewport } from './AtlasMapCanvas';
 
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
 
+export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
+  return a.bounds[0] < b.bounds[2] && a.bounds[2] > b.bounds[0] &&
+    a.bounds[1] < b.bounds[3] && a.bounds[3] > b.bounds[1];
+}
+
 export class ViewportRequests {
   private controller?: AbortController;
   private key = '';

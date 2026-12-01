@@ -1,9 +1,9 @@
 import { createPortal } from 'react-dom';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
-import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportStatus } from './atlas-viewport';
+import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
 import { ParcelDetailRequests } from './parcel-details-requests';
 import { drawableParcels, parcelBounds } from './atlas-map-geometry';
-import { useAtlasLayers } from './atlas-layers';
+import { useAtlasLayers, useAtlasReferenceTiles } from './atlas-layers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
@@ -15,9 +15,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
 }) {
-  const [features, setFeatures] = useState<ParcelFeature[]>([]);
+  const [displayed, setDisplayed] = useState<{
+    viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
+  } | null>(null);
   const [viewportMessage, setViewportMessage] = useState('');
-  const [viewportBounds, setViewportBounds] = useState<AtlasViewport['bounds'] | null>(null);
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
   const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
@@ -61,9 +62,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const merged = useMemo(() => mergeParcels(features, Object.values(selected), searchParcelsAt, referenceParcels), [features, selected, searchParcelsAt, referenceParcels]);
+  const merged = useMemo(() => mergeParcels(displayed?.features ?? [], Object.values(selected), searchParcelsAt, referenceParcels),
+    [displayed, selected, searchParcelsAt, referenceParcels]);
   const parcels = useMemo(() => drawableParcels(merged.features), [merged]);
-  const loadedBounds = viewportBounds;
+  const loadedBounds = displayed?.full && displayed.viewport === layerViewport ? displayed.viewport.bounds : null;
   const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
     return !merged.conflicts.has(feature.properties.pnu);
   }).map(feature => feature.properties.pnu)), [referenceParcels, merged]);
@@ -73,12 +75,14 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const searchIds = useMemo(() => new Set(searchParcelsAt.map(feature => feature.properties.pnu)), [searchParcelsAt]);
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
   const focus = searchBounds ?? candidateBounds;
-  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId);
+  const referenceTiles = useAtlasReferenceTiles(active);
+  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, referenceTiles);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
-  const status = [viewportMessage, staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const retained = !!displayed?.features.length && displayed.viewport !== layerViewport;
+  const status = [viewportMessage, retained ? '이전 조회 범위의 필지 표시 중' : '', staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, source_edition, reference_date } = feature.properties;
     const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);
@@ -120,8 +124,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     detailControllers.current.clear();
     detailRequests.current.clear();
     setStale(new Set());
-    setFeatures([]);
-    setViewportBounds(null);
+    setDisplayed(null);
     setViewportMessage('');
     viewportRequest.current.invalidate();
     lastViewport.current = null;
@@ -170,19 +173,17 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
 
   const onViewportChange = useCallback((view: AtlasViewport) => {
     const previous = lastViewport.current;
-    if (previous && (previous.bounds[2] <= view.bounds[0] || previous.bounds[0] >= view.bounds[2] ||
-      previous.bounds[3] <= view.bounds[1] || previous.bounds[1] >= view.bounds[3])) setFeatures([]);
-    lastViewport.current = view;
-    setLayerViewport(previous => previous && previous.zoom === view.zoom &&
-      previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view);
+    const requested = previous && previous.zoom === view.zoom &&
+      previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view;
+    lastViewport.current = requested;
+    setLayerViewport(requested);
     if (view.zoom < 15 || !layers.showParcels) {
       viewportRequest.current.invalidate();
-      setFeatures([]);
-      setViewportBounds(null);
+      setDisplayed(null);
       setViewportMessage(layers.showParcels ? '일반 필지는 확대하면 표시됩니다' : '일반 필지 표시 꺼짐');
       return;
     }
-    void viewportRequest.current.request(view, reply => {
+    void viewportRequest.current.request(requested, reply => {
       const incoming = reply && (reply.state === 'ok' || reply.state === 'partial') ? reply.features : [];
       const selectedSnapshot = selectedRef.current;
       const invalid = [...new Set([...changedSelections(selectedSnapshot, incoming), ...(reply?.conflicting_pnus ?? [])])];
@@ -194,12 +195,13 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           detailControllers.current.delete(id);
         }
       }
-      setFeatures(incoming);
-      setViewportBounds(reply?.state === 'ok' && reply.coverage === 'full' ? view.bounds : null);
+      setDisplayed(reply?.state === 'ok' || reply?.state === 'partial'
+        ? { viewport: requested, features: incoming, full: reply.state === 'ok' && reply.coverage === 'full' }
+        : null);
       setViewportMessage(viewportStatus(reply));
     }, () => {
-      setViewportMessage('현재 범위 갱신 중 · 이전 조회 필지가 표시될 수 있습니다');
-      setViewportBounds(null);
+      setDisplayed(previous => previous && viewportOverlaps(previous.viewport, requested) ? previous : null);
+      setViewportMessage('현재 범위 갱신 중');
     });
   }, [layers.showParcels]);
 
@@ -358,7 +360,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
             <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
-              administrativeLabels={layers.administrativeLabels}
+              administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles} zoningImage={layers.zoningImage}
               empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}

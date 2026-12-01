@@ -40,6 +40,7 @@ def test_postgis_display_query_and_failure(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *args): pass
         def execute(self, sql, args):
+            assert self.itersize == 1000
             assert 'geom &&' in sql and 'ST_Intersects' in sql and 'ST_Transform' in sql
             assert 'ST_RemoveRepeatedPoints' in sql and 'ORDER BY' in sql and 'LIMIT %s' in sql
             assert 'OPERATOR(public.<->)' in sql and 'edition = ANY(%s)' in sql
@@ -96,6 +97,7 @@ def test_building_default_cap_is_enforced_after_exact_sql_filter(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *args): pass
         def execute(self, sql, args):
+            assert self.itersize == 1000
             assert 'geom &&' in sql and 'ST_Intersects' in sql and args[-1] == 3001
             assert "attributes->'building_id'" in sql
         def __iter__(self):
@@ -119,3 +121,33 @@ def test_display_limit_configuration_is_bounded(monkeypatch):
     assert len(display_viewport_response(Inventory(), BBOX, 15)[1]['features']) == 2
     monkeypatch.setenv('ATLAS_PARCEL_CAP', '5001')
     assert display_viewport_response(Inventory(), BBOX, 15)[0] == 503
+
+
+def test_display_http_compression_preserves_geojson(monkeypatch):
+    import gzip
+    from threading import Thread
+    from urllib.request import Request, urlopen
+
+    from services.review_ui.server import Handler, create_server
+
+    class Inventory:
+        def viewport(self, bounds, limit):
+            return [feature(i) for i in range(100)], 'full', []
+
+    monkeypatch.setattr(Handler, 'atlas_inventory', lambda self: Inventory())
+    with create_server('127.0.0.1', 0, management_memory=True) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            url = f'http://127.0.0.1:{server.server_port}/api/atlas/display-parcels?bbox=126.8,37.4,126.81,37.41&zoom=16'
+            with urlopen(Request(url, headers={'Accept-Encoding': 'gzip'}), timeout=5) as compressed:
+                assert compressed.headers['Content-Encoding'] == 'gzip'
+                assert compressed.headers['Vary'] == 'Accept-Encoding'
+                content = gzip.decompress(compressed.read())
+            with urlopen(Request(url, headers={'Accept-Encoding': '*;q=1, gzip;q=0'}), timeout=5) as plain:
+                assert plain.headers.get('Content-Encoding') is None
+                assert content == plain.read()
+            assert len(json.loads(content)['features']) == 100
+        finally:
+            server.shutdown()
+            thread.join()

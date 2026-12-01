@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { Position } from './parcel-projection';
 import type { AtlasViewport } from './AtlasMapCanvas';
+import { viewportOverlaps } from './atlas-viewport';
 import { polygonFeature, validMapRing, type AtlasPolygons } from './atlas-map-geometry';
 
 const planningLayers = {
@@ -34,9 +35,10 @@ export function layerEligible(layer: Layer | 'administrative', zoom: number) {
   return zoom >= 17;
 }
 
-function overlaps(a: Viewport, b: Viewport) {
-  return a.bounds[0] < b.bounds[2] && a.bounds[2] > b.bounds[0] &&
-    a.bounds[1] < b.bounds[3] && a.bounds[3] > b.bounds[1];
+export function planningViewportSupported({ bounds: [west, south, east, north] }: Viewport) {
+  // Mirror the provider adapter's geographic and request-area limits.
+  return west >= 124 && south >= 32 && east <= 132 && north <= 40 &&
+    (east - west) * (north - south) * 111 ** 2 * Math.cos((south + north) * Math.PI / 360) <= 9.5;
 }
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
@@ -156,7 +158,7 @@ function useLayer(layer: Layer | null, viewport: Viewport | null) {
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [layer, viewport, revision]);
   return { data: result?.layer === layer && result.viewport === viewport ? result.data : undefined,
-    previous: layer && viewport && result?.layer === layer && overlaps(result.viewport, viewport) ? result.data : undefined,
+    previous: layer && viewport && result?.layer === layer && viewportOverlaps(result.viewport, viewport) ? result.data : undefined,
     retry: () => { setResult(undefined); setRevision(value => value + 1); } };
 }
 
@@ -243,11 +245,28 @@ function useAdministrative(enabled: boolean, viewport: Viewport | null) {
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [enabled, viewport, revision]);
   return { data: enabled && result?.viewport === viewport ? result.data : undefined,
-    previous: enabled && viewport && result && overlaps(result.viewport, viewport) ? result.data : undefined,
+    previous: enabled && viewport && result && viewportOverlaps(result.viewport, viewport) ? result.data : undefined,
     retry: () => { setResult(undefined); setRevision(value => value + 1); } };
 }
 
-export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string) {
+export function useAtlasReferenceTiles(active: boolean) {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const controller = new AbortController();
+    void fetch('/api/atlas/reference-tile-status', {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]), cache: 'no-store',
+    }).then(async response => {
+      if (!response.ok) return;
+      const result = z.object({ available: z.boolean() }).parse(await response.json());
+      if (!controller.signal.aborted) setEnabled(result.available);
+    }).catch(() => { if (!controller.signal.aborted) setEnabled(false); });
+    return () => controller.abort();
+  }, [active]);
+  return active && enabled;
+}
+
+export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string, referenceTiles = false) {
   const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(true);
   const [showAdministrative, setShowAdministrative] = useState(true);
@@ -255,7 +274,11 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer[]>(['LT_C_UQ111']);
   const viewport = useMemo(() => active && currentViewport ? currentViewport : null,
     [active, currentViewport?.zoom, currentViewport?.bounds[0], currentViewport?.bounds[1], currentViewport?.bounds[2], currentViewport?.bounds[3]]);
-  const eligible = (layer: Layer | 'administrative') => !!viewport && layerEligible(layer, viewport.zoom);
+  const planningSupported = !!viewport && planningViewportSupported(viewport);
+  const eligible = (layer: Layer | 'administrative') => !!viewport && layerEligible(layer, viewport.zoom) &&
+    (layer === 'buildings' || layer === 'administrative' || planningSupported);
+  const zoningImage = referenceTiles && !!viewport && viewport.zoom >= 12 &&
+    !planningSupported && selectedPlanning.includes('LT_C_UQ111');
   const administrativeRequest = useAdministrative(showAdministrative && active && eligible('administrative'), viewport);
   const administrative = administrativeRequest.data;
   const buildingRequest = useLayer(showBuildings && eligible('buildings') ? 'buildings' : null, viewport);
@@ -272,6 +295,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const combined: AtlasPolygons = { type: 'FeatureCollection', features: plans.flatMap((plan, i) => (plan?.geometry.features ?? []).map(feature => ({ ...feature, properties: { ...feature.properties, layer: keys[i], color: zoningColor(feature.properties?.label) } }))) };
   return {
     frame,
+    zoningImage,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">레이어</h3>
       <div role="group" aria-label="지도 표시 방식">
@@ -299,7 +323,8 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         {keys.map((key, i) => layerRow(planningLayers[key], <label className="cv-check"><input type="checkbox"
           checked={selectedPlanning.includes(key)} onChange={event => { const checked = event.currentTarget.checked; setSelectedPlanning(previous => checked
             ? [...previous, key] : previous.filter(value => value !== key)); }} /> {planningLayers[key]}
-          {selectedPlanning.includes(key) && !eligible(key) ? ' · 확대하면 표시' : ''}</label>,
+          {key === 'LT_C_UQ111' && zoningImage ? ' · 참고 지도 이미지' :
+            selectedPlanning.includes(key) && !eligible(key) ? (viewport && !planningSupported ? ' · 조회 범위를 좁히면 표시' : ' · 확대하면 표시') : ''}</label>,
           selectedPlanning.includes(key) && eligible(key), viewport, requests[i].data, !!plans[i]))}
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showParcels}
           onChange={event => setShowParcels(event.currentTarget.checked)} /> 일반 필지 {showParcels && viewport && viewport.zoom < 15 ? '· 확대하면 표시' : ''}</label></li>
@@ -312,7 +337,8 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         <button key={key} type="button" className="peak-button" onClick={requests[i].retry}>{planningLayers[key]} 다시 조회</button>)}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다. 녹지지역은 법정 용도지역이며 실제 식생을 뜻하지 않습니다.</p>
     </section>,
-    legend: (combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
+    legend: (zoningImage || combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
+      {zoningImage && <span>도시지역 참고 이미지 · 상세 도형은 확대</span>}
       {Array.from(new Set(combined.features.filter(feature => feature.properties?.layer === 'LT_C_UQ111').map(feature => feature.properties?.label ?? '미분류'))).map(label =>
         <span key={label}><i style={{ background: zoningColor(label), opacity: .6 }} />{label}</span>)}
       {keys.slice(1).map((key, i) => plans[i + 1]?.geometry.features.length ? <span key={key}><i style={{ background: ['#476e86', '#a16b44', '#805d83'][i] }} />{planningLayers[key]}</span> : null)}

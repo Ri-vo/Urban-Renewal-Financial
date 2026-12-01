@@ -26,7 +26,7 @@ import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
-import { judgmentEvidence } from './features/evidence/evidence-reader';
+import { evidenceUrl, judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
 import { hideResult, reviewState } from './state';
@@ -368,6 +368,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }, [entryRequest]);
 
   const project = session?.view.source.project_review;
+  const projectSourceUrl = evidenceUrl(project?.identity_url);
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
   const reviewLabel = entryMode === 'assumed' ? '독립 가정 분석'
     : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
@@ -473,10 +474,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <div><span>{page === 'screening' ? '자료 범위' : '현재 계산에 쓰는 개발안'}</span>
         <strong>{page === 'screening' ? (project ? '사업지 기록 · 부분 자료' : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정')
           : '수정안 (B) · 판본 ' + planVersion}</strong></div>
-      <p>{page === 'spatial' ? '기준안 (A)은 최초 입력입니다. 적용한 수정안 (B)을 사업수지에서 계산합니다.'
+      {page === 'screening' && project ? <div><span>출처 및 기준일</span><p>
+        {projectSourceUrl ? <a href={projectSourceUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록'}
+        {' · 전국 카탈로그 '}{project.catalog_date}
+      </p></div> : <p>{page === 'spatial' ? '기준안 (A)은 최초 입력입니다. 적용한 수정안 (B)을 사업수지에서 계산합니다.'
         : project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
         : page === 'finance' ? '개발 물량과 금융 입력을 검토용 가정으로 사용합니다.'
-        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>
+        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>}
     </section>}
     <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
@@ -541,10 +545,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
-        {(!session || screeningTab === 'status') && <>
+        {(!session || screeningTab === 'status') && <div className="cv-stack-32">
           {project && <ProjectReviewEvidence project={project} page="screening" />}
           <CandidateSummary session={session} />
-        </>}
+        </div>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
           projectReference={project?.key} projectOfficialId={project?.official_project_id} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}

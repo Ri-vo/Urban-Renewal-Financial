@@ -120,25 +120,46 @@
 @media (max-width: 1100px) { .peak-app .cv-decision-grid { grid-template-columns:minmax(0,1fr); } .peak-app .cv-decision-form { position:static; } .peak-app .cv-decision-target { grid-template-columns:minmax(0,1fr); } }
 
 /* 확인 항목 점검 */
+.peak-app #screening-panel { --screening-gap:16px; --screening-inset:16px; }
+.peak-app #screening-panel .cv-screening-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--screening-gap);
+  margin:0; padding:0; list-style:none;
+}
+.peak-app .cv-screening-grid > * { min-width:0; position:relative; }
+.peak-app .cv-screening-band { display:grid; gap:16px; padding:16px 0; }
+.peak-app .cv-screening-inset { padding-inline:var(--screening-inset); min-width:0; overflow-wrap:anywhere; }
+.peak-app .cv-screening-band h4,
+.peak-app .cv-screening-band p,
+.peak-app .cv-screening-group h4,
+.peak-app .cv-screening-item p { margin:0; }
+.peak-app .cv-screening-priorities > li,
+.peak-app .cv-screening-legal,
+.peak-app .cv-screening-band .cv-screening-grid ul li { display:grid; gap:4px; align-content:start; }
+.peak-app .cv-screening-band .cv-screening-grid ul { display:grid; gap:8px; margin:6px 0 0; padding:0; list-style:none; }
+.peak-app .cv-screening-band .cv-screening-grid li > span,
+.peak-app .cv-screening-item p { color:#5F5E56; font-size:14px; line-height:22px; }
+.peak-app .cv-screening-grid > * + *::before {
+  content:""; position:absolute; inset-block:0; inset-inline-start:calc(var(--screening-gap) / -2);
+  border-inline-start:1px solid #E6E5E0;
+}
+.peak-app .cv-screening-group { overflow:visible; }
+.peak-app .cv-screening-group h4 { padding-block:12px; border-radius:20px 20px 0 0; background:#F2F1ED; }
+.peak-app .cv-screening-group ul { list-style:none; margin:0; }
+.peak-app .cv-screening-item { display:grid; gap:4px; padding-block:12px; }
+.peak-app .cv-screening-item + .cv-screening-item { border-top:1px solid #E6E5E0; }
+.peak-app .cv-screening-item-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
+.peak-app .cv-screening-item-heading .cv-badge,
+.peak-app .cv-screening-legal .cv-badge { width:fit-content; max-width:100%; white-space:normal; }
+.peak-app .cv-screening-details summary { font-size:14px; color:#543E35; text-decoration:underline; text-underline-offset:3px; }
+.peak-app .cv-screening-details .cv-claim-facts { grid-template-columns:minmax(0,1fr); }
+@media (max-width: 960px) {
+  .peak-app #screening-panel .cv-screening-grid { grid-template-columns:minmax(0,1fr); }
+  .peak-app .cv-screening-grid > * + *::before { display:none; }
+  .peak-app .cv-screening-band .cv-screening-grid > * + * { border-top:1px solid #E6E5E0; padding-top:16px; }
+}
 .peak-app .cv-legal-pill { align-self:flex-start; padding:10px 16px; border-radius:12px; background:#EFE6D6; color:#6E5520; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
 .peak-app .cv-legal-pill span { font-size:14px; line-height:20px; }
-.peak-app .cv-claim-rows { padding:6px; border-radius:16px; display:flex; flex-direction:column; }
-.peak-app .cv-claim-row { display:grid; grid-template-columns:1.3fr 1fr 1.2fr; align-items:center; column-gap:8px; padding:8px 14px; border-radius:12px; font-size:16px; line-height:24px; }
-.peak-app .cv-claim-row:hover { background:#F2F1ED; }
-.peak-app .cv-claim-row .cv-badge { font-size:14px; }
-.peak-app .cv-claim-links { justify-self:end; }
-.peak-app .cv-claim-links .cv-link-button { font-size:15px; line-height:22px; }
-.peak-app .cv-claim-details { justify-self:end; text-align:right; font-size:14px; line-height:22px; }
-.peak-app .cv-claim-details > summary { list-style:none; font-size:15px; line-height:22px; font-weight:400; color:#543E35; text-decoration:underline; text-underline-offset:3px; }
-.peak-app .cv-claim-details > summary::-webkit-details-marker { display:none; }
-.peak-app .cv-claim-details[open] { text-align:left; }
-.peak-app .cv-claim-details > :not(summary) { color:#5F5E56; }
-.peak-app .cv-next-aside { padding:28px; display:flex; flex-direction:column; gap:20px; }
-.peak-app .cv-numbered { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:20px; }
-.peak-app .cv-numbered li { display:flex; gap:14px; }
-.peak-app .cv-numbered b { flex:none; width:32px; height:32px; border-radius:16px; background:#FFFFFF; color:#543E35; font-size:14px; display:flex; align-items:center; justify-content:center; }
-.peak-app .cv-numbered li > span { display:flex; flex-direction:column; gap:2px; }
-.peak-app .cv-numbered li > span > span { font-size:14px; line-height:22px; color:#5F5E56; }
+.peak-app .cv-next-aside { display:flex; flex-direction:column; gap:16px; }
 .peak-app .cv-evidence-title { margin:0; font-size:30px; line-height:40px; font-weight:700; }
 .peak-app .cv-evidence { padding:12px; display:grid; grid-template-columns:minmax(220px,280px) minmax(0,1fr); gap:12px; }
 .peak-app .cv-evidence-list { display:flex; flex-direction:column; gap:2px; }
@@ -248,8 +269,6 @@
 .peak-app .cv-atlas .d4-candidate-list .cv-atlas-list .cv-b-brown { color:#543E35; }
 .peak-app .cv-atlas .d4-candidate-list .cv-atlas-list .cv-b-neutral { color:#3D3C35; }
 .peak-app .cv-atlas .d4-candidate-list ul { margin:0; display:flex; }
-.peak-app .cv-claim-rows.claim-overview { padding:6px; border-radius:16px; margin:0; background:#FFFFFF; }
-.peak-app .cv-claim-rows.claim-overview > div { display:grid; grid-template-columns:1.3fr 1fr 1.2fr; gap:0 8px; background:transparent; }
 .peak-app h1[tabindex="-1"]:focus { outline:none; }
 
 /* 랜딩 · 캔버스 일치 */
@@ -286,8 +305,8 @@
 
 /* page lead — canvas: max 620px, 18/28, manual line breaks */
 .peak-app .peak-page-heading .peak-lead { max-width:620px; white-space:pre-line; }
-.peak-app .cv-next-aside > button.secondary { align-self:flex-start; background:var(--accent, #543E35); border-color:var(--accent, #543E35); color:#fff; }
-.peak-app .cv-next-aside > button.secondary:hover:not(:disabled) { background:#3F2E27; }
+.peak-app .cv-next-aside button.secondary { align-self:flex-start; background:var(--accent, #543E35); border-color:var(--accent, #543E35); color:#fff; }
+.peak-app .cv-next-aside button.secondary:hover:not(:disabled) { background:#3F2E27; }
 
 /* ── 기존 제안 검토 (Workspace-Review) ───────────────────────── */
 .peak-app .cv-review-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
@@ -441,10 +460,6 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-register-cta { display:inline-flex; flex-direction:column; align-items:flex-end; gap:8px; }
 
 /* 확인 항목 행 · 제자리 펼침 내용 (사유·기준일·범위·다음 할 일) */
-.peak-app .cv-claim-details[open] { grid-column:1 / -1; justify-self:stretch; display:flex; flex-direction:column; gap:12px; padding:4px 0 8px; }
-.peak-app .cv-claim-row { position:relative; }
-.peak-app .cv-claim-details[open] { order:2; }
-.peak-app .cv-claim-details[open] > summary { position:absolute; top:9px; right:0; }
 .peak-app .cv-claim-facts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 24px; margin:0; padding:16px 20px; border-radius:12px; background:#FAF9F6; }
 .peak-app .cv-claim-facts dt { font-size:13px; line-height:20px; color:#8A877C; }
 .peak-app .cv-claim-facts dd { margin:0; font-size:15px; line-height:22px; color:#26251E; }

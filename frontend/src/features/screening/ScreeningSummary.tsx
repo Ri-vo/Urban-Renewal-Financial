@@ -1,5 +1,5 @@
 import type { Session } from '../../contracts';
-import { CandidateFacts, siteName, sourceLabel, CandidateEvidenceDetails } from '../site-selection/CandidateSelection';
+import { CandidateFacts, sourceLabel, CandidateEvidenceDetails } from '../site-selection/CandidateSelection';
 import { ClaimBoundary } from './ClaimBoundary';
 
 export function CandidateSummary({ session }: { session: Session | null }) {
@@ -7,7 +7,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
   const { view, source_selection: selection } = session;
   const selected = view.source.records?.find(site => site.site_id === view.mapping.site_id && site.version === view.mapping.site_version);
   return <>
-    <p className="muted">{selected ? siteName(selected) : '선택 사업지 근거 미확인'} · 7개 항목 · 확인된 자료와 남은 확인 항목을 항목별로 봅니다.</p>
+    {!selected && <p className="muted">선택 사업지 근거 미확인</p>}
     <ClaimBoundary session={session} />
     <details className="peak-inset"><summary>이 사업지에 사용한 자료</summary>
     {selected && <CandidateFacts site={selected} />}

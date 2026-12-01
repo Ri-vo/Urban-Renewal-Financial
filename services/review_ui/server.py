@@ -38,14 +38,14 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
-def atlas_layer_response(query, retrieve):
+def atlas_layer_response(query, retrieve, retrieve_map=None):
     params = parse_qs(query, keep_blank_values=True)
     view = params.pop('view', None)
     if view is None:
         return retrieve(query)
     if view != ['map']:
         raise ValueError('invalid_layer_view')
-    result = retrieve(urlencode(params, doseq=True))
+    result = (retrieve_map or retrieve)(urlencode(params, doseq=True))
     return {**result, 'features': [
         {'type': feature['type'], 'geometry': feature['geometry'],
          'properties': {key: value for key, value in feature['properties'].items()
@@ -638,7 +638,8 @@ class Handler(ApiHandler):
             try:
                 self.check_origin()
                 retrieve = buildings if database_mode() else query_buildings
-                return self.respond(200, atlas_layer_response(parsed.query, retrieve))
+                return self.respond(200, atlas_layer_response(parsed.query, retrieve,
+                    (lambda query: buildings(query, map_view=True)) if database_mode() else None))
             except InventoryUnavailable:
                 return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
@@ -698,12 +699,15 @@ class Handler(ApiHandler):
                 return
         if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
             return self.atlas_parcel_request(parsed)
-        if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
+        if parsed.path in ('/api/atlas/parcels', '/api/atlas/display-parcels', '/api/atlas/candidate-outlines'):
             from .atlas_parcels import (
-                candidate_response, collection, membership_query, parse_viewport, viewport_response,
+                candidate_response, collection, membership_query, parse_viewport, viewport_response, display_viewport_response,
             )
             try:
                 self.check_origin()
+                if parsed.path == '/api/atlas/display-parcels':
+                    bounds, zoom = parse_viewport(parsed.query)
+                    return self.respond(*display_viewport_response(self.atlas_inventory(), bounds, zoom))
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
                     return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))

@@ -1,0 +1,120 @@
+"""Synthetic checks for the display-only contract; no operational DB is queried."""
+import json
+from contextlib import contextmanager
+
+from services.review_ui import source_geo_postgres as pg
+from services.review_ui.atlas_parcels import display_viewport_response
+from services.review_ui.atlas_reference_parcels import PARCEL_LIMIT
+from services.review_ui.atlas_buildings import MAX_FEATURES
+
+BBOX = (126.8, 37.4, 126.81, 37.41)
+GEOM = {'type': 'Polygon', 'coordinates': [[[126.8,37.4],[126.81,37.4],[126.81,37.41],[126.8,37.4]]]}
+
+def feature(i):
+    return {'type': 'Feature', 'geometry': GEOM, 'properties': {
+        'pnu': f'11530106001{i:08d}', 'source_edition': 'edition', 'map_area_m2': 123,
+        'membership': {'official': True}, 'source_attributes': {'secret': 'not returned'}}}
+
+def test_display_cap_zoom_and_isolation(monkeypatch):
+    monkeypatch.delenv('ATLAS_PARCEL_CAP', raising=False)
+    monkeypatch.delenv('ATLAS_PARCEL_MIN_ZOOM', raising=False)
+    class Inventory:
+        def viewport(self, bounds, limit):
+            assert limit == 5001
+            return [feature(i) for i in range(limit)], 'full', []
+    inventory = Inventory()
+    assert display_viewport_response(inventory, BBOX, 14.9)[1]['state'] == 'zoom_in_required'
+    for zoom in (15, 16, 17, 18):
+        status, data = display_viewport_response(inventory, BBOX, zoom)
+        assert status == 200 and data['state'] == 'partial' and data['coverage'] == 'partial'
+        assert data['reason'] == 'feature_limit' and len(data['features']) == 5000
+        assert data['geometry_role'] == 'display_only'
+        assert data['features'][0]['properties'] == {'pnu': '1153010600100000000', 'source_edition': 'edition', 'map_area_m2': 123}
+    assert MAX_FEATURES == 3000 and PARCEL_LIMIT == 3000
+
+def test_postgis_display_query_and_failure(monkeypatch):
+    monkeypatch.setattr(pg, 'PARCEL_EDITIONS', {'AL_D002_11_test': 'digest'})
+    monkeypatch.setattr(pg, 'native_bounds', lambda bounds: (1, 2, 3, 4))
+    monkeypatch.setattr(pg, 'editions', lambda *args: None)
+    class Cursor:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def execute(self, sql, args):
+            assert 'geom &&' in sql and 'ST_Intersects' in sql and 'ST_Transform' in sql
+            assert 'ST_RemoveRepeatedPoints' in sql and 'ORDER BY' in sql and 'LIMIT %s' in sql
+            assert args == (True, 'AL_D002_11_test', 0, 1, 4, 5, *BBOX, 3)
+        def __iter__(self):
+            return iter([('1153010600100000000', 'address', 123, json.dumps(GEOM))])
+    class DB:
+        def cursor(self, name): return Cursor()
+    @contextmanager
+    def connection(): yield DB()
+    monkeypatch.setattr(pg, 'connection', connection)
+    rows, coverage, sources = pg.PostgresParcelInventory().display_viewport(BBOX, 3, 15)
+    assert rows[0]['geometry'] == GEOM and rows[0]['properties']['map_area_m2'] == 123
+    assert coverage == 'unknown' and sources[0]['source_sha256'] == 'digest'
+    class Broken:
+        def viewport(self, *args): raise RuntimeError('secret database failure')
+    status, response = display_viewport_response(Broken(), BBOX, 17)
+    assert status == 503 and response['state'] == 'query_failed' and 'secret' not in str(response)
+
+
+def test_conflicting_duplicate_pnu_is_not_displayed():
+    one = feature(1)
+    other = feature(1)
+    other['properties']['source_edition'] = 'conflicting-edition'
+    class Inventory:
+        def viewport(self, bounds, limit):
+            return [one, other, feature(2)], 'full', []
+    status, data = display_viewport_response(Inventory(), BBOX, 16)
+    assert status == 200 and data['state'] == 'partial' and data['coverage'] == 'partial'
+    assert data['reason'] == 'identity_conflict' and data['conflicting_pnus'] == [feature(1)['properties']['pnu']]
+    assert [f['properties']['pnu'] for f in data['features']] == [feature(2)['properties']['pnu']]
+
+
+def test_more_than_old_limit_is_complete_and_retains_complex_geometry():
+    from shapely.geometry import Polygon, MultiPolygon, box, mapping, shape
+    polygon = Polygon(box(126.8, 37.4, 126.81, 37.41).exterior.coords,
+                      [box(126.802, 37.402, 126.803, 37.403).exterior.coords])
+    multi = mapping(MultiPolygon([polygon, box(126.82, 37.42, 126.820001, 37.420001)]))
+    class Inventory:
+        def viewport(self, bounds, limit):
+            rows = [feature(i) for i in range(1001)]
+            rows[0]['geometry'] = multi
+            return rows, 'unknown', []
+    status, data = display_viewport_response(Inventory(), BBOX, 16)
+    assert status == 200 and data['state'] == 'ok' and len(data['features']) == 1001
+    result = shape(data['features'][0]['geometry'])
+    assert result.is_valid and result.equals(shape(multi)) and len(result.geoms[0].interiors) == 1
+
+
+def test_building_default_cap_is_enforced_after_exact_sql_filter(monkeypatch):
+    monkeypatch.setattr(pg, 'editions', lambda *args: None)
+    monkeypatch.setattr(pg, 'native_bounds', lambda bounds: (1, 2, 3, 4))
+    class Cursor:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def execute(self, sql, args):
+            assert 'geom &&' in sql and 'ST_Intersects' in sql and args[-1] == 3001
+            assert "attributes->'building_id'" in sql
+        def __iter__(self):
+            return iter([({'building_id': str(i)}, json.dumps(GEOM)) for i in range(3001)])
+    class DB:
+        def cursor(self, name): return Cursor()
+    @contextmanager
+    def connection(): yield DB()
+    monkeypatch.setattr(pg, 'connection', connection)
+    result = pg.buildings('bbox=126.8,37.4,126.81,37.41&zoom=17', map_view=True)
+    assert len(result['features']) == 3000 and result['state'] == 'partial'
+    assert 'feature_limit' in result['partial_reasons']
+
+
+def test_display_limit_configuration_is_bounded(monkeypatch):
+    class Inventory:
+        def viewport(self, bounds, limit):
+            assert limit == 3
+            return [feature(1), feature(2), feature(3)], 'full', []
+    monkeypatch.setenv('ATLAS_PARCEL_CAP', '2')
+    assert len(display_viewport_response(Inventory(), BBOX, 15)[1]['features']) == 2
+    monkeypatch.setenv('ATLAS_PARCEL_CAP', '5001')
+    assert display_viewport_response(Inventory(), BBOX, 15)[0] == 503

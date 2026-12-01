@@ -14,7 +14,7 @@ from .atlas_parcels import InventoryUnavailable, collection, membership_query, p
 from .atlas_redevelopment import reference_id
 from .r8_membership import PROJECTION, PROJECTION_SHA, R8, REPORTS, checked_json
 
-PARCEL_LIMIT = 1000
+PARCEL_LIMIT = 3000
 REFERENCE_LIMITS = [
     'Reference intersections only. Official boundary, incorporation and completeness require independent evidence.',
     'Source update metadata does not establish the legally effective edition.',

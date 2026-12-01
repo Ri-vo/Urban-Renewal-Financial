@@ -61,7 +61,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const merged = useMemo(() => mergeParcels(referenceParcels, searchParcelsAt, features), [referenceParcels, searchParcelsAt, features]);
+  const merged = useMemo(() => mergeParcels(features, Object.values(selected), searchParcelsAt, referenceParcels), [features, selected, searchParcelsAt, referenceParcels]);
   const parcels = useMemo(() => drawableParcels(merged.features), [merged]);
   const loadedBounds = viewportBounds;
   const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
@@ -173,11 +173,11 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     setLayerViewport(previous => previous && previous.zoom === view.zoom &&
       previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view);
     void viewportRequest.current.request(view, reply => {
-      const incoming = reply?.state === 'ok' ? reply.features : [];
+      const incoming = reply && (reply.state === 'ok' || reply.state === 'partial') ? reply.features : [];
       const selectedSnapshot = selectedRef.current;
-      const invalid = changedSelections(selectedSnapshot, incoming);
+      const invalid = [...new Set([...changedSelections(selectedSnapshot, incoming), ...(reply?.conflicting_pnus ?? [])])];
       if (invalid.length) {
-        setStale(previous => recordSelectionConflicts(previous, selectedSnapshot, incoming));
+        setStale(previous => recordSelectionConflicts(previous, selectedSnapshot, incoming, new Set(invalid)));
         for (const id of invalid) {
           detailRequests.current.invalidate(id);
           detailControllers.current.get(id)?.abort();
@@ -185,7 +185,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
         }
       }
       setFeatures(incoming);
-      setViewportBounds(reply?.state === 'ok' ? view.bounds : null);
+      setViewportBounds(reply && (reply.state === 'ok' || reply.state === 'partial') ? view.bounds : null);
       setViewportMessage(viewportStatus(reply));
     }, () => {
       setViewportMessage('현재 범위 조회 중 · 이전 범위 필지는 숨김');

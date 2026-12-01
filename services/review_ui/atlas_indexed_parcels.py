@@ -84,7 +84,8 @@ class IndexedParcelInventory:
             with self._open(path) as db:
                 cursor = db.execute('''SELECT p.pnu,p.address,p.area,p.geometry
                     FROM parcel_bounds b CROSS JOIN parcel p ON b.id=p.id
-                    WHERE b.maxx>=? AND b.minx<=? AND b.maxy>=? AND b.miny<=?''',
+                    WHERE b.maxx>=? AND b.minx<=? AND b.maxy>=? AND b.miny<=?
+                    ORDER BY b.minx, b.miny, p.pnu''',
                     (x1 - 1, x2 + 1, y1 - 1, y2 + 1))
                 for row in cursor:
                     geom = self._wgs(row[3])

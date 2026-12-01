@@ -1,212 +1,117 @@
-"""Bind reviewed catalog rows to retained project evidence and partial DEV1 inputs."""
-import csv
-import json
-from hashlib import sha256
-from pathlib import Path
-from urllib.parse import urlencode
+"""Build a review from an exact catalog identity and its retained database evidence."""
+import re
 
+from domain.finance.dev1_model import CONTRACT, MODEL, COSTS, REVENUES
 from services.data_adapter.service import digest
 from services.screening_adapter import ScreeningService
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
+from .source_geo_postgres import connection, database_mode, project_evidence
 
-ROOT = Path(__file__).resolve().parents[2]
-RESEARCH = 'experiments/p33-data-acquisition/'
-CATALOG_EDITION = 'molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6'
-# Reviewed row identities, qualified by source edition, jurisdiction and project type.
-PROJECTS = {
-    CATALOG_EDITION + ':806': ('gocheok4', '고척제4', '구로구', '1081', '530900000056X73'),
-    CATALOG_EDITION + ':1185': ('sindang10', '신당제10', '중구', '2065', '140900000749O48'),
-}
-MATRIX = 'acb8219648a9840c5f5d87a2fe644e142c2d8c1d1f3bd9911c73ebeb4db27531'
-SALE = 'e4046c18f025ead2a00f72745c2762d5696c64871605b710316419b00a23387f'
-PARTIAL = {
-    'gocheok4': ('gocheok4.partial.v3.json', '5358daf7d40e413cca4ac6e8db7cdecbd0a7f1f50692d1e1d739d4b48cb19039'),
-    'sindang10': ('sindang10.partial.v2.json', 'b6e11b66ebd245aae365fb7114c4820751e97f399a4be7f68664f0a855e9e3cb'),
-}
-ASSOCIATION = 'https://cleanup.seoul.go.kr/assc/scrin-bbs/execute.do?cafeId='
+EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', 'association_expenditure',
+                   'pre_development_valuation', 'post_development_valuation', 'official_proportional_rate',
+                   'official_contribution', 'construction_contract', 'construction_cost_amendment',
+                   'approval_history', 'development_plan', 'pre_development_buildings', 'post_development_buildings')
 
-
-def retained(path, expected):
-    raw = (ROOT / path).read_bytes()
-    if sha256(raw).hexdigest() != expected:
-        raise ValueError('project_evidence_integrity_failure')
-    return raw.decode('utf8')
-
-
-def observation(label, value, unit, version, date, url, sha, *, applied=False, status='observed'):
-    return dict(label=label, value=value, unit=unit, version=version, date=date, url=url, sha256=sha,
-                applied=applied, status=status)
-
-
-def research_rows(key, fields):
-    matrix = csv.DictReader(retained(RESEARCH + 'field_evidence_matrix.csv', MATRIX).splitlines())
-    return {
-        label: observation(label, row['normalized_value'], unit, row['document_id'],
-                           row['publication_date'], row['source_url'], row['source_sha256'], status=status)
-        for row in matrix if row['site_id'] == key
-        for label, version, unit, status in fields
-        if row['original_label'] == label and row['document_id'] == version
-    }
-
-
-def gocheok_inputs(source, request):
-    from .sales_timing import notice
-    notices = source.get('legal_notice_evidence', {}).get('notices', [])
-    permit = next((item for item in notices if item['number'] == '구로구 고시 제2025-134호'), None)
-    spatial = []
-    plan = request['plan']
-    if permit:
-        recorded = permit['observations']
-        def approved(label, field, unit, applied):
-            return observation(label, recorded[field], unit, permit['number'], permit['publication_date'],
-                               permit['official_url'], permit['sha256'], applied=applied)
-        plan['areas'].update(legal_site_area_m2=recorded['site_area_m2'],
-                             building_footprint_m2=recorded['building_footprint_m2'],
-                             observed_total_gfa_m2=recorded['gross_floor_area_m2'])
-        plan['evidence_ids'].append(permit['number'])
-        spatial.extend(approved(label, field, unit, used) for label, field, unit, used in (
-            ('대지면적', 'site_area_m2', '㎡', True),
-            ('건축면적', 'building_footprint_m2', '㎡', True), ('총연면적', 'gross_floor_area_m2', '㎡', True),
-        ))
-    spatial.extend(research_rows('gocheok4', (
-        ('구역면적', '구로구 2024-161', '㎡', 'observed'),
-    )).values())
-    sale = notice()
-    data = json.loads(retained('services/review_ui/data/gocheok4_initial_sale_dataset.json', SALE))
-    housing = data['site']
-    plan['evidence_ids'] = [sale['sha256'], *[v for v in plan['evidence_ids'] if v.startswith('구로구 고시')]]
-    plan['evidence_status'] = 'observed'
-    plan['products'] = [
-        dict(type_id=row['notice_type'], permit_type_id=row['permit_type'], units=row['units'],
-             private_m2=row['exclusive_area_m2'], common_m2=row['residential_common_area_m2'],
-             supply_m2=row['supply_area_m2'], other_common_m2=row['other_common_area_m2'],
-             contract_m2=row['contract_area_m2'], allocation='general_sale')
-        for row in data['housing_types']
-    ]
-    plan.update(total_units=housing['total_units'], allocations=dict(
-        general_sale=housing['general_sale_units'], rental=housing['rental_units'],
-        member_including_reserved=housing['member_units_including_reserved']))
-    request['scenario']['price_rows'] = [
-        dict(row_id=row['price_row_id'], type_id=row['notice_type'], floor=row['floor_group'],
-             units=row['units'], price_krw=row['unit_price_krw']) for row in data['prices']
-    ]
-    base = request['budget']['base_evidence']['general_sale']
-    base.update(status='observed', source_ref=sale['source_url'], as_of=sale['notice_date'],
-                note='Published initial general-sale prices by type and floor; realized contracts and collections unknown.',
-                vat_basis='included')
-    def published(label, value, unit, *, status='observed', applied=True):
-        return observation(label, value, unit, '2025-05-08 최초 입주자모집공고', sale['notice_date'],
-                           sale['source_url'], sale['sha256'], applied=applied, status=status)
-    spatial.extend(published(label, value, '세대') for label, value in (
-        ('총세대수', housing['total_units']), ('일반분양', housing['general_sale_units']),
-        ('임대', housing['rental_units']), ('조합원·보류지', housing['member_units_including_reserved']),
-    ))
-    finance = [published('최초 공고 분양대금 합계', sale['nominal_krw'], '원', status='derived'),
-               published('공고상 입주 예정', housing['expected_occupancy_month'], '', applied=False)]
-    finance.extend(research_rows('gocheok4', (
-        ('지출', '구로구 2024-161', '원', 'estimate'),
-        ('변경 공사비', '32086338/F0000107999160', '원/평', 'observed'),
-        ('사업비 PF 조달금액', '968091', '원', 'observed'),
-    )).values())
-    return spatial, finance
-
-
-def sindang_inputs(request):
-    fields = (
-        ('총세대수', '세대'), ('임대', '세대'), ('분양', '세대'), ('구역면적', '㎡'),
-        ('획지 합계', '㎡'), ('획지1', '㎡'), ('60㎡이하', '세대'),
-        ('60㎡~85㎡이하', '세대'), ('85㎡초과', '세대'),
-    )
-    quantities = research_rows('sindang10', [(label, '중구 2026-21', unit, 'observed') for label, unit in fields])
-    request['plan']['products'] = None  # Unknown general-sale allocation, not an observed zero.
-    request['plan']['construction_basis'] = 'explicit'
-    for key in ('총세대수', '임대'):
-        quantities[key]['applied'] = True
-    quantities['분양']['label'] = '분양 지정 (조합원 포함)'
-    crosswalk = json.loads(retained(RESEARCH + 'site_crosswalk_p0.json',
-                                   '5e2142958345e44c3a3d86c4e72c01111099948f2fa5f89f55d1471174141417'))
-    contract = crosswalk['sindang10']['original_contract']
-    dart = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800423'
-    counterpart = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800465'
-    finance = [
-        observation('컨소시엄 공사계약액 · 부가세 별도', contract['total_ex_vat'], '원',
-                    'GS 51% 및 HDC 49% 최초 공시 합계', contract['date'], dart, None, status='derived'),
-        observation('공시상 공사기간 · 실제 착공일 기준', contract['months_from_commencement'], '개월',
-                    'HDC 최초 계약 공시', contract['date'], counterpart, None),
-    ]
-    return list(quantities.values()), finance
+CATALOG_ID = re.compile(r'molit:15160169:[0-9a-f]{64}:[1-9][0-9]{0,8}')
 
 
 def project_catalog_id(site_id):
-    for catalog_id, (_, _, _, code, _) in PROJECTS.items():
-        if site_id == 'seoul:OA-22856:' + code:
-            return catalog_id
-    raise SessionError('project_review_unavailable', 404)
+    """Resolve saved-review backlinks using the exact recorded site key."""
+    if site_id.startswith('catalog:') and CATALOG_ID.fullmatch(site_id[8:]):
+        return site_id[8:]
+    if not database_mode():
+        raise SessionError('project_review_unavailable', 404)
+    with connection() as db:
+        rows = db.execute("""SELECT DISTINCT source_key FROM catalog.site_identity_links
+            WHERE site_key=%s AND relation_status='reviewed_project_identity'""", (site_id,)).fetchall()
+    if not rows:
+        raise SessionError('project_review_unavailable', 404)
+    if len(rows) != 1:
+        raise SessionError('project_catalog_binding_changed', 409)
+    return rows[0][0]
+
+
+def catalog_only_request(site_id, catalog_date, catalog_id):
+    """Start a partial DEV1 review with every financial and plan quantity unknown."""
+    def unknown(unit='KRW'):
+        return dict(value=None, status='unknown', unit=unit, note='No model input supplied.', as_of=catalog_date)
+
+    def account():
+        return dict(economic_total=unknown(), cash_total=unknown(), weights=None,
+                    basis_note='No model input supplied.', vat_basis='not_applicable')
+
+    plan_id = 'catalog-plan-' + digest(site_id)
+    plan = dict(site_id=site_id, plan_id=plan_id, version=1, source_version='catalog-only',
+                reference_date=catalog_date, area_unit='m2', evidence_status='unknown', evidence_ids=[catalog_id],
+                scope='general_sale_notice', products=None, total_units=None,
+                allocations=dict(general_sale=None, member_including_reserved=None, rental=None),
+                areas=dict.fromkeys(('legal_site_area_m2', 'building_footprint_m2', 'other_residential_far_m2',
+                                    'commercial_far_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2')),
+                area_partition='unknown', construction_basis='explicit', construction_basis_area_m2=None)
+    scenario = dict(site_id=site_id, plan_id=plan_id, plan_version=1, scenario_id=plan_id, version=1, currency='KRW',
+                    **dict.fromkeys(('price_rows', 'commercial_price_krw_m2', 'construction_rate_krw_m2', 'periods',
+                                     'receipt_weights', 'payment_weights', 'opening_cash_krw')))
+    budget = dict(scope_note='Catalog selection with no model inputs.', coverage='partial',
+                  base_evidence={k: dict(status='unknown', source_ref='catalog-only', as_of=catalog_date,
+                                         note='No model input supplied.', vat_basis='not_applicable')
+                                 for k in ('general_sale', 'commercial', 'construction')},
+                  revenues={k: account() for k in REVENUES}, costs={k: account() for k in COSTS})
+    month = catalog_date[:7]
+    finance = dict(opening_cash=unknown(), opening_debt=unknown(), opening_balance_date=month + '-01', schedule=[],
+                   loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable', limit=unknown(),
+                             annual_rate_bps=unknown('bps_per_year'), available_from=month, maturity=month,
+                             revolving=False, interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
+    return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
 
 def inspect_project(catalog_id):
-    from .atlas_catalog import search
-    from .source_geo_postgres import catalog, database_mode
-    from .sources import inspect
-    if catalog_id not in PROJECTS:
-        raise SessionError('project_review_unavailable', 404)
-    key, name, district, code, official = PROJECTS[catalog_id]
-    results = (catalog if database_mode() else search)(urlencode(dict(q=name, city=district)))
-    rows = [row for row in results['records'] if row['catalog_id'] == catalog_id]
-    if len(rows) != 1 or any(rows[0]['raw_fields'][field] != expected for field, expected in (
-            ('구역명칭', name), ('시도', '서울특별시'), ('시군구', district), ('사업유형', '1)재개발(주택정비)'))):
-        raise SessionError('project_catalog_binding_changed', 409)
-    row = rows[0]
-    filename, hash_value = PARTIAL[key]
-    request = json.loads(retained(RESEARCH + 'fixtures/' + filename, hash_value))
-    site_id = 'seoul:OA-22856:' + code
-    if key == 'gocheok4':
-        source = inspect('recorded')['response']
-        site, = [site for site in source['records'] if site['site_id'] == site_id]
-        if (site['version'] != '07fc3b2ee27f98099fa661ede66c2dcfc363a9f80bfc0e0d0f323df23a0f1bcd'
-                or str(site['fields']['source_code']['value']) != code):
-            raise SessionError('project_catalog_binding_changed', 409)
-        evidence = source.get('legal_notice_evidence')
-        if evidence and evidence['official_project_id'] != official:
-            raise SessionError('project_catalog_binding_changed', 409)
-        spatial, finance = gocheok_inputs(source, request)
+    if not isinstance(catalog_id, str) or not CATALOG_ID.fullmatch(catalog_id):
+        raise SessionError('invalid_project_review_query')
+    if database_mode():
+        row, evidence = project_evidence(catalog_id)
     else:
-        crosswalk = json.loads(retained(RESEARCH + 'site_crosswalk.json',
-                                        'fdd5eb7ed6dcbe2951a290192d296ec636aa96ade7129c3ba562311c2989d54c'))
-        refs = crosswalk['sites'][key]
-        anchor = refs['oa'][-1]
-        if anchor['source_code'] != code or anchor['district'] != district or refs['association_page']['params']['cafeId'] != official:
-            raise SessionError('project_catalog_binding_changed', 409)
-        edition = anchor['reference_date']
-        field_evidence = dict(status='observed', reference_date=edition,
-                              retrieved_at=anchor['acquired_utc'], source_url=anchor['download'],
-                              response_sha256=anchor['sha256'], source_id='OA-22856')
-        site = dict(site_id=site_id, version=digest(anchor), fields={
-            field: dict(value=anchor[column], evidence=field_evidence)
-            for field, column in [('site_name', 'site_name'), ('district', 'district'),
-                                  ('project_type', 'project_type'), ('lot_address', 'lot_address')]
-        })
-        source = dict(contract_version='b1-data-v1', source='sites', mode='recorded', state='partial',
-                      source_version='OA-22856@' + edition, freshness=dict(retrieval='recorded', reference='unverified'),
-                      limitations=[])
-        spatial, finance = sindang_inputs(request)
-    project = dict(catalog_id=catalog_id, key=key, official_project_id=official, identity_url=ASSOCIATION + official,
-                   catalog_date=row['source_snapshot']['reference_date'], status='partial',
-                   spatial=spatial, finance=finance)
-    source.update(records=[site], total_count=1, project_review=project)
-    source['limitations'] = [*source.get('limitations', []), 'Dated project records; current approval, complete parcel membership and financing terms are unverified.']
-    evidence = source.pop('legal_notice_evidence', None)
-    source.pop('snapshot_id', None)
-    source['snapshot_id'] = digest(dict(source=source, legal_evidence=evidence, request=request))
-    if evidence:
-        evidence.pop('version', None)
-        evidence['source_snapshot'] = source['snapshot_id']
-        source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
+        from .atlas_catalog import lookup
+        row, evidence = lookup(catalog_id), None
+    if not row:
+        raise SessionError('project_review_unavailable', 404)
+    catalog_date = row['reference_date']
+    raw = row['raw_fields']
+    binding = evidence['binding'] if evidence else {}
+    official = binding.get('official_project_id')
+    fields = evidence['fields'] if evidence else {}
+    project = dict(catalog_id=catalog_id, key=binding.get('review_key', catalog_id), official_project_id=official,
+                   identity_url=binding.get('identity_url'), catalog_date=catalog_date,
+                   status='partial' if evidence else 'catalog_only', spatial=fields.get('spatial', []),
+                   finance=fields.get('finance', []), observations=evidence['observations'] if evidence else [],
+                   notices=evidence['notices'] if evidence else [],
+                   catalog_context=dict(project_type=raw['사업유형'].strip() or None,
+                                        stage=raw['현 사업추진단계'].strip() or None, url=row['url']))
+    available = {item['field'] for item in project['observations']}
+    if project['notices']:
+        available.add('approval_history')
+    project['unavailable_fields'] = [field for field in EVIDENCE_FIELDS if field not in available]
+    site = fields.get('site')
+    if site is None:
+        provenance = dict(status='unverified', reference_date=catalog_date, source_url=row['url'],
+                          response_sha256=catalog_id.rsplit(':', 1)[0].rsplit(':', 1)[1], source_id='15160169')
+        data = dict(site_name=raw['구역명칭'], district=raw['시군구'], project_type=raw['사업유형'])
+        site = dict(site_id=binding.get('site_id', 'catalog:' + catalog_id), version=digest(row),
+                    fields={k: dict(value=v, evidence=provenance) for k, v in data.items()})
+    request = fields.get('request') or catalog_only_request(site['site_id'], catalog_date, catalog_id)
     for value in (request['plan'], request['scenario']):
-        value['site_id'] = site_id
-    request['budget']['scope_note'] = 'Recorded project inputs. Unavailable terms and cost scope remain unknown.'
+        value['site_id'] = site['site_id']
+    source = dict(contract_version='b1-data-v1', source='sites', mode='recorded', state='partial',
+                  source_version=fields.get('source_version', catalog_id.rsplit(':', 1)[0]),
+                  freshness=dict(retrieval='recorded', reference='unverified'), records=[site], total_count=1,
+                  project_review=project, limitations=[
+                      'Dated project records; current approval, parcel membership and financing terms are unverified.'])
+    legal = fields.get('legal_notice_evidence')
+    source['snapshot_id'] = digest(dict(source=source, legal_evidence=legal, request=request))
+    if legal:
+        from .legal_notices import bind_notice_evidence
+        bind_notice_evidence(source, site, legal)
     return dict(contract_version='review-source-1', fixture_case='recorded', simulated=False,
                 response=source, view=source_view(source), financial_mapping_verified=False), request
 
@@ -215,7 +120,7 @@ def build_project(source, request):
     site, = source['records']
     plan = request['plan']
     mapping = dict(site_id=site['site_id'], site_version=site['version'], snapshot_id=source['snapshot_id'],
-                   plan_site_id=plan['site_id'], basis='Reviewed dated catalog and project records; partial project inputs.')
+                   plan_site_id=plan['site_id'], basis='Dated catalog selection; plan and finance inputs are limited to the review scope.')
     pipeline = Pipeline(source, request, mapping, ScreeningService())
     # Evaluate the actual project scope. Unsupported rules stay unknown, with no synthetic payload.
     screening_id = site['site_id']

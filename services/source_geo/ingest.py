@@ -217,6 +217,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dsn-env',default='SOURCE_GEO_POSTGRES_DSN')
     sub=p.add_subparsers(dest='command',required=True)
     sm=sub.add_parser('small');sm.add_argument('--membership-csv');sm.add_argument('--notices-csv');sm.add_argument('--boundary-project');sm.add_argument('--boundary-file',action='append',default=[])
+    review=sub.add_parser('redevelopment', help='Import reviewed redevelopment evidence')
+    review.add_argument('--reviewed-packet', type=Path, help='Use an independently reviewed JSON packet instead of the retained P33 seed')
     pa=sub.add_parser('parcels');pa.add_argument('--index',required=True);pa.add_argument('--archive',required=True);pa.add_argument('--limit',type=int,required=True);pa.add_argument('--after-id',type=int,default=0)
     bu=sub.add_parser('buildings');bu.add_argument('--index',required=True);bu.add_argument('--archive',action='append',required=True);bu.add_argument('--limit-per-region',type=int,required=True);bu.add_argument('--after-seoul-id',type=int,default=0);bu.add_argument('--after-gyeonggi-id',type=int,default=0);bu.add_argument('--end-id',type=int)
     args=p.parse_args();import os
@@ -228,6 +230,9 @@ def main():
             if db!='source_geo':raise ValueError('refusing connection outside source_geo')
         conn.commit()
         if args.command=='small':result=insert_small(conn,args.membership_csv,args.notices_csv,args.boundary_project,args.boundary_file)
+        elif args.command=='redevelopment':
+            from .redevelopment_ingest import ingest, ingest_packet
+            result=ingest_packet(conn,args.reviewed_packet) if args.reviewed_packet else ingest(conn)
         elif args.command=='parcels':result=ingest_parcels(conn,args.index,args.archive,args.limit,args.after_id)
         else:result=ingest_buildings(conn,args.index,args.archive,args.limit_per_region,{'11':args.after_seoul_id,'41':args.after_gyeonggi_id},args.end_id)
         print(json.dumps(result,ensure_ascii=False))

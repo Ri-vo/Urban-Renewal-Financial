@@ -102,3 +102,37 @@ test('rights and contractor output fail closed without a verified endpoint contr
   }
   assert.doesNotMatch(markup(untrusted), /restricted\.example|98263/);
 });
+
+
+test('PostgreSQL project evidence has typed, separate read-only accounting and notice views', {
+  skip: !process.env.URF_REDEVELOPMENT_HTTP_INTEGRATION,
+}, async () => {
+  const edition = 'molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6';
+  async function select(ordinal: number) {
+    const id = `${edition}:${ordinal}`;
+    const { response } = await api.projectSource(id);
+    return api.select({ source_case: 'recorded', catalog_id: id, source_snapshot: response.snapshot_id,
+      site_id: response.records![0].site_id, use_fallback: false, confirm_assumptions: true });
+  }
+  const gocheok = await select(806);
+  const association = studioD11(gocheok, false, 'association').rows;
+  const evidence = association.find(row => row.id === 'F11')?.state.evidence;
+  assert.deepEqual(evidence?.map(row => row.value), ['754,988,581,000 원', '645,414,444,000 원']);
+  assert.ok(evidence?.every(row => row.status === '인가 계획 추계'));
+  assert.equal(association.find(row => row.id === 'F08')?.state.status, '미확인');
+  assert.equal(association.find(row => row.id === 'F09')?.state.status, '미확인');
+  assert.equal(association.find(row => row.id === 'F10')?.state.status, '이용 제한');
+  assert.equal(projectRow(gocheok, 'F05').state.status, '미확인');
+  const notices = studioD11(gocheok, false, 'stage').rows.find(row => row.id === 'F16')?.state.evidence;
+  assert.match(notices?.find(row => row.label === '도시개발과-8442')?.status ?? '', /본문 미확보/);
+  const sindang = await select(1185);
+  const contracts = studioD11(sindang, false, 'contractor').rows.find(row => row.id === 'F12')?.state.evidence;
+  assert.equal(contracts?.length, 3);
+  assert.ok(contracts?.every(row => row.scope?.includes('VAT 제외')));
+  assert.ok(contracts?.some(row => row.status === '공시 기반 산출' && row.value === '616,808,000,000 원'));
+  assert.deepEqual(sindang.view.request.plan.allocations, { general_sale: null, member_including_reserved: null, rental: 261 });
+  const unlinked = await select(1161);
+  assert.equal(unlinked.view.source.project_review?.status, 'catalog_only');
+  assert.equal(unlinked.view.request.plan.total_units, null);
+  assert.equal(projectRow(unlinked, 'F05').state.status, '미확인');
+});

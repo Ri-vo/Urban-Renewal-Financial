@@ -14,10 +14,9 @@ export function ProjectReviewEvidence({ project, page, session }: {
   const identityUrl = evidenceUrl(project.identity_url);
   if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
     <h3 className="cv-h2">사업지 검토 자료</h3>
-    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
-    <p>부분 자료로 검토 중입니다. 공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
-    <p>{project.key === 'gocheok4' ? '인가 물량과 최초 분양공고를 열람할 수 있습니다. 후속 변경과 실제 계약·수납은 확인이 필요합니다.'
-      : '정비계획의 총세대수와 임대 세대수를 개발안에 연결했습니다. 일반분양 배분, 현행 설계와 금융 약정은 미확인입니다.'}</p>
+    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
+    <p>공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
+    <p>{project.status === 'catalog_only' ? '등록된 상세 근거가 없습니다.' : '등록된 사업지 근거는 정비사업 검토에서 확인할 수 있습니다.'}</p>
   </section>;
   const rows = project[page];
   const prices = page === 'finance' ? saleRows.safeParse(session?.view.request.scenario.price_rows).data : undefined;
@@ -25,6 +24,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
     <h3 className="cv-h2">{page === 'spatial' ? '개발안 출처' : '사업지 금융 근거'}</h3>
     <p>{page === 'spatial' ? '초기 개발안에 연결된 값과 인허가 문서의 참고 수치를 확인할 수 있습니다.'
       : '공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.'}</p>
+    {rows.length === 0 && <p>연결된 근거가 없습니다.</p>}
     <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
       <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>
         <span>{status[row.status]} · {row.applied ? '초기 입력' : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>

@@ -109,7 +109,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const facts = [
     ['사업지', siteLabel, session ? modeLabel(session.view.mode) : '출처·판본 미확인'],
     ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', quantitySummary],
-    [project ? '사업수지 자료' : '계산에 사용한 가정', project ? '부분 자료' : request ? '분양가·공사비·대출 금리' : '미확인',
+    [project ? '사업수지 자료' : '계산에 사용한 가정', project ? (project.status === 'catalog_only' ? '미확인' : '부분 자료') : request ? '분양가·공사비·대출 금리' : '미확인',
       project ? '금융 약정·사업비 확인 필요' : '아래 가정 항목에서 입력값을 확인할 수 있습니다'],
   ];
   const rateBps = request && reviewInterestRate(request);

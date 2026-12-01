@@ -1,6 +1,6 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
-import { MarketDialog, type MarketReference } from './features/market/MarketDialog';
+import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
@@ -482,8 +482,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
-      projectReference={market.reference ?? (!market.siteId ? project?.key : undefined)}
-      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id : undefined)}
+      projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
+      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
       session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
         session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
       adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
@@ -512,7 +512,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           const site = source.records?.[0];
           if (!site || !source.project_review) return;
           setMarket({ entry: 'Atlas Inspector', opener, siteId: site.site_id, siteVersion: site.version,
-            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: source.project_review.key, officialId: source.project_review.official_project_id });
+            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: marketReference(source.project_review.key), officialId: source.project_review.official_project_id ?? undefined });
         }}
         onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId || !confirmReplacement()) return; void task(async () => {
           if (!selection.catalog_id || selection.catalog_id !== source.project_review?.catalog_id) {
@@ -547,7 +547,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
-          projectReference={project?.key} projectOfficialId={project?.official_project_id} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
           onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
             applyMarketPrice(next, previous);

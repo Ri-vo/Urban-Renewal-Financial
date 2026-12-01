@@ -30,6 +30,35 @@ python -m services.source_geo.verify --seoul-index <parcels-11.sqlite> --gyeongg
 
 DB-L3은 결과 JSON의 `last_index_id` / 지역별 `last_index_ids`를 저장하고 다음 호출의 `--after-id`, `--after-seoul-id`, `--after-gyeonggi-id`에 제공한다. 커서는 **같은 불변 SQLite 파일에서만** 유효하다. 적재 충돌 시 기존 행과 SQLite 속성·형상을 대조하고 다르면 트랜잭션을 중단한다. 이어쓰기 전 기존 표본의 인덱스 ID 경계를 검증한다. 전체 적재 실행은 별도 승인 대상이다.
 
+## 정비사업 검토 근거 적재
+
+검토된 P33 자료는 기존 Source & Geo 테이블을 사용한다. 이 변경의 신규 마이그레이션은 없다.
+`catalog.site_identity_links`는 카탈로그 스냅샷·원본 행·등록 Site·공식 사업번호를 검토 정보와 함께 결속한다.
+`evidence.source_records`, `official_notices`, `contract_disclosures`는 관측·고시·공시 판본을 보존한다.
+조회는 검토된 신원 연결이 지정한 단일 판본으로 제한된다. 같은 판본을 다시 적재하면 기존 행을 유지한다.
+
+1. 승인된 `source_geo` 쓰기 연결을 준비한다. 빈 개발 DB라면 PostGIS 및 기존 마이그레이션을 순서대로 적용한 뒤
+   `python -m services.source_geo.ingest small`과 `python -m services.source_geo.ingest_l5a`를 실행한다.
+   이미 DB-L2/L5를 적재한 환경에서는 같은 카탈로그 판본과 기존 KIND 관측을 확인한다.
+2. `python -m services.source_geo.ingest redevelopment`를 실행한다. 이 명령은 보존된 연구와 DB-L2 KIND 기록만
+   사용한다. 고척4·신당10 적재 판본과 관측·고시·공시 건수를 출력한다. 원천 파일의 바이트 해시를 확인한다.
+3. 기존 읽기 역할의 해당 스키마 및 테이블 권한을 확인하고 Review UI의 `URF_SOURCE_GEO_MODE=postgres`와
+   `URF_SOURCE_GEO_POSTGRES_DSN`을 설정한다. [Review API 계약](../review_ui/API_CONTRACT.md)으로 응답을 확인한다.
+
+후속 사업지는 `python -m services.source_geo.ingest redevelopment --reviewed-packet <packet.json>`으로 적재한다.
+운영자가 공개 가능한 관측과 식별 근거를 확인한 JSON만 사용한다. `catalog`에 `catalog_id`와 적재 원본과
+동일한 `raw_fields`를, `site_id`와 `binding.official_project_id`에 확인된 식별자를 담는다. `fields`,
+`observations`, `notices`, `disclosures`는 [저장 계약](redevelopment_ingest.py)의 기존 구조를 사용한다.
+`disclosures` 항목의 순서는 `[record_key, receipt_no, issuer, publication_date, status, attributes, observations]`이다.
+후속 공개 근거 파일로 적재한 사업지는 빈 DEV1 입력으로 시작한다. `fields`에는 자료 판본 또는 Site 표시용 정보만 담는다.
+금융 수납 실적, 종후자산·공식 비례율·조합원 부담 자료, 현행 계약·법적 효력은 확인된 문서 범위만 표시한다.
+
+격리된 DB에서 `URF_REDEVELOPMENT_TEST_DSN`을 설정하고 아래 검증을 실행할 수 있다.
+
+```text
+python -m pytest -q tests/test_redevelopment_postgres.py tests/test_review_ui.py
+```
+
 ## 2026-11-28 적용 및 측정
 
 - 스키마 2개 마이그레이션: 실제 DB에서 각각 롤백 사전검사 후 적용. R6 1,566; 조문 8; 신원 근거 5; 고시 근거 5; BuildingHUB 관측 56; KIND 계약 공시 3; 지정 청약 공고 1; 참고 경계 3; 참고 사업–필지 344. **KIND 3건은 OpenDART 16건이 아니다.** OpenDART 16건 원본은 확인된 로컬 경로가 없어 미적재다.

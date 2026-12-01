@@ -16,6 +16,9 @@ const references = {
 };
 export type MarketReference = keyof typeof references;
 type Reference = MarketReference;
+export function marketReference(key: string | undefined): Reference | undefined {
+  return key && Object.hasOwn(references, key) ? key as Reference : undefined;
+}
 const defaultFilters = {
   scope: 'primary', months: '12', radius_m: '', area_min: '', area_max: '',
   age_min: '', age_max: '', property_type: 'apartment', area_m2: '',
@@ -93,7 +96,7 @@ export function MarketDialog(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
   const [mode, setMode] = useState<'context' | 'reference'>(props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
-  const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? (session ? 'gocheok4' : ''));
+  const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? (session && !session.view.source.project_review ? 'gocheok4' : ''));
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [decisions, setDecisions] = useState<Record<string, Override>>({});

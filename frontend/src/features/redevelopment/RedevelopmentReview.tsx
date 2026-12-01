@@ -23,7 +23,7 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
   const evidenceIsCurrent = item?.context === contextKey;
   const selected = rows.find(row => row.id === item?.id);
   const evidence = evidenceIsCurrent ? (item?.related ? relatedContract : selected?.state) : {
-    text: '표시 보류', status: '이전 판본', note: '현재 연결을 확인한 뒤 근거를 다시 여세요.',
+    text: '표시 보류', status: '이전 판본', note: '현재 연결을 확인한 뒤 근거를 다시 여세요.', evidence: undefined,
   };
 
   function restore() {
@@ -88,6 +88,8 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
               <div className="d11-field__name"><span className="d11-overline">{row.subject}</span><h3>{row.label}</h3></div>
               <div className="d11-field__value"><strong>{row.state.text}</strong><StatusBadge label={row.state.status}/>
                 <p>{row.state.note}</p>
+                {(row.id === 'F03' || (row.state.evidence?.length ?? 0) > 1) && row.state.evidence?.slice(0, row.id === 'F11' ? 2 : 1).map(fact =>
+                  <p key={fact.key}>{fact.label}{fact.value ? ` · ${fact.value}` : ''} · {fact.status}</p>)}
                 {row.id === 'F05' && <p>
                   도급 계약금액 / 공사비 · {relatedContract.status} · {relatedContract.note}
                 </p>}
@@ -121,6 +123,16 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
           {evidence.asOf && <div><dt>기준일</dt><dd>{evidence.asOf}</dd></div>}
           {evidence.coverage && <div><dt>범위</dt><dd>{evidence.coverage}</dd></div>}
         </dl>}
+        {!!evidence.evidence?.length && <dl className="cv-project-facts">{evidence.evidence.map(fact =>
+          <div key={fact.key}>
+            <dt>{fact.label}</dt><dd>
+              {fact.value && <strong>{fact.value}</strong>}
+              <p>{fact.status}{fact.sources.length > 0 && ` · ${fact.asOf ?? '기준일 미확인'}`}</p>
+              {fact.scope && <p>{fact.scope}</p>}{fact.note && <p>{fact.note}</p>}
+              {fact.sources.map(source => <p key={source.label}>{source.url
+                ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label}</p>)}
+            </dd>
+          </div>)}</dl>}
         {selected.id === 'F06' && evidenceIsCurrent && result && <CashFlowTable periods={result.periods}/>}
         <button type="button" className="d11-secondary" onClick={close}>닫고 검토로 돌아가기</button>
       </>}

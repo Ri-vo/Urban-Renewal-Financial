@@ -16,7 +16,7 @@ test('zoom policy independently gates administrative, zoning, districts and buil
   assert.equal(layerEligible('buildings', 17), true);
 });
 
-test('preset preferences survive scale transitions and retained planning is labelled while updating', async () => {
+test('preset preferences survive scale transitions without retaining a stale planning edition', async () => {
   const oldFetch = globalThis.fetch;
   const oldWindow = globalThis.window;
   Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
@@ -43,8 +43,7 @@ test('preset preferences survive scale transitions and retained planning is labe
     assert.equal(latest!.planning.features.length, 1);
     const moved = { ...base, bounds: [126.01, 37, 126.03, 37.02] as AtlasViewport['bounds'] };
     await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
-    assert.equal(latest!.planning.features.length, 1);
-    assert.match(JSON.stringify(renderer!.toJSON()), /갱신 중/);
+    assert.equal(latest!.planning.features.length, 0);
     const beyondLoaded: AtlasViewport = { ...base, bounds: [126.021, 37, 126.04, 37.02] };
     await act(async () => { renderer!.update(<Harness view={beyondLoaded} site="b" />); });
     assert.equal(latest!.planning.features.length, 0);

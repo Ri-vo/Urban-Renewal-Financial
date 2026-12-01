@@ -96,7 +96,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     const overlap = membership?.mode === 'recorded' && membership.relationships.some(row =>
       row.pnu === pnu && row.site_id === (referenceSiteId ?? anchorSiteId) && row.reference_overlap?.status === 'success');
     return { id: pnu, pnu, addr: address ?? pnu, mapArea: editionValid ? selectedMapArea(feature, stale) ?? detail?.map_area_m2 : null, officialArea: detail?.official_area?.value_m2 ?? null,
-      zone: detail?.designations.groups.zone.items.map(item => item.name).filter(Boolean).join(' · ') || '미확인',
+      zone: [detail?.designations.groups.zone.items.map(item => item.name).filter(Boolean).join(' · ') || '미확인',
+        detail?.planning.some(layer => layer.partial_reasons.includes('unresolved_geometry')) ? '이 필지의 지구단위계획 범위는 불완전할 수 있음' : '',
+        detail?.planning.some(layer => layer.matches.some(match => match.geometry_quality === 'repaired_reference')) ? '기술 복구 참조 도형 포함' : '',
+        detail?.designations.limitation].filter(Boolean).join(' · '),
       source: detail?.official_area?.source ?? source_edition ?? '미확인',
       cross: overlap ? '참고 경계 교차 기록 · 공식 소속 별도 확인' : '미확인',
       version: [detail?.reference_date ?? reference_date ?? '기준일 미제공', source_edition].filter(Boolean).join(' · '),
@@ -397,7 +400,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">
       <summary><span><strong>{parcel.addr}</strong><span className="cv-sub">지도 산출 {format(parcel.mapArea)} m² · 공식 지적 {parcel.officialArea === null ? '미확인' : format(parcel.officialArea)} m²</span></span>
         <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">{parcel.stale ? '필지 판본 변경 · 다시 선택 필요' : '경계 판본 미확인'}</span>}</span></summary>
-      <dl>{[['PNU', parcel.pnu], ['지정현황', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <dl>{[['PNU', parcel.pnu], ['계획 공간 참고', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {parcel.siteId && <button type="button" className="peak-button" disabled={busy || !!referenceSiteId}
         onClick={() => onSite(parcel.siteId!)}>등록 후보 보기</button>}
     </details>)}</div>

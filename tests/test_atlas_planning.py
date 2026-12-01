@@ -9,24 +9,16 @@ from services.review_ui.atlas_planning import feature_properties, intersection, 
 
 
 class AtlasPlanningTests(unittest.TestCase):
-    def test_invalid_polygon_keeps_valid_features_and_reports_partial(self):
+    def test_database_result_preserves_partial_and_quality_without_network(self):
         bounds = (126.85, 37.5, 126.851, 37.501)
-        valid = mapping(box(*bounds))
-        invalid = {'type': 'Polygon', 'coordinates': [[
-            (126.85, 37.5), (126.851, 37.501), (126.85, 37.501),
-            (126.851, 37.5), (126.85, 37.5),
-        ]]}
-        rows = [{'id': str(i), 'geometry': geom, 'properties': {'uname': label}}
-                for i, (geom, label) in enumerate(((invalid, 'unknown'), (valid, 'valid')))]
-        body = {'response': {'status': 'OK', 'record': {'total': 2, 'current': 2},
-                            'page': {'total': 1, 'current': 1},
-                            'result': {'featureCollection': {'features': rows}}}}
-        with patch('services.review_ui.atlas_planning.atlas_credentials', return_value=('fixture', 'localhost')), \
-                patch('services.review_ui.atlas_planning.requests.get',
-                      return_value=Mock(status_code=200, json=Mock(return_value=body))):
+        reply = {'state': 'partial', 'coverage': 'partial', 'partial_reasons': ['unresolved_geometry'],
+                 'features': [{'properties': {'geometry_quality': 'repaired_reference'}}]}
+        with patch('services.review_ui.planning_postgres.query', return_value=[reply]), \
+                patch('requests.get', side_effect=AssertionError('unexpected provider request')):
             result = response_for('LT_C_UQ111', bounds)
-        self.assertEqual((result['state'], result['omitted_features']), ('partial', 1))
-        self.assertEqual([f['properties']['label'] for f in result['features']], ['valid'])
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual(result['features'][0]['properties']['geometry_quality'], 'repaired_reference')
+        self.assertEqual(result['extent'], bounds)
 
     def test_plan_notice_requires_the_reviewed_feature_and_geometry(self):
         layer = 'LT_C_UPISUQ161'
@@ -58,11 +50,6 @@ class AtlasPlanningTests(unittest.TestCase):
 
     def test_failure_states_and_existing_classification(self):
         bounds = (126.85, 37.5, 126.851, 37.501)
-        for error, state in [('planning_auth_failed', 'auth_failed'), ('planning_provider_error', 'provider_failed'),
-                             ('planning_feature_limit', 'feature_limit'), ('planning_incomplete', 'incomplete'),
-                             ('planning_invalid_feature', 'invalid_response')]:
-            with self.subTest(state=state), patch('services.review_ui.atlas_planning.retrieve', side_effect=ValueError(error)):
-                self.assertEqual(response_for('LT_C_UQ111', bounds)['state'], state)
         with self.assertRaisesRegex(ValueError, 'planning_feature_limit'):
             parse_page({'response': {'status': 'OK', 'record': {'total': 501, 'current': 100},
                                      'page': {'total': 6}}}, 1)
@@ -76,17 +63,6 @@ class AtlasPlanningTests(unittest.TestCase):
         result = atlas_layer_response('view=map&layer=LT_C_UQ111&bbox=126,37,127,38',
                                       lambda query: {'features': [item]})
         self.assertEqual(result['features'][0]['properties'], {'label': '준공업지역', 'code': 'UQ'})
-
-    @patch.dict('os.environ', {'VWORLD_API_KEY': 'fallback', 'VWORLD_DOMAIN': 'https://example.test'}, clear=True)
-    def test_planning_uses_legacy_key_fallback(self):
-        from services.review_ui.atlas_planning import retrieve
-        body = {'response': {'status': 'NOT_FOUND', 'record': {'total': 0, 'current': 0}, 'page': {'total': 0}}}
-        retrieve.cache_clear()
-        with patch('services.review_ui.atlas_planning.requests.get', return_value=Mock(status_code=200, json=Mock(return_value=body))) as get:
-            retrieve('LT_C_UQ111', (126.85, 37.5, 126.851, 37.501), 0)
-        self.assertEqual(get.call_args.kwargs['params']['key'], 'fallback')
-        self.assertEqual(get.call_args.kwargs['params']['domain'], 'https://example.test')
-        retrieve.cache_clear()
 
     def test_topology(self):
         parcel = box(0, 0, 2, 2)
@@ -111,11 +87,11 @@ class AtlasPlanningTests(unittest.TestCase):
         self.assertEqual(parse_request('layer=LT_C_UQ111&bbox=126,37,127,38')[0], layer)
         with self.assertRaisesRegex(ValueError, 'invalid_planning_layer'):
             parse_request('layer=arbitrary&bbox=126,37,127,38')
-        self.assertEqual(response_for(layer, (1, 1, 2, 2))['state'], 'outside')
         self.assertEqual(response_for(layer, (126, 37, 127, 38))['state'], 'zoom_in')
-        with patch('services.review_ui.atlas_planning.retrieve', side_effect=requests.Timeout):
+        from services.review_ui.atlas_parcels import InventoryUnavailable
+        with patch('services.review_ui.planning_postgres.query', side_effect=InventoryUnavailable('offline')):
             result = response_for(layer, (126.85, 37.5, 126.851, 37.501))
-        self.assertEqual((result['state'], result['coverage'], result['features']), ('provider_failed', 'unknown', []))
+        self.assertEqual((result['state'], result['coverage'], result['features']), ('unavailable', 'unknown', []))
 
     @patch.dict('os.environ', {'v_world_api': 'fixture-vworld', 'VWORLD_DOMAIN': 'http://localhost'}, clear=True)
     @patch('services.review_ui.atlas_designations.requests.get')

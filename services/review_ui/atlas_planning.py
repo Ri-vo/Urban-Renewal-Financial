@@ -11,7 +11,7 @@ from shapely.geometry import box, mapping, shape
 from shapely.errors import GEOSException
 import requests
 
-from .atlas_parcels import collection, parse_bounds
+from .atlas_parcels import collection, parse_bounds, InventoryUnavailable
 from .atlas_designations import atlas_credentials, count
 
 LAYERS = {
@@ -191,25 +191,15 @@ def response_for(layer, bounds):
     metadata = dict(layer=layer, label=LAYERS[layer], source=SOURCE, extent=bounds, coverage='unknown',
                     source_url=PLAN_CATALOG if layer == 'LT_C_UPISUQ161' else CATALOG,
                     observed_at=None, reference_date=None)
-    if not SERVICE_WINDOW.covers(box(*bounds)):
-        return collection(state='outside', **metadata)
     if area_km2 > 9.5:
         return collection(state='zoom_in', **metadata)
     try:
-        features, observed_at, omitted = retrieve(layer, tuple(bounds), int(monotonic() // 60))
-        state = 'partial' if omitted else 'ok' if features else 'no_result'
-        return collection(features, state=state, omitted_features=omitted,
-                          **dict(metadata, observed_at=observed_at))
-    except ValueError as error:
-        states = {'planning_unconfigured': 'unavailable', 'planning_auth_failed': 'auth_failed',
-                  'planning_provider_error': 'provider_failed', 'planning_http_failed': 'provider_failed',
-                  'planning_feature_limit': 'feature_limit', 'planning_incomplete': 'incomplete',
-                  'planning_invalid_feature': 'invalid_response'}
-        return collection(state=states.get(str(error), 'invalid_response'), **metadata)
-    except requests.RequestException:
-        return collection(state='provider_failed', **metadata)
-    except (TypeError, KeyError, AttributeError, GEOSException):
-        return collection(state='invalid_response', **metadata)
+        from .planning_postgres import query
+        result = query([layer], geometry=mapping(box(*bounds)))[0]
+        result['extent'] = bounds
+        return result
+    except InventoryUnavailable:
+        return collection(state='unavailable', **metadata)
 
 
 def intersection(parcel, boundary):
@@ -222,18 +212,10 @@ def intersection(parcel, boundary):
     return None
 
 
-def parcel_intersections(geometry):
-    parcel = shape(geometry)
-    west, south, east, north = parcel.bounds
-    bounds = (west - 0.00001, south - 0.00001, east + 0.00001, north + 0.00001)
-    result = []
-    for layer in LAYERS:
-        response = response_for(layer, bounds)
-        features = response.pop('features')
-        response['matches'] = [
-            dict(feature['properties'], relation=relation)
-            for feature in features
-            if (relation := intersection(parcel, shape(feature['geometry']))) is not None
-        ]
-        result.append(response)
-    return result
+def parcel_intersections(geometry, pnu=None, parcel_edition=None):
+    from .planning_postgres import query
+    responses = (query(LAYERS, pnu=pnu, parcel_edition=parcel_edition)
+                 if pnu is not None and parcel_edition is not None else query(LAYERS, geometry=geometry))
+    for response in responses:
+        response['matches'] = [feature['properties'] for feature in response.pop('features')]
+    return responses

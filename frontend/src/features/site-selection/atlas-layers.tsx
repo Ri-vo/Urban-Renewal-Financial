@@ -36,9 +36,7 @@ export function layerEligible(layer: Layer | 'administrative', zoom: number) {
 }
 
 export function planningViewportSupported({ bounds: [west, south, east, north] }: Viewport) {
-  // Mirror the provider adapter's geographic and request-area limits.
-  return west >= 124 && south >= 32 && east <= 132 && north <= 40 &&
-    (east - west) * (north - south) * 111 ** 2 * Math.cos((south + north) * Math.PI / 360) <= 9.5;
+  return (east - west) * (north - south) * 111 ** 2 * Math.cos((south + north) * Math.PI / 360) <= 9.5;
 }
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
@@ -61,6 +59,8 @@ const planning = collection.extend({
   layer: z.string(), extent: z.tuple([z.number(), z.number(), z.number(), z.number()]),
   source: z.string(), observed_at: z.string().nullable(), reference_date: z.string().nullable(),
   omitted_features: z.number().int().nonnegative().default(0),
+  partial_reasons: z.array(z.string()).default([]),
+  dataset_edition: z.string().optional(),
 });
 
 export function renderLayerFeatures(rows: unknown[]) {
@@ -133,10 +133,19 @@ export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortS
     invalid_geometries_skipped: '원천 또는 인덱스의 잘못된 도형 제외',
     index_incomplete: '부분 인덱스',
     index_unavailable: '인덱스 이용 불가',
+    unresolved_geometry: '이 범위에 미해결 원천 도형이 있어 결과가 불완전할 수 있음',
+    outside_dataset_footprint: '자료 수집 범위 밖을 포함',
   };
   const reasons = 'partial_reasons' in reply ? reply.partial_reasons.map(reason => reasonLabels[reason] ?? reason) : [];
+  if (!isBuilding) {
+    const repaired = reply.features.filter(feature => typeof feature === 'object' && feature !== null &&
+      'properties' in feature && typeof feature.properties === 'object' && feature.properties !== null &&
+      'geometry_quality' in feature.properties && feature.properties.geometry_quality === 'repaired_reference').length;
+    if (repaired) reasons.push(`기술 복구 참조 도형 ${repaired}건`);
+  }
   const status = reply.state === 'ok' && !reply.features.length ? '조회 결과 0건' : states[reply.state];
   return { ...shapes, state: reply.state, source, omittedByServer, reasons, status, provided: reply.features.length,
+    datasetEdition: 'dataset_edition' in reply ? reply.dataset_edition : undefined,
     coverage: reply.coverage === 'unknown' ? '미확인' : reply.coverage === 'partial' ? '부분' : reply.coverage };
 }
 
@@ -289,7 +298,9 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const requests = [zoning, landscape, height, district];
   const keys = Object.keys(planningLayers) as PlanningLayer[];
   const building = buildingRequest.data;
-  const plans = requests.map((request, i) => selectedPlanning.includes(keys[i]) && eligible(keys[i]) ? request.data ?? (request.data === undefined ? request.previous : undefined) : undefined);
+  const requestedPlans = requests.map((request, i) => selectedPlanning.includes(keys[i]) && eligible(keys[i]) ? request.data : undefined);
+  const editions = new Set(requestedPlans.flatMap(plan => plan?.datasetEdition ? [plan.datasetEdition] : []));
+  const plans = editions.size > 1 ? requestedPlans.map(() => undefined) : requestedPlans;
   const displayedBuilding = eligible('buildings') && showBuildings ? building ?? (building === undefined ? buildingRequest.previous : undefined) : undefined;
   const displayedAdministrative = eligible('administrative') && showAdministrative ? administrative ?? (administrative === undefined ? administrativeRequest.previous : undefined) : undefined;
   const combined: AtlasPolygons = { type: 'FeatureCollection', features: plans.flatMap((plan, i) => (plan?.geometry.features ?? []).map(feature => ({ ...feature, properties: { ...feature.properties, layer: keys[i], color: zoningColor(feature.properties?.label) } }))) };
@@ -335,6 +346,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
       {keys.map((key, i) => selectedPlanning.includes(key) && (requests[i].data === null ||
         ['unavailable', 'auth_failed', 'provider_failed', 'incomplete', 'invalid_response'].includes(requests[i].data?.state ?? '')) &&
         <button key={key} type="button" className="peak-button" onClick={requests[i].retry}>{planningLayers[key]} 다시 조회</button>)}
+      {editions.size > 1 && <p className="cv-tech" role="status">계획자료 판본이 변경되어 도형 표시를 중단했습니다. 레이어를 다시 조회하세요.</p>}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다. 녹지지역은 법정 용도지역이며 실제 식생을 뜻하지 않습니다.</p>
     </section>,
     legend: (zoningImage || combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">

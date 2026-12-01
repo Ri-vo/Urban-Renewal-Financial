@@ -246,7 +246,6 @@ export function EvidenceReader(props: ReaderProps) {
         <footer className="cv-evidence-finance-footer">
           <p>법적 적용 미판정 · 법적 상한 미확인</p>
           {!audit && !stale && !unavailable && <button type="button" className="secondary" ref={auditTrigger} onClick={toggleAudit}>전체 근거 및 원문 열람</button>}
-          <button type="button" onClick={close}>닫기</button>
         </footer>
       </> : <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>}
     </dialog>

@@ -385,6 +385,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   }), [plans[0], plans[1], plans[2], plans[3]]);
   const administrativeLabels = useMemo(() => displayedAdministrative?.features.map(feature => ({
     id: feature.properties.code, name: feature.properties.label, position: feature.properties.label_position,
+    level: displayedAdministrative.level,
   })), [displayedAdministrative]);
   return {
     frame,

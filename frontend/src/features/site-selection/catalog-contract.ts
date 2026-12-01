@@ -29,4 +29,13 @@ export const catalogSchema = z.object({
 }, 'Invalid catalog row identity');
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
+export const atlasProjectsSchema = z.object({
+  state: z.enum(['ok', 'unavailable']),
+  projects: z.array(z.object({
+    record: recordSchema,
+    position: z.tuple([z.number().min(124).max(132), z.number().min(32).max(40)]),
+    site_id: z.string().nullable(),
+  })).max(100),
+});
+export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];
 export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1 };

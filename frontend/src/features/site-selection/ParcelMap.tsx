@@ -9,12 +9,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
+import { atlasProjectsSchema, type AtlasProject } from './catalog-contract';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
+  onProject?: (project: AtlasProject) => void;
 }) {
   const [displayed, setDisplayed] = useState<{
     viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
@@ -24,6 +26,22 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
   const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
+  const [projectReply, setProjectReply] = useState<ReturnType<typeof atlasProjectsSchema.parse>>();
+  const [projectFailed, setProjectFailed] = useState(false);
+  const projectsEnabled = active && !!onProject;
+  useEffect(() => {
+    if (!projectsEnabled || projectReply) return;
+    const controller = new AbortController();
+    setProjectFailed(false);
+    void fetch('/api/atlas/projects', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+      .then(response => {
+        if (!response.ok) throw Error('atlas_projects_unavailable');
+        return response.json();
+      })
+      .then(payload => { if (!controller.signal.aborted) setProjectReply(atlasProjectsSchema.parse(payload)); })
+      .catch(() => { if (!controller.signal.aborted) setProjectFailed(true); });
+    return () => controller.abort();
+  }, [projectsEnabled, projectReply]);
   const detailRequests = useRef(new ParcelDetailRequests());
   const detailControllers = useRef(new Map<string, AbortController>());
   const [candidateRequest] = useState(() => new LatestRequest());
@@ -353,6 +371,15 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
     <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
     {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
+    {projectsEnabled && (projectReply || projectFailed) && (projectFailed || projectReply?.state === 'unavailable'
+      ? <p className="cv-small" role="status">정비사업 위치 자료를 불러올 수 없습니다.</p>
+      : projectReply && <details className="cv-small">
+        <summary>정비사업 위치 {projectReply.projects.length}건 · 기록된 필지 기준</summary>
+        <ul>{projectReply.projects.map(project => <li key={project.record.catalog_id}>
+          <button type="button" className="cv-link-button" disabled={busy}
+            onClick={() => { setMapFull(false); onProject?.(project); }}>{project.record.raw_fields['구역명칭']}</button>
+        </li>)}</ul>
+      </details>)}
     <div className="cv-surface cv-parcel-map">
       {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
       {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
@@ -372,6 +399,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
+              projects={projectsEnabled ? projectReply?.projects : undefined}
+              onProject={project => { setMapFull(false); onProject?.(project); }}
               empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}

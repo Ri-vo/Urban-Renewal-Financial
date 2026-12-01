@@ -346,7 +346,6 @@
 .cv-modal-close:focus-visible { outline:2px solid #543E35; outline-offset:2px; }
 
 /* ── 지도 전체 화면 ─────────────────────────────────────────── */
-.peak-app .cv-parcel-canvas .cv-map-full-open { position:absolute; top:12px; right:12px; height:36px; min-height:36px; padding:0 12px; gap:6px; font-size:14px; background:#FFFFFF; border:1px solid #D6D5CE; box-shadow:0 1px 2px rgba(38,37,30,.08); }
 .peak-app .cv-parcel-canvas .cv-parcel-legend { top:60px; }
 dialog.cv-map-full { width:100vw; height:100vh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#F7F7F4; color:#26251E; }
 dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
@@ -579,7 +578,23 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .pm-inline-block { margin:12px 0; }
 
 /* Atlas · 레이어 카드 · 주소 후보 · 전국 카탈로그 (B) */
-.peak-app .cv-layer-slot:empty { display:none; }
+.peak-app .cv-layer-tools { position:relative; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
+.peak-app .cv-atlas-map-title > button { height:36px; min-height:36px; font-size:14px; }
+.peak-app .cv-atlas-map-title > button[hidden] { display:none; }
+.peak-app .cv-atlas .cv-atlas-list { max-height:280px; overflow:auto; }
+.peak-app .cv-layer-tools > [role=group] { display:flex; flex-wrap:wrap; gap:8px; }
+.peak-app .cv-layer-tools .peak-button { height:36px; min-height:36px; font-size:14px; }
+.peak-app .cv-layer-tools .peak-button:not(.primary) { background:var(--hover); }
+.peak-app .cv-layer-icon { width:11px; height:8px; border:1px solid currentColor; border-radius:2px; box-shadow:2px 2px 0 -1px currentColor; }
+.peak-app .cv-layer-popover { position:absolute; inset-block-start:calc(100% + 8px); inset-inline-end:0; z-index:8; width:min(360px,100%); max-height:min(560px,70dvh); overflow:auto; border:1px solid var(--control-line); border-radius:8px; background:var(--surface); box-shadow:0 8px 24px rgb(38 37 30 / 16%); }
+.peak-app .cv-layer-popover .cv-layer-panel { border-radius:inherit; }
+.peak-app .cv-layer-panel > p, .peak-app .cv-layer-groups h4 { margin:0; }
+.peak-app .cv-layer-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.peak-app .cv-layer-groups .cv-layer-top { flex-wrap:wrap; }
+.peak-app .cv-layer-groups .cv-check { white-space:normal; }
+.peak-app .cv-layer-source { font-size:12px; overflow-wrap:anywhere; }
+.peak-app .cv-layer-source summary { cursor:pointer; }
+@media (max-width:480px) { .peak-app .cv-layer-groups { grid-template-columns:minmax(0,1fr); } }
 .peak-app .cv-layer-panel { padding:16px 18px; display:flex; flex-direction:column; gap:8px; }
 .peak-app .cv-layer-panel h3 { margin:0; font-size:16px; line-height:24px; }
 .peak-app .cv-layer-panel ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
@@ -622,6 +637,28 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-catalog-head .cv-small { color:#5f5e56; font-variant-numeric:tabular-nums; }
 .peak-app .cv-catalog-pages { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .peak-app .cv-catalog-pages button { height:34px; min-height:34px; font-size:14px; }
+.peak-app .cv-catalog { margin-block-start:16px; padding:16px; gap:8px; }
+.peak-app .cv-catalog-head h3 { font-size:20px; }
+.peak-app .cv-catalog-form { padding:0; background:none; }
+.peak-app .cv-catalog-form label { font-size:13px; gap:4px; min-width:0; }
+.peak-app .cv-catalog-form label:first-child { flex:2 1 150px; }
+.peak-app .cv-catalog-form label:not(:first-child) { flex:1 1 94px; }
+.peak-app .cv-catalog-form :is(input,select,button) { min-height:36px; height:36px; font-size:14px; }
+.peak-app .cv-catalog-table { font-size:14px; line-height:20px; }
+.peak-app .cv-catalog-table :is(th,td) { padding:6px 8px; overflow-wrap:anywhere; }
+.peak-app .cv-catalog-table .cv-link-button { min-height:24px; height:auto; padding:0; font-size:inherit; }
+.peak-app .cv-catalog-more { display:flex; justify-content:flex-end; margin-top:4px; }
+.peak-app .cv-catalog-pages { flex-wrap:wrap; }
+.peak-app .cv-atlas-comparison { margin-block-start:16px; }
+.peak-app .cv-atlas-comparison > summary { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; min-height:36px; cursor:pointer; }
+.peak-app .cv-atlas-comparison > summary .cv-comparison-action { margin-inline-start:auto; color:var(--accent); }
+.peak-app .cv-comparison-action::after { content:' ▾'; }
+.peak-app .cv-atlas-comparison[open] .cv-comparison-action::after { content:' ▴'; }
+@media (max-width:500px) {
+  .peak-app .cv-catalog-table { table-layout:fixed; }
+  .peak-app .cv-catalog-table :is(th,td) { padding-inline:4px; white-space:normal; }
+  .peak-app .cv-catalog-table th:last-child { width:44px; }
+}
 
 /* 확인 항목 점검 · 시장 근거 탭 (P32 A) */
 .peak-app .cv-screen-tabs { display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#EBEAE5; align-self:flex-start; }

@@ -11,9 +11,9 @@ import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId, addressSlot }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
-  anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
+  anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null;
 }) {
   const [displayed, setDisplayed] = useState<{
     viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
@@ -36,6 +36,30 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   staleRef.current = stale;
   const [query, setQuery] = useState('');
   const [mapFull, setMapFull] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const layerPanel = useRef<HTMLDivElement>(null);
+  const layerTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!active || mapFull) setLayersOpen(false); }, [active, mapFull]);
+  useEffect(() => {
+    if (!layersOpen) return;
+    function closeOutside(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !layerPanel.current?.contains(target) && !layerTrigger.current?.contains(target)) {
+        setLayersOpen(false);
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setLayersOpen(false);
+      layerTrigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [layersOpen]);
   const dialog = useRef<HTMLDialogElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -340,8 +364,19 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
     </section>;
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
-    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
-    {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
+    <div className="cv-head-row cv-atlas-map-title">
+      <h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3>
+      <button ref={expandButton} type="button" className="peak-button"
+        hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
+    </div>
+    <div className="cv-layer-tools">
+      {layers.presets}
+      <button className="peak-button" ref={layerTrigger} type="button" aria-expanded={layersOpen}
+        aria-controls="atlas-layer-settings" onClick={() => setLayersOpen(value => !value)}>
+        <span className="cv-layer-icon" aria-hidden="true" /> 레이어 설정 <span aria-hidden="true">{layersOpen ? '▴' : '▾'}</span>
+      </button>
+      <div id="atlas-layer-settings" className="cv-layer-popover" ref={layerPanel} hidden={!layersOpen}>{layers.controls}</div>
+    </div>
     <div className="cv-surface cv-parcel-map">
       {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
       {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
@@ -367,8 +402,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
                 {emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}
               </StateBlock>} />
             {layers.legend}
-            <button ref={expandButton} type="button" className="peak-button cv-map-full-open"
-              hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
           </div>
           {!!parcels.length && <div className="cv-atlas-map-key">
             {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}

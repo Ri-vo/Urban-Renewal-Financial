@@ -48,7 +48,7 @@ def create_index(path):
 
 def planning_features(layer, bounds, _bucket):
     if layer == 'LT_C_UQ123':
-        raise ValueError('fixture_provider_failure')
+        raise ValueError('planning_provider_error')
     if layer == 'LT_C_UQ121':
         return [], '2026-11-26T00:00:00Z', 0
     w, s, e, n = bounds

@@ -71,10 +71,11 @@ def run(output):
         field = page.get_by_role('textbox', name='지번 또는 도로명주소', exact=True)
         expect(field).to_be_visible()
         section = page.get_by_role('region', name='지도에서 필지 찾기')
-        choices = section.get_by_role('list', name='도로명 주소 후보')
-        status = section.get_by_role('status').or_(section.get_by_role('alert'))
-        submit = section.get_by_role('button', name='주소 검색', exact=True)
-        cancel = section.get_by_role('button', name='주소 검색 취소', exact=True)
+        address = page.get_by_role('region', name='필지 주소 검색')
+        choices = address.get_by_role('list', name='도로명 주소 후보')
+        status = address.get_by_role('status')
+        submit = address.get_by_role('button', name='주소 검색', exact=True)
+        cancel = address.get_by_role('button', name='주소 검색 취소', exact=True)
         def search(query=ROAD):
             field.fill(query)
             submit.click()
@@ -104,6 +105,9 @@ def run(output):
         expect(choices).to_be_visible()
         cancel.click()
         expect(choices).to_have_count(0)
+        expect(selected(RELATED)).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(1)
+        section.get_by_role('button', name='선택 해제', exact=True).click()
         unselected()
         # Late provider response after re-search.
         AddressHandler.entered.clear(); AddressHandler.release.clear()
@@ -139,6 +143,7 @@ def run(output):
         expect(selected(RELATED)).to_have_count(1)
         expect(selected(GYEONGGI)).to_have_count(0)
         AddressHandler.mode = ''
+        section.get_by_role('button', name='선택 해제', exact=True).click()
         for number, message in [(99, '조회 실패'), (98, '서비스 사용 불가'), (97, '호출 제한'), (96, '인증 실패'), (95, '선택 가능한 정확 후보가 없습니다'), (94, '선택 가능한 정확 후보가 없습니다'), (93, '인증 키 미설정')]:
             search(f'경기도 광명시 예시로 {number}')
             expect(status).to_contain_text(message)
@@ -146,6 +151,10 @@ def run(output):
             if number in (95, 94):
                 expect(choices.get_by_role('button')).to_be_disabled()
         for mode, message in [('inventory', '현재 지적 자료가 연결되지 않아'), ('stale', '판본 불일치')]:
+            if mode == 'stale':
+                # Exercise the provider conflict with a fresh parcel detail cache.
+                page.reload()
+                expect(field).to_be_visible()
             AddressHandler.mode = mode
             search(); expect(choices).to_be_visible()
             choices.get_by_role('button').first.click()

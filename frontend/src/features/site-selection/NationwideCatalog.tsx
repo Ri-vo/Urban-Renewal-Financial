@@ -29,6 +29,7 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
   const [filterOptions, setFilterOptions] = useState<Reply['filter_options']>();
   const [selectedId, setSelectedId] = useState('');
   const [detailOpen, setDetailOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const selectedButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
   const reply = 'reply' in state ? state.reply : null;
   const selected = reply?.records.find(record => record.catalog_id === selectedId);
   const pageCount = reply ? Math.ceil(reply.total / reply.page_size) : 0;
+  const visibleRecords = expanded ? reply?.records : reply?.records.slice(0, 5);
   const canReset = labels.some(([key]) => draft[key] || query[key]) || (query.page ?? 1) > 1;
   const choices = {
     province: filterOptions?.provinces ?? [],
@@ -71,7 +73,6 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
   return <section className="cv-surface cv-catalog" aria-labelledby="catalog-title">
     <div className="cv-catalog-head"><h3 id="catalog-title" className="cv-h2">전국 정비사업 카탈로그</h3>
       {reply && <span className="cv-small">전체 기록 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 검색 결과 {reply.total.toLocaleString('ko-KR')}건 · 기준일 {reply.source.reference_date}</span>}</div>
-    <p>전국 후보를 검색하고 사업지 기록이 연결된 후보는 현재 확인할 수 있는 자료로 검토를 시작하세요.</p>
     <form aria-label="전국 카탈로그 검색" className="cv-catalog-form" onSubmit={event => {
       event.preventDefault();
       load({ ...draft, page: 1, page_size: 20 });
@@ -101,10 +102,10 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
           setDetailOpen(false);
           requestAnimationFrame(() => selectedButton.current?.focus());
         }} />}
-      <div hidden={detailOpen && !!selected}>
-      {reply.records.length > 0 ? <table className="cv-catalog-table" aria-label="전국 정비사업 후보">
+      <div id="catalog-results" hidden={detailOpen && !!selected}>
+      {visibleRecords?.length ? <table className="cv-catalog-table" aria-label="전국 정비사업 후보">
         <thead><tr><th scope="col">사업명</th><th scope="col">시·도 · 시·군·구</th><th scope="col">사업 유형</th><th scope="col">사업 단계</th><th scope="col"><span className="peak-sr-only">상세</span></th></tr></thead>
-        <tbody>{reply.records.map(record => <tr key={record.catalog_id} className={record.catalog_id === selectedId ? 'is-selected' : undefined}>
+        <tbody>{visibleRecords.map(record => <tr key={record.catalog_id} className={record.catalog_id === selectedId ? 'is-selected' : undefined}>
           <th scope="row">{record.raw_fields['구역명칭'] || '이름 미제공'}</th>
           <td>{[record.raw_fields['시도'], record.raw_fields['시군구']].filter(Boolean).join(' ') || '미확인'}</td>
           <td>{record.raw_fields['사업유형'] || '미확인'}</td><td>{record.raw_fields['현 사업추진단계'] || '미확인'}</td>
@@ -113,13 +114,17 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
             onClick={() => { setSelectedId(record.catalog_id); setDetailOpen(true); }}>상세</button></td>
         </tr>)}</tbody>
       </table> : reply.total > 0 && <p>현재 페이지에 표시할 후보가 없습니다.</p>}
-      {pageCount > 0 && <nav aria-label="전국 카탈로그 페이지" className="cv-catalog-pages">
+      {expanded && pageCount > 0 && <nav aria-label="전국 카탈로그 페이지" className="cv-catalog-pages">
         <button type="button" className="secondary" disabled={reply.page <= 1}
           onClick={() => load({ ...query, page: reply.page - 1 })}>이전</button>
         <span className="cv-small">{((reply.page - 1) * reply.page_size + 1).toLocaleString('ko-KR')}–{Math.min(reply.page * reply.page_size, reply.total).toLocaleString('ko-KR')} / {reply.total.toLocaleString('ko-KR')} · {reply.page} / {pageCount} 페이지</span>
         <button type="button" className="secondary" disabled={reply.page >= pageCount}
           onClick={() => load({ ...query, page: reply.page + 1 })}>다음</button>
       </nav>}
+      {(reply.total > 5 || expanded) && <div className="cv-catalog-more">
+        <button type="button" className="cv-link-button" aria-expanded={expanded} aria-controls="catalog-results"
+          onClick={() => setExpanded(value => !value)}>{expanded ? '목록 접기' : '전체 목록 보기'}</button>
+      </div>}
       </div>
     </>}
   </section>;

@@ -174,7 +174,7 @@ function layerStatus(label: string, enabled: boolean, viewport: Viewport | null,
         data.partial ? `일부 도형 제외 ${data.partial}건` : '',
         data.duplicates ? `중복 객체 ${data.duplicates}건 통합` : '',
         data.omittedByServer ? `제공처 도형 누락 ${data.omittedByServer}건` : '',
-        ...data.reasons, data.source, `자료 제공 범위 ${data.coverage}`].filter(Boolean).join(' · ')}
+        ...data.reasons, showLabel ? data.source : '', `자료 제공 범위 ${data.coverage}`].filter(Boolean).join(' · ')}
   </p>;
 }
 
@@ -199,6 +199,9 @@ function layerRow(label: string, control: ReactNode, enabled: boolean, viewport:
   return <li key={label} className="cv-layer-row">
     <div className="cv-layer-top">{control}{badge && <span className={`cv-badge cv-tone-${badge.tone}`}>{badge.label}</span>}</div>
     {enabled && layerStatus(label, enabled, viewport, data, false, retained)}
+    {enabled && data?.source && <details className="cv-layer-source">
+      <summary>자료 출처 및 기준일</summary><p className="cv-tech">{data.source}</p>
+    </details>}
   </li>;
 }
 
@@ -293,16 +296,33 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const displayedBuilding = eligible('buildings') && showBuildings ? building ?? (building === undefined ? buildingRequest.previous : undefined) : undefined;
   const displayedAdministrative = eligible('administrative') && showAdministrative ? administrative ?? (administrative === undefined ? administrativeRequest.previous : undefined) : undefined;
   const combined: AtlasPolygons = { type: 'FeatureCollection', features: plans.flatMap((plan, i) => (plan?.geometry.features ?? []).map(feature => ({ ...feature, properties: { ...feature.properties, layer: keys[i], color: zoningColor(feature.properties?.label) } }))) };
+  const presets = [
+    { label: '기본 지도', buildings: true, planning: ['LT_C_UQ111'] as PlanningLayer[] },
+    { label: '도시계획', buildings: false, planning: keys },
+    { label: '필지 분석', buildings: true, planning: [] },
+  ];
+  const selectedCount = Number(showAdministrative) + Number(showBuildings) + Number(showParcels) + selectedPlanning.length;
   return {
     frame,
     zoningImage,
+    presets: <div role="group" aria-label="지도 표시 방식">
+      {presets.map(preset => {
+        const pressed = showAdministrative && showParcels && showBuildings === preset.buildings &&
+          selectedPlanning.length === preset.planning.length && preset.planning.every(key => selectedPlanning.includes(key));
+        return <button key={preset.label} type="button" className={pressed ? 'peak-button primary' : 'peak-button'}
+          aria-pressed={pressed} onClick={() => {
+            setShowAdministrative(true);
+            setShowParcels(true);
+            setShowBuildings(preset.buildings);
+            setSelectedPlanning(preset.planning);
+          }}>{preset.label}</button>;
+      })}
+    </div>,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">레이어</h3>
-      <div role="group" aria-label="지도 표시 방식">
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(true); setSelectedPlanning(['LT_C_UQ111']); }}>기본 지도</button>
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(false); setSelectedPlanning(Object.keys(planningLayers) as PlanningLayer[]); }}>도시계획</button>
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(true); setSelectedPlanning([]); }}>필지 분석</button>
-      </div>
+      <p className="cv-small">선택 {selectedCount}개</p>
+      <div className="cv-layer-groups">
+      <div><h4>기본 공간 정보</h4>
       <ul>
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
           onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
@@ -310,25 +330,31 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
             !eligible('administrative') ? '현재 축척에서 숨김' : administrative === undefined ? (displayedAdministrative ? '갱신 중 · 이전 범위 표시' : '조회 중') : administrative === null ? '조회 실패' :
               [({ ok: '조회 완료', partial: '일부 결과', empty: '조회 결과 0건',
                 outside: '지원 범위 밖', unavailable: '자료 사용 불가', query_failed: '조회 실패' })[administrative.state],
-                administrative.source && [administrative.source.name, administrative.source.edition,
-                  administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
-                  administrative.source.synthetic ? '합성 자료' : '', administrative.source.license ?? ''].filter(Boolean).join(' · '),
                 '제공 범위 ' + administrative.coverage, administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
               ].filter(Boolean).join(' · ')}</p>}
-          {administrative?.source?.url.startsWith('https://') &&
-            <a href={administrative.source.url} target="_blank" rel="noreferrer">행정경계 출처</a>}
+          {administrative?.source && <details className="cv-layer-source">
+            <summary>자료 출처 및 기준일</summary>
+            <p className="cv-tech">{[administrative.source.name, administrative.source.edition,
+              administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
+              administrative.source.synthetic ? '합성 자료' : '', administrative.source.license ?? ''].filter(Boolean).join(' · ')}</p>
+            {administrative.source.url.startsWith('https://') &&
+              <a href={administrative.source.url} target="_blank" rel="noreferrer">행정경계 출처</a>}
+          </details>}
         </li>
         {layerRow('건물', <label className="cv-check"><input type="checkbox" checked={showBuildings}
           onChange={event => setShowBuildings(event.currentTarget.checked)} /> 건물 윤곽 {showBuildings && !eligible('buildings') ? '· 확대하면 표시' : ''}</label>, showBuildings && eligible('buildings'), viewport, building, !!displayedBuilding)}
-        {keys.map((key, i) => layerRow(planningLayers[key], <label className="cv-check"><input type="checkbox"
+        <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showParcels}
+          onChange={event => setShowParcels(event.currentTarget.checked)} /> 일반 필지 {showParcels && viewport && viewport.zoom < 15 ? '· 확대하면 표시' : ''}</label></li>
+      </ul></div>
+      <div><h4>도시계획 정보</h4><ul>
+      {keys.map((key, i) => layerRow(planningLayers[key], <label className="cv-check"><input type="checkbox"
           checked={selectedPlanning.includes(key)} onChange={event => { const checked = event.currentTarget.checked; setSelectedPlanning(previous => checked
             ? [...previous, key] : previous.filter(value => value !== key)); }} /> {planningLayers[key]}
           {key === 'LT_C_UQ111' && zoningImage ? ' · 참고 지도 이미지' :
             selectedPlanning.includes(key) && !eligible(key) ? (viewport && !planningSupported ? ' · 조회 범위를 좁히면 표시' : ' · 확대하면 표시') : ''}</label>,
           selectedPlanning.includes(key) && eligible(key), viewport, requests[i].data, !!plans[i]))}
-        <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showParcels}
-          onChange={event => setShowParcels(event.currentTarget.checked)} /> 일반 필지 {showParcels && viewport && viewport.zoom < 15 ? '· 확대하면 표시' : ''}</label></li>
-      </ul>
+      </ul></div>
+      </div>
       {showAdministrative && (administrative === null || (administrative?.state === 'unavailable' || administrative?.state === 'query_failed')) &&
         <button type="button" className="peak-button" onClick={administrativeRequest.retry}>행정경계 다시 조회</button>}
       {showBuildings && (building === null || ['unavailable', 'query_failed'].includes(building?.state ?? '')) && <button type="button" className="peak-button" onClick={buildingRequest.retry}>건물 다시 조회</button>}

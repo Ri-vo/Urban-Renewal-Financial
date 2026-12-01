@@ -116,7 +116,6 @@ interface Props {
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
-  const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [siteId, setSiteId] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -303,21 +302,21 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
         </aside>}
-        <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
-      <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
+      <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
-    </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
+    </div></>}
+    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+      currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
+    {source && choices.length > 0 && (
       <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
-    </details></>}
-    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
-      currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
+    )}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}
       openerContainer={readerOpenerContainer}

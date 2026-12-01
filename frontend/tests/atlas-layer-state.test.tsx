@@ -41,10 +41,13 @@ test('preset preferences survive scale transitions without retaining a stale pla
         geometry: { type: 'Polygon', coordinates: [[[126,37],[127,37],[127,38],[126,37]]] } }] })));
     await act(async () => { resolveZoning(0); await Promise.resolve(); });
     assert.equal(latest!.planning.features.length, 1);
+    const unchanged = latest!.planning;
+    await act(async () => { renderer!.update(<Harness view={base} site="b" />); });
+    assert.equal(latest!.planning, unchanged);
     const moved = { ...base, bounds: [126.01, 37, 126.03, 37.02] as AtlasViewport['bounds'] };
     await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
-    assert.equal(latest!.planning.features.length, 0);
-    const beyondLoaded: AtlasViewport = { ...base, bounds: [126.021, 37, 126.04, 37.02] };
+    assert.equal(latest!.planning.features.length, 1);
+    const beyondLoaded: AtlasViewport = { ...base, bounds: [126.025, 37, 126.045, 37.02] };
     await act(async () => { renderer!.update(<Harness view={beyondLoaded} site="b" />); });
     assert.equal(latest!.planning.features.length, 0);
     await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });

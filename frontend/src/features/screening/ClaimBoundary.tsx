@@ -34,10 +34,12 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
   scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
 };
 
-function OfficialProjectRecord({ project }: { project: ProjectReview }) {
+function OfficialProjectRecord({ project, separateDate = false }: { project: ProjectReview; separateDate?: boolean }) {
   const url = evidenceUrl(project.identity_url);
+  const date = <>카탈로그 기준일 <time dateTime={project.catalog_date}>{project.catalog_date}</time></>;
   return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {project.official_project_id}</a>
-    : <>공식 사업 번호 {project.official_project_id}</>} · 카탈로그 기준일 {project.catalog_date}</>;
+    : <>공식 사업 번호 {project.official_project_id}</>}{separateDate
+      ? <span className="cv-screening-date">{date}</span> : <> · {date}</>}</>;
 }
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
@@ -69,7 +71,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
     heading?.focus({ preventScroll: true });
   };
   return <div className="cv-stack-32">
-    {!project && <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>}
     <section aria-labelledby="screening-status" className="cv-stack">
       <h3 id="screening-status" className="cv-h2">항목별 확인 상태 및 근거</h3>
       <div className="cv-screening-grid">{axisGroups.map(group => <section key={group.title} className="cv-surface cv-screening-group">
@@ -83,7 +84,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
               <strong>{axisNames[key]}</strong>
               <span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span>
             </div>
-            <p>{record ? <OfficialProjectRecord project={record} /> : reason === label(key) ? plainText(item.scope) : reason}</p>
+            <p>{record ? <OfficialProjectRecord project={record} separateDate /> : reason === label(key) ? plainText(item.scope) : reason}</p>
             <details className="cv-screening-details"><summary onClick={() => setSelected(key)}><span className="peak-sr-only">{axisNames[key]} </span>사유·기준일·범위</summary>
               {record ? null : <dl className="cv-claim-facts">
                 <div><dt>사유</dt><dd>{axisQuestions[key]}</dd></div>
@@ -107,11 +108,11 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
       </CvModal>
     </section>
     <aside aria-labelledby="screening-next" className="cv-panel cv-screening-band cv-next-aside">
-      <h3 id="screening-next" className="cv-decision-title cv-screening-inset">먼저 확인할 자료</h3>
+      <h3 id="screening-next" className="cv-h2 cv-screening-inset">먼저 확인할 자료</h3>
       <ol className="cv-screening-grid cv-screening-priorities" aria-label="추가 실사 자료">
-        <li className="cv-screening-inset"><strong>사업지와 대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></li>
-        <li className="cv-screening-inset"><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></li>
-        <li className="cv-screening-inset"><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></li>
+        <li className="cv-screening-inset"><h4>사업지와 대지 범위</h4><ul><li>공식 사업 식별</li><li>법정 대지 및 필지 연결 근거</li></ul></li>
+        <li className="cv-screening-inset"><h4>현재 적용할 판본</h4><ul><li>유효 인가 및 변경 고시</li><li>효력일과 변경 계보</li></ul></li>
+        <li className="cv-screening-inset"><h4>법적 적용 근거</h4><ul><li>적용 조례 및 예외 조건</li><li>전문가의 독립 검토</li></ul></li>
       </ol>
       <div className="cv-screening-inset cv-stack">
         <EvidenceReader session={session} entry="screening" />

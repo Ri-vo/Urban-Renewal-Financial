@@ -15,7 +15,7 @@ import { InvestmentExport } from './features/investment-export/InvestmentExport'
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
-import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { ProjectReviewEvidence, ScreeningProjectMaterials } from './features/site-selection/ProjectReviewEvidence';
 import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
@@ -546,7 +546,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
         {(!session || screeningTab === 'status') && <div className="cv-stack-32">
-          {project && <ProjectReviewEvidence project={project} page="screening" />}
+          {session && <ScreeningProjectMaterials project={project} />}
           <CandidateSummary session={session} />
         </div>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"

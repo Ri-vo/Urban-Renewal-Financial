@@ -8,41 +8,54 @@ const saleRows = z.array(z.object({ row_id: z.string(), type_id: z.string(),
 const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value))
   ? Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : value;
 
-export function ProjectReviewEvidence({ project, page, session }: {
-  project: ProjectReview; page: 'screening' | 'spatial' | 'finance'; session?: Session | null;
-}) {
-  if (page === 'screening') {
-    const documents = new Map(project.spatial.filter(row => row.applied).map(row => [row.version, row]));
-    return <section className="cv-surface cv-screening-band" aria-labelledby="screening-project-materials">
+export function ScreeningProjectMaterials({ project }: { project?: ProjectReview }) {
+  const documents = new Map(project?.spatial.filter(row => row.applied).map(row => [row.version, row]));
+  const pending = project ? [
+    '공식 필지 소속', '현재 인가 내용', '금융 약정',
+    ...(project.key === 'gocheok4' ? ['후속 변경', '실제 계약 및 수납'] : ['일반분양 배분', '현행 설계']),
+  ] : [];
+  return <section className="cv-surface cv-screening-band" aria-labelledby="screening-project-materials">
       <h3 id="screening-project-materials" className="cv-h2 cv-screening-inset">사업지 검토 자료</h3>
-      <div className="cv-screening-grid">
+      <div className="cv-screening-grid cv-screening-materials">
         <div className="cv-screening-inset">
           <h4>열람 가능</h4>
-          {documents.size ? <ul>{[...documents.values()].map(row => {
+          {documents.size ? <>
+          <p className="cv-screening-metric">{documents.size}건</p>
+          <ul className="cv-screening-documents">{[...documents.values()].map(row => {
             const url = evidenceUrl(row.url);
+            const documentName = row.version.startsWith(row.date + ' ') ? row.version.slice(row.date.length + 1) : row.version;
             const title = row.version.includes('최초 입주자모집공고') ? '최초 분양공고'
-              : project.key === 'gocheok4' ? '인가 물량' : '정비계획 총세대수·임대 세대수';
+              : project?.key === 'gocheok4' ? '인가 물량' : '정비계획 총세대수·임대 세대수';
             return <li key={row.version}>
               <strong>{title}</strong>
-              <span>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span>
+              <span>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{documentName}</a> : documentName}</span>
+              <time dateTime={row.date}>{row.date}</time>
             </li>;
-          })}</ul> : <p>연결된 초기 개발안 자료 미확인</p>}
+          })}</ul></> : <p className="cv-screening-material-note">연결된 초기 개발안 자료 미확인</p>}
         </div>
         <div className="cv-screening-inset">
           <h4>추가 확인 필요</h4>
-          <ul>
-            <li>공식 필지 소속 · 현재 인가 내용 · 금융 약정</li>
-            <li>{project.key === 'gocheok4' ? '후속 변경 · 실제 계약 및 수납' : '일반분양 배분 · 현행 설계'}</li>
-          </ul>
+          {pending.length ? <>
+            <p className="cv-screening-metric">{pending.length}항목</p>
+            <ul className="cv-screening-checklist">{pending.map(item => <li key={item}>{item}</li>)}</ul>
+          </> : <p className="cv-screening-material-note">사업지 검토 자료를 연결한 뒤 확인할 수 있습니다</p>}
         </div>
         <div className="cv-screening-inset cv-screening-legal">
-          <h4>법적 적용 미판정</h4>
+          <h4>법적 적용 상태</h4>
+          <p className="cv-screening-metric">미판정</p>
           <span className="cv-badge cv-b-sand">전문가 검토 필요</span>
-          <p className="cv-tech">자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
+          <dl className="cv-screening-legal-facts">
+            <div><dt>자동 법적 판정</dt><dd>꺼짐</dd></div>
+            <div><dt>법적 상한</dt><dd>미확인</dd></div>
+          </dl>
         </div>
       </div>
     </section>;
-  }
+}
+
+export function ProjectReviewEvidence({ project, page, session }: {
+  project: ProjectReview; page: 'spatial' | 'finance'; session?: Session | null;
+}) {
   const rows = project[page];
   const prices = page === 'finance' ? saleRows.safeParse(session?.view.request.scenario.price_rows).data : undefined;
   return <section className="cv-surface cv-atlas-detail peak-stack" aria-label={page === 'spatial' ? '개발안 출처' : '사업지 금융 근거'}>

@@ -181,10 +181,38 @@ def run(conn, worker, limit):
     return done
 
 
+def recover_invalid_evidence(conn, worker):
+    """Refetch only partial partitions missing isolated source features."""
+    rows = conn.execute("""SELECT r.record_key,r.payload FROM evidence.source_records r
+        WHERE r.snapshot_id=%s AND r.status='planning_partition' AND r.payload->>'state'='partial'
+        AND jsonb_array_length(coalesce(r.payload->'invalid_ids','[]'::jsonb)) >
+          (SELECT count(*) FROM evidence.source_records i WHERE i.snapshot_id=r.snapshot_id
+           AND ((i.status='planning_invalid' AND left(i.record_key,length(r.record_key)+9)=r.record_key||':invalid:')
+             OR (i.status='planning_invalid_recovery' AND left(i.record_key,length(r.record_key)+18)=r.record_key||':invalid-recovery:')))
+        ORDER BY r.record_key""", (SID,)).fetchall()
+    for key, payload in rows:
+        features, requests = fetch(worker, payload['layer'], payload['bounds'])
+        if features is None:
+            raise RuntimeError('recovery_response_requires_subdivision:' + key)
+        wanted = set(payload['invalid_ids'])
+        recovered = [f for f in features if str(f.get('id')) in wanted]
+        if {str(f.get('id')) for f in recovered} != wanted:
+            raise RuntimeError('recovery_feature_missing_or_changed:' + key)
+        with conn.transaction():
+            for feature in recovered:
+                fid = str(feature['id'])
+                conn.execute("""INSERT INTO evidence.source_records VALUES
+                    (%s,%s,%s,'planning_invalid_recovery',%s) ON CONFLICT DO NOTHING""",
+                    (SID, key+':invalid-recovery:'+hashlib.sha256(fid.encode()).hexdigest(), fid,
+                     Jsonb({'feature':feature,'requests':requests,'recovered_at':datetime.now(timezone.utc).isoformat()})))
+        print(json.dumps({'partition':key,'recovered':len(recovered),'requests':requests}), flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit',type=int)
     parser.add_argument('--retry-failed',action='store_true')
+    parser.add_argument('--recover-invalid-evidence',action='store_true')
     args=parser.parse_args()
     dsn=os.environ['SOURCE_GEO_POSTGRES_DSN']
     worker_port=int(os.environ['VWORLD_WORKER_PORT'])
@@ -201,7 +229,10 @@ def main():
                 class Worker:
                     stdin=stream
                     stdout=stream
-                run(conn,Worker(),args.limit)
+                if args.recover_invalid_evidence:
+                    recover_invalid_evidence(conn,Worker())
+                else:
+                    run(conn,Worker(),args.limit)
 
 
 if __name__=='__main__': main()

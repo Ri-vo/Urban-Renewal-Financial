@@ -4,7 +4,7 @@ import json
 import pytest
 from shapely.geometry import box
 
-from services.source_geo.acquire_vworld_planning import fetch, subdivisions, tiles, write_partition
+from services.source_geo.acquire_vworld_planning import fetch, recover_invalid_evidence, subdivisions, tiles, write_partition
 
 
 class Worker:
@@ -49,6 +49,33 @@ def test_provider_errors_are_not_empty_results():
     worker=Worker([{'http':200,'body':{'response':{'status':'ERROR','error':{'code':'LIMIT_EXCEEDED'}}}}])
     with pytest.raises(RuntimeError,match='LIMIT_EXCEEDED'):
         fetch(worker,'LT_C_UQ111',(0,0,1,1))
+
+
+def test_recover_invalid_evidence_stores_only_requested_ids_and_fails_closed():
+    class Transaction:
+        def __enter__(self): pass
+        def __exit__(self, *args): pass
+    class Result:
+        def __init__(self, rows): self.rows = rows
+        def fetchall(self): return self.rows
+    class Connection:
+        def __init__(self, rows): self.rows, self.writes = rows, []
+        def execute(self, sql, params):
+            if sql.lstrip().startswith('SELECT'): return Result(self.rows)
+            self.writes.append(params)
+        def transaction(self): return Transaction()
+    payload={'layer':'LT_C_UQ111','bounds':[0,0,1,1], 'invalid_ids':['LT_C_UQ111.bad']}
+    conn=Connection([('partition',payload)])
+    worker=Worker([response(2,1,[{'id':'LT_C_UQ111.bad'}, {'id':'LT_C_UQ111.other'}])])
+    recover_invalid_evidence(conn,worker)
+    assert len(conn.writes)==1 and conn.writes[0][2]=='LT_C_UQ111.bad'
+    conn=Connection([('partition',payload)])
+    with pytest.raises(RuntimeError, match='recovery_feature_missing_or_changed'):
+        recover_invalid_evidence(conn,Worker([response(1,1,[{'id':'LT_C_UQ111.other'}])]))
+    assert not conn.writes
+    worker=Worker([])
+    recover_invalid_evidence(Connection([]),worker)
+    assert worker.stdin.getvalue()==''
 
 
 def test_valid_features_survive_invalid_and_conflict():

@@ -29,25 +29,39 @@ const effectiveStatus = {
 const applicabilityLabels: Record<NoticeEvidence['currentApplicability'], string> = {
   unresolved: '현재 적용 고시 미확정',
 };
-function PublishedNotices({ evidence, heading = '고척4구역 고시 비교' }: { evidence: NoticeEvidence; heading?: string }) {
+function PublishedNotices({ evidence, audit = false }: { evidence: NoticeEvidence; audit?: boolean }) {
   const { change_record: change } = evidence;
   const notices = evidence.history?.notices.length ? evidence.history.notices : evidence.notices;
   const priorAmendment = notices.find(notice => notice.cites_prior_amendment);
   const metadataUrl = evidenceUrl(change.official_url);
+  const heading = audit ? '전체 고시 판본 비교' : '고척4구역 고시 비교';
   return <section aria-label={heading}>
     <h3>{heading}</h3>
     <p>공식 사업번호 {evidence.official_project_id} · {applicabilityLabels[evidence.currentApplicability]}</p>
-    <div className="evidence-table">
+    {audit && <ul className="cv-evidence-audit-documents" aria-label="고시 원문과 문서 위치">
+      {notices.map(notice => {
+        const url = evidenceUrl(notice.official_url);
+        return <li className="cv-panel" key={notice.number}>
+          <time dateTime={notice.publication_date}>{notice.publication_date}</time>
+          <strong>{notice.number}</strong>
+          <span>{notice.authority} · PDF p. {notice.pdf_page} · §{notice.section}</span>
+          {url && <a href={url} target="_blank" rel="noopener noreferrer">구로구보 제{notice.gazette_number}호 (새 탭)</a>}
+        </li>;
+      })}
+    </ul>}
+    <div className="evidence-table" role={audit ? 'region' : undefined}
+      aria-label={audit ? '공개 수치 비교표 스크롤 영역' : undefined} tabIndex={audit ? 0 : undefined}>
       <table aria-label="고시별 공개된 수치">
         <thead><tr><th scope="col">항목</th>{notices.map(notice => {
           const url = evidenceUrl(notice.official_url);
-          return <th scope="col" key={notice.number}>
+          return <th scope="col" key={notice.number}>{audit
+            ? <time dateTime={notice.publication_date}>{notice.publication_date}</time> : <>
             공개된 수치<br />
             {notice.authority}<br />
             {notice.number}<br />
             <time dateTime={notice.publication_date}>{notice.publication_date}</time><br />
             {url && <a href={url} target="_blank" rel="noopener noreferrer">구로구보 제{notice.gazette_number}호 (새 탭)</a>}<br />
-            PDF p. {notice.pdf_page} · §{notice.section}
+            PDF p. {notice.pdf_page} · §{notice.section}</>}
           </th>;
         })}</tr></thead>
         <tbody>{publishedRows.map(([key, label, unit]) =>
@@ -61,12 +75,14 @@ function PublishedNotices({ evidence, heading = '고척4구역 고시 비교' }:
       </table>
     </div>
     {priorAmendment && <p>{priorAmendment.number}는 이전 변경 고시 {priorAmendment.cites_prior_amendment}을 인용합니다.</p>}
+    <section className={audit ? 'cv-panel cv-evidence-audit-change' : undefined}>
     <h4>이후 고시 변경 내역</h4>
     <p>{change.authority} · {change.number} · <time dateTime={change.record_date}>{change.record_date}</time></p>
     {change.document_access === 'contents_unavailable' && <p>변경 기록은 확인했으나 문서 내용을 열람할 수 없습니다.</p>}
     <p>변경 내용·효력 발생일·현재 공개 여부 미확인.
       {metadataUrl && <> <a href={metadataUrl} target="_blank" rel="noopener noreferrer">정보공개포털 기록 (새 탭)</a></>}
     </p>
+    </section>
   </section>;
 }
 
@@ -168,10 +184,15 @@ export function EvidenceReader(props: ReaderProps) {
       </>}
       {isScreening && !audit && context && !stale && !unavailable && <ScreeningEvidenceOverview
         evidence={projection?.state === 'available' ? projection.notices : null} />}
-      {isScreening && audit && <h3 tabIndex={-1} ref={auditHeading}>전체 근거 및 원문</h3>}
-      {auditVisible && <>
+      {isScreening && audit && <div className="cv-evidence-audit-heading">
+        <h3 tabIndex={-1} ref={auditHeading}>전체 근거 및 원문</h3>
+        <button type="button" className="secondary" onClick={toggleAudit}>요약으로 돌아가기</button>
+      </div>}
+      {auditVisible && <div className={isScreening ? 'cv-evidence-audit' : undefined}>
       {projection?.state === 'available' && projection.notices?.comparison === 'available' &&
-        <PublishedNotices evidence={projection.notices} heading={isScreening ? '전체 고시 판본 비교' : undefined} />}
+        <PublishedNotices evidence={projection.notices} audit={isScreening} />}
+      <div className={isScreening ? 'cv-evidence-audit-field cv-panel' : undefined}>
+      {isScreening && <h3>관측 항목과 출처</h3>}
       {context && !stale && !unavailable && fields.length > 0 &&
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
           {fields.map((key, index) => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${index + 1}`}</option>)}
@@ -216,15 +237,15 @@ export function EvidenceReader(props: ReaderProps) {
           : '공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.'}</p>
         {projection.applicability.nextAction && <p>{plainText(projection.applicability.nextAction)}</p>}</>}
       </> : context && <p role="status">{stale ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.' : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
-      </>}
+      </div>
+      </div>}
       {isScreening ? <>
         {!audit && context && (stale || unavailable) && <p role="status">{stale
           ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.'
           : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
         <footer className="cv-evidence-finance-footer">
           <p>법적 적용 미판정 · 법적 상한 미확인</p>
-          {audit ? <button type="button" className="secondary" onClick={toggleAudit}>요약으로 돌아가기</button>
-            : !stale && !unavailable && <button type="button" className="secondary" ref={auditTrigger} onClick={toggleAudit}>전체 근거 및 원문 열람</button>}
+          {!audit && !stale && !unavailable && <button type="button" className="secondary" ref={auditTrigger} onClick={toggleAudit}>전체 근거 및 원문 열람</button>}
           <button type="button" onClick={close}>닫기</button>
         </footer>
       </> : <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>}

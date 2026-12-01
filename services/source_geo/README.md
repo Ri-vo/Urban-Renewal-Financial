@@ -59,3 +59,9 @@ The normalizer defaults to Seoul and Gyeonggi and accepts `--regions` for additi
 An isolated PostGIS database verified migration 0001 and 0005, initial insert of 1,098 real features and idempotent repeat with zero inserts, geometry validity and SRID for all rows, GiST query plan, bounded output, zoom-level spatial queries, provenance and a separate synthetic edition.
 
 The existing product frontend has no references to `/api/atlas/reference-wfs` or `/api/atlas/reference-wms`. The server retains those opt-in preview routes and tests. The legacy optional Guro-gu preview is absent from the current product frontend. Planning, address resolution and reference intersections have separate external dependencies. Administrative context does not supply roads, imagery, a general basemap or a redevelopment boundary.
+
+### Atlas C 지도 자료 범위
+
+- 정비사업 위치는 R6 카탈로그의 정확한 기록 식별자와 R8 필지 근거를 연결한 다음, 고정 PostGIS 지적 판본에서 해당 필지 내부의 점을 계산한다. 지도에서 확대 수준 7부터 위치, 12부터 이름을 표시한다. 이 점은 기록된 필지의 참고 위치다. 검증된 구역 도형이 확보된 사업은 현재 없다.
+- 행정명은 서울·경기 SGIS 판본에서 가장 큰 경계 구성 도형 안에 배치한다. 확대 수준 7–10은 시·도, 11–12는 시·군·구, 13–18은 읍·면·동을 표시한다. MapLibre가 인접 라벨과의 충돌을 처리한다.
+- 도로망은 별도 데이터 확보 과제다. 현재 지도 데이터에서 사용할 도로 중심선과 도로 등급을 확인하지 못했다. 후속 확보 시 원천 판본, 지역 범위, 등급 구분, 표시 권한을 확인해야 한다.

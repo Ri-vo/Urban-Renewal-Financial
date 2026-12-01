@@ -2,6 +2,8 @@ import { observationLabel, plainText } from '../screening/evidence-copy';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import { NationwideCatalog } from './NationwideCatalog';
+import { CatalogCandidateDetails } from './CatalogCandidateDetails';
+import type { CatalogRecord } from './catalog-contract';
 import type { createApiClient } from '../../api';
 import { selectable } from '../../contracts';
 import type { SourceSelection } from '../../contracts';
@@ -119,6 +121,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [siteId, setSiteId] = useState('');
+  const [mapProject, setMapProject] = useState<CatalogRecord>();
   const [confirmed, setConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -303,11 +306,25 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
         </aside>}
+        {active && !managementProjectId && mapProject &&
+          <CatalogCandidateDetails key={mapProject.catalog_id} api={api} record={mapProject} busy={busy}
+            onBack={() => setMapProject(undefined)} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+            currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource}
+            onResume={onResume} onProjectMarket={onProjectMarket} />}
         <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
       <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
+        onProject={managementProjectId ? undefined : project => {
+          if (project.site_id && matchingIds.has(project.site_id)) {
+            setMapProject(undefined);
+            chooseSite(project.site_id);
+            requestAnimationFrame(() => inspectorHeading.current?.focus());
+          } else {
+            setMapProject(project.record);
+          }
+        }}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
     </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
       <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}

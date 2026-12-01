@@ -37,11 +37,15 @@ def query(query_string):
                       'url': url, 'reference_date': date.isoformat(), 'synthetic': synthetic, 'license': license_name}
             result['source'] = source
             rows = db.execute("""SELECT code,name,
-                public.ST_AsGeoJSON(public.ST_Transform(public.ST_SimplifyPreserveTopology(geom,%s),4326)),
-                public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(geom),4326))
-                FROM geo.administrative_boundaries
-                WHERE edition=%s AND level=%s AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
-                AND public.ST_Intersects(geom,public.ST_MakeEnvelope(%s,%s,%s,%s,5186))
+                public.ST_AsGeoJSON(public.ST_Transform(public.ST_SimplifyPreserveTopology(boundary.geom,%s),4326)),
+                public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(label_part.geom),4326))
+                FROM geo.administrative_boundaries AS boundary
+                CROSS JOIN LATERAL (
+                    SELECT part.geom FROM public.ST_Dump(boundary.geom) AS part
+                    ORDER BY public.ST_Area(part.geom) DESC, part.path LIMIT 1
+                ) AS label_part
+                WHERE edition=%s AND level=%s AND boundary.geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                AND public.ST_Intersects(boundary.geom,public.ST_MakeEnvelope(%s,%s,%s,%s,5186))
                 ORDER BY code LIMIT %s""", (tolerance, edition, level, x1, y1, x2, y2,
                                             x1, y1, x2, y2, MAX_FEATURES + 1)).fetchall()
         partial = len(rows) > MAX_FEATURES

@@ -278,7 +278,7 @@ def buildings(query, *, map_view=False):
     return result
 
 
-def catalog(query, *, today=None):
+def catalog(query, *, today=None, source_rows=None):
     from .atlas_catalog import R6, filter_options
     from .evidence_packets import r6_packets
     try:
@@ -305,6 +305,9 @@ def catalog(query, *, today=None):
         review_rows = [entry['source_row'] for entry in registry['reviews']]
         snapshot = 'molit:15160169:' + source['sha256']
         args = [snapshot]
+        if source_rows is not None:
+            conditions.append('source_row=ANY(%s)')
+            args.append(source_rows)
         if values.get('q'):
             args.extend([values['q'].casefold()] * 3)
         for key in ('province', 'city', 'type', 'stage'):

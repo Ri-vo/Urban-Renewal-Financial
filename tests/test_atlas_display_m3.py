@@ -20,14 +20,14 @@ def test_display_cap_zoom_and_isolation(monkeypatch):
     monkeypatch.delenv('ATLAS_PARCEL_MIN_ZOOM', raising=False)
     class Inventory:
         def viewport(self, bounds, limit):
-            assert limit == 5001
+            assert limit == 10001
             return [feature(i) for i in range(limit)], 'full', []
     inventory = Inventory()
     assert display_viewport_response(inventory, BBOX, 14.9)[1]['state'] == 'zoom_in_required'
     for zoom in (15, 16, 17, 18):
         status, data = display_viewport_response(inventory, BBOX, zoom)
         assert status == 200 and data['state'] == 'partial' and data['coverage'] == 'partial'
-        assert data['reason'] == 'feature_limit' and len(data['features']) == 5000
+        assert data['reason'] == 'feature_limit' and len(data['features']) == 10000
         assert data['geometry_role'] == 'display_only'
         assert data['features'][0]['properties'] == {'pnu': '1153010600100000000', 'source_edition': 'edition', 'map_area_m2': 123}
     assert MAX_FEATURES == 3000 and PARCEL_LIMIT == 3000
@@ -90,7 +90,7 @@ def test_more_than_old_limit_is_complete_and_retains_complex_geometry():
     assert result.is_valid and result.equals(shape(multi)) and len(result.geoms[0].interiors) == 1
 
 
-def test_building_default_cap_is_enforced_after_exact_sql_filter(monkeypatch):
+def test_building_map_cap_is_enforced_after_exact_sql_filter(monkeypatch):
     monkeypatch.setattr(pg, 'editions', lambda *args: None)
     monkeypatch.setattr(pg, 'native_bounds', lambda bounds: (1, 2, 3, 4))
     class Cursor:
@@ -98,17 +98,17 @@ def test_building_default_cap_is_enforced_after_exact_sql_filter(monkeypatch):
         def __exit__(self, *args): pass
         def execute(self, sql, args):
             assert self.itersize == 1000
-            assert 'geom &&' in sql and 'ST_Intersects' in sql and args[-1] == 3001
+            assert 'geom &&' in sql and 'ST_Intersects' in sql and args[-1] == 6001
             assert "attributes->'building_id'" in sql
         def __iter__(self):
-            return iter([({'building_id': str(i)}, json.dumps(GEOM)) for i in range(3001)])
+            return iter([({'building_id': str(i)}, json.dumps(GEOM)) for i in range(6001)])
     class DB:
         def cursor(self, name): return Cursor()
     @contextmanager
     def connection(): yield DB()
     monkeypatch.setattr(pg, 'connection', connection)
     result = pg.buildings('bbox=126.8,37.4,126.81,37.41&zoom=17', map_view=True)
-    assert len(result['features']) == 3000 and result['state'] == 'partial'
+    assert len(result['features']) == 6000 and result['state'] == 'partial'
     assert 'feature_limit' in result['partial_reasons']
 
 
@@ -119,7 +119,7 @@ def test_display_limit_configuration_is_bounded(monkeypatch):
             return [feature(1), feature(2), feature(3)], 'full', []
     monkeypatch.setenv('ATLAS_PARCEL_CAP', '2')
     assert len(display_viewport_response(Inventory(), BBOX, 15)[1]['features']) == 2
-    monkeypatch.setenv('ATLAS_PARCEL_CAP', '5001')
+    monkeypatch.setenv('ATLAS_PARCEL_CAP', '10001')
     assert display_viewport_response(Inventory(), BBOX, 15)[0] == 503
 
 

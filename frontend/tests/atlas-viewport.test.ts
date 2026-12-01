@@ -93,3 +93,41 @@ test('display endpoint accepts partial zoom-15 features without membership', asy
     assert.equal(parcelGeoJSON(data.features, new Set([pnu])).features.length, 1);
   } finally { globalThis.fetch = original; }
 });
+
+
+test('buffered parcel acquisitions reuse geometry on small pans and revisits', async () => {
+  const view: AtlasViewport = { bounds: [126.8, 37.48, 126.81, 37.49], zoom: 17 };
+  const nearby: AtlasViewport = { bounds: [126.801, 37.48, 126.811, 37.49], zoom: 17 };
+  const far: AtlasViewport = { bounds: [126.9, 37.48, 126.91, 37.49], zoom: 17 };
+  const fetched: AtlasViewport['bounds'][] = [];
+  let edition = 'v1';
+  const requests = new ViewportRequests(async bounds => {
+    fetched.push(bounds);
+    return { ...reply, features: [feature('a', edition)] };
+  });
+  const received: Array<typeof reply | null> = [];
+  const receive = (data: typeof reply | null) => received.push(data);
+  for (const next of [view, nearby, far, view]) await requests.request(next, receive);
+  assert.equal(fetched.length, 2);
+  assert.ok(fetched[0][0] < view.bounds[0] && fetched[0][2] > nearby.bounds[2]);
+  assert.equal(received[0], received[1]);
+  assert.equal(received[0], received[3]);
+  edition = 'v2';
+  await requests.request({ ...far, zoom: 16 }, receive);
+  await requests.request(view, receive);
+  assert.equal(fetched.length, 4);
+  assert.equal(received.at(-1)?.features[0].properties.source_edition, 'v2');
+});
+
+test('truncated buffered parcels retry the visible bounds and cannot satisfy a nearby pan', async () => {
+  const view: AtlasViewport = { bounds: [126.8, 37.48, 126.81, 37.49], zoom: 17 };
+  const fetched: AtlasViewport['bounds'][] = [];
+  const requests = new ViewportRequests(async bounds => {
+    fetched.push(bounds);
+    return { ...reply, state: 'partial', coverage: 'partial', reason: 'feature_limit', features: [feature('a')] };
+  });
+  await requests.request(view, () => {});
+  assert.deepEqual(fetched[1], view.bounds);
+  await requests.request({ ...view, bounds: [126.801, 37.48, 126.811, 37.49] }, () => {});
+  assert.equal(fetched.length, 4);
+});

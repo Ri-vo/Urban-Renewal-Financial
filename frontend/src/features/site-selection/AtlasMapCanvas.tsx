@@ -55,6 +55,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
   const [hover, setHover] = useState(false);
   const [tileFailure, setTileFailure] = useState<'base' | 'zoning' | null>(null);
   const lastFocus = useRef<Bounds | null>(focus);
+  const resizeFrame = useRef<number | undefined>(undefined);
+  useEffect(() => () => {
+    if (resizeFrame.current !== undefined) cancelAnimationFrame(resizeFrame.current);
+  }, []);
   const parcelData = useMemo(() => parcelGeoJSON(parcels, selected, reference, official, search), [parcels, selected, reference, official, search]);
   const coverage = useMemo<AtlasPolygons>(() => {
     if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
@@ -138,7 +142,13 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       }}
       onMoveStart={() => setTileFailure(null)}
       onMoveEnd={event => { if (ready) reportViewport(event.target); }}
-      onResize={event => { if (ready) reportViewport(event.target); }}
+      onResize={event => {
+        if (!ready || resizeFrame.current !== undefined) return;
+        resizeFrame.current = requestAnimationFrame(() => {
+          resizeFrame.current = undefined;
+          reportViewport(event.target);
+        });
+      }}
     >
       {referenceTiles && <>
         <Source id="atlas-reference-base" type="raster" tiles={['/api/atlas/reference-tiles/base/{z}/{x}/{y}.png']}

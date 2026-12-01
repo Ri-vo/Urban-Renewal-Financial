@@ -236,7 +236,8 @@ class PostgresParcelInventory:
 
 
 def buildings(query, *, map_view=False):
-    from .atlas_buildings import MAX_FEATURES
+    from .atlas_buildings import MAP_MAX_FEATURES, MAX_FEATURES
+    limit = MAP_MAX_FEATURES if map_view else MAX_FEATURES
     bounds, zoom = parse_viewport(query)
     result = {'type': 'FeatureCollection', 'state': 'unavailable', 'coverage': 'unknown',
               'features': [], 'source_editions': [], 'partial_reasons': []}
@@ -263,9 +264,11 @@ def buildings(query, *, map_view=False):
                 ORDER BY public.ST_XMin(public.Box2D(geom)), public.ST_YMin(public.Box2D(geom)),
                     array_position(%s::text[],source_shard),source_row LIMIT %s''',
                 (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1,
-                 west, south, east, north, BUILDING_SHARDS, MAX_FEATURES+1))
+                 west, south, east, north, BUILDING_SHARDS, limit+1))
+            geometry_bytes = 0
             for attrs, geojson in cur:
-                if len(result['features']) == MAX_FEATURES:
+                geometry_bytes += len(geojson)
+                if len(result['features']) == limit or (map_view and geometry_bytes > 3_000_000):
                     result['partial_reasons'].append('feature_limit')
                     break
                 result['features'].append({'type': 'Feature', 'geometry': json.loads(geojson), 'properties': attrs})

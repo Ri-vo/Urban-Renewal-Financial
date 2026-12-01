@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { loadViewportParcels, type ParcelFeature } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
+import { boundedDisplay, bufferedViewport, geometryWeight, SpatialCache } from './atlas-spatial-cache';
+
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
 
 export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
@@ -12,26 +14,48 @@ export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
 export class ViewportRequests {
   private controller?: AbortController;
   private key = '';
+  private readonly cache = new SpatialCache<ViewportReply>();
 
   constructor(private readonly load = loadViewportParcels) {}
 
-  invalidate() {
+  invalidate(clear = true) {
     this.controller?.abort();
     this.controller = undefined;
     this.key = '';
+    if (clear) this.cache.clear();
   }
 
-  async request(view: AtlasViewport, publish: (result: ViewportReply | null) => void, start?: () => void) {
+  async request(view: AtlasViewport, publish: (result: ViewportReply | null, acquired?: AtlasViewport) => void, start?: () => void) {
+    const scale = (zoom: number) => zoom < 17 ? 0 : 1;
+    const hit = this.cache.get(view, scale);
+    if (hit) {
+      this.invalidate(false);
+      publish(hit.data, hit.view);
+      return;
+    }
     const key = JSON.stringify([view.bounds.map(value => value.toFixed(5)), view.zoom.toFixed(1)]);
     if (key === this.key) return;
     this.controller?.abort();
     const controller = new AbortController();
     this.controller = controller;
     this.key = key;
+    let acquired = bufferedViewport(view, boundedDisplay);
     start?.();
     try {
-      const result = await this.load(view.bounds, view.zoom, controller.signal);
-      if (this.controller === controller && !controller.signal.aborted) publish(result);
+      let result = await this.load(acquired.bounds, view.zoom, controller.signal);
+      if (this.controller !== controller || controller.signal.aborted) return;
+      if (acquired !== view && (result.state === 'partial' || result.state === 'zoom_in_required')) {
+        acquired = view;
+        result = await this.load(view.bounds, view.zoom, controller.signal);
+      }
+      if (this.controller !== controller || controller.signal.aborted) return;
+      const editions = [...new Set(result.features.map(feature => feature.properties.source_edition))];
+      const edition = editions.length && editions.every(Boolean) ? editions.sort().join('|') : undefined;
+      this.cache.observeEdition(edition);
+      if (edition && result.state === 'ok' && ['full', 'unknown'].includes(result.coverage)) {
+        this.cache.put(acquired, result, edition, result.features.reduce((sum, f) => sum + geometryWeight(f.geometry.coordinates), 0));
+      }
+      publish(result, acquired);
     } catch {
       if (this.controller === controller && !controller.signal.aborted) {
         this.key = '';

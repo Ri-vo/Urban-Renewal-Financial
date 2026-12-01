@@ -51,6 +51,15 @@ def test_query_reports_repair_incomplete_and_truncation_without_provider(monkeyp
     assert result['partial_reasons'] == ['unresolved_geometry', 'feature_limit']
     assert result['features'][0]['properties']['geometry_quality'] == 'repaired_reference'
     assert result['features'][0]['properties']['code'] is None
+    monkeypatch.setattr(planning_postgres, 'MAP_GEOMETRY_BYTES', len(json.dumps(geom)))
+    display = planning_postgres.query(['LT_C_UQ111'], geometry=geom, map_view=True)[0]
+    assert display['truncated'] and display['state'] == 'partial'
+    assert display['partial_reasons'] == ['unresolved_geometry', 'feature_limit']
+    assert len(display['features']) == 1
+    assert display['features'][0]['properties'] == {
+        'label': '참고', 'code': None, 'provider_id': 'first',
+        'dataset_edition': 'edition-1', 'geometry_quality': 'repaired_reference',
+    }
 
 
 def test_parcel_query_uses_selected_identity_and_retains_unsupported_scope():

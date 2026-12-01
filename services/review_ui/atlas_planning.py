@@ -185,7 +185,7 @@ def retrieve(layer, bounds, time_bucket):
     raise ValueError('planning_incomplete')
 
 
-def response_for(layer, bounds):
+def response_for(layer, bounds, *, map_view=False):
     left, bottom, right, top = bounds
     area_km2 = (right - left) * (top - bottom) * 111**2 * cos(radians((bottom + top) / 2))
     metadata = dict(layer=layer, label=LAYERS[layer], source=SOURCE, extent=bounds, coverage='unknown',
@@ -195,7 +195,7 @@ def response_for(layer, bounds):
         return collection(state='zoom_in', **metadata)
     try:
         from .planning_postgres import query
-        result = query([layer], geometry=mapping(box(*bounds)))[0]
+        result = query([layer], geometry=mapping(box(*bounds)), map_view=map_view)[0]
         result['extent'] = bounds
         return result
     except InventoryUnavailable:

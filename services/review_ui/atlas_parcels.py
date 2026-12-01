@@ -236,8 +236,8 @@ def display_viewport_response(inventory, bounds, zoom):
     """A display-only view; authoritative geometry and membership use other routes."""
     try:
         minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '15'))
-        cap = int(os.environ.get('ATLAS_PARCEL_CAP', '5000'))
-        if not 0 <= minimum <= 24 or not 1 <= cap <= 5000:
+        cap = int(os.environ.get('ATLAS_PARCEL_CAP', '10000'))
+        if not 0 <= minimum <= 24 or not 1 <= cap <= 10000:
             raise ValueError('invalid_configuration')
         metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None,
                         coverage='unknown', sources=[], geometry_role='display_only')

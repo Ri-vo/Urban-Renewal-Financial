@@ -9,10 +9,13 @@ from .source_geo_postgres import connection
 from .atlas_planning import LAYERS, SOURCE, CATALOG, PLAN_CATALOG, feature_properties
 
 LIMIT = 500
+MAP_LIMIT = 2000
+MAP_GEOMETRY_BYTES = 3_000_000
 
 
-def query(layers, *, geometry=None, pnu=None, parcel_edition=None):
+def query(layers, *, geometry=None, pnu=None, parcel_edition=None, map_view=False):
     """Bound results and expose incomplete coverage without treating it as absence."""
+    limit = MAP_LIMIT if map_view else LIMIT
     with connection() as db:
         # All reads, including the selected edition, see one snapshot even if activation changes.
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -58,15 +61,30 @@ def query(layers, *, geometry=None, pnu=None, parcel_edition=None):
               WHERE z.snapshot_id=%s AND z.attributes->>'layer'=%s
                 AND z.status IN ('vworld_spatial_unverified','vworld_spatial_repaired_reference')
                 AND z.geom && q.geom AND public.ST_Intersects(z.geom,q.geom)
-              ORDER BY z.source_key LIMIT %s""", (native, native_srid, edition, layer, LIMIT + 1)).fetchall()
-            truncated = len(rows) > LIMIT
+              ORDER BY z.source_key LIMIT %s""", (native, native_srid, edition, layer, limit + 1)).fetchall()
+            truncated = len(rows) > limit
             features = []
-            for identifier, status, attrs, geojson, relation in rows[:LIMIT]:
+            geometry_bytes = 0
+            for identifier, status, attrs, geojson, relation in rows[:limit]:
+                raw = attrs.get('properties', {})
+                if map_view:
+                    geometry_bytes += len(geojson)
+                    if geometry_bytes > MAP_GEOMETRY_BYTES:
+                        truncated = True
+                        break
+                    props = {'label': raw.get('dgm_nm') or raw.get('uname') or LAYERS[layer],
+                             'code': raw.get('atrb_se')}
+                else:
+                    props = None
                 geom = json.loads(geojson)
-                props = feature_properties(layer, attrs.get('properties', {}), shape(geom))
+                if props is None:
+                    props = feature_properties(layer, raw, shape(geom))
                 props.update(provider_id=identifier, dataset_edition=edition,
                              geometry_quality='repaired_reference' if status == 'vworld_spatial_repaired_reference' else 'original_valid',
                              relation=relation, source_metadata=attrs)
+                if map_view:
+                    props.pop('source_metadata')
+                    props.pop('relation')
                 features.append({'type': 'Feature', 'geometry': geom, 'properties': props})
             reasons = ([] if covered else ['outside_dataset_footprint']) + (['unresolved_geometry'] if partial else []) + (['feature_limit'] if truncated else [])
             results.append({'type': 'FeatureCollection', 'features': features,

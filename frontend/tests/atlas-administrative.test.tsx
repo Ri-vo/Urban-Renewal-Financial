@@ -51,7 +51,7 @@ test('administrative layer rejects stale viewport results and can recover indepe
     await act(async () => { retry!.props.onClick(); });
     await act(wait);
     await act(async () => { requests[2].resolve(response('empty')); await Promise.resolve(); });
-    assert.equal(latest!.administrative?.features.length, 0);
+    assert.equal((latest! as ReturnType<typeof useAtlasLayers>).administrative?.features.length, 0);
     await act(async () => { admin.props.onChange({ currentTarget: { checked: false } }); });
     await act(wait);
     assert.equal(requests.length, 3);

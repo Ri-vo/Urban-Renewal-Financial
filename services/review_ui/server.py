@@ -751,8 +751,12 @@ class Handler(ApiHandler):
         if parsed.path == '/api/atlas/planning':
             try:
                 self.check_origin()
-                return self.respond(200, atlas_layer_response(parsed.query,
-                                    lambda query: response_for(*parse_request(query))))
+                result = atlas_layer_response(parsed.query,
+                    lambda query: response_for(*parse_request(query)),
+                    lambda query: response_for(*parse_request(query), map_view=True))
+                if parse_qs(parsed.query).get('view') == ['map']:
+                    return self.respond_atlas_display(200, result)
+                return self.respond(200, result)
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:

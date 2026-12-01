@@ -370,6 +370,40 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-modal-body p { margin:0; }
 .peak-app dialog.product-evidence-reader { padding:28px 32px 32px; }
 .peak-app dialog.product-evidence-reader.is-expanded { width:calc(100vw - 32px); height:calc(100vh - 32px); max-width:none; max-height:calc(100vh - 32px); }
+.peak-app dialog.cv-screening-evidence-reader:not(.is-expanded) { width:min(1160px,calc(100vw - 32px)); padding:20px 24px; }
+.peak-app .cv-screening-evidence-reader:not(.is-expanded) .cv-modal-head { position:static; margin:0 0 12px; padding:0; }
+.peak-app .cv-screening-evidence-reader .cv-modal-head h2 { overflow-wrap:anywhere; }
+.peak-app .cv-evidence-finance-overview { display:grid; gap:14px; font-size:14px; line-height:1.55; }
+.peak-app .cv-evidence-finance-overview :is(p, h3, dl, dd, ul),
+.peak-app .cv-evidence-finance-footer p { margin:0; }
+.peak-app .cv-evidence-finance-overview h3 { font-size:18px; line-height:1.4; margin-bottom:8px; }
+.peak-app .cv-evidence-finance-status { background:#EFE6D6; padding:12px 16px; }
+.peak-app .cv-evidence-finance-status > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; margin-bottom:4px; }
+.peak-app .cv-evidence-finance-status strong { font-size:17px; }
+.peak-app .cv-evidence-finance-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:0; list-style:none; }
+.peak-app .cv-evidence-finance-grid > * { min-width:0; padding:10px 16px; overflow-wrap:anywhere; }
+.peak-app .cv-evidence-finance-grid dd { font-size:26px; font-weight:700; line-height:1.25; font-variant-numeric:tabular-nums; }
+.peak-app .cv-evidence-finance-grid li span { display:block; margin-top:2px; color:#514E45; }
+.peak-app .cv-evidence-finance-overview .cv-evidence-finance-note { color:#514E45; font-size:13px; margin-top:5px; }
+.peak-app .cv-evidence-finance-split { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+.peak-app .cv-evidence-finance-section { min-width:0; padding:12px 16px; }
+.peak-app .cv-evidence-finance-section table { width:100%; table-layout:fixed; border-collapse:collapse; margin:0; font-size:13px; }
+.peak-app .cv-evidence-finance-section :is(th, td) { padding:5px 4px; border-bottom:1px solid #E6E5E0; text-align:right; overflow-wrap:anywhere; }
+.peak-app .cv-evidence-finance-section :is(th, td):first-child { text-align:left; }
+.peak-app .cv-evidence-finance-section td { font-variant-numeric:tabular-nums; }
+.peak-app .cv-evidence-finance-section td strong { color:#543E35; }
+.peak-app .cv-evidence-finance-checks { display:grid; gap:6px; }
+.peak-app .cv-evidence-finance-checks > div + div { border-top:1px solid #E6E5E0; padding-top:5px; }
+.peak-app .cv-evidence-finance-checks dt { font-weight:700; }
+.peak-app .cv-evidence-finance-checks dd { color:#514E45; }
+.peak-app .cv-evidence-finance-footer { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }
+.peak-app .cv-evidence-finance-footer p { flex:1 1 250px; font-size:13px; color:#514E45; }
+@media (max-width:720px) {
+  .peak-app dialog.cv-screening-evidence-reader:not(.is-expanded) { padding:16px; }
+  .peak-app .cv-evidence-finance-split, .peak-app .cv-evidence-finance-grid { grid-template-columns:minmax(0,1fr); }
+  .peak-app .cv-evidence-finance-grid dd { font-size:24px; }
+  .peak-app .cv-evidence-finance-section :is(th, td) { padding-inline:3px; white-space:normal; }
+}
 
 /* ── 사업수지 · 월별 누적 잔액 막대 (SVG) ───────────────────── */
 .peak-app .cv-bar-chart { display:block; width:100%; height:auto; overflow:visible; }

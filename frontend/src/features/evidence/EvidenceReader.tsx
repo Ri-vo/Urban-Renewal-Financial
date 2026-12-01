@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import type { Session, SiteSource } from '../../contracts';
 import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel, sourceName } from '../screening/evidence-copy';
 import {
-  candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
+  candidateEvidenceContext, evidenceContext, evidenceRightsRestricted, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
   type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
+import { publishedRows, ScreeningEvidenceOverview, type NoticeEvidence } from './ScreeningEvidenceOverview';
 
 const entries = { inspector: '후보 상세', screening: '자료 확인', brief: '판단 보고서' };
 const fieldLabels: Record<string, string> = {
@@ -25,25 +26,16 @@ const effectiveStatus = {
   effective: '효력 있음', not_yet_effective: '효력 발생 전', superseded: '대체됨', unknown: '미확인',
 };
 
-type NoticeEvidence = NonNullable<Extract<ReturnType<typeof projectEvidence>, { state: 'available' }>['notices']>;
 const applicabilityLabels: Record<NoticeEvidence['currentApplicability'], string> = {
   unresolved: '현재 적용 고시 미확정',
 };
-const publishedRows = [
-  ['site_area_m2', '대지면적', '㎡'],
-  ['building_footprint_m2', '건축면적', '㎡'],
-  ['gross_floor_area_m2', '총연면적', '㎡'],
-  ['building_coverage_ratio_pct', '건폐율', '%'],
-  ['floor_area_ratio_pct', '용적률', '%'],
-] as const;
-
-function PublishedNotices({ evidence }: { evidence: NoticeEvidence }) {
+function PublishedNotices({ evidence, heading = '고척4구역 고시 비교' }: { evidence: NoticeEvidence; heading?: string }) {
   const { change_record: change } = evidence;
   const notices = evidence.history?.notices.length ? evidence.history.notices : evidence.notices;
   const priorAmendment = notices.find(notice => notice.cites_prior_amendment);
   const metadataUrl = evidenceUrl(change.official_url);
-  return <section aria-label="고척4구역 고시 비교">
-    <h3>고척4구역 고시 비교</h3>
+  return <section aria-label={heading}>
+    <h3>{heading}</h3>
     <p>공식 사업번호 {evidence.official_project_id} · {applicabilityLabels[evidence.currentApplicability]}</p>
     <div className="evidence-table">
       <table aria-label="고시별 공개된 수치">
@@ -92,9 +84,13 @@ export function EvidenceReader(props: ReaderProps) {
   const [context, setContext] = useState<EvidenceContext | CandidateContext | null>(null);
   const [field, setField] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [audit, setAudit] = useState(false);
   const [invalidated, setInvalidated] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const auditTrigger = useRef<HTMLButtonElement>(null);
+  const auditHeading = useRef<HTMLHeadingElement>(null);
+  const auditFocus = useRef(false);
   const title = useId();
   const current = 'session' in props
     ? evidenceContext(props.session, entry)
@@ -102,8 +98,11 @@ export function EvidenceReader(props: ReaderProps) {
   const source = 'session' in props ? props.session.view.source : props.source;
   const row = current && source && selectedEvidenceRow(source, current.siteId, current.siteVersion);
   const fields = row ? Object.keys(fieldLabels).filter(key => Object.hasOwn(row.fields, key)) : [];
+  const isScreening = entry === 'screening';
+  const auditVisible = !isScreening || audit;
+  const evidenceField = auditVisible ? field : fields[0] ?? '';
   const projection = !context || invalidated ? null : 'sessionId' in context
-    ? ('session' in props ? projectEvidence(props.session, context, field) : null)
+    ? ('session' in props ? projectEvidence(props.session, context, evidenceField) : null)
     : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, field) : null);
   const stale = invalidated || projection?.state === 'stale';
   const unavailable = projection?.state === 'unavailable' && projection.reason !== 'field_unavailable' &&
@@ -114,10 +113,21 @@ export function EvidenceReader(props: ReaderProps) {
   useEffect(() => {
     if (context && !dialog.current?.open) dialog.current?.showModal();
   }, [context]);
+  useLayoutEffect(() => {
+    if (!auditFocus.current) return;
+    auditFocus.current = false;
+    if (audit) {
+      if (dialog.current) dialog.current.scrollTop = 0;
+      auditHeading.current?.focus({ preventScroll: true });
+    } else {
+      auditTrigger.current?.focus();
+    }
+  }, [audit]);
 
   function reset() {
     setContext(null);
     setExpanded(false);
+    setAudit(false);
     setInvalidated(false);
   }
 
@@ -129,6 +139,14 @@ export function EvidenceReader(props: ReaderProps) {
     else if ('focusFallback' in props) props.focusFallback()?.focus();
   }
 
+  function toggleAudit() {
+    auditFocus.current = true;
+    setAudit(value => !value);
+  }
+
+  const siteName = projection?.state === 'available' && !evidenceRightsRestricted(row?.fields.site_name?.evidence.usage_rights)
+    && typeof row?.fields.site_name?.value === 'string' ? row.fields.site_name.value : '';
+  const heading = isScreening ? (siteName ? `${siteName} · 사업계획 검토 근거` : '사업계획 검토 근거') : '판단 전에 확인할 근거';
   const trigger = <button type="button" className="secondary" ref={opener} disabled={!fields.length}
     onClick={() => { setField(fields[0]); setContext(current); }}>
     {entry === 'screening' ? '근거·판본 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
@@ -138,16 +156,22 @@ export function EvidenceReader(props: ReaderProps) {
     {'openerContainer' in props
       ? props.openerContainer && createPortal(trigger, props.openerContainer)
       : <>{trigger}{!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}</>}
-    <dialog ref={dialog} className={`product-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
+    <dialog ref={dialog} className={`product-evidence-reader${isScreening ? ' cv-screening-evidence-reader' : ''}${expanded || audit ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
-      <div className="cv-modal-head"><h2 id={title}>판단 전에 확인할 근거</h2>
+      <div className="cv-modal-head"><h2 id={title}>{heading}</h2>
         <button type="button" className="cv-modal-close" aria-label="근거 열람 닫기" onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
-      <button type="button" className="secondary" aria-pressed={expanded}
+      {!isScreening && <><button type="button" className="secondary" aria-pressed={expanded}
         onClick={() => setExpanded(value => !value)}>전체 화면으로 읽기</button>
       <p className="bad">법적 적용 미판정 · 법적 상한 미확인</p>
       <p>{'source' in props ? 'Atlas에서 후보 자료를 열람합니다.' : `${entries[entry]}에서 열람 · 닫으면 검토 화면으로 돌아갑니다.`}</p>
-      {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
+      </>}
+      {isScreening && !audit && context && !stale && !unavailable && <ScreeningEvidenceOverview
+        evidence={projection?.state === 'available' ? projection.notices : null} />}
+      {isScreening && audit && <h3 tabIndex={-1} ref={auditHeading}>전체 근거 및 원문</h3>}
+      {auditVisible && <>
+      {projection?.state === 'available' && projection.notices?.comparison === 'available' &&
+        <PublishedNotices evidence={projection.notices} heading={isScreening ? '전체 고시 판본 비교' : undefined} />}
       {context && !stale && !unavailable && fields.length > 0 &&
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
           {fields.map((key, index) => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${index + 1}`}</option>)}
@@ -155,7 +179,7 @@ export function EvidenceReader(props: ReaderProps) {
       {projection?.state === 'available' ? <>
         <h3>{projection.notices ? '서울시 사업지 목록에 나온 값' : '자료에 나온 값'}</h3>
         <p data-testid="reader-observation">{projection.observation.value == null ? '미확인' : String(projection.observation.value)}
-          {' '}{projection.observation.unit ?? '단위 미확인'} · {observationLabel(projection.observation.status)}</p>
+          {(!isScreening || field !== 'site_name') && <> {projection.observation.unit ?? '단위 미확인'}</>} · {observationLabel(projection.observation.status)}</p>
         <details><summary>어떤 자료를 사용했나요?</summary><dl>
           <dt>자료 이름</dt><dd>{sourceName(projection.source.id)}</dd>
           <dt>자료 판본</dt><dd>{projection.source.version ?? '미확인'}</dd>
@@ -186,13 +210,24 @@ export function EvidenceReader(props: ReaderProps) {
             <p>발행 기관의 변경 고시와 효력일을 대조해 적용 판본을 확인하세요.</p>
           </div>}
         </details>
-        <h3>다음에 확인할 자료</h3>
+        {!isScreening && <><h3>다음에 확인할 자료</h3>
         <p>{projection.notices
           ? '구로구에서 이후 고시 변경 내역의 원문과 효력일을 확인하고, 법정 대지·필지 범위와 예외 조건을 대조하세요.'
           : '공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.'}</p>
-        {projection.applicability.nextAction && <p>{plainText(projection.applicability.nextAction)}</p>}
+        {projection.applicability.nextAction && <p>{plainText(projection.applicability.nextAction)}</p>}</>}
       </> : context && <p role="status">{stale ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.' : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
-      <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>
+      </>}
+      {isScreening ? <>
+        {!audit && context && (stale || unavailable) && <p role="status">{stale
+          ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.'
+          : '현재 연결된 근거를 확인할 수 없습니다.'}</p>}
+        <footer className="cv-evidence-finance-footer">
+          <p>법적 적용 미판정 · 법적 상한 미확인</p>
+          {audit ? <button type="button" className="secondary" onClick={toggleAudit}>요약으로 돌아가기</button>
+            : !stale && !unavailable && <button type="button" className="secondary" ref={auditTrigger} onClick={toggleAudit}>전체 근거 및 원문 열람</button>}
+          <button type="button" onClick={close}>닫기</button>
+        </footer>
+      </> : <button type="button" onClick={close}>{entries[entry]}으로 돌아가기</button>}
     </dialog>
   </>;
 }

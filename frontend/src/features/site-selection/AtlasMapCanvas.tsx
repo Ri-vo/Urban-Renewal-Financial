@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Layer, Map, Marker, Source, type MapRef } from 'react-map-gl/maplibre';
+import { Layer, Map, Marker, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre';
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -16,7 +16,7 @@ const style: StyleSpecification = {
 };
 const parcelFill = 'atlas-parcel-fill';
 const interactiveLayers = [parcelFill];
-const fit = { padding: 36, maxZoom: 18, duration: 0 };
+const fit = { padding: 36, maxZoom: 16, duration: 0 };
 const loadTimeout = 20_000;
 
 export type AtlasViewport = { bounds: Bounds; zoom: number };
@@ -74,9 +74,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
   const reportViewport = useCallback((instance: MapLibreMap) => {
     if (!active || !onViewportChange) return;
     const bounds = instance.getBounds();
+    const rounded = (value: number) => Number(value.toFixed(5));
     onViewportChange({
-      bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
-      zoom: instance.getZoom(),
+      bounds: [rounded(bounds.getWest()), rounded(bounds.getSouth()), rounded(bounds.getEast()), rounded(bounds.getNorth())],
+      zoom: Number(instance.getZoom().toFixed(1)),
     });
   }, [active, onViewportChange]);
 
@@ -124,6 +125,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       onMoveEnd={event => { if (ready) reportViewport(event.target); }}
       onResize={event => { fitFocus(); if (ready) reportViewport(event.target); }}
     >
+      <ScaleControl position="bottom-right" unit="metric" />
       <Source id="atlas-loaded" type="geojson" data={coverage}>
         <Layer id="atlas-loaded-fill" type="fill" paint={{ 'fill-color': '#faf8f2' }} />
         <Layer id="atlas-loaded-line" type="line" paint={{ 'line-color': '#817363', 'line-width': 1.5, 'line-dasharray': [3, 3] }} />
@@ -146,6 +148,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
         <Layer id="atlas-planning-district" type="line" filter={['==', ['get', 'layer'], 'LT_C_UPISUQ161']}
           paint={{ 'line-color': '#805d83', 'line-width': 2, 'line-dasharray': [4, 2] }} />
       </Source>
+      <Source id="atlas-buildings" type="geojson" data={buildings ?? emptyOverlay}>
+        <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#766d63', 'fill-opacity': .15 }} />
+        <Layer id="atlas-buildings-line" type="line" paint={{ 'line-color': '#766d63', 'line-width': 1 }} />
+      </Source>
       <Source id="atlas-parcels" type="geojson" data={parcelData}>
         <Layer id={parcelFill} type="fill" paint={{
           'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', ['boolean', ['get', 'official'], false], '#c57443', ['boolean', ['get', 'reference'], false], '#fce1cf', '#fff'],
@@ -161,10 +167,6 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
           'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
         }} />
-      </Source>
-      <Source id="atlas-buildings" type="geojson" data={buildings ?? emptyOverlay}>
-        <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#51392c', 'fill-opacity': .45 }} />
-        <Layer id="atlas-buildings-line" type="line" paint={{ 'line-color': '#51392c' }} />
       </Source>
     </Map>
     {empty}

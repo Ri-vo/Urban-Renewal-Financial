@@ -17,7 +17,7 @@ export class ViewportRequests {
   }
 
   async request(view: AtlasViewport, publish: (result: ViewportReply | null) => void, start?: () => void) {
-    const key = JSON.stringify([view.bounds, view.zoom]);
+    const key = JSON.stringify([view.bounds.map(value => value.toFixed(5)), view.zoom.toFixed(1)]);
     if (key === this.key) return;
     this.controller?.abort();
     const controller = new AbortController();

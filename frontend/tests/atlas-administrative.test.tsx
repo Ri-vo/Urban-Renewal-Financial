@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useAtlasLayers } from '../src/features/site-selection/atlas-layers';
 import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
 
-test('administrative layer is opt-in, rejects stale viewport results and can recover independently', async () => {
+test('administrative layer rejects stale viewport results and can recover independently', async () => {
   const oldFetch = globalThis.fetch;
   const oldWindow = globalThis.window;
   Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
@@ -26,7 +26,9 @@ test('administrative layer is opt-in, rejects stale viewport results and can rec
   }
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
-    await act(async () => { renderer!.root.findAllByType('input')[2].props.onChange({ currentTarget: { checked: false } }); });
+    await act(async () => {
+      for (const index of [0, 2]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
+    });
     await act(wait);
     assert.equal(requests.length, 0);
     const admin = renderer!.root.findAllByType('input')[0];

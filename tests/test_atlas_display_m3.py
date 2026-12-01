@@ -42,9 +42,10 @@ def test_postgis_display_query_and_failure(monkeypatch):
         def execute(self, sql, args):
             assert 'geom &&' in sql and 'ST_Intersects' in sql and 'ST_Transform' in sql
             assert 'ST_RemoveRepeatedPoints' in sql and 'ORDER BY' in sql and 'LIMIT %s' in sql
-            assert args == (True, 'AL_D002_11_test', 0, 1, 4, 5, *BBOX, 3)
+            assert 'OPERATOR(public.<->)' in sql and 'edition = ANY(%s)' in sql
+            assert args == (True, ['AL_D002_11_test'], 0, 1, 4, 5, *BBOX, 2, 3, 3)
         def __iter__(self):
-            return iter([('1153010600100000000', 'address', 123, json.dumps(GEOM))])
+            return iter([('1153010600100000000', 'address', 123, json.dumps(GEOM), 'AL_D002_11_test')])
     class DB:
         def cursor(self, name): return Cursor()
     @contextmanager

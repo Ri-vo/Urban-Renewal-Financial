@@ -169,9 +169,19 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   }, [merged]);
 
   const onViewportChange = useCallback((view: AtlasViewport) => {
+    const previous = lastViewport.current;
+    if (previous && (previous.bounds[2] <= view.bounds[0] || previous.bounds[0] >= view.bounds[2] ||
+      previous.bounds[3] <= view.bounds[1] || previous.bounds[1] >= view.bounds[3])) setFeatures([]);
     lastViewport.current = view;
     setLayerViewport(previous => previous && previous.zoom === view.zoom &&
       previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view);
+    if (view.zoom < 15 || !layers.showParcels) {
+      viewportRequest.current.invalidate();
+      setFeatures([]);
+      setViewportBounds(null);
+      setViewportMessage(layers.showParcels ? '일반 필지는 확대하면 표시됩니다' : '일반 필지 표시 꺼짐');
+      return;
+    }
     void viewportRequest.current.request(view, reply => {
       const incoming = reply && (reply.state === 'ok' || reply.state === 'partial') ? reply.features : [];
       const selectedSnapshot = selectedRef.current;
@@ -185,14 +195,17 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
         }
       }
       setFeatures(incoming);
-      setViewportBounds(reply && (reply.state === 'ok' || reply.state === 'partial') ? view.bounds : null);
+      setViewportBounds(reply?.state === 'ok' && reply.coverage === 'full' ? view.bounds : null);
       setViewportMessage(viewportStatus(reply));
     }, () => {
-      setViewportMessage('현재 범위 조회 중 · 이전 범위 필지는 숨김');
-      setFeatures([]);
+      setViewportMessage('현재 범위 갱신 중 · 이전 조회 필지가 표시될 수 있습니다');
       setViewportBounds(null);
     });
-  }, []);
+  }, [layers.showParcels]);
+
+  useEffect(() => {
+    if (lastViewport.current) onViewportChange(lastViewport.current);
+  }, [onViewportChange]);
 
   useEffect(() => {
     const controllers = detailControllers.current;
@@ -356,7 +369,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
               hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
           </div>
           {!!parcels.length && <div className="cv-atlas-map-key">
-            <span><i className="cv-atlas-map-extent" />현재 조회 범위</span>
+            {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}
             <span><i className="cv-atlas-map-reference" />후보 참고 필지</span>
             {searchParcelsAt.length > 0 && <span><i className="cv-atlas-map-search" />검색 필지 · 주변 조회 범위와 별도</span>}
             <span><i className="cv-atlas-map-official" />공식 편입 확인</span>

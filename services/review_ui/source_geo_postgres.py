@@ -173,30 +173,28 @@ class PostgresParcelInventory:
         features, sources = [], []
         with connection() as db:
             editions(db, 'parcel_editions', PARCEL_EDITIONS)
-            for edition, digest in PARCEL_EDITIONS.items():
-                region = edition.split('_')[2]
-                # Only exact duplicate vertices are removed at neighborhood scale.
-                # This does not displace shared boundaries, holes or small parcels.
-                with db.cursor(name='atlas_display') as cur:
-                    cur.execute('''SELECT pnu,address,area_m2,
-                        public.ST_AsGeoJSON(public.ST_Transform(
-                            CASE WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0) ELSE geom END,4326),15)
-                        FROM geo.parcels WHERE edition=%s
-                        AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
-                        AND public.ST_Intersects(public.ST_Transform(geom,4326),
-                            public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
-                        ORDER BY public.ST_XMin(public.Box2D(geom)), public.ST_YMin(public.Box2D(geom)), pnu
-                        LIMIT %s''', (zoom < 17, edition, x1-1, y1-1, x2+1, y2+1,
-                                      west, south, east, north, limit-len(features)))
-                    for pnu, address, area, geojson in cur:
-                        features.append({'type': 'Feature', 'geometry': json.loads(geojson),
-                            'properties': {'pnu': pnu, 'address': address, 'region': region,
-                                'source_edition': edition, 'reference_date': None, 'map_area_m2': area}})
-                if features and features[-1]['properties']['source_edition'] == edition:
-                    sources.append(dict(region=region, source_edition=edition,
-                                        reference_date=None, source_sha256=digest))
-                if len(features) >= limit:
-                    break
+            # One bounded nearest-neighbour query avoids exhausting the budget in
+            # the first edition. The native-CRS GiST KNN operator keeps ordering
+            # close to the viewport centre without transferring all candidates.
+            with db.cursor(name='atlas_display') as cur:
+                cur.execute('''SELECT pnu,address,area_m2,
+                    public.ST_AsGeoJSON(public.ST_Transform(
+                        CASE WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0) ELSE geom END,4326),15), edition
+                    FROM geo.parcels WHERE edition = ANY(%s)
+                    AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                    AND public.ST_Intersects(public.ST_Transform(geom,4326),
+                        public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
+                    ORDER BY geom OPERATOR(public.<->) public.ST_SetSRID(public.ST_MakePoint(%s,%s),5186), edition, pnu
+                    LIMIT %s''', (zoom < 17, list(PARCEL_EDITIONS), x1-1, y1-1, x2+1, y2+1,
+                                  west, south, east, north, (x1+x2)/2, (y1+y2)/2, limit))
+                for pnu, address, area, geojson, edition in cur:
+                    region = edition.split('_')[2]
+                    features.append({'type': 'Feature', 'geometry': json.loads(geojson),
+                        'properties': {'pnu': pnu, 'address': address, 'region': region,
+                            'source_edition': edition, 'reference_date': None, 'map_area_m2': area}})
+            for edition in sorted({f['properties']['source_edition'] for f in features}):
+                sources.append(dict(region=edition.split('_')[2], source_edition=edition,
+                                    reference_date=None, source_sha256=PARCEL_EDITIONS[edition]))
         return features, 'unknown', sources
 
     def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):

@@ -19,6 +19,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const [displayed, setDisplayed] = useState<{
     viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
   } | null>(null);
+  const [viewportConfirmed, setViewportConfirmed] = useState(false);
   const [viewportMessage, setViewportMessage] = useState('');
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
@@ -66,7 +67,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const merged = useMemo(() => mergeParcels(displayed?.features ?? [], Object.values(selected), searchParcelsAt, referenceParcels),
     [displayed?.features, selected, searchParcelsAt, referenceParcels]);
   const parcels = useMemo(() => drawableParcels(merged.features), [merged]);
-  const loadedBounds = displayed?.full && layerViewport && viewportContains(displayed.viewport, layerViewport) ? displayed.viewport.bounds : null;
+  const loadedBounds = viewportConfirmed && displayed?.full && layerViewport && viewportContains(displayed.viewport, layerViewport) ? displayed.viewport.bounds : null;
   const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
     return !merged.conflicts.has(feature.properties.pnu);
   }).map(feature => feature.properties.pnu)), [referenceParcels, merged]);
@@ -82,7 +83,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
-  const retained = !!displayed?.features.length && (!layerViewport || !viewportContains(displayed.viewport, layerViewport));
+  const retained = !!displayed?.features.length && (!viewportConfirmed || !layerViewport || !viewportContains(displayed.viewport, layerViewport));
   const status = [viewportMessage, retained ? '이전 조회 범위의 필지 표시 중' : '', staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, source_edition, reference_date } = feature.properties;
@@ -129,6 +130,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     detailRequests.current.clear();
     setStale(new Set());
     setDisplayed(null);
+    setViewportConfirmed(false);
     setViewportMessage('');
     viewportRequest.current.invalidate();
     lastViewport.current = null;
@@ -199,12 +201,17 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           detailControllers.current.delete(id);
         }
       }
-      setDisplayed(reply?.state === 'ok' || reply?.state === 'partial'
-        ? { viewport: acquired ?? requested, features: incoming, full: reply.state === 'ok' && reply.coverage === 'full' }
-        : null);
+      const usable = reply?.state === 'ok' || reply?.state === 'partial';
+      setViewportConfirmed(usable);
+      if (usable) {
+        setDisplayed({ viewport: acquired ?? requested, features: incoming, full: reply.state === 'ok' && reply.coverage === 'full' });
+      } else if (reply?.state === 'zoom_in_required') {
+        setDisplayed(null);
+      }
       setViewportMessage(viewportStatus(reply));
     }, () => {
       setDisplayed(previous => previous && viewportOverlaps(previous.viewport, requested) ? previous : null);
+      setViewportConfirmed(false);
       setViewportMessage('현재 범위 갱신 중');
     });
   }, [layers.showParcels]);

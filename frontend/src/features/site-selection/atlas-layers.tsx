@@ -46,7 +46,7 @@ const polygon = z.array(ring).min(1);
 const rawFeature = z.object({
   type: z.literal('Feature'),
   geometry: z.object({ type: z.enum(['Polygon', 'MultiPolygon']), coordinates: z.array(z.unknown()).min(1) }),
-  properties: z.object({ building_id: z.string().optional(), label: z.string().nullish(), code: z.string().nullish() }),
+  properties: z.object({ building_id: z.string().optional(), provider_id: z.string().optional(), label: z.string().nullish(), code: z.string().nullish() }),
 });
 const collection = z.object({
   type: z.literal('FeatureCollection'), features: z.array(z.unknown()), coverage: z.string(),
@@ -86,7 +86,7 @@ export function renderLayerFeatures(rows: unknown[]) {
       omitted++;
       continue;
     }
-    const id = properties.building_id ?? JSON.stringify([properties.label, valid]);
+    const id = properties.building_id ?? properties.provider_id ?? JSON.stringify([properties.label, valid]);
     const existing = partsById.get(id);
     const rendered = existing ?? new Map<string, Position[][]>();
     const previousSize = rendered.size;
@@ -163,7 +163,12 @@ function issuesNeedExactBounds(state: string, reasons: string[]) {
     reasons.some(reason => ['feature_limit', 'outside_dataset_footprint', 'unresolved_geometry'].includes(reason));
 }
 
-type SpatialReply = { geometry: AtlasPolygons; edition?: string; exhaustive: boolean; clipped: boolean };
+type SpatialReply = { geometry: AtlasPolygons; edition?: string; exhaustive: boolean; clipped: boolean; state: string };
+const failedStates = new Set(['unavailable', 'query_failed', 'auth_failed', 'provider_failed', 'incomplete', 'invalid_response']);
+
+function canRetain(data: SpatialReply | null | undefined) {
+  return data == null || failedStates.has(data.state);
+}
 type SpatialPolicy<T> = {
   load: (view: Viewport, signal: AbortSignal) => Promise<T>;
   scale: (zoom: number) => number;
@@ -173,14 +178,22 @@ type SpatialPolicy<T> = {
 function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, viewport: Viewport | null, version: string) {
   const [cache] = useState(() => new SpatialCache<T>());
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ view: Viewport; acquired: Viewport; data: T | null;
-    policy: SpatialPolicy<T>; version: string }>();
+  type Result = { view: Viewport; acquired: Viewport; data: T | null; policy: SpatialPolicy<T>; version: string };
+  const [result, setResult] = useState<Result>();
+  const [lastUsable, setLastUsable] = useState<Result>();
+  function publish(next: Result) {
+    setResult(next);
+    if (!canRetain(next.data)) setLastUsable(next);
+    else if (next.data?.edition) {
+      setLastUsable(previous => previous?.data?.edition === next.data?.edition ? previous : undefined);
+    }
+  }
   useEffect(() => { cache.clear(); }, [cache, policy, version]);
   useEffect(() => {
-    if (!policy || !viewport) { setResult(undefined); return; }
+    if (!policy || !viewport) { setResult(undefined); setLastUsable(undefined); return; }
     const hit = cache.get(viewport, policy.scale);
     if (hit) {
-      setResult({ view: viewport, acquired: hit.view, data: hit.data, policy, version });
+      publish({ view: viewport, acquired: hit.view, data: hit.data, policy, version });
       return;
     }
     const controller = new AbortController();
@@ -199,17 +212,18 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
           cache.put(acquired, data, data.edition, data.geometry.features.reduce(
             (sum, feature) => sum + geometryWeight(feature.geometry.coordinates), 0));
         }
-        setResult({ view: viewport, acquired, data, policy, version });
+        publish({ view: viewport, acquired, data, policy, version });
       } catch {
-        if (!controller.signal.aborted) setResult({ view: viewport, acquired, data: null, policy, version });
+        if (!controller.signal.aborted) publish({ view: viewport, acquired, data: null, policy, version });
       }
     }, 200);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [cache, policy, viewport, revision, version]);
   const compatible = policy && result?.policy === policy && result.version === version ? result : undefined;
+  const retained = policy && lastUsable?.policy === policy && lastUsable.version === version ? lastUsable : undefined;
   return { data: compatible?.view === viewport ? compatible?.data : undefined,
-    previous: compatible && viewport && viewportOverlaps(compatible.acquired, viewport) &&
-      policy?.scale(compatible.acquired.zoom) === policy?.scale(viewport.zoom) ? compatible.data : undefined,
+    previous: retained && viewport && viewportOverlaps(retained.acquired, viewport) &&
+      policy?.scale(retained.acquired.zoom) === policy?.scale(viewport.zoom) ? retained.data : undefined,
     retry: () => { cache.clear(); setResult(undefined); setRevision(value => value + 1); } };
 }
 
@@ -239,13 +253,13 @@ function layerStatus(label: string, enabled: boolean, viewport: Viewport | null,
   if (!enabled) return null;
   return <p className="cv-tech" role="status" data-atlas-layer-status={label}>
     {showLabel && <><strong>{label}</strong>{' · '}</>}
-    {!viewport ? '표시할 필지 범위 없음' : data === undefined ? (retained ? '갱신 중 · 이전 범위 표시' : '조회 중') : data === null ? '레이어 응답 처리 실패' :
+    {!viewport ? '표시할 필지 범위 없음' : data === undefined ? (retained ? '갱신 중 · 이전 범위 표시' : '조회 중') : data === null ? (retained ? '레이어 응답 처리 실패 · 이전 범위 표시' : '레이어 응답 처리 실패') :
       [data.status, `응답 ${data.provided}건 / 표시 ${data.geometry.features.length}건`,
         data.omitted ? `잘못된 도형 ${data.omitted}건 제외` : '',
         data.partial ? `일부 도형 제외 ${data.partial}건` : '',
         data.duplicates ? `중복 객체 ${data.duplicates}건 통합` : '',
         data.omittedByServer ? `제공처 도형 누락 ${data.omittedByServer}건` : '',
-        ...data.reasons, data.source, `자료 제공 범위 ${data.coverage}`].filter(Boolean).join(' · ')}
+        ...data.reasons, failedStates.has(data.state) && retained ? '이전 범위 표시' : '', data.source, `자료 제공 범위 ${data.coverage}`].filter(Boolean).join(' · ')}
   </p>;
 }
 
@@ -345,16 +359,19 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   const keys = Object.keys(planningLayers) as PlanningLayer[];
   const building = buildingRequest.data;
   const requestedPlans = requests.map((request, i) => selectedPlanning.includes(keys[i]) && eligible(keys[i])
-    ? request.data ?? (request.data === undefined ? request.previous : undefined) : undefined);
+    ? (canRetain(request.data) ? request.previous : request.data) : undefined);
   const editions = new Set(requestedPlans.flatMap(plan => plan?.datasetEdition ? [plan.datasetEdition] : []));
   const plans = editions.size > 1 ? requestedPlans.map(() => undefined) : requestedPlans;
-  const displayedBuilding = eligible('buildings') && showBuildings ? building ?? (building === undefined ? buildingRequest.previous : undefined) : undefined;
-  const displayedAdministrative = eligible('administrative') && showAdministrative ? administrative ?? (administrative === undefined ? administrativeRequest.previous : undefined) : undefined;
+  const displayedBuilding = eligible('buildings') && showBuildings ? (canRetain(building) ? buildingRequest.previous : building) : undefined;
+  const displayedAdministrative = eligible('administrative') && showAdministrative ? (canRetain(administrative) ? administrativeRequest.previous : administrative) : undefined;
   const combined = useMemo<AtlasPolygons>(() => ({ type: 'FeatureCollection',
     features: plans.flatMap((plan, i) => (plan?.geometry.features ?? []).map(feature => ({
-      ...feature, properties: { ...feature.properties, layer: keys[i], color: zoningColor(feature.properties?.label) },
+      ...feature, id: keys[i] + '/' + feature.id, properties: { ...feature.properties, layer: keys[i], color: zoningColor(feature.properties?.label) },
     }))),
   }), [plans[0], plans[1], plans[2], plans[3]]);
+  const administrativeLabels = useMemo(() => displayedAdministrative?.features.map(feature => ({
+    id: feature.properties.code, name: feature.properties.label, position: feature.properties.label_position,
+  })), [displayedAdministrative]);
   return {
     frame,
     zoningImage,
@@ -369,13 +386,13 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
           onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
           {showAdministrative && <p className="cv-tech" role="status">{!viewport ? '지도 범위 없음' :
-            !eligible('administrative') ? '현재 축척에서 숨김' : administrative === undefined ? (displayedAdministrative ? '갱신 중 · 이전 범위 표시' : '조회 중') : administrative === null ? '조회 실패' :
+            !eligible('administrative') ? '현재 축척에서 숨김' : administrative === undefined ? (displayedAdministrative ? '갱신 중 · 이전 범위 표시' : '조회 중') : administrative === null ? (displayedAdministrative ? '조회 실패 · 이전 범위 표시' : '조회 실패') :
               [({ ok: '조회 완료', partial: '일부 결과', empty: '조회 결과 0건',
                 outside: '지원 범위 밖', unavailable: '자료 사용 불가', query_failed: '조회 실패' })[administrative.state],
                 administrative.source && [administrative.source.name, administrative.source.edition,
                   administrative.source.reference_date, administrative.source.classification === 'legal' ? '법정구역' : '행정구역',
                   administrative.source.synthetic ? '합성 자료' : '', administrative.source.license ?? ''].filter(Boolean).join(' · '),
-                '제공 범위 ' + administrative.coverage, administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
+                '제공 범위 ' + administrative.coverage, failedStates.has(administrative.state) && displayedAdministrative ? '이전 범위 표시' : '', administrative.omitted ? `잘못된 도형 ${administrative.omitted}건 제외` : '',
               ].filter(Boolean).join(' · ')}</p>}
           {administrative?.source?.url.startsWith('https://') &&
             <a href={administrative.source.url} target="_blank" rel="noreferrer">행정경계 출처</a>}
@@ -413,8 +430,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
     </>,
     showParcels,
     administrative: displayedAdministrative?.geometry,
-    administrativeLabels: displayedAdministrative?.features.map(feature => ({ id: feature.properties.code,
-      name: feature.properties.label, position: feature.properties.label_position })),
+    administrativeLabels,
     buildings: displayedBuilding?.geometry,
     planning: combined,
   };

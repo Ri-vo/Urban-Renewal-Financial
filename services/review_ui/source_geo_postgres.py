@@ -23,6 +23,7 @@ BUILDING_EDITIONS = {
 }
 BUILDING_SHARDS = ['AL_D010_11_20261109', 'AL_D010_41_20261109(2)',
                    'AL_D010_41_20261109(3)', 'AL_D010_41_20261109']
+DISPLAY_FETCH_ROWS = 1000
 POOL_SIZE = 4
 POOL_WAIT_SECONDS = 2
 READ_OPTIONS = ('-c default_transaction_read_only=on -c statement_timeout=15000 '
@@ -164,6 +165,40 @@ class PostgresParcelInventory:
                     break
         return features, 'unknown', sources
 
+    def display_viewport(self, bounds, limit, zoom):
+        """Display only: indexed candidates, exact WGS84 test and bounded spatial order."""
+        west, south, east, north = bounds
+        if east < 124 or west > 132 or north < 32 or south > 40:
+            return [], 'outside', []
+        x1, y1, x2, y2 = native_bounds(bounds)
+        features, sources = [], []
+        with connection() as db:
+            editions(db, 'parcel_editions', PARCEL_EDITIONS)
+            # One bounded nearest-neighbour query avoids exhausting the budget in
+            # the first edition. Order by native-CRS distance with stable ties.
+            # The planner can use spatial filtering followed by a sort.
+            with db.cursor(name='atlas_display') as cur:
+                cur.itersize = DISPLAY_FETCH_ROWS
+                cur.execute('''SELECT pnu,address,area_m2,
+                    public.ST_AsGeoJSON(public.ST_Transform(
+                        CASE WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0) ELSE geom END,4326),15), edition
+                    FROM geo.parcels WHERE edition = ANY(%s)
+                    AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                    AND public.ST_Intersects(public.ST_Transform(geom,4326),
+                        public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
+                    ORDER BY geom OPERATOR(public.<->) public.ST_SetSRID(public.ST_MakePoint(%s,%s),5186), edition, pnu
+                    LIMIT %s''', (zoom < 17, list(PARCEL_EDITIONS), x1-1, y1-1, x2+1, y2+1,
+                                  west, south, east, north, (x1+x2)/2, (y1+y2)/2, limit))
+                for pnu, address, area, geojson, edition in cur:
+                    region = edition.split('_')[2]
+                    features.append({'type': 'Feature', 'geometry': json.loads(geojson),
+                        'properties': {'pnu': pnu, 'address': address, 'region': region,
+                            'source_edition': edition, 'reference_date': None, 'map_area_m2': area}})
+            for edition in sorted({f['properties']['source_edition'] for f in features}):
+                sources.append(dict(region=edition.split('_')[2], source_edition=edition,
+                                    reference_date=None, source_sha256=PARCEL_EDITIONS[edition]))
+        return features, 'unknown', sources
+
     def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):
         result = {}
         columns = 'pnu,address,area_m2,public.ST_AsBinary(geom)'
@@ -200,7 +235,7 @@ class PostgresParcelInventory:
                 for p in [f['properties']]]
 
 
-def buildings(query):
+def buildings(query, *, map_view=False):
     from .atlas_buildings import MAX_FEATURES
     bounds, zoom = parse_viewport(query)
     result = {'type': 'FeatureCollection', 'state': 'unavailable', 'coverage': 'unknown',
@@ -216,21 +251,24 @@ def buildings(query):
     x1, y1, x2, y2 = native_bounds(bounds)
     with connection() as db:
         editions(db, 'building_editions', BUILDING_EDITIONS)
-        window = box(*bounds)
-        # The spatial index returns candidates, so truncate only after the
-        # exact WGS84 intersection test has found one extra feature.
+        columns = ("jsonb_strip_nulls(jsonb_build_object('building_id',attributes->'building_id',"
+                   "'label',attributes->'label','code',attributes->'code'))" if map_view else 'attributes')
         with db.cursor(name='atlas_buildings') as cur:
-            cur.execute('''SELECT attributes,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
-                FROM geo.buildings WHERE edition=ANY(%s) AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
-                ORDER BY array_position(%s::text[],source_shard),source_row''',
-                (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1, BUILDING_SHARDS))
+            cur.itersize = DISPLAY_FETCH_ROWS
+            cur.execute(f'''SELECT {columns},public.ST_AsGeoJSON(public.ST_Transform(geom,4326),15)
+                FROM geo.buildings WHERE edition=ANY(%s)
+                AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
+                AND public.ST_Intersects(public.ST_Transform(geom,4326),
+                    public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
+                ORDER BY public.ST_XMin(public.Box2D(geom)), public.ST_YMin(public.Box2D(geom)),
+                    array_position(%s::text[],source_shard),source_row LIMIT %s''',
+                (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1,
+                 west, south, east, north, BUILDING_SHARDS, MAX_FEATURES+1))
             for attrs, geojson in cur:
-                geometry = json.loads(geojson)
-                if shape(geometry).intersects(window):
-                    if len(result['features']) == MAX_FEATURES:
-                        result['partial_reasons'].append('feature_limit')
-                        break
-                    result['features'].append({'type': 'Feature', 'geometry': geometry, 'properties': attrs})
+                if len(result['features']) == MAX_FEATURES:
+                    result['partial_reasons'].append('feature_limit')
+                    break
+                result['features'].append({'type': 'Feature', 'geometry': json.loads(geojson), 'properties': attrs})
     # The pinned source index excludes 65 invalid source geometries (DB-L3).
     result['partial_reasons'].append('invalid_geometries_skipped')
     result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS)

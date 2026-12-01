@@ -25,10 +25,11 @@ const collection = z.object({
   features: z.array(feature).refine(rows => new Set(rows.map(row => row.properties.pnu)).size === rows.length),
 });
 const viewport = collection.extend({
-  state: z.enum(['ok', 'zoom_in_required', 'unavailable', 'query_failed']),
+  state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
   coverage: z.enum(['full', 'partial', 'outside', 'unknown']),
   min_zoom: z.number().optional(),
-  reason: z.enum(['insufficient_zoom', 'feature_limit']).optional(),
+  conflicting_pnus: z.array(pnu).optional(),
+  reason: z.enum(['insufficient_zoom', 'feature_limit', 'identity_conflict']).optional(),
 });
 const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
@@ -76,7 +77,7 @@ export async function loadCatalogMembership(siteId: string, signal: AbortSignal)
 }
 
 export function loadViewportParcels(bounds: Bounds, zoom: number, signal: AbortSignal) {
-  return get('parcels', { bbox: bounds.join(','), zoom: String(zoom) }, viewport, signal);
+  return get('display-parcels', { bbox: bounds.join(','), zoom: String(zoom) }, viewport, signal);
 }
 
 function loadParcels(bounds: Bounds, signal: AbortSignal) {
@@ -139,6 +140,7 @@ export function parcelFailure(error: unknown) {
 }
 
 function viewportMessage(reply: z.infer<typeof viewport>) {
+  if (reply.state === 'partial') return '일부 필지만 표시 · 더 확대하세요';
   if (reply.state === 'zoom_in_required') return '조회 범위 초과 · 더 구체적인 주소 또는 PNU로 조회하세요';
   if (reply.state === 'unavailable') return '지적 인벤토리 사용 불가';
   if (reply.state === 'query_failed') return '필지 조회 실패';

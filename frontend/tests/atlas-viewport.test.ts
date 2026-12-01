@@ -55,6 +55,7 @@ test('viewport statuses distinguish limits, coverage, empty results and failures
   assert.match(viewportStatus(null), /失敗|실패/);
   assert.match(viewportStatus({ ...reply, features: [], coverage: 'outside' }), /지원 범위 밖/);
   assert.match(viewportStatus(reply), /0건/);
+  assert.match(viewportStatus({ ...reply, state: 'partial', coverage: 'partial', reason: 'feature_limit', features: [feature('a')] }), /일부 필지/);
   assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'insufficient_zoom' }), /확대가 필요/);
   assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'feature_limit' }), /건수 한도/);
 });
@@ -71,4 +72,24 @@ test('official classification uses parcel-edition-bound recorded evidence', () =
   const blocked = { ...parcel, properties: { ...parcel.properties, membership: { ...evidence,
     relationships: [{ ...row, official_membership: { status: 'blocked' as const } }] } } };
   assert.equal(officialParcelIds([blocked], 'site', 'v1', new Set(['a'])).size, 0);
+});
+
+
+test('display endpoint accepts partial zoom-15 features without membership', async () => {
+  const { loadViewportParcels } = await import('../src/features/site-selection/parcel-data');
+  const original = globalThis.fetch;
+  const pnu = '1153010600101480001';
+  try {
+    globalThis.fetch = async (input) => {
+      assert.match(String(input), /display-parcels\?bbox=.*zoom=15/);
+      return new Response(JSON.stringify({ ...reply, state: 'partial', coverage: 'partial',
+        reason: 'feature_limit', features: [feature(pnu)] }), { status: 200 });
+    };
+    const data = await loadViewportParcels([126.8, 37.4, 126.81, 37.41], 15, new AbortController().signal);
+    assert.equal(data.state, 'partial');
+    assert.equal(data.features[0].properties.pnu, pnu);
+    assert.equal(data.features[0].properties.source_edition, 'v1');
+    assert.equal(data.features[0].properties.membership, undefined);
+    assert.equal(parcelGeoJSON(data.features, new Set([pnu])).features.length, 1);
+  } finally { globalThis.fetch = original; }
 });

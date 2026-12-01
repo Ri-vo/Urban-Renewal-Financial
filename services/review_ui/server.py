@@ -1,5 +1,7 @@
 """Serve the integrated Review UI and APIs from one origin."""
 import argparse
+import gzip
+import json
 import os
 import re
 import signal
@@ -8,7 +10,7 @@ from pathlib import Path
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
-from services.x1_consumer.api import Handler as ApiHandler
+from services.x1_consumer.api import Handler as ApiHandler, decimal_json
 from services.x1_consumer.sessions import SessionError
 
 # Import these GIS handlers before the threaded server can trigger concurrent
@@ -19,13 +21,15 @@ from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
 from .atlas_parcels import InventoryUnavailable
 
-from . import runtime
+from . import atlas_reference_tiles, runtime
+from .reference_wms import InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled
 from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
                            MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
 DESIGN_ASSET = re.compile(r'/design/(peak-v03|peak-v04)/([a-z][a-z0-9-]*\.(svg|png))')
+ATLAS_TILE_ROUTE = re.compile(r'/api/atlas/reference-tiles/(base|zoning)/([0-9]{1,2})/([0-9]{1,6})/([0-9]{1,6})[.]png')
 STORE_INIT = Lock()
 DART_PROVIDER = None
 DART_INIT = Lock()
@@ -38,18 +42,18 @@ SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
-def atlas_layer_response(query, retrieve):
+def atlas_layer_response(query, retrieve, retrieve_map=None):
     params = parse_qs(query, keep_blank_values=True)
     view = params.pop('view', None)
     if view is None:
         return retrieve(query)
     if view != ['map']:
         raise ValueError('invalid_layer_view')
-    result = retrieve(urlencode(params, doseq=True))
+    result = (retrieve_map or retrieve)(urlencode(params, doseq=True))
     return {**result, 'features': [
         {'type': feature['type'], 'geometry': feature['geometry'],
          'properties': {key: value for key, value in feature['properties'].items()
-                        if key in ('building_id', 'label')}}
+                        if key in ('building_id', 'label', 'code')}}
         for feature in result['features']
     ]}
 
@@ -77,7 +81,6 @@ class Handler(ApiHandler):
                 self.server.alpha_request_slots.release()
 
     def _reject_access(self, error):
-        import json
         body = json.dumps({'error': error.code}).encode('utf-8')
         self.close_connection = True
         self.send_response(error.status)
@@ -531,6 +534,56 @@ class Handler(ApiHandler):
         except SessionError as e:self.respond(e.status,{'error':e.code})
         except Exception:self.respond(500,{'error':'source_selection_failed'})
 
+    def send_atlas_image(self, png):
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/png')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        self.send_header('Content-Length', str(len(png)))
+        self.end_headers()
+        self.wfile.write(png)
+
+    def atlas_reference_tile(self, match, query):
+        try:
+            self.check_origin()
+            if not atlas_reference_tiles.enabled():
+                return self.respond(404, {'error': 'not_found'})
+            if query:
+                raise InvalidTile('invalid_reference_tile')
+            return self.send_atlas_image(atlas_reference_tiles.fetch_tile(match[1], *map(int, match.groups()[1:])))
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except InvalidTile as error:
+            return self.respond(400, {'error': str(error)})
+        except WmsUnavailable:
+            return self.respond(503, {'error': 'reference_tile_unavailable'})
+
+    def respond_atlas_display(self, status, data):
+        # Spatial collections dominate response bytes. Keep compression scoped to
+        # public display geometry and preserve the regular API behavior elsewhere.
+        encoding = {}
+        for value in self.headers.get('Accept-Encoding', '').split(','):
+            coding, _, parameter = value.strip().lower().partition(';')
+            name, _, weight = parameter.strip().partition('=')
+            try:
+                encoding[coding] = float(weight) if name == 'q' else 1
+            except ValueError:
+                encoding[coding] = 0
+        body = json.dumps(data, ensure_ascii=False, allow_nan=False, default=decimal_json).encode('utf-8')
+        compressed = len(body) >= 1024 and encoding.get('gzip', encoding.get('*', 0)) > 0
+        if compressed:
+            body = gzip.compress(body, compresslevel=3)
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Vary', 'Accept-Encoding')
+        if compressed:
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
@@ -638,7 +691,11 @@ class Handler(ApiHandler):
             try:
                 self.check_origin()
                 retrieve = buildings if database_mode() else query_buildings
-                return self.respond(200, atlas_layer_response(parsed.query, retrieve))
+                result = atlas_layer_response(parsed.query, retrieve,
+                    (lambda query: buildings(query, map_view=True)) if database_mode() else None)
+                if parse_qs(parsed.query).get('view') == ['map']:
+                    return self.respond_atlas_display(200, result)
+                return self.respond(200, result)
             except InventoryUnavailable:
                 return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
@@ -671,6 +728,19 @@ class Handler(ApiHandler):
                 status = 400 if code == 'unknown_synthetic_scenario' else 422
                 return self.respond(status, {'error': code})
             return self.respond(200, result)
+        if parsed.path == '/api/atlas/reference-tile-status':
+            try:
+                self.check_origin()
+                if parsed.query:
+                    return self.respond(400, {'error': 'invalid_reference_query'})
+                return self.respond(200, {'available': atlas_reference_tiles.enabled()})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+        if match := ATLAS_TILE_ROUTE.fullmatch(parsed.path):
+            try:
+                return self.atlas_reference_tile(match, parsed.query)
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/planning':
             try:
                 self.check_origin()
@@ -698,12 +768,15 @@ class Handler(ApiHandler):
                 return
         if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
             return self.atlas_parcel_request(parsed)
-        if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
+        if parsed.path in ('/api/atlas/parcels', '/api/atlas/display-parcels', '/api/atlas/candidate-outlines'):
             from .atlas_parcels import (
-                candidate_response, collection, membership_query, parse_viewport, viewport_response,
+                candidate_response, collection, membership_query, parse_viewport, viewport_response, display_viewport_response,
             )
             try:
                 self.check_origin()
+                if parsed.path == '/api/atlas/display-parcels':
+                    bounds, zoom = parse_viewport(parsed.query)
+                    return self.respond_atlas_display(*display_viewport_response(self.atlas_inventory(), bounds, zoom))
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
                     return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))
@@ -721,7 +794,6 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/reference-wfs':
-            from .reference_wms import preview_enabled
             if not preview_enabled():
                 return self.respond(404, {'error': 'not_found'})
             if parsed.query:
@@ -733,9 +805,6 @@ class Handler(ApiHandler):
                 return self.respond(error.status, {'error': str(error)})
             return self.respond(200, reference)
         if parsed.path == '/api/atlas/reference-wms':
-            from .reference_wms import (
-                InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled,
-            )
             if not preview_enabled():
                 return self.respond(404, {'error': 'not_found'})
             try:
@@ -746,15 +815,7 @@ class Handler(ApiHandler):
             except WmsUnavailable as error:
                 status = 503 if str(error) == 'credential_missing' else 502
                 return self.respond(status, {'error': 'wms_unavailable' if status == 503 else 'wms_failed'})
-            self.send_response(200)
-            self.send_header('Content-Type', 'image/png')
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
-            self.send_header('Content-Length', str(len(png)))
-            self.end_headers()
-            self.wfile.write(png)
-            return
+            return self.send_atlas_image(png)
         if parsed.path == '/api/review/project-source':
             from .project_review import inspect_project, project_catalog_id
             try:

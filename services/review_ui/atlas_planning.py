@@ -90,11 +90,14 @@ def parse_page(body, page):
     data = body['response']
     state = data['status']
     if state not in ('OK', 'NOT_FOUND'):
-        raise ValueError('planning_provider_error')
+        code = data.get('error', {}).get('code', '')
+        raise ValueError('planning_auth_failed' if code in ('INVALID_KEY', 'INVALID_DOMAIN', 'AUTHORIZATION_FAILED') else 'planning_provider_error')
     total, current = (count(data['record'][key]) for key in ('total', 'current'))
     page_count = count(data['page']['total'])
     if state == 'NOT_FOUND' and page == 1 and total == current == 0 and page_count <= 1:
         return [], 0, 0
+    if page_count > PAGE_LIMIT or total > PAGE_SIZE * PAGE_LIMIT:
+        raise ValueError('planning_feature_limit')
     if state != 'OK' or not total or not 1 <= page_count <= PAGE_LIMIT:
         raise ValueError('planning_incomplete')
     features = data['result']['featureCollection']['features']
@@ -136,6 +139,9 @@ def feature_properties(layer, raw, geometry):
 @lru_cache(maxsize=64)
 def retrieve(layer, bounds, time_bucket):
     key, domain = atlas_credentials()
+    if not key:
+        import os
+        key = os.environ.get('VWORLD_API_KEY')
     if not key:
         raise ValueError('planning_unconfigured')
     parameters = {
@@ -194,8 +200,16 @@ def response_for(layer, bounds):
         state = 'partial' if omitted else 'ok' if features else 'no_result'
         return collection(features, state=state, omitted_features=omitted,
                           **dict(metadata, observed_at=observed_at))
-    except (requests.RequestException, ValueError, TypeError, KeyError, AttributeError, GEOSException):
-        return collection(state='unavailable', **metadata)
+    except ValueError as error:
+        states = {'planning_unconfigured': 'unavailable', 'planning_auth_failed': 'auth_failed',
+                  'planning_provider_error': 'provider_failed', 'planning_http_failed': 'provider_failed',
+                  'planning_feature_limit': 'feature_limit', 'planning_incomplete': 'incomplete',
+                  'planning_invalid_feature': 'invalid_response'}
+        return collection(state=states.get(str(error), 'invalid_response'), **metadata)
+    except requests.RequestException:
+        return collection(state='provider_failed', **metadata)
+    except (TypeError, KeyError, AttributeError, GEOSException):
+        return collection(state='invalid_response', **metadata)
 
 
 def intersection(parcel, boundary):

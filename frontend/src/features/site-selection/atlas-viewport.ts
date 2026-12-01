@@ -4,6 +4,11 @@ import type { AtlasViewport } from './AtlasMapCanvas';
 
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
 
+export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
+  return a.bounds[0] < b.bounds[2] && a.bounds[2] > b.bounds[0] &&
+    a.bounds[1] < b.bounds[3] && a.bounds[3] > b.bounds[1];
+}
+
 export class ViewportRequests {
   private controller?: AbortController;
   private key = '';
@@ -17,7 +22,7 @@ export class ViewportRequests {
   }
 
   async request(view: AtlasViewport, publish: (result: ViewportReply | null) => void, start?: () => void) {
-    const key = JSON.stringify([view.bounds, view.zoom]);
+    const key = JSON.stringify([view.bounds.map(value => value.toFixed(5)), view.zoom.toFixed(1)]);
     if (key === this.key) return;
     this.controller?.abort();
     const controller = new AbortController();
@@ -98,6 +103,8 @@ export function viewportStatus(reply: ViewportReply | null) {
     if (reply.reason === 'feature_limit') return '조회 건수 한도를 초과했습니다';
     return '확대가 필요하거나 조회 건수 한도를 초과했습니다';
   }
+  if (reply.state === 'partial') return reply.reason === 'identity_conflict'
+    ? '필지 식별 정보 충돌 · 일부 필지 제외' : '일부 필지만 표시 · 조회 한도 초과 · 더 확대하세요';
   if (reply.state !== 'ok') return '현재 범위 자료를 사용할 수 없습니다';
   if (reply.coverage === 'outside') return '현재 범위는 지원 범위 밖입니다';
   const coverage = { full: '제공 범위 전체', partial: '제공 범위 일부', unknown: '제공 범위 미확인', outside: '지원 범위 밖' }[reply.coverage];

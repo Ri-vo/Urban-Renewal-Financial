@@ -22,6 +22,7 @@ matched AS MATERIALIZED (
     SELECT p.pnu, p.address, p.geom, e.region, e.edition, e.reference_date
     FROM eligible e CROSS JOIN viewport v JOIN atlas.parcel p
       ON p.edition = e.edition AND ST_Intersects(p.geom, v.geom)
+    ORDER BY ST_XMin(Box2D(p.geom)), ST_YMin(Box2D(p.geom)), p.pnu
     LIMIT %s
 )
 SELECT CASE
@@ -229,6 +230,59 @@ def viewport_response(inventory, bounds, zoom, membership=None):
     except Exception:
         return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
                                sources=[])
+
+
+def display_viewport_response(inventory, bounds, zoom):
+    """A display-only view; authoritative geometry and membership use other routes."""
+    try:
+        minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '15'))
+        cap = int(os.environ.get('ATLAS_PARCEL_CAP', '5000'))
+        if not 0 <= minimum <= 24 or not 1 <= cap <= 5000:
+            raise ValueError('invalid_configuration')
+        metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None,
+                        coverage='unknown', sources=[], geometry_role='display_only')
+        if zoom < minimum or bounds[2]-bounds[0] > .1 or bounds[3]-bounds[1] > .1:
+            return 200, collection(state='zoom_in_required', reason='insufficient_zoom', **metadata)
+        reader = getattr(inventory, 'display_viewport', None)
+        result = reader(bounds, cap+1, zoom) if reader else inventory.viewport(bounds, cap+1)
+        if result is None:
+            return 503, collection(state='unavailable', **metadata)
+        rows, coverage, sources = result
+        metadata.update(coverage=coverage, sources=sources)
+        if len(sources) == 1:
+            metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
+        limited = len(rows) > cap
+        partial = limited
+        rows = rows[:cap]
+        # Never pass membership or provider attributes through the display contract.
+        features_by_pnu = {}
+        conflicts = set()
+        for row in rows:
+            props = row['properties']
+            pnu = props['pnu']
+            if pnu in features_by_pnu or pnu in conflicts:
+                partial = True
+                conflicts.add(pnu)
+                features_by_pnu.pop(pnu, None)
+                continue
+            display_props = {key: props[key] for key in ('pnu', 'address', 'region', 'source_edition',
+                                                           'reference_date', 'map_area_m2') if key in props}
+            matching_sources = [source for source in sources if source.get('region') == pnu[:2]]
+            if not display_props.get('source_edition') and len(matching_sources) == 1:
+                display_props['source_edition'] = matching_sources[0]['source_edition']
+                display_props['reference_date'] = matching_sources[0].get('reference_date')
+            features_by_pnu[pnu] = {'type': 'Feature', 'geometry': row['geometry'], 'properties': display_props}
+        if partial:
+            metadata['coverage'] = 'partial'
+            metadata['reason'] = 'feature_limit' if limited else 'identity_conflict'
+        if conflicts:
+            metadata['conflicting_pnus'] = sorted(conflicts)
+        return 200, collection(features_by_pnu.values(), state='partial' if partial else 'ok',
+                               inventory_mode=getattr(inventory, 'inventory_mode', None), **metadata)
+    except Exception:
+        return 503, collection(state='query_failed', coverage='unknown', source_edition=None,
+                               reference_date=None, sources=[], geometry_role='display_only',
+                               error='inventory_unavailable')
 
 
 def candidate_response(inventory, membership=None, *, site_id=None):

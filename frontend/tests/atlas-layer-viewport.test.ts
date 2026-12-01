@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadLayer } from '../src/features/site-selection/atlas-layers';
+import { loadLayer, planningViewportSupported } from '../src/features/site-selection/atlas-layers';
 
 test('layer clients use actual viewport and their own API parameters', async () => {
   const previous = globalThis.fetch;
@@ -29,4 +29,10 @@ test('layer clients use actual viewport and their own API parameters', async () 
   } finally {
     globalThis.fetch = previous;
   }
+});
+
+test('planning does not request a viewport outside the provider extent or area limit', () => {
+  assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.83, 37.51], zoom: 15 }), true);
+  assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.84, 37.52], zoom: 15 }), false);
+  assert.equal(planningViewportSupported({ bounds: [123.99, 37.48, 124.01, 37.5], zoom: 17 }), false);
 });

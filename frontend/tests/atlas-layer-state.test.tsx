@@ -2,8 +2,74 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { useAtlasLayers } from '../src/features/site-selection/atlas-layers';
+import { layerEligible, useAtlasLayers } from '../src/features/site-selection/atlas-layers';
 import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
+
+test('zoom policy independently gates administrative, zoning, districts and buildings', () => {
+  assert.equal(layerEligible('administrative', 7), true);
+  assert.equal(layerEligible('administrative', 19), false);
+  assert.equal(layerEligible('LT_C_UQ111', 11.9), false);
+  assert.equal(layerEligible('LT_C_UQ111', 12), true);
+  assert.equal(layerEligible('LT_C_UQ121', 16.9), false);
+  assert.equal(layerEligible('LT_C_UQ121', 17), true);
+  assert.equal(layerEligible('buildings', 16.9), false);
+  assert.equal(layerEligible('buildings', 17), true);
+});
+
+test('preset preferences survive scale transitions and retained planning is labelled while updating', async () => {
+  const oldFetch = globalThis.fetch;
+  const oldWindow = globalThis.window;
+  Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
+  const calls: Array<{ url: URL; resolve: (response: Response) => void }> = [];
+  globalThis.fetch = input => new Promise(resolve => calls.push({ url: new URL(String(input), 'http://local'), resolve }));
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 230));
+  const base: AtlasViewport = { bounds: [126, 37, 126.02, 37.02], zoom: 17 };
+  let latest: ReturnType<typeof useAtlasLayers>;
+  let renderer: ReactTestRenderer;
+  function Harness({ view, site }: { view: AtlasViewport; site: string }) {
+    latest = useAtlasLayers(true, view, site, true); return <>{latest.controls}{latest.legend}</>;
+  }
+  try {
+    await act(async () => { renderer = create(<Harness view={base} site="a" />); });
+    await act(async () => {
+      for (const index of [0, 1]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
+    });
+    await act(wait);
+    const resolveZoning = (i: number) => calls[i].resolve(new Response(JSON.stringify({ type: 'FeatureCollection',
+      coverage: 'unknown', state: 'ok', layer: 'LT_C_UQ111', extent: calls[i].url.searchParams.get('bbox')!.split(',').map(Number),
+      source: 'fixture', observed_at: null, reference_date: null, features: [{ type: 'Feature', properties: { label: '준공업지역' },
+        geometry: { type: 'Polygon', coordinates: [[[126,37],[127,37],[127,38],[126,37]]] } }] })));
+    await act(async () => { resolveZoning(0); await Promise.resolve(); });
+    assert.equal(latest!.planning.features.length, 1);
+    const moved = { ...base, bounds: [126.01, 37, 126.03, 37.02] as AtlasViewport['bounds'] };
+    await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
+    assert.equal(latest!.planning.features.length, 1);
+    assert.match(JSON.stringify(renderer!.toJSON()), /갱신 중/);
+    const beyondLoaded: AtlasViewport = { ...base, bounds: [126.021, 37, 126.04, 37.02] };
+    await act(async () => { renderer!.update(<Harness view={beyondLoaded} site="b" />); });
+    assert.equal(latest!.planning.features.length, 0);
+    await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
+    await act(wait);
+    await act(async () => { resolveZoning(1); await Promise.resolve(); });
+    const wide: AtlasViewport = { bounds: [126, 37, 126.1, 37.1], zoom: 14 };
+    await act(async () => { renderer!.update(<Harness view={wide} site="b" />); });
+    await act(wait);
+    assert.equal(latest!.zoningImage, true);
+    assert.equal(latest!.planning.features.length, 0);
+    assert.equal(calls.length, 2);
+    const far = { ...wide, zoom: 10 };
+    await act(async () => { renderer!.update(<Harness view={far} site="b" />); });
+    await act(wait);
+    assert.equal(latest!.planning.features.length, 0);
+    assert.equal(latest!.zoningImage, false);
+    assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
+    assert.equal(calls.length, 2);
+    await act(async () => { renderer!.update(<Harness view={moved} site="b" />); });
+    await act(wait);
+    assert.equal(calls.length, 3);
+    await act(async () => { renderer!.unmount(); });
+  } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, { window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false }); }
+});
 
 test('layer controls suppress disabled requests, cancel old views and isolate failure recovery', async () => {
   const previousFetch = globalThis.fetch;
@@ -21,7 +87,7 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
         extent: url.searchParams.get('bbox')!.split(',').map(Number), source: 'test', observed_at: null, reference_date: null }));
   };
   const wait = () => new Promise<void>(resolve => setTimeout(resolve, 250));
-  const view: AtlasViewport = { bounds: [126.1, 37.1, 126.2, 37.2], zoom: 17 };
+  const view: AtlasViewport = { bounds: [126.1, 37.1, 126.12, 37.12], zoom: 17 };
   let renderer: ReactTestRenderer;
   let latest: ReturnType<typeof useAtlasLayers>;
   function Harness({ viewport }: { viewport: AtlasViewport }) {
@@ -30,17 +96,18 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
   }
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
+    await act(async () => {
+      for (const input of renderer!.root.findAllByType('input').slice(0, 2)) input.props.onChange({ currentTarget: { checked: false } });
+    });
     await act(wait);
-    assert.equal(calls.length, 0);
+    assert.equal(calls.length, 1);
     const checkbox = renderer!.root.findAllByType('input')[1];
-    const select = renderer!.root.findByType('select');
     await act(async () => {
       checkbox.props.onChange({ currentTarget: { checked: true } });
-      select.props.onChange({ currentTarget: { value: 'LT_C_UQ111' } });
     });
     await act(wait);
     assert.equal(calls.length, 2);
-    const moved: AtlasViewport = { bounds: [126.2, 37.1, 126.3, 37.2], zoom: 18 };
+    const moved: AtlasViewport = { bounds: [126.12, 37.1, 126.14, 37.12], zoom: 18 };
     await act(async () => { renderer!.update(<Harness viewport={moved} />); });
     assert.ok(calls[0].signal.aborted && calls[1].signal.aborted);
     await act(wait);
@@ -73,4 +140,44 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
     globalThis.fetch = previousFetch;
     Object.assign(globalThis, { window: previousWindow, IS_REACT_ACT_ENVIRONMENT: false });
   }
+});
+
+
+test('planning layers can overlap and preferences survive site changes', async () => {
+  const oldFetch = globalThis.fetch;
+  const oldWindow = globalThis.window;
+  Object.assign(globalThis, { window: globalThis, IS_REACT_ACT_ENVIRONMENT: true });
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input), 'http://local');
+    const layer = url.searchParams.get('layer')!;
+    calls.push(layer);
+    return new Response(JSON.stringify({ type: 'FeatureCollection', coverage: 'unknown', state: 'ok', layer,
+      extent: url.searchParams.get('bbox')!.split(',').map(Number), source: 'fixture', observed_at: null,
+      reference_date: null, features: [{type: 'Feature', properties: { label: layer === 'LT_C_UQ111' ? '준공업지역' : '경관지구' },
+        geometry: {type: 'Polygon', coordinates: [[[126,37],[127,37],[127,38],[126,37]]]}}] }));
+  };
+  const view: AtlasViewport = { bounds: [126.1, 37.1, 126.12, 37.12], zoom: 17 };
+  let latest: ReturnType<typeof useAtlasLayers>;
+  let renderer: ReactTestRenderer;
+  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site); return latest.controls; }
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 250));
+  try {
+    await act(async () => { renderer = create(<Harness site="one" />); });
+    await act(async () => {
+      for (const input of renderer!.root.findAllByType('input').slice(0, 2)) input.props.onChange({ currentTarget: { checked: false } });
+    });
+    await act(wait);
+    const landscape = renderer!.root.findAllByType('input')[3];
+    await act(async () => { landscape.props.onChange({ currentTarget: { checked: true } }); });
+    await act(wait);
+    assert.deepEqual(calls, ['LT_C_UQ111', 'LT_C_UQ121']);
+    assert.deepEqual(latest!.planning.features.map(f => f.properties?.layer), ['LT_C_UQ111', 'LT_C_UQ121']);
+    await act(async () => { renderer!.update(<Harness site="two" />); });
+    await act(wait);
+    assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
+    assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
+    assert.equal(calls.length, 2);
+    await act(async () => { renderer!.unmount(); });
+  } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, {window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false}); }
 });

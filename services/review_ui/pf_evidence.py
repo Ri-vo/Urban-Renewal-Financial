@@ -1,0 +1,129 @@
+"""Read-only API for shared external PF evidence."""
+import re
+from urllib.parse import parse_qs, unquote
+
+from .atlas_parcels import InventoryUnavailable
+from .source_geo_postgres import connection
+
+ROUTE = re.compile(r'/api/pf/(?:(sites)/([^/]+)(?:/(facilities|events))?|(facilities|disclosures)/([^/]+))')
+CONFLICT = """EXISTS (
+    SELECT 1 FROM pf.observations other
+    WHERE other.facility_id=o.facility_id AND other.as_of_date=o.as_of_date
+      AND other.field=o.field
+      AND (other.payload->>'tranche') IS NOT DISTINCT FROM (o.payload->>'tranche')
+      AND (other.payload->>'unit') IS NOT DISTINCT FROM (o.payload->>'unit')
+      AND (other.payload->>'field_semantics') IS NOT DISTINCT FROM (o.payload->>'field_semantics')
+      AND other.payload->'value' <> 'null'::jsonb AND other.payload->'value' <> o.payload->'value'
+)"""
+OBSERVATIONS = f"""SELECT jsonb_build_object(
+    'observation_id', o.observation_id, 'facility_id', o.facility_id,
+    'receipt_no', o.receipt_no, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
+    'conflicting', {CONFLICT}, 'observation', o.payload,
+    'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
+        FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb)
+    ) FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)"""
+SITE = """EXISTS (SELECT 1 FROM pf.site_links l
+    WHERE l.observation_id=o.observation_id AND l.site_id=%s AND l.status='verified')"""
+
+
+def page_rows(db, sql, where, params, order_by, offset, limit):
+    result = db.execute(sql + ' WHERE ' + where + ' ORDER BY ' + order_by + ' LIMIT %s OFFSET %s',
+                        (*params, limit + 1, offset)).fetchall()
+    return [row[0] for row in result[:limit]], offset + limit if len(result) > limit else None
+
+
+def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=connection):
+    with connect() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        result = {'status': 'evidence_available', 'absence_implies_no_debt': False}
+        if kind == 'sites':
+            links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l
+                JOIN catalog.redevelopment_projects p ON p.snapshot_id=l.snapshot_id
+                  AND l.source_key=p.snapshot_id || ':' || p.source_row::text
+                WHERE l.relation_status='reviewed_project_identity' AND
+                    (l.site_key=%s OR l.source_key=%s OR l.attributes->>'official_project_id'=%s)""",
+                               (identifier, identifier, identifier)).fetchall()
+            site = links[0][0] if len(links) == 1 else None
+            result.update(site_id=site, requested_site_id=identifier)
+            if not site:
+                return 200, {**result, 'status': 'unresolved_site_identity', 'items': [], 'next_offset': None}
+            where, params = SITE, (site,)
+            if resource == 'facilities':
+                sql = """SELECT to_jsonb(f) FROM pf.facilities f"""
+                where = 'EXISTS (SELECT 1 FROM pf.observations o WHERE o.facility_id=f.facility_id AND ' + SITE + ')'
+                order_by = 'f.facility_id'
+            elif resource == 'events':
+                sql = """SELECT to_jsonb(e) || jsonb_build_object(
+                    'receipt_no', o.receipt_no, 'facility_id', o.facility_id,
+                    'observation', o.payload, 'metadata', s.metadata)
+                    FROM pf.events e JOIN pf.observations o USING(observation_id)
+                    JOIN evidence.source_snapshots s USING(snapshot_id)"""
+                order_by = 'e.event_date NULLS LAST, e.event_id'
+            else:
+                sql, order_by = OBSERVATIONS, 'o.as_of_date DESC NULLS LAST, o.observation_id'
+            result['unresolved_observations'] = db.execute("""SELECT count(DISTINCT observation_id)
+                FROM pf.site_links WHERE site_id=%s AND status IN ('candidate','ambiguous')""", (site,)).fetchone()[0]
+        elif kind == 'facilities':
+            info = db.execute('SELECT to_jsonb(f) FROM pf.facilities f WHERE facility_id=%s',
+                              (identifier,)).fetchone()
+            if not info:
+                return 404, {'status': 'facility_not_found'}
+            result['facility'] = info[0]
+            result['relationships'] = [row[0] for row in db.execute("""SELECT to_jsonb(r)
+                FROM pf.relationships r WHERE from_facility=%s OR to_facility=%s
+                ORDER BY relationship_id LIMIT 200""", (identifier, identifier)).fetchall()]
+            sql, where, params, order_by = OBSERVATIONS, 'o.facility_id=%s', (identifier,), 'o.as_of_date DESC NULLS LAST, o.observation_id'
+        else:
+            info = db.execute('SELECT to_jsonb(d) FROM pf.disclosures d WHERE receipt_no=%s',
+                              (identifier,)).fetchone()
+            if not info:
+                return 404, {'status': 'disclosure_not_found'}
+            result['disclosure'] = info[0]
+            result['versions'] = [row[0] for row in db.execute("""SELECT jsonb_build_object(
+                'snapshot_id', snapshot_id, 'metadata', metadata, 'sha256', sha256)
+                FROM evidence.source_snapshots
+                WHERE source_id LIKE 'pf:%%' AND metadata->>'receipt_no'=%s
+                ORDER BY snapshot_id LIMIT 200""", (identifier,)).fetchall()]
+            result['amended_by'] = [row[0] for row in db.execute("""SELECT DISTINCT metadata->>'receipt_no'
+                FROM evidence.source_snapshots WHERE source_id LIKE 'pf:%%'
+                AND metadata->>'amendment_receipt_no'=%s AND metadata ? 'receipt_no'
+                ORDER BY 1 LIMIT 200""", (identifier,)).fetchall()]
+            sql, where, params, order_by = OBSERVATIONS, 'o.receipt_no=%s', (identifier,), 'o.observation_id'
+        items, next_offset = page_rows(db, sql, where, params, order_by, offset, limit)
+        if not items:
+            result['status'] = ('unresolved_site_identity' if result.get('unresolved_observations')
+                                else 'no_disclosure_evidence')
+        for item in items:
+            if item.get('conflicting'):
+                evidence = item['observation']
+                evidence['conflicting_value'] = evidence['value']
+                evidence['value'] = None
+                evidence['verification_status'] = 'conflicting'
+        return 200, {**result, 'items': items, 'next_offset': next_offset}
+
+
+def dispatch(handler, parsed):
+    from services.x1_consumer.sessions import SessionError
+
+    match = ROUTE.fullmatch(parsed.path)
+    if not match:
+        return handler.respond(404, {'error': 'pf_route_not_found'})
+    site, site_id, resource, object_kind, object_id = match.groups()
+    identifier = unquote(site_id or object_id)
+    try:
+        handler.check_origin()
+        raw = parse_qs(parsed.query, strict_parsing=True, max_num_fields=2, keep_blank_values=True)
+        if any(k not in ('offset', 'limit') or len(v) != 1 for k, v in raw.items()):
+            raise ValueError
+        offset = int(raw.get('offset', ['0'])[0])
+        limit = int(raw.get('limit', ['100'])[0])
+        if not 0 <= offset <= 1000000 or not 1 <= limit <= 200 or not re.fullmatch(r'[A-Za-z0-9:._-]{1,220}', identifier):
+            raise ValueError
+    except ValueError:
+        return handler.respond(400, {'error': 'invalid_pf_query'})
+    except SessionError as error:
+        return handler.respond(error.status, {'error': error.code})
+    try:
+        return handler.respond(*query(site or object_kind, identifier, resource, offset=offset, limit=limit))
+    except InventoryUnavailable:
+        return handler.respond(503, {'error': 'pf_evidence_database_unavailable'})

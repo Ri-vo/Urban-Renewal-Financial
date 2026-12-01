@@ -595,6 +595,9 @@ class Handler(ApiHandler):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
             return self.readiness()
+        if parsed.path.startswith('/api/pf/'):
+            from .pf_evidence import dispatch
+            return dispatch(self, parsed)
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)

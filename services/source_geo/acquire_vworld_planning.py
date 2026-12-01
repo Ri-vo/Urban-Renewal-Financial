@@ -1,0 +1,190 @@
+"""Resume a serial VWorld acquisition through a private loopback worker.
+
+Requires SOURCE_GEO_POSTGRES_DSN and the IAP-forwarded VWORLD_WORKER_PORT.
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import socket
+from datetime import datetime, timezone
+
+import psycopg
+from psycopg.types.json import Jsonb
+from shapely.geometry import box, shape
+
+from services.review_ui.atlas_planning import LAYERS, parse_page
+
+EDITION = 'sgis-2025q2-11-31'
+DATASET = 'vworld:planning:20261201'
+CONFIG = {'dataset': DATASET, 'boundary_edition': EDITION, 'grid_degrees': 0.03,
+          'layers': sorted(LAYERS), 'page_size': 100, 'worker_concurrency': 1}
+DIGEST = hashlib.sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdigest()
+SID = DATASET + ':' + DIGEST
+
+
+def subdivisions(bounds):
+    x0, y0, x1, y1 = bounds
+    xm, ym = (x0+x1)/2, (y0+y1)/2
+    return [(x0,y0,xm,ym), (xm,y0,x1,ym), (x0,ym,xm,y1), (xm,ym,x1,y1)]
+
+
+def tiles(bounds, geometry):
+    x0,y0,x1,y1 = bounds
+    nx, ny = max(1,math.ceil((x1-x0)/.03)), max(1,math.ceil((y1-y0)/.03))
+    for i in range(nx):
+        for j in range(ny):
+            b = (x0+(x1-x0)*i/nx, y0+(y1-y0)*j/ny,
+                 x0+(x1-x0)*(i+1)/nx, y0+(y1-y0)*(j+1)/ny)
+            if geometry.intersects(box(*b)):
+                yield i,j,b
+
+
+def initialise(conn):
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("""INSERT INTO evidence.source_snapshots(snapshot_id,source_id,sha256,acquired_at,status,metadata)
+            VALUES (%s,%s,%s,now(),'acquiring',%s) ON CONFLICT DO NOTHING""", (SID,DATASET,DIGEST,Jsonb(CONFIG)))
+        row = cur.execute('SELECT source_id,sha256,metadata FROM evidence.source_snapshots WHERE snapshot_id=%s',(SID,)).fetchone()
+        if row != (DATASET,DIGEST,CONFIG):
+            raise ValueError('acquisition configuration conflict')
+        boundaries = cur.execute("""SELECT code, public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
+            FROM geo.administrative_boundaries WHERE edition=%s AND level='sigungu' ORDER BY code""",(EDITION,)).fetchall()
+        if len(boundaries) != 69:
+            raise ValueError('unexpected administrative boundary edition')
+        rows=[]
+        for code, data in boundaries:
+            geom=shape(json.loads(data))
+            for i,j,b in tiles(geom.bounds,geom):
+                for layer in LAYERS:
+                    key=f'{layer}:{code}:{i}:{j}'
+                    payload={'layer':layer,'region':code[:2], 'admin_code':code,'bounds':b,'depth':0,'state':'pending'}
+                    rows.append((SID,key,code,Jsonb(payload)))
+        with cur.connection.cursor() as batch:
+            batch.executemany("""INSERT INTO evidence.source_records(snapshot_id,record_key,source_identifier,status,payload)
+                VALUES (%s,%s,%s,'planning_partition',%s) ON CONFLICT DO NOTHING""",rows)
+    return len(rows)
+
+
+def fetch(worker, layer, bounds):
+    features=[]; total0=None
+    for page in range(1,6):
+        worker.stdin.write(json.dumps({'layer':layer,'bounds':bounds,'page':page})+'\n'); worker.stdin.flush()
+        line=worker.stdout.readline()
+        if not line:
+            raise RuntimeError('worker_terminated')
+        result=json.loads(line)
+        if result.get('http') != 200:
+            raise RuntimeError('worker_http_or_transport:'+str(result.get('http',result.get('transport_error'))) + ':' + str(result.get('input_length')) + ':' + str(result.get('starts_object'))+':'+str(result.get('short_input_codes')))
+        if result.get('non_json'):
+            raise RuntimeError('provider_non_json:'+str(result.get('content_type'))+':'+str(result.get('bytes')))
+        body=result['body']; data=body.get('response',{})
+        if data.get('status') not in ('OK','NOT_FOUND'):
+            raise RuntimeError('provider_error:'+str(data.get('error',{}).get('code','unknown')))
+        try:
+            rows,total,pages=parse_page(body,page)
+        except ValueError as exc:
+            if str(exc)=='planning_feature_limit': return None, page
+            raise RuntimeError(str(exc)) from exc
+        if total >= 500: return None, page
+        if total0 is not None and total != total0: raise RuntimeError('provider_total_changed')
+        total0=total; features.extend(rows)
+        if page >= pages: return features,page
+    raise RuntimeError('pagination_incomplete')
+
+
+def write_partition(conn, key, payload, features, requests):
+    invalid=[]; conflicts=[]; duplicate_response=[]; seen=set(); duplicates=0; inserted=0
+    observed=datetime.now(timezone.utc).isoformat()
+    with conn.transaction(), conn.cursor() as cur:
+        for ordinal,feature in enumerate(features):
+            fid=feature.get('id'); raw=feature.get('properties'); geometry=feature.get('geometry')
+            try:
+                g=shape(geometry)
+                if not isinstance(fid,str) or not fid.startswith(payload['layer']+'.') or not isinstance(raw,dict) or g.is_empty or not g.is_valid or g.geom_type not in ('Polygon','MultiPolygon') or not g.intersects(box(*payload['bounds'])):
+                    raise ValueError('invalid feature')
+            except Exception:
+                invalid.append(str(fid))
+                cur.execute("""INSERT INTO evidence.source_records VALUES (%s,%s,%s,'planning_invalid',%s)
+                    ON CONFLICT DO NOTHING""",(SID,key+':invalid:'+str(ordinal),str(fid),Jsonb(feature)))
+                continue
+            attrs={'layer':payload['layer'],'provider_id':fid,'properties':raw,'source_crs':'EPSG:4326',
+                   'first_observed_at':observed,'first_partition':key}
+            if fid in seen:
+                duplicate_response.append(fid)
+            seen.add(fid)
+            geom=json.dumps(geometry,separators=(',',':'))
+            cur.execute("""INSERT INTO geo.planning_zones(snapshot_id,source_key,zone_code,zone_name,status,attributes,geom)
+                VALUES (%s,%s,%s,%s,'vworld_spatial_unverified',%s,
+                public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),4326),5186)) ON CONFLICT DO NOTHING""",
+                (SID,fid,raw.get('atrb_se'),raw.get('dgm_nm') or raw.get('uname'),Jsonb(attrs),geom))
+            if cur.rowcount: inserted+=1; continue
+            row=cur.execute("""SELECT attributes->'properties'=%s AND public.ST_Equals(geom,
+                public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),4326),5186))
+                FROM geo.planning_zones WHERE snapshot_id=%s AND source_key=%s""",(Jsonb(raw),geom,SID,fid)).fetchone()
+            if row and row[0]: duplicates+=1
+            else:
+                conflicts.append(fid)
+                cur.execute("""INSERT INTO evidence.source_records VALUES (%s,%s,%s,'planning_conflict',%s)
+                    ON CONFLICT DO NOTHING""",(SID,key+':conflict:'+str(ordinal),fid,Jsonb(feature)))
+        payload.update(state='partial' if invalid or conflicts or duplicate_response else 'success' if features else 'empty',
+                       acquired_at=observed, requests=requests, returned=len(features), inserted=inserted,
+                       duplicates=duplicates, invalid_ids=invalid, conflict_ids=conflicts,
+                       duplicate_response_ids=duplicate_response)
+        cur.execute('UPDATE evidence.source_records SET payload=%s WHERE snapshot_id=%s AND record_key=%s',
+                    (Jsonb(payload),SID,key))
+    return payload
+
+
+def run(conn, worker, limit):
+    done=0
+    while limit is None or done<limit:
+        row=conn.execute("""SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s
+            AND status='planning_partition' AND payload->>'state'='pending' ORDER BY record_key LIMIT 1""",(SID,)).fetchone()
+        if not row: break
+        key,payload=row
+        try:
+            features,requests=fetch(worker,payload['layer'],payload['bounds'])
+            if features is None:
+                if payload['depth']>=12: raise RuntimeError('subdivision_depth_exceeded')
+                with conn.transaction(), conn.cursor() as cur:
+                    for n,b in enumerate(subdivisions(payload['bounds'])):
+                        child=dict(payload,bounds=b,depth=payload['depth']+1,state='pending')
+                        cur.execute("INSERT INTO evidence.source_records VALUES (%s,%s,%s,'planning_partition',%s) ON CONFLICT DO NOTHING",
+                                    (SID,key+'.'+str(n),payload['admin_code'],Jsonb(child)))
+                    payload.update(state='split',requests=requests)
+                    cur.execute('UPDATE evidence.source_records SET payload=%s WHERE snapshot_id=%s AND record_key=%s',(Jsonb(payload),SID,key))
+            else: write_partition(conn,key,payload,features,requests)
+            done+=1
+            print(json.dumps({'partition':key,'state':payload['state'],'processed':done},ensure_ascii=False),flush=True)
+        except Exception as exc:
+            payload.update(state='failed',error=str(exc)[:200],failed_at=datetime.now(timezone.utc).isoformat())
+            with conn.transaction():
+                conn.execute('UPDATE evidence.source_records SET payload=%s WHERE snapshot_id=%s AND record_key=%s',(Jsonb(payload),SID,key))
+            print(json.dumps({'partition':key,'state':'failed','error':str(exc)[:200]}),flush=True)
+            raise
+    return done
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--limit',type=int)
+    parser.add_argument('--retry-failed',action='store_true')
+    args=parser.parse_args()
+    dsn=os.environ['SOURCE_GEO_POSTGRES_DSN']
+    worker_port=int(os.environ['VWORLD_WORKER_PORT'])
+    with psycopg.connect(dsn,autocommit=True) as conn:
+        if conn.execute('SELECT current_database()').fetchone()[0]!='source_geo': raise ValueError('wrong database')
+        print('initial_partitions',initialise(conn),flush=True)
+        if args.retry_failed:
+            conn.execute("UPDATE evidence.source_records SET payload=jsonb_set(payload,'{state}',to_jsonb('pending'::text)) WHERE snapshot_id=%s AND status='planning_partition' AND payload->>'state'='failed'",(SID,))
+        with socket.create_connection(('127.0.0.1',worker_port),timeout=60) as sock:
+            sock.settimeout(120)
+            with sock.makefile('rw',encoding='utf8',newline='\n',buffering=1) as stream:
+                class Worker:
+                    stdin=stream
+                    stdout=stream
+                run(conn,Worker(),args.limit)
+
+
+if __name__=='__main__': main()

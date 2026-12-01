@@ -1,0 +1,73 @@
+import io
+import json
+
+import pytest
+from shapely.geometry import box
+
+from services.source_geo.acquire_vworld_planning import fetch, subdivisions, tiles, write_partition
+
+
+class Worker:
+    def __init__(self, responses):
+        self.stdin=io.StringIO()
+        self.stdout=io.StringIO(''.join(json.dumps(x)+'\n' for x in responses))
+
+
+def response(total, page, features):
+    return {'http':200,'body':{'response':{'status':'OK','record':{'total':str(total),'current':str(len(features))},
+        'page':{'total':str((total+99)//100),'current':str(page)},
+        'result':{'featureCollection':{'features':features}}}}}
+
+
+def test_partition_grid_covers_boundary_and_split_preserves_bbox():
+    geometry=box(0,0,.04,.04)
+    cells=list(tiles(geometry.bounds,geometry))
+    assert len(cells)==4
+    assert all((b[2]-b[0])<=.03 and (b[3]-b[1])<=.03 for _,_,b in cells)
+    assert sum(box(*x).area for x in subdivisions((0,0,4,2)))==8
+
+
+def test_fetch_all_pages():
+    worker=Worker([response(101,1,[{'id':str(i)} for i in range(100)]),response(101,2,[{'id':'100'}])])
+    features,requests=fetch(worker,'LT_C_UQ111',(0,0,1,1))
+    assert len(features)==101 and requests==2
+    assert len(worker.stdin.getvalue().splitlines())==2
+
+
+def test_exact_ceiling_splits_without_accepting_truncated_result():
+    worker=Worker([response(500,1,[{}]*100)])
+    assert fetch(worker,'LT_C_UQ111',(0,0,1,1))==(None,1)
+
+
+def test_provider_errors_are_not_empty_results():
+    worker=Worker([{'http':200,'body':{'response':{'status':'ERROR','error':{'code':'LIMIT_EXCEEDED'}}}}])
+    with pytest.raises(RuntimeError,match='LIMIT_EXCEEDED'):
+        fetch(worker,'LT_C_UQ111',(0,0,1,1))
+
+
+def test_valid_features_survive_invalid_and_conflict():
+    class Cursor:
+        rowcount = 0
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def execute(self,sql,params):
+            if sql.startswith('INSERT'):
+                self.rowcount = int(params[1].endswith('.new'))
+            elif sql.startswith('SELECT'):
+                self.result = (False,)
+            return self
+        def fetchone(self): return self.result
+    class Transaction:
+        def __enter__(self): pass
+        def __exit__(self,*args): pass
+    class Connection:
+        def cursor(self): return Cursor()
+        def transaction(self): return Transaction()
+    geom=box(0,0,1,1).__geo_interface__
+    def feature(fid, geometry):
+        return {'id':'LT_C_UQ111.'+fid,'properties':{'uname':'test'},'geometry':geometry}
+    payload={'layer':'LT_C_UQ111','bounds':(0,0,2,2)}
+    result=write_partition(Connection(),'p',payload,[feature('new',geom),feature('conflict',geom),feature('bad',None)],1)
+    assert result['state']=='partial'
+    assert result['inserted']==1 and result['conflict_ids']==['LT_C_UQ111.conflict']
+    assert result['invalid_ids']==['LT_C_UQ111.bad']

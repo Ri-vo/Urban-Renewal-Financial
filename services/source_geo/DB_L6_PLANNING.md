@@ -7,3 +7,11 @@
 승인된 별도 관리 DSN을 `SOURCE_GEO_POSTGRES_DSN`으로 프로세스에만 주입하고 `python -m services.source_geo.ingest_recorded_planning_geometry`를 실행한다. 원본 패킷 해시, 레코드 수, ID 및 geometry를 검증하고 기존 키가 다르면 전체 트랜잭션을 롤백한다. 최초 13건 삽입, 재실행 신규 0건이었다. 기존 `attribute_only_unverified` 무도형 576,709건은 보존됐다. PostGIS에서 13건 모두 유효, SRID 5186, 기존 `planning_zones_geom_gist` 확인. 고척 표본점 (126.8604,37.5084) 교차 2건. 실제 `peak_source_geo_reader` 로그인으로 13건을 읽었고 해당 테이블 SELECT 허용/INSERT 불허를 확인했다. 경기 및 나머지 레이어는 아직 공간 적재 0건이며 수집되지 않았다.
 
 검증: `python -m pytest -q tests/test_source_geo_l5b.py tests/test_atlas_planning.py` 13 passed, 5 subtests; 별도 실제 DB 반복 적재 및 위 SQL 조회. 이 테스트는 광역 수집이나 전체 커버리지 검증이 아니다. 원본 구역의 정확성, 갱신일 및 법적 효력은 미검증이다.
+
+## 광역 수집과 재개
+
+SGIS `sgis-2025q2-11-31` 시군구 형상의 bbox를 최대 0.03도 격자로 나누고 해당 형상과 교차하는 격자만 4개 레이어 각각에 할당한다. 69개 시군구에서 최초 8,340개 파티션을 만들었다. 공급자 총계 500건 이상 또는 기존 페이지 제한을 넘으면 사분할하며 각 자식 단위를 독립적으로 기록한다. 100건 페이지의 총계·현재 페이지·건수를 기존 Atlas 파서로 검사한다. 한 번에 한 요청, 최소 1초 간격으로 실행하고 공급자 또는 전송 오류가 발생하면 중단한다. 이 속도는 공급자 계정의 실제 할당량을 뜻하지 않는다.
+
+수집 판본의 `evidence.source_snapshots` ID는 `vworld:planning:20261201:<설정 해시>` 형식의 설정 해시이며 원천 데이터의 해시가 아니다. 정확한 ID는 `SELECT snapshot_id FROM evidence.source_snapshots WHERE source_id='vworld:planning:20261201'`로 확인한다. 같은 snapshot의 `evidence.source_records`에서 `status='planning_partition'`인 각 행의 `payload.state`는 `pending`, `split`, `success`, `empty`, `partial`, `failed`다. `success`와 `empty`만 완료된 리프이며 `split`은 자식 상태를 확인해야 한다. 부분·실패와 미수집을 완료로 취급하지 않는다. 원본 피처 ID별로 `geo.planning_zones`에 속성, 최초 관측 시각과 파티션, 5186 기하를 저장한다. 같은 ID와 동일 속성·형상은 중복으로 세고 다른 형상 또는 속성은 충돌로 격리한다. 유효하지 않은 형상과 충돌의 세부 원문은 추후 재개하는 워커에서 evidence 행에 보존한다.
+
+기존 Windows/GCP 인증과 VM sudo 권한을 쓰는 실행 명령은 `python -m services.source_geo.run_vworld_iap`; 실패된 파티션을 원인 해결 후 재시도할 때는 `python -m services.source_geo.run_vworld_iap --retry-failed`이다. 비밀은 프로세스 메모리와 VM 내 파이프에만 전달되며 관리 DB 접속은 로컬 IAP 터널, 수집 워커는 VM 루프백에 바인딩한다. 단일 실행자만 사용한다. 이미 성공·빈 결과로 기록된 파티션은 요청하지 않는다. 이 절차는 제품 런타임이나 공개 API를 변경하지 않는다.

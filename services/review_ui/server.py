@@ -53,7 +53,7 @@ def atlas_layer_response(query, retrieve, retrieve_map=None):
     return {**result, 'features': [
         {'type': feature['type'], 'geometry': feature['geometry'],
          'properties': {key: value for key, value in feature['properties'].items()
-                        if key in ('building_id', 'label', 'code')}}
+                        if key in ('building_id', 'label', 'code', 'provider_id', 'geometry_quality', 'dataset_edition')}}
         for feature in result['features']
     ]}
 
@@ -233,14 +233,21 @@ class Handler(ApiHandler):
                 return self.respond(409, {'error': 'parcel_selection_stale'})
             parcel = matches[0]['properties']
             if parsed.path.endswith('/parcel-details'):
-                from .atlas_designations import lookup_designations
+                from .atlas_designations import spatial_designations
+
+                try:
+                    planning = parcel_intersections(matches[0]['geometry'], pnu, edition)
+                except InventoryUnavailable:
+                    from .atlas_planning import LAYERS
+                    planning = [{'layer': layer, 'state': 'unavailable', 'coverage': 'unknown',
+                                 'matches': [], 'legal_status': 'reference_only_needs_expert'} for layer in LAYERS]
 
                 return self.respond(200, {
                     'pnu': pnu, 'source_edition': edition, 'reference_date': parcel.get('reference_date'),
                     'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
-                    'designations': lookup_designations(pnu),
-                    'planning': parcel_intersections(matches[0]['geometry']),
+                    'designations': spatial_designations(planning),
+                    'planning': planning,
                     'notices': PARCEL_NOTICES.get(pnu, []),
                 })
         except InventoryUnavailable:

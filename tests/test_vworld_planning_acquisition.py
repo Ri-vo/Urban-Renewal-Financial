@@ -80,7 +80,7 @@ def test_recover_invalid_evidence_stores_only_requested_ids_and_fails_closed():
 
 def test_reconciliation_uses_transactional_sql():
     class Connection:
-        def execute(self, sql): self.sql = sql
+        def execute(self, sql, params=None): self.sql = sql
     conn=Connection()
     reconcile_geometry(conn)
     assert 'pg_advisory_xact_lock' in conn.sql

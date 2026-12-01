@@ -45,9 +45,11 @@ const details = z.object({
   pnu, source_edition: z.string(),
   reference_date: z.string().nullish(), map_area_m2: area.nullish(),
   official_area: z.object({ value_m2: area, source: z.string() }).nullable(),
-  designations: z.object({ source: z.string(), groups: z.object({
+  designations: z.object({ source: z.string(), limitation: z.string().optional(), groups: z.object({
     zone: z.object({ items: z.array(z.object({ name: z.string().nullable() })) }),
   }) }),
+  planning: z.array(z.object({ layer: z.string(), state: z.string(), partial_reasons: z.array(z.string()).default([]),
+    matches: z.array(z.object({ geometry_quality: z.string().optional() })).default([]) })).default([]),
   notices: z.array(z.object({ label: z.string() })).default([]),
   membership: membership.optional(),
 });

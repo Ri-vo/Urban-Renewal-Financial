@@ -114,3 +114,24 @@ def lookup_designations(pnu):
         return designation_result(state)
     except requests.RequestException:
         return designation_result('failed')
+
+
+def spatial_designations(planning):
+    """Show supported spatial references; broader NED attribute coverage is unavailable."""
+    result = designation_result('unavailable')
+    result.update(source='VWorld 계획 공간자료 · PostGIS', state='partial',
+                  limitation='공간 교차 참고자료이며 기존 필지별 토지이용 전체 지정·저촉 정보는 미제공',
+                  legal_status='reference_only_needs_expert')
+    kinds = {'LT_C_UQ111': 'zone', 'LT_C_UQ121': 'district', 'LT_C_UQ123': 'district',
+             'LT_C_UPISUQ161': 'district_unit_plan'}
+    for layer in planning:
+        group = result['groups'][kinds[layer['layer']]]
+        for match in layer['matches']:
+            item = {'name': match.get('label'), 'code': match.get('code'),
+                    'relation': match.get('relation'), 'geometry_quality': match.get('geometry_quality'),
+                    'dataset_edition': match.get('dataset_edition')}
+            if item not in group['items']:
+                group['items'].append(item)
+        if group['items']:
+            group['state'] = 'partial'
+    return result

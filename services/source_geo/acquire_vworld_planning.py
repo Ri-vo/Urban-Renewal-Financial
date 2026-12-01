@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import socket
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,7 +19,9 @@ from shapely.geometry import box, shape
 from services.review_ui.atlas_planning import LAYERS, parse_page
 
 EDITION = 'sgis-2025q2-11-31'
-DATASET = 'vworld:planning:20261201'
+DATASET = os.environ.get('PLANNING_DATASET', 'vworld:planning:20261201')
+if not re.fullmatch(r'vworld:planning:[A-Za-z0-9_-]{1,64}', DATASET):
+    raise ValueError('invalid_planning_dataset')
 CONFIG = {'dataset': DATASET, 'boundary_edition': EDITION, 'grid_degrees': 0.03,
           'layers': sorted(LAYERS), 'page_size': 100, 'worker_concurrency': 1}
 DIGEST = hashlib.sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdigest()
@@ -212,6 +215,7 @@ def recover_invalid_evidence(conn, worker):
 def reconcile_geometry(conn):
     """Apply the same transactional repair policy after future acquisitions."""
     sql = (Path(__file__).with_name('recover_vworld_planning.sql')).read_text(encoding='utf8')
+    conn.execute("SELECT set_config('urf.planning_snapshot',%s,false)", (SID,))
     conn.execute(sql)
 
 
@@ -227,6 +231,8 @@ def main():
         if conn.execute('SELECT current_database()').fetchone()[0]!='source_geo': raise ValueError('wrong database')
         if not conn.execute('SELECT pg_try_advisory_lock(hashtext(%s))',(DATASET,)).fetchone()[0]:
             raise RuntimeError('planning_collector_already_running')
+        if conn.execute('SELECT 1 FROM geo.planning_validated_editions WHERE snapshot_id=%s', (SID,)).fetchone():
+            raise RuntimeError('planning_edition_already_validated')
         print('initial_partitions',initialise(conn),flush=True)
         if args.retry_failed:
             conn.execute("UPDATE evidence.source_records SET payload=jsonb_set(payload,'{state}',to_jsonb('pending'::text)) WHERE snapshot_id=%s AND status='planning_partition' AND payload->>'state'='failed'",(SID,))

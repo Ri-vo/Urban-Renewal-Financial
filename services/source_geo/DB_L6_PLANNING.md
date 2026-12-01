@@ -1,6 +1,41 @@
-# DB-L6 계획 공간자료: 보존 고척 캡처 부분 적재
+# DB-L6 계획 공간자료: PostGIS 참조지도와 판본 운영
 
-이 기록은 서울·경기 전체 수집 완료나 제품 활성화 승인이 아니다. 광역 수집, 분할·페이지네이션·쿼터·재개·커버리지 관리와 4개 레이어의 지역별 검증은 미완이다. 제품 API 전환과 운영 갱신은 후속 실행 범위다.
+## 제품 연동 및 운영 계약
+
+지도 `/api/atlas/planning`과 필지별 계획 교차는 `geo.planning_active_edition`의 검증된 단일 snapshot만 읽는다. 앱은 기존 Source & Geo 읽기 전용 연결을 사용하며 사용자 요청 중 VWorld를 호출하지 않는다. 지역 수집 자료의 원본 유효 형상과 기술 복구 참조 형상을 제공하고, 과거 고척 캡처·속성 전용·격리 형상은 중복 표시하지 않는다. 공급자 ID·속성·판본·형상 품질을 보존하며 없는 분류 코드는 만들지 않는다. 필지는 선택한 실제 PNU와 필지 판본의 PostGIS 형상을 사용한다. 기존 NED 필지별 지정·저촉 정보의 전체 범위는 이 4개 공간 레이어로 대체할 수 없어 명시적으로 미제공한다. 모든 결과는 법적 지정이나 금융 가정이 아닌 참고 교차다.
+
+요청 영역이 SGIS 수집 경계 밖을 포함하거나 해당 레이어의 미해결 파티션과 교차하면 기존 유효 형상은 반환하면서 `partial`과 사유를 표시한다. 결과가 없더라도 이 경우 부재를 확정하지 않는다. 최대 500건 초과 시 `truncated=true`와 `feature_limit`을 반환한다. 파티션 격자는 미해결 형상의 실제 면적이 아닌 불완전할 수 있는 검색 범위다. 여러 레이어는 응답 판본이 다르면 지도에서 혼합해 표시하지 않는다.
+
+2026-12-01 운영 활성 판본은 `vworld:planning:20261201:28e1912dc78288e3e7a67408150c435f5726b10f64605bf4880507abf1eeeb8b`이다. 원본 27,358건과 복구 83건(총 27,441건), 미해결 92 파티션 및 격리된 43 변형의 범위는 아래 기록과 같다. 활성화는 데이터의 법적 정확성이나 완전한 실세계 적용을 승인하지 않는다.
+
+### 갱신·검증·활성화·복귀
+
+`0006_planning_activation.sql`은 별도 유지보수 계정으로 한 번 적용한다. 런타임 reader는 두 판본 테이블을 SELECT만 한다. 수집자는 관리자 DB 연결과 기존 IAP/worker 비밀을 사용하며, 공개 앱에는 유지보수 자격 증명을 넣지 않는다. 다음 명령은 PowerShell에서 기존 Windows/IAP 운영 절차를 사용하는 예시다. 새 식별자는 실행마다 고유해야 하며 중단된 동일 수집을 재개할 때는 동일 식별자를 사용한다. 실행은 단일 수집자만 사용한다.
+
+```powershell
+$env:PLANNING_DATASET = 'vworld:planning:YYYYMMDD-refresh1'
+python -m services.source_geo.run_vworld_iap
+# 실패 원인을 해결한 뒤 동일 판본을 재개하는 경우:
+python -m services.source_geo.run_vworld_iap --retry-failed
+```
+
+수집기는 기존 파티션·체크포인트·원본 증거와 복구 SQL을 사용한다. 완전히 수집되지 않은 판본, 격자·자식 파티션 불일치, 미판정 충돌, 잘못된 형상, 승인 범위 밖의 미해결 커버리지는 검증을 통과하지 못한다. 검증 후 판본은 수집기와 복구 SQL에서 수정할 수 없다. 정확한 snapshot ID는 `evidence.source_snapshots`의 `source_id`로 조회한다. 별도 관리 연결 `SOURCE_GEO_POSTGRES_DSN`을 준비한 후:
+
+```powershell
+python -m services.source_geo.planning_editions validate '<snapshot-id>'
+python -m services.source_geo.planning_editions activate '<snapshot-id>'
+python -m services.source_geo.planning_editions rollback
+```
+
+검증과 활성화는 별도 단계다. 실패한 수집·검증은 활성 판본을 바꾸지 않는다. 활성화는 단일 트랜잭션에서 이전 판본을 보관하고 교체하며 복귀는 현재와 직전 판본을 원자적으로 교환한다. 첫 활성화에는 이전 판본이 없어 복귀 대상이 없다. 기존 판본 데이터와 원본 증거는 삭제하지 않는다. 독립 복구 SQL 실행은 새 미검증 판본에 한해 동일 세션에서 `SELECT set_config('urf.planning_snapshot','<snapshot-id>',false)`를 먼저 설정해야 한다.
+
+운영 DB 읽기 계정과 IAP 경유 검증에서 고척 지도 4건, 수원 지도 1건이 직접 SQL과 일치했고, 미해결 파티션은 결과를 보존하면서 부분 상태로 응답했다. 완전 빈 영역과 미해결 빈 영역은 각각 `no_result`와 `partial`이었다. 기술 복구 건과 500건 제한의 명시적 잘림을 확인했다. 고척 필지의 4개 레이어 교차와 실제 HTTP 응답도 확인했다. `ANALYZE geo.planning_zones` 이후 대표 지도·필지 공간 질의는 `planning_zones_geom_gist`를 사용했고 실행 시간은 각각 약 0.7ms·0.4ms였다. IAP 경유 앱 질의는 약 0.9–1.8초, 필지 4개 레이어는 약 1.7초였으며 네트워크와 부하에 따라 달라진다. 읽기 역할의 계획 테이블 쓰기는 거부됐다. 합성 판본의 검증 실패와 트랜잭션 내 활성화·복귀를 검사하고 합성 행은 롤백했다.
+
+회귀: `python -m pytest -q tests/test_planning_postgres.py tests/test_vworld_planning_acquisition.py tests/test_atlas_planning.py tests/test_atlas_designations.py tests/test_atlas_membership_api.py tests/test_source_geo_l5b.py tests/test_review_ui.py` (43 passed), `npm --prefix frontend run typecheck`, `npm --prefix frontend test` (182 passed), `npm --prefix frontend run build`. 합성 테스트는 공급자의 법적 정확성을 검증하지 않는다.
+
+## 실행 1 이력
+
+아래는 수집 당시 순서대로 남긴 역사 기록이다. 당시의 미완 표현과 수치는 위 현재 계약을 대체하지 않는다.
 
 2026-12-01 기존 Source & Geo DB에서 `r3:planning-zone:4dab3ac00e0189190765c61f34bdc6816fbfa1f087089c0078995b8fdb460a91` 원문 패킷을 해시 검증하고 `geo.planning_zones`로 투영했다. 2026-11-05 고척의 제한된 bbox(126.85681637,37.50692145,126.86400108,37.50988882)에서 수집된 LT_C_UQ111 13건이며 사업지 경계나 서울 전체가 아니다. 수집 시각과 원본 요청은 동일 DB의 `r3:localhost-manifest` 증거 패킷을 참조한다. 원본 ID와 전체 속성을 보존하고, 제공되지 않은 분류코드는 NULL로 둔다. 기존 KLIP/UPIS 속성 자료와 연결하지 않는다.
 

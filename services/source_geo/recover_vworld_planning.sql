@@ -2,9 +2,11 @@
 -- Original evidence and acquisition payloads remain unchanged. One transaction
 -- and the collector's advisory lock protect reconciliation from concurrent runs.
 BEGIN;
-SELECT pg_advisory_xact_lock(hashtext('vworld:planning:20261201'));
+SELECT pg_advisory_xact_lock(hashtext(split_part(current_setting('urf.planning_snapshot'),':',1)||':'||split_part(current_setting('urf.planning_snapshot'),':',2)||':'||split_part(current_setting('urf.planning_snapshot'),':',3)));
 DO $$ BEGIN
   IF current_database() <> 'source_geo' THEN RAISE EXCEPTION 'wrong database'; END IF;
+  IF EXISTS (SELECT 1 FROM geo.planning_validated_editions WHERE snapshot_id=current_setting('urf.planning_snapshot'))
+    THEN RAISE EXCEPTION 'validated planning edition is immutable'; END IF;
 END $$;
 
 CREATE TEMP TABLE recovery_observations ON COMMIT DROP AS
@@ -14,7 +16,7 @@ SELECT r.snapshot_id, r.record_key,
  r.source_identifier id,
  CASE WHEN r.status='planning_invalid_recovery' THEN r.payload->'feature' ELSE r.payload END feature
 FROM evidence.source_records r
-WHERE r.snapshot_id LIKE 'vworld:planning:20261201:%'
+WHERE r.snapshot_id = current_setting('urf.planning_snapshot')
  AND r.status IN ('planning_invalid','planning_invalid_recovery');
 
 CREATE TEMP TABLE recovery_variants ON COMMIT DROP AS
@@ -119,9 +121,9 @@ SELECT p.snapshot_id,'resolution:'||p.record_key,p.source_identifier,'planning_p
        AND a.props IS NOT DISTINCT FROM o.feature->'properties' AND a.geo IS NOT DISTINCT FROM o.feature->'geometry'
        AND a.decision='accepted')) THEN 'partial_unresolved_geometry'
   ELSE 'complete_with_derived_geometry' END)
-FROM evidence.source_records p WHERE p.snapshot_id LIKE 'vworld:planning:20261201:%' AND p.status='planning_partition'
+FROM evidence.source_records p WHERE p.snapshot_id = current_setting('urf.planning_snapshot') AND p.status='planning_partition' AND p.payload->>'state'<>'split'
 ON CONFLICT (snapshot_id,record_key) DO UPDATE SET payload=EXCLUDED.payload;
 
 SELECT split_part(original_reason,'[',1) AS reason,decision,count(*) FROM recovery_assessment GROUP BY 1,2 ORDER BY 1,2;
-SELECT payload->>'resolution',count(*) FROM evidence.source_records WHERE status='planning_partition_resolution' AND snapshot_id LIKE 'vworld:planning:20261201:%' GROUP BY 1 ORDER BY 1;
+SELECT payload->>'resolution',count(*) FROM evidence.source_records WHERE status='planning_partition_resolution' AND snapshot_id = current_setting('urf.planning_snapshot') GROUP BY 1 ORDER BY 1;
 COMMIT;

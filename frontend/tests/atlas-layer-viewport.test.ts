@@ -31,8 +31,8 @@ test('layer clients use actual viewport and their own API parameters', async () 
   }
 });
 
-test('planning does not request a viewport outside the provider extent or area limit', () => {
+test('planning uses an application area limit without the old provider extent', () => {
   assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.83, 37.51], zoom: 15 }), true);
   assert.equal(planningViewportSupported({ bounds: [126.8, 37.48, 126.84, 37.52], zoom: 15 }), false);
-  assert.equal(planningViewportSupported({ bounds: [123.99, 37.48, 124.01, 37.5], zoom: 17 }), false);
+  assert.equal(planningViewportSupported({ bounds: [123.99, 37.48, 124.01, 37.5], zoom: 17 }), true);
 });

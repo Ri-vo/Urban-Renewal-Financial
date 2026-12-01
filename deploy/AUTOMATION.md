@@ -29,6 +29,8 @@ sudo systemctl start peak-update.service
 
 ## 로그와 복구
 
+자동 배포는 기록된 현재 커밋의 조상 관계를 확인하고 Business 또는 Source & Geo 마이그레이션 파일이 달라진 후보를 건너뛴다. 이는 DB 적용 여부를 판정하는 것이 아닌 보수적 차단이다. 관리자가 별도 작업에서 스키마와 호환성을 검토·적용하고 안전한 수동 배포를 마친 뒤 자동 배포를 재개한다. 현재 기록이나 커밋이 없을 때에도 중단한다. 결과와 차단 사유는 `journalctl -u peak-update.service`에서 확인한다. 자동 배포 중지는 `sudo systemctl disable --now peak-update.timer`를 사용하며 진행 중인 서비스는 중단하지 않는다.
+
 ```sh
 sudo journalctl -u peak-update.service -n 150 --no-pager
 sudo systemctl list-timers peak-update.timer

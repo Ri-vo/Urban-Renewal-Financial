@@ -102,28 +102,67 @@ def disclosure_meta(receipt, rows, raw_hash=None):
 
 
 def research_aliases(root):
-    result = {}
+    curated = {}
     checks = read_json(root / 'r10-c4' / 'validation_results.json')
     for item in checks['dedupe']:
         receipt = None
         for text in item['rows']:
-            receipts = re.findall(r'\b[0-9]{14}\b', text)
-            if receipts:
-                receipt = receipts[-1]
-            for line in re.findall(r'(?<=L)\d+|(?<=·L)\d+', text):
-                result[receipt, int(line)] = item['facility_id']
-            if receipts and not re.search(r'L\d+', text):
-                result[receipt, None] = item['facility_id']
-    return result, checks
+            cited = re.findall(r'(?P<receipt>[0-9]{14})|L(?P<line>[0-9]+)', text)
+            for new_receipt, line in cited:
+                if new_receipt:
+                    receipt = new_receipt
+                elif receipt:
+                    curated[receipt, int(line)] = item['facility_id']
+    supported = defaultdict(set)
+    for track in TRACKS[1:]:
+        path = root / track / 'observations.json'
+        if not path.is_file():
+            continue
+        for row in read_json(path)['observations']:
+            receipt = row.get('source_document_id')
+            facility = row.get('facility_id')
+            location = row.get('source_location') or ''
+            if (not receipt or not facility or row.get('evidence_status') != 'observed'
+                    or row.get('verification_status') not in
+                    ('matches_independent_expected', 'matched_expected', 'spec_reproduced')):
+                continue
+            line = re.search(r'(?:^|#)L([0-9]+)(?:$|:C[0-9]+$)', location)
+            if line:
+                supported[receipt, int(line.group(1))].add(
+                    canonical_research_facility(facility))
+    return ({
+        **{location: next(iter(facilities)) for location, facilities in supported.items()
+           if len(facilities) == 1},
+        **curated,
+        **{(receipt, line, 'reviewed_c4'): facility for (receipt, line), facility in curated.items()},
+    }, checks)
 
 
-def curated_facility(research_id, receipt, location, aliases):
-    line = re.search(r'L(\d+)', location or '')
-    reviewed = aliases.get((receipt, int(line.group(1)) if line else None))
-    if reviewed:
-        return reviewed
-    # The two ledgers use distinct names for this explicitly reconciled source facility.
+def canonical_research_facility(research_id):
+    # R10-B1 and R10-C4 use different IDs for the explicitly reconciled facility.
     return {'BUBAL-BRIDGE': 'BD-BR', 'BUBAL-PF': 'BD-PF'}.get(research_id, research_id)
+
+
+def curated_facility(research_id, receipt, location, aliases, duplicates=()):
+    locators = [location, *duplicates]
+    matched = set()
+    explicitly_reviewed = set()
+    for locator in locators:
+        if not locator:
+            continue
+        source_receipt = re.match(r'([0-9]{14})\.', locator)
+        if source_receipt and source_receipt.group(1) != receipt:
+            continue
+        line = re.search(r'(?:^|#)L(\d+)', locator)
+        if line and (receipt, int(line.group(1))) in aliases:
+            coordinate = receipt, int(line.group(1))
+            matched.add(aliases[coordinate])
+            if (*coordinate, 'reviewed_c4') in aliases:
+                explicitly_reviewed.add(aliases[*coordinate, 'reviewed_c4'])
+    if len(explicitly_reviewed) == 1:
+        return next(iter(explicitly_reviewed))
+    return canonical_research_facility(research_id) if research_id else (
+        next(iter(matched)) if len(matched) == 1 else None)
 
 
 def research_row(row, track, receipt, aliases):
@@ -161,7 +200,7 @@ def research_row(row, track, receipt, aliases):
             'unit': 'KRW' if monetary else ('percent' if field == 'interest_rate' else original_unit),
             'source_location': location, 'source_file': row.get('source_file'),
             'reviewed_facility': curated_facility(None if track == 'r10-a' else row.get('facility_id'),
-                                                 receipt, location, aliases),
+                                                 receipt, location, aliases, row.get('duplicate_locations') or ()),
             'source_version': row.get('source_version'), 'source_row_id': row.get('obs_id'),
             'parser_version': row.get('parser_version') or f'{track}:retained-ledger-v1',
             'verification_status': state, 'evidence_status': (
@@ -272,6 +311,8 @@ def immutable(db, table, values, counters):
 def bind_site(db, receipt, row, reviewed_sites):
     mapping = reviewed_sites.get((receipt, row.get('source_location')), {})
     official = mapping.get('official_project_id') or row.get('project_id')
+    if not official and mapping.get('status') in ('candidate', 'ambiguous'):
+        return None, mapping['status'], mapping['evidence']
     if not official:
         return None, 'unmatched', {'reason': 'official_project_id_unavailable', 'reported_site': row.get('source_site')}
     links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l

@@ -9,3 +9,35 @@ Source & Geo의 `source_geo` DB에 `0007_pf_evidence.sql`을 한 번 적용한�
 Review UI는 `URF_SOURCE_GEO_POSTGRES_DSN`의 읽기 역할로 `/api/pf/sites/{id}`, `/api/pf/sites/{id}/facilities`, `/api/pf/sites/{id}/events`, `/api/pf/facilities/{id}`, `/api/pf/disclosures/{receipt}`를 조회한다. `limit`은 최대 200, `offset`은 응답의 `next_offset`에서 가져온다. 필드별 원문 위치·값·단위와 검증 상태를 반환한다. 상충 수치는 활성 값으로 반환하지 않는다. 자료 부재는 채무 부재를 뜻하지 않는다.
 
 시설 매핑은 검토된 연구 근거 또는 충분한 구조화 식별자를 사용한다. 상환·차환·시설 종료는 공시 행 소멸을 근거로 만들지 않는다. 보존 연구의 추출·검증 상태와 원문 v3의 자동 추출 상태를 유지한다. 키·원문 캐시·DSN은 저장소에 넣지 않는다.
+
+## 운영 일회성 적재
+
+운영자가 유지보수 워커에 검토한 PR 커밋을 깨끗한 별도 체크아웃으로 준비한다. 예시 경로는
+`/srv/peak-pf/checkout`이며, 기존 운영용 Python과 프로젝트 의존성을
+`/srv/peak-pf/venv/bin/python`에서 사용할 수 있게 한다. 두 디렉터리는 systemd 작업 사용자에게 읽기와 경로 탐색이 가능해야 한다.
+
+운영자가 승인된 연결을 사용해 root 소유, 0600 모드의 `/etc/peak/pf-ingest.env`를 제공한다.
+`SOURCE_GEO_POSTGRES_DSN`에는 유지보수 연결, `SOURCE_GEO_EXPECTED_WRITER_ROLE`에는 검증할 역할,
+`URF_SOURCE_GEO_POSTGRES_DSN`에는 `peak_source_geo_reader` 연결을 설정한다.
+운영자가 승인한 키 관리 절차를 따르며, 셸 인자·로그·체크아웃에는 DSN을 넣지 않는다.
+
+```sh
+checkout=/srv/peak-pf/checkout
+commit=$(git -C "$checkout" rev-parse HEAD)
+sudo bash "$checkout/deploy/start-pf-ingest.sh" "$checkout" "$commit" \
+  /srv/peak-pf/venv/bin/python /etc/peak/pf-ingest.env
+```
+
+명령의 실행 ID와 systemd 유닛은 시작 확인에 사용한다. 세션을 종료해도 systemd가 작업을 계속한다.
+작업은 운영 DB 이름·유지보수 역할·마이그레이션 전제조건을 확인하고 0007 적용과 적재를 한 트랜잭션에서 실행한다.
+적재 후 읽기 역할로 DB 권한, 공시·시설 및 확인된 사업지가 있는 경우 사업지 API 질의 계약을 검사한다.
+HTTP 배포는 이 작업과 별개다. 이전 코드로 PF 관측을 적재한 DB는 기존 불변 관측의 매핑과 달라질 경우 충돌로 중단한다.
+
+`sudo cat /var/lib/peak-pf/<실행-ID>/result.json`으로 결과를 조회한다. 같은 디렉터리의
+`site-mappings.json`에 재현한 사업지 후보와 근거가 남는다.
+`sudo journalctl -u peak-pf-<실행-ID>.service --no-pager`에서 완료 또는 실패 레코드 한 건을 확인할 수 있다.
+외부 알림 채널이 구성되어 있지 않아 완료 레코드는 서버 저널과 결과 파일에 남긴다.
+
+사업지 매핑은 R10 증거의 사업지명·차주명·케이스 주소를 공식 카탈로그와 대조한다.
+정확한 사업지명과 관할·필지가 일치하고, 검토된 공식 ID가 해당 카탈로그 원본 해시와 일치해야 검증 연결로 저장한다.
+번호가 있는 구역명 일치만으로는 후보를 기록한다. 관할이나 필지 근거가 부족하거나 복수 후보가 있으면 미확정 상태를 유지한다.

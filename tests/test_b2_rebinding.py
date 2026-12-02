@@ -1,6 +1,7 @@
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 
-from tests.test_bf1_rebinding import server, call, selection, submit, session_path
+from tests.test_bf1_rebinding import server, call, selection, submit, session_path, command
 
 
 def test_explicit_transfer_and_retries_keep_origin(server):
@@ -48,4 +49,31 @@ def test_catalog_only_rebind_remains_incomplete(server, monkeypatch):
     assert target['view']['request']['finance']['loan']['annual_rate_bps']['value'] == 1200
     assert target['view']['request']['plan']['products'] is None
     assert target['view']['result'] is None
+    assert call(server, session_path(origin)) == origin
+
+
+def test_concurrent_retry_stale_origin_and_capacity(server, monkeypatch):
+    origin = call(server, '/api/x1/sessions', {'case': 'illustrative'}, status=201)
+    body = {**selection(server), 'rebinding': {'origin_session_id': origin['session_id'],
+        'origin_event_version': 0, 'operation_id': 'b2-race', 'fields': ['interest_rate']}}
+    monkeypatch.setattr(server.sessions, 'max_sessions', 1)
+    assert submit(server, body, status=503) == 'session_capacity'
+    assert call(server, session_path(origin)) == origin
+    monkeypatch.setattr(server.sessions, 'max_sessions', 3)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        targets = list(pool.map(lambda _: submit(server, body), range(2)))
+    assert targets[0] == targets[1]
+    changed = command(server, origin, 'edit', request=origin['view']['request'])
+    assert submit(server, body, status=409) == 'rebind_origin_changed'
+    refreshed = call(server, session_path(origin))
+    assert refreshed['view'] == changed['view'] and refreshed['event_version'] == changed['event_version']
+
+
+def test_rebinding_does_not_create_session_for_changed_snapshot(server):
+    origin = call(server, '/api/x1/sessions', {'case': 'illustrative'}, status=201)
+    body = {**selection(server), 'rebinding': {'origin_session_id': origin['session_id'],
+        'origin_event_version': 0, 'operation_id': 'b2-stale', 'fields': ['interest_rate']}}
+    body['source_snapshot'] = 'obsolete'
+    assert submit(server, body, status=409) == 'source_snapshot_changed'
+    assert len(server.sessions._sessions) == 1
     assert call(server, session_path(origin)) == origin

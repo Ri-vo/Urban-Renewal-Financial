@@ -98,3 +98,55 @@ def test_postgres_batch_contract():
         refs = [SiteRef('internal', 'site'), SiteRef('catalog', 'pg-v1:1'), SiteRef('internal', 'absent')]
         assert [item.status for item in resolve_sites(db, refs, scope=scope)] == ['verified', 'verified', 'missing']
         assert resolve_site(db, refs[0], scope=CatalogScope(('other',))).status == 'missing'
+
+
+def test_nationwide_aliases_and_partial_jurisdiction():
+    from services.source_geo.site_identity import JURISDICTION_ALIASES
+    from domain.korean_identifiers import jurisdiction_key
+    for short, full in [('서울', '서울특별시'), ('부산', '부산광역시'), ('경기', '경기도'),
+                        ('전북', '전북특별자치도'), ('강원도', '강원특별자치도'), ('제주', '제주특별자치도')]:
+        assert jurisdiction_key((short, '중구'), aliases=JURISDICTION_ALIASES) == jurisdiction_key((full, '중구'), aliases=JURISDICTION_ALIASES)
+    rows = [{'snapshot_id': 'v', 'source_row': i, 'project_name': '같은사업', 'jurisdiction': location}
+            for i, location in enumerate([('경기', '광주시'), ('경기도', '광주시'), ('광주광역시', None), (None, '광주시')])]
+    result = candidate_sites(rows, signals=CandidateSignals(('같은사업',), ('경기도', '광주시')), limit=10)
+    assert [row['source_row'] for row in result.rows] == [0, 1, 3]
+    assert not candidate_sites(rows, signals=CandidateSignals(('같은사업',), ('경기도', '광주광역시')), limit=10).rows
+
+
+def test_scope_outside_differs_from_missing():
+    db = FakeDatabase([])
+    with pytest.raises(ValueError, match='catalog_edition_out_of_scope'):
+        resolve_site(db, SiteRef('catalog', 'v2:1'), scope=CatalogScope(('v1',)))
+    assert db.calls == 0
+    assert resolve_site(db, SiteRef('catalog', 'v1:1'), scope=CatalogScope(('v1',))).status == 'missing'
+
+
+def test_authorities_and_distinct_provider_ids():
+    rows = [link('v1', 'site', 1, 'alpha', official_authority='a'),
+            link('v2', 'site', 2, 'beta', official_authority='b'),
+            link('v2', 'other', 3, 'alpha', official_authority='b')]
+    db = FakeDatabase(rows)
+    scope = CatalogScope(('v1', 'v2'))
+    assert resolve_site(db, SiteRef('internal', 'site'), scope=scope).status == 'verified'
+    assert resolve_site(db, SiteRef('official', 'alpha', 'a'), scope=scope).links[0]['site_id'] == 'site'
+    assert resolve_site(db, SiteRef('official', 'alpha', 'b'), scope=scope).links[0]['site_id'] == 'other'
+    conflicting = rows[:2] + [link('v2', 'site', 4, 'changed', official_authority='a')]
+    assert resolve_site(FakeDatabase(conflicting), SiteRef('internal', 'site'), scope=scope).status == 'verified'
+
+
+def test_batch_indexes_rows_once():
+    class CountedAttributes(dict):
+        calls = 0
+        def get(self, key, default=None):
+            type(self).calls += 1
+            return super().get(key, default)
+    rows = []
+    for i in range(200):
+        row = list(link('v1', f'site-{i}', i))
+        row[4] = CountedAttributes(row[4])
+        rows.append(tuple(row))
+    refs = [SiteRef('internal', f'site-{i}') for i in range(200)]
+    db = FakeDatabase(rows)
+    result = resolve_sites(db, refs + refs, scope=CatalogScope(('v1',)))
+    assert db.calls == 1 and len(result) == 400
+    assert CountedAttributes.calls < 3000

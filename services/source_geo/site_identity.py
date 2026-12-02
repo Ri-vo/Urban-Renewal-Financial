@@ -10,6 +10,24 @@ from domain.korean_identifiers import jurisdiction_key, project_name_keys
 from services.data_adapter.service import digest
 
 
+# Common province abbreviations retain the administrative hierarchy.
+JURISDICTION_ALIASES = {
+    '서울': '서울특별시', '서울시': '서울특별시',
+    '부산': '부산광역시', '부산시': '부산광역시',
+    '대구': '대구광역시', '대구시': '대구광역시',
+    '인천': '인천광역시', '인천시': '인천광역시',
+    '광주': '광주광역시', '광주시': '광주광역시',
+    '대전': '대전광역시', '대전시': '대전광역시',
+    '울산': '울산광역시', '울산시': '울산광역시',
+    '세종': '세종특별자치시', '세종시': '세종특별자치시',
+    '경기': '경기도', '강원': '강원특별자치도', '강원도': '강원특별자치도',
+    '충북': '충청북도', '충남': '충청남도',
+    '전북': '전북특별자치도', '전라북도': '전북특별자치도',
+    '전남': '전라남도', '경북': '경상북도', '경남': '경상남도',
+    '제주': '제주특별자치도', '제주도': '제주특별자치도',
+}
+
+
 @dataclass(frozen=True)
 class SiteRef:
     namespace: Literal['catalog', 'internal', 'official']
@@ -53,6 +71,9 @@ def resolve_sites(db, refs, *, scope):
         raise ValueError('invalid_identity_query')
     if not refs:
         return ()
+    for ref in refs:
+        if ref.namespace == 'catalog' and ref.value.rpartition(':')[0] not in scope.editions:
+            raise ValueError('catalog_edition_out_of_scope')
     catalog = [ref.value for ref in refs if ref.namespace == 'catalog']
     internal = [ref.value for ref in refs if ref.namespace == 'internal']
     official = [ref.value for ref in refs if ref.namespace == 'official']
@@ -64,31 +85,40 @@ def resolve_sites(db, refs, *, scope):
           OR l.attributes->>'official_project_id'=ANY(%s))
         ORDER BY l.snapshot_id,l.site_key,l.source_key""",
         (list(scope.editions), catalog, internal, official)).fetchall()
+    by_catalog, by_site, by_official = defaultdict(list), defaultdict(list), defaultdict(list)
+    for edition, site, source, status, attrs, raw in rows:
+        if not isinstance(attrs, dict):
+            raise ValueError('invalid_identity_attributes')
+        link = dict(edition=edition, site_id=site, catalog_id=source,
+                    relation_status=status, evidence=attrs, catalog_raw=raw)
+        by_catalog[source].append(link)
+        by_site[site].append(link)
+        official_id = attrs.get('official_project_id')
+        if official_id:
+            by_official[official_id].append(link)
     results = []
+    resolved = {}
     for ref in refs:
-        links = []
-        for edition, site, source, status, attrs, raw in rows:
-            if not isinstance(attrs, dict):
-                raise ValueError('invalid_identity_attributes')
-            matched = (ref.namespace == 'catalog' and source == ref.value or
-                       ref.namespace == 'internal' and site == ref.value or
-                       ref.namespace == 'official' and attrs.get('official_project_id') == ref.value
-                       and attrs.get('official_authority') in (None, ref.authority))
-            if not matched:
-                continue
-            links.append(dict(edition=edition, site_id=site, catalog_id=source,
-                              relation_status=status, evidence=attrs, catalog_raw=raw))
+        if ref in resolved:
+            results.append(resolved[ref])
+            continue
+        if ref.namespace == 'catalog':
+            links = by_catalog.get(ref.value, ())
+        elif ref.namespace == 'internal':
+            links = by_site.get(ref.value, ())
+        else:
+            links = [link for link in by_official.get(ref.value, ())
+                     if link['evidence'].get('official_authority') in (None, ref.authority)]
         verified = [link for link in links if link['relation_status'] == 'reviewed_project_identity']
         authority_unknown = ref.namespace == 'official' and any(
             not link['evidence'].get('official_authority') for link in verified)
         if any(link['catalog_raw'] is None or not link['evidence'].get('catalog_raw_digest') or
                digest(link['catalog_raw']) != link['evidence']['catalog_raw_digest'] for link in verified):
             raise ValueError('identity_integrity_mismatch')
-        pairs = {(link['site_id'], link['evidence'].get('official_project_id')) for link in verified}
-        per_edition = defaultdict(set)
-        for link in verified:
-            per_edition[link['edition']].add((link['site_id'], link['catalog_id'], link['evidence'].get('official_project_id')))
-        if any(len(items) > 1 for items in per_edition.values()) or len(pairs) > 1:
+        # A project may have several IDs, including IDs from one authority.
+        # Different reviewed sites for the same lookup require resolution.
+        sites = {link['site_id'] for link in verified}
+        if len(sites) > 1:
             status, reason = 'conflicting', 'reviewed_links_disagree'
         elif len({link['site_id'] for link in links}) > 1:
             status, reason = 'ambiguous', 'multiple_sites'
@@ -98,7 +128,8 @@ def resolve_sites(db, refs, *, scope):
             status, reason = 'candidate', 'unreviewed_or_incomplete'
         else:
             status, reason = 'missing', None
-        results.append(SiteResolution(ref, status, tuple(links), reason))
+        resolved[ref] = SiteResolution(ref, status, tuple(links), reason)
+        results.append(resolved[ref])
     return tuple(results)
 
 
@@ -122,12 +153,20 @@ def build_candidate_index(rows):
     return dict(index)
 
 
+def _jurisdiction(parts):
+    if not parts:
+        return None
+    province = jurisdiction_key(parts[:1], aliases=JURISDICTION_ALIASES)
+    lower_levels = jurisdiction_key(parts[1:], aliases={})
+    return (province or (None,)) + (lower_levels or (None,) * (len(parts) - 1))
+
+
 def find_candidates(index, signals, *, limit):
     if not isinstance(signals, CandidateSignals) or type(limit) is not int or limit < 1:
         raise ValueError('invalid_candidate_query')
     found, seen = [], set()
     keys = dict.fromkeys(signal.key for name in signals.names for signal in project_name_keys(name))
-    expected = jurisdiction_key(signals.jurisdiction, aliases={}) if signals.jurisdiction else None
+    expected = _jurisdiction(signals.jurisdiction)
     for key in keys:
         for row in index.get(key, ()):
             identity = (row.get('snapshot_id'), row.get('source_row'))
@@ -135,7 +174,7 @@ def find_candidates(index, signals, *, limit):
                 identity = id(row)
             if identity in seen:
                 continue
-            actual = jurisdiction_key(row.get('jurisdiction', ()), aliases={})
+            actual = _jurisdiction(row.get('jurisdiction', ()))
             if expected and actual and any(a and b and a != b for a, b in zip(expected, actual)):
                 continue
             seen.add(identity)

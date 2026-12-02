@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
 import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
 import { viewportContains } from './atlas-spatial-cache';
@@ -9,7 +10,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
-import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 

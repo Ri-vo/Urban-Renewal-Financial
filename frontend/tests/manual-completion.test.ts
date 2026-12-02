@@ -8,8 +8,11 @@ import type { ReviewRequest } from '../src/contracts';
 import { adoptConstructionReference } from '../src/features/finance/ConstructionPricing';
 import { updateInterestAssumption } from '../src/features/finance/FinanceAssumptionForm';
 
-test('empty manual inputs can be explicitly completed and calculated', () => {
-  const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
+for (const scenario of ['manual', 'catalog'] as const) test(`empty ${scenario} inputs can be explicitly completed and calculated`, () => {
+  const setup = scenario === 'manual'
+    ? "from services.x1_consumer.factory import build_pipeline\np=build_pipeline('manual',calculate=False)"
+    : "from services.review_ui.sources import inspect\nfrom services.review_ui.project_review import build_project,catalog_only_request\ns=inspect('recorded')['response']; s['records']=s['records'][:1]\np=build_project(s,catalog_only_request(s['records'][0]['site_id'],'2026-01-01','test-catalog'))";
+  const source = `import json\n${setup}\nprint(json.dumps(p.request))`;
   let r: ReviewRequest = JSON.parse(execFileSync('python',['-B','-c',source],{cwd:'..',encoding:'utf8'}));
   const empty = scheduleDraft(scheduleContext(r)!);
   assert.deepEqual(empty.months, []); assert.equal(empty.values.opening_cash, '');
@@ -39,7 +42,7 @@ test('empty manual inputs can be explicitly completed and calculated', () => {
   for(const side of ['revenues','costs']) for(const k of Object.keys((r.budget as any)[side])) s.values[`${side}.${k}.2027-01`]='1';
   for(const [key] of flowFields) s.values[`2027-01.${key}`]='0';
   r=applySchedule(r,s,true);
-  const script=`import json,sys\nfrom services.x1_consumer.factory import build_pipeline\nfrom services.x1_consumer.comparison import compare\nr=json.load(sys.stdin)\ndef run():\n p=build_pipeline('manual',calculate=False)\n t=p.view()\n p.edit(p.revision,r)\n m=t['screening_mapping']; m['plan_version']=p.request['plan']['version']\n p.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\n p.accept(p.execute(p.begin(),p.screening_service))\n return p\np=run(); q=run(); view=p.view(); v=view['result']\ncomparison=compare(view,q.view())\np.edit(p.revision,p.request); stale=p.view()['result']\np.undo(p.revision); undo=p.view()['result']\nprint(json.dumps(dict(status=v['status'],missing=v.get('missing_inputs'),reason=v.get('reason'),support=view['finance_safety']['support'],comparison=comparison['state'],stale=stale,undo=undo)))`;
+  const script=`import json,sys\nfrom services.x1_consumer.comparison import compare\nr=json.load(sys.stdin)\ndef run():\n ${setup.replaceAll('\n','\n ')}\n t=p.view()\n p.edit(p.revision,r)\n m=t['screening_mapping']; m['plan_version']=p.request['plan']['version']\n p.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\n p.accept(p.execute(p.begin(),p.screening_service))\n return p\np=run(); q=run(); view=p.view(); v=view['result']\ncomparison=compare(view,q.view())\np.edit(p.revision,p.request); stale=p.view()['result']\np.undo(p.revision); undo=p.view()['result']\nprint(json.dumps(dict(status=v['status'],missing=v.get('missing_inputs'),reason=v.get('reason'),support=view['finance_safety']['support'],comparison=comparison['state'],stale=stale,undo=undo)))`;
   const result=JSON.parse(execFileSync('python',['-B','-c',script],{cwd:'..',encoding:'utf8',input:JSON.stringify(r)}));
   assert.equal(result.status,'calculated',JSON.stringify(result));
   assert.equal(result.support,'limited');

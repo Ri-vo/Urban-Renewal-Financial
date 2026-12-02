@@ -370,6 +370,79 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-modal-body p { margin:0; }
 .peak-app dialog.product-evidence-reader { padding:28px 32px 32px; }
 .peak-app dialog.product-evidence-reader.is-expanded { width:calc(100vw - 32px); height:calc(100vh - 32px); max-width:none; max-height:calc(100vh - 32px); }
+/* 근거·판본 열람 */
+.peak-app dialog.peak-evidence-reader {
+  width:min(1176px, calc(100vw - 48px)); padding:0; overflow:hidden;
+  max-height:calc(100dvh - 48px);
+}
+.peak-app dialog.peak-evidence-reader[open] { display:flex; flex-direction:column; }
+.peak-app dialog.peak-evidence-reader.is-expanded { height:calc(100dvh - 32px); }
+.peak-app .peak-evidence-reader :is(h2,h3,h4,p,dl,dd) { margin:0; }
+.peak-app .peak-reader-head, .peak-app .peak-reader-footer {
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  padding:14px 24px; flex:none; background:var(--surface);
+}
+.peak-app .peak-reader-head { border-bottom:1px solid var(--line); }
+.peak-app .peak-reader-head h2 { font-size:24px; line-height:1.3; }
+.peak-app .peak-reader-head p { color:var(--muted); margin-top:3px; }
+.peak-app .peak-reader-tools { display:flex; gap:8px; }
+.peak-app .peak-reader-tools button { width:40px; min-width:40px; padding:0; justify-content:center; }
+.peak-app .peak-reader-body { min-height:0; overflow:auto; padding:16px 24px; background:var(--canvas); display:grid; gap:12px; align-content:start; }
+.peak-app .peak-reader-footer { justify-content:flex-end; border-top:1px solid var(--line); }
+.peak-app .peak-reader-overview { display:grid; grid-template-columns:minmax(0, 1.95fr) minmax(0, 1fr); gap:14px; align-items:start; }
+.peak-app :is(.peak-reader-comparison,.peak-reader-applicability,.peak-reader-observation) {
+  min-width:0; padding:14px 16px; border-radius:16px; background:var(--surface); display:grid; gap:8px;
+}
+.peak-app .peak-reader-applicability { background:var(--warning-bg); font-size:14px; color:var(--ink); }
+.peak-app .peak-reader-applicability h3 { color:var(--warning); }
+.peak-app .peak-reader-applicability h4 { padding-top:7px; border-top:1px solid var(--control-line); }
+.peak-app .peak-reader-applicability .peak-button { justify-self:start; }
+.peak-app .peak-reader-body h3 { font-size:19px; line-height:1.35; }
+.peak-app .peak-reader-body h4 { font-size:15px; }
+.peak-app .peak-reader-muted { color:var(--muted); font-size:14px; }
+.peak-app .peak-reader-warning { color:var(--warning); }
+.peak-app .peak-reader-comparison .evidence-table { margin:0; min-width:0; overflow:auto; }
+.peak-app .peak-reader-comparison table { width:100%; min-width:680px; table-layout:fixed; margin:0; font-size:14px; font-variant-numeric:tabular-nums; }
+.peak-app .peak-reader-comparison :is(th,td) {
+  padding:8px 12px; height:40px; box-sizing:border-box; white-space:nowrap; text-align:center;
+}
+.peak-app .peak-reader-comparison th:first-child { width:120px; text-align:left; }
+.peak-app .peak-reader-comparison thead th,
+.peak-app .peak-reader-comparison :is(.peak-reader-table-date,.peak-reader-table-links) td { text-align:center; }
+.peak-app .peak-reader-quantity { display:inline-grid; grid-template-columns:8ch 5ch 2ch; text-align:left; }
+.peak-app .peak-reader-quantity > :first-child { text-align:right; }
+.peak-app .peak-reader-quantity > :last-child { padding-inline-start:3px; }
+.peak-app .peak-reader-comparison tbody tr:nth-child(odd) > * { background:var(--surface-alt); }
+.peak-app :is(.peak-reader-details,.peak-reader-metadata) { background:var(--surface-alt); border-radius:12px; padding:0 14px; }
+.peak-app :is(.peak-reader-details,.peak-reader-metadata) > summary {
+  display:flex; align-items:center; justify-content:space-between; min-height:44px; gap:10px; font-weight:600; cursor:pointer;
+}
+.peak-app :is(.peak-reader-details,.peak-reader-metadata) > summary::-webkit-details-marker { display:none; }
+.peak-app :is(.peak-reader-details,.peak-reader-metadata) > summary::after {
+  content:""; flex:none; width:8px; height:8px; margin:0 3px 4px 0;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.peak-app :is(.peak-reader-details,.peak-reader-metadata)[open] { padding-bottom:12px; }
+.peak-app :is(.peak-reader-details,.peak-reader-metadata)[open] > summary::after { transform:rotate(225deg); margin-bottom:0; }
+.peak-app .peak-reader-fields { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2.2fr); gap:12px; align-items:start; margin-top:10px; }
+.peak-app .peak-reader-field-list { display:grid; gap:4px; }
+.peak-app .peak-reader-field-list button { justify-content:space-between; text-align:start; height:auto; min-height:40px; padding:6px 12px; }
+.peak-app .peak-reader-field-list button[aria-pressed=true] { background:var(--selection); font-weight:700; }
+.peak-app .peak-reader-observation { gap:12px; overflow-wrap:anywhere; }
+.peak-app .peak-reader-observation h4 { margin-bottom:4px; }
+.peak-app .peak-reader-provenance { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; font-size:14px; }
+.peak-app .peak-reader-provenance dt { color:var(--muted); }
+.peak-app .peak-reader-provenance dd { margin:0; }
+.peak-app .peak-reader-metadata dl + dl { margin-top:12px; }
+@media (max-width:900px) {
+  .peak-app .peak-reader-overview { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:560px) {
+  .peak-app dialog.peak-evidence-reader { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); }
+  .peak-app :is(.peak-reader-head,.peak-reader-body,.peak-reader-footer) { padding-inline:12px; }
+  .peak-app .peak-reader-fields { grid-template-columns:minmax(0,1fr); }
+  .peak-app .peak-reader-provenance { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 
 /* ── 사업수지 · 월별 누적 잔액 막대 (SVG) ───────────────────── */
 .peak-app .cv-bar-chart { display:block; width:100%; height:auto; overflow:visible; }

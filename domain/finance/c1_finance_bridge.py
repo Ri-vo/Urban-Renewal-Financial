@@ -19,6 +19,12 @@ def derived(value, reference):
             'source_ref': reference}
 
 
+def quantity_valuation(plan, scenario):
+    """Calculate C1 quantities and validate the matching Finance scenario."""
+    quantity = c1.calculate(plan)
+    return quantity, c1.mock_finance(quantity, scenario)
+
+
 def explicit_amount(item, field):
     # Use the ledger validator, including evidence requirements, without defaulting null to zero.
     if not isinstance(item, dict) or item.get('value') is None or item.get('status') == 'unknown':
@@ -43,8 +49,7 @@ def run(plan, scenario, funding, config, expected):
     plan, scenario, funding, config, expected = deepcopy((plan, scenario, funding, config, expected))
     if config.get('schema_version') != MODEL or not config.get('assumption_note'):
         raise ValueError('bridge_version_and_assumption_note_required')
-    quantity = c1.calculate(plan)
-    mock = c1.mock_finance(quantity, scenario)  # validates the actual C1 candidate contract
+    quantity, mock = quantity_valuation(plan, scenario)
     identity = {k: quantity[k] for k in ('site_id', 'plan_id', 'plan_version', 'source_version')}
     identity.update(scenario_id=scenario['scenario_id'], scenario_version=scenario['version'])
     if set(expected) != set(identity):

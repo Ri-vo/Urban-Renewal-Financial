@@ -7,7 +7,7 @@ import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
 import { CandidateSummary } from './features/screening/ScreeningSummary';
 import type { Source } from './features/site-selection/CandidateSelection';
-import { Composition, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
+import { Composition, compositionInputs, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
 import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
 import { Finance } from './features/finance/FinanceResults';
@@ -15,6 +15,8 @@ import { InvestmentExport } from './features/investment-export/InvestmentExport'
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
+import { DevelopmentEditor } from './features/spatial-studio/DevelopmentEditor';
+import { HousingPrices } from './features/finance/HousingPrices';
 import { SpatialAnalysisPanel } from './features/spatial-studio/SpatialAnalysisPanel';
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
 import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
@@ -106,6 +108,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
   const [pricingDirty, setPricingDirty] = useState(false);
+  const [developmentDirty, setDevelopmentDirty] = useState(false);
+  const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
   const [timing, setTiming] = useState<TimingReply | null>(liveReview?.timing ?? null);
   const [timingDraft, setTimingDraft] = useState(false);
@@ -317,6 +321,32 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       : '수정안에 적용했습니다. 사업수지에서 재계산하면 변경한 조건의 결과를 볼 수 있습니다.');
   }
 
+  async function applyValidatedEdit(base: Session, request: ReviewRequest, recalculate = false) {
+    if (lock.current) return;
+    let issue: string | undefined;
+    await task(async () => {
+      let reply: Session;
+      try {
+        reply = await api.command(base, { operation: 'edit', request });
+      } catch (error) {
+        const invalid = error instanceof ApiError && (error.status === 400 || error.status === 422);
+        if (!invalid) {
+          setSession(hideResult(base));
+          setNeedsRefresh(true);
+        }
+        issue = invalid
+          ? '입력 조합을 적용할 수 없습니다. 대지면적, 연면적 구성 합계와 주택형 면적을 확인하세요.'
+          : '서버의 현재 입력을 다시 확인한 뒤 재시도하세요.';
+        return;
+      }
+      setDecisionInherited(true);
+      publish(reply, base);
+      if (recalculate) await calculate({ ...reply, source_selection: base.source_selection });
+      else setMessage('입력을 적용했습니다. 재계산하면 현재 사업수지에 반영됩니다.');
+    });
+    if (issue) throw new Error(issue);
+  }
+
   async function refresh(base: Session) {
     setSession(hideResult(base));
     setNeedsRefresh(true);
@@ -378,7 +408,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
     : undefined;
   const planVersion = session?.view.request.plan.version;
-  const appliedUnits = session ? quantityForPlan(session)?.values.general_sale_units : undefined;
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
   const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
@@ -386,10 +415,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty;
+  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
   const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
+  const displayedQuantities = quantityForPlan(displayedSession)?.values;
+  const appliedUnits = displayedQuantities?.general_sale_units;
+  const displayedFootprint = displayedQuantities?.building_footprint_m2 ?? appliedFootprint;
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const stressEnabled = !!currentResult && !busy && !needsRefresh && !draftBlocked;
@@ -406,7 +438,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const exportKey = exportSession
     ? [exportSession.session_id, exportSession.event_version, exportComparison?.pair_id].join(':') : 'unavailable';
   const canCalculate = reviewState.canCalculate(session, {
-    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint, project ? 4 : 1),
+    busy, needsRefresh, footprintValid: !developmentDirty && !housingPricesDirty && (!pendingFootprint || validFootprint(footprint, project ? 4 : 1)),
   }, screeningTemplate.current);
   const canCompare = !busy && !needsRefresh && !!currentResult &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
@@ -566,8 +598,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection} />
       <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
       {project && <ProjectReviewEvidence project={project} page="spatial" />}
+      {session && <DevelopmentEditor key={editKey} request={session.view.request}
+        locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || housingPricesDirty}
+        onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
-        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh}
+        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
         financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
         onApply={() => {
           const request = session.view.request;
@@ -596,13 +631,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
         <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
           <a href="#/spatial">수정안 물량 편집</a></div>
-        <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {appliedFootprint ?? '미입력'}{appliedFootprint && '㎡'}
+        <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {displayedFootprint == null ? '재계산 후 확인' : String(displayedFootprint) + '㎡'}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
-        {project ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
           blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
-          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
+          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
@@ -618,9 +653,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section id="finance-detailed-inputs" className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
         <h3 className="cv-h2">상세 금융 가정과 일정</h3>
         <FinanceAssumptionNotice session={session} />
-        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
+          locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty}
+          onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request}
-          disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>

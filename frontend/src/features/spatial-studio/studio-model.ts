@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { ReviewRequest, Session } from '../../contracts';
-import { reviewState } from '../../state';
 
 const decimal = z.union([z.string(), z.number().finite()]).transform(String)
   .refine(value => /^\d{1,24}(?:\.\d{1,24})?$/.test(value));
@@ -17,6 +16,13 @@ export const quantityRows = [
   ['general_sale_units', '일반분양 세대수'],
   ['building_footprint_m2', '건축면적 (㎡)'],
   ['total_gfa_m2', '건축연면적 (㎡)'],
+  ['far_counted_gfa_m2', '용적률 산정 연면적 (㎡)'],
+  ['unallocated_far_gfa_m2', '미배분 용적률 산정 면적 (㎡)'],
+  ['above_grade_excluded_m2', '지상 용적률 제외 면적 (㎡)'],
+  ['below_grade_gfa_m2', '지하 연면적 (㎡)'],
+  ['total_units', '전체 세대수'],
+  ['member_units', '조합원 배정 (보류분 포함)'],
+  ['rental_units', '임대 배정'],
   ['construction_basis_area_m2', '공사비 기준면적 (㎡)'],
 ] as const;
 
@@ -28,7 +34,8 @@ export function planFootprint(request: ReviewRequest) {
 // A user edit is an assumption even when it equals an observed value.
 export function withFootprintAssumption(request: ReviewRequest, footprint: string): ReviewRequest {
   return { ...request, plan: { ...request.plan, evidence_status: 'assumed',
-    areas: { ...request.plan.areas as object, building_footprint_m2: footprint } } };
+    areas: { ...request.plan.areas as object, building_footprint_m2: footprint,
+      ...((request.plan.areas as Record<string, unknown>).assumed_bcr_percent != null ? { assumed_bcr_percent: null } : {}) } } };
 }
 
 export function validFootprint(raw: string, precision = 1) {
@@ -60,10 +67,16 @@ function sameSite(a: Session, b: Session) {
 }
 
 export function quantityForPlan(session: Session | null) {
-  const result = reviewState.currentResult(session);
+  if (!session || session.view.calculation_state !== 'current' || !usableSource(session)) return null;
+  const { request, result } = session.view;
+  if (!result || !['calculated', 'blocked_missing_inputs'].includes(result.status)) return null;
   const quantity = quantities.safeParse(result?.quantity).data;
-  if (!session || !usableSource(session) || !result || !quantity) return null;
+  if (!quantity) return null;
   const { binding } = result;
+  if (binding.contract_version !== request.contract_version || binding.model_version !== request.model_version ||
+      binding.site_id !== request.plan.site_id || binding.plan_id !== request.plan.plan_id ||
+      binding.plan_version !== request.plan.version || binding.source_version !== request.plan.source_version ||
+      binding.scenario_id !== request.scenario.scenario_id || binding.scenario_version !== request.scenario.version) return null;
   return quantity.site_id === binding.site_id && quantity.plan_id === binding.plan_id &&
     quantity.plan_version === binding.plan_version && quantity.source_version === binding.source_version &&
     quantity.model_version === binding.quantity_model_version && quantity.input_snapshot_hash === binding.quantity_hash

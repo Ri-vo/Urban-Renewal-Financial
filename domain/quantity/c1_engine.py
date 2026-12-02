@@ -8,7 +8,8 @@ import re
 
 MODEL = "c1-proposal-1"
 AREA_FIELDS = ("legal_site_area_m2", "building_footprint_m2", "other_residential_far_m2",
-               "commercial_far_m2", "above_grade_excluded_m2", "below_grade_gfa_m2", "observed_total_gfa_m2")
+               "commercial_far_m2", "above_grade_excluded_m2", "below_grade_gfa_m2", "observed_total_gfa_m2",
+               "assumed_bcr_percent", "assumed_far_percent", "assumed_far_gfa_m2", "assumed_total_gfa_m2")
 PRODUCT_AREAS = ("private_m2", "common_m2", "supply_m2", "other_common_m2", "contract_m2")
 
 
@@ -99,7 +100,7 @@ def _calculate(plan):
     if plan.get("products") is not None and not isinstance(plan["products"], list):
         raise ContractError("products: list or null required")
     for row in plan.get("products") or []:
-        shape(row, ('type_id', 'permit_type_id', 'units', 'allocation', 'source_version',
+        shape(row, ('type_id', 'permit_type_id', 'units', 'allocation', 'source_version', 'derive_areas',
                     'reference_date', *PRODUCT_AREAS), 'product')
         identity(row, ("type_id", "permit_type_id"))
         if row["type_id"] in seen or row.get("allocation") != "general_sale":
@@ -110,9 +111,13 @@ def _calculate(plan):
             raise ContractError("mixed source versions/dates")
         units = count(row.get("units"), "units")
         areas = {k: number(row.get(k), k) for k in PRODUCT_AREAS}
+        if 'derive_areas' in row and (row['derive_areas'] is not True or plan['evidence_status'] != 'assumed'):
+            raise ContractError('derived product areas require an assumed plan')
         for target, parts in (("supply_m2", ("private_m2", "common_m2")),
                               ("contract_m2", ("supply_m2", "other_common_m2"))):
             total = complete_sum([areas[k] for k in parts])
+            if row.get('derive_areas') and areas[target] is None:
+                areas[target] = total
             if total is not None and areas[target] is not None and total != areas[target]:
                 raise ContractError(f"{row['type_id']}: {target} conservation")
         products.append({"type_id": row["type_id"], "permit_type_id": row["permit_type_id"],
@@ -135,9 +140,18 @@ def _calculate(plan):
         if counts["general_sale"] is not None and totals["general_sale_units"] is not None and (
                 counts["general_sale"] != totals["general_sale_units"]):
             raise ContractError("general sale unit conservation")
+        totals["member_units"] = counts["member_including_reserved"]
+        totals["rental_units"] = counts["rental"]
     a = {k: number(plan.get("areas", {}).get(k), k,
                    positive=k == "legal_site_area_m2") for k in AREA_FIELDS}
     footprint, site = a["building_footprint_m2"], a["legal_site_area_m2"]
+    bcr, far_ratio, far_area, total_area = (a[k] for k in AREA_FIELDS[-4:])
+    if any(value is not None for value in (bcr, far_ratio, far_area, total_area)) and plan['evidence_status'] != 'assumed':
+        raise ContractError('development area assumptions require an assumed plan')
+    if bcr is not None:
+        if footprint is not None or site is None or bcr > 100:
+            raise ContractError('BCR requires a site area, 0–100%, and no direct footprint')
+        footprint = site * bcr / 100
     if footprint is not None and site is not None and footprint > site:
         raise ContractError("footprint exceeds site")
     partition = plan.get("area_partition")
@@ -148,14 +162,38 @@ def _calculate(plan):
     far = complete_sum([totals["supply_m2"], a["other_residential_far_m2"], a["commercial_far_m2"]])
     if partition == "unknown":
         far = None
+    if far_ratio is not None:
+        if far_area is not None or site is None:
+            raise ContractError('FAR ratio requires a site area and no direct counted GFA')
+        far_area = site * far_ratio / 100
+    residual = None
+    if far_area is not None:
+        known_supply = sum(p['units'] * p['supply_m2'] for p in products
+                           if p['units'] is not None and p['supply_m2'] is not None)
+        known = known_supply + sum(value for value in (a['other_residential_far_m2'],
+                                        a['commercial_far_m2']) if value is not None)
+        if known > far_area:
+            raise ContractError('known FAR components exceed assumed counted GFA')
+        residual = far_area - far if far is not None else None
+        far = far_area
     gfa = complete_sum([far, a["above_grade_excluded_m2"], a["below_grade_gfa_m2"]])
     observed_gfa = a["observed_total_gfa_m2"]
+    if total_area is not None:
+        if observed_gfa is not None:
+            raise ContractError('direct total GFA conflicts with observed GFA')
+        known = sum(value for value in (far, a['above_grade_excluded_m2'], a['below_grade_gfa_m2']) if value is not None)
+        if known > total_area or (gfa is not None and gfa != total_area):
+            raise ContractError('total GFA conservation')
+        gfa = total_area
     if observed_gfa is not None:
         if gfa is not None and gfa != observed_gfa:
             raise ContractError("observed/derived GFA conservation")
         gfa = observed_gfa
-    totals.update(a)
+    totals.update({key: a[key] for key in AREA_FIELDS[:7]})
+    if far_area is not None:
+        totals['unallocated_far_gfa_m2'] = residual
     totals.update(total_units=total_units, far_counted_gfa_m2=far, total_gfa_m2=gfa,
+                  building_footprint_m2=footprint,
                   bcr_percent=None if site is None or footprint is None else footprint/site*100,
                   mathematical_far_percent=None if site is None or far is None else far/site*100)
     basis = plan.get("construction_basis")

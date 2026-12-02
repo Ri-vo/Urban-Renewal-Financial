@@ -10,6 +10,7 @@ import re
 
 from .c1_finance_bridge import c1
 from .quantity_finance_adapter import allocate
+from .c1_finance_bridge import quantity_valuation
 
 CONTRACT = 'dev1-financial-1.0'
 MODEL = 'dev1-monthly-1.0'
@@ -92,9 +93,8 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
-    q = c1.calculate(request['plan'])
     s = request['scenario']
-    valuation = c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    q, valuation = quantity_valuation(request['plan'], s)
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
     if construction_total is not None:

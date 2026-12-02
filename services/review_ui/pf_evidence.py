@@ -23,10 +23,20 @@ DUPLICATES = """(SELECT count(*) FROM pf.observations other
       AND (other.payload->>'unit') IS NOT DISTINCT FROM (o.payload->>'unit')
       AND (other.payload->>'field_semantics') IS NOT DISTINCT FROM (o.payload->>'field_semantics')
       AND other.payload->'value' <> 'null'::jsonb AND other.payload->'value'=o.payload->'value')"""
+RELATIONSHIPS = """COALESCE((
+    SELECT jsonb_agg(to_jsonb(r) || jsonb_build_object(
+        'event_date', e.event_date, 'publication_date', rs.metadata->>'publication_date')
+        ORDER BY r.relationship_id)
+    FROM pf.relationships r
+    LEFT JOIN pf.observations ro ON ro.observation_id = r.evidence->>'observation_id'
+    LEFT JOIN pf.events e ON e.observation_id = ro.observation_id
+    LEFT JOIN evidence.source_snapshots rs ON rs.snapshot_id = ro.snapshot_id
+    WHERE r.from_facility = o.facility_id OR r.to_facility = o.facility_id
+), '[]'::jsonb)"""
 OBSERVATIONS = f"""SELECT jsonb_build_object(
     'observation_id', o.observation_id, 'facility_id', o.facility_id,
     'receipt_no', o.receipt_no, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
-    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no), 'observation', o.payload,
+    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'relationships', {RELATIONSHIPS}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no), 'observation', o.payload,
     'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
         FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb)
     ) FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)"""
@@ -64,7 +74,7 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
                 sql = f"""SELECT to_jsonb(e) || jsonb_build_object(
                     'receipt_no', o.receipt_no, 'facility_id', o.facility_id,
                     'observation', o.payload, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
-                    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer
+                    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'relationships', {RELATIONSHIPS}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer
                         WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no),
                     'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
                         FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb))

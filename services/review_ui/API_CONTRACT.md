@@ -549,6 +549,11 @@ Planning responses distinguish `auth_failed`, `provider_failed`, `feature_limit`
 
 ### PF 관측 검증과 금융 입력 채택
 
-`GET /api/pf/{sites|facilities|disclosures}/...`의 관측은 기존 원본·판본과 함께 `validation`을 반환한다. 증거 판정과 특정 용도의 입력 채택 가능성, 금융 모델 타당성은 별개다. `potential_duplicate_count`는 같은 시설·시점·필드의 동일 값에 대한 중복 후보 수이며 자동 합산 지시가 아니다. 파서 성공만으로 독립 검증을 뜻하지 않는다. 시설 또는 사업지 연결이 없는 관측도 출처·필드 단위로 조회한다.
+PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 기존 시설 관계를 반환한다. R10-C4에서 같은 시설로 확인된 보고 행은 같은 reviewed exposure ID를 공유한다. 대출잔액, 보증, 유동화증권은 각각의 필드 의미를 유지하며 합산하지 않는다. 미확정 관계도 개별 참조를 차단하지 않는다. DEV1 채택은 개시 잔액 또는 약정 한도 한 칸을 교체하며 시설 합계는 제공하지 않는다.
 
-`POST /api/x1/sessions/{id}/pf-evidence/preview`는 `{"selection":{"observation_id":"...","target":"opening_debt|loan_limit","revision":1,"event_version":0,"carry_forward_confirmed":false}}`를 받는다. 반환 `state`, `reasons`, `candidate`, `confirmation_token`은 데이터 입력에 한정되며 모델이나 PF 승인 판정이 아니다. `apply`는 같은 `selection`, `confirmed:true`, `confirmation_token`, `operation_id`를 받는다. 서버는 D의 관측과 판본·충돌·출처·날짜 및 선택된 사업지/차주/시설을 다시 확인하고 한 필드만 갱신한다. 전일 잔액을 개시일에 유지하는 경우 `carry_forward_confirmed:true`는 변동이 없다는 사용자 가정으로 기록한다. 직접 입력 가정은 별도이며 기존 계산 경로를 유지한다. 계산 전후와 Management 저장 계산 조회에서는 해당 PF 참조를 다시 검증하고 변경·DB 불가 시 현재 계산을 숨긴다. 기존 Management 등록 기록에 서버가 확인한 사업지 연결이 없으면 PF 참조는 재검증할 수 없다. 이벤트·보증·다중 시설 집계는 이 채택 API의 대상이 아니다.
+기존 `POST /api/x1/sessions/{id}/pf-evidence/preview`의 `selection`에 `mode`와 ISO 일자 `information_cutoff`를 선택적으로 입력한다. 기존 apply 요청에 같은 selection과 확인 토큰을 전달한다.
+
+- `project_specific`이 기본값이다. 검증된 사업지와 관측 시설이 세션의 시설과 일치해야 한다. 계산일과 관측일이 같으면 관측값으로 유지한다.
+- `user_confirmed_reference`는 사업지, 시설, 차주 일치와 무관하게 용도에 맞는 단일 값을 가정으로 채택한다. 두 모드 모두 검증된 R10-A v3 운영 파서의 관측을 사용할 수 있으며, 독립 검증이 없는 판정은 부분 검증으로 남는다.
+- 관측일이 계산일보다 이르면 `carry_forward_confirmed: true`로 이월을 가정할 수 있다. D에서 확인한 실행 대환이 이미 해당 시설을 대체한 경우 사업지별 이월을 차단한다. 기준일 이후 관측과 정보 기준일 이후 공표는 채택하지 않는다. 정보 기준일의 기본값은 계산일과 오늘 중 이른 날이다. 사후 분석은 실제로 정보가 가용했던 날짜를 명시한다.
+- 확인한 입력은 기존 DEV1 근거의 `source_ref`와 `note`에 관측일, 공표일, 계산일, 정보 기준일, 채택 모드, 검증 판정과 사용자 확인을 남긴다. X1과 Management는 계산과 현재 결과 조회에서 참조를 재검증한다. 예전 이월 입력은 새 계약으로 다시 확인해야 한다.

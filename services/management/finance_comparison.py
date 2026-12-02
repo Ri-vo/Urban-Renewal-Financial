@@ -138,7 +138,7 @@ def finance_comparison(project, canonical_json):
     )
     decision = project.get('registration_decision')
     if (
-        baseline_calc is None and decision
+        baseline_calc is None and baseline['status'] != 'stale' and decision
         and decision['baseline_version'] == project['baseline_version']
         and canonical_json(snapshot.get('finance_input')) == canonical_json(decision['result']['input_snapshot'])
     ):

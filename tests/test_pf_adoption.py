@@ -25,13 +25,14 @@ def fixture():
 def test_preview_apply_and_revalidation():
     item, envelope, selection = fixture()
     loader = lambda _: deepcopy(item)
+    selection['information_cutoff'] = '2026-04-01'
     preview = evaluate(envelope, selection, loader=loader)
     assert preview['state'] == 'eligible'
     command = {'selection': selection, 'confirmed': True, 'confirmation_token': preview['confirmation_token']}
     candidate = apply_candidate(envelope, command, loader=loader)
     envelope['view']['request']['finance']['opening_debt'] = {
         'value': candidate['value'], 'as_of': candidate['as_of'], 'source_ref': candidate['source_ref'],
-        'unit': 'KRW', 'status': 'observed'}
+        'unit': 'KRW', 'status': 'observed', 'note': candidate['note']}
     validate_bound(envelope['view'], loader=loader)
     item['conflicting'] = True
     with pytest.raises(SessionError, match='pf_evidence_changed'):
@@ -77,14 +78,19 @@ def test_session_only_server_command_can_introduce_or_alter_pf_source():
     assert session.request['finance']['opening_debt']['status'] == 'assumed'
 
 
-def test_previous_day_requires_explicit_carry_assumption():
+def test_historical_value_requires_explicit_carry_assumption():
     item, envelope, selection = fixture()
-    envelope['view']['request']['finance']['opening_balance_date'] = '2026-04-01'
+    envelope['view']['request']['finance']['opening_balance_date'] = '2026-06-01'
     assert 'calculation_date_mismatch' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
     selection['carry_forward_confirmed'] = True
     result = evaluate(envelope, selection, loader=lambda _: item)
     assert result['state'] == 'eligible'
-    assert '사용자 가정' in result['candidate']['note']
+    candidate = result['candidate']
+    assert candidate['status'] == 'assumed'
+    assert candidate['provenance']['observation_date'] == '2026-03-31'
+    assert candidate['as_of'] == '2026-06-01'
+    selection['information_cutoff'] = '2026-03-31'
+    assert 'publication_after_information_cutoff' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
 
 
 def test_management_never_exposes_saved_result_when_pf_validation_fails(monkeypatch):
@@ -119,3 +125,62 @@ def test_lookup_uses_existing_d_observation_and_verified_site_links():
     @contextmanager
     def connect(): yield DB()
     assert lookup(ID, connect=connect)['official_links'] == [['site1', 'official1']]
+
+def test_unlinked_parser_reference_runs_as_assumption_and_keeps_provenance():
+    from services.x1_consumer.session import binding, calculate
+    from services.x1_consumer.test_session import X1Tests
+
+    test = X1Tests()
+    test.setUp()
+    item, envelope, selection = fixture()
+    envelope['view']['request'] = deepcopy(test.session.request)
+    envelope['view']['claim_boundary'] = {}
+    item.update(facility_id=None, site_links=[], official_links=[])
+    item['observation'].update(borrower=None, value=11, original_value=11, original_unit='KRW',
+                               verification_status='parser_auto_unverified',
+                               parser_version='r10-a-parse-3+production.1')
+    selection.update(mode='user_confirmed_reference', carry_forward_confirmed=True)
+    loader = lambda _: item
+    preview = evaluate(envelope, selection, loader=loader)
+    assert preview['state'] == 'eligible'
+    assert preview['evidence_status'] == 'partially_validated'
+    candidate = apply_candidate(envelope, {'selection': selection, 'confirmed': True,
+                                'confirmation_token': preview['confirmation_token']}, loader=loader)
+    test.session.adopt_pf(1, candidate)
+    validate_bound(test.session.view(), loader=loader)
+    request = test.session.request
+    result = calculate(request, binding(request))
+    assert result['status'] == 'calculated'
+    assert result['periods'][0]['opening_debt'] == 11
+    assert request['finance']['opening_debt']['status'] == 'assumed'
+    assert candidate['provenance']['user_confirmed'] is True
+    assert candidate['provenance']['source_url'] == item['metadata']['source_url']
+    replacement = deepcopy(request)
+    replacement['finance']['loan']['borrower_id'] = 'another-scenario-borrower'
+    test.session.edit(2, replacement)
+    validate_bound(test.session.view(), loader=loader)
+
+
+def test_refinancing_and_duplicate_scope_preserve_individual_reference():
+    from services.review_ui.pf_validation import assess
+
+    item, envelope, selection = fixture()
+    envelope['view']['request']['finance']['opening_balance_date'] = '2026-06-01'
+    selection['carry_forward_confirmed'] = True
+    relation = {'from_facility': 'reviewed:F1', 'to_facility': 'reviewed:F2',
+                'kind': 'planned_observed', 'evidence': {'resolved': True},
+                'event_date': '2026-04-11', 'publication_date': '2026-04-12'}
+    item['relationships'] = [relation]
+    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+    relation['kind'] = 'executed_observed'
+    assert 'facility_replaced_before_calculation' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    selection['mode'] = 'user_confirmed_reference'
+    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+    security = deepcopy(item)
+    security['observation']['field'] = 'outstanding_security'
+    assert 'field_not_suitable_for_purpose' in evaluate(envelope, selection, loader=lambda _: security)['reasons']
+    debt_scope = assess(item)['exposure_scope']
+    security_scope = assess(security)['exposure_scope']
+    assert debt_scope['reviewed_exposure_id'] == security_scope['reviewed_exposure_id'] == 'reviewed:F1'
+    assert not debt_scope['aggregation_allowed']
+    assert not security_scope['aggregation_allowed']

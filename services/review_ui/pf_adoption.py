@@ -1,16 +1,20 @@
 """Explicit server-side selection of one D PF observation for an X1 input."""
+import json
 import re
-from datetime import date, timedelta
+from datetime import date
 from urllib.parse import urlsplit
 
 from services.data_adapter.service import digest
 from services.x1_consumer.sessions import SessionError
 from .atlas_parcels import InventoryUnavailable
 from .pf_evidence import OBSERVATIONS
-from .pf_validation import assess
+from .pf_validation import assess, replaces_facility, exposure_scope
 from .source_geo_postgres import connection
 
 TARGETS = {'opening_debt', 'loan_limit'}
+MODES = ('project_specific', 'user_confirmed_reference')
+NOTE_PREFIX = 'PF provenance: '
+LEGACY_CARRY_NOTE = '사용자 가정: 전일 잔액과 개시일 사이 변동 없음'
 
 
 def lookup(observation_id, *, connect=connection):
@@ -34,10 +38,14 @@ def lookup(observation_id, *, connect=connection):
 
 
 def evaluate(envelope, selection, *, loader=lookup):
-    if (not isinstance(selection, dict) or set(selection) != {'observation_id', 'target', 'revision', 'event_version', 'carry_forward_confirmed'}
+    required = {'observation_id', 'target', 'revision', 'event_version', 'carry_forward_confirmed'}
+    if (not isinstance(selection, dict) or not required <= selection.keys()
+            or selection.keys() - required - {'mode', 'information_cutoff'}
+            or selection.get('mode', MODES[0]) not in MODES
+            or ('information_cutoff' in selection and not isinstance(selection['information_cutoff'], str))
             or not isinstance(selection['observation_id'], str)
             or not re.fullmatch(r'[a-f0-9]{64}', selection['observation_id'])
-            or selection['target'] not in TARGETS
+            or not isinstance(selection['target'], str) or selection['target'] not in TARGETS
             or type(selection['carry_forward_confirmed']) is not bool
             or type(selection['revision']) is not int or type(selection['event_version']) is not int):
         raise SessionError('invalid_pf_selection')
@@ -49,35 +57,46 @@ def evaluate(envelope, selection, *, loader=lookup):
     finance = view['request']['finance']
     target = selection['target']
     assessment_date = finance['opening_balance_date']
-    carry = False
-    try:
-        carry = (target == 'opening_debt' and selection['carry_forward_confirmed']
-                 and date.fromisoformat(row.get('as_of_date', '')) + timedelta(days=1)
-                 == date.fromisoformat(assessment_date))
-    except (TypeError, ValueError):
-        pass
-    if carry:
-        assessment_date = row['as_of_date']
-    assessment = assess(item, purpose=target, as_of=assessment_date, require_site=True)
+    mode = selection.get('mode', MODES[0])
+    reference = mode == 'user_confirmed_reference'
+    cutoff = selection.get('information_cutoff', min(assessment_date, date.today().isoformat()))
+    carry = selection['carry_forward_confirmed'] and row.get('as_of_date') != assessment_date
+    assessment = assess(item, purpose=target, as_of=assessment_date, require_site=not reference,
+                        information_cutoff=cutoff, carry_forward=carry, reference=reference)
     reasons = list(assessment['reasons'])
-    identity = (view.get('claim_boundary') or {}).get('verified_site_identity') or {}
-    official_id = identity.get('official_site_id')
-    matching_sites = {link[0] for link in item['official_links'] if link[1] == official_id}
-    if not official_id or len(matching_sites) != 1:
-        reasons.append('verified_site_binding_required')
-    loan = finance['loan']
-    if loan.get('facility_id') != item.get('facility_id'):
-        reasons.append('facility_binding_mismatch')
-    if not row.get('borrower') or loan.get('borrower_id') not in (row.get('borrower'), row.get('borrower_corp_code')):
-        reasons.append('borrower_binding_mismatch')
+    if not reference:
+        identity = (view.get('claim_boundary') or {}).get('verified_site_identity') or {}
+        official_id = identity.get('official_site_id')
+        matching_sites = {link[0] for link in item['official_links'] if link[1] == official_id}
+        if not official_id or len(matching_sites) != 1:
+            reasons.append('verified_site_binding_required')
+        loan = finance['loan']
+        if loan.get('facility_id') != item.get('facility_id'):
+            reasons.append('facility_binding_mismatch')
+        borrowers = {value for value in (row.get('borrower'), row.get('borrower_corp_code')) if value}
+        if borrowers and loan.get('borrower_id') not in borrowers:
+            reasons.append('borrower_binding_mismatch')
+        if carry and any(replaces_facility(rel, item['facility_id'], assessment_date, cutoff)
+                         for rel in item.get('relationships', [])):
+            reasons.append('facility_replaced_before_calculation')
     if type(row.get('value')) is not int or row['value'] < 0 or row['value'] > 2**53 - 1:
         reasons.append('unsupported_finance_value')
     candidate = None
     if not reasons:
-        candidate = {'target': target, 'value': row['value'], 'as_of': row['as_of_date'],
+        provenance = {
+            'mode': mode, 'source_url': item['metadata']['source_url'],
+            'source_location': row['source_location'], 'observation_date': row['as_of_date'],
+            'publication_date': item['metadata']['publication_date'], 'calculation_date': assessment_date,
+            'information_cutoff': cutoff, 'carry_forward_confirmed': carry,
+            'evidence_status': assessment['evidence_status'], 'rule_version': assessment['rule_version'],
+            'parser_version': row.get('parser_version'), 'source_verification_status': row.get('verification_status'),
+        }
+        candidate = {'target': target, 'value': row['value'],
+                     'as_of': assessment_date if carry or reference else row['as_of_date'],
+                     'status': 'assumed' if carry or reference else 'observed',
                      'source_ref': 'pf:' + item['observation_id'] + ':' + item['snapshot_id'],
                      'observation_id': item['observation_id'], 'rule_version': assessment['rule_version'],
-                     'note': '사용자 가정: 전일 잔액과 개시일 사이 변동 없음' if carry else None}
+                     'provenance': provenance, 'exposure_scope': exposure_scope(item)}
     token = digest([envelope['session_id'], selection, item, candidate]) if candidate else None
     return {'state': 'eligible' if candidate else 'ineligible', 'reasons': reasons,
             'candidate': candidate, 'confirmation_token': token,
@@ -90,7 +109,26 @@ def apply_candidate(envelope, command, *, loader=lookup):
         raise SessionError(result['reasons'][0], 409)
     if command['confirmed'] is not True or command['confirmation_token'] != result['confirmation_token']:
         raise SessionError('pf_confirmation_changed', 409)
-    return result['candidate']
+    candidate = result['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    candidate['note'] = provenance_note(candidate['provenance'])
+    return candidate
+
+
+def provenance_note(provenance):
+    # DEV1 evidence already supports an immutable source reference and a text note.
+    # Keep both within that contract without changing the arithmetic input schema.
+    return NOTE_PREFIX + json.dumps(provenance, ensure_ascii=False, sort_keys=True)
+
+
+def is_reference(value):
+    note = value.get('note')
+    if value.get('status') != 'assumed' or not isinstance(note, str) or not note.startswith(NOTE_PREFIX):
+        return False
+    try:
+        return json.loads(note[len(NOTE_PREFIX):]).get('mode') == 'user_confirmed_reference'
+    except (ValueError, AttributeError):
+        return False
 
 
 def validate_bound(view, *, loader=lookup):
@@ -105,14 +143,31 @@ def validate_bound(view, *, loader=lookup):
         parts = value['source_ref'].split(':', 2)
         if len(parts) != 3:
             raise SessionError('pf_evidence_changed', 409)
-        selection = {'observation_id': parts[1], 'target': target,
-                     'revision': view['revision'], 'event_version': 0,
-                     'carry_forward_confirmed': value.get('note') == '사용자 가정: 전일 잔액과 개시일 사이 변동 없음'}
+        note = value.get('note')
+        modern = isinstance(note, str) and note.startswith(NOTE_PREFIX)
+        try:
+            saved = json.loads(note[len(NOTE_PREFIX):]) if modern else {}
+            selection = {'observation_id': parts[1], 'target': target,
+                         'revision': view['revision'], 'event_version': 0,
+                         'carry_forward_confirmed': saved.get('carry_forward_confirmed', note == LEGACY_CARRY_NOTE)}
+            if modern:
+                selection.update(mode=saved['mode'], information_cutoff=saved['information_cutoff'])
+        except (ValueError, KeyError, AttributeError):
+            raise SessionError('pf_evidence_changed', 409) from None
         result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
         candidate = result['candidate']
-        if (not candidate or value.get('status') != 'observed' or value.get('unit') != 'KRW'
-                or any(value.get(key) != candidate[key] for key in ('value', 'as_of', 'source_ref', 'note'))):
+        if not candidate or value.get('unit') != 'KRW':
             raise SessionError('pf_evidence_changed', 409)
+        expected = {key: candidate[key] for key in ('value', 'as_of', 'source_ref', 'status')}
+        if modern:
+            expected['note'] = provenance_note({**candidate['provenance'], 'user_confirmed': True})
+        elif candidate['status'] == 'observed':
+            expected['note'] = None
+        else:
+            raise SessionError('pf_evidence_changed', 409)
+        if any(value.get(key) != expected_value for key, expected_value in expected.items()):
+            raise SessionError('pf_evidence_changed', 409)
+
 
 
 def dispatch(handler, session_id, action):

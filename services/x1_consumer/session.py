@@ -107,9 +107,10 @@ class Session:
             value, previous = selected(replacement), selected(self.request)
             if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 new_finance, old_finance = replacement['finance'], self.request['finance']
+                from services.review_ui.pf_adoption import is_reference
                 if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
-                        or any(new_finance['loan'][k] != old_finance['loan'][k]
-                               for k in ('facility_id', 'borrower_id'))):
+                        or (not is_reference(value) and any(new_finance['loan'][k] != old_finance['loan'][k]
+                                                           for k in ('facility_id', 'borrower_id')))):
                     raise ValueError('invalid_pf_adoption_edit')
         # Only the server-owned adoption command can introduce provenance.
         replacement.pop('p32_price_adoption', None)
@@ -130,7 +131,7 @@ class Session:
         self._check(expected_revision)
         replacement = deepcopy(self.request)
         finance = replacement['finance']
-        value = dict(value=candidate['value'], status='observed', unit='KRW',
+        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit='KRW',
                      source_ref=candidate['source_ref'], as_of=candidate['as_of'])
         if candidate.get('note'):
             value['note'] = candidate['note']

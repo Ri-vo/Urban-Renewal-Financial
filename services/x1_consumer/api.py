@@ -46,9 +46,9 @@ class Handler(BaseHTTPRequestHandler):
                 data=self.store().get(session_id)
             elif parsed.path == '/api/x1/examples':
                 query=parse_qs(parsed.query)
-                if set(query)-{'case'} or len(query.get('case',['synthetic'])) != 1:
+                if set(query)-{'case'} or len(query.get('case',['manual'])) != 1:
                     raise ValueError('invalid_query')
-                data=example(query.get('case',['synthetic'])[0])
+                data=example(query.get('case',['manual'])[0])
             else:
                 self.respond(404,{'error':'not_found'}); return
             self.respond(200,data)

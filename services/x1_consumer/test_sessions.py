@@ -129,6 +129,11 @@ class SessionHttpTests(unittest.TestCase):
             self.assertEqual(code, 201)
             self.validator.validate(created['view'])
 
+        code, view = self.request('/api/x1/examples')
+        self.assertEqual(code, 200)
+        self.assertEqual(view['request']['plan']['site_id'], 'independent-manual')
+        self.assertEqual(view['result']['status'], 'blocked_missing_inputs')
+
     def test_session_edit_undo_and_explicit_screening_transport(self):
         code,created=self.request('/api/x1/sessions',{'case':'synthetic'})
         self.assertEqual(code,201)

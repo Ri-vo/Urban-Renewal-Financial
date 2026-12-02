@@ -50,6 +50,7 @@ Only active workflows and their triggered jobs establish CI evidence. Not every 
 
 ## Historical material and changes
 
+- [PEAK PF public-evidence verification (2026-12-01)](evidence/2026-12-01-peak-pf-validation.md) records checks, source references, and evidence limits; it is not current task status or release approval.
 - [Dated PR/CI history](history/2026-11-05-pr-ci-operations.md) and [Notion property snapshot](history/2026-11-07-notion-tracker-property-snapshots.json) are **not** current policy.
 - GitHub closed Issues record historical technical rule changes. Current agent coding process is [AGENTS.md](../AGENTS.md); approved product/finance/legal policy remains in Notion.
 - Avoid creating a second GitHub task board or duplicating long Notion session narratives in this repository.

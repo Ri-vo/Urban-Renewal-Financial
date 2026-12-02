@@ -183,6 +183,13 @@ const projectReview = z.object({
   observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
   unavailable_fields: z.array(id).optional(),
   catalog_context: z.object({ project_type: id.nullable(), stage: id.nullable(), url: officialUrl }).optional(),
+  data_availability: z.record(z.string(), z.enum(['available', 'reference', 'unknown'])).optional(),
+  basic_information: z.object({ fields: z.record(z.string(), z.string().nullable()),
+    source_url: officialUrl, reference_date: evidenceDate, catalog_edition: id, status: z.literal('observed') }).optional(),
+  identification: z.looseObject({ state: z.enum(['ready', 'unavailable']), catalog_edition: id,
+    relationships: z.array(z.looseObject({ dataset: id, edition: id, record_id: id,
+      status: z.enum(['verified', 'supported', 'candidate', 'ambiguous', 'conflicting', 'missing']),
+      source_status: z.string().nullish() })) }).optional(),
 });
 export type ProjectReview = z.infer<typeof projectReview>;
 export type RedevelopmentObservation = z.infer<typeof redevelopmentObservation>;

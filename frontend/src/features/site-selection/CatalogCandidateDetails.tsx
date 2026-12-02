@@ -14,6 +14,20 @@ const verificationLabels = {
 
 type Membership = Awaited<ReturnType<typeof loadCatalogMembership>>;
 
+function linkedObservation(item: Record<string, unknown>) {
+  const obj = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown> : {};
+  const observation = obj(item.observation), provenance = obj(item.provenance), study = obj(provenance.case);
+  const parts = [typeof study.name === 'string' ? `사례명: ${study.name}` : '',
+    typeof observation.source_site === 'string' ? `원천 사업장: ${observation.source_site}` : '',
+    typeof observation.borrower === 'string' ? `원천 차주: ${observation.borrower}` : ''];
+  if (Array.isArray(item.official_identifiers)) for (const value of item.official_identifiers) {
+    const id = obj(value);
+    if (typeof id.authority === 'string' && typeof id.value === 'string') parts.push(`기록 식별자 ${id.authority}: ${id.value}`);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
 export type ProjectActions = {
   busy: boolean; connectLock?: string; activeSnapshot?: string; currentReview?: string;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
@@ -79,7 +93,7 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
               {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
             </button>
           </>}
-        {lookup.source && project.official_project_id && onProjectMarket && <button type="button" onClick={event => {
+        {lookup.source && onProjectMarket && <button type="button" onClick={event => {
           if (lookup.source) onProjectMarket(event.currentTarget, lookup.source);
         }}>이 사업지 시장 근거</button>}
       </> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
@@ -95,10 +109,20 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <div><dt>카탈로그 검토 상태</dt><dd>{project?.official_project_id ? (evidenceUrl(project.identity_url) ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록 연결</a> : '공식 사업지 기록 연결') : verificationLabels[record.verification]}</dd></div>
       <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
+      <div><dt>사업시행자</dt><dd>{project?.basic_information?.fields['사업시행자'] ?? '미확인'}</dd></div>
       <div><dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd></div>
       <div><dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd></div>
     </dl>
 
+    {project?.identification && <details><summary>연결된 자료 확인 · {project.identification.state === 'ready'
+      ? `${project.identification.relationships.length}건` : '조회 불가'}</summary>
+      <p>사업지 연결 근거입니다. 후보·참고 자료는 공식 경계나 금융 약정의 확인이 아닙니다.</p>
+      {project.data_availability && <p>기본 정보: 사용 가능 · 공간: {project.data_availability.spatial === 'available' ? '자료 있음' : project.data_availability.spatial === 'reference' ? '참고 자료' : '미확인'} · 계획: {project.data_availability.planning === 'available' ? '자료 있음' : '미확인'} · 금융 근거: {project.data_availability.financial_evidence === 'available' ? '자료 있음' : project.data_availability.financial_evidence === 'reference' ? '참고 자료' : '미확인'}</p>}
+      <ul>{project.identification.relationships.map((item, i) => <li key={`${item.dataset}:${item.edition}:${item.record_id}:${i}`}>
+        {item.dataset} · {({ verified: '공식 확인', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보',
+          conflicting: '충돌', missing: '미연결' } as const)[item.status]} · {item.source_status ?? '상태 미확인'} · {item.edition}
+        {linkedObservation(item) && <span> · {linkedObservation(item)}</span>}
+      </li>)}</ul></details>}
     <p role="status">{failed ? '필지 근거를 조회하지 못했습니다.'
       : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`

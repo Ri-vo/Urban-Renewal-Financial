@@ -543,3 +543,11 @@ PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 �
 - Management embeds the E-1 read-only search and verified-site event endpoint. Inspection does not mutate actuals, baselines, forecasts or X1 sessions. Candidate matches and independently searched disclosures remain unverified references. Facility and disclosure detail reuse the existing PF endpoints.
 - `GET /api/pf/schedule-risk?bridge_maturity=YYYY-MM-DD&first_pf_expected_draw=YYYY-MM-DD` applies `services.management.pf_schedule.schedule_view` without persistence; an empty date means unknown. This is a date-order condition, not a financing or refinancing cash-flow calculation.
 - The X1 univariate risk axis `loan_limit` operates on the existing single-loan limit in KRW. A value below the baseline scheduled peak borrowing yields `loan_limit_below_scheduled_borrowing` rather than a fabricated recalculation. Interest-rate points require the opening-balance rate mode. PF-backed baselines are revalidated before Risk and scenario changes become assumptions. Existing Finance monthly schedule editing, comparisons and Undo handle maturity and single-loan draw timing; actual bridge-to-main PF cash flows and multi-tranche repayment are K interfaces and remain unsupported.
+
+### Package D 보충 식별 자료
+
+`project_review.basic_information`은 선택한 카탈로그의 원문 필드, 기준일과 판본을 반환한다. 누락 원문은 `null`이며 계획·금융 입력으로 자동 적용하지 않는다. `project_review.identification`은 Package E 관계와 원래의 검증 상태·출처·관측을 반환한다. `data_availability`는 이 응답에서 확인한 자료를 설명하며 `reference`는 채택 가능이나 공식 확인을 뜻하지 않는다. 검색되지 않은 시장 자료는 `unknown`이다.
+
+PostgreSQL 모드에서는 Package E를 해당 카탈로그 판본에 대해 읽기 전용으로 생성해 프로세스당 최대 15분 재사용한다. 최초 조회 또는 만료 후 한 번만 배치 매칭하며 개별 프로젝트 요청마다 재실행하지 않는다. `URF_IDENTIFICATION_SNAPSHOT_FILE`을 지정하면 해당 Package E 스냅샷의 해시와 판본을 확인해 같은 주기로 읽는다. `snapshot_sha256`, `loaded_at`, `refresh_seconds`, 관측별 `edition`은 스냅샷과 원천을 구분한다. 오류 또는 파일/판본 불일치는 식별 자료 `unavailable`로 표시하며 카탈로그 등록은 계속 가능하다. 자료가 새로고침되어도 참고 관계는 기존 재무 입력과 기존 `source.snapshot_id`를 변경하지 않는다. 검증·참고 관계는 법적 판정, 공식 필지 소속, 금융시설 채택이나 Finance 입력으로 자동 승격하지 않는다.
+
+카탈로그 프로젝트는 계산 전 수동 판단과 메모를 보관해 기존 Management 등록을 사용할 수 있다. 계산이 없는 등록은 `calculation_status=not_calculated`이며 검증된 계산의 `decision_reference`를 생성하지 않는다. 저장된 Site/원천 판본 확인 후 기존 사업지 역조회로 Atlas를 열며 workspace 소유권은 기존 Management 계약을 따른다.

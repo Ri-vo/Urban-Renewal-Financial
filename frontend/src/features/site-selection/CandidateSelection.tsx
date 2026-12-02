@@ -215,6 +215,18 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       const bound = managementProjectId
         ? managementAtlasReference(await loadProject(managementProjectId, signal), managementProjectId) : null;
       if (managementProjectId && !bound) throw Error('management_atlas_unbound');
+      if (bound) {
+        try {
+          const data = await api.projectSource({ siteId: bound.siteId }, signal);
+          const response = data.response;
+          if (response.snapshot_id === bound.snapshot && response.source_version === bound.sourceVersion &&
+              response.records?.some(row => row.site_id === bound.siteId && row.version === bound.siteVersion)) {
+            return { data, bound };
+          }
+        } catch (error) {
+          if (signal.aborted) throw error;
+        }
+      }
       return { data: await api.source('recorded', signal), bound };
     }, outcome => {
       if ('error' in outcome) {

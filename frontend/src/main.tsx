@@ -27,6 +27,7 @@ import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
+import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
@@ -695,6 +696,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section id="finance-detailed-inputs" className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
         <h3 className="cv-h2">상세 금융 가정과 일정</h3>
         <FinanceAssumptionNotice session={session} />
+        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id}
+          disabled={busy || needsRefresh || !!draftBlocked} onApply={reply => { setDecisionInherited(true); publish(reply, session); setMessage('선택한 공시 조건을 참조 가정으로 적용했습니다. 재계산하면 반영됩니다.'); }} />
+        <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
         <AccountInputs key={'accounts:' + editKey} request={session.view.request} disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty} onDirtyChange={setAccountDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}

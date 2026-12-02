@@ -2,6 +2,7 @@
 import json
 import re
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 
 from services.data_adapter.service import digest
@@ -11,7 +12,7 @@ from .pf_evidence import OBSERVATIONS
 from .pf_validation import assess, replaces_facility, exposure_scope
 from .source_geo_postgres import connection
 
-TARGETS = {'opening_debt', 'loan_limit'}
+TARGETS = {'opening_debt', 'loan_limit', 'interest_rate', 'maturity'}
 MODES = ('project_specific', 'user_confirmed_reference')
 NOTE_PREFIX = 'PF provenance: '
 LEGACY_CARRY_NOTE = '사용자 가정: 전일 잔액과 개시일 사이 변동 없음'
@@ -56,10 +57,10 @@ def evaluate(envelope, selection, *, loader=lookup):
     row = item['observation']
     finance = view['request']['finance']
     target = selection['target']
-    assessment_date = finance['opening_balance_date']
+    assessment_date = finance.get('opening_balance_date')
     mode = selection.get('mode', MODES[0])
     reference = mode == 'user_confirmed_reference'
-    cutoff = selection.get('information_cutoff', min(assessment_date, date.today().isoformat()))
+    cutoff = selection.get('information_cutoff', min(assessment_date or date.today().isoformat(), date.today().isoformat()))
     carry = selection['carry_forward_confirmed'] and row.get('as_of_date') != assessment_date
     assessment = assess(item, purpose=target, as_of=assessment_date, require_site=not reference,
                         information_cutoff=cutoff, carry_forward=carry, reference=reference)
@@ -79,19 +80,51 @@ def evaluate(envelope, selection, *, loader=lookup):
         if carry and any(replaces_facility(rel, item['facility_id'], assessment_date, cutoff)
                          for rel in item.get('relationships', [])):
             reasons.append('facility_replaced_before_calculation')
-    if type(row.get('value')) is not int or row['value'] < 0 or row['value'] > 2**53 - 1:
+    value = row.get('value')
+    if target == 'interest_rate' and finance['loan'].get('interest_mode', 'opening_balance_rate') != 'opening_balance_rate':
+        reasons.append('interest_rate_not_used_by_current_mode')
+    if target == 'interest_rate':
+        try:
+            rate = Decimal(str(value)) * 100
+            if isinstance(value, bool) or not rate.is_finite() or rate < 0 or rate != rate.to_integral_value() or rate > 2**53 - 1:
+                raise ValueError
+            value = int(rate)
+        except (InvalidOperation, ValueError, TypeError):
+            reasons.append('unsupported_finance_value')
+    elif target == 'maturity':
+        try:
+            value = date.fromisoformat(value).isoformat()[:7]
+        except (ValueError, TypeError):
+            reasons.append('unsupported_finance_value')
+    elif type(value) is not int or value < 0 or value > 2**53 - 1:
         reasons.append('unsupported_finance_value')
+    # Conditions from identified, different facilities cannot silently become one loan.
+    for existing_target, existing in (('opening_debt', finance.get('opening_debt')), ('loan_limit', finance['loan'].get('limit')),
+                     ('interest_rate', finance['loan'].get('annual_rate_bps')), ('maturity', view['request'].get('pf_maturity_adoption'))):
+        if existing_target == target:
+            continue
+        if not isinstance(existing, dict):
+            continue
+        note = existing.get('note')
+        try:
+            previous = json.loads(note[len(NOTE_PREFIX):]) if isinstance(note, str) and note.startswith(NOTE_PREFIX) else {}
+        except (ValueError, TypeError):
+            previous = {}
+        prior_facility = previous.get('facility_id')
+        if item.get('facility_id') and prior_facility and item['facility_id'] != prior_facility:
+            reasons.append('different_pf_facility')
+            break
     candidate = None
     if not reasons:
         provenance = {
-            'mode': mode, 'source_url': item['metadata']['source_url'],
+            'mode': mode, 'facility_id': item.get('facility_id'), 'source_url': item['metadata']['source_url'],
             'source_location': row['source_location'], 'observation_date': row['as_of_date'],
             'publication_date': item['metadata']['publication_date'], 'calculation_date': assessment_date,
             'information_cutoff': cutoff, 'carry_forward_confirmed': carry,
             'evidence_status': assessment['evidence_status'], 'rule_version': assessment['rule_version'],
             'parser_version': row.get('parser_version'), 'source_verification_status': row.get('verification_status'),
         }
-        candidate = {'target': target, 'value': row['value'],
+        candidate = {'target': target, 'value': value,
                      'as_of': assessment_date if carry or reference else row['as_of_date'],
                      'status': 'assumed' if carry or reference else 'observed',
                      'source_ref': 'pf:' + item['observation_id'] + ':' + item['snapshot_id'],
@@ -137,7 +170,9 @@ def validate_bound(view, *, loader=lookup):
     if not isinstance(finance, dict):
         return
     loan = finance.get('loan') if isinstance(finance.get('loan'), dict) else {}
-    for target, value in (('opening_debt', finance.get('opening_debt')), ('loan_limit', loan.get('limit'))):
+    maturity = view.get('request', {}).get('pf_maturity_adoption')
+    for target, value in (('opening_debt', finance.get('opening_debt')), ('loan_limit', loan.get('limit')),
+                          ('interest_rate', loan.get('annual_rate_bps')), ('maturity', maturity)):
         if not isinstance(value, dict) or not str(value.get('source_ref', '')).startswith('pf:'):
             continue
         parts = value['source_ref'].split(':', 2)
@@ -156,11 +191,15 @@ def validate_bound(view, *, loader=lookup):
             raise SessionError('pf_evidence_changed', 409) from None
         result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
         candidate = result['candidate']
-        if not candidate or value.get('unit') != 'KRW':
+        expected_unit = 'bps_per_year' if target == 'interest_rate' else ('month' if target == 'maturity' else 'KRW')
+        if not candidate or value.get('unit') != expected_unit or (target == 'maturity' and loan.get('maturity') != value.get('value')):
             raise SessionError('pf_evidence_changed', 409)
         expected = {key: candidate[key] for key in ('value', 'as_of', 'source_ref', 'status')}
         if modern:
-            expected['note'] = provenance_note({**candidate['provenance'], 'user_confirmed': True})
+            current_provenance = {**candidate['provenance'], 'user_confirmed': True}
+            if 'facility_id' not in saved:
+                current_provenance.pop('facility_id', None)
+            expected['note'] = provenance_note(current_provenance)
         elif candidate['status'] == 'observed':
             expected['note'] = None
         else:

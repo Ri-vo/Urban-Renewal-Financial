@@ -199,3 +199,26 @@ def test_search_filters_are_parameterized_and_deterministically_paginated():
         search({}, connect=connect)
     with pytest.raises(ValueError):
         search({'unknown': 'x'}, connect=connect)
+
+
+@pytest.mark.skipif(not os.getenv('PF_EXISTING_POSTGRES_DSN'), reason='requires existing PF evidence PostgreSQL')
+def test_existing_database_search_and_candidate_queries(monkeypatch):
+    import psycopg
+    from contextlib import contextmanager
+    from services.review_ui.pf_evidence import search, query
+    dsn = os.environ['PF_EXISTING_POSTGRES_DSN']
+    @contextmanager
+    def connect():
+        with psycopg.connect(dsn) as db:
+            yield db
+    with connect() as db:
+        borrower = db.execute("SELECT payload->>'borrower' FROM pf.observations WHERE payload->>'borrower' IS NOT NULL ORDER BY observation_id LIMIT 1").fetchone()[0]
+        candidate = db.execute("SELECT evidence->'candidates'->>0 FROM pf.site_links WHERE status IN ('candidate','ambiguous') AND jsonb_array_length(COALESCE(evidence->'candidates','[]')) > 0 ORDER BY link_id LIMIT 1").fetchone()[0]
+    _, first = search({'borrower': borrower}, limit=1, connect=connect)
+    assert len(first['items']) == 1
+    if first['next_offset'] is not None:
+        _, second = search({'borrower': borrower}, limit=1, offset=first['next_offset'], connect=connect)
+        assert first['items'][0]['observation_id'] != second['items'][0]['observation_id']
+    _, matches = query('sites', candidate, 'candidates', limit=10, connect=connect)
+    assert matches['items']
+    assert all(any(link['status'] in ('candidate', 'ambiguous') for link in row['site_links']) for row in matches['items'])

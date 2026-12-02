@@ -531,3 +531,9 @@ PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 �
 완성되지 않은 목적지도 세션으로 생성하고 다른 금융 입력·일정·결과는 이월하지 않는다.
 원본 세션은 생성 성공 전 변경되지 않는다. 미입력은 `blocked_missing_inputs`이며
 실제 사업성이나 법적 적격 판정이 아니다.
+
+### PF Evidence E-1
+
+- `GET /api/pf/search` accepts `project`, `borrower`, `contractor` (disclosure filer), `facility`, `field`, `limit`, `offset`. Filters are combined; results are observations with source, dates, facility and site links. `GET /api/pf/sites/{catalog-id}/candidates` returns candidate/ambiguous evidence without asserting verified identity. Existing facility and disclosure endpoints expose related conditions.
+- F preview/apply additionally accept `interest_rate` and `maturity`. Percent rates must convert exactly to integer annual bps; loan maturity is converted to the DEV1 month. User-selected references remain assumptions; observation and publication dates, information cutoff and source are preserved. Maturity provenance is kept in X1 `pf_maturity_adoption`; manual maturity changes remove it. Identified conflicting facilities cannot be combined. Unidentified facilities are not aggregated or asserted identical.
+- Finance uses `PfEvidenceSearch` and `pf-contract.ts`; Management/Risk UI adoption is deferred to E-2. The opening balance date must be supplied before evidence adoption. Existing F revalidation, session revision, Undo and calculation contracts continue to apply. No actual loan eligibility or project identity is implied.

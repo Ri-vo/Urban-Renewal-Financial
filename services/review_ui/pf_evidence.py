@@ -154,6 +154,15 @@ def search(filters, *, offset=0, limit=100, connect=connection):
         if key == 'field':
             clauses.append(columns[key] + ' = %s')
             params.append(value)
+        elif key == 'project':
+            clauses.append("""(strpos(lower(COALESCE(o.payload->>'source_site', '')), lower(%s)) > 0
+                OR EXISTS (SELECT 1 FROM pf.site_links l,
+                    jsonb_array_elements(CASE WHEN jsonb_typeof(l.evidence->'sources') = 'array'
+                        THEN l.evidence->'sources' ELSE '[]'::jsonb END) source
+                    WHERE l.observation_id=o.observation_id AND
+                    strpos(lower(COALESCE(source->>'source_project', '') || ' ' ||
+                        COALESCE(source->>'catalog_name', '')), lower(%s)) > 0))""")
+            params.extend((value.strip(), value.strip()))
         else:
             clauses.append('strpos(lower(' + columns[key] + '), lower(%s)) > 0')
             params.append(value.strip())

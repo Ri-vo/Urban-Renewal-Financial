@@ -44,8 +44,14 @@ HTTP 배포는 이 작업과 별개다. 이전 코드로 PF 관측을 적재한 
 
 ## E-1 부분 검색 계약
 
-`GET /api/pf/search`는 `project`, `borrower`, `contractor`, `facility`, `field` 중 하나 이상을 받는다. 문자열 필터는 저장된 값의 대소문자 구분 없는 부분 문자열이며 AND로 결합한다. `contractor`는 공시 제출자(`filer`) 필드를 검색하므로 제출자가 실제 시공사인지는 별도 확인이 필요하다. `facility`는 저장된 대출 유형·대주·시설 식별자를 검색한다. `field`는 정확히 일치한다. `limit`과 `offset`은 기존 조회와 동일하며 관측일 내림차순과 관측 ID로 정렬한다. 해당 필드가 없는 공시는 검색되지 않는다.
+`GET /api/pf/search`는 `project`, `borrower`, `contractor`, `facility`, `field` 중 하나 이상을 받는다. 문자열 필터는 저장된 값의 대소문자 구분 없는 부분 문자열이며 AND로 결합한다. 사업명은 원천 사업명과 저장된 후보 근거의 원천·카탈로그 이름을 검색한다. `contractor`는 공시 제출자(`filer`) 필드를 검색하므로 제출자가 실제 시공사인지는 별도 확인이 필요하다. `facility`는 저장된 대출 유형·대주·시설 식별자를 검색한다. `field`는 정확히 일치한다. `limit`과 `offset`은 기존 조회와 동일하며 관측일 내림차순과 관측 ID로 정렬한다. 해당 필드가 없는 공시는 검색되지 않는다.
 
 `GET /api/pf/sites/{catalog-id}/candidates`는 저장된 카탈로그 후보 근거를 조회한다. 후보 또는 복수 후보 상태를 그대로 반환하며 공식 사업지 연결을 입증하지 않는다. 입력은 매핑 근거의 카탈로그 판본·행 ID 또는 저장된 site ID이다. 각 관측의 `site_links`에서 근거와 상태를 확인한다. 기존 사업지 조회와 시설·공시 상세 API는 유지한다.
 
-이 계약은 E-1의 검색 기반 일부다. Finance 선택 UI, 금리·만기 채택 및 E-2 소비자 통합은 아직 구현되지 않았다. 운영 DB의 스키마·적재와 이 검색의 실제 운영 결과는 확인되지 않았다.
+## E-1 채택 및 E-2 인계
+
+Finance는 검색과 사업지 후보, 시설·공시 상세 및 원문을 제공하고 개별 조건을 사용자 참조 가정으로 채택한다. 기존 F의 `/api/x1/sessions/{id}/pf-evidence/preview`와 `apply`를 사용한다. `selection.target`은 `opening_debt`, `loan_limit`, `interest_rate`, `maturity`다. 금리는 원문 퍼센트를 정확한 정수 bps로 변환하며 소수 bps는 거절한다. 만기 날짜는 DEV1의 월 단위 입력으로 변환한다. 출처, 관측일, 공표일, 정보 기준일, 선택 상태와 시설 ID를 보존한다. 만기의 DEV1 입력은 월 문자열이므로 X1 요청의 `pf_maturity_adoption`에 근거를 별도 보관하고 계산 요청에서는 제거한다. 수동 만기 수정은 기존 근거를 제거하며 Undo는 이전 입력과 근거를 함께 복원한다.
+
+관계 미확인 참조는 `user_confirmed_reference`이며 `assumed` 상태다. 공식 관계를 확인한 경우에도 UI에서 참조로 선택하면 가정으로 표시한다. 시설 ID가 확인된 서로 다른 PF 근거는 하나의 대출에 섞지 않는다. 시설 식별이 없으면 동일 시설인지 판정하지 않으며 합산하지 않는다. 이 값은 실제 대출 승인이나 사업지 관계의 증명이 아니다.
+
+E-2는 `frontend/src/features/finance/pf-contract.ts`의 관측·채택 표현과 `PfEvidenceSearch` 컴포넌트, 위 읽기 및 채택 API를 재사용할 수 있다. Management와 Risk에 검색 UI 및 각 화면의 세션 소유권을 연결하는 작업은 E-2 범위다. 이 실행은 운영 DB를 수정하거나 운영 조회를 검증하지 않는다.

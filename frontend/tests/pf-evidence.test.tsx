@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import React from 'react';
+import {act,create,type ReactTestRenderer} from 'react-test-renderer';
+import {PfEvidenceSearch} from '../src/features/finance/PfEvidenceSearch';
+import type {Session} from '../src/contracts';
+const row={observation_id:'a'.repeat(64),receipt_no:'20260101000000',facility_id:null,metadata:{source_url:'https://example.test/report',publication_date:'2026-01-02'},observation:{field:'interest_rate',value:'5.5',unit:'percent',as_of_date:'2026-01-01',borrower:'차주',filer:'제출사'},site_links:[{status:'candidate'}]};
+const result={status:'evidence_available',items:[row],next_offset:null};
+test('candidate is inspectable and applied as a user reference',async()=>{
+ Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
+ const session={session_id:'1',event_version:2,view:{revision:3,request:{finance:{loan:{}}}}} as unknown as Session;
+ const calls:any[]=[];let applied=false;let renderer:ReactTestRenderer;
+ const api={pfSite:async (_id:string,candidate:boolean)=>candidate?result:{...result,items:[]},pfSearch:async(q:URLSearchParams)=>{calls.push(q.toString());return result;},pfDisclosure:async()=>result,pfFacility:async()=>result,pfPreview:async(_s:Session,selection:any)=>{calls.push(selection);return {state:'eligible',reasons:[],confirmation_token:'token'};},pfApply:async(_s:Session,selection:any,token:string)=>{assert.equal(token,'token');calls.push(selection);return session;}} as any;
+ await act(async()=>{renderer=create(<PfEvidenceSearch api={api} session={session} siteId="catalog:1" disabled={false} onApply={()=>{applied=true;}}/>);});
+ assert.match(JSON.stringify(renderer!.toJSON()),/후보/);assert.match(JSON.stringify(renderer!.toJSON()),/공시 제출자/);
+ const button=(text:string)=>renderer!.root.findAllByType('button').find(x=>x.children.includes(text))!;
+ await act(async()=>button('이 조건 선택').props.onClick());
+ await act(async()=>{await button('가정에 적용').props.onClick();});
+ assert.equal(applied,true);assert.equal(calls[0].mode,'user_confirmed_reference');assert.equal(calls[0].target,'interest_rate');
+ await act(async()=>{renderer!.root.findAllByType('input').find(x=>x.props.value==='')!.props.onChange({target:{value:'차주'}});});
+ await act(async()=>{await renderer!.root.findByType('form').props.onSubmit({preventDefault(){}});});
+ assert.ok(calls.some(x=>typeof x==='string'&&x.includes('project=')));
+ await act(async()=>renderer!.unmount());
+});
+
+test('PF API client sends search and preview through the shared session endpoint',async()=>{
+ const {createApiClient}=await import('../src/api');
+ const requests:Array<{path:string;body:any}>=[];
+ const send:typeof fetch=async (input,init)=>{const path=String(input);requests.push({path,body:init?.body?JSON.parse(String(init.body)):null});
+  return new Response(JSON.stringify(path.endsWith('/preview')?{state:'eligible',reasons:[],confirmation_token:'token'}:result),{status:200});};
+ const api=createApiClient({fetch:send});
+ assert.equal((await api.pfSearch(new URLSearchParams({borrower:'차주'}))).items[0].observation.value,'5.5');
+ const session={session_id:'b'.repeat(32)} as Session;
+ await api.pfPreview(session,{observation_id:row.observation_id,target:'interest_rate',revision:1,event_version:2,mode:'user_confirmed_reference',carry_forward_confirmed:false,information_cutoff:'2026-01-02'});
+ assert.match(requests[0].path,/\/api\/pf\/search\?/);
+ assert.match(requests[1].path,/\/pf-evidence\/preview$/);
+ assert.equal(requests[1].body.selection.mode,'user_confirmed_reference');
+});

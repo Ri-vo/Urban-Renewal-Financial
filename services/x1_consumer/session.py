@@ -67,7 +67,7 @@ class Session:
         if set(mapping) != {*expected, 'basis'} or not mapping['basis'] or any(
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
-        for value in (request['finance']['opening_debt'], request['finance']['loan']['limit']):
+        for value in (request['finance']['opening_debt'], request['finance']['loan']['limit'], request['finance']['loan']['annual_rate_bps'], request.get('pf_maturity_adoption')):
             if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
         binding(request)
@@ -100,10 +100,10 @@ class Session:
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
         # PF evidence can only be introduced by the server-owned adoption command.
-        for target in ('opening_debt', 'loan_limit'):
+        for target in ('opening_debt', 'loan_limit', 'interest_rate'):
             def selected(request):
                 finance = request['finance']
-                return finance['opening_debt'] if target == 'opening_debt' else finance['loan']['limit']
+                return finance['opening_debt'] if target == 'opening_debt' else finance['loan']['limit' if target == 'loan_limit' else 'annual_rate_bps']
             value, previous = selected(replacement), selected(self.request)
             if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 new_finance, old_finance = replacement['finance'], self.request['finance']
@@ -112,6 +112,19 @@ class Session:
                         or (not is_reference(value) and any(new_finance['loan'][k] != old_finance['loan'][k]
                                                            for k in ('facility_id', 'borrower_id')))):
                     raise ValueError('invalid_pf_adoption_edit')
+        # Maturity is a DEV1 month string; its evidence is session-owned metadata.
+        previous_maturity = self.request.get('pf_maturity_adoption')
+        proposed_maturity = replacement.get('pf_maturity_adoption')
+        if proposed_maturity and proposed_maturity != previous_maturity:
+            raise ValueError('invalid_pf_adoption_edit')
+        if previous_maturity and replacement['finance']['loan']['maturity'] != self.request['finance']['loan']['maturity']:
+            replacement.pop('pf_maturity_adoption', None)
+        elif previous_maturity:
+            from services.review_ui.pf_adoption import is_reference
+            if (replacement['finance']['opening_balance_date'] != self.request['finance']['opening_balance_date'] or
+                (not is_reference(previous_maturity) and any(replacement['finance']['loan'][k] != self.request['finance']['loan'][k] for k in ('facility_id','borrower_id')))):
+                raise ValueError('invalid_pf_adoption_edit')
+            replacement['pf_maturity_adoption'] = deepcopy(previous_maturity)
         # Only the server-owned adoption command can introduce provenance.
         replacement.pop('p32_price_adoption', None)
         provenance = self.request.get('p32_price_adoption')
@@ -131,7 +144,7 @@ class Session:
         self._check(expected_revision)
         replacement = deepcopy(self.request)
         finance = replacement['finance']
-        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit='KRW',
+        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit=('bps_per_year' if candidate['target'] == 'interest_rate' else 'month' if candidate['target'] == 'maturity' else 'KRW'),
                      source_ref=candidate['source_ref'], as_of=candidate['as_of'])
         if candidate.get('note'):
             value['note'] = candidate['note']
@@ -139,6 +152,11 @@ class Session:
             finance['opening_debt'] = value
         elif candidate['target'] == 'loan_limit':
             finance['loan']['limit'] = value
+        elif candidate['target'] == 'interest_rate':
+            finance['loan']['annual_rate_bps'] = value
+        elif candidate['target'] == 'maturity':
+            finance['loan']['maturity'] = candidate['value']
+            replacement['pf_maturity_adoption'] = value
         else:
             raise ValueError('invalid_pf_target')
         replacement['scenario']['version'] += 1

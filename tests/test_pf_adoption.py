@@ -184,3 +184,142 @@ def test_refinancing_and_duplicate_scope_preserve_individual_reference():
     assert debt_scope['reviewed_exposure_id'] == security_scope['reviewed_exposure_id'] == 'reviewed:F1'
     assert not debt_scope['aggregation_allowed']
     assert not security_scope['aggregation_allowed']
+
+
+def test_individual_reference_conditions_change_calculation_and_undo():
+    from services.x1_consumer.session import binding, calculate
+    from services.x1_consumer.test_session import X1Tests
+    test = X1Tests(); test.setUp(); session = test.session
+    baseline = calculate(session.request, binding(session.request))
+    original = deepcopy(session.request)
+    item, _, _ = fixture()
+    item.update(facility_id=None, site_links=[], official_links=[])
+    item['observation'].update(as_of_date='2026-03-31', borrower=None)
+    loader = lambda _: deepcopy(item)
+    for target, field, value, unit in [
+        ('opening_debt', 'outstanding_amount', 10_000_000, 'KRW'),
+        ('loan_limit', 'commitment_amount', 100_000_000, 'KRW'),
+        ('interest_rate', 'interest_rate', '6.5', 'percent'),
+        ('maturity', 'loan_maturity', '2026-12-20', None),
+    ]:
+        item['observation'].update(field=field, value=value, unit=unit,
+            original_value=value, original_unit='KRW' if unit == 'KRW' else None)
+        view = session.view()
+        envelope = {'session_id':'test', 'event_version':0, 'view':view}
+        selection = {'observation_id':ID, 'target':target, 'revision':view['revision'], 'event_version':0,
+            'mode':'user_confirmed_reference', 'carry_forward_confirmed':True, 'information_cutoff':'2026-04-01'}
+        result = evaluate(envelope, selection, loader=loader)
+        assert result['state'] == 'eligible', result['reasons']
+        candidate = apply_candidate(envelope, {'selection':selection, 'confirmed':True,
+            'confirmation_token':result['confirmation_token']}, loader=loader)
+        session.adopt_pf(view['revision'], candidate)
+        if target == 'interest_rate':
+            assert session.request['finance']['loan']['annual_rate_bps']['value'] == 650
+        if target == 'maturity':
+            assert session.request['finance']['loan']['maturity'] == '2026-12'
+            assert session.request['pf_maturity_adoption']['note'].startswith('PF provenance: ')
+    result = calculate(session.request, binding(session.request))
+    assert result['status'] == 'calculated'
+    assert result['periods'][0]['opening_debt'] == 10_000_000
+    assert result['periods'][0]['interest_paid'] != baseline['periods'][0]['interest_paid']
+    assert result['periods'][1]['maturity_unpaid'] is True
+    session.undo(session.revision)
+    assert session.request['finance']['loan']['maturity'] == original['finance']['loan']['maturity']
+    assert 'pf_maturity_adoption' not in session.request
+    edited = deepcopy(session.request)
+    edited['finance']['loan']['annual_rate_bps'] = {'value': 900, 'status':'assumed', 'unit':'bps_per_year',
+                                                      'as_of':'2026-11-01', 'note':'manual'}
+    session.edit(session.revision, edited)
+    assert session.request['finance']['loan']['annual_rate_bps']['value'] == 900
+
+
+def test_facility_conflicts_and_maturity_metadata_are_guarded():
+    item, envelope, selection = fixture()
+    selection.update(mode='user_confirmed_reference', information_cutoff='2026-04-01')
+    item['observation']['field'] = 'interest_rate'
+    item['observation']['value'] = '4.25'
+    item['observation']['unit'] = 'percent'
+    envelope['view']['request']['finance']['opening_debt'] = {
+        'note': 'PF provenance: {"facility_id":"reviewed:other"}'}
+    assert 'different_pf_facility' in evaluate(envelope, selection | {'target':'interest_rate'}, loader=lambda _: item)['reasons']
+    envelope['view']['request']['finance']['opening_debt'] = None
+    item['observation']['value'] = '4.251'
+    assert 'unsupported_finance_value' in evaluate(envelope, selection | {'target':'interest_rate'}, loader=lambda _: item)['reasons']
+
+
+@pytest.mark.parametrize('target,field,value,unit,mode', [
+    ('interest_rate','interest_rate','7.25','percent','user_confirmed_reference'),
+    ('maturity','loan_maturity','2026-12-31',None,'user_confirmed_reference'),
+    ('interest_rate','interest_rate','5.25','percent','project_specific'),
+])
+def test_rate_and_maturity_revalidate_source_and_reject_changed_evidence(target, field, value, unit, mode):
+    from services.x1_consumer.test_session import X1Tests
+    test = X1Tests(); test.setUp(); session = test.session
+    item, envelope, selection = fixture()
+    if mode == 'project_specific':
+        session.request['finance']['loan'].update(facility_id='reviewed:F1', borrower_id='borrower')
+    envelope['view']['request'] = deepcopy(session.request)
+    envelope['view']['revision'] = session.revision
+    item['observation'].update(field=field, value=value, unit=unit)
+    selection.update(target=target, mode=mode, carry_forward_confirmed=False, information_cutoff='2026-04-01')
+    loader = lambda _: deepcopy(item)
+    preview = evaluate(envelope, selection, loader=loader)
+    assert preview['state'] == 'eligible', preview['reasons']
+    candidate = apply_candidate(envelope, {'selection':selection, 'confirmed':True,
+        'confirmation_token':preview['confirmation_token']}, loader=loader)
+    session.adopt_pf(session.revision, candidate)
+    if mode == 'project_specific':
+        # Use a view with the same verified binding as the preview.
+        view = session.view(); view['claim_boundary'] = envelope['view']['claim_boundary']
+        view['request']['finance']['loan']['facility_id'] = 'reviewed:F1'
+        view['request']['finance']['loan']['borrower_id'] = 'borrower'
+    else:
+        view = session.view()
+    validate_bound(view, loader=loader)
+    item['conflicting'] = True
+    with pytest.raises(SessionError, match='pf_evidence_changed'):
+        validate_bound(view, loader=loader)
+
+
+def test_adopted_rate_recalculates_and_compares_with_baseline(monkeypatch):
+    from services.x1_consumer.api import build_pipeline
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.comparison import compare
+    import services.review_ui.pf_adoption as adoption
+    pipeline = build_pipeline(); baseline = pipeline.view()
+    item, _, selection = fixture()
+    item.update(facility_id=None, site_links=[], official_links=[])
+    item['observation'].update(field='interest_rate', value='24', unit='percent', borrower=None)
+    loader = lambda _: deepcopy(item)
+    monkeypatch.setattr(adoption, 'validate_bound', lambda view: validate_bound(view, loader=loader))
+    selection.update(target='interest_rate', mode='user_confirmed_reference', information_cutoff='2026-04-01',
+                     revision=baseline['revision'])
+    envelope={'session_id':'test','event_version':0,'view':baseline}
+    preview=evaluate(envelope, selection, loader=loader)
+    candidate=apply_candidate(envelope, {'selection':selection,'confirmed':True,
+        'confirmation_token':preview['confirmation_token']}, loader=loader)
+    pipeline.adopt_pf(pipeline.revision, candidate)
+    mapping=deepcopy(baseline['screening_mapping']); mapping['plan_version']=pipeline.request['plan']['version']
+    pipeline.attach_screening(pipeline.revision, baseline['screening_input'], baseline['rule_id'], mapping)
+    pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+    comparison=compare(baseline,pipeline.view())
+    assert comparison['state']=='comparable'
+    assert comparison['metrics']['finance_cost']['delta']==5
+    pipeline.undo(pipeline.revision)
+    assert pipeline.request['finance']['loan']['annual_rate_bps']==baseline['request']['finance']['loan']['annual_rate_bps']
+
+
+def test_incomplete_start_date_reports_missing_instead_of_failing():
+    item, envelope, selection = fixture()
+    envelope['view']['request']['finance']['opening_balance_date'] = None
+    selection.update(mode='user_confirmed_reference', target='interest_rate', information_cutoff='2026-04-01')
+    item['observation'].update(field='interest_rate', value='5', unit='percent')
+    assert 'calculation_date_required' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+
+
+def test_rate_is_not_adopted_when_explicit_interest_schedule_ignores_it():
+    item, envelope, selection = fixture()
+    item['observation'].update(field='interest_rate', value='5', unit='percent')
+    envelope['view']['request']['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    selection.update(target='interest_rate', mode='user_confirmed_reference', information_cutoff='2026-04-01')
+    assert 'interest_rate_not_used_by_current_mode' in evaluate(envelope, selection, loader=lambda _: item)['reasons']

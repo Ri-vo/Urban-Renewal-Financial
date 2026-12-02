@@ -11,7 +11,7 @@ INDEPENDENT = {'matches_independent_expected', 'matched_expected'}
 SCALE = {'원': 1, 'KRW': 1, '천원': 1000, '백만원': 1000000, '억원': 100000000, 'KRW_thousand': 1000, 'KRW_million': 1000000}
 PURPOSES = {'opening_debt': 'outstanding_amount', 'loan_limit': 'commitment_amount',
             'interest_payment': 'interest_paid', 'principal_payment': 'principal_repayment',
-            'guarantee': 'guarantee_limit'}
+            'guarantee': 'guarantee_limit', 'interest_rate': 'interest_rate', 'maturity': 'loan_maturity'}
 
 
 def _date(value):
@@ -84,6 +84,8 @@ def assess(item, *, purpose=None, as_of=None, require_site=False,
                 reasons.append('invalid_rate_or_unit')
         except (InvalidOperation, ValueError, TypeError):
             reasons.append('invalid_rate_or_unit')
+    if field == 'loan_maturity' and value is not None and not _date(value):
+        reasons.append('invalid_maturity_date')
     if not publication:
         reasons.append('publication_date_unknown')
     if not observation:

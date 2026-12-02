@@ -11,8 +11,8 @@ class ScreeningSnapshotChanged(ValueError):
 
 class Pipeline(Session):
     """Server-owned B2 service plus one explicitly mapped, copied screening snapshot."""
-    def __init__(self, response, request, mapping, screening_service):
-        super().__init__(response, request, mapping)
+    def __init__(self, response, request, mapping, screening_service, *, trusted_pf=False):
+        super().__init__(response, request, mapping, trusted_pf=trusted_pf)
         self.screening_service = screening_service
         self._clear_screening()
 

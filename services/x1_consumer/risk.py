@@ -14,6 +14,7 @@ AXES = {
     'sale_price': (('scenario', 'price_rows', 0, 'price_krw'), 'KRW/unit'),
     'construction_cost': (('scenario', 'construction_rate_krw_m2'), 'KRW/m2'),
     'interest_rate': (('finance', 'loan', 'annual_rate_bps', 'value'), 'bps_per_year'),
+    'loan_limit': (('finance', 'loan', 'limit', 'value'), 'KRW'),
 }
 GOALS = {'project_profit', 'maximum_cash_deficit'}
 
@@ -79,9 +80,24 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         adjusted = point_value(variable, value)
     except (KeyError, IndexError, TypeError, ValueError):
         return dict(point, reason='invalid_or_missing_point_input')
+    from services.review_ui.pf_adoption import validate_bound
+    try:
+        validate_bound(baseline)
+    except Exception:
+        return dict(point, reason='pf_evidence_changed_or_unavailable')
+    if variable == 'interest_rate' and request['finance']['loan']['interest_mode'] != 'opening_balance_rate':
+        return dict(point, reason='interest_rate_not_used_by_current_mode')
+    if variable == 'loan_limit' and adjusted < max(row['opening_debt'] + row['debt_draw'] for row in baseline['result']['periods']):
+        return dict(point, reason='loan_limit_below_scheduled_borrowing')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         request = _replace_path(request, path, value)
+        if variable in ('interest_rate', 'loan_limit'):
+            key = 'annual_rate_bps' if variable == 'interest_rate' else 'limit'
+            evidence = dict(request['finance']['loan'][key])
+            evidence.pop('source_ref', None)
+            evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
+            request = _replace_path(request, ('finance', 'loan', key), evidence)
         if variable == 'sale_price':
             # The baseline notice remains the evidence for the *original* unit price.
             # The changed price and resulting receipts are a scenario assumption,
@@ -96,7 +112,7 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             )
             request = _replace_path(request, ('budget', 'base_evidence', 'general_sale'), evidence)
     try:
-        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service)
+        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service, trusted_pf=True)
         fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
                               baseline['screening_mapping'])
         ticket = fork.begin()
@@ -123,6 +139,11 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
                 'budget.base_evidence.general_sale.status',
                 'budget.base_evidence.general_sale.note',
             }
+            if not expected.issubset(changed) or not changed.issubset(allowed):
+                return dict(point, reason='unexpected_changed_inputs')
+        elif original != adjusted and variable in ('interest_rate', 'loan_limit'):
+            prefix = 'finance.loan.' + ('annual_rate_bps' if variable == 'interest_rate' else 'limit')
+            allowed = expected | {prefix + '.status', prefix + '.note', prefix + '.source_ref'}
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
         elif changed != expected:
@@ -170,6 +191,11 @@ def prepare_baseline(view):
 def baseline_reference(envelope):
     """Use the live store envelope, never a caller-supplied calculation payload."""
     view = envelope['view']
+    from services.review_ui.pf_adoption import validate_bound
+    try:
+        validate_bound(view)
+    except Exception:
+        raise ValueError('pf_evidence_changed_or_unavailable') from None
     pair = compare(view, view)
     if pair['state'] != 'comparable':
         raise ValueError(pair['reason'])

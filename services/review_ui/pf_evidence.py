@@ -1,5 +1,6 @@
 """Read-only API for shared external PF evidence."""
 import re
+from datetime import date
 from urllib.parse import parse_qs, unquote
 
 from .atlas_parcels import InventoryUnavailable
@@ -183,6 +184,25 @@ def search(filters, *, offset=0, limit=100, connect=connection):
 def dispatch(handler, parsed):
     from services.x1_consumer.sessions import SessionError
 
+    if parsed.path == '/api/pf/schedule-risk':
+        from services.management.pf_schedule import schedule_view
+        try:
+            handler.check_origin()
+            raw = parse_qs(parsed.query, strict_parsing=True, max_num_fields=2, keep_blank_values=True)
+            if set(raw) != {'bridge_maturity', 'first_pf_expected_draw'} or any(len(v) != 1 for v in raw.values()):
+                raise ValueError
+            dates = {}
+            for key, values in raw.items():
+                value = values[0]
+                dates[key] = date.fromisoformat(value).isoformat() if value else None
+                if value and dates[key] != value:
+                    raise ValueError
+            result = schedule_view({'id': 'scenario', 'forecast_version': 0, 'pf_schedule': dates})
+            return handler.respond(200, result)
+        except ValueError:
+            return handler.respond(400, {'error': 'invalid_pf_schedule_query'})
+        except SessionError as error:
+            return handler.respond(error.status, {'error': error.code})
     if parsed.path == '/api/pf/search':
         try:
             handler.check_origin()

@@ -1,3 +1,4 @@
+import { PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { displayWon, exactWon, groupedDecimal } from '../finance/money-format';
 import { quantityForPlan } from '../spatial-studio/studio-model';
 import { modeLabel, sourceName } from '../screening/evidence-copy';
@@ -204,7 +205,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') ? exactWon(value) : undefined}>{value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit}</strong><span><span className="cv-badge cv-b-sand">{value == null ? '미확인' : status}</span></span></div>)}</div>
-          <details><summary>금융 가정 원 단위 확인</summary><dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}{unit.slice(1)}</dd></div>)}</dl></details>
+          <details><summary>금융 가정 출처와 원 단위 확인</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}{unit.slice(1)}</dd></div>)}</dl></details>
           <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다. 금융 계산 기간 {result?.periods[0]?.month ?? '미확인'} ~ {result?.periods.at(-1)?.month ?? '미확인'}.</p>
           <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>

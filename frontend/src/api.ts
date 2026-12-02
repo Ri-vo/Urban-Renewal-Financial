@@ -2,7 +2,7 @@ import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
-import { pfResultsSchema, pfPreviewSchema, type PfSelection } from './features/finance/pf-contract';
+import { pfResultsSchema, pfPreviewSchema, pfScheduleRiskSchema, type PfSelection } from './features/finance/pf-contract';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
@@ -117,8 +117,10 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
 
   const projectTimeoutMs = configuredTimeout ?? 25_000;
   return {
+    pfScheduleRisk(maturity: string, draw: string) { return request(pfScheduleRiskSchema, '/api/pf/schedule-risk?' + new URLSearchParams({bridge_maturity:maturity,first_pf_expected_draw:draw})); },
     pfSearch(query: URLSearchParams) { return request(pfResultsSchema, '/api/pf/search?' + query.toString()); },
     pfSite(id: string, candidates = false) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + (candidates ? '/candidates' : '')); },
+    pfEvents(id: string) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events'); },
     pfFacility(id: string) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id)); },
     pfDisclosure(id: string) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id)); },
     pfPreview(session: Session, selection: PfSelection) { return request(pfPreviewSchema, sessionPath(session) + '/pf-evidence/preview', undefined, 'POST', { selection }); },

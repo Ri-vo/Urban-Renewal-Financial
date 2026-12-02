@@ -222,3 +222,19 @@ def test_existing_database_search_and_candidate_queries(monkeypatch):
     _, matches = query('sites', candidate, 'candidates', limit=10, connect=connect)
     assert matches['items']
     assert all(any(link['status'] in ('candidate', 'ambiguous') for link in row['site_links']) for row in matches['items'])
+
+
+def test_pf_schedule_risk_reuses_mb1_condition_without_persisting():
+    from urllib.parse import urlsplit
+    from services.review_ui.pf_evidence import dispatch
+    class Handler:
+        def check_origin(self): pass
+        def respond(self, status, data): return status, data
+    handler = Handler()
+    _, on_time = dispatch(handler, urlsplit('/api/pf/schedule-risk?bridge_maturity=2026-06-30&first_pf_expected_draw=2026-06-30'))
+    _, late = dispatch(handler, urlsplit('/api/pf/schedule-risk?bridge_maturity=2026-06-30&first_pf_expected_draw=2026-07-01'))
+    _, missing = dispatch(handler, urlsplit('/api/pf/schedule-risk?bridge_maturity=&first_pf_expected_draw=2026-07-01'))
+    assert on_time['status'] == 'condition_not_met'
+    assert late['status'] == 'review_required'
+    assert missing['status'] == 'undetermined'
+    assert dispatch(handler, urlsplit('/api/pf/schedule-risk?bridge_maturity=bad&first_pf_expected_draw='))[0] == 400

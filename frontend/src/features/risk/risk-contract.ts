@@ -7,7 +7,7 @@ const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().min(1);
 const month = z.string().regex(/^\d{4}-\d{2}$/);
 const counter = z.int().nonnegative();
-const axes = z.enum(['sale_price', 'construction_cost', 'interest_rate']);
+const axes = z.enum(['sale_price', 'construction_cost', 'interest_rate', 'loan_limit']);
 const value = z.union([counter, z.string().min(1).max(32)]);
 const goal = z.discriminatedUnion('metric', [
   z.strictObject({ metric: z.literal('project_profit'), target: z.int() }),
@@ -38,7 +38,7 @@ export const riskBaselineSchema = z.strictObject({
   session_id: id, event_version: counter, run_id: hash, run,
 });
 const pointInput = {
-  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year']),
+  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year', 'KRW']),
 };
 const point = z.discriminatedUnion('state', [
   z.strictObject({
@@ -71,7 +71,7 @@ export type RiskRequest = z.infer<typeof riskRunRequest>;
 export type RiskGroup = z.infer<typeof riskGroupSchema>;
 export type RiskVariable = z.infer<typeof axes>;
 
-export const riskUnits = { sale_price: 'KRW/unit', construction_cost: 'KRW/m2', interest_rate: 'bps_per_year' } as const;
+export const riskUnits = { sale_price: 'KRW/unit', construction_cost: 'KRW/m2', interest_rate: 'bps_per_year', loan_limit: 'KRW' } as const;
 
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -192,5 +192,6 @@ export function baselineRiskValue(session: Session, variable: RiskVariable) {
     case 'sale_price': return saleInput.safeParse(scenario).data?.price_rows[0].price_krw ?? null;
     case 'construction_cost': return costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
     case 'interest_rate': return rateInput.safeParse(finance).data?.loan.annual_rate_bps.value ?? null;
+    case 'loan_limit': return z.object({loan:z.object({limit:z.object({value:counter})})}).safeParse(finance).data?.loan.limit.value ?? null;
   }
 }

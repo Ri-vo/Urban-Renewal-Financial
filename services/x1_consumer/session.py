@@ -56,7 +56,7 @@ def source_view(response):
 
 
 class Session:
-    def __init__(self, response, request, mapping):
+    def __init__(self, response, request, mapping, *, trusted_pf=False):
         response, request, mapping = deepcopy((response, request, mapping))
         seam = atlas_screening_input(response)
         if len(seam['sites']) != 1:
@@ -68,7 +68,7 @@ class Session:
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
         for value in (request['finance']['opening_debt'], request['finance']['loan']['limit'], request['finance']['loan']['annual_rate_bps'], request.get('pf_maturity_adoption')):
-            if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+            if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
         binding(request)
         self.response, self.request, self.mapping = response, request, mapping

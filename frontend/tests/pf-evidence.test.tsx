@@ -10,7 +10,7 @@ test('candidate is inspectable and applied as a user reference',async()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
  const session={session_id:'1',event_version:2,view:{revision:3,request:{finance:{loan:{}}}}} as unknown as Session;
  const calls:any[]=[];let applied=false;let renderer:ReactTestRenderer;
- const api={pfSite:async (_id:string,candidate:boolean)=>candidate?result:{...result,items:[]},pfSearch:async(q:URLSearchParams)=>{calls.push(q.toString());return result;},pfDisclosure:async()=>result,pfFacility:async()=>result,pfPreview:async(_s:Session,selection:any)=>{calls.push(selection);return {state:'eligible',reasons:[],confirmation_token:'token'};},pfApply:async(_s:Session,selection:any,token:string)=>{assert.equal(token,'token');calls.push(selection);return session;}} as any;
+ const api={pfSite:async (_id:string,candidate:boolean)=>candidate?result:{...result,items:[]},pfSearch:async(q:URLSearchParams)=>{calls.push(q.toString());return result;},pfEvents:async()=>({...result,items:[]}),pfDisclosure:async()=>result,pfFacility:async()=>result,pfPreview:async(_s:Session,selection:any)=>{calls.push(selection);return {state:'eligible',reasons:[],confirmation_token:'token'};},pfApply:async(_s:Session,selection:any,token:string)=>{assert.equal(token,'token');calls.push(selection);return session;}} as any;
  await act(async()=>{renderer=create(<PfEvidenceSearch api={api} session={session} siteId="catalog:1" disabled={false} onApply={()=>{applied=true;}}/>);});
  assert.match(JSON.stringify(renderer!.toJSON()),/후보/);assert.match(JSON.stringify(renderer!.toJSON()),/공시 제출자/);
  const button=(text:string)=>renderer!.root.findAllByType('button').find(x=>x.children.includes(text))!;
@@ -35,4 +35,20 @@ test('PF API client sends search and preview through the shared session endpoint
  assert.match(requests[0].path,/\/api\/pf\/search\?/);
  assert.match(requests[1].path,/\/pf-evidence\/preview$/);
  assert.equal(requests[1].body.selection.mode,'user_confirmed_reference');
+});
+
+test('management evidence is read-only and presents financing events',async()=>{
+ Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true}); let renderer:ReactTestRenderer;
+ const event={...row, event_date:'2026-06-01', classification:'observed',relationships:[{kind:'executed_observed',event_date:'2026-06-01'}]};
+ const api={pfSite:async()=>({...result,items:[]}),pfEvents:async()=>({...result,items:[event]}),pfSearch:async()=>result,pfDisclosure:async()=>result,pfFacility:async()=>result} as any;
+ await act(async()=>{renderer=create(<PfEvidenceSearch api={api} siteId="site" readOnly disabled={false}/>);});
+ const html=JSON.stringify(renderer!.toJSON());assert.match(html,/금융 사건/);assert.match(html,/실행 공시/);assert.doesNotMatch(html,/이 조건 선택/);
+ await act(async()=>renderer!.unmount());
+});
+
+test('PF schedule indicator sends explicit dates to the shared MB1-backed endpoint',async()=>{
+ const {createApiClient}=await import('../src/api');let called='';
+ const api=createApiClient({fetch:async input=>{called=String(input);return new Response(JSON.stringify({status:'review_required',reason:'expected_draw_after_bridge_maturity',bridge_maturity:'2026-06-30',first_pf_expected_draw:'2026-07-01'}));}});
+ assert.equal((await api.pfScheduleRisk('2026-06-30','2026-07-01')).status,'review_required');
+ assert.match(called,/schedule-risk\?/);assert.match(called,/bridge_maturity=2026-06-30/);
 });

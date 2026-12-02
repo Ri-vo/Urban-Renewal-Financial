@@ -1,5 +1,6 @@
 """Retain reviewed redevelopment observations without calling providers."""
 import json
+from datetime import date
 from urllib.parse import urlencode
 
 from psycopg.types.json import Jsonb
@@ -165,7 +166,7 @@ def backlog_disclosures(db):
         yield ('kind:' + key, None, issuer, published, row['status'], row, values)
 
 
-def store_project(db, row, site_id, binding, fields, observations, notices, disclosures):
+def store_project(db, row, site_id, binding, fields, observations, notices, disclosures, *, reviewed_packet=False):
     """Store a reviewed edition atomically. Call inside a writer transaction."""
     catalog_id = row['catalog_id']
     official = binding['official_project_id']
@@ -180,10 +181,11 @@ def store_project(db, row, site_id, binding, fields, observations, notices, disc
         WHERE snapshot_id=%s AND source_row=%s FOR UPDATE''', (catalog_snapshot, int(ordinal))).fetchone()
     if not current or current[0] != row['raw_fields']:
         raise ValueError('project_catalog_binding_changed')
-    links = db.execute("""SELECT site_key, attributes->>'official_project_id' FROM catalog.site_identity_links
-        WHERE snapshot_id=%s AND source_key=%s AND relation_status='reviewed_project_identity'""",
-                       (catalog_snapshot, catalog_id)).fetchall()
-    if links and links != [(site_id, official)]:
+    links = db.execute("""SELECT site_key, attributes->>'official_project_id', relation_status
+        FROM catalog.site_identity_links WHERE snapshot_id=%s AND source_key=%s
+          AND (relation_status='reviewed_project_identity' OR site_key=%s)""",
+                       (catalog_snapshot, catalog_id, site_id)).fetchall()
+    if links and links != [(site_id, official, 'reviewed_project_identity')]:
         raise ValueError('project_catalog_identity_conflict')
     if len({item[0] for item in disclosures}) != len(disclosures):
         raise ValueError('duplicate_project_disclosure_key')
@@ -191,13 +193,22 @@ def store_project(db, row, site_id, binding, fields, observations, notices, disc
     observations = list({digest(item): item for item in observations}.values())
     notices = list({digest(item): item for item in notices}.values())
     disclosures = sorted(disclosures, key=lambda item: item[0])
+    contracts = [(key, receipt, issuer, day, status,
+                  dict(attrs, official_project_id=official, review_observations=values))
+                 for key, receipt, issuer, day, status, attrs, values in disclosures]
     content = dict(official=official, fields=fields, observations=observations, notices=notices,
                    contracts=[item[-1] for item in disclosures])
+    metadata = {'catalog_id': catalog_id}
+    if reviewed_packet:
+        # Keep the original IDs of retained seeds. Reviewed packets must also
+        # distinguish corrections to disclosure metadata and catalog bindings.
+        content.update(catalog_id=catalog_id, contracts=contracts)
+        metadata['digest_contract'] = 'reviewed_packet_v2'
     sha = digest(content)
     snapshot = 'redevelopment:review:' + sha
     db.execute("""INSERT INTO evidence.source_snapshots(snapshot_id,source_id,sha256,status,metadata)
         VALUES (%s,'redevelopment:review',%s,'observed',%s) ON CONFLICT DO NOTHING""",
-               (snapshot, sha, Jsonb({'catalog_id': catalog_id})))
+               (snapshot, sha, Jsonb(metadata)))
     with db.cursor() as cursor:
         records = [('review', fields), *((f'observation:{i:06}', value) for i, value in enumerate(observations))]
         cursor.executemany("""INSERT INTO evidence.source_records(snapshot_id,record_key,source_identifier,status,payload)
@@ -209,8 +220,7 @@ def store_project(db, row, site_id, binding, fields, observations, notices, disc
             for i, notice in enumerate(notices)])
         cursor.executemany('''INSERT INTO evidence.contract_disclosures VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
             ON CONFLICT DO NOTHING''', [(snapshot, key, receipt, issuer, row['raw_fields']['구역명칭'], day, status,
-            Jsonb(dict(attrs, official_project_id=official, review_observations=values)))
-            for key, receipt, issuer, day, status, attrs, values in disclosures])
+            Jsonb(attrs)) for key, receipt, issuer, day, status, attrs in contracts])
     link = dict(binding, evidence_snapshot=snapshot, catalog_raw_digest=digest(row['raw_fields']))
     db.execute("""INSERT INTO catalog.site_identity_links VALUES (%s,%s,%s,'reviewed_project_identity',%s)
         ON CONFLICT(snapshot_id,site_key,source_key) DO UPDATE SET attributes=EXCLUDED.attributes
@@ -227,9 +237,11 @@ def ingest_packet(conn, path):
     if (set(packet) != {'catalog', 'site_id', 'binding', 'fields', 'observations', 'notices', 'disclosures'}
             or set(packet['fields']) - {'site', 'source_version'}):
         raise ValueError('invalid_reviewed_project_packet')
+    disclosures = [(key, receipt, issuer, date.fromisoformat(day).isoformat() if day is not None else None,
+                    status, attrs, values) for key, receipt, issuer, day, status, attrs, values in packet['disclosures']]
     with conn.transaction():
         return store_project(conn, packet['catalog'], packet['site_id'], packet['binding'], packet['fields'],
-                             packet['observations'], packet['notices'], packet['disclosures'])
+                             packet['observations'], packet['notices'], disclosures, reviewed_packet=True)
 
 
 def ingest(conn):

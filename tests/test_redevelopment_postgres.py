@@ -42,13 +42,34 @@ def test_repeated_ingestion_and_exact_identity(tmp_path):
         packet.write_text(json.dumps(dict(catalog={'catalog_id': catalog_id, 'raw_fields': raw}, site_id='test:site',
             binding={'official_project_id': 'test:official'}, fields={}, observations=[new_fact, new_fact],
             notices=[], disclosures=[])), encoding='utf8')
-        stored = ingest_packet(db, packet)
+        with db.transaction(force_rollback=True):
+            db.execute('INSERT INTO catalog.site_identity_links VALUES (%s,%s,%s,%s,%s)',
+                       (snapshot, 'test:site', catalog_id, 'candidate', Jsonb({})))
+            with pytest.raises(ValueError, match='project_catalog_identity_conflict'):
+                ingest_packet(db, packet)
+        ingest_packet(db, packet)
         _, loaded = _read_project(db, catalog_id, snapshot, ordinal)
         assert loaded['binding']['official_project_id'] == 'test:official'
         assert loaded['observations'] == [new_fact]
         assert loaded['notices'] == []
         assert _read_project(db, original_id, snapshot, 806)[1] == original_evidence
+
+        # An issuer correction can leave every monetary observation unchanged.
+        reviewed = json.loads(packet.read_text(encoding='utf8'))
+        disclosure = ['test-contract', None, 'Original issuer', '2025-01-01', 'observed', {}, [new_fact]]
+        reviewed['disclosures'].append(disclosure)
+        packet.write_text(json.dumps(reviewed), encoding='utf8')
+        original_contract = ingest_packet(db, packet)
+        disclosure[2] = 'Corrected issuer'
+        packet.write_text(json.dumps(reviewed), encoding='utf8')
+        corrected = ingest_packet(db, packet)
+        assert corrected['edition'] != original_contract['edition']
+        assert ingest_packet(db, packet) == corrected
+        assert db.execute('''SELECT issuer FROM evidence.contract_disclosures WHERE snapshot_id=%s''',
+                          (corrected['edition'],)).fetchone() == ('Corrected issuer',)
+        assert _read_project(db, catalog_id, snapshot, ordinal)[1]['observations'] == [new_fact, new_fact]
+
         db.execute("UPDATE evidence.source_records SET source_identifier='wrong' WHERE snapshot_id=%s AND record_key LIKE 'observation:%%'",
-                   (stored['edition'],))
+                   (corrected['edition'],))
         with pytest.raises(InventoryUnavailable, match='source_geo_evidence_mismatch'):
             _read_project(db, catalog_id, snapshot, ordinal)

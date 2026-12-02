@@ -106,6 +106,32 @@ def test_management_never_exposes_saved_result_when_pf_validation_fails(monkeypa
     assert calculation is None
 
 
+def test_saved_legacy_carry_requires_reconfirmation_without_rewriting_saved_value():
+    from services.review_ui.pf_adoption import LEGACY_CARRY_NOTE
+
+    item, envelope, selection = fixture()
+    view = envelope['view']
+    finance = view['request']['finance']
+    finance['opening_balance_date'] = '2026-06-01'
+    source_ref = f"pf:{ID}:{item['snapshot_id']}"
+    legacy = {'value': item['observation']['value'], 'unit': 'KRW', 'status': 'assumed',
+              'as_of': '2026-06-01', 'source_ref': source_ref, 'note': LEGACY_CARRY_NOTE}
+    finance['opening_debt'] = deepcopy(legacy)
+    loader = lambda _: deepcopy(item)
+
+    with pytest.raises(SessionError, match='pf_evidence_changed'):
+        validate_bound(view, loader=loader)
+    assert finance['opening_debt'] == legacy
+
+    selection.update(carry_forward_confirmed=True, information_cutoff='2026-04-01')
+    preview = evaluate(envelope, selection, loader=loader)
+    candidate = apply_candidate(envelope, {'selection': selection, 'confirmed': True,
+        'confirmation_token': preview['confirmation_token']}, loader=loader)
+    finance['opening_debt']['note'] = candidate['note']
+    validate_bound(view, loader=loader)
+    assert finance['opening_debt']['value'] == legacy['value']
+
+
 def test_lookup_uses_existing_d_observation_and_verified_site_links():
     from contextlib import contextmanager
     from services.review_ui.pf_adoption import lookup

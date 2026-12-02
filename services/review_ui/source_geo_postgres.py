@@ -388,32 +388,39 @@ def _read_project(db, catalog_id, snapshot, ordinal):
     evidence_snapshot = binding['evidence_snapshot']
     if binding.get('catalog_raw_digest') != digest(raw):
         raise InventoryUnavailable('source_geo_evidence_mismatch')
-    fields, observations, notices = _project_records(db, evidence_snapshot, official)
+    fields, observations, notices = _project_records(db, evidence_snapshot, official, catalog_id)
     if fields.get('site', {}).get('site_id', site_id) != site_id:
         raise InventoryUnavailable('source_geo_evidence_mismatch')
     return catalog_row, dict(binding=dict(binding, site_id=site_id), fields=fields,
                              observations=observations, notices=notices)
 
 
-def _project_records(db, snapshot, official):
-    row = db.execute("""SELECT s.sha256, r.payload FROM evidence.source_records r
+def _project_records(db, snapshot, official, catalog_id):
+    row = db.execute("""SELECT s.sha256, r.payload, s.metadata->>'digest_contract' FROM evidence.source_records r
         JOIN evidence.source_snapshots s USING(snapshot_id)
         WHERE r.snapshot_id=%s AND r.source_identifier=%s AND r.record_key='review'
           AND r.status='observed' AND s.status='observed' AND s.source_id='redevelopment:review'""",
                      (snapshot, official)).fetchone()
     if not row:
         raise InventoryUnavailable('source_geo_evidence_missing')
-    sha, fields = row
+    sha, fields, digest_contract = row
     observations = [r[0] for r in db.execute("""SELECT payload FROM evidence.source_records
         WHERE snapshot_id=%s AND source_identifier=%s AND record_key LIKE 'observation:%%'
           AND status='observed' ORDER BY record_key""", (snapshot, official)).fetchall()]
     notices = [r[0] for r in db.execute("""SELECT attributes->'review_notice' FROM evidence.official_notices
         WHERE snapshot_id=%s AND attributes->>'official_project_id'=%s ORDER BY notice_key""",
                                      (snapshot, official)).fetchall()]
-    contracts = [r[0] for r in db.execute("""SELECT attributes->'review_observations' FROM evidence.contract_disclosures
+    contract_rows = db.execute("""SELECT record_key,receipt_no,issuer,publication_date,status,attributes
+        FROM evidence.contract_disclosures
         WHERE snapshot_id=%s AND attributes->>'official_project_id'=%s ORDER BY record_key""",
-                                       (snapshot, official)).fetchall()]
+                               (snapshot, official)).fetchall()
+    contracts = [row[-1].get('review_observations') for row in contract_rows]
     content = dict(official=official, fields=fields, observations=observations, notices=notices, contracts=contracts)
+    if digest_contract == 'reviewed_packet_v2':
+        content.update(catalog_id=catalog_id, contracts=[(key, receipt, issuer, day.isoformat() if day else None, status, attrs)
+                        for key, receipt, issuer, day, status, attrs in contract_rows])
+    elif digest_contract is not None:
+        raise InventoryUnavailable('source_geo_evidence_mismatch')
     if digest(content) != sha or snapshot != 'redevelopment:review:' + sha:
         raise InventoryUnavailable('source_geo_evidence_mismatch')
     return fields, observations + [value for contract in contracts for value in contract], notices

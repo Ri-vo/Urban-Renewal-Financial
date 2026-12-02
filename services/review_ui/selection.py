@@ -1,8 +1,5 @@
 """Legacy assumed-plan selection for saved reviews and compatibility callers."""
 from copy import deepcopy
-from domain.finance.dev1_model import ContractError
-from services.data_adapter.service import digest
-from services.x1_consumer.pipeline import Pipeline, ScreeningSnapshotChanged
 from services.x1_consumer.sessions import SessionError
 from .sources import inspect
 
@@ -37,9 +34,7 @@ def select_source(body):
 
 def build_selected(source, *, origin=None):
     if origin is not None:
-        # The legacy rebind depended on unconfirmed fixture values in addition to
-        # the four confirmed inputs. Keep the original session intact instead.
-        raise SessionError('rebind_requires_complete_user_inputs', 422)
+        raise SessionError('explicit_rebind_fields_required', 422)
     from .project_review import build_project, catalog_only_request
     site = source['records'][0]
     reference = next((field['evidence'].get('reference_date') for field in site['fields'].values()
@@ -48,59 +43,50 @@ def build_selected(source, *, origin=None):
     return build_project(source, request)
 
 
-def transfer_assumptions(origin, target):
-    """Copy values only, keeping the target's assumed evidence and model defaults."""
-    plan, scenario = origin['plan'], origin['scenario']
-    price_rows = scenario['price_rows']
-    rate = origin['finance']['loan']['annual_rate_bps']
-    evidence = origin['budget']['base_evidence']
-    target_evidence = target['budget']['base_evidence']
-    construction_scope = origin['semantic_scope']['cost_finance']['construction']
-    if (plan['site_id'] != 'synthetic' or plan['evidence_status'] != 'assumed'
-            or plan['area_unit'] != target['plan']['area_unit']
-            or plan['construction_basis'] != target['plan']['construction_basis']
-            or scenario['currency'] != target['scenario']['currency']
-            or len(price_rows) != 1
-            or price_rows[0]['type_id'] != target['scenario']['price_rows'][0]['type_id']
-            or not isinstance(rate, dict) or rate.get('status') != 'assumed'
-            or rate.get('unit') != 'bps_per_year'
-            or construction_scope.get('includes_finance') is not False
-            or construction_scope.get('periods') != scenario['periods']
-            or construction_scope.get('vat_basis') != evidence['construction']['vat_basis']
-            or any(evidence[key]['status'] != 'assumed'
-                   or evidence[key]['vat_basis'] != target_evidence[key]['vat_basis']
-                   for key in ('general_sale', 'construction'))):
-        raise SessionError('rebind_incompatible_assumptions', 422)
-    price = price_rows[0]['price_krw']
-    cost = scenario['construction_rate_krw_m2']
-    interest = rate.get('value')
-    footprint = plan['areas']['building_footprint_m2']
-    if any(value is None for value in (price, cost, interest, footprint)):
-        raise SessionError('rebind_incompatible_assumptions', 422)
-    target['scenario']['price_rows'][0]['price_krw'] = price
-    target['scenario']['construction_rate_krw_m2'] = cost
-    note = 'Carried over from the confirmed synthetic Finance inputs as an assumption.'
-    for key in ('general_sale', 'construction'):
-        target_evidence[key].update(source_ref='confirmed-synthetic-finance', note=note)
-    target['finance']['loan']['annual_rate_bps'].update(value=interest, note=note)
-    target['plan']['areas']['building_footprint_m2'] = footprint
-
-
-def build_rebound(source, origin):
-    # The current Review inspection catalog exposes dated Recorded candidates and
-    # fictional Mock Sites. Only the former can represent a real candidate.
+def build_rebound(source, origin, fields, destination=None):
+    """Transfer individually confirmed assumptions into an incomplete destination."""
+    from .project_review import build_project
     if source['mode'] != 'recorded':
         raise SessionError('rebind_recorded_site_required', 409)
-    try:
-        pipeline = build_selected(source, origin=origin)
-    except SessionError:
-        raise
-    except (KeyError, TypeError, ValueError, AttributeError) as error:
-        raise SessionError('rebind_incompatible_assumptions', 422) from error
-    try:
-        reply = Pipeline.execute(pipeline.begin(), pipeline.screening_service)
-    except (ContractError, ScreeningSnapshotChanged) as error:
-        raise SessionError('rebind_calculation_failed', 422) from error
-    if not pipeline.accept(reply) or pipeline.current['status'] != 'calculated':
-        raise SessionError('rebind_calculation_failed', 422)
-    return pipeline
+    allowed = {'construction_rate', 'interest_rate', 'footprint', 'sale_price'}
+    if (not isinstance(fields, list) or not fields
+            or any(not isinstance(item, str) or item not in allowed for item in fields)
+            or len(fields) != len(set(fields))):
+        raise SessionError('invalid_rebind_fields')
+    base = build_project(source, destination) if destination is not None else build_selected(source)
+    target = deepcopy(base.request)
+    plan, scenario = origin['plan'], origin['scenario']
+    if 'sale_price' in fields:
+        rows = scenario.get('price_rows') or []
+        destination_rows = target['scenario'].get('price_rows') or []
+        evidence = origin['budget']['base_evidence']['general_sale']
+        if (len(rows) != 1 or len(destination_rows) != 1 or evidence['status'] != 'assumed'
+                or rows[0].get('price_krw') is None or destination_rows[0].get('price_krw') is not None
+                or target['budget']['base_evidence']['general_sale']['status'] in ('observed', 'derived')
+                or rows[0].get('type_id') != destination_rows[0].get('type_id')):
+            raise SessionError('rebind_field_ineligible', 422)
+        destination_rows[0]['price_krw'] = rows[0]['price_krw']
+        target['budget']['base_evidence']['general_sale'] = deepcopy(evidence)
+    if 'footprint' in fields:
+        value = plan['areas']['building_footprint_m2']
+        if (plan['evidence_status'] != 'assumed' or value is None
+                or target['plan']['evidence_status'] not in ('unknown', 'assumed')
+                or target['plan']['areas']['building_footprint_m2'] is not None):
+            raise SessionError('rebind_field_ineligible', 422)
+        target['plan']['areas']['building_footprint_m2'] = value
+        target['plan']['evidence_status'] = 'assumed'
+        target['plan']['evidence_ids'].append('confirmed-assumption:' + plan['source_version'])
+    if 'construction_rate' in fields:
+        value = scenario['construction_rate_krw_m2']
+        evidence = origin['budget']['base_evidence']['construction']
+        if (value is None or evidence['status'] != 'assumed' or target['scenario']['construction_rate_krw_m2'] is not None
+                or target.get('p33_construction_total') or target['budget']['base_evidence']['construction']['status'] in ('observed', 'derived')):
+            raise SessionError('rebind_field_ineligible', 422)
+        target['scenario']['construction_rate_krw_m2'] = value
+        target['budget']['base_evidence']['construction'] = deepcopy(evidence)
+    if 'interest_rate' in fields:
+        value = origin['finance']['loan']['annual_rate_bps']
+        if value.get('status') != 'assumed' or value.get('value') is None or target['finance']['loan']['annual_rate_bps'].get('value') is not None:
+            raise SessionError('rebind_field_ineligible', 422)
+        target['finance']['loan']['annual_rate_bps'] = deepcopy(value)
+    return build_project(source, target)

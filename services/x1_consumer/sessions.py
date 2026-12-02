@@ -37,7 +37,7 @@ class SessionStore:
             self._events[session_id]=0
             self._risk[session_id]={}
             self._stress[session_id]={}
-            if build is None and case == 'synthetic':
+            if build is None and case in ('synthetic', 'manual', 'illustrative'):
                 self._rebinds[session_id] = {}
             return dict(session_id=session_id,event_version=0,view=view)
 

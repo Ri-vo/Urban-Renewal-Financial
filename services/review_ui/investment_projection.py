@@ -285,7 +285,7 @@ def _assumptions(request, result, loan_rows):
     plan, scenario, finance, budget = (request[k] for k in ('plan', 'scenario', 'finance', 'budget'))
     scope = '부분 비용 범위' if budget['coverage'] == 'partial' else label(budget['coverage'])
     general = [
-        ('사업비', '사업비 산정 범위', scope, '', '가정', day(plan['reference_date']), '입력자가 지정한 비용 포함 범위'),
+        ('사업비', '사업비 산정 범위', scope, '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '입력자가 지정한 비용 포함 범위'),
         ('분양', INPUTS['commercial_price_krw_m2'], amount(scenario['commercial_price_krw_m2']), '원/㎡',
          label(budget['base_evidence']['commercial']['status']), day(budget['base_evidence']['commercial']['as_of']), '상가 면적 기준'),
     ]
@@ -309,7 +309,7 @@ def _assumptions(request, result, loan_rows):
                           label(budget['base_evidence']['construction']['status']))
     ]
     general.append(('공사비', '공사비 산정 면적 기준', '총액 직접 입력' if explicit else label(plan['construction_basis']),
-                    '', '가정', day(plan['reference_date']), '선택한 직접공사비 산정 방식'))
+                    '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '선택한 직접공사비 산정 방식'))
     monthly = []
     monthly_provenance = []
     budget_totals, budget_weights = [], []
@@ -541,9 +541,9 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     scope = '부분 비용 범위' if result['economics']['scope'] == 'partial' else label(result['economics']['scope'])
     if scope == '부분 비용 범위':
         limitations = [*limitations, '부분 비용 범위이므로 범위 내 손익만 비교할 수 있으며 사업이익은 산정하지 않았습니다.']
-    date_ref = day(plan['reference_date'])
+    date_ref = month(rows[0]['month']) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
     site_field = record['fields'].get('site_name')
-    site = '사업지 미연결 · 가정 검토' if plan['site_id'] == 'synthetic' else '선택 후보 · 공식 식별은 근거 상태 참조'
+    site = '사업지 미연결 · 가정 검토' if plan['site_id'] in ('synthetic', 'independent-manual', 'illustrative-scenario') else '선택 후보 · 공식 식별은 근거 상태 참조'
     if site_field and plan['site_id'] != 'synthetic' and _rights(source, record, site_field['evidence']) in ALLOWED_RIGHTS:
         site = safe_text(site_field['value']) or site
     scenario_name = '가정 금융 시나리오'

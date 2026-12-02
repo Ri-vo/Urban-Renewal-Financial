@@ -13,10 +13,10 @@ const flow = z.looseObject({ month, equity_injection: evidence, debt_draw: evide
   principal_repayment: evidence, fees_paid: evidence, equity_distribution: evidence, interest_paid: z.null() });
 const item = z.looseObject({ weights });
 const schema = z.looseObject({
-  scenario: z.looseObject({ periods: z.array(month).min(1), receipt_weights: weights, payment_weights: weights }),
+  scenario: z.looseObject({ periods: z.array(month), receipt_weights: weights, payment_weights: weights }),
   finance: z.looseObject({ opening_cash: evidence, opening_debt: evidence,
-    loan: z.looseObject({ limit: evidence, available_from: month, maturity: month, interest_mode: z.literal('opening_balance_rate') }),
-    schedule: z.array(flow).min(1) }),
+    loan: z.looseObject({ limit: evidence, available_from: z.union([month, z.literal('')]), maturity: z.union([month, z.literal('')]), interest_mode: z.literal('opening_balance_rate') }),
+    schedule: z.array(flow) }),
   budget: z.looseObject({ revenues: z.record(z.string(), item), costs: z.record(z.string(), item) }),
   semantic_scope: z.looseObject({ cost_finance: z.record(z.string(), z.looseObject({ periods: z.array(month) })) }),
 });
@@ -35,10 +35,20 @@ function allocationRows(c: Context) {
   ];
 }
 export function scheduleContext(request: ReviewRequest) {
-  const parsed = schema.safeParse(request);
+  // Normalize absent collections for the form only; no values are written until confirmed.
+  const candidate = structuredClone(request) as any;
+  candidate.scenario.periods ??= [];
+  candidate.scenario.receipt_weights ??= candidate.scenario.periods.map(() => null);
+  candidate.scenario.payment_weights ??= candidate.scenario.periods.map(() => null);
+  candidate.finance.schedule ??= [];
+  candidate.finance.loan.available_from ??= '';
+  candidate.finance.loan.maturity ??= '';
+  for (const side of ['revenues', 'costs']) for (const item of Object.values(candidate.budget[side]) as any[]) item.weights ??= candidate.scenario.periods.map(() => null);
+  candidate.semantic_scope ??= { cost_finance: {} };
+  const parsed = schema.safeParse(candidate);
   if (!parsed.success) return null;
   const c = parsed.data;
-  return c.finance.schedule.map(r => r.month).join() === c.scenario.periods.join() &&
+  return (!c.finance.schedule.length || c.finance.schedule.map(r => r.month).join() === c.scenario.periods.join()) &&
     allocationRows(c).every(r => r.weights.length === c.scenario.periods.length) ? c : null;
 }
 function known(e: z.infer<typeof evidence>) { return e.status === 'unknown' || e.value === null ? '' : String(e.value); }
@@ -104,16 +114,16 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   result.finance.loan.available_from = v.available_from; result.finance.loan.maturity = v.maturity;
   result.finance.schedule = draft.months.map(m => {
     const original = c.finance.schedule.find(r => r.month === m);
-    const row = { ...(original ?? c.finance.schedule[0]), month: m, interest_paid: null };
+    const row = { ...(original ?? c.finance.schedule[0]), month: m, interest_paid: null } as Context['finance']['schedule'][number];
     for (const [field, label] of flowFields) {
       const value = won(v[`${m}.${field}`], `${m} ${label}`);
       // A newly added month always gets explicitly entered assumption evidence, even for zero.
-      row[field] = assumed(original?.[field] ?? { ...c.finance.schedule[0][field], value: null, status: 'unknown' }, value);
+      row[field] = assumed(original?.[field] ?? { value: null, status: 'unknown', unit: 'KRW', as_of: new Date().toISOString().slice(0,10) }, value);
     }
     return row;
   });
   for (const scope of Object.values(result.semantic_scope.cost_finance)) scope.periods = [...draft.months];
-  return { ...request, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget, semantic_scope: result.semantic_scope };
+  return { ...request, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget, ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}) };
 }
 export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
@@ -129,10 +139,10 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
 }) {
   const [initialDraft] = useState(() => scheduleDraft(context));
   const [draft, setDraft] = useState(initialDraft);
-  const [start, setStart] = useState(draft.months[0]); const [end, setEnd] = useState(draft.months.at(-1)!);
+  const [start, setStart] = useState(draft.months[0] ?? ''); const [end, setEnd] = useState(draft.months.at(-1) ?? '');
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
-  const dirty = start !== initialDraft.months[0] || end !== initialDraft.months.at(-1) ||
+  const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
     draft.months.join() !== initialDraft.months.join() ||
     Object.entries(draft.values).some(([key, value]) => {
       const rowMonth = /\.(\d{4}-\d{2})$/.exec(key)?.[1];

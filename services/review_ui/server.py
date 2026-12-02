@@ -545,12 +545,12 @@ class Handler(ApiHandler):
             has_rebinding = 'rebinding' in body
             rebinding = body.pop('rebinding', None)
             if has_rebinding and (not isinstance(rebinding, dict)
-                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id'}):
+                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id', 'fields'}):
                 raise SessionError('invalid_rebind_request')
             if 'catalog_id' in body:
                 from .project_review import build_project, inspect_project
                 from .selection import FIELDS
-                if (has_rebinding or set(body) != FIELDS | {'catalog_id'}
+                if (set(body) != FIELDS | {'catalog_id'}
                         or body['source_case'] != 'recorded' or body['use_fallback'] is not False
                         or body['confirm_assumptions'] is not True or not isinstance(body['catalog_id'], str)):
                     raise SessionError('invalid_project_review_selection')
@@ -561,14 +561,21 @@ class Handler(ApiHandler):
                 source = inspection['response']
                 if body['source_snapshot'] != source['snapshot_id'] or body['site_id'] != source['records'][0]['site_id']:
                     raise SessionError('source_snapshot_changed', 409)
-                result = self.store().create(build=lambda: build_project(source, request))
                 context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
+                if has_rebinding:
+                    result = self.store().rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
+                        rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                        lambda origin: build_rebound(source, origin, rebinding['fields'], request))
+                    result['rebinding'] = rebinding
+                else:
+                    result = self.store().create(build=lambda: build_project(source, request))
                 return self.respond(201, {**result, 'source_selection': context})
             source, context = select_source(body)
             store = self.store()
             if has_rebinding:
                 result = store.rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
-                    rebinding['operation_id'], context, lambda origin: build_rebound(source, origin))
+                    rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                    lambda origin: build_rebound(source, origin, rebinding['fields']))
                 result['rebinding'] = rebinding
             else:
                 result = store.create(build=lambda: build_selected(source))

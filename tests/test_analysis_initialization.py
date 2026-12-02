@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 
 from services.review_ui.project_review import build_project, catalog_only_request
-from services.review_ui.selection import build_selected, select_source
+from services.review_ui.selection import build_rebound, build_selected, select_source
 from services.review_ui.sources import inspect
 from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.sessions import SessionError, SessionStore
@@ -39,8 +39,31 @@ def test_selected_project_does_not_inherit_synthetic_values():
     assert request['plan']['products'] is None and request['scenario']['price_rows'] is None
     assert request['budget']['coverage'] == 'partial'
     assert calculate(p)['status'] == 'blocked_missing_inputs'
-    with pytest.raises(SessionError, match='rebind_requires_complete_user_inputs'):
+    with pytest.raises(SessionError, match='explicit_rebind_fields_required'):
         build_selected(source, origin={})
+
+
+def test_rebind_transfers_only_explicit_assumptions_and_preserves_source():
+    source = inspect('recorded')['response']
+    source['records'] = source['records'][:1]
+    origin = build_pipeline('illustrative', calculate=False).request
+    before = deepcopy(origin)
+    target = build_rebound(source, origin, ['construction_rate', 'interest_rate']).request
+    assert origin == before
+    assert target['scenario']['construction_rate_krw_m2'] == origin['scenario']['construction_rate_krw_m2']
+    assert target['finance']['loan']['annual_rate_bps'] == origin['finance']['loan']['annual_rate_bps']
+    assert target['plan']['areas']['building_footprint_m2'] is None
+    assert target['scenario']['price_rows'] is None
+    assert target['finance']['schedule'] == []
+    with pytest.raises(SessionError):
+        build_rebound(source, origin, ['not_confirmed'])
+    destination = deepcopy(target)
+    destination['plan']['areas']['building_footprint_m2'] = '1234'
+    destination['plan']['evidence_status'] = 'observed'
+    original_destination = deepcopy(destination)
+    with pytest.raises(SessionError, match='rebind_field_ineligible'):
+        build_rebound(source, origin, ['footprint'], destination)
+    assert destination == original_destination
 
 
 def test_catalog_only_and_explicit_illustrative_scenario():

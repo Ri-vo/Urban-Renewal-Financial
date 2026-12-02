@@ -10,6 +10,7 @@ import type { Source } from './features/site-selection/CandidateSelection';
 import { Composition, compositionInputs, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
 import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
+import { AccountInputs } from './features/finance/AccountInputs';
 import { Finance } from './features/finance/FinanceResults';
 import { InvestmentExport } from './features/investment-export/InvestmentExport';
 import { exportTarget } from './features/investment-export/export-contract';
@@ -28,6 +29,7 @@ import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
+import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
@@ -109,6 +111,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [accountDirty, setAccountDirty] = useState(false);
   const [pricingDirty, setPricingDirty] = useState(false);
   const [developmentDirty, setDevelopmentDirty] = useState(false);
   const [housingPricesDirty, setHousingPricesDirty] = useState(false);
@@ -157,7 +160,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setStorageUnavailable(true);
     }
   }
-  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
+  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved, reviewKey]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
@@ -220,6 +223,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setFinanceMode('finance');
     setScreeningTab('status');
     setScheduleDirty(false);
+    setAccountDirty(false);
     setPricingDirty(false);
     setTiming(null); setTimingDraft(false); setTimingError('');
     setEntryMode(entry);
@@ -419,7 +423,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty;
+  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
   const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
@@ -474,7 +478,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 금융 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
   }
   function discardDraft() {
-    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setAccountDirty(false); setPricingDirty(false);
     setTimingDraft(false); setTimingError('');
     resetDraft(reset => reset + 1);
   }
@@ -543,7 +547,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         onResume={() => navigate('screening')}
-        onOpenCandidate={independent && !managementAtlasProjectId ? onOpenCandidate : undefined}
+        onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
         switchBlocked={switchBlocked}
         connectLock={caseLabel && !managementAtlasProjectId ? '이 제안의 입력을 보존하려면 업무 홈에서 새 사업지 검토를 여세요.' : undefined}
         onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label,
@@ -560,6 +564,25 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             throw new ApiError('binding_mismatch');
           }
           setMessage('사업지 기록과 검토 입력을 불러오는 중');
+          if (independent && session && !session.source_selection) {
+            const request = session.view.request;
+            const fields: RebindField[] = [];
+            const plan = request.plan as Record<string, any>;
+            const budget = request.budget as Record<string, any>;
+            const finance = request.finance as Record<string, any>;
+            const priceRows = request.scenario.price_rows as Array<{price_krw?: number | null}> | null;
+            if (budget.base_evidence?.general_sale?.status === 'assumed' && priceRows?.length === 1 && priceRows[0].price_krw != null && window.confirm('현재 일반분양 단가 가정을 새 사업지로 가져올까요? 대상의 동일 주택형 가격이 미입력인 경우에만 가능합니다.')) fields.push('sale_price');
+            if (plan.evidence_status === 'assumed' && plan.areas?.building_footprint_m2 != null && window.confirm('현재 건축면적 가정을 새 사업지로 가져올까요?')) fields.push('footprint');
+            if (budget.base_evidence?.construction?.status === 'assumed' && request.scenario.construction_rate_krw_m2 != null && window.confirm('현재 공사비 단가 가정을 새 사업지로 가져올까요?')) fields.push('construction_rate');
+            if (finance.loan?.annual_rate_bps?.status === 'assumed' && finance.loan.annual_rate_bps.value != null && window.confirm('현재 금리 가정을 새 사업지로 가져올까요?')) fields.push('interest_rate');
+            if (fields.length) {
+              const intent = rebindIntent(session, selection.source_case, original, selection.site_id, selection.use_fallback, crypto.randomUUID(), fields, selection.catalog_id);
+              if (!intent) throw new ApiError('binding_mismatch');
+              await replace('gocheok_hold', () => api.rebind(intent));
+              navigate('screening');
+              return;
+            }
+          }
           await replace('gocheok_hold', () => selectSource(selection, source, original));
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
@@ -604,7 +627,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
       {project && <ProjectReviewEvidence project={project} page="spatial" />}
       {session && <DevelopmentEditor key={editKey} request={session.view.request}
-        locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || housingPricesDirty}
+        locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
         onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
         footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
@@ -620,7 +643,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <div className="cv-finance-toolbar">
         <div className="cv-finance-modes" role="group" aria-label="분석 모드">
           <button type="button" aria-pressed={entryMode === 'candidate'} disabled={switchBlocked || (entryMode === 'candidate' && !!session)}
-            onClick={onOpenCandidate}>사업지 검토</button>
+            onClick={independent && session ? () => navigate('atlas') : onOpenCandidate}>사업지 검토</button>
           <button type="button" aria-pressed={entryMode === 'assumed'} disabled={switchBlocked || (entryMode === 'assumed' && !!session)}
             onClick={independent ? startAssumed : onOpenIndependent}>독립 가정 분석</button>
         </div>
@@ -628,6 +651,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <button type="button" data-testid="market-open-finance" onClick={event =>
           setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
+        {currentResult && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
+          if (pair) void release(pair.baseline);
+          baseline.current = structuredClone(session!.view.request);
+          baselinePlan.current = capturePlan(session!, baseline.current);
+          setPair(null); setReviewKey(key => key + 1);
+          setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
+        }}>현재 입력을 기준안으로 지정</button>}
         {session && <a className="peak-button" href="#finance-detailed-inputs">상세 금융 가정과 일정</a>}
       </div>
       {!saved && (!session || (entryMode === 'assumed' && caseName === 'manual')) && <details className="peak-inset"><summary>고급 · 가상 시뮬레이션</summary>
@@ -646,10 +676,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {displayedFootprint == null ? '재계산 후 확인' : String(displayedFootprint) + '㎡'}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
         {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
-          blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+          blocked={scheduleDirty || accountDirty || pricingDirty || pendingFootprint || !canCalculate}
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
-          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
+          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty || accountDirty} recalculate recalculateDisabled={scheduleDirty || accountDirty || pricingDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
@@ -665,12 +695,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section id="finance-detailed-inputs" className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
         <h3 className="cv-h2">상세 금융 가정과 일정</h3>
         <FinanceAssumptionNotice session={session} />
-        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <AccountInputs key={'accounts:' + editKey} request={session.view.request} disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty} onDirtyChange={setAccountDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
-          locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty}
+          locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty}
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
-        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request}
-          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
+          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>

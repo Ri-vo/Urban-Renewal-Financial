@@ -71,6 +71,15 @@ def saved_results(project, snapshot, canonical_json, *, current):
     finance_input = snapshot.get('finance_input')
     if not isinstance(finance_input, dict):
         return projection(None, 'not_calculated', 'finance_input_missing'), None
+    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    from services.x1_consumer.sessions import SessionError
+    try:
+        captured = project.get('registration_decision') or {}
+        validate_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
+            'verified_site_identity': captured.get('verified_site_identity')}})
+    except (SessionError, InventoryUnavailable):
+        return projection(None, 'stale', 'pf_evidence_changed_or_unavailable'), None
     serialized = canonical_json(finance_input)
     calculations = [
         calc for calc in project['calculations'].values()

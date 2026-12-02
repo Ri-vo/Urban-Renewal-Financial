@@ -200,6 +200,7 @@ class ManagementService:
             registered_at=baseline['timestamp'], site=registration['site'], plan_ref=registration['plan_ref'],
             scenario_ref=registration['scenario_ref'], source_snapshot=source,
             calculation_binding=binding, result=result,
+            verified_site_identity=deepcopy((view.get('claim_boundary') or {}).get('verified_site_identity')),
         ))
 
     def registration_decision(self, project_id):
@@ -473,6 +474,17 @@ class ManagementService:
                     token['scenario_id'] != registration['scenario_ref'] or
                     not source_matches):
                     raise ManagementError('finance_binding_mismatch', 409)
+                # Revalidate PF references against D and the identity captured by X1.
+                from services.review_ui.pf_adoption import validate_bound
+                from services.review_ui.atlas_parcels import InventoryUnavailable
+                from services.x1_consumer.sessions import SessionError
+                try:
+                    validate_bound({'revision': 0, 'request': request, 'claim_boundary': {
+                        'verified_site_identity': (captured or {}).get('verified_site_identity')}})
+                except SessionError as error:
+                    raise ManagementError(error.code, 409) from None
+                except InventoryUnavailable:
+                    raise ManagementError('pf_evidence_database_unavailable', 503) from None
                 result = x1_session.calculate(request, token)
             except ManagementError:
                 raise

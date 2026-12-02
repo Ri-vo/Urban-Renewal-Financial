@@ -67,6 +67,9 @@ class Session:
         if set(mapping) != {*expected, 'basis'} or not mapping['basis'] or any(
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
+        for value in (request['finance']['opening_debt'], request['finance']['loan']['limit']):
+            if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+                raise ValueError('invalid_pf_adoption_initialization')
         binding(request)
         self.response, self.request, self.mapping = response, request, mapping
         self.revision, self.sequence = 1, 0
@@ -96,6 +99,18 @@ class Session:
             raise ValueError('plan_identity_not_editable')
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
+        # PF evidence can only be introduced by the server-owned adoption command.
+        for target in ('opening_debt', 'loan_limit'):
+            def selected(request):
+                finance = request['finance']
+                return finance['opening_debt'] if target == 'opening_debt' else finance['loan']['limit']
+            value, previous = selected(replacement), selected(self.request)
+            if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+                new_finance, old_finance = replacement['finance'], self.request['finance']
+                if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
+                        or any(new_finance['loan'][k] != old_finance['loan'][k]
+                               for k in ('facility_id', 'borrower_id'))):
+                    raise ValueError('invalid_pf_adoption_edit')
         # Only the server-owned adoption command can introduce provenance.
         replacement.pop('p32_price_adoption', None)
         provenance = self.request.get('p32_price_adoption')
@@ -109,6 +124,24 @@ class Session:
                     and target(replacement) == target(self.request)):
                 replacement['p32_price_adoption'] = deepcopy(provenance)
         self._record_edit(replacement, scenario_only=False)
+
+    def adopt_pf(self, expected_revision, candidate):
+        """Replace one finance input with a server-verified PF observation."""
+        self._check(expected_revision)
+        replacement = deepcopy(self.request)
+        finance = replacement['finance']
+        value = dict(value=candidate['value'], status='observed', unit='KRW',
+                     source_ref=candidate['source_ref'], as_of=candidate['as_of'])
+        if candidate.get('note'):
+            value['note'] = candidate['note']
+        if candidate['target'] == 'opening_debt':
+            finance['opening_debt'] = value
+        elif candidate['target'] == 'loan_limit':
+            finance['loan']['limit'] = value
+        else:
+            raise ValueError('invalid_pf_target')
+        replacement['scenario']['version'] += 1
+        self._record_edit(replacement, scenario_only=True)
 
     def adopt_market_price(self, expected_revision, candidate):
         """Replace exactly one Scenario row with a server-verified market price."""

@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, unquote
 
 from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection
+from .pf_validation import assess
 
 ROUTE = re.compile(r'/api/pf/(?:(sites)/([^/]+)(?:/(facilities|events))?|(facilities|disclosures)/([^/]+))')
 CONFLICT = """EXISTS (
@@ -15,10 +16,17 @@ CONFLICT = """EXISTS (
       AND (other.payload->>'field_semantics') IS NOT DISTINCT FROM (o.payload->>'field_semantics')
       AND other.payload->'value' <> 'null'::jsonb AND other.payload->'value' <> o.payload->'value'
 )"""
+DUPLICATES = """(SELECT count(*) FROM pf.observations other
+    WHERE other.observation_id <> o.observation_id AND o.facility_id IS NOT NULL
+      AND other.facility_id=o.facility_id AND other.as_of_date=o.as_of_date AND other.field=o.field
+      AND (other.payload->>'tranche') IS NOT DISTINCT FROM (o.payload->>'tranche')
+      AND (other.payload->>'unit') IS NOT DISTINCT FROM (o.payload->>'unit')
+      AND (other.payload->>'field_semantics') IS NOT DISTINCT FROM (o.payload->>'field_semantics')
+      AND other.payload->'value' <> 'null'::jsonb AND other.payload->'value'=o.payload->'value')"""
 OBSERVATIONS = f"""SELECT jsonb_build_object(
     'observation_id', o.observation_id, 'facility_id', o.facility_id,
     'receipt_no', o.receipt_no, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
-    'conflicting', {CONFLICT}, 'observation', o.payload,
+    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no), 'observation', o.payload,
     'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
         FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb)
     ) FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)"""
@@ -53,9 +61,13 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
                 where = 'EXISTS (SELECT 1 FROM pf.observations o WHERE o.facility_id=f.facility_id AND ' + SITE + ')'
                 order_by = 'f.facility_id'
             elif resource == 'events':
-                sql = """SELECT to_jsonb(e) || jsonb_build_object(
+                sql = f"""SELECT to_jsonb(e) || jsonb_build_object(
                     'receipt_no', o.receipt_no, 'facility_id', o.facility_id,
-                    'observation', o.payload, 'metadata', s.metadata)
+                    'observation', o.payload, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
+                    'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer
+                        WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no),
+                    'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
+                        FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb))
                     FROM pf.events e JOIN pf.observations o USING(observation_id)
                     JOIN evidence.source_snapshots s USING(snapshot_id)"""
                 order_by = 'e.event_date NULLS LAST, e.event_id'
@@ -94,6 +106,8 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
             result['status'] = ('unresolved_site_identity' if result.get('unresolved_observations')
                                 else 'no_disclosure_evidence')
         for item in items:
+            if 'observation_id' in item:
+                item['validation'] = assess(item)
             if item.get('conflicting'):
                 evidence = item['observation']
                 evidence['conflicting_value'] = evidence['value']

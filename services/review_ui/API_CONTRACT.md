@@ -546,3 +546,9 @@ I2는 공식 사업·법적/금융 근거, 운영 데이터·실제 PF 주장과
 현재 권고는 조건부 시나리오 구현의 통합 검토이며 제품 출시 승인 근거는 미완료다.
 
 Planning responses distinguish `auth_failed`, `provider_failed`, `feature_limit`, `incomplete` and `invalid_response`, alongside existing extent and empty states. Coverage remains unknown; `partial` indicates omitted geometry. The provider cap remains 500 features and the query area limit 9.5 km².
+
+### PF 관측 검증과 금융 입력 채택
+
+`GET /api/pf/{sites|facilities|disclosures}/...`의 관측은 기존 원본·판본과 함께 `validation`을 반환한다. 증거 판정과 특정 용도의 입력 채택 가능성, 금융 모델 타당성은 별개다. `potential_duplicate_count`는 같은 시설·시점·필드의 동일 값에 대한 중복 후보 수이며 자동 합산 지시가 아니다. 파서 성공만으로 독립 검증을 뜻하지 않는다. 시설 또는 사업지 연결이 없는 관측도 출처·필드 단위로 조회한다.
+
+`POST /api/x1/sessions/{id}/pf-evidence/preview`는 `{"selection":{"observation_id":"...","target":"opening_debt|loan_limit","revision":1,"event_version":0,"carry_forward_confirmed":false}}`를 받는다. 반환 `state`, `reasons`, `candidate`, `confirmation_token`은 데이터 입력에 한정되며 모델이나 PF 승인 판정이 아니다. `apply`는 같은 `selection`, `confirmed:true`, `confirmation_token`, `operation_id`를 받는다. 서버는 D의 관측과 판본·충돌·출처·날짜 및 선택된 사업지/차주/시설을 다시 확인하고 한 필드만 갱신한다. 전일 잔액을 개시일에 유지하는 경우 `carry_forward_confirmed:true`는 변동이 없다는 사용자 가정으로 기록한다. 직접 입력 가정은 별도이며 기존 계산 경로를 유지한다. 계산 전후와 Management 저장 계산 조회에서는 해당 PF 참조를 다시 검증하고 변경·DB 불가 시 현재 계산을 숨긴다. 기존 Management 등록 기록에 서버가 확인한 사업지 연결이 없으면 PF 참조는 재검증할 수 없다. 이벤트·보증·다중 시설 집계는 이 채택 API의 대상이 아니다.

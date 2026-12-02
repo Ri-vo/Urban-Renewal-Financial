@@ -38,6 +38,7 @@ P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|r
 STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
+PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -487,6 +488,9 @@ class Handler(ApiHandler):
             return self.fixed_stress_request(match[1])
         if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.policy_request(match[1])
+        if match := PF_ADOPTION_ROUTE.fullmatch(urlsplit(self.path).path):
+            from .pf_adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
             from services.market_intelligence.adoption import dispatch
             return dispatch(self, *match.groups())

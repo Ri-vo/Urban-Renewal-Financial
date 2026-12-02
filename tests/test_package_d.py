@@ -131,3 +131,40 @@ def test_detailed_research_projects_preserve_initial_inputs(monkeypatch):
         assert actual['response']['project_review']['status'] == 'partial'
         assert actual_request['plan']['total_units'] == request['plan']['total_units']
         assert build_project(actual['response'], actual_request).view()['screening_input']['redevelopment_type'] == 'housing_redevelopment'
+
+
+def test_identification_cache_alternating_editions_and_bounded_retention(monkeypatch):
+    calls = []
+    def load(edition):
+        calls.append(edition)
+        return {'catalog_editions': [edition], 'results': [], 'by_catalog': {}}
+    monkeypatch.setattr(identification, '_load', load)
+    monkeypatch.setattr(identification, '_CACHE_LIMIT', 2)
+    identification._cache.clear()
+    try:
+        for edition in ('edition-a', 'edition-b', 'edition-a'):
+            assert identification.project_relationships(edition + ':1')['state'] == 'ready'
+        assert calls == ['edition-a', 'edition-b']
+        identification.project_relationships('edition-c:1')
+        assert len(identification._cache) == 2
+        identification.project_relationships('edition-a:1')
+        identification.project_relationships('edition-b:1')
+        assert calls == ['edition-a', 'edition-b', 'edition-c', 'edition-b']
+    finally:
+        identification._cache.clear()
+
+
+def test_identification_failure_log_excludes_connection_secrets(monkeypatch, caplog):
+    secret = 'postgresql://user:secret@example.invalid/database'
+    def fail(_):
+        raise RuntimeError(secret)
+    monkeypatch.setattr(identification, '_load', fail)
+    identification._cache.clear()
+    try:
+        with caplog.at_level('WARNING', logger=identification.__name__):
+            reply = identification.project_relationships('edition-a:1')
+        assert reply['state'] == 'unavailable'
+        assert 'identification snapshot load failed: unavailable' in caplog.text
+        assert secret not in caplog.text
+    finally:
+        identification._cache.clear()

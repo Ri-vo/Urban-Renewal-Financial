@@ -1,6 +1,8 @@
 """Serve edition-scoped Package E results without matching per project request."""
 import os
 import json
+import logging
+from collections import OrderedDict
 from hashlib import sha256
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,8 +13,10 @@ from services.source_geo.batch_identification import for_catalog, load_and_ident
 from services.source_geo.site_identity import CatalogScope
 
 _lock = Lock()
-_cache = {}
+_cache = OrderedDict()
 _TTL = 900
+_CACHE_LIMIT = 8
+LOGGER = logging.getLogger(__name__)
 
 
 def _load(edition):
@@ -46,14 +50,19 @@ def project_relationships(catalog_id):
                 meta = {'snapshot_sha256': sha256(raw).hexdigest() if value else None,
                         'loaded_at': datetime.now(timezone.utc).isoformat(), 'refresh_seconds': _TTL}
                 entry = (now, value, 'ready' if value is not None else 'unavailable', meta)
-            except Exception:
+            except Exception as error:
+                category = ('missing' if isinstance(error, FileNotFoundError) else
+                            'invalid' if isinstance(error, ValueError) else 'unavailable')
+                LOGGER.warning('identification snapshot load failed: %s', category)
                 entry = (now, None, 'unavailable', {'snapshot_sha256': None,
                          'loaded_at': datetime.now(timezone.utc).isoformat(), 'refresh_seconds': _TTL})
-            _cache.clear()
             _cache[key] = entry
+            if len(_cache) > _CACHE_LIMIT:
+                _cache.popitem(last=False)
+        _cache.move_to_end(key)
         _, result, state, meta = entry
     if result is None:
-        return {'state': state, 'catalog_edition': edition, **meta, 'relationships': [], **meta}
+        return {'state': state, 'catalog_edition': edition, **meta, 'relationships': []}
     rows = for_catalog(result, catalog_id)
     return {'state': state, 'catalog_edition': edition, **meta, 'relationships': [
         {key: row.get(key) for key in ('dataset', 'edition', 'record_id', 'status', 'source_status',

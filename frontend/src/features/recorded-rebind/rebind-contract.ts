@@ -40,20 +40,48 @@ export function rebindIntent(origin: Session, sourceCase: SourceCase,
     site_id: siteId, use_fallback: useFallback, confirm_assumptions: true, ...(catalogId ? {catalog_id: catalogId} : {}) };
   return { selection, siteVersion: sites[0].version, sourceVersion: source.source_version,
     sourceState: source.state, originalState: inspection.state,
+    originRequest: structuredClone(origin.view.request),
     rebinding: { origin_session_id: origin.session_id, origin_event_version: origin.event_version, operation_id: operationId, fields } };
 }
 export type RebindIntent = NonNullable<ReturnType<typeof rebindIntent>>;
 export function matchesRebind(reply: z.infer<typeof rebindReplySchema>, intent: RebindIntent) {
   const {view, source_selection: selected, rebinding} = reply;
   const expected = intent.selection;
+  const from = intent.originRequest;
+  const sourcePlan = from.plan as Record<string, any>, targetPlan = view.request.plan as Record<string, any>;
+  const sourceBudget = from.budget as Record<string, any>, targetBudget = view.request.budget as Record<string, any>;
+  const sourceFinance = from.finance as Record<string, any>, targetFinance = view.request.finance as Record<string, any>;
+  const canonical = (value: unknown): string => JSON.stringify(value, (_key, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
+  const same = (left: unknown, right: unknown) => canonical(left) === canonical(right);
+  const checks: Record<RebindField, () => boolean> = {
+    footprint: () => sourcePlan.evidence_status === 'assumed' && sourcePlan.areas?.building_footprint_m2 != null &&
+      same(sourcePlan.areas.building_footprint_m2, targetPlan.areas?.building_footprint_m2) && targetPlan.evidence_status === 'assumed',
+    construction_rate: () => from.scenario.construction_rate_krw_m2 != null && sourceBudget.base_evidence?.construction?.status === 'assumed' &&
+      same(from.scenario.construction_rate_krw_m2, view.request.scenario.construction_rate_krw_m2) &&
+      same(sourceBudget.base_evidence?.construction, targetBudget.base_evidence?.construction),
+    interest_rate: () => sourceFinance.loan?.annual_rate_bps?.status === 'assumed' && sourceFinance.loan.annual_rate_bps.value != null &&
+      same(sourceFinance.loan.annual_rate_bps, targetFinance.loan?.annual_rate_bps),
+    sale_price: () => {
+      const a = from.scenario.price_rows as Array<{type_id: string; price_krw: number}> | null;
+      const b = view.request.scenario.price_rows as Array<{type_id: string; price_krw: number}> | null;
+      return a?.length === 1 && b?.length === 1 && a[0].price_krw != null && sourceBudget.base_evidence?.general_sale?.status === 'assumed' && a[0].type_id === b[0].type_id &&
+        a[0].price_krw === b[0].price_krw && same(sourceBudget.base_evidence?.general_sale, targetBudget.base_evidence?.general_sale);
+    },
+  };
   return reply.event_version === 0 && reply.session_id !== intent.rebinding.origin_session_id &&
     rebinding.origin_session_id === intent.rebinding.origin_session_id && rebinding.origin_event_version === intent.rebinding.origin_event_version &&
     rebinding.operation_id === intent.rebinding.operation_id && JSON.stringify(rebinding.fields) === JSON.stringify(intent.rebinding.fields) &&
     !!selected && selected.site_id === expected.site_id && selected.source_snapshot === expected.source_snapshot &&
-    selected.catalog_id === expected.catalog_id && selected.selected_mode === 'recorded' && view.mode === 'recorded' &&
+    selected.catalog_id === expected.catalog_id && selected.source_case === expected.source_case &&
+    selected.use_fallback === expected.use_fallback && selected.original_state === intent.originalState &&
+    selected.selected_mode === 'recorded' && view.mode === 'recorded' && view.source_state === intent.sourceState &&
     view.snapshot_id === expected.source_snapshot && view.mapping.site_id === expected.site_id &&
     view.mapping.plan_site_id === expected.site_id && view.mapping.site_version === intent.siteVersion &&
-    view.source.source_version === intent.sourceVersion && view.result === null;
+    view.source.source_version === intent.sourceVersion && view.source.records?.length === 1 &&
+    view.source.records[0].site_id === expected.site_id && view.source.records[0].version === intent.siteVersion &&
+    intent.rebinding.fields.every(field => checks[field]()) && view.result === null;
 }
 
 // A validated destination belongs to this operation until the workspace accepts it.

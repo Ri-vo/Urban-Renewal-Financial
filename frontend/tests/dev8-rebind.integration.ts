@@ -20,10 +20,12 @@ const note = { case: 'synthetic' as const, entryMode: 'assumed' as const, restor
 const originalDraft = reviewState.saveInputs(note);
 const { response } = await api.source('recorded');
 const site = response.records![0];
-const intent = rebindIntent(committed, 'recorded', response, site.site_id, false, randomUUID());
+const fields = ['construction_rate', 'interest_rate', 'footprint'] as const;
+const intent = rebindIntent(committed, 'recorded', response, site.site_id, false, randomUUID(), [...fields]);
 assert.ok(intent);
-assert.equal(rebindIntent(committed, 'recorded', response, 'other', false, randomUUID()), null);
-assert.equal(rebindIntent(committed, 'recorded', response, site.site_id, true, randomUUID()), null);
+assert.equal(rebindIntent(committed, 'recorded', response, 'other', false, randomUUID(), [...fields]), null);
+assert.equal(rebindIntent(committed, 'recorded', response, site.site_id, true, randomUUID(), [...fields]), null);
+assert.equal(rebindIntent(committed, 'recorded', response, site.site_id, false, randomUUID(), []), null);
 const lostResponse = createApiClient({ fetch: async (path, options) => {
   const response = await send(path, options);
   await response.arrayBuffer();
@@ -31,11 +33,16 @@ const lostResponse = createApiClient({ fetch: async (path, options) => {
 } });
 await assert.rejects(lostResponse.rebind(intent), { kind: 'network' });
 const target = await api.rebind(intent);
-assert.deepEqual(carriedAssumptions(target.view.request), [2041, 0.021, 0, 2600]);
+assert.equal(carriedAssumptions(target.view.request), undefined);
+assert.equal(target.view.request.scenario.construction_rate_krw_m2, '0.021');
+assert.equal((target.view.request.plan.areas as {building_footprint_m2: string}).building_footprint_m2, '2600');
+assert.equal((target.view.request.finance.loan as {annual_rate_bps: {value: number}}).annual_rate_bps.value, 0);
+assert.equal(target.view.request.scenario.price_rows, null);
+assert.deepEqual(target.view.request.finance.schedule, []);
 assert.equal(target.view.mapping.site_id, site.site_id);
 assert.equal(target.view.snapshot_id, response.snapshot_id);
 assert.equal(target.event_version, 0);
-assert.ok(reviewState.currentResult(target));
+assert.equal(reviewState.currentResult(target), null);
 assert.deepEqual(await api.rebind(intent), target);
 const stillOriginal = await api.refresh(committed);
 assert.equal(stillOriginal.event_version, committed.event_version);
@@ -50,14 +57,26 @@ const wrongSiteVersion = structuredClone(target);
 wrongSiteVersion.view.mapping.site_version = 'wrong';
 await assert.rejects(createApiClient({ fetch: async () => Response.json(wrongSiteVersion) }).rebind(intent),
   { kind: 'binding_mismatch' });
+const wrongValue = structuredClone(target);
+(wrongValue.view.request.finance.loan as {annual_rate_bps: {value: number}}).annual_rate_bps.value = 123;
+await assert.rejects(createApiClient({ fetch: async () => Response.json(wrongValue) }).rebind(intent),
+  { kind: 'binding_mismatch' });
+const wrongProvenance = structuredClone(target);
+(wrongProvenance.view.request.budget.base_evidence as {construction: {source_ref: string}}).construction.source_ref = 'other';
+await assert.rejects(createApiClient({ fetch: async () => Response.json(wrongProvenance) }).rebind(intent),
+  { kind: 'binding_mismatch' });
+const wrongFallback = structuredClone(target);
+wrongFallback.source_selection!.use_fallback = true;
+await assert.rejects(createApiClient({ fetch: async () => Response.json(wrongFallback) }).rebind(intent),
+  { kind: 'binding_mismatch' });
 await assert.rejects(api.rebind({ ...intent, selection: { ...intent.selection, source_snapshot: 'a'.repeat(64) },
   rebinding: { ...intent.rebinding, operation_id: randomUUID() } }), { status: 409, code: 'source_snapshot_changed' });
 await assert.rejects(api.rebind({ ...intent, rebinding: { ...intent.rebinding, origin_event_version: 0, operation_id: randomUUID() } }),
   { status: 409, code: 'rebind_origin_changed' });
 const failed = await api.source('auth_error');
-const explicitFallback = rebindIntent(committed, 'auth_error', failed.response, site.site_id, true, randomUUID());
+const explicitFallback = rebindIntent(committed, 'auth_error', failed.response, site.site_id, true, randomUUID(), [...fields]);
 assert.ok(explicitFallback);
-assert.equal(rebindIntent(committed, 'auth_error', failed.response, site.site_id, false, randomUUID()), null);
+assert.equal(rebindIntent(committed, 'auth_error', failed.response, site.site_id, false, randomUUID(), [...fields]), null);
 const fallbackTarget = await api.rebind(explicitFallback);
 assert.equal(fallbackTarget.source_selection?.original_state, 'auth_error');
 assert.equal(fallbackTarget.source_selection?.use_fallback, true);

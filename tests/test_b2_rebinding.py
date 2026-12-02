@@ -2,6 +2,12 @@ from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 
 from tests.test_bf1_rebinding import server, call, selection, submit, session_path, command
+from services.review_ui.selection import build_rebound
+from services.review_ui.project_review import catalog_only_request
+from services.review_ui.sources import inspect
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.sessions import SessionError
+import pytest
 
 
 def test_explicit_transfer_and_retries_keep_origin(server):
@@ -77,3 +83,27 @@ def test_rebinding_does_not_create_session_for_changed_snapshot(server):
     assert submit(server, body, status=409) == 'source_snapshot_changed'
     assert len(server.sessions._sessions) == 1
     assert call(server, session_path(origin)) == origin
+
+
+def test_price_transfer_requires_matching_missing_row_and_preserves_observations():
+    source = inspect('recorded')['response']; source['records'] = source['records'][:1]
+    site_id = source['records'][0]['site_id']
+    origin = build_pipeline('synthetic', calculate=False).request
+    target = catalog_only_request(site_id, '2026-01-01', 'test-catalog')
+    target['plan']['products'] = deepcopy(origin['plan']['products'])
+    target['scenario']['price_rows'] = deepcopy(origin['scenario']['price_rows'])
+    target['scenario']['price_rows'][0]['price_krw'] = None
+    accepted = build_rebound(source, origin, ['sale_price'], target).request
+    assert accepted['scenario']['price_rows'][0]['price_krw'] == origin['scenario']['price_rows'][0]['price_krw']
+    assert accepted['budget']['base_evidence']['general_sale'] == origin['budget']['base_evidence']['general_sale']
+    assert target['scenario']['price_rows'][0]['price_krw'] is None
+    different = deepcopy(target); different['scenario']['price_rows'][0]['type_id'] = 'other'
+    different['plan']['products'][0]['type_id'] = 'other'
+    with pytest.raises(SessionError, match='rebind_field_ineligible'):
+        build_rebound(source, origin, ['sale_price'], different)
+    observed = deepcopy(target); observed['scenario']['price_rows'][0]['price_krw'] = 900
+    observed['budget']['base_evidence']['general_sale']['status'] = 'observed'
+    before = deepcopy(observed)
+    with pytest.raises(SessionError, match='rebind_field_ineligible'):
+        build_rebound(source, origin, ['sale_price'], observed)
+    assert observed == before

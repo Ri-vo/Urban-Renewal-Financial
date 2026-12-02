@@ -132,7 +132,7 @@ class FailureHttpTests(unittest.TestCase):
                 self.assertEqual(response.status,201 if path=='/api/x1/sessions' else 200)
                 return json.load(response)
         try:
-            created=post('/api/x1/sessions',{})
+            created=post('/api/x1/sessions',{'case':'synthetic'})
             client=ViewConsumer(created['session_id']);self.assertTrue(client.accept(created))
             path=f"/api/x1/sessions/{created['session_id']}/commands"
             command=dict(operation='calculate',operation_id='fail',revision=created['view']['revision'])

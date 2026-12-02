@@ -1,5 +1,6 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
+import type { MarketLocation } from './features/market/geographic-contract';
 import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -66,7 +67,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
-  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string } | null>(null);
+  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [spatialSelection, setSpatialSelection] = useState('');
@@ -493,7 +494,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     publish(next, previous);
     setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
     setDecisionInherited(true);
-    setMessage('승인된 가격을 현재 금융 가정에 반영했습니다. 사업수지에서 재계산하세요.');
+    setMessage('선택한 가격 가정을 반영했습니다. 사업수지에서 재계산하세요.');
   }
   function captureReview() {
     if (!onCapture || !session || switchBlocked || storageUnavailable || captureLock.current) return;
@@ -509,6 +510,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setMessageError(true); setMessage('제안 보관에 실패했습니다. 현재 검토를 유지하고 다시 시도하세요.');
     }
   }
+  const projectRegion = project?.basic_information?.fields;
+  const regionalMarket = projectRegion?.['시도'] ? {
+    region: [projectRegion['시도'], projectRegion['시군구']].filter(Boolean).join(' '),
+  } : undefined;
   return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
     <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
@@ -529,7 +534,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </section>}
     <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
-    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
+    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
       projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
@@ -550,6 +555,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
         onParcelSelection={updateSpatialSelection}
+        onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>
+          setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         onResume={() => navigate('screening')}
@@ -617,7 +624,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
-          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined}
+          location={marketReference(project?.key) ? undefined : regionalMarket}
+          session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
           onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
             applyMarketPrice(next, previous);
@@ -657,7 +666,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>
         {session && entryMode === 'candidate' && <a className="peak-button" href="#/atlas">검토 대상 변경</a>}
         <button type="button" data-testid="market-open-finance" onClick={event =>
-          setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
+          setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
         {currentResult && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
           if (pair) void release(pair.baseline);

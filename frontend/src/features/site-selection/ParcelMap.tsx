@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import type { MarketLocation } from '../market/geographic-contract';
 import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
 import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
@@ -17,10 +18,11 @@ const overview: Bounds = [125.8, 33, 130.3, 38.7];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot, onSelection }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot, onSelection }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
   onSelection?: (selection: string) => void;
+  onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProject?: (project: AtlasProject) => void;
   projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
 
@@ -436,6 +438,18 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
         <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => { setSelected({}); setStale(new Set()); setDetails({}); }}>선택 해제</button><button className="peak-button" onClick={() => { cancelSearch(''); setQuery(''); setRevision(value => value + 1); }}>초기화</button></div>
       </div>
+      {onGeographicMarket && <div className="cv-parcel-actions">
+        <button type="button" className="peak-button" disabled={busy || !analysisSelection}
+          onClick={event => onGeographicMarket(event.currentTarget, {
+            pnus: analysisSelection.split(','), label: '선택 필지 주변 시장',
+          })}>선택 필지 시장 분석</button>
+        <button type="button" className="peak-button" disabled={busy || !layerViewport}
+          onClick={event => {
+            if (!layerViewport) return;
+            const [west, south, east, north] = layerViewport.bounds;
+            onGeographicMarket(event.currentTarget, { point: [(west + east) / 2, (south + north) / 2], label: '현재 지도 중심 주변 시장' });
+          }}>현재 지도 중심 시장 분석</button>
+      </div>}
       <SpatialAnalysisPanel key={analysisSelection} selection={analysisSelection} />
       {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>공식 소속 미확인 필지 {unmapped}건 · 선택 필지 공간 집계와 개발 면적 가정에 사용할 수 있습니다</p>}
     </div>

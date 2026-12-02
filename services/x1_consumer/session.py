@@ -137,6 +137,10 @@ class Session:
                     and replacement['plan'].get('products') == self.request['plan'].get('products')
                     and target(replacement) == target(self.request)):
                 replacement['p32_price_adoption'] = deepcopy(provenance)
+            elif provenance.get('method') == 'user_assumption_with_market_observation':
+                general_sale = replacement['budget']['base_evidence']['general_sale']
+                if general_sale.get('source_ref') == 'user-market-assumption':
+                    general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         self._record_edit(replacement, scenario_only=False)
 
     def adopt_pf(self, expected_revision, candidate):
@@ -170,6 +174,9 @@ class Session:
                 if row['row_id'] == candidate['row_id']]
         row['price_krw'] = candidate['price_krw']
         replacement['scenario']['version'] += 1
+        if candidate.get('method') == 'user_assumption_with_market_observation':
+            evidence = replacement['budget']['base_evidence']['general_sale']
+            evidence.update(status='assumed', source_ref='user-market-assumption', note='사용자가 시장 관측을 참고해 주택형별 일반분양 가격을 입력했습니다.')
         replacement['p32_price_adoption'] = deepcopy(candidate)
         self._record_edit(replacement, scenario_only=True)
 

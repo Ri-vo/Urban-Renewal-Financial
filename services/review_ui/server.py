@@ -664,6 +664,9 @@ class Handler(ApiHandler):
         if parsed.path.startswith('/api/pf/'):
             from .pf_evidence import dispatch
             return dispatch(self, parsed)
+        if parsed.path == '/api/p32/geographic-market':
+            from services.market_intelligence.geographic import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)

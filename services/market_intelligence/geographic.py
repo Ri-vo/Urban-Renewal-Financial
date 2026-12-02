@@ -1,0 +1,470 @@
+"""Geographic reads of the immutable DB-L4 market captures."""
+from collections import Counter, defaultdict
+from dataclasses import asdict
+from datetime import date, timedelta
+from math import isfinite
+import json
+import re
+from urllib.parse import parse_qs
+
+from domain.korean_identifiers import canonical_text, validate_pnu
+from services.data_adapter.service import digest
+from services.review_ui.atlas_parcels import InventoryUnavailable, address_key
+from services.review_ui.atlas_projects import ADDRESS_SQL
+from services.review_ui.source_geo_postgres import PARCEL_EDITIONS, connection, database_mode, editions
+from services.source_geo.edition_refs import EditionRef
+from services.source_geo.site_identity import JURISDICTION_ALIASES
+
+from .analysis import FILTER_KEYS, parse_filters, InvalidComparableSelection
+from .housing_review import MIN_COMPLEXES
+from .market import candidate_index, lot_pnu, match_complex, road_name, summary
+from .supply import anchor_lot, canonical_name, units
+
+SOURCES = {
+    'transactions': 'molit:15126468:detail-capture:9f5bf9f3732954d6ab67f1367bba7076447a6820fe1a13939f1c5fad27b7582f',
+    'complexes': 'reb:15106861:87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d',
+    'supply': 'applyhome:15101046:da0722409157619242fb614c145541051e1584aadfd1176f946910c5085d4ae2',
+    'housing_models': 'applyhome:15101047:f6a71618eee61414d9cc401f047192ea218f711927396fc5c1786060406d8642',
+    'competition': 'applyhome:15098905:competition-capture:5b0a88aa552fdabdc6c586334f94bb9214c4dbdc8c7a98637f84e4f59e080036',
+    'occupancy': 'reb:15111714:occupancy:b3067ffb5c27b2e9dcc9fc32d17e6ca5610ce0eb92f42ee9592c6c05e1a7b060',
+}
+# Legal district labels for the edition's captured districts. Capture pages, not
+# these labels, establish coverage. Atlas administrative codes use another system.
+DISTRICT_NAMES = {
+    '11110': '서울특별시 종로구', '11140': '서울특별시 중구', '11170': '서울특별시 용산구',
+    '11200': '서울특별시 성동구', '11230': '서울특별시 동대문구', '11470': '서울특별시 양천구',
+    '11530': '서울특별시 구로구', '11545': '서울특별시 금천구', '11560': '서울특별시 영등포구',
+    '11590': '서울특별시 동작구', '26110': '부산광역시 중구', '26140': '부산광역시 서구',
+    '26170': '부산광역시 동구', '26290': '부산광역시 남구', '30110': '대전광역시 동구',
+    '30140': '대전광역시 중구', '41210': '경기도 광명시', '41290': '경기도 과천시',
+}
+DEALS = {'brokered': '중개거래', 'direct': '직거래'}
+PAGE_SIZE = 30
+REGIONAL_FILTERS = ('announced_from', 'announced_to', 'move_from', 'move_to')
+PARCEL_REGIONS = {edition.split('_')[2]: edition for edition in PARCEL_EDITIONS}
+
+PARCEL_GEOMETRIES = """
+    SELECT p.geom
+    FROM unnest(%s::text[],%s::text[]) AS input(pnu,edition)
+    JOIN geo.parcels p USING(pnu,edition)
+    WHERE NOT public.ST_IsEmpty(p.geom)
+"""
+SCOPE = 'SELECT public.ST_Collect(geom) AS geom FROM (' + PARCEL_GEOMETRIES + ') AS lots'
+POINT = 'SELECT public.ST_Transform(public.ST_SetSRID(public.ST_MakePoint(%s,%s),4326),5186) AS geom'
+PARCEL_SCOPE = """
+    SELECT p.pnu,p.address
+    FROM scope s JOIN geo.parcels p ON public.ST_DWithin(p.geom,s.geom,%s)
+    WHERE p.edition=ANY(%s) AND p.edition=CASE left(p.pnu,2) WHEN '11' THEN %s WHEN '41' THEN %s END
+"""
+DISTANCES = """
+    SELECT p.pnu,public.ST_Distance(public.ST_PointOnSurface(p.geom),s.geom),p.edition
+    FROM scope s CROSS JOIN unnest(%s::text[],%s::text[]) AS input(pnu,edition)
+    JOIN geo.parcels p USING(pnu,edition)
+    WHERE NOT public.ST_IsEmpty(p.geom)
+"""
+TRANSACTIONS = """
+    SELECT page_key,row_ordinal,apt_seq,contract_date,exclusive_area_m2,price_krw,
+           district_code,build_year,attributes->'raw'
+    FROM market.apartment_transactions
+    WHERE snapshot_id=%s AND district_code=ANY(%s) AND contract_date BETWEEN %s AND %s
+      AND status='observed' AND cancelled IS FALSE AND exclusive_area_m2 BETWEEN %s AND %s
+      AND price_krw>0 AND build_year IS NOT NULL AND attributes->'raw'->>'dealingGbn'=%s
+    ORDER BY contract_date DESC,page_key,row_ordinal
+"""
+
+
+def region_name(value):
+    parts = (canonical_text(value) or '').split()
+    if not 1 <= len(parts) <= 3 or any(not re.fullmatch('[가-힣]{2,15}', p) for p in parts):
+        raise ValueError('invalid_market_region')
+    province = JURISDICTION_ALIASES.get(parts[0], parts[0])
+    if province in JURISDICTION_ALIASES.values():
+        return ' '.join([province, *parts[1:]])
+    raise ValueError('invalid_market_region')
+
+
+def address_region(address):
+    parts = (address or '').split()
+    if len(parts) < 3 or not parts[1].endswith(('시', '군', '구')):
+        return None
+    tail = 3 if parts[1].endswith('시') and parts[2].endswith('구') else 2
+    return ' '.join(parts[:tail])
+
+
+def parse(query):
+    keys = FILTER_KEYS | set(REGIONAL_FILTERS) | {'point', 'pnus', 'region', 'deal', 'page', 'supply_page', 'occupancy_page'}
+    params = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=len(keys))
+    if set(params) - keys or any(len(v) != 1 or not v[0] or len(v[0]) > 1100 for v in params.values()):
+        raise ValueError('invalid_market_query')
+    values = {key: v[0] for key, v in params.items()}
+    if 'point' in values and 'pnus' in values or not {'point', 'pnus', 'region'} & values.keys():
+        raise ValueError('invalid_market_context')
+    context = {}
+    if 'region' in values:
+        context['region'] = region_name(values['region'])
+    if 'point' in values:
+        point = tuple(map(float, values['point'].split(',')))
+        if len(point) != 2 or not all(map(isfinite, point)) or not (124 <= point[0] <= 132 and 32 <= point[1] <= 40):
+            raise ValueError('invalid_market_point')
+        context['point'] = list(point)
+    if 'pnus' in values:
+        pnus = values['pnus'].split(',')
+        if len(pnus) > 50 or not all(validate_pnu(pnu) for pnu in pnus):
+            raise ValueError('invalid_market_parcels')
+        context['pnus'] = sorted(set(pnus))
+    options = {key: values[key] for key in FILTER_KEYS if key in values}
+    if not {'point', 'pnus'} & context.keys():
+        options.setdefault('scope', 'district')
+        if options['scope'] != 'district':
+            raise ValueError('market_radius_requires_location')
+    filters = parse_filters(options)
+    deal = values.get('deal', 'brokered')
+    pages = {}
+    for key in ('page', 'supply_page', 'occupancy_page'):
+        value = values.get(key, '1')
+        if not re.fullmatch(r'[0-9]{1,4}', value) or not int(value):
+            raise ValueError('invalid_market_page')
+        pages[key] = int(value)
+    if deal not in DEALS:
+        raise ValueError('invalid_market_deal')
+    for lower, upper in (REGIONAL_FILTERS[:2], REGIONAL_FILTERS[2:]):
+        for key in (lower, upper):
+            if key in values:
+                value = values[key]
+                if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value):
+                    raise ValueError('invalid_market_period')
+                pages[key] = date.fromisoformat(value).isoformat()
+        if lower in pages and upper in pages and pages[lower] > pages[upper]:
+            raise ValueError('invalid_market_period')
+    return context, {**filters, 'deal': deal}, pages
+
+
+def pinned_sources(db):
+    rows = db.execute("""SELECT snapshot_id,source_id,sha256,reference_date,acquired_at
+        FROM evidence.source_snapshots WHERE snapshot_id=ANY(%s) AND status='observed'""",
+        (list(SOURCES.values()),)).fetchall()
+    indexed = {row[0]: row[1:] for row in rows}
+    result = {}
+    for dataset, edition in SOURCES.items():
+        row = indexed.get(edition)
+        if row is not None and ':'.join(row[:2]) == edition:
+            result[dataset] = asdict(EditionRef(dataset, 'pinned_market_capture', edition, edition,
+                                               row[1], row[2].isoformat() if row[2] else None,
+                                               row[3].isoformat() if row[3] else None))
+    return result
+
+
+def parcel_params(pnus):
+    supported = [(pnu, PARCEL_REGIONS[pnu[:2]]) for pnu in sorted(set(pnus)) if pnu[:2] in PARCEL_REGIONS]
+    return tuple(map(list, zip(*supported))) if supported else ([], [])
+
+
+def spatial_scope(db, context, radius):
+    regions = {context['region']} if 'region' in context else set()
+    districts = {code for code, name in DISTRICT_NAMES.items()
+                 if any(name == r or name.startswith(r + ' ') for r in regions)}
+    if not ('pnus' in context or 'point' in context):
+        return '', (), sorted(districts), sorted(regions), []
+    editions(db, 'parcel_editions', PARCEL_EDITIONS)
+    if 'pnus' in context:
+        args = parcel_params(context['pnus'])
+        anchors = db.execute("""SELECT pnu,address FROM geo.parcels
+            JOIN unnest(%s::text[],%s::text[]) AS input(pnu,edition) USING(pnu,edition)
+            WHERE NOT public.ST_IsEmpty(geom)""", args).fetchall()
+        missing = sorted(set(context['pnus']) - {pnu for pnu, _ in anchors})
+        scope = SCOPE
+        parts = PARCEL_GEOMETRIES
+    else:
+        args, scope, missing = tuple(context['point']), POINT, []
+        parts = POINT
+        anchors = db.execute('WITH scope AS (' + scope + ')' + PARCEL_SCOPE,
+                             (*args, 0, list(PARCEL_EDITIONS), *PARCEL_REGIONS.values())).fetchall()
+    regions.update(region for _, address in anchors if (region := address_region(address)))
+    if radius is None:
+        districts.update(pnu[:5] for pnu, _ in anchors)
+    else:
+        # Search around each component, avoiding a large index window between
+        # distant parcels. Actual distances still use the full selected area.
+        nearby = db.execute('WITH scope AS (' + parts + ') SELECT DISTINCT left(pnu,5) FROM (' + PARCEL_SCOPE + ') lots',
+                            (*args, radius, list(PARCEL_EDITIONS), *PARCEL_REGIONS.values())).fetchall()
+        districts = {code for code, in nearby}
+    return scope, args, sorted(districts), sorted(regions), missing
+
+
+def coverage_for(db, edition, districts):
+    rows = db.execute("""SELECT payload->>'district',payload->>'contract_month'
+        FROM evidence.source_records WHERE snapshot_id=%s AND record_key LIKE 'page:%%'
+        AND status='observed' AND payload->>'outcome'='success' GROUP BY 1,2""", (edition,)).fetchall()
+    months = defaultdict(set)
+    for district, period in rows:
+        if district in districts and period and re.fullmatch(r'[0-9]{4}(0[1-9]|1[0-2])', period):
+            months[district].add(period)
+    return months, max((period for _, period in rows if period), default=None)
+
+
+def complex_metadata(db, edition, pnus):
+    if not edition or not pnus:
+        return candidate_index([]), {}
+    keys = sorted(set(pnus) | {pnu[:15] + '0000' for pnu in pnus})
+    rows = db.execute("""SELECT complex_id,complex_name,pnu,attributes FROM market.apartment_complexes
+        WHERE snapshot_id=%s AND provider='REB' AND status='observed' AND pnu=ANY(%s)
+          AND attributes->'raw'->>'단지종류'='1'""", (edition, keys)).fetchall()
+    candidates, meta = [], {}
+    for identifier, name, source_pnu, attrs in rows:
+        raw = attrs['raw']
+        resolved = attrs.get('address_adjusted_pnu_candidate') or source_pnu
+        year = (raw.get('사용승인일') or '')[:4]
+        candidates.append(dict(pnu=resolved, reb_id=identifier,
+                               names={canonical_name(raw.get('단지명_' + field)) for field in ('공시가격','건축물대장','도로명주소')} - {''},
+                               roads=[(raw.get('도로명주소') or '').strip()],
+                               approval_year=int(year) if year.isascii() and year.isdecimal() else None))
+        meta[identifier] = dict(name=name, households=units(raw.get('세대수')), building_count=units(raw.get('동수')))
+    return candidate_index(candidates), meta
+
+
+def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing):
+    base = {'state': 'unsupported', 'observations': [], 'complexes': [], 'summary': None, 'period': None,
+            'district_months': {}, 'missing_location': None}
+    if 'transactions' not in sources:
+        return {**base, 'state': 'unavailable'}
+    if filters['property_type'] != 'apartment':
+        return base
+    radius = filters['radius_m']
+    if radius is not None and (missing or not scope):
+        return {**base, 'state': 'outside_or_missing_parcels'}
+    edition = sources['transactions']['edition_id']
+    months, last = coverage_for(db, edition, districts)
+    if not last or not months:
+        return base
+    y, m = int(last[:4]), int(last[4:])
+    start_y, start_m = divmod(y * 12 + m - filters['months'], 12)
+    end_y, end_m = divmod(y * 12 + m, 12)
+    start = date(start_y, start_m + 1, 1)
+    end = date(end_y, end_m + 1, 1) - timedelta(days=1)
+    coverage = {d: sum(start.strftime('%Y%m') <= month <= last for month in months[d]) for d in districts}
+    rows = db.execute(TRANSACTIONS, (edition, sorted(months), start, end, filters['area_min'], filters['area_max'],
+                                     DEALS[filters['deal']])).fetchall()
+    # Public copies without a unique contract ID can be indistinguishable.
+    # Follow the P32 replay rule and exclude every member of such a group.
+    def row_key(row):
+        return (*row[3:8], tuple(sorted(row[-1].items())))
+    counts = Counter(map(row_key, rows))
+    duplicate_count = sum(count for count in counts.values() if count > 1)
+    rows = [row for row in rows if counts[row_key(row)] == 1 and
+            (filters['age_min'] is None or row[3].year - row[7] >= filters['age_min'])
+            and (filters['age_max'] is None or row[3].year - row[7] <= filters['age_max'])]
+    pnus = {pnu for row in rows if (pnu := lot_pnu(row[-1]))}
+    distances = {}
+    if radius is not None and scope:
+        distances = {pnu: (dist, ed) for pnu, dist, ed in db.execute(
+            'WITH scope AS (' + scope + ')' + DISTANCES, (*args, *parcel_params(pnus))).fetchall() if dist is not None}
+    available, unlocated = [], 0
+    for key, ordinal, apt, when, area, price, district, year, raw in rows:
+        pnu = lot_pnu(raw)
+        location = distances.get(pnu)
+        if radius is not None and location is None:
+            unlocated += 1
+            continue
+        if radius is not None and location[0] > radius:
+            continue
+        available.append(dict(id=f'{key}:{ordinal}', transaction_complex_id=apt, date=when.isoformat(),
+                              price_krw=int(price), exclusive_m2=str(area), price_per_m2=price / area,
+                              district=district, build_year=year, pnu=pnu, name=raw.get('aptNm'),
+                              road=road_name(raw), day=when, distance_m=round(location[0]) if location else None,
+                              parcel_edition=location[1] if location else None))
+    complex_edition = sources.get('complexes', {}).get('edition_id')
+    candidates, meta = complex_metadata(db, complex_edition, {r['pnu'] for r in available if r['pnu']})
+    for row in available:
+        _, row['reb_id'] = match_complex(dict(row, date=row['day'], year=row['build_year']), candidates)
+    by_reb = defaultdict(set)
+    by_trade = defaultdict(set)
+    for row in available:
+        if row['reb_id']:
+            by_reb[row['reb_id']].add(row['transaction_complex_id'])
+            by_trade[row['transaction_complex_id']].add(row['reb_id'])
+
+    metadata = {}
+    for row in available:
+        reb, key = row['reb_id'], row['transaction_complex_id']
+        if reb and (len(by_reb[reb]) != 1 or len(by_trade[key]) != 1):
+            row['reb_id'] = reb = None
+        data = metadata.setdefault(key, {'name': row['name'], 'distance_m': None, 'reb_ids': set()})
+        if reb:
+            data['reb_ids'].add(reb)
+        distance = row['distance_m']
+        if distance is not None and (data['distance_m'] is None or distance < data['distance_m']):
+            data['distance_m'] = distance
+    included, excluded = set(filters['include']), set(filters['exclude'])
+    if (included | excluded) - metadata.keys():
+        raise InvalidComparableSelection('market_comparable_selection_out_of_scope')
+    selected = [row for row in available if row['transaction_complex_id'] not in excluded
+                and (not included or row['transaction_complex_id'] in included)]
+    stats = summary(selected, by_verified_complex=False)
+    options = summary(available, by_verified_complex=False)['complexes'] if included or excluded else stats['complexes']
+    used = {row['id'] for row in stats.pop('complexes')}
+    for row in options:
+        data = metadata[row['id']]
+        ids = data['reb_ids']
+        extra = meta.get(next(iter(ids)), {}) if len(ids) == 1 else {}
+        row.update(name=data['name'] or extra.get('name'), distance_m=data['distance_m'], selected=row['id'] in used,
+                   households=extra.get('households'), building_count=extra.get('building_count'))
+    incomplete = any(n < filters['months'] for n in coverage.values()) or bool(unlocated) or bool(duplicate_count)
+    state = ('partial' if incomplete else 'empty') if not selected else (
+        'sparse' if stats['complex_count'] < MIN_COMPLEXES else 'partial' if incomplete else 'observed')
+    observations = [{k: v for k, v in row.items() if k not in ('day', 'road', 'price_per_m2')} |
+                    {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
+                     'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
+                    for row in selected[(page-1)*PAGE_SIZE:page*PAGE_SIZE]]
+    return {**base, 'state': state, 'partial_coverage': incomplete, 'summary': stats,
+            'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
+            'district_months': coverage, 'indistinguishable_rows': duplicate_count, 'missing_location': unlocated if radius is not None else None}
+
+def region_patterns(regions):
+    patterns = set()
+    for region in regions:
+        province, _, locality = region.partition(' ')
+        labels = {province} | {alias for alias, full in JURISDICTION_ALIASES.items() if full == province}
+        for label in labels:
+            patterns.add(' '.join(filter(None, (label, locality))) + ' %')
+            patterns.add(' '.join(filter(None, (label, locality))))
+    return sorted(patterns)
+
+
+def regional_observations(db, sources, regions, pages):
+    def read(dataset, table, address_column, day, controls, sort, page):
+        if dataset not in sources:
+            return dict(state='unavailable', count=None, rows=[])
+        if not regions:
+            return dict(state='unsupported', count=None, rows=[])
+        # Region words are validated or read from the pinned cadastral address.
+        patterns = region_patterns(regions)
+        sql = f"""FROM market.{table} t WHERE snapshot_id=%s AND status='observed'
+                  AND btrim(regexp_replace(attributes->>'{address_column}', '\\s+', ' ', 'g')) LIKE ANY(%s)"""
+        args = [sources[dataset]['edition_id'], patterns]
+        for key, operator in zip(controls, ('>=', '<=')):
+            if key in pages:
+                sql += f' AND {day} {operator} %s'
+                args.append(pages[key])
+        count, = db.execute('SELECT count(*) ' + sql, args).fetchone()
+        rows = db.execute(f'SELECT to_jsonb(t) {sql} ORDER BY {sort} LIMIT %s OFFSET %s',
+                          (*args, PAGE_SIZE, (page-1)*PAGE_SIZE)).fetchall()
+        # These historical captures are incomplete at district level, including blank addresses.
+        return dict(state='partial' if count else 'no_matching_observations', count=count, rows=[row for row, in rows])
+
+    supply = read('supply', 'sale_announcements', '공급위치', 'announcement_date', REGIONAL_FILTERS[:2],
+                  'announcement_date DESC NULLS LAST,house_manage_no,pblanc_no', pages['supply_page'])
+    raw_announcements = supply.pop('rows')
+    keys = [(row['house_manage_no'], row['pblanc_no']) for row in raw_announcements]
+    linked = defaultdict(lambda: {'models': [], 'competition': []})
+    if keys:
+        key_args = list(map(list, zip(*keys)))
+        child_specs = (('housing_models', 'housing_models', 'models', 'model_no'),
+                       ('competition', 'subscription_competition', 'competition', 'record_key'))
+        for dataset, table, key, order in child_specs:
+            if dataset not in sources:
+                continue
+            rows = db.execute(f"""SELECT t.house_manage_no,t.pblanc_no,t.model_no,t.attributes->'normalized'
+                FROM unnest(%s::text[],%s::text[]) AS a(house_manage_no,pblanc_no)
+                JOIN market.{table} t USING(house_manage_no,pblanc_no)
+                WHERE t.snapshot_id=%s AND t.status='observed'
+                ORDER BY t.house_manage_no,t.pblanc_no,t.{order}""",
+                (*key_args, sources[dataset]['edition_id'])).fetchall()
+            for house, notice, model, observed in rows:
+                if observed:
+                    linked[house, notice][key].append(dict(model=model, **observed))
+    supply['rows'] = [dict(house_manage_no=house, pblanc_no=notice, date=row['announcement_date'],
+                          name=row['attributes'].get('주택명'), address=row['attributes'].get('공급위치'),
+                          units=units(row['attributes'].get('공급규모')),
+                          housing_category=row['attributes'].get('주택구분명'),
+                          expected_move_month=row['attributes'].get('입주예정월'),
+                          **linked[house, notice])
+                      for row, (house, notice) in zip(raw_announcements, keys)]
+    occupancy = read('occupancy', 'occupancy_records', '주소', 'planned_month', REGIONAL_FILTERS[2:],
+                     'planned_month ASC NULLS LAST,source_row', pages['occupancy_page'])
+    occupancy['rows'] = [dict(source_row=row['source_row'], planned_month=row['planned_month'],
+                             name=row['complex_name'], address=row['attributes'].get('주소'),
+                             units=units(row['attributes'].get('세대수')),
+                             category=row['attributes'].get('사업유형')) for row in occupancy['rows']]
+    return supply, occupancy
+
+
+def resolve_regional_addresses(db, rows):
+    """Find unique cadastral matches for explicit reported addresses only."""
+    signals = []
+    for ordinal, row in enumerate(rows):
+        raw = row.get('address')
+        if not isinstance(raw, str):
+            continue
+        address = anchor_lot(re.sub(r'\s+일대$', '', raw.strip()))
+        if not address:
+            continue
+        prefix = address.split()[0]
+        edition = PARCEL_REGIONS.get({'서울특별시': '11', '경기도': '41'}.get(prefix))
+        if edition:
+            key, kind = address_key(address)
+            signals.append((ordinal, edition, key[::-1], kind))
+    if not signals:
+        return {}
+    grouped = defaultdict(list)
+    for ordinal, edition, pnu, point in db.execute(ADDRESS_SQL, tuple(map(list, zip(*signals)))).fetchall():
+        grouped[ordinal].append((pnu, edition, point))
+    return {ordinal: group[0][:2] for ordinal, group in grouped.items()
+            if len(group) == 1 and group[0][2] is not None and json.loads(group[0][2])['coordinates']}
+
+
+def annotate_regional(db, rows, scope, args):
+    addresses = resolve_regional_addresses(db, rows)
+    distances = {}
+    if addresses:
+        pnus, eds = map(list, zip(*sorted(set(addresses.values()))))
+        distances = {pnu: dist for pnu, dist, _ in db.execute(
+            'WITH scope AS (' + scope + ')' + DISTANCES, (*args, pnus, eds)).fetchall() if dist is not None}
+    for ordinal, (pnu, edition) in addresses.items():
+        if pnu in distances:
+            rows[ordinal].update(address_pnu=pnu, parcel_edition=edition, distance_m=round(distances[pnu]))
+
+
+def query(context, filters, pages, *, include_regional=True):
+    if not database_mode():
+        raise InventoryUnavailable('market_database_unavailable')
+    with connection() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        sources = pinned_sources(db)
+        try:
+            with db.transaction():
+                scope, args, districts, regions, missing = spatial_scope(db, context, filters['radius_m'])
+        except InventoryUnavailable:
+            scope, args, districts, regions, _ = spatial_scope(
+                db, {'region': context['region']} if 'region' in context else {}, None)
+            missing = context.get('pnus', [])
+        analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'], missing=missing)
+        if include_regional:
+            supply, occupancy = regional_observations(db, sources, regions, pages)
+            if scope and filters['radius_m'] is not None and not missing:
+                annotate_regional(db, supply['rows'] + occupancy['rows'], scope, args)
+        else:
+            supply = occupancy = None
+    analysis['sample_version'] = digest([context, filters, districts, sources, analysis['period'],
+                                         PARCEL_EDITIONS if scope else None])
+    return dict(context=context, filters=filters, pages=pages, page_size=PAGE_SIZE, analysis=analysis,
+                districts=districts, regions=regions, missing_pnus=missing, sources=sources,
+                parcel_editions=PARCEL_EDITIONS if scope else {}, supply=supply, occupancy=occupancy)
+
+
+def dispatch(handler, query_string):
+    from services.x1_consumer.sessions import SessionError
+
+    try:
+        handler.check_origin()
+        result = query(*parse(query_string))
+        return handler.respond_atlas_display(200, result)
+    except SessionError as exc:
+        return handler.respond(exc.status, {'error': exc.code})
+    except InvalidComparableSelection:
+        return handler.respond(400, {'error': 'market_comparable_selection_out_of_scope'})
+    except ValueError:
+        return handler.respond(400, {'error': 'invalid_market_query'})
+    except InventoryUnavailable:
+        return handler.respond(503, {'error': 'market_geographic_unavailable'})
+    except ConnectionError:
+        return None

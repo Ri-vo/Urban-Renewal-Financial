@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
+import type { MarketLocation } from '../market/geographic-contract';
 import type { SourceSelection } from '../../contracts';
 import type { Source } from './CandidateSelection';
 import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
@@ -34,11 +35,12 @@ export type ProjectActions = {
   onResume?: () => void;
   atlasProjects?: AtlasProjects;
   onLocate?: (project: AtlasProject) => void;
+  onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source) => void;
 };
 type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'>;
 export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock, activeSnapshot, currentReview,
-  onSource, onResume, onProjectMarket, atlasProjects, onLocate }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
+  onSource, onResume, onProjectMarket, atlasProjects, onLocate, onGeographicMarket }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
@@ -105,6 +107,11 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
         : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
       {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}
     </div>
+    {onGeographicMarket && <button type="button" disabled={busy} onClick={event => onGeographicMarket(event.currentTarget, {
+      label: [record.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
+      point: marker?.position,
+      region: [record.raw_fields['시도'], record.raw_fields['시군구']].join(' ').trim(),
+    })}>위치·지역 시장 분석</button>}
     <dl className="cv-project-facts">
       <div><dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd></div>
       <div><dt>사업 유형</dt><dd>{record.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>

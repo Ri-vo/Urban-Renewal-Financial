@@ -1,3 +1,4 @@
+import { geographicMarketSchema, geographicPricePreviewSchema, type GeographicPriceIntent } from './features/market/geographic-contract';
 import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
@@ -151,6 +152,19 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       } else {
         checkBinding(!reply.binding && reply.site.key === query.get('site'));
       }
+      return reply;
+    },
+    geographicMarket(query: URLSearchParams, signal?: AbortSignal) {
+      return request(geographicMarketSchema, '/api/p32/geographic-market?' + query.toString(), signal);
+    },
+    geographicPricePreview(session: Session, input: GeographicPriceIntent, signal?: AbortSignal) {
+      return request(geographicPricePreviewSchema, sessionPath(session) + '/market-price/preview', signal, 'POST', input);
+    },
+    async applyGeographicPrice(session: Session, input: GeographicPriceIntent, confirmationToken: string, operationId: string) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/market-price/apply', undefined, 'POST', {
+        ...input, operation_id: operationId, confirmed: true, confirmation_token: confirmationToken,
+      });
+      checkBinding(sameSession(session, reply));
       return reply;
     },
     marketPricePreview(session: Session, input: PriceIntent, signal?: AbortSignal) {

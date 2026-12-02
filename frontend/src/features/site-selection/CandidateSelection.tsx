@@ -10,6 +10,7 @@ import type { SourceSelection } from '../../contracts';
 import { sourceProblem } from './candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext, evidenceUrl } from '../evidence/evidence-reader';
+import type { MarketLocation } from '../market/geographic-contract';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
 import { loadProject } from '../../api';
@@ -101,6 +102,7 @@ export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
 
 
 interface Props {
+  onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onParcelSelection?: (selection: string) => void;
   managementProjectId?: string | null;
   connectLock?: string;
@@ -117,7 +119,7 @@ interface Props {
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket, onParcelSelection }: Props) {
+export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket, onGeographicMarket, onParcelSelection }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
   const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -345,13 +347,13 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         </>}
         {active && !managementProjectId && mapProject &&
           <CatalogCandidateDetails key={mapProject.record.catalog_id} api={api} record={mapProject.record} busy={busy}
-            atlasProjects={projectReply} onLocate={locateProject}
+            atlasProjects={projectReply} onLocate={locateProject} onGeographicMarket={onGeographicMarket}
             onBack={() => setMapProject(undefined)} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
             currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource}
             onResume={onResume} onProjectMarket={onProjectMarket} />}
         <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
-      <ParcelMap key={source?.snapshot_id} projectReply={projectReply} projectFailed={projectFailed} projectFocus={projectFocus} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
+      <ParcelMap key={source?.snapshot_id} onGeographicMarket={onGeographicMarket} projectReply={projectReply} projectFailed={projectFailed} projectFocus={projectFocus} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
         onSelection={onParcelSelection}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source?.source_version ?? ''} siteIds={Array.from(matchingIds)} onSite={chooseSite}
@@ -373,7 +375,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details>}
-    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} atlasProjects={projectReply} onLocate={locateProject} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} atlasProjects={projectReply} onLocate={locateProject} onGeographicMarket={onGeographicMarket} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
       currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}

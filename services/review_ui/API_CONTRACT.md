@@ -355,6 +355,14 @@ describes use of public disclosure originals through the API.
 
 Review UI는 검토된 Site의 로컬 시장 근거 스냅샷을 읽는 `GET /api/p32/market-evidence?site=<site_key>`도 제공한다. 계약과 운영 설정은 [P32 시장 근거 백엔드](../market_intelligence/README.md)를 참조한다.
 
+### Geographic market evidence
+
+`GET /api/p32/geographic-market` reads pinned DB-L4 market editions independently of the reviewed-site P32 snapshot. Pass `point=longitude,latitude`, a comma-separated `pnus` selection of up to 50 parcels, or a Korean `region` name. The optional region identifies administrative supply and occupancy scope; it adds no project coordinate. Distance is EPSG:5186 metres from each transaction's reported lot surface point to the input point or nearest selected parcel geometry. Nearby cadastral parcels identify districts to check against captured MOLIT district-month page coverage. An incomplete parcel selection does not produce a distance summary. Administrative reads can include records without a parcel match.
+
+The endpoint reuses P32 period, radius, exclusive-area and age filters and price distributions. It reads apartment sales by transaction category (`deal=brokered|direct`), excludes cancellations and indistinguishable public rows from calculated prices, and retains edition-scoped page and row identifiers. Price distributions use KRW per exclusive square metre. REB attributes are supplemental to a unique lot, name, road and approval-year match. Sparse samples retain individual observations. Region-scoped supply announcement and occupancy pages have independent date filters (`announced_from/to`, `move_from/to`) and separate semantics. Housing models and published competition rows link by announcement keys. Unique reported-address cadastral matches can carry a reference distance. Each source carries its own edition, and unsupported, partial, empty and unavailable data have distinct response states.
+
+The existing session market-price preview/apply endpoint also accepts a geographic assumption intent. The intent binds `market_query`, `sample_version`, `observation_id`, a target `row_id`, user-entered `price_krw`, scenario ID, session event version and revision. The server re-reads the selected observation at preview and application. The separate confirmation writes a user assumption and its provenance through the existing scenario edit, calculation invalidation and Undo path. The reviewed P32 approval-based path retains its approval and identity conditions.
+
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.
 
 ## 고정 복합 스트레스 API · Task B 인계

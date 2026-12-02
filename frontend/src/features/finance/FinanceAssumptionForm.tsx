@@ -125,6 +125,12 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
   const approved = z.object({ row_id: z.string(), price_krw: integer, approval_ref: z.string().min(1) })
     .safeParse(request.p32_price_adoption).data;
   const priceAdopted = approved && approved.row_id === current.scenario.price_rows[0].row_id && approved.price_krw === values.price;
+  const selectedMarket = z.object({ row_id: z.string(), price_krw: integer,
+    method: z.literal('user_assumption_with_market_observation'),
+    observation: z.object({ id: z.string(), date: z.string() }),
+  }).safeParse(request.p32_price_adoption).data;
+  const marketAssumed = selectedMarket && selectedMarket.row_id === current.scenario.price_rows[0].row_id
+    && selectedMarket.price_krw === values.price;
   const invalidFootprint = footprint !== '' && !validFootprint(footprint);
 
   return <form id={formId} key={session.event_version} onSubmit={event => {
@@ -179,6 +185,7 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
       <legend>검토용 입력</legend>
       <p className="cv-input-provenance">{priceAdopted
         ? <>첫 일반분양 단가 · 채택한 시장 근거 {approved.approval_ref}. 단가를 직접 바꾸면 새 가정으로 계산합니다.</>
+        : marketAssumed ? <>첫 일반분양 단가 · 사용자 가정 · 참고 거래 {selectedMarket.observation.date} ({selectedMarket.observation.id}).</>
         : '아래 단가와 금리는 검토용 가정입니다. 사업지의 관측 가격이나 대출 약정은 별도로 확인하세요.'}
         {current.scenario.price_rows.length > 1 && ' 이 화면에서는 첫 일반분양 가격 항목을 편집합니다.'}</p>
       <div className="fields">{fields.map(({ name, label, step }) =>

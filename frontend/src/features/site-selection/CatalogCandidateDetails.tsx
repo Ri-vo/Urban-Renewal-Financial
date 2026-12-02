@@ -68,8 +68,9 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <button type="button" className="secondary" onClick={onBack}>목록으로 돌아가기</button></div>
     <div className="cv-atlas-connection">
       {project ? <>
-        <strong>부분 자료로 검토 가능</strong>
-        <p>연결된 사업지 자료를 개발안과 사업수지에서 확인할 수 있습니다. 미확인 항목은 미입력으로 시작합니다.</p>
+        <strong>{project.status === 'partial' ? '부분 자료로 검토 가능' : '카탈로그 정보로 검토 가능'}</strong>
+        <p>{project.status === 'partial' ? '정비사업 검토에서 연결된 근거를 확인할 수 있습니다.'
+          : '상세 근거가 등록되지 않았습니다. 개발안과 사업수지 항목은 미입력으로 시작합니다.'}</p>
         {isActive ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
           : connectLock ? <p>{connectLock}</p> : <>
             <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
@@ -78,7 +79,7 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
               {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
             </button>
           </>}
-        {lookup.source && onProjectMarket && <button type="button" onClick={event => {
+        {lookup.source && project.official_project_id && onProjectMarket && <button type="button" onClick={event => {
           if (lookup.source) onProjectMarket(event.currentTarget, lookup.source);
         }}>이 사업지 시장 근거</button>}
       </> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
@@ -91,7 +92,7 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <div><dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
       <div><dt>원천</dt><dd>{evidenceUrl(source.url) ? <a href={evidenceUrl(source.url)!} target="_blank" rel="noopener noreferrer">국토교통부 전국 도시정비사업 CSV</a> : '국토교통부 전국 도시정비사업 CSV'}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
-      <div><dt>카탈로그 검토 상태</dt><dd>{project ? (evidenceUrl(project.identity_url) ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록 연결</a> : '공식 사업지 기록 연결') : verificationLabels[record.verification]}</dd></div>
+      <div><dt>카탈로그 검토 상태</dt><dd>{project?.official_project_id ? (evidenceUrl(project.identity_url) ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록 연결</a> : '공식 사업지 기록 연결') : verificationLabels[record.verification]}</dd></div>
       <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
       <div><dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd></div>
@@ -102,7 +103,7 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`
       : '검증된 참고 경계 교차 근거를 확인할 수 없습니다.'}</p>
-    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : project ? '공식 필지 소속 미확인' : '공식 사업지·필지 소속 미확인'}</p>
+    <p>{official.length > 0 ? '공식 소속이 확인된 필지' : project?.official_project_id ? '공식 필지 소속 미확인' : '공식 사업지·필지 소속 미확인'}</p>
     {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>
       필지번호 {row.pnu} · 근거 판본 {row.source_version}
     </li>)}</ul>}

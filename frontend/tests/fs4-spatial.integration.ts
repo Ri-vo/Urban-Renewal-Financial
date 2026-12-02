@@ -44,7 +44,7 @@ const finance = renderToStaticMarkup(createElement(Composition, {
   session: b, busy: false, footprint: '2600.1', onFootprint: noop, onEdit: noop, onUndo: noop,
 }));
 assert.match(markup, /수정안 \(B\) 물량/);
-assert.match(markup, /일반분양 세대수<\/label>.*?<input[^>]+readOnly=""/);
+assert.match(markup, /일반분양 세대수 · 읽기 전용<\/span><strong>100 세대<\/strong>/);
 assert.match(markup, /type="button"[^>]*>수정안에 적용/);
 assert.match(markup, /value="2600.1"/);
 assert.match(finance, /name="footprint"[^>]+value="2600.1"/);

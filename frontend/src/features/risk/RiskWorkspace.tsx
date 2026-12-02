@@ -3,6 +3,7 @@ import { ApiError, LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
 import { comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { Session } from '../../contracts';
+import { PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
 import { baselineRiskValue, riskRunRequest, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
@@ -14,10 +15,14 @@ const axes = {
   sale_price: { label: '일반분양 단가 · 첫 가격 행', unit: '원/세대' },
   construction_cost: { label: '직접 공사비 단가', unit: '원/㎡' },
   interest_rate: { label: '연 대출 금리', unit: 'bp/년' },
+  loan_limit: { label: '대출 한도', unit: '원' },
 };
 const goalLabels = { project_profit: '사업이익 이상', maximum_cash_deficit: '최대 부족액 이하' };
 const reasonLabels: Record<string, string> = {
   partial_coverage: '부분 비용 범위',
+  loan_limit_below_scheduled_borrowing: '한도가 예정된 차입잔액보다 작습니다. 인출·상환 일정을 함께 조정해야 합니다.',
+  pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
+  interest_rate_not_used_by_current_mode: '이자를 직접 입력한 일정에는 금리 변화를 적용할 수 없습니다.',
   duplicate_point: '같은 절대값의 앞선 조건을 확인하세요.',
   invalid_or_missing_point_input: '입력 단위와 허용 범위를 확인하세요.',
   calculation_timeout: '이 조건의 계산 시간이 초과되었습니다. 새 계산으로 다시 시도하세요.',
@@ -151,6 +156,9 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
   const [goalTarget, setGoalTarget] = useState('');
+  const [pfDates, setPfDates] = useState({maturity:'',draw:'',alternativeMaturity:'',alternativeDraw:''});
+  const [pfResult,setPfResult] = useState<{base:string;alternative:string}|null>(null);
+  const [pfError,setPfError] = useState('');
 
   useEffect(() => {
     if (session && result) {
@@ -200,7 +208,21 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
 
   return <>
     <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
-    <details><summary>기준 Site · Plan · Scenario · Run 및 출처</summary>
+    <p>만기와 인출 시점 변경은 <button type="button" onClick={() => document.getElementById('finance-detailed-inputs')?.scrollIntoView({behavior:'smooth'})}>상세 금융 가정의 월별 일정 열기</button>에서 수정 후 재계산하고 기준안과 비교하세요. 인출 지연은 입력한 단일 대출 일정의 시나리오이며 실제 본PF 전환이나 차환 현금흐름을 추정하지 않습니다. 사업관리의 브릿지 만기·본PF 예정일은 별도 일정 위험 조건입니다.</p>
+    <p>기준 만기 미상환 월: {result.periods.filter(row => row.maturity_unpaid).map(row => row.month).join(', ') || '없음'} · 종료 차입잔액 {comparisonAmount(result.closing_debt)}원</p>
+    <details><summary>기준 금융 가정과 근거</summary>
+      <PfAssumptionSummary request={session.view.request} />
+    </details>
+    <details><summary>브릿지 만기와 본PF 인출 지연 확인</summary>
+      <p>직접 입력한 예정일의 선후 관계를 비교합니다. 차환 실행이나 현금흐름 계산은 포함하지 않습니다.</p>
+      <form onSubmit={event=>{event.preventDefault(); setPfError(''); setPfResult(null);
+        void Promise.all([api.pfScheduleRisk(pfDates.maturity,pfDates.draw),api.pfScheduleRisk(pfDates.alternativeMaturity,pfDates.alternativeDraw)])
+          .then(([a,b])=>setPfResult({base:a.status,alternative:b.status})).catch(()=>setPfError('일정 조건을 확인하지 못했습니다.'));}}>
+        {([['maturity','기준 브릿지 만기'],['draw','기준 본PF 예정 인출일'],['alternativeMaturity','변경 브릿지 만기'],['alternativeDraw','변경 본PF 예정 인출일']] as const).map(([key,label])=><label key={key}>{label}<input type="date" value={pfDates[key]} onChange={e=>{setPfResult(null);setPfDates({...pfDates,[key]:e.target.value});}} /></label>)}
+        <button type="submit">일정 위험 비교</button>
+      </form>
+      {pfResult && <p>기준: {pfResult.base==='undetermined'?'일정 미확정':pfResult.base==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'} · 변경: {pfResult.alternative==='undetermined'?'일정 미확정':pfResult.alternative==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'}</p>}
+      {pfError && <p role="alert">{pfError}</p>}
     </details>
     <dl aria-label="민감도 기준 지표">
       <div><dt>기준 사업이익 (원)</dt><dd>{coverage === 'partial' ?

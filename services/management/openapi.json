@@ -6155,6 +6155,10 @@
           },
           "result": {
             "$ref": "#/components/schemas/Dev1_result"
+          },
+          "verified_site_identity": {
+            "type": ["object", "null"],
+            "description": "Server-captured X1 identity for revalidating PF evidence."
           }
         },
         "required": [

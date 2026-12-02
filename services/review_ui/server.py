@@ -38,6 +38,7 @@ P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|r
 STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
+PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -483,10 +484,44 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'export_generation_failed'})
 
     def do_POST(self):
+        if urlsplit(self.path).path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary_body
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary_body(self.read_body()))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
+        if urlsplit(self.path).path == '/api/atlas/buildinghub':
+            from .buildinghub_acquisition import query
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                return self.respond(200, query(self.read_body()))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_buildinghub_request'})
+            except ConnectionError:
+                return
         if match := STRESS_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.fixed_stress_request(match[1])
         if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.policy_request(match[1])
+        if match := PF_ADOPTION_ROUTE.fullmatch(urlsplit(self.path).path):
+            from .pf_adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
             from services.market_intelligence.adoption import dispatch
             return dispatch(self, *match.groups())
@@ -510,12 +545,12 @@ class Handler(ApiHandler):
             has_rebinding = 'rebinding' in body
             rebinding = body.pop('rebinding', None)
             if has_rebinding and (not isinstance(rebinding, dict)
-                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id'}):
+                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id', 'fields'}):
                 raise SessionError('invalid_rebind_request')
             if 'catalog_id' in body:
                 from .project_review import build_project, inspect_project
                 from .selection import FIELDS
-                if (has_rebinding or set(body) != FIELDS | {'catalog_id'}
+                if (set(body) != FIELDS | {'catalog_id'}
                         or body['source_case'] != 'recorded' or body['use_fallback'] is not False
                         or body['confirm_assumptions'] is not True or not isinstance(body['catalog_id'], str)):
                     raise SessionError('invalid_project_review_selection')
@@ -526,14 +561,21 @@ class Handler(ApiHandler):
                 source = inspection['response']
                 if body['source_snapshot'] != source['snapshot_id'] or body['site_id'] != source['records'][0]['site_id']:
                     raise SessionError('source_snapshot_changed', 409)
-                result = self.store().create(build=lambda: build_project(source, request))
                 context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
+                if has_rebinding:
+                    result = self.store().rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
+                        rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                        lambda origin: build_rebound(source, origin, rebinding['fields'], request))
+                    result['rebinding'] = rebinding
+                else:
+                    result = self.store().create(build=lambda: build_project(source, request))
                 return self.respond(201, {**result, 'source_selection': context})
             source, context = select_source(body)
             store = self.store()
             if has_rebinding:
                 result = store.rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
-                    rebinding['operation_id'], context, lambda origin: build_rebound(source, origin))
+                    rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                    lambda origin: build_rebound(source, origin, rebinding['fields']))
                 result['rebinding'] = rebinding
             else:
                 result = store.create(build=lambda: build_selected(source))
@@ -595,6 +637,25 @@ class Handler(ApiHandler):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
             return self.readiness()
+        if parsed.path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
+        if parsed.path.startswith('/api/pf/'):
+            from .pf_evidence import dispatch
+            return dispatch(self, parsed)
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)
@@ -630,7 +691,6 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
         if parsed.path == '/api/atlas/projects':
             from .atlas_projects import query
-            from .atlas_parcels import InventoryUnavailable
             try:
                 self.check_origin()
                 if parsed.query:

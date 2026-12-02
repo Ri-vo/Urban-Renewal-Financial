@@ -44,7 +44,7 @@ export type RatioDiagnostic = z.infer<typeof ratioDiagnosticSchema>;
 export const healthSchema = z.object({
   status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),
 });
-export const exampleCase = z.enum(['synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
+export const exampleCase = z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
 export const sourceCase = z.enum([
   'mock', 'recorded', 'empty', 'auth_error', 'timeout', 'source_failure', 'stale', 'version_changed',
 ]);
@@ -161,12 +161,31 @@ const projectObservation = z.object({
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
 });
+const redevelopmentObservation = z.object({
+  field: id, label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
+  document_id: id, edition: id, reference_date: evidenceDate.nullable(), source_url: officialUrl,
+  source_sha256: snapshot.nullable(), scope: id, verification: z.enum(['reviewed', 'derived']),
+  kind: z.enum(['observed', 'approved_plan', 'published_plan', 'approved_estimate', 'realized',
+    'initial_contract', 'contract_amendment', 'order_backlog', 'derived']),
+  locator: z.string().optional(), limitation: z.string().optional(), limitation_detail: z.string().optional(),
+  published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
+  vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
+  source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
+});
+const redevelopmentNotice = z.object({
+  document_id: id, edition: id, reference_date: evidenceDate, source_url: officialUrl,
+  source_sha256: snapshot.nullable(), authority: id, status: z.enum(['original_obtained', 'contents_unavailable']),
+});
 const projectReview = z.object({
-  catalog_id: id, key: z.enum(['gocheok4', 'sindang10']), official_project_id: id,
-  identity_url: officialUrl, catalog_date: evidenceDate, status: z.literal('partial'),
+  catalog_id: id, key: id, official_project_id: id.nullable(),
+  identity_url: officialUrl.nullable(), catalog_date: evidenceDate, status: z.enum(['partial', 'catalog_only']),
   spatial: z.array(projectObservation), finance: z.array(projectObservation),
+  observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
+  unavailable_fields: z.array(id).optional(),
+  catalog_context: z.object({ project_type: id.nullable(), stage: id.nullable(), url: officialUrl }).optional(),
 });
 export type ProjectReview = z.infer<typeof projectReview>;
+export type RedevelopmentObservation = z.infer<typeof redevelopmentObservation>;
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),
   source: z.literal('sites'),

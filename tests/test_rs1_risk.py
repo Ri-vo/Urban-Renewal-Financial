@@ -270,3 +270,55 @@ def test_changed_sale_price_is_assumed_and_keeps_original_source_separate():
     assert store.get(sid) == original
     assert changed['metrics']['project_profit']['delta'] == -100
     assert unchanged['metrics']['project_profit']['delta'] == 0
+
+
+def test_pf_rate_baseline_revalidated_and_risk_points_are_scenario_assumptions(monkeypatch):
+    from services.review_ui import pf_adoption
+    from services.x1_consumer.risk import run_point, prepare_baseline
+    from tests.test_pf_adoption import fixture
+
+    pipeline = build_pipeline()
+    original = pipeline.view()
+    item, _, selection = fixture()
+    item.update(facility_id=None, site_links=[], official_links=[])
+    item['observation'].update(field='interest_rate', value='12', unit='percent', borrower=None)
+    loader = lambda _: deepcopy(item)
+    validate = pf_adoption.validate_bound
+    monkeypatch.setattr(pf_adoption, 'validate_bound', lambda view: validate(view, loader=loader))
+    selection.update(target='interest_rate', mode='user_confirmed_reference', information_cutoff='2026-04-01',
+                     revision=original['revision'])
+    envelope={'session_id':'test','event_version':0,'view':original}
+    preview=pf_adoption.evaluate(envelope, selection, loader=loader)
+    candidate=pf_adoption.apply_candidate(envelope, {'selection':selection,'confirmed':True,
+        'confirmation_token':preview['confirmation_token']}, loader=loader)
+    pipeline.adopt_pf(pipeline.revision,candidate)
+    mapping=deepcopy(original['screening_mapping']); mapping['plan_version']=pipeline.request['plan']['version']
+    pipeline.attach_screening(pipeline.revision,original['screening_input'],original['rule_id'],mapping)
+    pipeline.accept(Pipeline.execute(pipeline.begin(),pipeline.screening_service))
+    baseline=pipeline.view()
+    point=run_point(baseline,pipeline.screening_service,'interest_rate',2400,'case',baseline_context=prepare_baseline(baseline))
+    assert point['state']=='calculated',point
+    assert point['metrics']['project_profit']['delta']==-5
+    assert baseline['request']['finance']['loan']['annual_rate_bps']['source_ref'].startswith('pf:')
+    item['conflicting']=True
+    stale=run_point(baseline,pipeline.screening_service,'interest_rate',2400,'stale',baseline_context=prepare_baseline(baseline))
+    assert stale['reason']=='pf_evidence_changed_or_unavailable' and stale['metrics'] is None
+
+
+def test_loan_limit_reduction_reports_incompatible_planned_borrowing():
+    store,sid=setup_store(); baseline=store.risk_baseline(sid)
+    result=store.run_risk(baseline,'limit','loan_limit',[0])['points'][0]
+    assert result['state']=='not_calculable'
+    assert result['reason']=='loan_limit_below_scheduled_borrowing'
+    assert result['metrics'] is None
+
+
+def test_loan_limit_control_and_reduction_above_planned_debt_calculate():
+    store,sid=setup_store(); baseline=store.risk_baseline(sid)
+    view=store.get(sid)['view']; limit=view['request']['finance']['loan']['limit']['value']
+    peak=max(row['opening_debt']+row['debt_draw'] for row in view['result']['periods'])
+    assert peak <= limit
+    points=store.run_risk(baseline,'limit-valid','loan_limit',[peak,limit])['points']
+    assert points[0]['state']=='calculated',points[0]
+    assert points[0]['metrics']['maximum_cash_deficit']['delta']==0
+    assert points[-1]['state'] in ('calculated','not_calculable')

@@ -1,3 +1,6 @@
+import { createApiClient } from '../../api';
+import { PfEvidenceSearch, PfAssumptionSummary } from '../finance/PfEvidenceSearch';
+import { requestSchema } from '../../contracts';
 import { accountLabel, calculationLabel } from './management-copy';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { StateBlock } from '../../shared/ui/StateBlock';
@@ -62,6 +65,8 @@ function activityDate(value: string) {
   });
 }
 
+
+const pfEvidenceApi = createApiClient();
 
 export function ProjectManagement() {
   const { page, managementProjectId, reloadManagement, setManagementNavigationGuard } = useWorkspace();
@@ -435,6 +440,17 @@ export function ProjectManagement() {
               select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
           </div>}
+          {record && <details><summary>기준계획과 최신 전망의 PF 참조</summary>
+            {(() => { const parsed = requestSchema.safeParse((detail.baseline?.result as any)?.input_snapshot); const forecastInput = financeInput(record);
+              return <><h4>기준계획</h4>{parsed.success ? <PfAssumptionSummary request={parsed.data} /> : <p>기준 계산 입력 미확인</p>}
+                <h4>최신 전망 입력</h4>{forecastInput ? <PfAssumptionSummary request={forecastInput} /> : <p>전망 입력 미확인</p>}
+                <p>각 항목은 해당 판본의 입력이며 실제 지급·대출 실적이 아닙니다.</p></>;
+            })()}
+          </details>}
+          {record && <PfEvidenceSearch key={record.id} api={pfEvidenceApi} readOnly disabled={false}
+            siteId={typeof record.registration.site.catalog_id === 'string' ? record.registration.site.catalog_id :
+              typeof record.registration.site.site_id === 'string' ? record.registration.site.site_id :
+              typeof record.registration.site.id === 'string' ? record.registration.site.id : undefined} />}
           <div className="pm-section-head">
             <div><h2>일정·선행조건</h2><p className="muted">일정을 누르면 연결된 일정이 함께 표시됩니다</p></div>
             <ul className="pm-legend" aria-label="범례">

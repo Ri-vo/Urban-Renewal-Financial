@@ -82,6 +82,21 @@ def validate_monthly_ledger(snapshot):
         raise ManagementError(str(error)) from None
 
 
+def validate_finance_evidence(project, request):
+    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    from services.x1_consumer.sessions import SessionError
+
+    captured = project.get('registration_decision') or {}
+    try:
+        validate_bound({'revision': 0, 'request': request, 'claim_boundary': {
+            'verified_site_identity': captured.get('verified_site_identity')}})
+    except SessionError as error:
+        raise ManagementError(error.code, 409) from None
+    except InventoryUnavailable:
+        raise ManagementError('pf_evidence_database_unavailable', 503) from None
+
+
 class ManagementService:
     def __init__(self, repository):
         self.repository = repository
@@ -200,6 +215,7 @@ class ManagementService:
             registered_at=baseline['timestamp'], site=registration['site'], plan_ref=registration['plan_ref'],
             scenario_ref=registration['scenario_ref'], source_snapshot=source,
             calculation_binding=binding, result=result,
+            verified_site_identity=deepcopy((view.get('claim_boundary') or {}).get('verified_site_identity')),
         ))
 
     def registration_decision(self, project_id):
@@ -473,6 +489,7 @@ class ManagementService:
                     token['scenario_id'] != registration['scenario_ref'] or
                     not source_matches):
                     raise ManagementError('finance_binding_mismatch', 409)
+                validate_finance_evidence(p, request)
                 result = x1_session.calculate(request, token)
             except ManagementError:
                 raise
@@ -499,4 +516,6 @@ class ManagementService:
                 raise ManagementError('not_found',404)
             if not historical and (item['binding']['project_id'] != project_id or item['binding']['baseline_version'] != p['baseline_version'] or item['binding']['forecast_version'] != p['forecast_version']):
                 raise ManagementError('stale_result',409)
+            if not historical:
+                validate_finance_evidence(p, item['input'])
             return deepcopy(item)

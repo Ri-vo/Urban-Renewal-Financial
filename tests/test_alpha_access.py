@@ -85,7 +85,7 @@ def visit(server, cookie=None):
 
 
 def create(server, cookie):
-    status, result = request(server, '/api/x1/sessions', cookie=cookie, method='POST', body={})
+    status, result = request(server, '/api/x1/sessions', cookie=cookie, method='POST', body={'case': 'synthetic'})
     assert status == 201, result
     return result
 

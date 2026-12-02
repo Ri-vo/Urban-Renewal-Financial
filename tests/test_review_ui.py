@@ -1,5 +1,6 @@
 """Actual same-origin handler with X1 requests, financial golden checks and asset boundaries."""
 import json
+import os
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -31,9 +32,25 @@ class ReviewUiTests(unittest.TestCase):
     def command(self,s,op,**extra):
         return self.api('/api/x1/sessions/'+s['session_id']+'/commands',dict(operation=op,operation_id=op+str(s['event_version']),revision=s['view']['revision'],**extra))
 
+    @unittest.skipUnless(os.environ.get('URF_REDEVELOPMENT_TEST_DSN'), 'requires isolated, seeded PostgreSQL')
     def test_catalog_review_binds_recorded_projects_without_filling_finance_gaps(self):
         from urllib.parse import urlencode
-        from services.review_ui.project_review import CATALOG_EDITION
+        from services.source_geo.redevelopment_seed import CATALOG_EDITION
+
+        config = patch.dict(os.environ, {'URF_SOURCE_GEO_MODE': 'postgres',
+                                        'URF_SOURCE_GEO_POSTGRES_DSN': os.environ['URF_REDEVELOPMENT_TEST_DSN']})
+        config.start()
+        self.addCleanup(config.stop)
+        original_open = Path.open
+
+        def reject_research_reads(path, *args, **kwargs):
+            if 'p33-data-acquisition' in path.parts:
+                raise AssertionError(f'project-source tried to read {path.name}')
+            return original_open(path, *args, **kwargs)
+
+        read_guard = patch.object(Path, 'open', reject_research_reads)
+        read_guard.start()
+        self.addCleanup(read_guard.stop)
 
         def inspect_source(**query):
             url = self.url + '/api/review/project-source?' + urlencode(query)
@@ -49,7 +66,45 @@ class ReviewUiTests(unittest.TestCase):
         sindang = inspect_source(catalog_id=f'{CATALOG_EDITION}:1185')
         for site_id, expected in (('seoul:OA-22856:1081', gocheok), ('seoul:OA-22856:2065', sindang)):
             self.assertEqual(inspect_source(site_id=site_id), expected)
-        for unsupported_query in ({'catalog_id': f'{CATALOG_EDITION}:1161'}, {'site_id': 'seoul:OA-22856:1'}):
+        g, s = [source['project_review'] for source in (gocheok, sindang)]
+        self.assertEqual(g['official_project_id'], '530900000056X73')
+        self.assertEqual(s['official_project_id'], '140900000749O48')
+        g_fields = {item['field']: item for item in g['observations'] if item['kind'] == 'approved_estimate'}
+        self.assertEqual({field: int(item['value']) for field, item in g_fields.items()}, {
+            'association_revenue': 754_988_581_000, 'association_expenditure': 645_414_444_000,
+            'pre_development_valuation': 102_604_884_000})
+        self.assertTrue(all(item['document_id'] == '구로구 2024-161' for item in g_fields.values()))
+        self.assertEqual({int(item['value']) for item in g['observations'] if item['field'] == 'construction_cost_amendment'},
+                        {4_470_000, 7_130_000})
+        self.assertTrue(any(item['status'] == 'contents_unavailable' and item['document_id'] == '도시개발과-8442'
+                            for item in g['notices']))
+        self.assertFalse(any(item['field'] == 'construction_contract' for item in g['observations']))
+        self.assertFalse(any(item['field'].startswith('association_') for item in s['observations']))
+        self.assertTrue(all('구로' not in item['document_id'] for item in s['notices']))
+        self.assertTrue(all('중구' not in item['document_id'] for item in g['notices']))
+        contracts = [item for item in s['observations'] if item['field'] == 'construction_contract']
+        self.assertEqual(len(contracts), 3)
+        self.assertEqual({int(item['value']) for item in contracts}, {314_572_080_000, 302_235_920_000, 616_808_000_000})
+        self.assertEqual({item['vat_basis'] for item in contracts}, {'excluded'})
+        self.assertEqual({item['participation_pct'] for item in contracts if 'participation_pct' in item}, {49, 51})
+        self.assertNotIn('20251223800488', str(contracts))
+        latest_plan = {row['label']: row['value'] for row in s['observations'] if row['document_id'] == '중구 2026-21'}
+        self.assertEqual(latest_plan['용적률'], '276.37')
+        self.assertEqual(latest_plan['분양 지정 (조합원 포함)'], '1165')
+        self.assertEqual(latest_plan['구역면적'], '63893.4')
+        for project in (g, s):
+            self.assertIn('post_development_valuation', project['unavailable_fields'])
+            self.assertIn('official_proportional_rate', project['unavailable_fields'])
+        empty = inspect_source(catalog_id=f'{CATALOG_EDITION}:1161')
+        self.assertEqual(empty['project_review']['status'], 'catalog_only')
+        self.assertIsNone(empty['project_review']['official_project_id'])
+        self.assertEqual(empty['project_review']['observations'], [])
+        self.assertEqual(inspect_source(site_id=empty['records'][0]['site_id']), empty)
+        catalog_session = self.api('/api/review/sessions', select(empty))
+        self.assertIsNone(catalog_session['view']['request']['plan']['total_units'])
+        self.assertIsNone(catalog_session['view']['request']['scenario']['price_rows'])
+        self.assertEqual(self.command(catalog_session, 'calculate')['view']['result']['status'], 'blocked_missing_inputs')
+        for unsupported_query in ({'catalog_id': f'{CATALOG_EDITION}:99999'}, {'site_id': 'seoul:OA-22856:1'}):
             with self.assertRaises(HTTPError) as unsupported:
                 inspect_source(**unsupported_query)
             self.assertEqual(unsupported.exception.code, 404)
@@ -92,9 +147,29 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(plan['areas']['building_footprint_m2'])
         self.assertIsNone(second['view']['request']['scenario']['price_rows'])
 
+    def test_file_catalog_review_resolves_exact_row_without_project_evidence(self):
+        from urllib.parse import urlencode
+        from services.source_geo.redevelopment_seed import CATALOG_EDITION
+
+        def reply(catalog_id):
+            return urlopen(self.url + '/api/review/project-source?' + urlencode({'catalog_id': catalog_id}), timeout=3)
+
+        with patch.dict(os.environ, {'URF_SOURCE_GEO_MODE': 'file'}):
+            with reply(CATALOG_EDITION + ':1161') as response:
+                project = json.load(response)['response']['project_review']
+            self.assertEqual(project['status'], 'catalog_only')
+            self.assertIsNone(project['official_project_id'])
+            self.assertIn('development_plan', project['unavailable_fields'])
+            with self.assertRaises(HTTPError) as invalid:
+                reply(CATALOG_EDITION + ':invalid')
+            self.assertEqual(invalid.exception.code, 400)
+            with self.assertRaises(HTTPError) as missing:
+                reply(CATALOG_EDITION + ':99999')
+            self.assertEqual(missing.exception.code, 404)
+
     def test_catalog_review_preserves_source_failure_in_postgres_mode(self):
         from urllib.parse import urlencode
-        from services.review_ui.project_review import CATALOG_EDITION
+        from services.source_geo.redevelopment_seed import CATALOG_EDITION
 
         catalog_id = CATALOG_EDITION + ':806'
         with patch.dict('os.environ', {'URF_SOURCE_GEO_MODE': 'postgres', 'URF_SOURCE_GEO_POSTGRES_DSN': ''}):
@@ -145,8 +220,8 @@ class ReviewUiTests(unittest.TestCase):
                     self.assertEqual(missing.exception.code, 404)
 
     def test_actual_ui_transport_edit_reattach_compute_and_delta(self):
-        a=self.command(self.api('/api/x1/sessions',{}),'calculate')
-        b=self.api('/api/x1/sessions',{})
+        a=self.command(self.api('/api/x1/sessions',{'case':'synthetic'}),'calculate')
+        b=self.api('/api/x1/sessions',{'case':'synthetic'})
         template=b['view'];request=json.loads(json.dumps(template['request']))
         request['scenario']['price_rows'][0]['price_krw']=9
         b=self.command(b,'edit',request=request)
@@ -161,8 +236,16 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(b['view']['result'])
         self.assertEqual(b['view']['legal_status'],'needs_expert')
 
+    def test_session_default_is_incomplete_manual(self):
+        session = self.api('/api/x1/sessions', {})
+        self.assertEqual(session['view']['request']['plan']['site_id'], 'independent-manual')
+        self.assertIsNone(session['view']['request']['scenario']['price_rows'])
+        result = self.command(session, 'calculate')['view']['result']
+        self.assertEqual(result['status'], 'blocked_missing_inputs')
+        self.assertIsNone(result['economics'])
+
     def test_p35_uses_current_server_run_and_rejects_stale_baseline(self):
-        s = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        s = self.command(self.api('/api/x1/sessions', {'case':'synthetic'}), 'calculate')
         path = '/api/x1/sessions/' + s['session_id']
         with urlopen(self.url + path + '/risk/baseline', timeout=3) as response:
             baseline = json.load(response)
@@ -196,7 +279,7 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(added['conditions'][0]['actual'], '281/675')
         self.assertEqual(added['conditions'][0]['gaps'], {'lower': '11/675', 'upper': '1/2700'})
         self.assertEqual(added['conditions'][1]['actual'], '300')
-        other = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        other = self.command(self.api('/api/x1/sessions', {'case':'synthetic'}), 'calculate')
         with self.assertRaises(HTTPError) as isolated:
             self.api('/api/x1/sessions/' + other['session_id'] + '/policy/evaluate', body)
         self.assertEqual(isolated.exception.code, 400)
@@ -255,7 +338,8 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(current['view']['result']['binding']['site_id'],site['site_id'])
         self.assertEqual(current['view']['snapshot_id'],source['snapshot_id'])
         self.assertEqual(current['view']['mode'],'recorded')
-        self.assertEqual(current['view']['result']['closing_cash'],192)
+        self.assertEqual(current['view']['result']['status'],'blocked_missing_inputs')
+        self.assertIsNone(current['view']['request']['scenario']['price_rows'])
         self.assertEqual(current['view']['legal_status'],'needs_expert')
 
 

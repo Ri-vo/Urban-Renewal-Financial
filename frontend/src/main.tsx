@@ -1,20 +1,25 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
-import { MarketDialog, type MarketReference } from './features/market/MarketDialog';
+import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
 import { CandidateSummary } from './features/screening/ScreeningSummary';
 import type { Source } from './features/site-selection/CandidateSelection';
-import { Composition, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
+import { Composition, compositionInputs, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
 import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
+import { AccountInputs } from './features/finance/AccountInputs';
 import { Finance } from './features/finance/FinanceResults';
 import { InvestmentExport } from './features/investment-export/InvestmentExport';
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
+import { DevelopmentEditor } from './features/spatial-studio/DevelopmentEditor';
+import { HousingPrices } from './features/finance/HousingPrices';
+import { SpatialAnalysisPanel } from './features/spatial-studio/SpatialAnalysisPanel';
+import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
 import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
 import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
@@ -22,7 +27,10 @@ import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
+import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import { migrateLegacySelection } from './features/finance/analysis-restoration';
+import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
@@ -49,7 +57,8 @@ const blankNote: ReviewNote = { decision: '', note: '' };
 function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
   return saved.contract_version === current.contract_version && saved.model_version === current.model_version &&
     saved.plan.site_id === current.plan.site_id && saved.plan.plan_id === current.plan.plan_id &&
-    saved.plan.source_version === current.plan.source_version && saved.scenario.site_id === current.scenario.site_id &&
+    (saved.plan.source_version === current.plan.source_version ||
+      (saved.plan.source_version.startsWith('assumed-plan@') && current.plan.source_version === 'catalog-only')) && saved.scenario.site_id === current.scenario.site_id &&
     saved.scenario.plan_id === current.scenario.plan_id && saved.scenario.scenario_id === current.scenario.scenario_id &&
     saved.scenario.plan_version === saved.plan.version;
 }
@@ -60,6 +69,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
+  const [spatialSelection, setSpatialSelection] = useState('');
   const [busy, setBusy] = useState(false);
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
@@ -79,7 +89,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
-  const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
+  const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? (independent ? 'assumed' : 'candidate'));
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
   const seenMemoRevision = useRef(memoRevision);
@@ -102,7 +112,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [accountDirty, setAccountDirty] = useState(false);
   const [pricingDirty, setPricingDirty] = useState(false);
+  const [developmentDirty, setDevelopmentDirty] = useState(false);
+  const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
   const [timing, setTiming] = useState<TimingReply | null>(liveReview?.timing ?? null);
   const [timingDraft, setTimingDraft] = useState(false);
@@ -148,7 +161,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setStorageUnavailable(true);
     }
   }
-  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
+  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved, reviewKey]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
@@ -211,6 +224,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setFinanceMode('finance');
     setScreeningTab('status');
     setScheduleDirty(false);
+    setAccountDirty(false);
     setPricingDirty(false);
     setTiming(null); setTimingDraft(false); setTimingError('');
     setEntryMode(entry);
@@ -225,7 +239,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setLastRun(reviewState.currentResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(entry === 'assumed' ? '독립 가정 분석을 열었습니다. 예시 입력을 확인한 뒤 재계산하세요.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
+    setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -236,15 +250,17 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
-      if (!sameInputContext(inputs.restoreA, next.view.request) ||
-          !sameInputContext(inputs.restoreB, next.view.request)) {
+      const restoredA = migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection);
+      const restoredB = migrateLegacySelection(inputs.restoreB, next.view.request, inputs.sourceSelection);
+      if (!sameInputContext(restoredA, next.view.request) ||
+          !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
-      const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
+      const reply = await api.command(next, { operation: 'edit', request: restoredB });
       screeningTemplate.current = next.view;
       setScreeningTab('status');
-      baseline.current = inputs.restoreA;
-      baselinePlan.current = capturePlan(next, inputs.restoreA);
+      baseline.current = restoredA;
+      baselinePlan.current = capturePlan(next, restoredA);
       publish(hideResult(reply), next);
       setSaved(null);
       setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
@@ -314,6 +330,32 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       : '수정안에 적용했습니다. 사업수지에서 재계산하면 변경한 조건의 결과를 볼 수 있습니다.');
   }
 
+  async function applyValidatedEdit(base: Session, request: ReviewRequest, recalculate = false) {
+    if (lock.current) return;
+    let issue: string | undefined;
+    await task(async () => {
+      let reply: Session;
+      try {
+        reply = await api.command(base, { operation: 'edit', request });
+      } catch (error) {
+        const invalid = error instanceof ApiError && (error.status === 400 || error.status === 422);
+        if (!invalid) {
+          setSession(hideResult(base));
+          setNeedsRefresh(true);
+        }
+        issue = invalid
+          ? '입력 조합을 적용할 수 없습니다. 대지면적, 연면적 구성 합계와 주택형 면적을 확인하세요.'
+          : '서버의 현재 입력을 다시 확인한 뒤 재시도하세요.';
+        return;
+      }
+      setDecisionInherited(true);
+      publish(reply, base);
+      if (recalculate) await calculate({ ...reply, source_selection: base.source_selection });
+      else setMessage('입력을 적용했습니다. 재계산하면 현재 사업수지에 반영됩니다.');
+    });
+    if (issue) throw new Error(issue);
+  }
+
   async function refresh(base: Session) {
     setSession(hideResult(base));
     setNeedsRefresh(true);
@@ -361,7 +403,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   useEffect(() => {
     if (!entryRequest) return;
     if (entryRequest.mode === 'assumed' && !session && !saved) {
-      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
         '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
     }
     onEntryHandled?.();
@@ -369,13 +411,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   const project = session?.view.source.project_review;
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-  const reviewLabel = entryMode === 'assumed' ? '독립 가정 분석'
+  const reviewLabel = caseName === 'illustrative' || (!session?.source_selection && caseName === 'synthetic') ? '가상 시뮬레이션' : entryMode === 'assumed' ? '독립 가정 분석'
     : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
   const activeCandidate = session?.source_selection
     ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
     : undefined;
   const planVersion = session?.view.request.plan.version;
-  const appliedUnits = session ? quantityForPlan(session)?.values.general_sale_units : undefined;
   const appliedRate = session && reviewInterestRate(session.view.request);
   const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
   const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
@@ -383,10 +424,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty;
+  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
   const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
   const displayedSession = hideCurrent && session ? hideResult(session) : session;
+  const displayedQuantities = quantityForPlan(displayedSession)?.values;
+  const appliedUnits = displayedQuantities?.general_sale_units;
+  const displayedFootprint = displayedQuantities?.building_footprint_m2 ?? appliedFootprint;
   const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   const stressEnabled = !!currentResult && !busy && !needsRefresh && !draftBlocked;
@@ -403,7 +447,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const exportKey = exportSession
     ? [exportSession.session_id, exportSession.event_version, exportComparison?.pair_id].join(':') : 'unavailable';
   const canCalculate = reviewState.canCalculate(session, {
-    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint, project ? 4 : 1),
+    busy, needsRefresh, footprintValid: !developmentDirty && !housingPricesDirty && (!pendingFootprint || validFootprint(footprint, project ? 4 : 1)),
   }, screeningTemplate.current);
   const canCompare = !busy && !needsRefresh && !!currentResult &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
@@ -421,7 +465,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
   function startAssumed() {
     if (independent || caseLabel) {
-      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
         '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
     } else {
       onOpenIndependent?.();
@@ -435,7 +479,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 금융 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
   }
   function discardDraft() {
-    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setAccountDirty(false); setPricingDirty(false);
     setTimingDraft(false); setTimingError('');
     resetDraft(reset => reset + 1);
   }
@@ -482,8 +526,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
-      projectReference={market.reference ?? (!market.siteId ? project?.key : undefined)}
-      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id : undefined)}
+      projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
+      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
       session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
         session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
       adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
@@ -493,16 +537,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }}
       onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+    {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
+        onParcelSelection={setSpatialSelection}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         onResume={() => navigate('screening')}
-        onOpenCandidate={independent && !managementAtlasProjectId ? onOpenCandidate : undefined}
+        onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
         switchBlocked={switchBlocked}
         connectLock={caseLabel && !managementAtlasProjectId ? '이 제안의 입력을 보존하려면 업무 홈에서 새 사업지 검토를 여세요.' : undefined}
         onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label,
@@ -512,13 +558,32 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           const site = source.records?.[0];
           if (!site || !source.project_review) return;
           setMarket({ entry: 'Atlas Inspector', opener, siteId: site.site_id, siteVersion: site.version,
-            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: source.project_review.key, officialId: source.project_review.official_project_id });
+            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: marketReference(source.project_review.key), officialId: source.project_review.official_project_id ?? undefined });
         }}
         onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId || !confirmReplacement()) return; void task(async () => {
           if (!selection.catalog_id || selection.catalog_id !== source.project_review?.catalog_id) {
             throw new ApiError('binding_mismatch');
           }
           setMessage('사업지 기록과 검토 입력을 불러오는 중');
+          if (independent && session && !session.source_selection) {
+            const request = session.view.request;
+            const fields: RebindField[] = [];
+            const plan = request.plan as Record<string, any>;
+            const budget = request.budget as Record<string, any>;
+            const finance = request.finance as Record<string, any>;
+            const priceRows = request.scenario.price_rows as Array<{price_krw?: number | null}> | null;
+            if (budget.base_evidence?.general_sale?.status === 'assumed' && priceRows?.length === 1 && priceRows[0].price_krw != null && window.confirm('현재 일반분양 단가 가정을 새 사업지로 가져올까요? 대상의 동일 주택형 가격이 미입력인 경우에만 가능합니다.')) fields.push('sale_price');
+            if (plan.evidence_status === 'assumed' && plan.areas?.building_footprint_m2 != null && window.confirm('현재 건축면적 가정을 새 사업지로 가져올까요?')) fields.push('footprint');
+            if (budget.base_evidence?.construction?.status === 'assumed' && request.scenario.construction_rate_krw_m2 != null && window.confirm('현재 공사비 단가 가정을 새 사업지로 가져올까요?')) fields.push('construction_rate');
+            if (finance.loan?.annual_rate_bps?.status === 'assumed' && finance.loan.annual_rate_bps.value != null && window.confirm('현재 금리 가정을 새 사업지로 가져올까요?')) fields.push('interest_rate');
+            if (fields.length) {
+              const intent = rebindIntent(session, selection.source_case, original, selection.site_id, selection.use_fallback, crypto.randomUUID(), fields, selection.catalog_id);
+              if (!intent) throw new ApiError('binding_mismatch');
+              await replace('gocheok_hold', () => api.rebind(intent));
+              navigate('screening');
+              return;
+            }
+          }
           await replace('gocheok_hold', () => selectSource(selection, source, original));
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
@@ -547,7 +612,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
-          projectReference={project?.key} projectOfficialId={project?.official_project_id} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
           onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
             applyMarketPrice(next, previous);
@@ -559,9 +624,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
+      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection} />
+      <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
       {project && <ProjectReviewEvidence project={project} page="spatial" />}
+      {session && <DevelopmentEditor key={editKey} request={session.view.request}
+        locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
+        onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
-        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh}
+        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
         financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
         onApply={() => {
           const request = session.view.request;
@@ -574,7 +644,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <div className="cv-finance-toolbar">
         <div className="cv-finance-modes" role="group" aria-label="분석 모드">
           <button type="button" aria-pressed={entryMode === 'candidate'} disabled={switchBlocked || (entryMode === 'candidate' && !!session)}
-            onClick={onOpenCandidate}>사업지 검토</button>
+            onClick={independent && session ? () => navigate('atlas') : onOpenCandidate}>사업지 검토</button>
           <button type="button" aria-pressed={entryMode === 'assumed'} disabled={switchBlocked || (entryMode === 'assumed' && !!session)}
             onClick={independent ? startAssumed : onOpenIndependent}>독립 가정 분석</button>
         </div>
@@ -582,21 +652,35 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <button type="button" data-testid="market-open-finance" onClick={event =>
           setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
+        {currentResult && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
+          if (pair) void release(pair.baseline);
+          baseline.current = structuredClone(session!.view.request);
+          baselinePlan.current = capturePlan(session!, baseline.current);
+          setPair(null); setReviewKey(key => key + 1);
+          setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
+        }}>현재 입력을 기준안으로 지정</button>}
         {session && <a className="peak-button" href="#finance-detailed-inputs">상세 금융 가정과 일정</a>}
       </div>
+      {!saved && (!session || (entryMode === 'assumed' && caseName === 'manual')) && <details className="peak-inset"><summary>고급 · 가상 시뮬레이션</summary>
+        <p>실제 사업지와 연결되지 않은 가상의 개발·금융 조건입니다. 관측 자료나 시장 전망이 아니며 입력을 수정할 수 있습니다.</p>
+        <button type="button" disabled={busy || switchBlocked} onClick={() => {
+          if (session && !window.confirm('현재 독립 분석을 가상 시나리오로 바꿉니다. 현재 입력이 대체됩니다. 계속할까요?')) return;
+          void task(() => replace('illustrative', () => api.create('illustrative'), 'assumed'));
+        }}>가상 시나리오로 시작</button>
+      </details>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}
       {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
         <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
           <a href="#/spatial">수정안 물량 편집</a></div>
-        <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {appliedFootprint ?? '미입력'}{appliedFootprint && '㎡'}
+        <p className="cv-finance-quantity"><strong>적용한 수정안 (B)</strong> · 건축면적 {displayedFootprint == null ? '재계산 후 확인' : String(displayedFootprint) + '㎡'}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
-        {project ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh}
-          blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
+          blocked={scheduleDirty || accountDirty || pricingDirty || pendingFootprint || !canCalculate}
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
-          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
+          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty || accountDirty} recalculate recalculateDisabled={scheduleDirty || accountDirty || pricingDirty || !canCalculate}
           formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
@@ -612,9 +696,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section id="finance-detailed-inputs" className="cv-stack cv-finance-inputs" aria-label="상세 금융 가정과 일정">
         <h3 className="cv-h2">상세 금융 가정과 일정</h3>
         <FinanceAssumptionNotice session={session} />
-        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request}
-          disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id}
+          disabled={busy || needsRefresh || !!draftBlocked} onApply={reply => { setDecisionInherited(true); publish(reply, session); setMessage('선택한 공시 조건을 참조 가정으로 적용했습니다. 재계산하면 반영됩니다.'); }} />
+        <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
+        <AccountInputs key={'accounts:' + editKey} request={session.view.request} disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty} onDirtyChange={setAccountDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
+          locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty}
+          onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
+        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
+          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}
       {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>

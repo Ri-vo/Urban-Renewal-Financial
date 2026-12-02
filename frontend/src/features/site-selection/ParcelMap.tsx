@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
 import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
 import { viewportContains } from './atlas-spatial-cache';
@@ -13,9 +14,10 @@ import { atlasProjectsSchema, type AtlasProject } from './catalog-contract';
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot, onSelection }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
+  onSelection?: (selection: string) => void;
   onProject?: (project: AtlasProject) => void;
 }) {
   const [displayed, setDisplayed] = useState<{
@@ -99,8 +101,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
   const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, sourceVersion);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
+  const selectionKey = [...selectedIds].sort().join(',');
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
+  const analysisSelection = staleSelected.length ? '' : selectionKey;
+  useEffect(() => { onSelection?.(analysisSelection); }, [analysisSelection, onSelection]);
+  useEffect(() => () => onSelection?.(''), [onSelection]);
   const retained = !!displayed?.features.length && (!viewportConfirmed || !layerViewport || !viewportContains(displayed.viewport, layerViewport));
   const status = [viewportMessage, retained ? '이전 조회 범위의 필지 표시 중' : '', staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
@@ -432,6 +438,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
         <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => { setSelected({}); setStale(new Set()); setDetails({}); }}>선택 해제</button><button className="peak-button" onClick={() => { cancelSearch(''); setQuery(''); setRevision(value => value + 1); }}>초기화</button></div>
       </div>
+      <SpatialAnalysisPanel key={analysisSelection} selection={analysisSelection} />
       {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>미매핑 필지 {unmapped}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p>}
     </div>
     <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">

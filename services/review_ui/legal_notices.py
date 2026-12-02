@@ -41,10 +41,14 @@ def attach_legal_notices(source):
         # A missing or inconsistent evidence packet must leave catalog selection usable.
         return source
     if payload is not None:
-        evidence = dict(payload, site_id=row['site_id'], site_version=row['version'],
-                        source_version=source['source_version'], source_snapshot=source['snapshot_id'])
-        source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
+        bind_notice_evidence(source, row, payload)
     return source
+
+
+def bind_notice_evidence(source, row, payload):
+    evidence = dict(payload, site_id=row['site_id'], site_version=row['version'],
+                    source_version=source['source_version'], source_snapshot=source['snapshot_id'])
+    source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
 
 
 def _reviewed_notices(row):
@@ -54,9 +58,15 @@ def _reviewed_notices(row):
         documents = database_documents(base_names)
         def reader(path):
             name = Path(path).relative_to(ROOT).as_posix()
+            if name not in documents:
+                documents.update(database_documents([key for key in HASHES if key not in documents]))
             return documents[name]
     else:
         reader = read_json
+    return reviewed_notices(row, reader=reader)
+
+
+def reviewed_notices(row, *, reader, captures=None):
     context = reader(ROOT / 'services/review_ui/data/administrative_context.json')
     reviewed = context['sites']['gocheok4']
     catalog = row['fields']['source_code']
@@ -136,9 +146,7 @@ def _reviewed_notices(row):
         },
     }
     try:
-        if database_mode():
-            documents.update(database_documents([name for name in HASHES if name not in documents]))
-        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change, reader=reader)
+        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change, reader=reader, captures=captures)
     except (OSError, ValueError, KeyError, TypeError, ArithmeticError, InventoryUnavailable) as error:
         _diagnose(error, 'history')
         # Extended observations can fail independently of the legacy two notices.

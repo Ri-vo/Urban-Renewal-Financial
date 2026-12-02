@@ -41,7 +41,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
       : row.key === 'building_footprint_m2' ? [baseline && planFootprint(baseline.request), applied]
       : row.key === 'total_gfa_m2' ? [priorPlan?.areas?.observed_total_gfa_m2, currentPlan?.areas?.observed_total_gfa_m2] : [];
     const [a, b] = pair.map(value => value == null ? null : String(value));
-    return { ...row, a: a ?? row.a, b: b ?? row.b,
+    return { ...row, a: row.a ?? a, b: row.b ?? (pending ? null : b),
       delta: row.key === 'building_footprint_m2' && baseline && applied
         ? draftFootprintDifference(baseline, session, applied) : row.delta };
   });

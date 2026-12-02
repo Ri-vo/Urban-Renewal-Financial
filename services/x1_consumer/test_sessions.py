@@ -123,8 +123,19 @@ class SessionHttpTests(unittest.TestCase):
         except HTTPError as error:
             with error: return error.code,json.load(error)
 
+    def test_new_analysis_views_conform_to_contract(self):
+        for body in ({}, {'case': 'manual'}, {'case': 'illustrative'}):
+            code, created = self.request('/api/x1/sessions', body)
+            self.assertEqual(code, 201)
+            self.validator.validate(created['view'])
+
+        code, view = self.request('/api/x1/examples')
+        self.assertEqual(code, 200)
+        self.assertEqual(view['request']['plan']['site_id'], 'independent-manual')
+        self.assertEqual(view['result']['status'], 'blocked_missing_inputs')
+
     def test_session_edit_undo_and_explicit_screening_transport(self):
-        code,created=self.request('/api/x1/sessions',{})
+        code,created=self.request('/api/x1/sessions',{'case':'synthetic'})
         self.assertEqual(code,201)
         sid,initial=created['session_id'],created['view'];endpoint=f'/api/x1/sessions/{sid}/commands'
         self.validator.validate(initial)
@@ -195,7 +206,7 @@ class SessionHttpTests(unittest.TestCase):
     def test_comparison_http_same_snapshot_and_late_client_conflict(self):
         sessions=[]
         for _ in range(2):
-            _,created=self.request('/api/x1/sessions',{})
+            _,created=self.request('/api/x1/sessions',{'case':'synthetic'})
             _,run=self.request(f"/api/x1/sessions/{created['session_id']}/commands",
                 dict(operation='calculate',operation_id='calc',revision=created['view']['revision']))
             sessions.append(run)

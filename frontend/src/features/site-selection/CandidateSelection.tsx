@@ -101,6 +101,7 @@ export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
 
 
 interface Props {
+  onParcelSelection?: (selection: string) => void;
   managementProjectId?: string | null;
   connectLock?: string;
   activeCandidate?: { id: string; version: string; snapshot: string };
@@ -116,7 +117,7 @@ interface Props {
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 
-export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket }: Props) {
+export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate, currentReview, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket, onParcelSelection }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
   const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -314,6 +315,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
       <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
+        onSelection={onParcelSelection}
         anchorSiteId={selectedSite?.site_id}
         sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         onProject={managementProjectId ? undefined : project => {

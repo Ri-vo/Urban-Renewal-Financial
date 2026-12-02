@@ -27,6 +27,13 @@ const projectFinance = z.looseObject({
   finance: z.looseObject({ loan: z.looseObject({ annual_rate_bps: z.looseObject({ value: integer.nullable() }) }) }),
 });
 
+export function updateInterestAssumption(original: z.infer<typeof projectFinance>['finance']['loan']['annual_rate_bps'], value: number | null) {
+  if (original.value === value) return original;
+  return { ...Object.fromEntries(Object.entries(original).filter(([key]) => key !== 'source_ref')),
+    value, as_of: new Date().toISOString().slice(0,10), status: value === null ? 'unknown' : 'assumed',
+    note: value === null ? 'Unavailable.' : 'User-entered annual rate assumption.' };
+}
+
 export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, onCalculate }: {
   session: Session; busy: boolean; blocked: boolean;
   onDraftChange: (value: CompositionDraft) => void;
@@ -58,8 +65,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     const next = {
       ...request, scenario: { ...request.scenario, construction_rate_krw_m2: values.cost },
       finance: { ...current.finance, loan: { ...current.finance.loan,
-        annual_rate_bps: { ...current.finance.loan.annual_rate_bps, value: values.rate,
-          status: values.rate === null ? 'unknown' : 'assumed', note: values.rate === null ? 'Unavailable.' : 'User-entered annual rate assumption.' },
+        annual_rate_bps: updateInterestAssumption(current.finance.loan.annual_rate_bps, values.rate),
       } },
     };
     onCalculate(next, dirty);
@@ -149,7 +155,7 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
       },
       finance: {
         ...current.finance, loan: {
-          ...current.finance.loan, annual_rate_bps: { ...current.finance.loan.annual_rate_bps, value: Number(rate) },
+          ...current.finance.loan, annual_rate_bps: updateInterestAssumption(current.finance.loan.annual_rate_bps, Number(rate)),
         },
       },
     };

@@ -21,6 +21,26 @@ def _parse_snapshot(raw):
     return records
 
 
+
+def _source_catalog():
+    manifest = json.loads((ROOT / 'source_manifest.json').read_text(encoding='utf8'))
+    source = next(item for item in manifest if item['file'] == 'molit.csv')
+    raw = (ROOT / 'raw/molit.csv').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != source['sha256']:
+        raise ValueError('catalog_integrity_failure')
+    return manifest, source, _parse_snapshot(raw)
+
+
+def lookup(catalog_id):
+    """Resolve the exact pinned file-catalog row for file-only installations."""
+    _, source, records = _source_catalog()
+    snapshot, _, ordinal = catalog_id.rpartition(':')
+    if snapshot != 'molit:15160169:' + source['sha256']:
+        return None
+    row = next((item for item in records if item['source_row'] == int(ordinal)), None)
+    return dict(raw_fields=row['raw'], reference_date=source['reference_date'], url=source['url']) if row else None
+
+
 def filter_options(rows):
     provinces, cities, types, stages = set(), set(), set(), set()
     for row in rows:
@@ -57,12 +77,7 @@ def search(query, *, today=None):
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    manifest = json.loads((ROOT / 'source_manifest.json').read_text(encoding='utf8'))
-    source = next(s for s in manifest if s['file'] == 'molit.csv')
-    raw = (ROOT / 'raw/molit.csv').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != source['sha256']:
-        raise ValueError('catalog_integrity_failure')
-    records = _parse_snapshot(raw)
+    manifest, source, records = _source_catalog()
     reviews = R6.load_review_registry(records, manifest=manifest)
     fields = R6.FIELDS
     def matches(record):

@@ -11,8 +11,8 @@ class ScreeningSnapshotChanged(ValueError):
 
 class Pipeline(Session):
     """Server-owned B2 service plus one explicitly mapped, copied screening snapshot."""
-    def __init__(self, response, request, mapping, screening_service):
-        super().__init__(response, request, mapping)
+    def __init__(self, response, request, mapping, screening_service, *, trusted_pf=False):
+        super().__init__(response, request, mapping, trusted_pf=trusted_pf)
         self.screening_service = screening_service
         self._clear_screening()
 
@@ -46,6 +46,10 @@ class Pipeline(Session):
         super().edit(expected_revision, replacement)
         self._clear_screening()
 
+    def adopt_pf(self, expected_revision, candidate):
+        super().adopt_pf(expected_revision, candidate)
+        self.screening_result = self.flow_pending = None
+
     def adopt_market_price(self, expected_revision, candidate):
         super().adopt_market_price(expected_revision, candidate)
         self.screening_result = self.flow_pending = None
@@ -57,6 +61,8 @@ class Pipeline(Session):
             self._clear_screening()
 
     def begin(self):
+        from services.review_ui.pf_adoption import validate_bound
+        validate_bound(self.view())
         if self.screening_input is None:
             raise ValueError('screening_attachment_required')
         screening_binding=self.screening_service.evaluate(self.screening_input,self.rule_id)['binding']
@@ -88,6 +94,8 @@ class Pipeline(Session):
         return True
 
     def accept(self, reply):
+        from services.review_ui.pf_adoption import validate_bound
+        validate_bound(self.view())
         if (not isinstance(reply, dict) or self.flow_pending is None
                 or reply.get('flow_hash') != self.flow_pending or self.screening_input is None):
             return False
@@ -114,4 +122,15 @@ class Pipeline(Session):
             finance_is_legal_approval=False, actual_project_verified=False)))
         from .claims import claim_boundary
         value['claim_boundary'] = claim_boundary(value)
+        if value['result'] is not None:
+            from services.review_ui.pf_adoption import validate_bound
+            from services.review_ui.atlas_parcels import InventoryUnavailable
+            from .sessions import SessionError
+            try:
+                validate_bound(value)
+            except (SessionError, InventoryUnavailable):
+                value.update(result=None, calculation_state='stale', calculation_error='pf_evidence_changed_or_unavailable')
+                from .finance_safety import finance_safety
+                value['finance_safety'] = finance_safety(value)
+                value['claim_boundary'] = claim_boundary(value)
         return value

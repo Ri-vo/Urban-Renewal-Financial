@@ -21,7 +21,7 @@ const judgmentEvidenceSchema = z.object({
 export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
 
 const reviewDraft = z.object({
-  case: z.enum(['synthetic', 'missing_area', 'gocheok_hold']),
+  case: z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold']),
   entryMode: z.enum(['candidate', 'assumed']).optional(),
   baseline: requestSchema,
   alternative: requestSchema,

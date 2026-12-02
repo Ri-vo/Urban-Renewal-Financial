@@ -10,6 +10,7 @@ import re
 
 from .c1_finance_bridge import c1
 from .quantity_finance_adapter import allocate
+from .c1_finance_bridge import quantity_valuation
 
 CONTRACT = 'dev1-financial-1.0'
 MODEL = 'dev1-monthly-1.0'
@@ -92,9 +93,8 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
-    q = c1.calculate(request['plan'])
     s = request['scenario']
-    valuation = c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    q, valuation = quantity_valuation(request['plan'], s)
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
     if construction_total is not None:
@@ -233,7 +233,9 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
             line(path, side, economic, cash, item['weights'], item)
 
     shape(finance, ('opening_cash', 'opening_debt', 'opening_balance_date', 'loan', 'schedule'), 'finance')
-    if periods and finance['opening_balance_date'] != periods[0] + '-01':
+    if finance['opening_balance_date'] is None:
+        missing.append('finance.opening_balance_date')
+    elif periods and finance['opening_balance_date'] != periods[0] + '-01':
         raise ContractError('opening_balances_must_match_horizon_start')
     cash = evidence(finance['opening_cash'], 'KRW', 'opening_cash', missing)
     debt = evidence(finance['opening_debt'], 'KRW', 'opening_debt', missing)
@@ -247,8 +249,13 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                  'available_from', 'maturity', 'revolving', 'interest_mode', 'terms_note'), 'loan')
     for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note'):
         text(loan[k], 'loan.' + k)
-    start, end = month(loan['available_from']), month(loan['maturity'])
-    if start > end or type(loan['revolving']) is not bool:
+    start = month(loan['available_from']) if loan['available_from'] is not None else None
+    end = month(loan['maturity']) if loan['maturity'] is not None else None
+    if start is None:
+        missing.append('finance.loan.available_from')
+    if end is None:
+        missing.append('finance.loan.maturity')
+    if (start is not None and end is not None and start > end) or type(loan['revolving']) is not bool:
         raise ContractError('invalid_loan_window_or_revolving')
     if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
         raise ContractError('unsupported_interest_mode')

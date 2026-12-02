@@ -12,7 +12,7 @@ from tests.test_bf1_rebinding import call, command, server, session_path
     ('interest_rate', [2400, 1200, 2400], 557, 0, None),
 ])
 def test_independent_transport_replay_and_stale(server, axis, values, profit, deficit, month):
-    session = call(server, '/api/x1/sessions', {}, status=201)
+    session = call(server, '/api/x1/sessions', {'case':'synthetic'}, status=201)
     path = session_path(session) + '/risk/'
     assert call(server, path + 'baseline', status=409) == 'risk_baseline_not_calculable'
     session = command(server, session, 'calculate')
@@ -43,7 +43,7 @@ def test_independent_transport_replay_and_stale(server, axis, values, profit, de
     wrong = deepcopy(ref)
     wrong['baseline']['run']['source_snapshot'] = 'other'
     assert call(server, path + 'result', wrong, status=409) == 'risk_baseline_changed'
-    other = call(server, '/api/x1/sessions', {}, status=201)
+    other = call(server, '/api/x1/sessions', {'case':'synthetic'}, status=201)
     assert call(server, session_path(other) + '/risk/result', ref, status=400) == 'invalid_risk_request'
     assert call(server, session_path(session))['view'] == session['view']
     edited = command(server, session, 'edit', request=session['view']['request'])

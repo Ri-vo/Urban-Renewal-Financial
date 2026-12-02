@@ -23,13 +23,20 @@ P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기
 
 ## 등록 후보와 전국 후보의 기록 사업지 검토
 
-`GET /api/review/project-source?catalog_id=…`는 연결을 검토한 R6 행에 대해 기존
-`review-source-1` 응답과 `response.project_review`를 반환한다. 이 필드의 근거에는
-값, 상태, 문서 판본, 날짜, 주소, 해시(보존 시), 초기 입력 반영 여부가 포함된다.
-카탈로그의 확인된 행과 문서의 참조는 공식 필지 소속이나 현행 인허가를 보증하지 않는다.
-연결 검토가 없는 행은 404, 판본 또는 행의 불일치는 409, 조회·무결성 실패는 503이다.
-등록 후보는 같은 경로를 단일 `site_id`로 조회한다. 서버가 검토된 OA-22856 식별자를
-같은 R6 행에 연결하며, 클라이언트는 선택한 후보의 식별자와 판본이 맞을 때만 연결한다.
+`GET /api/review/project-source?catalog_id=…`는 카탈로그 스냅샷과 원본 행 번호로 사업지를 조회하고
+`review-source-1`의 `response.project_review`에 결과를 반환한다. PostgreSQL 모드에서는 검토된 신원
+연결과 공식 사업번호로 해당 판본의 `observations` 및 `notices`를 조회한다. 관측은 금액·단위·문서·판본·
+기준일·출처·검증 상태·범위를 포함하고, 도급 공시는 시공사 지분액·컨소시엄 합계·시공사 수주상황의
+구분과 VAT 기준을 보존한다. 고시의 원문 확인과 문서 등록 정보 확인은 각각 표시한다.
+
+- 상세 근거가 없는 카탈로그 행은 200 `catalog_only`를 반환한다. 등록된 공식 번호가 없으면
+  `official_project_id=null`이며 `unavailable_fields`에는 확인 가능한 관측이 없는 항목을 담는다.
+- 잘못된 카탈로그 식별자는 400, 존재하지 않는 행이나 연결되지 않은 등록 후보는 404, 세션 생성 시
+  선택 스냅샷이 바뀌면 409, DB 조회·연결된 자료의 무결성 실패는 503이다.
+- 같은 경로에서 단일 `site_id`도 조회할 수 있다. 등록 사업지는 DB의 검토된 연결을 사용하고,
+  미연결 카탈로그 사업지는 `catalog:<catalog_id>`를 사용한다. 파일 모드는 카탈로그 정보만 제공한다.
+- `observations`와 `notices`는 열람용이다. 기존 `spatial` 및 `finance` 출처 목록과 DEV1 시작 입력은
+  이전에 지원된 두 사례의 범위를 유지한다. 신규 관측이 Finance 입력을 바꾸지 않는다.
 
 `POST /api/review/sessions`의 기존 명시 확인 요청에 `catalog_id`를 추가하면 동일한
 사업지·자료 스냅샷을 다시 확인하고 기존 X1 세션을 생성한다. 이 경로는
@@ -70,67 +77,19 @@ from the existing historical notice packet and refuses caller claims of verified
 or resolved FAR category. It cannot request a Wondae diagnostic until an appropriately
 bound Wondae evidence packet exists. Callers must preserve source-specific rights and limitations.
 
-## BF1 handoff for DEV8
+## 사용자 확인 사업지 재연결
 
-1. Create the unbound Finance session with `POST /api/x1/sessions` and `{"case":"synthetic"}`. Commit pending form edits through `POST /api/x1/sessions/{id}/commands` before preview. Capture the origin's `session_id` and current `event_version`. Preview uses the committed `view.request`; a completed origin calculation is optional.
-2. Inspect `GET /api/review/source?case=recorded`. Preview the chosen record's `site_id`, `version` and display identity, and the response's `mode`, `source_version`, `snapshot_id`, freshness and limitations. Show official verification as unknown and the four values below as assumed. A failed primary source and any Recorded fallback require separate display and explicit fallback selection. Cancel locally before sending confirmation and preserve the origin session, its draft key and notes.
-3. Send `POST /api/review/sessions` on confirmation with the fields below. Use a new operation ID for a new confirmation and the same ID and body to retry an uncertain response. The original five-field selection request continues to create an uncalculated Site-bound session with defaults.
+`POST /api/review/sessions`의 기존 선택 필드와 `rebinding`에 원본
+`origin_session_id`, `origin_event_version`, `operation_id` 및 명시적으로 선택한
+`fields` 배열을 전달한다. 허용 필드와 적격 조건은 아래 B-1/B-2 초기화 절을
+참조한다. 카탈로그 선택에는 기존 `catalog_id`가 필요하다. 같은 요청의 재시도는
+같은 operation ID를 사용하며 다른 선택 항목으로 재사용하면 409이다.
 
-```json
-{
-  "source_case": "recorded",
-  "source_snapshot": "<snapshot_id from the inspected source>",
-  "site_id": "<chosen record site_id>",
-  "use_fallback": false,
-  "confirm_assumptions": true,
-  "rebinding": {
-    "origin_session_id": "<synthetic session_id>",
-    "origin_event_version": 3,
-    "operation_id": "<unique confirmation ID>"
-  }
-}
-```
-
-| Assumed input | Path in `view.request` | Evidence status path |
-| --- | --- | --- |
-| General sale price in KRW/unit | `scenario.price_rows[0].price_krw` | `budget.base_evidence.general_sale.status` |
-| Direct construction cost in KRW/m² | `scenario.construction_rate_krw_m2` | `budget.base_evidence.construction.status` |
-| Annual interest in basis points | `finance.loan.annual_rate_bps.value` | `finance.loan.annual_rate_bps.status` |
-| Building footprint in m² | `plan.areas.building_footprint_m2` | `plan.evidence_status` |
-
-4. HTTP 201 returns `session_id`, `event_version: 0`, `view`, `source_selection` and the echoed `rebinding` object. `source_selection` echoes the five selection fields and includes `selected_mode`, `original_state`, and `mapping_verified: false`. The view includes the new request, a current `calculated` result, its input snapshot and binding, the request sequence, and the source and screening context. Use that new request and run as the Site baseline. Site-scoped Plan and Scenario IDs are derived from the selected Site and snapshot so a separately confirmed session on the same snapshot can serve as the editable alternative. All other modeled inputs come from the server's assumed template.
-5. Publish the destination under a separate UI context and storage key only after validating the active confirmation token, echoed origin event/operation, selected Site and its version, source mode/version/snapshot, and the new request and run binding. Keep the origin session and its persisted inputs and notes independently accessible. Discard late replies from abandoned or superseded confirmations. A browser abort can race with server commit. If an abandoned creation succeeds and its ID is known, release only that destination with `DELETE /api/x1/sessions/{id}`.
-6. Refresh with `GET /api/x1/sessions/{id}`. Validate the session and immutable context, event/revision ordering and run binding before showing results. Refresh reads the bound snapshot. When source inspection changes the snapshot, hide the result and require fresh confirmation. For edits, undo, and reattachment use the existing revision and operation ID fields. Hide the prior result on edit or undo, reattach screening for the new Plan revision, then calculate. Compare two current same-Site sessions through `POST /api/x1/compare` with `baseline_session_id`, `baseline_event_version`, `alternative_session_id`, and `alternative_event_version`. Ignore responses for a superseded pair. Cross-Site or incompatible results return `not_comparable`, a reason and null metrics/periods. Different revisions of the same Plan/Scenario lineage may be compared when each run is current and its accounting basis matches.
-
-| HTTP status | Error codes and UI handling |
-| --- | --- |
-| 400 | `explicit_assumed_mapping_required`, `invalid_source_case`, `invalid_rebind_request`. Return to preview and require valid confirmation. |
-| 404 | `session_not_found`. The origin or the previously created target is gone. After restart, restore inputs and notes from the independent draft, recreate the origin, and preview and confirm again. |
-| 409 | `source_not_selectable`, `source_snapshot_changed`, `selected_site_not_found`, `rebind_recorded_site_required`, `rebind_origin_not_synthetic`, `rebind_origin_changed`. Refresh and require confirmation against the current context. `operation_id_conflict` means the key was already used for another confirmation. `rebind_target_changed` means a successful destination has since advanced. Refresh the known destination. `comparison_snapshot_conflict` invalidates the pair. |
-| 422 | `rebind_incompatible_assumptions`, `rebind_calculation_failed`. Keep the origin and show the failure. |
-| 503 / 500 | `session_capacity`, `command_capacity`, or `source_selection_failed`. Keep the origin and treat any uncertain transport outcome as unresolved until retry. |
-
-This contract covers dated Recorded catalog identity and the shipped single-row, assumption-based Finance model. The existing Review source route has no Live Site selection contract. Mock selection remains available through the existing non-rebinding flow for fictional examples. Neither a successful rebind nor a Recorded candidate verifies official identity, legal applicability, actual project economics, or PF eligibility. Browser note/storage handling and the React workflow belong to DEV8. Session and retry records are process-local and bounded.
-
-### DEV8 product boundary
-
-The Recorded Site action is available within a committed, unbound Assumed Finance review. It previews the four values and explicitly selected snapshot, retries an uncertain confirmation with the same operation ID, and opens the validated reply as a separate Pipeline case. The origin and destination retain independent same-tab input records and process-local sessions. Cancelled or superseded replies release only the validated destination where its ID is known.
-
-The ordinary Site-selection endpoint recreates a default Plan/Scenario lineage. It cannot recreate a stored rebound lineage after the original live session has expired, or independently clone a rebound Plan as an A/B baseline. Saved inputs remain viewable. The app requires a new BF1 confirmation for a new rebound context and does not treat default-lineage runs as equivalent.
-
-## Run the checks
-
-From the repository root with Python and Node available:
-
-```sh
-python -m pip install -r requirements-dev.txt
-python -m pytest tests/test_bf1_rebinding.py tests/test_review_ui.py services/x1_consumer/test_api.py services/x1_consumer/test_comparison.py -q
-python -m tests.rt1_http_runner
-```
-
-Use an LF checkout on Windows (`git clone -c core.autocrlf=false`) because the screening adapter verifies the upstream source bytes.
-
-The root Python suite and loopback React contracts run in CI. See the [startup instructions](README.md) to replay the built Review app in Chrome. I1 owns product-level integration.
+응답은 새 세션과 원본 이벤트·operation·선택 필드의 echo를 포함한다. 목적지의
+기존 관측은 보존하며 미선택 값과 미입력 계정은 채우지 않는다. 생성 시 결과는
+없으며 필요한 입력을 완성한 뒤 별도로 계산한다. 생성 실패 시 원본 세션은
+변경되지 않는다. 세션과 재시도 기록은 프로세스 로컬이며 공식 식별, 법적
+적용성, 실제 사업 수익성 또는 PF 적격을 검증하지 않는다.
 
 ## Pipeline Site references
 
@@ -277,6 +236,12 @@ The display-parcels response and the map projections of buildings and planning n
 ### AL_D010 buildings
 
 `GET /api/atlas/buildings?bbox=west,south,east,north&zoom=...` returns a GeoJSON FeatureCollection. Each building feature has its own `building_id` (source stem and record number), nullable source A1 `source_id`, nullable A2 `pnu`, nullable source `a8` and `a9`, product-defined `category`, and `source_edition`. A1's official identity semantics and A2's relationship to independent cadastral geometry are unverified. Geometry and attributes come from the same AL_D010 record. Categories `detached`, `multifamily`, `neighborhood`, `education`, `office`, and `industrial` are display groups rather than an official codebook; missing code, missing name, and unmapped codes remain `unknown`.
+
+`POST /api/atlas/spatial-summary` accepts `{"pnus":[...]}` with 1–1000 valid 19-digit PNUs and requires the PostgreSQL source. The equivalent GET accepts repeated `pnu` parameters. Duplicate PNU inputs are deduplicated. It returns requested and found parcel counts, missing PNUs, the sum of parcel map areas only when all requested areas are available, and mapped building geometry counts, full geometry footprint area and display-category counts. Each building source row is counted once if its interior overlaps any selected parcel with positive area; a boundary touch alone is excluded. This aggregation is independent of viewport limits. It is not a registered-entity count or official building area; source coverage and excluded invalid geometries remain limitations. Invalid selection returns 400; unavailable source returns 503.
+
+Spatial Studio uses the existing X1 `edit` command to atomically publish the development plan and corresponding sale quantity rows. `areas.assumed_bcr_percent` and `building_footprint_m2` are mutually exclusive, as are `assumed_far_percent` and `assumed_far_gfa_m2`. Ratios require an explicit site area. An explicit FAR area can leave a separately reported unallocated balance and cannot be smaller than known components. `assumed_total_gfa_m2` must agree with a complete area partition. Edited product rows can request C1 derivation of supply and contract areas from their explicit components using `derive_areas: true`. Product rows represent general-sale products. Member (including reserved) and rental allocations are explicit plan totals. Edited split price distributions and changed product area assumptions require re-entry of a sale price. An existing compatible single unit price can be reused as an assumption on quantity changes. An explicit construction total retains priority under the existing mutually exclusive Finance pricing contract. Quantity edits invalidate the current result and use the existing history and Undo contract.
+
+`POST /api/atlas/buildinghub` accepts `{"pnus":[...],"operation":"register_title","refresh":false}` for one to five exact PNUs. The default operation is `register_title`; callers may explicitly select `register_recap`, `register_floor`, `housing_approval`, `housing_building`, `building_permit` or `permit_building`. The backend uses `DATA_GO_KR_SERVICE_KEY` / `_FILE`, never returns the key, and fetches at most two 20-row pages per PNU and operation. Results contain page outcomes, pagination/completeness, conflicting identifiers, retrieval timestamps, source hashes and individual normalized records. Matching is exact PNU; off-parcel records are excluded and make coverage partial. Floors are source records, not a physical floor count; explicit title floor-count fields are retained. Register building age is derived only from a valid nonfuture use-approval date and labeled with the calculation date. Permit/approval records are separate from existing-building observations; different record grains are not summed. Existing DB registry observations, if available, are returned separately with their snapshot and their reduced historical field coverage; `recorded_evidence_state` identifies availability or truncation. The process-memory cache holds up to 256 queries, with 24-hour complete and 60-second partial/failure entries; refresh is explicit and repeated refreshes within 30 seconds reuse the entry. Cache entries are not durable across restarts. An external error does not prevent the independent spatial-summary request.
 
 The response has `state` (`ok`, `partial`, `unavailable`, `query_failed`, or `zoom_in_required`), `coverage` (`unknown` or `partial`), `source_editions`, and `partial_reasons` (`index_incomplete`, `feature_limit`, `invalid_geometries_skipped`, or `index_unavailable`). Zoom below 16, or a viewport wider or taller than 0.1 degrees, requests further zoom; at most 3,000 exact-intersection features are returned. `ok` does not establish complete geographic coverage. The configured index is optional and read-only; missing data is `unavailable`, not an empty verified result. Invalid features are skipped with a partial warning. No local path is returned. Consumers validate the response and ignore superseded viewport requests.
 
@@ -539,3 +504,42 @@ I2는 공식 사업·법적/금융 근거, 운영 데이터·실제 PF 주장과
 현재 권고는 조건부 시나리오 구현의 통합 검토이며 제품 출시 승인 근거는 미완료다.
 
 Planning responses distinguish `auth_failed`, `provider_failed`, `feature_limit`, `incomplete` and `invalid_response`, alongside existing extent and empty states. Coverage remains unknown; `partial` indicates omitted geometry. The provider cap remains 500 features and the query area limit 9.5 km².
+
+### PF 관측 검증과 금융 입력 채택
+
+PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 기존 시설 관계를 반환한다. R10-C4에서 같은 시설로 확인된 보고 행은 같은 reviewed exposure ID를 공유한다. 대출잔액, 보증, 유동화증권은 각각의 필드 의미를 유지하며 합산하지 않는다. 미확정 관계도 개별 참조를 차단하지 않는다. DEV1 채택은 개시 잔액 또는 약정 한도 한 칸을 교체하며 시설 합계는 제공하지 않는다.
+
+기존 `POST /api/x1/sessions/{id}/pf-evidence/preview`의 `selection`에 `mode`와 ISO 일자 `information_cutoff`를 선택적으로 입력한다. 기존 apply 요청에 같은 selection과 확인 토큰을 전달한다.
+
+- `project_specific`이 기본값이다. 검증된 사업지와 관측 시설이 세션의 시설과 일치해야 한다. 계산일과 관측일이 같으면 관측값으로 유지한다.
+- `user_confirmed_reference`는 사업지, 시설, 차주 일치와 무관하게 용도에 맞는 단일 값을 가정으로 채택한다. 두 모드 모두 검증된 R10-A v3 운영 파서의 관측을 사용할 수 있으며, 독립 검증이 없는 판정은 부분 검증으로 남는다.
+- 관측일이 계산일보다 이르면 `carry_forward_confirmed: true`로 이월을 가정할 수 있다. D에서 확인한 실행 대환이 이미 해당 시설을 대체한 경우 사업지별 이월을 차단한다. 기준일 이후 관측과 정보 기준일 이후 공표는 채택하지 않는다. 정보 기준일의 기본값은 계산일과 오늘 중 이른 날이다. 사후 분석은 실제로 정보가 가용했던 날짜를 명시한다.
+- 확인한 입력은 기존 DEV1 근거의 `source_ref`와 `note`에 관측일, 공표일, 계산일, 정보 기준일, 채택 모드, 검증 판정과 사용자 확인을 남긴다. X1과 Management는 계산과 현재 결과 조회에서 참조를 재검증한다. 예전 이월 입력은 새 계약으로 다시 확인해야 한다.
+# 분석 초기화 (B-1)
+
+`POST /api/x1/sessions`의 `case`는 `manual` 또는 명시적 고급 가상 예시
+`illustrative`를 지원한다. 생략하면 `manual`이다. `synthetic` 등 기존 산술
+예시는 과거 입력 복원과 테스트를 위한 명시적 호환 경로다. 가상 예시의 금액은
+관측치나 시장 추정치가 아니다. 사업지 없는 수동 입력과 세부 자료 없는 사업지
+선택은 미확인 값으로 시작하며 계산 결과 없이 세션을 편집·보관할 수 있다.
+수동 Plan의 `reference_date`는 C1 필수 형식을 위한 `2000-01-01` 식별 기준일로,
+사업기간이나 관측일이 아니다. 미확인 자금 개시일·대출 기간은 null이다.
+
+재연결 요청의 `rebinding.fields`는 명시적으로 선택한 `footprint`, `construction_rate`,
+`interest_rate`, `sale_price`만 받는다. 각 항목은 가정인지 확인하며 목적지에 이미 값이
+있으면 덮어쓰지 않는다. 분양 가격은 동일 주택형의 미입력 가격이 있을 때만 이월한다.
+완성되지 않은 목적지도 세션으로 생성하고 다른 금융 입력·일정·결과는 이월하지 않는다.
+원본 세션은 생성 성공 전 변경되지 않는다. 미입력은 `blocked_missing_inputs`이며
+실제 사업성이나 법적 적격 판정이 아니다.
+
+### PF Evidence E-1
+
+- `GET /api/pf/search` accepts `project`, `borrower`, `contractor` (disclosure filer), `facility`, `field`, `limit`, `offset`. Filters are combined; results are observations with source, dates, facility and site links. `GET /api/pf/sites/{catalog-id}/candidates` returns candidate/ambiguous evidence without asserting verified identity. Existing facility and disclosure endpoints expose related conditions.
+- F preview/apply additionally accept `interest_rate` and `maturity`. Percent rates must convert exactly to integer annual bps; loan maturity is converted to the DEV1 month. User-selected references remain assumptions; observation and publication dates, information cutoff and source are preserved. Maturity provenance is kept in X1 `pf_maturity_adoption`; manual maturity changes remove it. Identified conflicting facilities cannot be combined. Unidentified facilities are not aggregated or asserted identical.
+- Finance uses `PfEvidenceSearch` and `pf-contract.ts`; Management/Risk UI adoption is deferred to E-2. The opening balance date must be supplied before evidence adoption. Existing F revalidation, session revision, Undo and calculation contracts continue to apply. No actual loan eligibility or project identity is implied.
+
+### PF Evidence E-2
+
+- Management embeds the E-1 read-only search and verified-site event endpoint. Inspection does not mutate actuals, baselines, forecasts or X1 sessions. Candidate matches and independently searched disclosures remain unverified references. Facility and disclosure detail reuse the existing PF endpoints.
+- `GET /api/pf/schedule-risk?bridge_maturity=YYYY-MM-DD&first_pf_expected_draw=YYYY-MM-DD` applies `services.management.pf_schedule.schedule_view` without persistence; an empty date means unknown. This is a date-order condition, not a financing or refinancing cash-flow calculation.
+- The X1 univariate risk axis `loan_limit` operates on the existing single-loan limit in KRW. A value below the baseline scheduled peak borrowing yields `loan_limit_below_scheduled_borrowing` rather than a fabricated recalculation. Interest-rate points require the opening-balance rate mode. PF-backed baselines are revalidated before Risk and scenario changes become assumptions. Existing Finance monthly schedule editing, comparisons and Undo handle maturity and single-loan draw timing; actual bridge-to-main PF cash flows and multi-tranche repayment are K interfaces and remain unsupported.

@@ -46,9 +46,9 @@ class Handler(BaseHTTPRequestHandler):
                 data=self.store().get(session_id)
             elif parsed.path == '/api/x1/examples':
                 query=parse_qs(parsed.query)
-                if set(query)-{'case'} or len(query.get('case',['synthetic'])) != 1:
+                if set(query)-{'case'} or len(query.get('case',['manual'])) != 1:
                     raise ValueError('invalid_query')
-                data=example(query.get('case',['synthetic'])[0])
+                data=example(query.get('case',['manual'])[0])
             else:
                 self.respond(404,{'error':'not_found'}); return
             self.respond(200,data)
@@ -101,9 +101,9 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.query: raise SessionError('invalid_query')
             body=self.read_body()
             if parsed.path=='/api/x1/sessions':
-                if set(body)-{'case'} or not isinstance(body.get('case','synthetic'),str):
+                if set(body)-{'case'} or not isinstance(body.get('case','manual'),str):
                     raise SessionError('invalid_create_request')
-                try: data=self.store().create(body.get('case','synthetic'))
+                try: data=self.store().create(body.get('case','manual'))
                 except ValueError as error:
                     if isinstance(error,SessionError): raise
                     raise SessionError('invalid_example_request') from None

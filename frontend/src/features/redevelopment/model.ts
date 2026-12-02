@@ -36,7 +36,12 @@ export const fields:Field[]=[
   {id:'F13',view:'contractor',label:'시공사 내부 원가·마진',subject:'시공사 내부 손익',support:'unsupported',...noSource,note:'내부 실행원가 및 보증·책임 자료 없음; 마진 숫자 금지'},
   {id:'F14',view:'association',label:'분배가능액·배당 적격',subject:'수령 주체',support:'unsupported',...noSource,note:'프로젝트 흑자나 월말 현금으로 분배액을 추론하지 않음'},
   {id:'F15',view:'stage',label:'전후 형상·시점 연결',subject:'공간·단계',support:'concept',...noSource,note:'2D 단계표 대체. 실제 3D Scene·인가 도형은 D5/DEV9'},
-  {id:'F16',view:'stage',label:'근거·기준일·이용권',subject:'모든 주장',support:'reuse',...noSource,note:'각 값의 출처/판본/coverage/rights 독립 확인; Rule OFF'},
+  {id:'F16',view:'stage',label:'인가·고시 이력',subject:'행정 기록',support:'reuse',...noSource,note:'고시 판본별 원문 확보 상태'},
+];
+
+export const projectEvidenceFields: Field[] = [
+  {id:'F17',view:'association',label:'공개된 조합원 부담규모',subject:'조합 공시',support:'read_only',...noSource,note:'공식 문서에 명시된 공개 범위'},
+  {id:'F18',view:'stage',label:'정비 전후 건축 정보',subject:'현황·건축계획',support:'read_only',...noSource,note:'기존 기록과 승인 계획의 판본별 범위'},
 ];
 
 export function byView(view:View){return fields.filter(f=>f.view===view)}

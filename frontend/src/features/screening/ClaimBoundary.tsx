@@ -32,7 +32,7 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
 function OfficialProjectRecord({ project }: { project: ProjectReview }) {
   const url = evidenceUrl(project.identity_url);
   return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {project.official_project_id}</a>
-    : <>공식 사업 번호 {project.official_project_id}</>} · 카탈로그 기준일 {project.catalog_date}</>;
+    : <>{project.official_project_id ? `공식 사업 번호 ${project.official_project_id}` : '공식 사업 번호 미확인'}</>} · 카탈로그 기준일 {project.catalog_date}</>;
 }
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
@@ -41,7 +41,7 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 /** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const project = session.view.source.project_review;
-  const identityRecord = (selectedKey: keyof typeof axisNames) => selectedKey === 'official_identity' ? project : undefined;
+  const identityRecord = (selectedKey: keyof typeof axisNames) => selectedKey === 'official_identity' && project?.official_project_id ? project : undefined;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);

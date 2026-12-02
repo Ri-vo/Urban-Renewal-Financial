@@ -61,7 +61,8 @@ def identify(catalog, observations, resolutions=()):
             if cid in catalog_by_id:
                 matches.setdefault(cid, {'catalog_id': cid, 'name': catalog_by_id[cid]['project_name'],
                                          'same_address': bool(prior.get('same_parcel')),
-                                         'method': 'retained_pf_candidate'})
+                                         'method': ('retained_pf_candidate' if obs['dataset'].startswith('pf:')
+                                                    else 'retained_reference_candidate')})
         direct = obs.get('catalog_ref')
         if direct in catalog_by_id:
             matches.setdefault(direct, {'catalog_id': direct, 'name': catalog_by_id[direct]['project_name'],

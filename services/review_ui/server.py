@@ -484,6 +484,37 @@ class Handler(ApiHandler):
             self.respond(500, {'error': 'export_generation_failed'})
 
     def do_POST(self):
+        if urlsplit(self.path).path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary_body
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary_body(self.read_body()))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
+        if urlsplit(self.path).path == '/api/atlas/buildinghub':
+            from .buildinghub_acquisition import query
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                return self.respond(200, query(self.read_body()))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_buildinghub_request'})
+            except ConnectionError:
+                return
         if match := STRESS_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.fixed_stress_request(match[1])
         if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
@@ -599,6 +630,22 @@ class Handler(ApiHandler):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
             return self.readiness()
+        if parsed.path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
         if parsed.path.startswith('/api/pf/'):
             from .pf_evidence import dispatch
             return dispatch(self, parsed)

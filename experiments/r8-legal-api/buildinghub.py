@@ -8,7 +8,6 @@ from fractions import Fraction
 from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
-from legal_api import credentials
 from services.data_adapter.service import rest_items
 from services.data_adapter._r3.acquisition.http import classify
 import requests
@@ -29,7 +28,8 @@ AREAS = ('platArea','archArea','vlRatEstmTotArea','totArea','bcRat','vlRat')
 DATES = ('crtnDay','pmsDay','archPmsDay','apprvDay','useAprDay','useInsptDay','realStcnsDay','stcnsDay')
 FIELDS = set(AREAS + DATES + ('sigunguCd','bjdongCd','platGbCd','bun','ji','mgmBldrgstPk','mgmUpBldrgstPk',
           'mgmHsrgstPk','mgmPmsrgstPk','mgmDongOulnPk','platPlc','mainPurpsCdNm','purpsCdNm','jiyukCdNm',
-          'regstrKindCd','flrNo','flrGbCd','flrArea','dongNm','bldNm','mgmPlatPlcPk','reprYn','relJibunNm'))
+          'regstrKindCd','flrNo','flrGbCd','flrArea','dongNm','bldNm','mgmPlatPlcPk','reprYn','relJibunNm',
+          'grndFlrCnt','ugrndFlrCnt'))
 PLAN = (
     ('mm7_vicinity','11260','10100','0069','0014'),
     ('gocheok_dated_lot','11530','10600','0148','0001'),
@@ -101,6 +101,10 @@ def normalize(operation,row,provenance):
         identifiers={k:v for k,v in fields.items() if k.startswith('mgm')},pnu=parcel(fields),
         jurisdiction=fields.get('sigunguCd'),address=fields.get('platPlc'),use=fields.get('mainPurpsCdNm') or fields.get('purpsCdNm'),
         reported_zoning=fields.get('jiyukCdNm'),values=values,dates=dates,raw_dates=raw_dates,
+        floor_counts={k:int(fields[k]) if re.fullmatch(r'[0-9]{1,4}', fields.get(k,'')) else None
+                      for k in ('grndFlrCnt','ugrndFlrCnt')},
+        floor_reference={k:fields.get(k) for k in ('flrNo','flrGbCd')},
+        floor_area_m2=number(fields.get('flrArea')),
         invalid_dates=invalid_dates,date_conflict=conflict,
         missing={k:'absent_invalid_or_nonpositive_site_area' for k,v in values.items() if v is None},
         provenance={**provenance,'row_sha256':hashlib.sha256(json.dumps(fields,sort_keys=True,ensure_ascii=False).encode()).hexdigest()},
@@ -190,6 +194,7 @@ def identity_lookup(key, *, page_limit=2):
 def main():
     import argparse
     from pathlib import Path
+    from legal_api import credentials
     p=argparse.ArgumentParser()
     p.add_argument('--live',action='store_true',required=True)
     p.add_argument('--env-file',type=Path,required=True)

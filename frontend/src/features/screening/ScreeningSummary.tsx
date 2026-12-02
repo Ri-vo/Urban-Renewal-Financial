@@ -27,32 +27,39 @@ export function CandidateSummary({ session }: { session: Session | null }) {
   ] : [];
 
   return <div className="cv-screening-overview">
-    <section className="cv-surface cv-screening-materials" aria-label="사업지 검토 자료">
-      <section aria-labelledby="screening-readable">
-        <h3 id="screening-readable">열람 가능 자료 <span className="cv-badge cv-b-muted">{documents.size}건</span></h3>
+    <section className="cv-screening-materials" aria-label="사업지 검토 자료">
+      <section className="cv-surface cv-screening-card" aria-labelledby="screening-readable">
+        <h3 id="screening-readable">열람 가능 자료 <span className="cv-screening-count is-available">{documents.size}건</span></h3>
         {documents.size ? <ul className="cv-screening-documents">{Array.from(documents, ([version, doc]) =>
           <li key={version}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zm0 0v6h6M9 13h6m-6 4h6" />
+            </svg>
             <div><strong>{doc.title}</strong><time dateTime={doc.date}>{doc.date.replaceAll('-', '.')}</time></div>
-            <a href={doc.url} target="_blank" rel="noopener noreferrer"
-              aria-label={`${doc.title} 열람 (새 탭)`}>열람</a>
+            <a className="peak-button" href={doc.url} target="_blank" rel="noopener noreferrer"
+              aria-label={`${doc.title} 열람 (새 탭)`}>열람 <span aria-hidden="true">›</span></a>
           </li>
         )}</ul> : <p className="muted">연결된 열람 자료가 없습니다.</p>}
       </section>
-      <section aria-labelledby="screening-unverified">
-        <h3 id="screening-unverified">추가 확인 필요 {project && <span className="cv-badge cv-b-sand">{needsReview.length}항목</span>}</h3>
+      <section className="cv-surface cv-screening-card" aria-labelledby="screening-unverified">
+        <h3 id="screening-unverified">추가 확인 필요 {project && <span className="cv-screening-count">{needsReview.length}항목</span>}</h3>
         {project ? <ul className="cv-screening-checks">{needsReview.map(item => <li key={item}>{item}</li>)}</ul>
           : <p className="muted">사업지 자료가 연결되면 확인 항목을 볼 수 있습니다.</p>}
       </section>
     </section>
     <section className="cv-legal-pill cv-screening-legal" aria-label="법적 적용 상태">
-      <strong>법적 적용 상태</strong><span className="cv-badge cv-b-neutral">미판정</span>
-      <span className="cv-badge cv-b-brown">전문가 검토 필요</span>
-      <p><strong>우선 확인 사항</strong> 사업지·대지 범위, 현재 적용할 인가판본, 법적 적용 근거</p>
+      <div className="cv-screening-legal-head">
+        <h3>법적 적용 상태</h3><span>전문가 검토 필요</span>
+      </div>
+      <strong className="cv-screening-verdict">미판정</strong>
+      <p><strong>우선 확인</strong> 사업지·대지 범위, 현재 적용할 인가판본, 법적 적용 근거</p>
     </section>
     <details className="peak-inset cv-screening-details">
       <summary>상세 확인 상태 및 자료 출처</summary>
       <ClaimBoundary session={session} />
-      <section aria-label="자료 출처 및 기준일">
+      <details className="cv-screening-record">
+        <summary>사업지 기록 및 사용 자료</summary>
         {project && <p>{evidenceUrl(project.identity_url)
           ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a>
           : '공식 사업지 기록'} · 카탈로그 기준일 {project.catalog_date}</p>}
@@ -65,19 +72,19 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <CandidateEvidenceDetails key={selected.site_id} site={selected} />
           </details>}
         </details>
-      </section>
+      </details>
     </details>
-    <section className="cv-surface cv-screening-next" aria-labelledby="screening-next">
+    <section className="cv-screening-next" aria-labelledby="screening-next">
       <h3 id="screening-next">다음 단계</h3>
       <div className="cv-screening-options">
-        <div>
-          <h4>자료를 더 확인하려면</h4>
-          <p>자료의 유효성과 적용 근거를 확인합니다.</p>
+        <div className="cv-surface cv-screening-card">
+          <h4>자료 추가 확인</h4>
+          <p>자료의 유효성과 적용 근거 확인</p>
           <EvidenceReader session={session} entry="screening" />
         </div>
-        <div>
-          <h4>개발안 검토를 진행하려면</h4>
-          <p>미확인 자료의 한계를 고려해 가정으로 검토합니다.</p>
+        <div className="cv-surface cv-screening-card">
+          <h4>개발안 검토 진행</h4>
+          <p>미확인 자료의 한계를 고려해 가정으로 검토</p>
           <a className="peak-button primary" href="#/spatial">개발안 물량 확인 <span aria-hidden="true">→</span></a>
         </div>
       </div>

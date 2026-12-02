@@ -556,8 +556,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           }}
           onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
       </div>
-      {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a>
-        {screeningTab === 'market' && <a className="peak-button" href="#/spatial">개발안 물량 확인</a>}</div>}
+      {session && screeningTab === 'market' && <div className="actions"><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
@@ -705,7 +704,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={switchBlocked || storageUnavailable} onClick={() => captureReview()}>이 검토를 Pipeline에 보관</button></details>}
+    {session && (page === 'screening' || onCapture) && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
+      {page === 'screening' && <a className="peak-button" href="#/atlas">후보 목록으로</a>}
+      {onCapture && <details className="peak-inset cv-review-capture">
+        <summary>현재 검토 보관</summary>
+        <p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p>
+        <button disabled={switchBlocked || storageUnavailable} onClick={() => captureReview()}>이 검토를 Pipeline에 보관</button>
+      </details>}
+    </div>}
   </div>;
 }
 

@@ -141,3 +141,61 @@ def test_database_pipeline(monkeypatch):
 
 def test_source_snapshot_identity_is_order_independent():
     assert key({'a': 1, 'b': 2}) == key({'b': 2, 'a': 1})
+
+
+def test_candidate_query_uses_catalog_identifier_without_verifying_identity():
+    from contextlib import contextmanager
+    from services.review_ui.pf_evidence import query, ROUTE
+
+    class Result:
+        def fetchall(self):
+            return []
+
+    class DB:
+        def __init__(self):
+            self.calls = []
+        def execute(self, sql, params=()):
+            self.calls.append((sql, params))
+            return Result()
+
+    db = DB()
+    @contextmanager
+    def connect():
+        yield db
+
+    status, result = query('sites', 'edition:42', 'candidates', limit=10, connect=connect)
+    assert status == 200 and result['items'] == []
+    assert result['requested_site_id'] == 'edition:42'
+    sql, params = db.calls[-1]
+    assert "l.status IN ('candidate','ambiguous')" in sql
+    assert "l.evidence->'candidates'" in sql
+    assert params == ('edition:42', 'edition:42', 11, 0)
+    assert ROUTE.fullmatch('/api/pf/sites/edition:42/candidates')
+
+
+def test_search_filters_are_parameterized_and_deterministically_paginated():
+    from contextlib import contextmanager
+    from services.review_ui.pf_evidence import search
+
+    class DB:
+        calls = []
+        def execute(self, sql, params=()):
+            self.calls.append((sql, params))
+            return self
+        def fetchall(self):
+            return []
+    db = DB()
+    @contextmanager
+    def connect():
+        yield db
+    status, result = search({'borrower': "가%_조합", 'field': 'interest_rate'},
+                            offset=5, limit=2, connect=connect)
+    assert status == 200 and result['next_offset'] is None
+    sql, params = db.calls[-1]
+    assert 'strpos(lower(' in sql and 'o.field = %s' in sql
+    assert 'ORDER BY o.as_of_date DESC NULLS LAST, o.observation_id' in sql
+    assert params == ('가%_조합', 'interest_rate', 3, 5)
+    with pytest.raises(ValueError):
+        search({}, connect=connect)
+    with pytest.raises(ValueError):
+        search({'unknown': 'x'}, connect=connect)

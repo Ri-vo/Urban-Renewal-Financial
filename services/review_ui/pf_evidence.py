@@ -6,7 +6,7 @@ from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection
 from .pf_validation import assess
 
-ROUTE = re.compile(r'/api/pf/(?:(sites)/([^/]+)(?:/(facilities|events))?|(facilities|disclosures)/([^/]+))')
+ROUTE = re.compile(r'/api/pf/(?:(sites)/([^/]+)(?:/(facilities|events|candidates))?|(facilities|disclosures)/([^/]+))')
 CONFLICT = """EXISTS (
     SELECT 1 FROM pf.observations other
     WHERE other.facility_id=o.facility_id AND other.as_of_date=o.as_of_date
@@ -54,7 +54,18 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
     with connect() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         result = {'status': 'evidence_available', 'absence_implies_no_debt': False}
-        if kind == 'sites':
+        if kind == 'sites' and resource == 'candidates':
+            # Candidate IDs are stored in evidence, including catalog-only rows
+            # without a reviewed site identity. Never promote them to verified.
+            sql = OBSERVATIONS
+            where = """EXISTS (SELECT 1 FROM pf.site_links l
+                WHERE l.observation_id=o.observation_id
+                  AND l.status IN ('candidate','ambiguous')
+                  AND ((l.evidence->'candidates') ? %s OR l.site_id=%s))"""
+            params = (identifier, identifier)
+            order_by = 'o.as_of_date DESC NULLS LAST, o.observation_id'
+            result['requested_site_id'] = identifier
+        elif kind == 'sites':
             links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l
                 JOIN catalog.redevelopment_projects p ON p.snapshot_id=l.snapshot_id
                   AND l.source_key=p.snapshot_id || ':' || p.source_row::text
@@ -126,9 +137,60 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
         return 200, {**result, 'items': items, 'next_offset': next_offset}
 
 
+
+def search(filters, *, offset=0, limit=100, connect=connection):
+    """Search retained fields; all filters are literal substrings and combined with AND."""
+    columns = {
+        'project': "COALESCE(o.payload->>'source_site', '')",
+        'borrower': "COALESCE(o.payload->>'borrower', '')",
+        'contractor': "COALESCE(o.payload->>'filer', '')",
+        'facility': "concat_ws(' ', o.payload->>'loan_type', o.payload->>'lender', o.facility_id)",
+        'field': "o.field",
+    }
+    clauses, params = [], []
+    for key, value in filters.items():
+        if key not in columns or not isinstance(value, str) or not value.strip() or len(value) > 100:
+            raise ValueError('invalid_pf_query')
+        if key == 'field':
+            clauses.append(columns[key] + ' = %s')
+            params.append(value)
+        else:
+            clauses.append('strpos(lower(' + columns[key] + '), lower(%s)) > 0')
+            params.append(value.strip())
+    if not clauses:
+        raise ValueError('invalid_pf_query')
+    with connect() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        items, next_offset = page_rows(db, OBSERVATIONS, ' AND '.join(clauses), params,
+                                      'o.as_of_date DESC NULLS LAST, o.observation_id', offset, limit)
+        for item in items:
+            item['validation'] = assess(item)
+            if item.get('conflicting'):
+                row = item['observation']
+                row['conflicting_value'], row['value'], row['verification_status'] = row['value'], None, 'conflicting'
+        return 200, {'status': 'evidence_available' if items else 'no_disclosure_evidence',
+                     'absence_implies_no_debt': False, 'items': items, 'next_offset': next_offset}
+
 def dispatch(handler, parsed):
     from services.x1_consumer.sessions import SessionError
 
+    if parsed.path == '/api/pf/search':
+        try:
+            handler.check_origin()
+            raw = parse_qs(parsed.query, strict_parsing=True, max_num_fields=7, keep_blank_values=True)
+            if any(len(v) != 1 for v in raw.values()):
+                raise ValueError
+            offset = int(raw.pop('offset', ['0'])[0])
+            limit = int(raw.pop('limit', ['100'])[0])
+            if not 0 <= offset <= 1000000 or not 1 <= limit <= 200:
+                raise ValueError
+            return handler.respond(*search({k: v[0] for k, v in raw.items()}, offset=offset, limit=limit))
+        except ValueError:
+            return handler.respond(400, {'error': 'invalid_pf_query'})
+        except SessionError as error:
+            return handler.respond(error.status, {'error': error.code})
+        except InventoryUnavailable:
+            return handler.respond(503, {'error': 'pf_evidence_database_unavailable'})
     match = ROUTE.fullmatch(parsed.path)
     if not match:
         return handler.respond(404, {'error': 'pf_route_not_found'})

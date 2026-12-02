@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AttributionControl, Layer, Map, Marker, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre';
+import { AttributionControl, Layer, Map, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre';
 import { setMaxParallelImageRequests, type Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -8,6 +8,7 @@ import { parcelGeoJSON, polygonFeature, type AtlasPolygons } from './atlas-map-g
 import type { ParcelFeature } from './parcel-data';
 import type { Bounds } from './parcel-projection';
 import { StateBlock } from '../../shared/ui/StateBlock';
+import type { AtlasProject } from './catalog-contract';
 
 const style: StyleSpecification = {
   version: 8,
@@ -15,7 +16,9 @@ const style: StyleSpecification = {
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f2eee5' } }],
 };
 const parcelFill = 'atlas-parcel-fill';
-const interactiveLayers = [parcelFill];
+const projectPoint = 'atlas-project-point';
+const projectName = 'atlas-project-name';
+const interactiveLayers = [projectName, projectPoint, parcelFill];
 const fit = { padding: 36, maxZoom: 16, duration: 0 };
 const loadTimeout = 20_000;
 const referenceBounds: Bounds = [124, 32, 132, 40];
@@ -39,14 +42,17 @@ type Props = {
   onViewportChange?: (viewport: AtlasViewport) => void;
   empty?: ReactNode;
   administrative?: AtlasPolygons;
-  administrativeLabels?: { id: string; name: string; position: [number, number] }[];
+  administrativeLabels?: { id: string; name: string; position: [number, number]; level: string }[];
+  projects?: AtlasProject[];
+  onProject?: (project: AtlasProject) => void;
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
   referenceTiles?: boolean;
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels, referenceTiles }: Props) {
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels,
+  projects, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
@@ -59,6 +65,21 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
     if (resizeFrame.current !== undefined) cancelAnimationFrame(resizeFrame.current);
   }, []);
   const parcelData = useMemo(() => parcelGeoJSON(parcels, selected, reference, official, search), [parcels, selected, reference, official, search]);
+  const adminNames = useMemo(() => ({
+    type: 'FeatureCollection' as const,
+    features: (administrativeLabels ?? []).map(({ id, name, position, level }) => ({
+      type: 'Feature' as const, id, geometry: { type: 'Point' as const, coordinates: position },
+      properties: { name, level },
+    })),
+  }), [administrativeLabels]);
+  const projectPoints = useMemo(() => ({
+    type: 'FeatureCollection' as const,
+    features: (projects ?? []).map(({ record, position }) => ({
+      type: 'Feature' as const, id: record.catalog_id,
+      geometry: { type: 'Point' as const, coordinates: position },
+      properties: { catalogId: record.catalog_id, name: record.raw_fields['구역명칭'] },
+    })),
+  }), [projects]);
   const coverage = useMemo<AtlasPolygons>(() => {
     if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
     const [w, s, e, n] = loadedBounds;
@@ -125,8 +146,15 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       onMouseMove={event => setHover(Boolean(event.features?.length))}
       onMouseOut={() => setHover(false)}
       onClick={event => {
+        if (busy) return;
+        const marker = event.features?.find(feature => feature.layer.id === projectPoint || feature.layer.id === projectName);
+        if (marker) {
+          const project = projects?.find(item => item.record.catalog_id === marker.properties.catalogId);
+          if (project) onProject?.(project);
+          return;
+        }
         const pnu: unknown = event.features?.[0]?.properties.pnu;
-        if (!busy && typeof pnu === 'string') onParcel(pnu);
+        if (typeof pnu === 'string') onParcel(pnu);
       }}
       onLoad={event => {
         event.target.once('webglcontextlost', () => setFailed(true));
@@ -162,12 +190,6 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
         <Layer id="atlas-loaded-fill" type="fill" paint={{ 'fill-color': '#faf8f2', 'fill-opacity': referenceTiles ? .2 : 1 }} />
         <Layer id="atlas-loaded-line" type="line" paint={{ 'line-color': '#817363', 'line-width': 1.5, 'line-dasharray': [3, 3] }} />
       </Source>
-      <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
-        <Layer id="atlas-administrative-line" type="line" paint={{ 'line-color': '#6d7980', 'line-width': 1.5, 'line-dasharray': [3, 2] }} />
-      </Source>
-      {administrativeLabels?.map(label => <Marker key={label.id} longitude={label.position[0]} latitude={label.position[1]}>
-        <span className="cv-atlas-admin-label">{label.name}</span>
-      </Marker>)}
       <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
         <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
           paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .5 }} />
@@ -199,6 +221,31 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
           'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
         }} />
+      </Source>
+      <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
+        <Layer id="atlas-administrative-line" type="line" paint={{
+          'line-color': '#6d7980', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.8, 15, 1.15],
+          'line-opacity': .8, 'line-dasharray': [3, 2],
+        }} />
+      </Source>
+      <Source id="atlas-administrative-names" type="geojson" data={adminNames}>
+        <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={19} layout={{
+          'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
+          'text-size': ['match', ['get', 'level'], 'sido', 16, 'sigungu', 14, 12],
+          'text-padding': 5, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+          'text-radial-offset': .25,
+        }} paint={{ 'text-color': '#33464f', 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
+      </Source>
+      <Source id="atlas-projects" type="geojson" data={projectPoints}>
+        <Layer id={projectPoint} type="circle" minzoom={7} paint={{
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 13, 6],
+          'circle-color': '#783b28', 'circle-stroke-color': '#faf8f2', 'circle-stroke-width': 1.5,
+        }} />
+        <Layer id={projectName} type="symbol" minzoom={12} layout={{
+          'text-field': ['get', 'name'], 'text-font': ['sans-serif'], 'text-size': 12,
+          'text-padding': 5, 'text-variable-anchor': ['right', 'left', 'top', 'bottom'],
+          'text-radial-offset': .65, 'text-max-width': 13,
+        }} paint={{ 'text-color': '#60301f', 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
       </Source>
     </Map>
     {empty}

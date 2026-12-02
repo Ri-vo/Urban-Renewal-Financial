@@ -682,6 +682,19 @@ class Handler(ApiHandler):
                 return
             except Exception:
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
+        if parsed.path == '/api/atlas/projects':
+            from .atlas_projects import query
+            try:
+                self.check_origin()
+                if parsed.query:
+                    return self.respond(400, {'error': 'invalid_query'})
+                return self.respond(200, query())
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except (InventoryUnavailable, ValueError):
+                return self.respond(503, {'error': 'atlas_projects_unavailable'})
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
             from .source_geo_postgres import catalog, database_mode

@@ -4,14 +4,14 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 from typing import Literal, Protocol
 
-from services.data_adapter._r3.processing.normalize import pnu
+from domain.korean_identifiers import validate_pnu
 
 Status = Literal['success', 'failure', 'blocked', 'untested', 'unavailable']
 Availability = Literal['available', 'missing', 'incomplete', 'invalid', 'unavailable']
 
 
 def valid_pnu(value):
-    return pnu(value) if isinstance(value, str) and value.isascii() else None
+    return validate_pnu(value)
 
 
 def compare_parcel_sets(inferred, official, *, boundary_version=None, schedule_version=None):

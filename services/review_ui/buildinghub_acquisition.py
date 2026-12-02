@@ -11,6 +11,8 @@ import re
 from threading import Lock
 from time import monotonic
 
+from domain.korean_identifiers import validate_pnu
+
 from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection, database_mode
 
@@ -31,7 +33,7 @@ _lock = Lock()
 
 
 def valid_pnu(value):
-    return isinstance(value, str) and bool(re.fullmatch(r'[0-9]{10}[12][0-9]{8}', value)) and value[11:15] != '0000'
+    return validate_pnu(value) is not None
 
 
 def observed_record(row, today):

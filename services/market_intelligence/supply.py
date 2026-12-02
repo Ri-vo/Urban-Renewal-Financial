@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 import re
 
-from services.review_ui.atlas_address import lot_address, normalize
+from domain.korean_identifiers import legacy_lot_address as lot_address, legacy_address_normalize as normalize
 
 
 def provider_key(row, *, model=False):

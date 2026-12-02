@@ -2,6 +2,8 @@
 import re
 from urllib.parse import parse_qs
 
+from domain.korean_identifiers import validate_pnu
+
 from .source_geo_postgres import BUILDING_EDITIONS, PARCEL_EDITIONS, connection, editions
 
 MAX_PARCELS = 1000
@@ -12,7 +14,7 @@ def parse_selection(query):
     if set(params) != {'pnu'} or not 1 <= len(params['pnu']) <= MAX_PARCELS:
         raise ValueError('invalid_parcel_selection')
     pnus = params['pnu']
-    if any(not re.fullmatch(r'[0-9]{10}[12][0-9]{8}', pnu) or pnu[11:15] == '0000' for pnu in pnus):
+    if any(not validate_pnu(pnu) for pnu in pnus):
         raise ValueError('invalid_parcel_selection')
     return sorted(set(pnus))
 

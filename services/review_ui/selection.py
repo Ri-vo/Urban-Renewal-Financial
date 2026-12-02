@@ -2,7 +2,6 @@
 from copy import deepcopy
 from domain.finance.dev1_model import ContractError
 from services.data_adapter.service import digest
-from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.pipeline import Pipeline, ScreeningSnapshotChanged
 from services.x1_consumer.sessions import SessionError
 from .sources import inspect
@@ -37,27 +36,16 @@ def select_source(body):
 
 
 def build_selected(source, *, origin=None):
-    template=build_pipeline('gocheok_hold' if source['mode']=='recorded' else 'synthetic',calculate=False)
-    v=template.view();r=deepcopy(v['request']);site=source['records'][0]
-    # Only identity is adopted. Quantities, unit counts, prices and financing stay assumed.
-    r['plan']['site_id']=r['scenario']['site_id']=site['site_id']
-    r['plan']['source_version']='assumed-plan@'+source['source_version']
     if origin is not None:
-        transfer_assumptions(origin, r)
-        context = digest(dict(site_id=site['site_id'], snapshot_id=source['snapshot_id']))
-        r['plan']['plan_id'] = r['scenario']['plan_id'] = 'rebound-plan-' + context
-        r['scenario']['scenario_id'] = 'rebound-finance-' + context
-    mapping=dict(site_id=site['site_id'],site_version=site['version'],snapshot_id=source['snapshot_id'],
-        plan_site_id=r['plan']['site_id'],basis='User explicitly selected this source Site; all model quantities and finance remain unverified assumptions.')
-    if origin is not None:
-        mapping['basis'] += ' Four values were carried over from the confirmed synthetic Finance inputs.'
-    p=Pipeline(source,r,mapping,template.screening_service)
-    sm=deepcopy(v['screening_mapping'])
-    sm.update(source_site_id=site['site_id'],source_site_version=site['version'],
-        source_snapshot=source['snapshot_id'],plan_site_id=r['plan']['site_id'],plan_version=r['plan']['version'],
-        basis='Explicit source Site to assumed Plan; no verified cadastral/financial association or legal approval.')
-    p.attach_screening(p.revision,v['screening_input'],v['rule_id'],sm)
-    return p
+        # The legacy rebind depended on unconfirmed fixture values in addition to
+        # the four confirmed inputs. Keep the original session intact instead.
+        raise SessionError('rebind_requires_complete_user_inputs', 422)
+    from .project_review import build_project, catalog_only_request
+    site = source['records'][0]
+    reference = next((field['evidence'].get('reference_date') for field in site['fields'].values()
+                      if field['evidence'].get('reference_date')), '2000-01-01')
+    request = catalog_only_request(site['site_id'], reference, source['source_version'])
+    return build_project(source, request)
 
 
 def transfer_assumptions(origin, target):

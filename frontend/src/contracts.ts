@@ -44,7 +44,7 @@ export type RatioDiagnostic = z.infer<typeof ratioDiagnosticSchema>;
 export const healthSchema = z.object({
   status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),
 });
-export const exampleCase = z.enum(['synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
+export const exampleCase = z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
 export const sourceCase = z.enum([
   'mock', 'recorded', 'empty', 'auth_error', 'timeout', 'source_failure', 'stale', 'version_changed',
 ]);

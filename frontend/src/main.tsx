@@ -27,6 +27,7 @@ import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
@@ -53,7 +54,8 @@ const blankNote: ReviewNote = { decision: '', note: '' };
 function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
   return saved.contract_version === current.contract_version && saved.model_version === current.model_version &&
     saved.plan.site_id === current.plan.site_id && saved.plan.plan_id === current.plan.plan_id &&
-    saved.plan.source_version === current.plan.source_version && saved.scenario.site_id === current.scenario.site_id &&
+    (saved.plan.source_version === current.plan.source_version ||
+      (saved.plan.source_version.startsWith('assumed-plan@') && current.plan.source_version === 'catalog-only')) && saved.scenario.site_id === current.scenario.site_id &&
     saved.scenario.plan_id === current.scenario.plan_id && saved.scenario.scenario_id === current.scenario.scenario_id &&
     saved.scenario.plan_version === saved.plan.version;
 }
@@ -84,7 +86,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [saved, setSaved] = useState(() => readReview(draftStorageKey));
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
-  const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
+  const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? (independent ? 'assumed' : 'candidate'));
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
   const seenMemoRevision = useRef(memoRevision);
@@ -232,7 +234,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setLastRun(reviewState.currentResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(entry === 'assumed' ? '독립 가정 분석을 열었습니다. 예시 입력을 확인한 뒤 재계산하세요.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
+    setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -243,15 +245,17 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
-      if (!sameInputContext(inputs.restoreA, next.view.request) ||
-          !sameInputContext(inputs.restoreB, next.view.request)) {
+      const restoredA = migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection);
+      const restoredB = migrateLegacySelection(inputs.restoreB, next.view.request, inputs.sourceSelection);
+      if (!sameInputContext(restoredA, next.view.request) ||
+          !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
-      const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
+      const reply = await api.command(next, { operation: 'edit', request: restoredB });
       screeningTemplate.current = next.view;
       setScreeningTab('status');
-      baseline.current = inputs.restoreA;
-      baselinePlan.current = capturePlan(next, inputs.restoreA);
+      baseline.current = restoredA;
+      baselinePlan.current = capturePlan(next, restoredA);
       publish(hideResult(reply), next);
       setSaved(null);
       setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
@@ -394,7 +398,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   useEffect(() => {
     if (!entryRequest) return;
     if (entryRequest.mode === 'assumed' && !session && !saved) {
-      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
         '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
     }
     onEntryHandled?.();
@@ -402,7 +406,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   const project = session?.view.source.project_review;
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-  const reviewLabel = entryMode === 'assumed' ? '독립 가정 분석'
+  const reviewLabel = caseName === 'illustrative' || (!session?.source_selection && caseName === 'synthetic') ? '가상 시뮬레이션' : entryMode === 'assumed' ? '독립 가정 분석'
     : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
   const activeCandidate = session?.source_selection
     ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
@@ -456,7 +460,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
   function startAssumed() {
     if (independent || caseLabel) {
-      void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'),
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
         '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
     } else {
       onOpenIndependent?.();
@@ -528,6 +532,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }}
       onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+    {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
@@ -625,6 +630,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
         {session && <a className="peak-button" href="#finance-detailed-inputs">상세 금융 가정과 일정</a>}
       </div>
+      {!saved && (!session || (entryMode === 'assumed' && caseName === 'manual')) && <details className="peak-inset"><summary>고급 · 가상 시뮬레이션</summary>
+        <p>실제 사업지와 연결되지 않은 가상의 개발·금융 조건입니다. 관측 자료나 시장 전망이 아니며 입력을 수정할 수 있습니다.</p>
+        <button type="button" disabled={busy || switchBlocked} onClick={() => {
+          if (session && !window.confirm('현재 독립 분석을 가상 시나리오로 바꿉니다. 현재 입력이 대체됩니다. 계속할까요?')) return;
+          void task(() => replace('illustrative', () => api.create('illustrative'), 'assumed'));
+        }}>가상 시나리오로 시작</button>
+      </details>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}

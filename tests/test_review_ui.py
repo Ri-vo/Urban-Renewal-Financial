@@ -220,8 +220,8 @@ class ReviewUiTests(unittest.TestCase):
                     self.assertEqual(missing.exception.code, 404)
 
     def test_actual_ui_transport_edit_reattach_compute_and_delta(self):
-        a=self.command(self.api('/api/x1/sessions',{}),'calculate')
-        b=self.api('/api/x1/sessions',{})
+        a=self.command(self.api('/api/x1/sessions',{'case':'synthetic'}),'calculate')
+        b=self.api('/api/x1/sessions',{'case':'synthetic'})
         template=b['view'];request=json.loads(json.dumps(template['request']))
         request['scenario']['price_rows'][0]['price_krw']=9
         b=self.command(b,'edit',request=request)
@@ -236,8 +236,16 @@ class ReviewUiTests(unittest.TestCase):
         self.assertIsNone(b['view']['result'])
         self.assertEqual(b['view']['legal_status'],'needs_expert')
 
+    def test_session_default_is_incomplete_manual(self):
+        session = self.api('/api/x1/sessions', {})
+        self.assertEqual(session['view']['request']['plan']['site_id'], 'independent-manual')
+        self.assertIsNone(session['view']['request']['scenario']['price_rows'])
+        result = self.command(session, 'calculate')['view']['result']
+        self.assertEqual(result['status'], 'blocked_missing_inputs')
+        self.assertIsNone(result['economics'])
+
     def test_p35_uses_current_server_run_and_rejects_stale_baseline(self):
-        s = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        s = self.command(self.api('/api/x1/sessions', {'case':'synthetic'}), 'calculate')
         path = '/api/x1/sessions/' + s['session_id']
         with urlopen(self.url + path + '/risk/baseline', timeout=3) as response:
             baseline = json.load(response)
@@ -271,7 +279,7 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(added['conditions'][0]['actual'], '281/675')
         self.assertEqual(added['conditions'][0]['gaps'], {'lower': '11/675', 'upper': '1/2700'})
         self.assertEqual(added['conditions'][1]['actual'], '300')
-        other = self.command(self.api('/api/x1/sessions', {}), 'calculate')
+        other = self.command(self.api('/api/x1/sessions', {'case':'synthetic'}), 'calculate')
         with self.assertRaises(HTTPError) as isolated:
             self.api('/api/x1/sessions/' + other['session_id'] + '/policy/evaluate', body)
         self.assertEqual(isolated.exception.code, 400)
@@ -330,7 +338,8 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(current['view']['result']['binding']['site_id'],site['site_id'])
         self.assertEqual(current['view']['snapshot_id'],source['snapshot_id'])
         self.assertEqual(current['view']['mode'],'recorded')
-        self.assertEqual(current['view']['result']['closing_cash'],192)
+        self.assertEqual(current['view']['result']['status'],'blocked_missing_inputs')
+        self.assertIsNone(current['view']['request']['scenario']['price_rows'])
         self.assertEqual(current['view']['legal_status'],'needs_expert')
 
 

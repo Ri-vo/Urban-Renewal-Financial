@@ -1,5 +1,6 @@
 """Build a review from an exact catalog identity and its retained database evidence."""
 import re
+from copy import deepcopy
 
 from domain.finance.dev1_model import CONTRACT, MODEL, COSTS, REVENUES
 from services.data_adapter.service import digest
@@ -58,10 +59,9 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
                                          note='No model input supplied.', vat_basis='not_applicable')
                                  for k in ('general_sale', 'commercial', 'construction')},
                   revenues={k: account() for k in REVENUES}, costs={k: account() for k in COSTS})
-    month = catalog_date[:7]
-    finance = dict(opening_cash=unknown(), opening_debt=unknown(), opening_balance_date=month + '-01', schedule=[],
+    finance = dict(opening_cash=unknown(), opening_debt=unknown(), opening_balance_date=None, schedule=[],
                    loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable', limit=unknown(),
-                             annual_rate_bps=unknown('bps_per_year'), available_from=month, maturity=month,
+                             annual_rate_bps=unknown('bps_per_year'), available_from=None, maturity=None,
                              revolving=False, interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
@@ -99,16 +99,29 @@ def inspect_project(catalog_id):
         data = dict(site_name=raw['구역명칭'], district=raw['시군구'], project_type=raw['사업유형'])
         site = dict(site_id=binding.get('site_id', 'catalog:' + catalog_id), version=digest(row),
                     fields={k: dict(value=v, evidence=provenance) for k, v in data.items()})
-    request = fields.get('request') or catalog_only_request(site['site_id'], catalog_date, catalog_id)
+    request = deepcopy(fields.get('request')) if fields.get('request') else catalog_only_request(site['site_id'], catalog_date, catalog_id)
     for value in (request['plan'], request['scenario']):
         value['site_id'] = site['site_id']
+    snapshot_request = deepcopy(request)
+    if not fields.get('request'):
+        # Keep the historic source snapshot stable for already saved drafts.
+        snapshot_request['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
+        snapshot_request['finance']['loan']['available_from'] = catalog_date[:7]
+        snapshot_request['finance']['loan']['maturity'] = catalog_date[:7]
+    # Retained research packets may contain dates explicitly marked as structural
+    # placeholders; they are not project or loan dates and must stay unknown.
+    finance = request['finance']
+    if finance['opening_cash']['status'] == finance['opening_debt']['status'] == 'unknown':
+        finance['opening_balance_date'] = None
+    if 'structural' in finance['loan']['terms_note'].lower():
+        finance['loan']['available_from'] = finance['loan']['maturity'] = None
     source = dict(contract_version='b1-data-v1', source='sites', mode='recorded', state='partial',
                   source_version=fields.get('source_version', catalog_id.rsplit(':', 1)[0]),
                   freshness=dict(retrieval='recorded', reference='unverified'), records=[site], total_count=1,
                   project_review=project, limitations=[
                       'Dated project records; current approval, parcel membership and financing terms are unverified.'])
     legal = fields.get('legal_notice_evidence')
-    source['snapshot_id'] = digest(dict(source=source, legal_evidence=legal, request=request))
+    source['snapshot_id'] = digest(dict(source=source, legal_evidence=legal, request=snapshot_request))
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)

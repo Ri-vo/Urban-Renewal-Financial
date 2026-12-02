@@ -623,6 +623,36 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-catalog-pages { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .peak-app .cv-catalog-pages button { height:34px; min-height:34px; font-size:14px; }
 
+.peak-app .cv-review-context > .cv-screening-context {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px;
+}
+.peak-app .cv-screening-overview { display:grid; gap:12px; }
+.peak-app :is(.cv-screening-materials,.cv-screening-options) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px;
+}
+.peak-app :is(.cv-screening-materials,.cv-screening-next) { padding:12px 16px; }
+.peak-app :is(.cv-screening-materials,.cv-screening-next,.cv-screening-legal) :is(h3,h4) { margin-block:0; }
+.peak-app .cv-screening-materials h3 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.peak-app .cv-screening-materials :is(ul,p) { margin-block:6px 0; }
+.peak-app .cv-screening-documents { list-style:none; padding:0; }
+.peak-app .cv-screening-documents li {
+  display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:4px 0;
+}
+.peak-app .cv-screening-documents li > div {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px;
+}
+.peak-app .cv-screening-documents time { color:var(--muted); font-size:14px; }
+.peak-app .cv-screening-checks { padding-inline-start:20px; }
+.peak-app .cv-screening-legal p { flex-basis:100%; margin:0; }
+.peak-app .cv-screening-legal p strong { margin-inline-end:6px; }
+.peak-app .cv-screening-overview > .cv-tech { margin:0; }
+.peak-app .cv-screening-details > :not(summary) { margin-block-start:12px; }
+.peak-app .cv-screening-options { margin-block-start:6px; }
+.peak-app .cv-screening-options p { margin-block:2px 8px; }
+@media (max-width: 700px) {
+  .peak-app :is(.cv-screening-materials,.cv-screening-options) { grid-template-columns:minmax(0,1fr); }
+}
+
 /* 확인 항목 점검 · 시장 근거 탭 (P32 A) */
 .peak-app .cv-screen-tabs { display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#EBEAE5; align-self:flex-start; }
 .peak-app .cv-screen-tabs [role=tab] { height:36px; min-height:36px; border:0; background:transparent; font-weight:500; padding:0 16px; }

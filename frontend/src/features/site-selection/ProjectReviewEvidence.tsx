@@ -9,16 +9,8 @@ const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value)
   ? Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : value;
 
 export function ProjectReviewEvidence({ project, page, session }: {
-  project: ProjectReview; page: 'screening' | 'spatial' | 'finance'; session?: Session | null;
+  project: ProjectReview; page: 'spatial' | 'finance'; session?: Session | null;
 }) {
-  const identityUrl = evidenceUrl(project.identity_url);
-  if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
-    <h3 className="cv-h2">사업지 검토 자료</h3>
-    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
-    <p>부분 자료로 검토 중입니다. 공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
-    <p>{project.key === 'gocheok4' ? '인가 물량과 최초 분양공고를 열람할 수 있습니다. 후속 변경과 실제 계약·수납은 확인이 필요합니다.'
-      : '정비계획의 총세대수와 임대 세대수를 개발안에 연결했습니다. 일반분양 배분, 현행 설계와 금융 약정은 미확인입니다.'}</p>
-  </section>;
   const rows = project[page];
   const prices = page === 'finance' ? saleRows.safeParse(session?.view.request.scenario.price_rows).data : undefined;
   return <section className="cv-surface cv-atlas-detail peak-stack" aria-label={page === 'spatial' ? '개발안 출처' : '사업지 금융 근거'}>

@@ -65,8 +65,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
     heading?.focus({ preventScroll: true });
   };
   return <div className="cv-stack-32">
-    <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
-    <div className="cv-split-right">
+    <p className="cv-tech">법적 적용 미판정 · 자동 법적 판정 꺼짐 · 법적 상한 미확인</p>
       <section aria-labelledby="screening-status" className="cv-stack">
         <h3 id="screening-status" className="cv-h2">항목별 확인 상태</h3>
         <div className="cv-surface cv-claim-rows claim-overview">{keys.map(key => {
@@ -96,18 +95,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
         </CvModal>
       </section>
-      <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
-        <span className="cv-eyebrow">다음 검토</span>
-        <h3 id="screening-next" className="cv-decision-title" style={{ marginTop: -12 }}>먼저 확인할 자료</h3>
-        <ol className="cv-numbered" aria-label="추가 실사 자료">
-          <li><b>1</b><span><strong>사업지와 대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></span></li>
-          <li><b>2</b><span><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></span></li>
-          <li><b>3</b><span><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></span></li>
-        </ol>
-        <EvidenceReader session={session} entry="screening" />
-        <p className="cv-tech">자료가 부족하다는 것은 사업이 부적합하다는 판정이 아닙니다<br />금융 분석은 별도 가정으로 합니다</p>
-      </aside>
-    </div>
     <section id="screening-evidence" aria-labelledby="screening-evidence-title" className="cv-stack" style={{ gap: 16, paddingTop: 24 }}>
       <h3 id="screening-evidence-title" className="cv-evidence-title" tabIndex={-1}>항목별 근거 열람하기</h3>
       <div className="cv-surface cv-evidence">

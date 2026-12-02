@@ -225,7 +225,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setLastRun(reviewState.currentResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(entry === 'assumed' ? '독립 가정 분석을 열었습니다. 예시 입력을 확인한 뒤 재계산하세요.' : '검토 대상을 연결했습니다. 자료 상태를 먼저 확인하세요.');
+    setMessage(entry === 'assumed' ? '독립 가정 분석을 열었습니다. 예시 입력을 확인한 뒤 재계산하세요.' : '');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -468,15 +468,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>}
     </div>
     {session && reviewStage && <section className="cv-review-context" aria-label="현재 검토 대상">
+      {page === 'screening' ? <div className="cv-screening-context">
+        <strong>{reviewLabel}</strong>
+        <span>{project ? '부분 자료 확보' : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
+      </div> : <>
       <div><span>{entryMode === 'assumed' ? '사업지 미연결' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
         <strong>{reviewLabel}</strong></div>
-      <div><span>{page === 'screening' ? '자료 범위' : '현재 계산에 쓰는 개발안'}</span>
-        <strong>{page === 'screening' ? (project ? '사업지 기록 · 부분 자료' : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정')
-          : '수정안 (B) · 판본 ' + planVersion}</strong></div>
+      <div><span>현재 계산에 쓰는 개발안</span>
+        <strong>{'수정안 (B) · 판본 ' + planVersion}</strong></div>
       <p>{page === 'spatial' ? '기준안 (A)은 최초 입력입니다. 적용한 수정안 (B)을 사업수지에서 계산합니다.'
         : project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
         : page === 'finance' ? '개발 물량과 금융 입력을 검토용 가정으로 사용합니다.'
         : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>
+      </>}
     </section>}
     <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
@@ -541,10 +545,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
-        {(!session || screeningTab === 'status') && <>
-          {project && <ProjectReviewEvidence project={project} page="screening" />}
-          <CandidateSummary session={session} />
-        </>}
+        {(!session || screeningTab === 'status') && <CandidateSummary key={session?.session_id} session={session} />}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
           projectReference={project?.key} projectOfficialId={project?.official_project_id} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
@@ -555,7 +556,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           }}
           onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
       </div>
-      {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
+      {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a>
+        {screeningTab === 'market' && <a className="peak-button" href="#/spatial">개발안 물량 확인</a>}</div>}
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>

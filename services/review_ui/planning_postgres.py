@@ -3,6 +3,8 @@ import json
 
 from shapely.geometry import shape
 
+from services.source_geo.edition_refs import Active, EditionError, resolve_planning_edition
+
 from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection
 from .atlas_planning import LAYERS, SOURCE, CATALOG, PLAN_CATALOG, feature_properties
@@ -60,12 +62,11 @@ def query(layers, *, geometry=None, pnu=None, parcel_edition=None, map_view=Fals
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         if map_view:
             db.execute("SET LOCAL statement_timeout = '5s'")
-        active = db.execute("""SELECT a.snapshot_id,s.acquired_at,s.metadata->>'boundary_edition' FROM geo.planning_active_edition a
-            JOIN geo.planning_validated_editions v ON v.snapshot_id=a.snapshot_id
-            JOIN evidence.source_snapshots s ON s.snapshot_id=a.snapshot_id WHERE a.singleton""").fetchone()
-        if not active:
-            raise InventoryUnavailable('planning_edition_unavailable')
-        edition, observed, admin_edition = active
+        try:
+            active = resolve_planning_edition(db, selection=Active())
+        except EditionError:
+            raise InventoryUnavailable('planning_edition_unavailable') from None
+        edition, observed, admin_edition = active.edition_id, active.acquired_at, active.boundary_edition
         if pnu is not None:
             parcel = db.execute('SELECT public.ST_AsGeoJSON(geom) FROM geo.parcels WHERE edition=%s AND pnu=%s',
                                 (parcel_edition, pnu)).fetchone()

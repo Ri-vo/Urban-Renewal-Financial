@@ -1,6 +1,7 @@
 """Pinned reviewed evidence packets for DB-L5-A; no live acquisition."""
-import hashlib
 import json
+
+from services.source_geo.edition_refs import (EditionError, read_verified_document, verified_document_row)
 
 from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection
@@ -14,25 +15,17 @@ R3_BODY = ('building-registry:r3-body', '879da34cd3730ac32354702656481452b524c49
 
 
 def packet_text(db, identity):
-    source, expected = identity
-    sid = f'{source}:{expected}'
-    row = db.execute('''SELECT s.sha256,r.payload,s.status,r.source_identifier,r.status,s.source_id FROM evidence.source_snapshots s
-        JOIN evidence.source_records r ON r.snapshot_id=s.snapshot_id
-        WHERE s.snapshot_id=%s AND r.record_key='document' ''',
-        (sid,)).fetchone()
-    if not row:
-        raise InventoryUnavailable('source_geo_evidence_missing')
-    return _checked_packet_text(row, identity)
+    try:
+        return read_verified_document(db, source_id=identity[0], sha256=identity[1]).decode('utf8')
+    except EditionError as error:
+        raise InventoryUnavailable(str(error)) from None
 
 
 def _checked_packet_text(row, identity):
-    source, expected = identity
-    if row[0] != expected or not isinstance(row[1], dict) or row[2:] != ('observed', source, 'observed', source):
-        raise InventoryUnavailable('source_geo_evidence_mismatch')
-    text = row[1].get('text')
-    if not isinstance(text, str) or hashlib.sha256(text.encode('utf8')).hexdigest() != expected:
-        raise InventoryUnavailable('source_geo_evidence_mismatch')
-    return text
+    try:
+        return verified_document_row(row, source_id=identity[0], sha256=identity[1]).decode('utf8')
+    except EditionError as error:
+        raise InventoryUnavailable(str(error)) from None
 
 
 def packet(db, identity):
@@ -64,18 +57,22 @@ def packet_batch(db, identities):
 def r6_packets(db):
     manifest, registry = packet(db, R6_MANIFEST), packet(db, R6_REVIEW)
     names = {'molit.csv'} | {entry['evidence']['source_file'] for entry in registry['reviews']}
-    source_hashes = {}
+    selected = []
     for source in manifest:
         name = source['file']
-        if name not in names:
-            continue
-        source_id = 'molit:15160169' if name == 'molit.csv' else 'r6:source:' + name
-        sid = f"{source_id}:{source['sha256']}"
-        row = db.execute('SELECT sha256 FROM evidence.source_snapshots WHERE snapshot_id=%s AND source_id=%s',
-                         (sid, source_id)).fetchone()
-        if not row or row[0] != source['sha256']:
+        if name in names:
+            source_id = 'molit:15160169' if name == 'molit.csv' else 'r6:source:' + name
+            selected.append((name, source_id, source['sha256']))
+    ids = [f'{source_id}:{digest}' for _, source_id, digest in selected]
+    rows = db.execute('SELECT snapshot_id,source_id,sha256 FROM evidence.source_snapshots WHERE snapshot_id=ANY(%s)',
+                      (ids,)).fetchall()
+    indexed = {(sid, source_id): sha for sid, source_id, sha in rows}
+    source_hashes = {}
+    for name, source_id, expected in selected:
+        actual = indexed.get((f'{source_id}:{expected}', source_id))
+        if actual != expected:
             raise InventoryUnavailable('source_geo_evidence_missing')
-        source_hashes[name] = row[0]
+        source_hashes[name] = actual
     if set(source_hashes) != names:
         raise InventoryUnavailable('source_geo_evidence_missing')
     return manifest, registry, source_hashes

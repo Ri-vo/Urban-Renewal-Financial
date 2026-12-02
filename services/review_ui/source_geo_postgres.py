@@ -122,11 +122,12 @@ def connection():
 
 
 def editions(db, table, expected):
-    # table is a module constant, never user input.
-    rows = db.execute(f'SELECT edition,source_sha256 FROM geo.{table} WHERE edition = ANY(%s)',
-                      (list(expected),)).fetchall()
-    if dict(rows) != expected:
-        raise InventoryUnavailable('source_geo_edition_mismatch')
+    from services.source_geo.edition_refs import EditionError, check_pinned_geo_editions
+    layers = {'parcel_editions': 'parcel', 'building_editions': 'building'}
+    try:
+        check_pinned_geo_editions(db, layer=layers[table], expected=expected)
+    except (EditionError, KeyError):
+        raise InventoryUnavailable('source_geo_edition_mismatch') from None
 
 
 def native_bounds(bounds):

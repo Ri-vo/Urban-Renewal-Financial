@@ -6,6 +6,7 @@ import { applySchedule, scheduleContext, scheduleDraft, flowFields } from '../sr
 import { developmentDraft, developmentRequest } from '../src/features/spatial-studio/development-draft';
 import type { ReviewRequest } from '../src/contracts';
 import { adoptConstructionReference } from '../src/features/finance/ConstructionPricing';
+import { updateInterestAssumption } from '../src/features/finance/FinanceAssumptionForm';
 
 test('empty manual inputs can be explicitly completed and calculated', () => {
   const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
@@ -19,7 +20,7 @@ test('empty manual inputs can be explicitly completed and calculated', () => {
   d.member='0'; d.rental='0'; d.products=[{id:'A',units:'100',private_m2:'60',common_m2:'30',other_common_m2:'0'}];
   r=developmentRequest(r,b,d); (r.scenario.price_rows as any[])[0].price_krw=1000000000;
   r.scenario.construction_rate_krw_m2='2000000';
-  const finance=r.finance as any; finance.loan.annual_rate_bps={...finance.loan.annual_rate_bps,value:500,status:'assumed',note:'user input'};
+  const finance=r.finance as any; finance.loan.annual_rate_bps=updateInterestAssumption(finance.loan.annual_rate_bps,500);
   const draft: Record<string,string>={coverage:'declared_complete',commercial:'0','base.construction.classification':'false'};
   for(const k of ['general_sale','commercial','construction']) draft[`base.${k}.vat`]='included';
   for(const side of ['revenues','costs']) for(const k of Object.keys((r.budget as any)[side])) {
@@ -43,6 +44,9 @@ test('empty manual inputs can be explicitly completed and calculated', () => {
   assert.equal(result.status,'calculated',JSON.stringify(result));
   assert.equal(result.support,'limited');
   assert.equal(result.comparison,'comparable'); assert.equal(result.stale,null); assert.equal(result.undo,null);
+  const observed={value:500,status:'observed',source_ref:'source',as_of:'2024-01-01'};
+  assert.deepEqual(updateInterestAssumption(observed,500),observed);
+  assert.equal(updateInterestAssumption(observed,0).source_ref,undefined);
 });
 
 test('construction adoption retains confirmed scope and refuses incompatible bases', () => {

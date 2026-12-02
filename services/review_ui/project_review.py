@@ -1,4 +1,6 @@
 """Build a review from an exact catalog identity and its retained database evidence."""
+from services.source_geo.site_identity import reviewed_site_backlinks
+
 import re
 from copy import deepcopy
 
@@ -25,8 +27,7 @@ def project_catalog_id(site_id):
     if not database_mode():
         raise SessionError('project_review_unavailable', 404)
     with connection() as db:
-        rows = db.execute("""SELECT DISTINCT source_key FROM catalog.site_identity_links
-            WHERE site_key=%s AND relation_status='reviewed_project_identity'""", (site_id,)).fetchall()
+        rows = reviewed_site_backlinks(db, site_id)
     if not rows:
         raise SessionError('project_review_unavailable', 404)
     if len(rows) != 1:

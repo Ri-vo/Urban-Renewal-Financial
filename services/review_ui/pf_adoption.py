@@ -1,4 +1,6 @@
 """Explicit server-side selection of one D PF observation for an X1 input."""
+from services.source_geo.site_identity import pf_official_links
+
 import json
 import re
 from datetime import date
@@ -26,12 +28,7 @@ def lookup(observation_id, *, connect=connection):
         if item is None:
             links = []
         else:
-            links = db.execute("""SELECT DISTINCT l.site_key, l.attributes->>'official_project_id'
-            FROM catalog.site_identity_links l JOIN catalog.redevelopment_projects p
-            ON p.snapshot_id=l.snapshot_id AND l.source_key=p.snapshot_id || ':' || p.source_row::text
-            WHERE l.relation_status='reviewed_project_identity'
-              AND l.site_key = ANY(%s) ORDER BY 1, 2""",
-            ([link['site_id'] for link in item['site_links'] if link['status'] == 'verified'],)).fetchall()
+            links = pf_official_links(db, [link['site_id'] for link in item['site_links'] if link['status'] == 'verified'])
     if item is None:
         raise SessionError('pf_observation_not_found', 404)
     item['official_links'] = [list(link) for link in links]

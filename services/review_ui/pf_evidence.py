@@ -1,4 +1,6 @@
 """Read-only API for shared external PF evidence."""
+from services.source_geo.site_identity import pf_site_ids
+
 import re
 from datetime import date
 from urllib.parse import parse_qs, unquote
@@ -67,12 +69,7 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
             order_by = 'o.as_of_date DESC NULLS LAST, o.observation_id'
             result['requested_site_id'] = identifier
         elif kind == 'sites':
-            links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l
-                JOIN catalog.redevelopment_projects p ON p.snapshot_id=l.snapshot_id
-                  AND l.source_key=p.snapshot_id || ':' || p.source_row::text
-                WHERE l.relation_status='reviewed_project_identity' AND
-                    (l.site_key=%s OR l.source_key=%s OR l.attributes->>'official_project_id'=%s)""",
-                               (identifier, identifier, identifier)).fetchall()
+            links = pf_site_ids(db, identifier)
             site = links[0][0] if len(links) == 1 else None
             result.update(site_id=site, requested_site_id=identifier)
             if not site:

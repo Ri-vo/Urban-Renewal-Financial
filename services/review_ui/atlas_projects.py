@@ -1,4 +1,6 @@
 """Display-only anchors for catalog projects with a recorded parcel identity."""
+from services.source_geo.site_identity import reviewed_bindings
+
 import json
 
 from .atlas_parcels import InventoryUnavailable
@@ -45,8 +47,7 @@ def query():
         manifest, _, _ = r6_packets(db)
         source = next(item for item in manifest if item['file'] == 'molit.csv')
         catalog_edition = 'molit:15160169:' + source['sha256']
-        bindings = unique_bindings(db.execute("""SELECT site_key,source_key FROM catalog.site_identity_links
-            WHERE relation_status='reviewed_project_identity'""").fetchall())
+        bindings = unique_bindings(reviewed_bindings(db))
     linked = anchors(membership.repository, catalog_edition, bindings)
     if not linked:
         return {'state': 'ok', 'projects': []}

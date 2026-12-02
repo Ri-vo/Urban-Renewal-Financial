@@ -1,4 +1,6 @@
 """Bounded read-only access to the deployed Source & Geo snapshot."""
+from services.source_geo.site_identity import reviewed_catalog_links
+
 import atexit
 import json
 import os
@@ -376,9 +378,7 @@ def _read_project(db, catalog_id, snapshot, ordinal):
     if not reference or not url:
         raise InventoryUnavailable('source_geo_evidence_mismatch')
     catalog_row = dict(raw_fields=raw, reference_date=reference.isoformat(), url=url)
-    links = db.execute("""SELECT site_key,attributes FROM catalog.site_identity_links
-        WHERE snapshot_id=%s AND source_key=%s AND relation_status='reviewed_project_identity'""",
-                       (snapshot, catalog_id)).fetchall()
+    links = reviewed_catalog_links(db, catalog_id, snapshot)
     if not links:
         return catalog_row, None
     if len(links) != 1:

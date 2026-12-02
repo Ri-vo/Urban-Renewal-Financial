@@ -1,4 +1,6 @@
 """Transactional PF evidence import from retained research, original files, or OpenDART."""
+from services.source_geo.site_identity import pf_official_sites
+
 import argparse
 import csv
 import hashlib
@@ -315,11 +317,7 @@ def bind_site(db, receipt, row, reviewed_sites):
         return None, mapping['status'], mapping['evidence']
     if not official:
         return None, 'unmatched', {'reason': 'official_project_id_unavailable', 'reported_site': row.get('source_site')}
-    links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l
-        JOIN catalog.redevelopment_projects p ON p.snapshot_id=l.snapshot_id
-          AND l.source_key=p.snapshot_id || ':' || p.source_row::text
-        WHERE l.relation_status='reviewed_project_identity'
-          AND l.attributes->>'official_project_id'=%s ORDER BY l.site_key""", (official,)).fetchall()
+    links = pf_official_sites(db, official)
     matches = [r[0] for r in links]
     proof = {'official_project_id': official, 'candidates': matches, 'reviewed_source': mapping.get('evidence')}
     if len(matches) > 1:

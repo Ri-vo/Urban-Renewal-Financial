@@ -1,8 +1,8 @@
-"""Live VWorld planning boundaries and parcel-bound topology for Atlas review."""
+"""Planning boundaries and parcel-bound topology for Atlas review."""
 from datetime import datetime, timezone
 from functools import lru_cache
 from hashlib import sha256
-from math import ceil, cos, radians
+from math import ceil, isfinite
 from time import monotonic
 from urllib.parse import parse_qs
 
@@ -76,14 +76,24 @@ ENDPOINT = 'https://api.vworld.kr/req/data'
 SERVICE_WINDOW = box(124, 32, 132, 40)
 
 
-def parse_request(query):
+def parse_request(query, *, map_view=False):
     params = parse_qs(query, keep_blank_values=True)
-    if set(params) != {'bbox', 'layer'} or any(len(values) != 1 for values in params.values()):
+    if (not {'bbox', 'layer'} <= set(params) <= ({'bbox', 'layer', 'zoom'} if map_view else {'bbox', 'layer'})
+            or any(len(values) != 1 for values in params.values())):
         raise ValueError('invalid_planning_query')
     layer = params['layer'][0]
     if layer not in LAYERS:
         raise ValueError('invalid_planning_layer')
-    return layer, parse_bounds(params['bbox'][0])
+    bounds = parse_bounds(params['bbox'][0])
+    if map_view:
+        try:
+            zoom = float(params['zoom'][0]) if 'zoom' in params else None
+        except ValueError:
+            raise ValueError('invalid_planning_zoom') from None
+        if zoom is not None and (not isfinite(zoom) or not 7 <= zoom <= 24):
+            raise ValueError('invalid_planning_zoom')
+        return layer, bounds, zoom
+    return layer, bounds
 
 
 def parse_page(body, page):
@@ -185,17 +195,18 @@ def retrieve(layer, bounds, time_bucket):
     raise ValueError('planning_incomplete')
 
 
-def response_for(layer, bounds, *, map_view=False):
-    left, bottom, right, top = bounds
-    area_km2 = (right - left) * (top - bottom) * 111**2 * cos(radians((bottom + top) / 2))
+def response_for(layer, bounds, zoom=None, *, map_view=False):
+    # Older map clients did not send scale. Keep narrow requests compatible and
+    # generalize their broad requests using the width of the acquired window.
+    if map_view and zoom is None:
+        span = max(bounds[2] - bounds[0], bounds[3] - bounds[1])
+        zoom = 7 if span > 1 else 11 if span > .25 else 13 if span > .09 else None
     metadata = dict(layer=layer, label=LAYERS[layer], source=SOURCE, extent=bounds, coverage='unknown',
                     source_url=PLAN_CATALOG if layer == 'LT_C_UPISUQ161' else CATALOG,
                     observed_at=None, reference_date=None)
-    if area_km2 > 9.5:
-        return collection(state='zoom_in', **metadata)
     try:
         from .planning_postgres import query
-        result = query([layer], geometry=mapping(box(*bounds)), map_view=map_view)[0]
+        result = query([layer], geometry=mapping(box(*bounds)), map_view=map_view, zoom=zoom)[0]
         result['extent'] = bounds
         return result
     except InventoryUnavailable:

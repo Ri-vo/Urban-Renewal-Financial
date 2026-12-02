@@ -30,12 +30,25 @@ export const catalogSchema = z.object({
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
 export const atlasProjectsSchema = z.object({
-  state: z.enum(['ok', 'unavailable']),
+  state: z.enum(['ok', 'partial', 'unavailable']),
   projects: z.array(z.object({
     record: recordSchema,
     position: z.tuple([z.number().min(124).max(132), z.number().min(32).max(40)]),
     site_id: z.string().nullable(),
-  })).max(100),
+    location: z.object({
+      kind: z.enum(['verified', 'representative', 'reference']),
+      basis: z.enum(['seoul_workbook_address', 'catalog_lot_expression', 'recorded_parcel']),
+      pnu: z.string().regex(/^\d{19}$/), parcel_edition: z.string(),
+      source_edition: z.string(), source_url: z.string().url().nullable(),
+      source_record: z.string(), reference_date: z.string().nullable(), address: z.string().nullable(),
+    }),
+  })).max(1566),
+  boundaries: z.array(z.object({
+    catalog_id: z.string(), kind: z.literal('reference'),
+    source_edition: z.string(), source_record: z.string(),
+  })),
 });
+export type AtlasProjects = z.infer<typeof atlasProjectsSchema>;
+export const locationLabels = { verified: '확인된 사업지 위치', representative: '주소 기반 대표 위치', reference: '기록 필지 기반 참조 위치' };
 export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];
 export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1 };

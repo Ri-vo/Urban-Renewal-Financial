@@ -1,14 +1,40 @@
-"""Display-only anchors for catalog projects with a recorded parcel identity."""
+"""Edition-bound Atlas navigation points and retained boundary metadata."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+from domain.korean_identifiers import canonical_text, legacy_lot_address
 from services.source_geo.site_identity import reviewed_bindings
 
-import json
+from .atlas_parcels import InventoryUnavailable, address_key
+from .r8_membership import PROJECTION, PROJECTION_SHA, R8, REPORTS, checked_json, recorded_membership
+from .source_geo_postgres import PARCEL_EDITIONS, catalog_record, catalog_snapshot, connection, database_mode, editions
 
-from .atlas_parcels import InventoryUnavailable
-from .r8_membership import recorded_membership
-from .source_geo_postgres import PARCEL_EDITIONS, catalog, connection, database_mode, editions
-from .evidence_packets import r6_packets
+ADDRESS_PROJECTION = Path(__file__).with_name('data') / 'r6_atlas_addresses.json'
+ADDRESS_DIGEST = 'bb9a58c53bcd41bc92e82a728aa28a8ad878487207b965668d3727d24fe6be17'
+ADDRESS_SOURCE = 'seoul.xlsx'
+PARCEL_REGION_EDITIONS = {edition.split('_')[2]: edition for edition in PARCEL_EDITIONS}
+POINT = 'public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(parcel.geom),4326), 7)'
 
-MAX_ANCHORS = 100
+ADDRESS_SQL = f"""
+    SELECT input.ordinal, parcel.edition, parcel.pnu, {POINT}
+    FROM unnest(%s::integer[], %s::text[], %s::text[], %s::text[])
+        AS input(ordinal, edition, reversed_address, lot_kind)
+    CROSS JOIN LATERAL (
+        SELECT edition,pnu,geom FROM geo.parcels
+        WHERE edition=input.edition AND reverse(address)=input.reversed_address
+          AND substring(pnu,11,1)=input.lot_kind
+        LIMIT 2
+    ) parcel
+"""
+PARCEL_SQL = f"""
+    SELECT DISTINCT ON (input.ordinal) input.ordinal, parcel.edition, parcel.pnu, {POINT}
+    FROM unnest(%s::integer[], %s::text[], %s::text[]) AS input(ordinal,pnu,edition)
+    JOIN geo.parcels parcel ON parcel.pnu=input.pnu AND parcel.edition=input.edition
+    WHERE NOT public.ST_IsEmpty(parcel.geom)
+    ORDER BY input.ordinal, input.pnu, parcel.edition
+"""
 
 
 def unique_bindings(rows):
@@ -20,6 +46,11 @@ def unique_bindings(rows):
             if len(values) == 1 and len(catalogs[next(iter(values))]) == 1}
 
 
+def row_number(catalog_id, edition):
+    prefix, _, number = catalog_id.rpartition(':')
+    return int(number) if prefix == edition and number.isascii() and number.isdecimal() else None
+
+
 def anchors(repository, catalog_edition, registered_catalog_ids):
     """Use exact evidence links only. A parcel point represents a recorded vicinity."""
     linked = set()
@@ -28,49 +59,146 @@ def anchors(repository, catalog_edition, registered_catalog_ids):
             continue
         if row.official_schedule.status != 'success' and row.reference_overlap.status != 'success' and not row.legacy_candidate:
             continue
-        catalog_id = registered_catalog_ids.get(row.site_id, row.site_id)
-        prefix, _, source_row = catalog_id.rpartition(':')
-        if prefix == catalog_edition and source_row.isascii() and source_row.isdecimal():
-            linked.add((int(source_row), row.pnu))
-    if len(linked) > MAX_ANCHORS:
-        raise InventoryUnavailable('atlas_project_anchor_limit')
+        ordinal = row_number(registered_catalog_ids.get(row.site_id, row.site_id), catalog_edition)
+        if ordinal is not None:
+            linked.add((ordinal, row.pnu))
     return sorted(linked)
+
+
+def address_projection(catalog_source, source):
+    raw = ADDRESS_PROJECTION.read_bytes().replace(b'\r\n', b'\n')
+    if sha256(raw).hexdigest() != ADDRESS_DIGEST:
+        raise InventoryUnavailable('atlas_address_projection_mismatch')
+    document = json.loads(raw)
+    if document['catalog_sha256'] != catalog_source['sha256'] or document['source_sha256'] != source['sha256']:
+        raise InventoryUnavailable('atlas_address_edition_mismatch')
+    return {int(ordinal): value for ordinal, value in document['locations'].items()}
+
+
+def catalog_address(raw):
+    """Use only a complete lot expression in the catalog name as a vicinity signal."""
+    province, district, name = (canonical_text(raw[key]) for key in ('시도', '시군구', '구역명칭'))
+    if not province or not district or not name:
+        return None
+    match = re.fullmatch(r'([가-힣0-9]+[동읍면리가])\s*((?:산\s*)?[0-9]+(?:\s*-\s*[0-9]+)?)(?:\s*번지(?:\s*일[대원])?|\s*일[대원])', name)
+    return legacy_lot_address(f'{province} {district} {match[1]} {match[2]}') if match else None
+
+
+def address_signals(rows, projection, workbook, catalog_source, snapshot):
+    result = {}
+    for ordinal, raw in rows:
+        region = {'서울특별시': '11', '경기도': '41'}.get(canonical_text(raw['시도']))
+        if region is None:
+            continue
+        if ordinal in projection:
+            address, _, sheet, workbook_row = projection[ordinal]
+            source = dict(source_edition=f"r6:source:seoul.xlsx:{workbook['sha256']}",
+                          source_url=workbook['url'], reference_date=workbook['reference_date'],
+                          source_record=f'{sheet}:{workbook_row}', address=address,
+                          basis='seoul_workbook_address')
+        else:
+            address = catalog_address(raw)
+            if address is None:
+                continue
+            source = dict(source_edition=snapshot, source_url=catalog_source['url'],
+                          reference_date=catalog_source['reference_date'], source_record=str(ordinal),
+                          address=address, basis='catalog_lot_expression')
+        key, kind = address_key(address)
+        result[ordinal] = (PARCEL_REGION_EDITIONS[region], key[::-1], kind, source)
+    return result
+
+
+def boundaries(db, snapshot, location_bindings):
+    """Expose source metadata for retained reference observations without delivering archived geometry."""
+    holdouts = checked_json(R8 / 'holdouts.json', REPORTS['holdouts.json'])
+    projection = checked_json(PROJECTION, PROJECTION_SHA)
+    cases = {case['id']: case['catalog_row'] for case in holdouts['cases'] if case.get('catalog_row')}
+    guwol_row = row_number(projection['catalog_id'], snapshot)
+    if guwol_row is not None:
+        cases['guwol'] = guwol_row
+    for case in holdouts['cases']:
+        # The historical regression probe is keyed by provider identity rather than catalog row.
+        sites = {site for site, pnu in location_bindings if pnu == case['pnu']}
+        if len(sites) == 1:
+            site, = sites
+            cases.setdefault(case['id'], site)
+    records = db.execute("""
+        SELECT s.source_id,s.snapshot_id,r.reference_key
+        FROM geo.spatial_references r JOIN evidence.source_snapshots s USING(snapshot_id)
+        WHERE s.status='observed' AND r.status='reference_unverified'
+          AND s.source_id LIKE 'r8-d:boundary:%%' AND r.geom IS NOT NULL
+          AND NOT public.ST_IsEmpty(r.geom)
+        ORDER BY s.snapshot_id,r.reference_key
+    """).fetchall()
+    return [dict(catalog_id=f'{snapshot}:{cases[source_id.rsplit(":", 1)[1]]}', kind='reference',
+                 source_edition=edition, source_record=key)
+            for source_id, edition, key in records if source_id.rsplit(':', 1)[1] in cases]
+
+
+def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
+    if membership is not None and membership.mode != 'recorded':
+        membership = None
+    projection = address_projection(catalog_source, workbook)
+    signals = address_signals(rows, projection, workbook, catalog_source, snapshot)
+    bindings = unique_bindings(reviewed_bindings(db))
+    # Workbook identity is a location-only crosswalk. Keep official identity and membership separate.
+    location_bindings = {f'seoul:OA-22856:{item[1]}': f'{snapshot}:{ordinal}' for ordinal, item in projection.items()}
+    location_bindings.update(bindings)
+    linked = anchors(membership, snapshot, location_bindings) if membership is not None else []
+    editions(db, 'parcel_editions', PARCEL_EDITIONS)
+    points = {}
+    if signals:
+        params = list(map(list, zip(*[(ordinal, *signal[:3]) for ordinal, signal in signals.items()])))
+        ambiguous = set()
+        for ordinal, edition, pnu, point in db.execute(ADDRESS_SQL, params).fetchall():
+            if ordinal in points:
+                ambiguous.add(ordinal)
+            points[ordinal] = (point, dict(signals[ordinal][3], kind='representative', parcel_edition=edition, pnu=pnu))
+        points = {ordinal: value for ordinal, value in points.items()
+                  if ordinal not in ambiguous and value[0] is not None and json.loads(value[0])['coordinates']}
+    supported = [(ordinal, pnu, PARCEL_REGION_EDITIONS[pnu[:2]])
+                 for ordinal, pnu in linked if pnu[:2] in PARCEL_REGION_EDITIONS]
+    if supported:
+        params = list(map(list, zip(*supported)))
+        facts = {(row_number(location_bindings.get(row.site_id, row.site_id), snapshot), row.pnu): row
+                 for row in membership.evidence()}
+        for ordinal, edition, pnu, point in db.execute(PARCEL_SQL, params).fetchall():
+            fact = facts[ordinal, pnu]
+            points[ordinal] = (point, dict(kind='reference', basis='recorded_parcel', pnu=pnu, parcel_edition=edition,
+                source_edition=fact.source_version, source_url=next((item.url for item in fact.provenance if item.url), None),
+                reference_date=None, source_record=fact.site_id, address=None))
+    return points, bindings, linked
 
 
 def query():
     if not database_mode():
-        return {'state': 'unavailable', 'projects': []}
-    membership = recorded_membership()
-    if membership.repository is None or membership.repository.mode != 'recorded':
-        raise InventoryUnavailable('atlas_project_evidence_unavailable')
+        return {'state': 'unavailable', 'projects': [], 'boundaries': []}
+    state = 'ok'
+    try:
+        repository = recorded_membership().repository
+    except InventoryUnavailable:
+        # R8 is independent of usable address evidence.
+        repository = None
+        state = 'partial'
     with connection() as db:
-        manifest, _, _ = r6_packets(db)
-        source = next(item for item in manifest if item['file'] == 'molit.csv')
-        catalog_edition = 'molit:15160169:' + source['sha256']
-        bindings = unique_bindings(reviewed_bindings(db))
-    linked = anchors(membership.repository, catalog_edition, bindings)
-    if not linked:
-        return {'state': 'ok', 'projects': []}
-    ordinals, pnus = map(list, zip(*linked))
-    with connection() as db:
-        editions(db, 'parcel_editions', PARCEL_EDITIONS)
-        rows = db.execute("""
-            SELECT DISTINCT ON (anchor.source_row) anchor.source_row,
-                public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(parcel.geom),4326), 7)
-            FROM unnest(%s::integer[], %s::text[]) AS anchor(source_row, pnu)
-            JOIN geo.parcels AS parcel ON parcel.pnu=anchor.pnu AND parcel.edition=ANY(%s)
-                AND split_part(parcel.edition, '_', 3)=left(parcel.pnu, 2)
-            WHERE NOT public.ST_IsEmpty(parcel.geom)
-            ORDER BY anchor.source_row, anchor.pnu, parcel.edition
-            """, (ordinals, pnus, list(PARCEL_EDITIONS))).fetchall()
-    points = {ordinal: json.loads(point)['coordinates'] for ordinal, point in rows}
-    if not points:
-        return {'state': 'ok', 'projects': []}
-    reply = catalog('page_size=100', source_rows=list(points))
-    if f"molit:15160169:{reply['source']['sha256']}" != catalog_edition:
-        raise InventoryUnavailable('atlas_project_catalog_edition_mismatch')
-    return {'state': 'ok', 'projects': [
-        {'record': record, 'position': points[record['source_row']],
-         'site_id': {catalog_id: site for site, catalog_id in bindings.items()}.get(record['catalog_id'])}
-        for record in reply['records']
-    ]}
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        manifest, source, snapshot, reviews = catalog_snapshot(db)
+        rows = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
+                          (snapshot,)).fetchall()
+        workbook = next(item for item in manifest if item['file'] == ADDRESS_SOURCE)
+        points, bindings, linked = project_locations(db, rows, source, workbook, snapshot, repository)
+    try:
+        with connection() as db:
+            boundary_metadata = boundaries(db, snapshot, linked)
+    except (InventoryUnavailable, OSError, ValueError):
+        state = 'partial'
+        boundary_metadata = []
+    registered_sites = {catalog_id: site for site, catalog_id in bindings.items()}
+    projects = []
+    for ordinal, raw in rows:
+        if ordinal in points:
+            point, location = points[ordinal]
+            record = catalog_record(ordinal, raw, source, reviews)
+            projects.append(dict(record=record, position=json.loads(point)['coordinates'],
+                                 location=location, site_id=registered_sites.get(record['catalog_id'])))
+    return dict(state=state, projects=projects, boundaries=boundary_metadata)

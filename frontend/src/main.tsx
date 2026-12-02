@@ -1,7 +1,7 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
 import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
@@ -70,6 +70,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [spatialSelection, setSpatialSelection] = useState('');
+  const [selectedParcelArea, setSelectedParcelArea] = useState<{ area: number; selection: string }>();
+  const updateSpatialSelection = useCallback((selection: string) => {
+    setSpatialSelection(selection);
+    setSelectedParcelArea(previous => previous?.selection === selection ? previous : undefined);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
@@ -544,7 +549,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
-        onParcelSelection={setSpatialSelection}
+        onParcelSelection={updateSpatialSelection}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         onResume={() => navigate('screening')}
@@ -624,10 +629,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
-      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection} />
+      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
+        onArea={(area, selection) => setSelectedParcelArea(area === null ? undefined : { area, selection })} />
       <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
       {project && <ProjectReviewEvidence project={project} page="spatial" />}
       {session && <DevelopmentEditor key={editKey} request={session.view.request}
+        selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.area : undefined}
         locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
         onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}

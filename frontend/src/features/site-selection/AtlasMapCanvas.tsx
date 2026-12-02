@@ -74,10 +74,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
   }), [administrativeLabels]);
   const projectPoints = useMemo(() => ({
     type: 'FeatureCollection' as const,
-    features: (projects ?? []).map(({ record, position }) => ({
+    features: (projects ?? []).map(({ record, position, location }) => ({
       type: 'Feature' as const, id: record.catalog_id,
       geometry: { type: 'Point' as const, coordinates: position },
-      properties: { catalogId: record.catalog_id, name: record.raw_fields['구역명칭'] },
+      properties: { catalogId: record.catalog_id, locationKind: location.kind, name: record.raw_fields['구역명칭'] },
     })),
   }), [projects]);
   const coverage = useMemo<AtlasPolygons>(() => {
@@ -147,6 +147,11 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       onMouseOut={() => setHover(false)}
       onClick={event => {
         if (busy) return;
+        const parcel = event.features?.find(feature => feature.layer.id === parcelFill);
+        if (event.target.getZoom() >= 15 && typeof parcel?.properties.pnu === 'string') {
+          onParcel(parcel.properties.pnu);
+          return;
+        }
         const marker = event.features?.find(feature => feature.layer.id === projectPoint || feature.layer.id === projectName);
         if (marker) {
           const project = projects?.find(item => item.record.catalog_id === marker.properties.catalogId);
@@ -239,7 +244,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
         <Layer id={projectPoint} type="circle" minzoom={7} paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 13, 6],
-          'circle-color': '#783b28', 'circle-stroke-color': '#faf8f2', 'circle-stroke-width': 1.5,
+          'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'], 'circle-stroke-color': '#faf8f2', 'circle-stroke-width': 1.5,
         }} />
         <Layer id={projectName} type="symbol" minzoom={12} layout={{
           'text-field': ['get', 'name'], 'text-font': ['sans-serif'], 'text-size': 12,

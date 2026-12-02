@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { SourceSelection } from '../../contracts';
 import type { Source } from './CandidateSelection';
-import type { CatalogRecord } from './catalog-contract';
+import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
 
@@ -32,11 +32,13 @@ export type ProjectActions = {
   busy: boolean; connectLock?: string; activeSnapshot?: string; currentReview?: string;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
   onResume?: () => void;
+  atlasProjects?: AtlasProjects;
+  onLocate?: (project: AtlasProject) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source) => void;
 };
 type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'>;
 export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock, activeSnapshot, currentReview,
-  onSource, onResume, onProjectMarket }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
+  onSource, onResume, onProjectMarket, atlasProjects, onLocate }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
@@ -67,7 +69,10 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
     row.pnu_identity.status === 'success' && row.reference_overlap?.status === 'success').map(row => row.pnu)).size;
   const official = relationships.filter(row =>
     row.pnu_identity.status === 'success' && row.official_membership.status === 'success');
+  const marker = atlasProjects?.projects.find(item => item.record.catalog_id === record.catalog_id);
+  const boundaries = atlasProjects?.boundaries.filter(item => item.catalog_id === record.catalog_id) ?? [];
   const source = record.source_snapshot;
+  const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
   const isActive = activeSnapshot !== undefined && activeSnapshot === lookup.source?.snapshot_id;
   function connect() {
@@ -110,7 +115,16 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
       <div><dt>사업시행자</dt><dd>{project?.basic_information?.fields['사업시행자'] ?? '미확인'}</dd></div>
-      <div><dt>후보 좌표</dt><dd>{record.coordinates ?? '미확인'}</dd></div>
+      <div><dt>지도 위치</dt><dd>{marker ? <>
+        {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
+        {marker.location.reference_date && <> · {marker.location.reference_date}</>}
+        {locationSource && <> · <a href={locationSource} target="_blank" rel="noopener noreferrer">위치 출처</a></>}
+        <p className="cv-small">위치 근거 {marker.location.source_edition} · 필지 판본 {marker.location.parcel_edition}</p>
+        {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도에서 주변 보기</button>}
+      </> : atlasProjects?.state === 'ok' ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
+      {boundaries.length > 0 && <div><dt>참조 경계 기록</dt><dd>{boundaries.map(item =>
+        <p key={item.source_edition + item.source_record}>{item.source_edition} · {item.source_record} · 공식 경계 미확인</p>)}
+      </dd></div>}
       <div><dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd></div>
     </dl>
 

@@ -3,8 +3,8 @@ import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { areaFields, blankProduct, developmentDraft, developmentRequest, productLabels } from './development-draft';
 
-export function DevelopmentEditor({ request, locked, onDirty, onApply }: {
-  request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
+export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedParcelArea }: {
+  request: ReviewRequest; locked: boolean; selectedParcelArea?: number; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
 }) {
   const [base] = useState(() => developmentDraft(request));
@@ -26,6 +26,10 @@ export function DevelopmentEditor({ request, locked, onDirty, onApply }: {
       <fieldset disabled={locked}>
         <legend>개발 면적 가정</legend>
         <p>비율로 계산하려면 대지면적 가정을 입력하세요. 면적 모드를 바꾸면 해당 입력을 다시 지정합니다. 변경한 물량에는 기존 문서 연면적 대신 수정안 면적을 사용합니다.</p>
+        {selectedParcelArea !== undefined && <button type="button" onClick={() =>
+          setDraft(previous => ({ ...previous, area: { ...previous.area, legal_site_area_m2: selectedParcelArea.toFixed(4) } }))}>
+          선택 필지 합계 {selectedParcelArea.toLocaleString('ko-KR')} ㎡를 대지면적 가정에 입력
+        </button>}
         <label>건축면적 입력 방식 <select value={draft.bcrMode} onChange={e => patch({ bcrMode: e.target.value, bcr: '' })}>
           <option value="area">직접 면적</option><option value="ratio">건폐율 가정</option>
         </select></label>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import { NationwideCatalog } from './NationwideCatalog';
 import { CatalogCandidateDetails } from './CatalogCandidateDetails';
-import type { CatalogRecord } from './catalog-contract';
+import { atlasProjectsSchema, type AtlasProject, type AtlasProjects } from './catalog-contract';
 import type { createApiClient } from '../../api';
 import { selectable } from '../../contracts';
 import type { SourceSelection } from '../../contracts';
@@ -122,7 +122,23 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [layerSlot, setLayerSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [siteId, setSiteId] = useState('');
-  const [mapProject, setMapProject] = useState<CatalogRecord>();
+  const [mapProject, setMapProject] = useState<AtlasProject>();
+  const [projectFocus, setProjectFocus] = useState<AtlasProject>();
+  const [projectReply, setProjectReply] = useState<AtlasProjects>();
+  const [projectFailed, setProjectFailed] = useState(false);
+  useEffect(() => {
+    if (!active || managementProjectId || projectReply) return;
+    const controller = new AbortController();
+    setProjectFailed(false);
+    void fetch('/api/atlas/projects', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+      .then(response => {
+        if (!response.ok) throw Error('atlas_projects_unavailable');
+        return response.json();
+      })
+      .then(payload => { if (!controller.signal.aborted) setProjectReply(atlasProjectsSchema.parse(payload)); })
+      .catch(() => { if (!controller.signal.aborted) setProjectFailed(true); });
+    return () => controller.abort();
+  }, [active, managementProjectId, projectReply]);
   const [confirmed, setConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -176,8 +192,14 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const connected = !!project && activeCandidate?.snapshot === reviewSource?.snapshot_id;
   const referenceOnly = !!managementProjectId || !!connectLock;
 
+  function locateProject(project: AtlasProject) {
+    setProjectFocus(project);
+    requestAnimationFrame(() => document.getElementById('parcel-map-title')?.focus());
+  }
+
   function chooseSite(nextSiteId: string) {
     if (busy || !matchingIds.has(nextSiteId)) return;
+    setProjectFocus(undefined);
     setSiteId(nextSiteId);
     setConfirmed(false);
   }
@@ -266,9 +288,10 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       {['timeout', 'source_failure', 'stale', 'version_changed'].includes(source.state) &&
         <button type="button" className="secondary" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}
     </p>}
-    {source && choices.length > 0 && <><div className="cv-atlas">
+    <div className="cv-atlas">
       <section aria-labelledby="atlas-candidates" className="cv-stack d4-candidate-list">
         <div ref={setAddressSlot} />
+        {source && choices.length > 0 && <>
         <h3 id="atlas-candidates" className="cv-h2" ref={candidateHeading} tabIndex={-1}>등록 후보</h3>
         <form className="cv-atlas-search" onSubmit={event => { event.preventDefault(); applySearch(); }}>
           <label className="cv-input" style={{ flex: 1 }}><span className="peak-sr-only">후보명 · 지역 · 사업 유형 검색</span>
@@ -319,35 +342,38 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           <div ref={setReaderOpenerContainer} />
           <details><summary>자료의 출처와 기준일 보기</summary><CandidateEvidenceDetails site={selectedSite} /></details>
         </aside>}
+        </>}
         {active && !managementProjectId && mapProject &&
-          <CatalogCandidateDetails key={mapProject.catalog_id} api={api} record={mapProject} busy={busy}
+          <CatalogCandidateDetails key={mapProject.record.catalog_id} api={api} record={mapProject.record} busy={busy}
+            atlasProjects={projectReply} onLocate={locateProject}
             onBack={() => setMapProject(undefined)} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
             currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource}
             onResume={onResume} onProjectMarket={onProjectMarket} />}
         <div ref={setLayerSlot} className="cv-layer-slot" />
       </section>
-      <ParcelMap key={source.snapshot_id} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
+      <ParcelMap key={source?.snapshot_id} projectReply={projectReply} projectFailed={projectFailed} projectFocus={projectFocus} active={active} addressSlot={addressSlot} layerSlot={layerSlot}
         onSelection={onParcelSelection}
         anchorSiteId={selectedSite?.site_id}
-        sourceVersion={source.source_version} siteIds={Array.from(matchingIds)} onSite={chooseSite}
+        sourceVersion={source?.source_version ?? ''} siteIds={Array.from(matchingIds)} onSite={chooseSite}
         onProject={managementProjectId ? undefined : project => {
           if (project.site_id && matchingIds.has(project.site_id)) {
             setMapProject(undefined);
             chooseSite(project.site_id);
             requestAnimationFrame(() => inspectorHeading.current?.focus());
           } else {
-            setMapProject(project.record);
+            setMapProject(project);
           }
+          setProjectFocus(project);
         }}
         referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
-    </div><details className="peak-inset"><summary>사업지별 출처 비교</summary>
+    </div>{source && choices.length > 0 && <details className="peak-inset"><summary>사업지별 출처 비교</summary>
       <SiteSourceMatrix key={`${source.mode}:${source.source_version}:${source.snapshot_id}`} source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds}
         onInspect={(id, opener) => {
           matrixOpener.current = opener; setMatrixReturn(true); chooseSite(id);
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
-    </details></>}
-    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+    </details>}
+    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} atlasProjects={projectReply} onLocate={locateProject} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
       currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}

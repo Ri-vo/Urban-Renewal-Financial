@@ -15,7 +15,7 @@ from shapely.geometry import box, mapping, shape
 from services.data_adapter.service import digest
 
 from .atlas_indexed_parcels import IndexedParcelInventory, projections
-from .atlas_parcels import InventoryUnavailable, parse_viewport
+from .atlas_parcels import InventoryUnavailable, address_key, parse_viewport
 
 PARCEL_EDITIONS = {
     'AL_D002_11_20261108': '590401ddc91cf5298e005de31631bb9e35b57a31a7039247559557ce1c9c48e6',
@@ -218,13 +218,14 @@ class PostgresParcelInventory:
                 if selected:
                     queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND pnu=ANY(%s) ORDER BY pnu LIMIT %s', (edition, selected, limit)))
                 for address in ([lot] if lot else related):
+                    address, kind = address_key(address)
                     if address.startswith(('서울특별시 ', '경기도 ')):
-                        queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s LIMIT %s', (edition, address[::-1], limit)))
+                        queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s AND substring(pnu,11,1)=%s LIMIT %s', (edition, address[::-1], kind, limit)))
                     else:
                         # Escape LIKE wildcards; the matching policy is the same as SQLite's suffix lookup.
                         reversed_address = address[::-1]
                         escaped = reversed_address.replace('!', '!!').replace('%', '!%').replace('_', '!_')
-                        queries.append((f"SELECT {columns} FROM geo.parcels WHERE edition=%s AND (reverse(address) LIKE %s ESCAPE '!' OR reverse(address)=%s) LIMIT %s", (edition, escaped + ' %', reversed_address, limit)))
+                        queries.append((f"SELECT {columns} FROM geo.parcels WHERE edition=%s AND (reverse(address) LIKE %s ESCAPE '!' OR reverse(address)=%s) AND substring(pnu,11,1)=%s LIMIT %s", (edition, escaped + ' %', reversed_address, kind, limit)))
                 for sql, args in queries:
                     for row in db.execute(sql, args):
                         if row[0] not in result:
@@ -283,9 +284,40 @@ def buildings(query, *, map_view=False):
     return result
 
 
-def catalog(query, *, today=None, source_rows=None):
-    from .atlas_catalog import R6, filter_options
+def catalog_snapshot(db):
+    """Read the pinned catalog edition and validate its review overlay."""
+    from .atlas_catalog import R6
     from .evidence_packets import r6_packets
+    manifest, registry, source_hashes = r6_packets(db)
+    source = next(item for item in manifest if item['file'] == 'molit.csv')
+    snapshot = 'molit:15160169:' + source['sha256']
+    total, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s',
+                        (snapshot,)).fetchone()
+    if total != 1566:
+        raise InventoryUnavailable('catalog_snapshot_mismatch')
+    review_rows = [entry['source_row'] for entry in registry['reviews']]
+    reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)',
+                          (snapshot, review_rows)).fetchall()
+    reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed],
+                                      registry=registry, manifest=manifest, source_hashes=source_hashes)
+    return manifest, source, snapshot, reviews
+
+
+def catalog_record(ordinal, raw, source, reviews):
+    from .atlas_catalog import R6
+    item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
+    review = reviews.get(ordinal)
+    household = raw[R6.FIELDS[6]].strip()
+    item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
+                review_basis=review['review_basis'] if review else None,
+                review_evidence=review['evidence'] if review else None,
+                households=None if household in R6.MISSING else int(household),
+                coordinates=None, legal_site_area=None)
+    return item
+
+
+def catalog(query, *, today=None):
+    from .atlas_catalog import filter_options
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
         if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters'} or any(
@@ -305,25 +337,14 @@ def catalog(query, *, today=None, source_rows=None):
             conditions.append(f'btrim({column})=%s')
     # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
-        manifest, registry, source_hashes = r6_packets(db)
-        source = next(s for s in manifest if s['file'] == 'molit.csv')
-        review_rows = [entry['source_row'] for entry in registry['reviews']]
-        snapshot = 'molit:15160169:' + source['sha256']
+        _, source, snapshot, reviews = catalog_snapshot(db)
         args = [snapshot]
-        if source_rows is not None:
-            conditions.append('source_row=ANY(%s)')
-            args.append(source_rows)
         if values.get('q'):
             args.extend([values['q'].casefold()] * 3)
         for key in ('province', 'city', 'type', 'stage'):
             if values.get(key):
                 args.append(values[key])
         where = ' AND '.join(conditions)
-        total_snapshot, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s', (snapshot,)).fetchone()
-        if total_snapshot != 1566:
-            raise InventoryUnavailable('catalog_snapshot_mismatch')
-        reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)', (snapshot, review_rows)).fetchall()
-        reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed], registry=registry, manifest=manifest, source_hashes=source_hashes)
         total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
         offset = (page-1)*size
         rows = [] if offset >= total else db.execute(
@@ -335,21 +356,11 @@ def catalog(query, *, today=None, source_rows=None):
                 '''SELECT DISTINCT province,district,project_type,stage
                    FROM catalog.redevelopment_projects WHERE snapshot_id=%s''',
                 (snapshot,)).fetchall())
-    output = []
-    for ordinal, raw in rows:
-        item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
-        review = reviews.get(ordinal)
-        household = raw[R6.FIELDS[6]].strip()
-        item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
-                    review_basis=review['review_basis'] if review else None,
-                    review_evidence=review['evidence'] if review else None,
-                    households=None if household in R6.MISSING else int(household),
-                    coordinates=None, legal_site_area=None)
-        output.append(item)
+    output = [catalog_record(ordinal, raw, source, reviews) for ordinal, raw in rows]
     stale = (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365)
     response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
             'state': 'stale' if stale else ('ready' if total else 'empty'), 'source': source,
-            'total_snapshot_records': total_snapshot, 'total': total, 'page': page, 'page_size': size,
+            'total_snapshot_records': 1566, 'total': total, 'page': page, 'page_size': size,
             'records': output, 'limitations': [
                 'Historical catalog observations; current status and coverage are unverified.',
                 'Identity-only review does not verify geometry, legal applicability or investment availability.',

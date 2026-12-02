@@ -37,3 +37,71 @@ def test_address_is_retrieval_only():
     result = identify([row], [obs])['results'][0]
     assert result['status'] == 'candidate'
     assert result['candidates'][0]['method'] == 'address'
+
+
+def test_saved_snapshot_integrity_and_index(tmp_path):
+    import json
+    import pytest
+    from services.source_geo.batch_identification import save_snapshot, read_snapshot
+    data = {'contract_version': 'batch-identification-v1', 'results': [
+        {'candidates': [{'catalog_id': 'v:1'}], 'record_id': 'one'}],
+        'by_catalog': {'v:1': [0]}, 'timings': {'query': 1}}
+    path = tmp_path / 'result.json'
+    first = save_snapshot(data, path)
+    assert save_snapshot(dict(data, timings={'query': 99}), tmp_path / 'again.json') == first
+    result = read_snapshot(path)
+    assert for_catalog(result, 'v:1')[0]['record_id'] == 'one'
+    envelope = json.loads(path.read_text(encoding='utf8'))
+    envelope['result']['results'][0]['record_id'] = 'tampered'
+    path.write_text(json.dumps(envelope), encoding='utf8')
+    with pytest.raises(ValueError, match='invalid_identification_snapshot'):
+        read_snapshot(path)
+
+
+def test_postgres_batch_roundtrip(tmp_path):
+    import os
+    import pytest
+    dsn = os.getenv('SITE_IDENTITY_TEST_DSN')
+    if not dsn:
+        pytest.skip('requires isolated PostgreSQL')
+    import psycopg
+    from psycopg.types.json import Jsonb
+    from services.source_geo.batch_identification import load_and_identify, save_snapshot, read_snapshot
+    from services.source_geo.site_identity import CatalogScope
+    with psycopg.connect(dsn) as db, db.transaction(force_rollback=True):
+        db.execute('CREATE SCHEMA evidence; CREATE SCHEMA catalog; CREATE SCHEMA pf')
+        db.execute('CREATE TABLE evidence.source_snapshots (snapshot_id text, source_id text, status text)')
+        db.execute('CREATE TABLE catalog.redevelopment_projects (snapshot_id text, source_row int, province text, district text, project_name text, attributes jsonb)')
+        db.execute('CREATE TABLE evidence.contract_disclosures (snapshot_id text, record_key text, project_name text, status text)')
+        db.execute('CREATE TABLE pf.observations (snapshot_id text, observation_id text, payload jsonb, facility_id text, receipt_no text)')
+        db.execute('CREATE TABLE pf.site_links (observation_id text, link_id text, status text, site_id text, evidence jsonb)')
+        db.execute("INSERT INTO evidence.source_snapshots VALUES ('cat','molit','observed'),('src','pf:r10-a:x','observed')")
+        db.execute("INSERT INTO catalog.redevelopment_projects VALUES ('cat',1,'서울특별시','중구','신당10구역','{}')")
+        db.execute("INSERT INTO pf.observations VALUES ('src','o',%s,'facility','receipt')", (Jsonb({'borrower':'신당10구역','duplicate_locations':['L2']}),))
+        db.execute("INSERT INTO pf.site_links VALUES ('o','l','candidate',NULL,%s)", (Jsonb({'sources':[{'catalog_id':'cat:1'}]}),))
+        first = load_and_identify(db, scope=CatalogScope(('cat',)), include_r8=False, include_r6=False)
+        second = load_and_identify(db, scope=CatalogScope(('cat',)), include_r8=False, include_r6=False)
+        assert first['results'] == second['results']
+        item = for_catalog(first, 'cat:1')[0]
+        assert item['status'] == 'candidate' and item['facility_id'] == 'facility'
+        assert item['duplicate_locations'] == ['L2'] and item['prior_links'][0]['status'] == 'candidate'
+        path = tmp_path / 'snapshot.json'
+        assert save_snapshot(first, path) == save_snapshot(second, tmp_path / 'again.json')
+        assert for_catalog(read_snapshot(path), 'cat:1') == [item]
+
+
+def test_official_index_and_ambiguity_are_preserved(tmp_path):
+    from services.source_geo.batch_identification import for_official, save_snapshot, read_snapshot
+    ref = SiteRef('official', 'x', 'authority')
+    row = {'snapshot_id': 'e', 'source_row': 1, 'project_name': 'name'}
+    obs = {'dataset': 'd', 'edition': 's', 'record_id': 'o', 'names': (), 'official_ref': ref,
+           'official_identifiers': [{'authority': 'authority', 'value': 'x'}]}
+    link = {'catalog_id': 'e:1', 'relation_status': 'unverified'}
+    outcome = identify([row], [obs], [SiteResolution(ref, 'ambiguous', (link,))])
+    assert outcome['results'][0]['status'] == 'ambiguous'
+    outcome.update(contract_version='batch-identification-v1', by_catalog={'e:1': [0]},
+                   by_official={'["authority","x"]': [0]})
+    path = tmp_path / 'snapshot.json'
+    save_snapshot(outcome, path)
+    assert for_official(read_snapshot(path), 'authority', 'x')[0]['status'] == 'ambiguous'
+    assert for_official(read_snapshot(path), 'wrong', 'x') == []

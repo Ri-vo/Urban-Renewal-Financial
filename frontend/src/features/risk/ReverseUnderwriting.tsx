@@ -106,7 +106,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [confirm,setConfirm] = useState(false);
-  const active = useRef<{ id: string; controller: AbortController } | null>(null);
+  const active = useRef<{ id: string; controller: AbortController; cancel: () => void } | null>(null);
   const touched = useRef(false);
   const current = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
   const currentValue = axis === 'sale_price_krw' ? base?.rows[row]?.value : base?.variables[axis];
@@ -134,8 +134,27 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
         setResult(previous);
       }).catch(() => { /* Server refresh or run change invalidates the saved reference. */ });
     }).catch(error => { if (!controller.signal.aborted) setMessage(failure(error)); });
-    return () => { controller.abort(); active.current?.controller.abort(); };
+    return () => {
+      controller.abort();
+      active.current?.cancel();
+      active.current = null;
+    };
   }, [api, session.session_id, session.event_version, !!current]);
+
+  useEffect(() => {
+    const leave = () => {
+      if (location.hash.split('?')[0] === '#/reverse') return;
+      const pending = active.current;
+      if (pending) {
+        active.current = null;
+        pending.cancel();
+        setBusy(false);
+        setResult({status:'cancelled'});
+      }
+    };
+    addEventListener('hashchange', leave);
+    return () => removeEventListener('hashchange', leave);
+  }, []);
 
   const axes = base ? [...(base.rows.length ? ['sale_price_krw'] : []), ...Object.keys(base.variables)] : [];
   function configurationChanged() {
@@ -154,7 +173,11 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     if (!base || active.current || !gridValid || !validRules) return;
     const id = crypto.randomUUID();
     const controller = new AbortController();
-    active.current = {id,controller};
+    active.current = {id,controller,cancel: () => {
+      controller.abort();
+      // The transport abort alone does not cancel the server search.
+      void api.reverse(session,base.baseline,id,'cancel').catch(() => {});
+    }};
     setBusy(true); configurationChanged();
     const targets: ReverseQuery['targets'] = allRules.map(({metric,op,value}) => {
       const [numerator,denominator] = value.split('/');

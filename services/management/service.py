@@ -137,7 +137,7 @@ class ManagementService:
         return result
 
     def history(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id, history=True) as state:
             return deepcopy(self.project(state, project_id)['changes'])
 
     def register(self, body, *, resolve_session=None):
@@ -224,23 +224,23 @@ class ManagementService:
         ))
 
     def registration_decision(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             snapshot = self.project(state, project_id).get('registration_decision')
             if snapshot is None:
                 return dict(status='unsupported', snapshot=None, reason='registration_decision_not_captured')
             return dict(status='captured', snapshot=deepcopy(snapshot), reason=None)
 
     def get(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             return self.view(self.project(state, project_id))
 
     def financial_comparison(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             project = self.project(state, project_id)
             return dict(monthly_comparison(project), finance=finance_comparison(project, json_value))
 
     def pf_schedule(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             return schedule_view(self.project(state, project_id))
 
     def revise_pf_schedule(self, project_id, body):
@@ -280,12 +280,12 @@ class ManagementService:
             return schedule_view(project)
 
     def listing(self, proposal_id=None):
-        with self.repository.transaction() as state:
+        with self.repository.read(proposal_id=proposal_id) as state:
             values = state['projects'].values()
             return [self.view(p) for p in values if proposal_id is None or p['registration']['proposal_id'] == proposal_id]
 
     def baseline(self, project_id, version):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             p = self.project(state, project_id)
             baseline = next((b for b in p['baselines'] if b['version'] == version), None)
             if baseline is None:
@@ -514,7 +514,7 @@ class ManagementService:
             return deepcopy(calculation)
 
     def calculation(self, project_id, calculation_id, historical=False):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             p = self.project(state,project_id)
             item = p['calculations'].get(calculation_id)
             if item is None:

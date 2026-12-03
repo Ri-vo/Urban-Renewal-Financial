@@ -1,6 +1,6 @@
 """Bounded in-memory command store for offline X1/B2 sessions."""
-from copy import deepcopy
-from threading import RLock
+from copy import copy, deepcopy
+from threading import Event, RLock
 from uuid import uuid4
 from services.data_adapter.service import digest
 from .pipeline import Pipeline, ScreeningSnapshotChanged
@@ -21,6 +21,7 @@ class SessionStore:
         self._rebinds = {}
         self._stress = {}
         self._lock = RLock()
+        self._inflight = {}
         from .p33 import ReverseOperations
         self.reverse = ReverseOperations(self)
 
@@ -265,6 +266,35 @@ class SessionStore:
             raise
 
     def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None):
+        body = deepcopy(body)
+        if not isinstance(body, dict) or not isinstance(body.get('operation_id'), str):
+            raise SessionError('invalid_command')
+        try:
+            fingerprint = digest(body)
+        except (TypeError, ValueError):
+            raise SessionError('invalid_command') from None
+        identity = (session_id, body['operation_id'])
+        while True:
+            with self._lock:
+                self._get(session_id)
+                pending = self._inflight.get(identity)
+                if pending is None:
+                    event = Event()
+                    self._inflight[identity] = (fingerprint, event)
+                    break
+                if pending[0] != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+            pending[1].wait()
+        try:
+            return self._command(session_id, body, market_price_resolver=market_price_resolver,
+                                 pf_resolver=pf_resolver)
+        finally:
+            with self._lock:
+                self._inflight.pop(identity, None)
+                event.set()
+
+    def _command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None):
+        calculation = None
         with self._lock:
             pipeline=self._get(session_id)
             if not isinstance(body,dict):
@@ -289,7 +319,8 @@ class SessionStore:
                 if previous[0] != fingerprint:
                     raise SessionError('operation_id_conflict',409)
                 return deepcopy(previous[1])
-            if len(self._commands[session_id]) >= self.max_commands:
+            if (len(self._commands[session_id]) >= self.max_commands
+                    and operation not in ('complete', 'cancel', 'undo')):
                 raise SessionError('command_capacity',503)
             try:
                 pipeline._check(body['revision'])
@@ -329,12 +360,12 @@ class SessionStore:
                     if operation=='cancel':
                         pipeline.abort(ticket,'calculation_cancelled')
                     else:
-                        self._execute(pipeline,ticket)
-                    self._jobs[session_id].clear()
+                        calculation = ticket
+                    if calculation is None:
+                        self._jobs[session_id].clear()
                 elif operation=='calculate':
                     ticket=pipeline.begin()
-                    self._execute(pipeline,ticket)
-                    self._jobs[session_id].clear()
+                    calculation = ticket
             except SessionError:
                 raise
             except ValueError as error:
@@ -346,12 +377,32 @@ class SessionStore:
                                    409 if code=='revision_conflict' else 422) from None
             except (KeyError,TypeError,AttributeError):
                 raise SessionError('invalid_session_input',422) from None
-            self._events[session_id]+=1
-            self._risk[session_id].clear()
-            self._stress[session_id].clear()
-            result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
-            self._commands[session_id][key]=(fingerprint,deepcopy(result))
-            return result
+            if calculation is not None:
+                detached = copy(pipeline)
+                detached.__dict__ = deepcopy({k: v for k, v in vars(pipeline).items()
+                                              if k != 'screening_service'})
+                detached.screening_service = pipeline.screening_service
+            else:
+                return self._record_command(session_id, key, fingerprint, extra)
+
+        # Run Finance, Screening acceptance and external evidence checks on an owned
+        # snapshot. Mutations, cancellation and unrelated sessions remain available.
+        self._execute(detached, calculation)
+        with self._lock:
+            if self._get(session_id) is not pipeline or not pipeline.is_pending(calculation):
+                raise SessionError('outdated_job', 409)
+            pipeline.__dict__.update(vars(detached))
+            self._jobs[session_id].clear()
+            return self._record_command(session_id, key, fingerprint, extra)
+
+    def _record_command(self, session_id, key, fingerprint, extra):
+        pipeline = self._get(session_id)
+        self._events[session_id]+=1
+        self._risk[session_id].clear()
+        self._stress[session_id].clear()
+        result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
+        self._commands[session_id][key]=(fingerprint,deepcopy(result))
+        return result
 
     @staticmethod
     def _execute(pipeline,ticket):

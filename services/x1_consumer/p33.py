@@ -56,6 +56,23 @@ def model_for(view):
     return model
 
 
+
+def candidate_request(model, baseline_request):
+    request = deepcopy(model['request'])
+    for key in ('semantic_scope', 'project_schedule'):
+        if key in baseline_request:
+            request[key] = deepcopy(baseline_request[key])
+    if model['construction_total'] is not None:
+        request['p33_construction_total'] = deepcopy(model['construction_total'])
+    return request
+
+
+def evaluate_candidate(model, baseline_request):
+    from .session import binding, calculate
+    request = candidate_request(model, baseline_request)
+    return calculate(request, binding(request))
+
+
 def impact(result):
     fields = ('month','receipts','payments','closing_cash','cash_deficit','debt_draw',
               'principal_repayment','closing_debt','interest_paid','fees_paid','maturity_unpaid')
@@ -129,13 +146,7 @@ class ReverseOperations:
                 if applied['event_version'] != 0:
                     raise SessionError('p33_alternative_changed',409)
                 return applied
-            request = deepcopy(op['candidate']['request'])
-            if 'semantic_scope' in view['request']:
-                request['semantic_scope'] = deepcopy(view['request']['semantic_scope'])
-            if 'project_schedule' in view['request']:
-                request['project_schedule'] = deepcopy(view['request']['project_schedule'])
-            if op['candidate']['construction_total'] is not None:
-                request['p33_construction_total'] = deepcopy(op['candidate']['construction_total'])
+            request = candidate_request(op['candidate'], view['request'])
             service = self.store._get(session_id).screening_service
             fork = Pipeline(view['source'], request, view['mapping'], service)
             fork.attach_screening(fork.revision,view['screening_input'],view['rule_id'],view['screening_mapping'])
@@ -194,14 +205,15 @@ class ReverseOperations:
 
         try:
             model = model_for(view)
-            result = (engine.search(model, body['variable'], *bounds, rules, price_row=body['price_row'], checkpoint=checkpoint)
+            result = (engine.search(model, body['variable'], *bounds, rules, price_row=body['price_row'], checkpoint=checkpoint,
+                                    evaluator=lambda candidate: evaluate_candidate(candidate, view['request']))
                       if all(engine.metric(view['result'], name) is not None for name, _, _ in rules)
                       else dict(status='unsupported_metric', best=None, evaluations=[], regions=[]))
             chosen = result['best']
             alternative = None
             if chosen is not None:
                 alternative = engine.candidate(model,body['variable'],chosen,body['price_row'])
-                detail = engine.forward(alternative)
+                detail = evaluate_candidate(alternative, view['request'])
                 chosen_point = next(p for p in result['evaluations'] if p['value']==chosen)
                 if detail.get('financing_constraints', {}).get('state') == 'violated' or any(
                         engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):

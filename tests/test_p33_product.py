@@ -185,3 +185,34 @@ def test_infeasible_debt_preserves_independent_metrics_but_search_rejects():
     search = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
                            [('cost_before_finance', '<=', 100000)])
     assert search['status'] == 'infeasible'
+
+
+
+def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_apply(server):
+    from services.x1_consumer.p33 import evaluate_candidate, model_for, impact
+
+    def partial(_):
+        pipeline = fixture('gocheok')
+        pipeline.request.pop('semantic_scope')
+        pipeline.request['finance']['opening_cash'].update(value=None, status='unknown')
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    server.sessions = SessionStore(partial)
+    session = server.sessions.create('partial')
+    view = session['view']
+    assert view['result']['scoped_metrics'].get('revenue') is None
+    assert view['result']['scoped_metrics']['finance_cost'] is not None
+    path = session_path(session) + '/reverse/'
+    ref = call(server, path + 'baseline')['baseline']
+    query = request(ref, variable='annual_rate_bps', lower='500', upper='501',
+                    goals=[dict(metric='finance_cost', op='>=', value='0')])
+    reply = call(server, path + 'run', query)
+    assert reply['status'] == 'all_feasible'
+    selected = p33_underwriting.candidate(model_for(view), 'annual_rate_bps', 501, 0)
+    expected = evaluate_candidate(selected, view['request'])
+    assert reply['candidate']['metrics'] == impact(expected)['metrics']
+    assert reply['candidate']['metrics']['revenue'] is None
+    applied = call(server, path + 'apply', dict(baseline=ref, operation_id=query['operation_id'],
+                   candidate_hash=reply['candidate_hash'], confirmed=True))
+    assert impact(applied['view']['result'])['metrics'] == reply['candidate']['metrics']

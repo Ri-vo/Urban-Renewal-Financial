@@ -184,6 +184,10 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
       <section><h3>아파트 실거래 관측</h3>
         <p>{states[market.state]} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {new URLSearchParams(active).get('deal') === 'direct' ? '직거래' : '중개거래'}</p>
         <p>{data.regions.join(' · ') || '주소 지역 미확인'} · 거래 {value(market.summary?.transaction_count)}건 · 단지 {value(market.summary?.complex_count)}개</p>
+        {Object.keys(market.district_months ?? {}).length > 0 && <details><summary>시군구별 거래 자료 수집 범위</summary>
+          <ul>{Object.entries(market.district_months ?? {}).map(([district, months]) =>
+            <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>
+        </details>}
         {data.missing_pnus.length > 0 && <p>미조회 필지 {data.missing_pnus.length}개</p>}
         {market.missing_location != null && <p>주변 시군구에서 위치 연결 없이 제외된 거래 {market.missing_location}건. 거리는 거래 지번 필지의 대표점에서 선택 범위까지 계산합니다.</p>}
         {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}

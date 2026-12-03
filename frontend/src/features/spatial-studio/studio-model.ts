@@ -33,7 +33,10 @@ export function planFootprint(request: ReviewRequest) {
 
 // A user edit is an assumption even when it equals an observed value.
 export function withFootprintAssumption(request: ReviewRequest, footprint: string): ReviewRequest {
+  const ids = request.plan.evidence_ids as string[] | undefined;
   return { ...request, plan: { ...request.plan, evidence_status: 'assumed',
+    ...(ids?.some(id => id.startsWith('planning-footprint|'))
+      ? { evidence_ids: ids.filter(id => !id.startsWith('planning-footprint|')) } : {}),
     areas: { ...request.plan.areas as object, building_footprint_m2: footprint,
       ...((request.plan.areas as Record<string, unknown>).assumed_bcr_percent != null ? { assumed_bcr_percent: null } : {}) } } };
 }

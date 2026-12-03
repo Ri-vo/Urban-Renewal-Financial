@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { ReviewRequest } from '../../contracts';
+import type { ProjectReview, ReviewRequest } from '../../contracts';
+import { evidenceUrl } from '../evidence/evidence-reader';
+import type { ParcelAreaReference } from './SpatialAnalysisPanel';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { areaFields, blankProduct, developmentDraft, developmentRequest, productLabels } from './development-draft';
 
-export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedParcelArea }: {
-  request: ReviewRequest; locked: boolean; selectedParcelArea?: number; onDirty: (dirty: boolean) => void;
+export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedParcelArea, project }: {
+  request: ReviewRequest; locked: boolean; selectedParcelArea?: ParcelAreaReference; project?: ProjectReview; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
 }) {
   const [base] = useState(() => developmentDraft(request));
@@ -12,6 +14,10 @@ export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedP
   const [error, setError] = useState('');
   const dirty = JSON.stringify(base) !== JSON.stringify(draft);
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
+  const planReferences = (project?.observations ?? []).filter(row =>
+    row.kind === 'approved_plan' && row.verification === 'reviewed' && row.source_sha256 && row.reference_date
+    && ['건축면적', '총연면적'].includes(row.label) && row.unit === '㎡'
+    && /^\d{1,16}(\.\d{1,8})?$/.test(String(row.value)) && Number(row.value) > 0);
   const patch = (changes: Partial<typeof draft>) => setDraft(previous => ({ ...previous, ...changes }));
   async function apply() {
     try {
@@ -27,20 +33,38 @@ export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedP
         <legend>개발 면적 가정</legend>
         <p>비율로 계산하려면 대지면적 가정을 입력하세요. 면적 모드를 바꾸면 해당 입력을 다시 지정합니다. 변경한 물량에는 기존 문서 연면적 대신 수정안 면적을 사용합니다.</p>
         {selectedParcelArea !== undefined && <button type="button" onClick={() =>
-          setDraft(previous => ({ ...previous, area: { ...previous.area, legal_site_area_m2: selectedParcelArea.toFixed(4) } }))}>
-          선택 필지 합계 {selectedParcelArea.toLocaleString('ko-KR')} ㎡를 대지면적 가정에 입력
+          setDraft(previous => ({ ...previous, area: { ...previous.area, legal_site_area_m2: selectedParcelArea.area.toFixed(4) },
+            references: { ...previous.references, parcel: selectedParcelArea.evidenceIds } }))}>
+          선택 필지 합계 {selectedParcelArea.area.toLocaleString('ko-KR')} ㎡를 대지면적 가정에 입력
         </button>}
-        <label>건축면적 입력 방식 <select value={draft.bcrMode} onChange={e => patch({ bcrMode: e.target.value, bcr: '' })}>
+        {planReferences.length > 0 && <details><summary>인가 문서에서 개발 면적 참고</summary>
+          <ul>{planReferences.map((row, i) => {
+            const url = evidenceUrl(row.source_url);
+            const key = row.label === '건축면적' ? 'footprint' : 'gfa';
+            const ref = [`planning-${key}|${row.edition}|${row.document_id}|${row.reference_date}|${row.source_sha256}`];
+            return <li key={i}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{row.document_id}</a> : row.document_id}
+              {' · '}{row.reference_date} · {row.scope}{' '}
+              <button type="button" onClick={() => setDraft(previous => ({
+                ...previous,
+                ...(key === 'footprint' ? { bcr: String(row.value), bcrMode: 'area' }
+                  : { area: { ...previous.area, assumed_total_gfa_m2: String(row.value) } }),
+                references: { ...previous.references, [key]: ref },
+              }))}>{row.label} {row.value} ㎡를 가정에 입력</button></li>;
+          })}</ul></details>}
+        <label>건축면적 입력 방식 <select value={draft.bcrMode} onChange={e => patch({ bcrMode: e.target.value, bcr: '', references: { ...draft.references, footprint: [] } })}>
           <option value="area">직접 면적</option><option value="ratio">건폐율 가정</option>
         </select></label>
-        <label>{draft.bcrMode === 'ratio' ? '건폐율 가정 (%)' : '건축면적 (㎡)'} <input inputMode="decimal" value={draft.bcr} onChange={e => patch({ bcr: e.target.value })} /></label>
+        <label>{draft.bcrMode === 'ratio' ? '건폐율 가정 (%)' : '건축면적 (㎡)'} <input inputMode="decimal" value={draft.bcr} onChange={e => patch({ bcr: e.target.value, references: { ...draft.references, footprint: [] } })} /></label>
         <label>용적률 산정 연면적 입력 방식 <select value={draft.farMode} onChange={e => patch({ farMode: e.target.value, far: '' })}>
           <option value="components">구성 면적 합계</option><option value="area">직접 면적</option><option value="ratio">용적률 가정</option>
         </select></label>
         {draft.farMode !== 'components' && <label>{draft.farMode === 'ratio' ? '용적률 가정 (%)' : '용적률 산정 연면적 (㎡)'}
           <input inputMode="decimal" value={draft.far} onChange={e => patch({ far: e.target.value })} /></label>}
         <div className="fields">{areaFields.map(([key, label]) => <label key={key}>{label}<input inputMode="decimal" value={draft.area[key]}
-          onChange={e => patch({ area: { ...draft.area, [key]: e.target.value } })} /></label>)}</div>
+          onChange={e => patch({ area: { ...draft.area, [key]: e.target.value }, references: {
+            ...draft.references, ...(key === 'legal_site_area_m2' ? { parcel: [] } :
+              key === 'assumed_total_gfa_m2' ? { gfa: [] } : {}),
+          } })} /></label>)}</div>
         <label>구성 면적 분류 <select value={draft.partition} onChange={e => patch({ partition: e.target.value })}>
           <option value="unknown">미확인</option><option value="synthetic_assumed">사용자 구성 가정</option>
           {base.partition === 'documented_partition' && <option value="documented_partition">문서 기준 구성</option>}

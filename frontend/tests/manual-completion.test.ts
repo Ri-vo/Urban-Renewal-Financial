@@ -56,7 +56,7 @@ test('construction adoption retains confirmed scope and refuses incompatible bas
   const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
   const request: ReviewRequest = JSON.parse(execFileSync('python',['-B','-c',source],{cwd:'..',encoding:'utf8'}));
   const fact = {field:'construction_contract',label:'컨소시엄 총액',value:'616808000000',unit:'원',document_id:'D1',edition:'v1',reference_date:'2025-01-01',source_url:'https://example.com/report',source_sha256:null,scope:'최초 계약 합계',verification:'derived',kind:'derived',vat_basis:'excluded'} as const;
-  const result = adoptConstructionReference(request, fact);
+  const result = adoptConstructionReference(request, { ...fact, classification: 'initial_consortium_total' });
   const value = result.p33_construction_total as any;
   assert.equal(value.value,616808000000); assert.equal(value.status,'assumed'); assert.equal(value.source_ref,fact.source_url);
   assert.equal(JSON.parse(value.note).scope,fact.scope); assert.equal(JSON.parse(value.note).vat_basis,'excluded');

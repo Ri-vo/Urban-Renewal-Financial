@@ -63,7 +63,7 @@ export function MarketDialog(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
   const [mode, setMode] = useState<'context' | 'reference' | 'geographic'>(props.location ? 'geographic' : props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
-  const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? (session && !session.view.source.project_review ? 'gocheok4' : ''));
+  const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? '');
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [decisions, setDecisions] = useState<Record<string, Override>>({});
@@ -190,7 +190,8 @@ export function MarketDialog(props: Props) {
     }
   }
 
-  const inactive = mode === 'reference' || !session || !result?.binding || !analysis?.sample_version;
+  const inactive = mode === 'reference' || !session || !result?.binding ||
+    result.binding.scope === 'reviewed_project_reference' || !analysis?.sample_version;
   const filtersUnavailable = current?.code === 'market_snapshot_unavailable' ||
     current?.code === 'market_site_binding_unverified' || current?.code === 'unknown_market_site';
   const complexes = [...(analysis?.complexes ?? [])].sort((a, b) =>
@@ -203,6 +204,8 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>{props.inline ? '자료 상태로 돌아가기' : '검토 화면으로 돌아가기'}</button>
     </header>
     <div className="p32-context">
+    {mode === 'context' && current?.code === 'market_site_binding_unverified' &&
+      <button type="button" onClick={() => switchContext('geographic')}>위치·지역 자료로 분석 계속</button>}
     {props.projectReference && <p><strong>{props.candidateLabel ?? references[props.projectReference]}</strong> ·
       {mode === 'reference' && reference === props.projectReference ? ' 이 사업지의 기록 시장 자료를 참고로 조회합니다.'
         : mode === 'reference' ? ' 별도로 선택한 참고 사업지를 조회합니다.' : ' 현재 검토 자료의 가격 채택 조건을 확인합니다.'}</p>}
@@ -235,7 +238,7 @@ export function MarketDialog(props: Props) {
       {!inactive && priceDifference !== null && <p title={exactWon(priceDifference)}>동일 주택형 · 제안 − 현재 {priceDifference > 0 ? '+' : ''}{displayWon(priceDifference)}{priceChangePercent !== null && <> ({priceChangePercent > 0 ? '+' : ''}{Math.abs(priceChangePercent) > 0 && Math.abs(priceChangePercent) < 0.01 ? (priceChangePercent < 0 ? '−0.01% 초과(음수)' : '0.01% 미만') : new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 }).format(priceChangePercent) + '%'})</>}</p>}
       <details><summary>가격 원 단위 확인</summary><p>현재 {exactWon(currentPrice)} · 제안 {exactWon(offeredPrice)}{!inactive && priceDifference !== null && <> · 차이 {exactWon(priceDifference)}</>}</p></details>
       <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
-        : inactive ? '사업수지에 반영하려면 공식 사업지 자료, 사용 승인을 받은 가격, 확인된 비교 거래가 필요합니다.'
+        : inactive ? '보존된 승인 가격의 채택 조건을 확인할 수 없습니다. 위치·지역 분석에서 거래를 골라 가격 가정을 입력할 수 있습니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
         onClick={() => void previewPrice()}>가격 채택 자격 확인</button>

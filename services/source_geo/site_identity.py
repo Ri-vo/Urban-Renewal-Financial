@@ -200,9 +200,9 @@ def reviewed_site_backlinks(db, site_id):
         WHERE site_key=%s AND relation_status='reviewed_project_identity'""", (site_id,)).fetchall()
 
 
-def reviewed_bindings(db):
+def reviewed_bindings(db, edition):
     return db.execute("""SELECT site_key,source_key FROM catalog.site_identity_links
-        WHERE relation_status='reviewed_project_identity'""").fetchall()
+        WHERE snapshot_id=%s AND relation_status='reviewed_project_identity'""", (edition,)).fetchall()
 
 
 def pf_site_ids(db, identifier):
@@ -215,11 +215,21 @@ def pf_site_ids(db, identifier):
 
 
 def pf_official_links(db, sites):
-    return db.execute("""SELECT DISTINCT l.site_key, l.attributes->>'official_project_id'
+    rows = db.execute("""SELECT l.site_key,l.attributes->>'official_project_id',l.source_key,
+            l.attributes->>'evidence_snapshot',l.attributes->>'catalog_raw_digest',p.attributes
         FROM catalog.site_identity_links l JOIN catalog.redevelopment_projects p
           ON p.snapshot_id=l.snapshot_id AND l.source_key=p.snapshot_id || ':' || p.source_row::text
-        WHERE l.relation_status='reviewed_project_identity' AND l.site_key=ANY(%s) ORDER BY 1, 2""",
-        (sites,)).fetchall()
+        JOIN evidence.source_snapshots s ON s.snapshot_id=l.snapshot_id
+        WHERE l.relation_status='reviewed_project_identity' AND l.site_key=ANY(%s)
+          AND s.status='observed' AND s.source_id='molit:15160169'
+          AND NOT EXISTS (
+            SELECT 1 FROM catalog.site_identity_links other
+            WHERE other.snapshot_id=l.snapshot_id AND other.source_key=l.source_key
+              AND other.relation_status='reviewed_project_identity' AND other.site_key<>l.site_key
+          )
+        ORDER BY l.site_key,l.source_key""", (sites,)).fetchall()
+    return [(site, official, catalog, snapshot, raw_digest) for site, official, catalog, snapshot, raw_digest, raw in rows
+            if raw_digest and digest(raw) == raw_digest]
 
 
 def pf_official_sites(db, official):

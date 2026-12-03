@@ -5115,6 +5115,11 @@
       "FinanceProjection": {
         "type": "object",
         "properties": {
+          "scoped_metrics": {
+            "type": "object",
+            "description": "Independently available scenario measurements.",
+            "additionalProperties": {"type": ["integer", "boolean"]}
+          },
           "status": {
             "enum": [
               "calculated",
@@ -6158,7 +6163,19 @@
           },
           "verified_site_identity": {
             "type": ["object", "null"],
-            "description": "Server-captured X1 identity for revalidating PF evidence."
+            "description": "Server-captured legacy X1 identity for revalidating PF evidence."
+          },
+          "reviewed_project_binding": {
+            "type": "object",
+            "description": "Server-captured reviewed catalog association for PF evidence revalidation.",
+            "additionalProperties": false,
+            "properties": {
+              "catalog_id": {"type": "string", "minLength": 1},
+              "site_id": {"type": "string", "minLength": 1},
+              "catalog_raw_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+              "evidence_snapshot": {"type": "string", "minLength": 1}
+            },
+            "required": ["catalog_id", "site_id", "catalog_raw_digest", "evidence_snapshot"]
           }
         },
         "required": [

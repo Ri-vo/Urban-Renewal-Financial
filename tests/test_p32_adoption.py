@@ -146,6 +146,19 @@ def test_p32_confirmed_adoption_replays_undo_and_invalidates_run_p33_and_p35(con
     assert 'p32_price_adoption' not in restored['request']
 
 
+def test_approved_price_can_initialize_the_row_before_finance_calculation(contract):
+    from services.market_intelligence.adoption import evaluate
+
+    envelope = deepcopy(contract.envelope)
+    view = envelope['view']
+    view.update(calculation_state='not_calculated', result=None)
+    view['request']['scenario']['price_rows'][0]['price_krw'] = None
+    preview = evaluate(envelope, contract.body, snapshot=({'sample': contract.entry}, None))
+    assert preview['state'] == 'eligible'
+    assert preview['candidate']['previous_price_krw'] is None
+    assert preview['candidate']['price_krw'] == 1200
+
+
 def test_p32_declines_missing_approval_stale_source_wrong_target_and_bad_sample(contract):
     c = contract
     sid = c.envelope['session_id']
@@ -199,3 +212,27 @@ def test_p32_raw_command_and_approved_null_price_cannot_apply(contract):
     assert status == 200 and preview['reasons'] == [
         'verified_site_binding_required', 'approved_market_price_unavailable']
     assert c.store.get(sid) == before
+
+
+def test_reviewed_catalog_binding_opens_retained_market_for_reference_only(contract):
+    from services.market_intelligence.http import resolve_product_site
+    from services.x1_consumer.sessions import SessionError
+
+    envelope = deepcopy(contract.envelope)
+    view = envelope['view']
+    view['claim_boundary'] = {}
+    view['source']['project_review'] = {
+        'key': 'sample', 'catalog_id': 'edition:1', 'official_project_id': 'official1',
+        'reviewed_binding': {'catalog_id': 'edition:1', 'site_id': view['mapping']['site_id']},
+    }
+    entry = deepcopy(contract.entry)
+    entry['site']['official_ref'] = ['seoul_cleanup', 'official1']
+    site, binding = resolve_product_site({'sample': entry}, envelope, contract.body['scenario_id'], allow_reference=True)
+    assert site == 'sample'
+    assert binding['scope'] == 'reviewed_project_reference'
+    assert binding['source_snapshot'] == view['snapshot_id']
+    with pytest.raises(SessionError, match='market_site_binding_unverified'):
+        resolve_product_site({'sample': entry}, envelope, contract.body['scenario_id'])
+    entry['site']['official_ref'][1] = 'another-project'
+    with pytest.raises(SessionError, match='market_site_binding_unverified'):
+        resolve_product_site({'sample': entry}, envelope, contract.body['scenario_id'], allow_reference=True)

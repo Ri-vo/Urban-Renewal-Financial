@@ -43,6 +43,8 @@ def projection(calculation, status, reason):
         output.update({name: metric(name, state, reason=reason) for name in METRICS})
         if calculation is not None and status == 'not_calculated':
             output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
+            if metrics := calculation['result'].get('scoped_metrics'):
+                output['scoped_metrics'] = metrics
         return output
 
     result = calculation['result']
@@ -77,7 +79,8 @@ def saved_results(project, snapshot, canonical_json, *, current):
     try:
         captured = project.get('registration_decision') or {}
         validate_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
-            'verified_site_identity': captured.get('verified_site_identity')}})
+            'verified_site_identity': captured.get('verified_site_identity'),
+            'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except (SessionError, InventoryUnavailable):
         return projection(None, 'stale', 'pf_evidence_changed_or_unavailable'), None
     serialized = canonical_json(finance_input)
@@ -151,7 +154,11 @@ def finance_comparison(project, canonical_json):
                 x1_binding=token, kind='registration_decision',
             ),
         )
-        baseline = projection(baseline_calc, 'calculated', None)
+        if decision['result']['status'] == 'calculated':
+            baseline = projection(baseline_calc, 'calculated', None)
+        else:
+            baseline = projection(baseline_calc, 'not_calculated', 'missing_finance_inputs')
+            baseline_calc = None
     current, current_calc = saved_results(project, project['forecast'], canonical_json, current=True)
     return dict(
         scope='scenario_only', actual_pf_eligibility='not_assessed', distribution_eligibility='not_assessed',

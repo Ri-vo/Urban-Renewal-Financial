@@ -56,11 +56,28 @@ def model_for(view):
     return model
 
 
+
+def candidate_request(model, baseline_request):
+    request = deepcopy(model['request'])
+    for key in ('semantic_scope', 'project_schedule'):
+        if key in baseline_request:
+            request[key] = deepcopy(baseline_request[key])
+    if model['construction_total'] is not None:
+        request['p33_construction_total'] = deepcopy(model['construction_total'])
+    return request
+
+
+def evaluate_candidate(model, baseline_request):
+    from .session import binding, calculate
+    request = candidate_request(model, baseline_request)
+    return calculate(request, binding(request))
+
+
 def impact(result):
     fields = ('month','receipts','payments','closing_cash','cash_deficit','debt_draw',
               'principal_repayment','closing_debt','interest_paid','fees_paid','maturity_unpaid')
     return dict(metrics={name: exact(engine.metric(result,name)) for name in sorted(engine.METRICS)},
-                periods=[{key:exact(row[key]) for key in fields} for row in result['periods']],
+                periods=[{key:exact(row[key]) for key in fields} for row in (result['periods'] or [])],
                 binding=result['binding'])
 
 
@@ -129,12 +146,7 @@ class ReverseOperations:
                 if applied['event_version'] != 0:
                     raise SessionError('p33_alternative_changed',409)
                 return applied
-            request = deepcopy(op['candidate']['request'])
-            request['semantic_scope'] = deepcopy(view['request']['semantic_scope'])
-            if 'project_schedule' in view['request']:
-                request['project_schedule'] = deepcopy(view['request']['project_schedule'])
-            if op['candidate']['construction_total'] is not None:
-                request['p33_construction_total'] = deepcopy(op['candidate']['construction_total'])
+            request = candidate_request(op['candidate'], view['request'])
             service = self.store._get(session_id).screening_service
             fork = Pipeline(view['source'], request, view['mapping'], service)
             fork.attach_screening(fork.revision,view['screening_input'],view['rule_id'],view['screening_mapping'])
@@ -142,10 +154,10 @@ class ReverseOperations:
                 raise SessionError('p33_application_binding_failed',409)
             applied = fork.view()['result']
             verified = op['reply']['candidate']
-            actual = impact(applied) if applied['status']=='calculated' else None
+            actual = impact(applied) if applied['status']=='calculated' or applied.get('scoped_metrics') else None
             if actual is None or any(actual[k]!=verified[k] for k in ('metrics','periods')):
                 raise SessionError('p33_candidate_replay_failed',409)
-            if any(abs(value)>2**53-1 for row in [applied['economics'],*applied['periods']]
+            if any(abs(value)>2**53-1 for row in [applied['economics'] or applied.get('scoped_metrics', {}), *(applied['periods'] or [])]
                    for value in row.values() if type(value) is int):
                 raise SessionError('p33_alternative_outside_exchange_integer_range',409)
             reply = self.store.create(build=lambda:fork)
@@ -179,7 +191,7 @@ class ReverseOperations:
                 return deepcopy(op['reply'])
             if any(entry['reply']['status']=='running' for entry in entries.values()):
                 raise SessionError('p33_session_busy',409)
-            if len(entries)>=32 or len(view['result']['periods'])>120 or not self.slots.acquire(blocking=False):
+            if len(entries)>=32 or len(view['request']['scenario']['periods'] or [])>120 or not self.slots.acquire(blocking=False):
                 raise SessionError('p33_evaluation_capacity',503)
             op = entries[key] = dict(ref=deepcopy(ref),fingerprint=fingerprint,cancel=Event(),
                                      reply={'status':'running'})
@@ -193,14 +205,18 @@ class ReverseOperations:
 
         try:
             model = model_for(view)
-            result = engine.search(model,body['variable'],*bounds,rules,price_row=body['price_row'],checkpoint=checkpoint)
+            result = (engine.search(model, body['variable'], *bounds, rules, price_row=body['price_row'], checkpoint=checkpoint,
+                                    evaluator=lambda candidate: evaluate_candidate(candidate, view['request']))
+                      if all(engine.metric(view['result'], name) is not None for name, _, _ in rules)
+                      else dict(status='unsupported_metric', best=None, evaluations=[], regions=[]))
             chosen = result['best']
             alternative = None
             if chosen is not None:
                 alternative = engine.candidate(model,body['variable'],chosen,body['price_row'])
-                detail = engine.forward(alternative)
+                detail = evaluate_candidate(alternative, view['request'])
                 chosen_point = next(p for p in result['evaluations'] if p['value']==chosen)
-                if detail['status']!='calculated' or any(engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
+                if detail.get('financing_constraints', {}).get('state') == 'violated' or any(
+                        engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
                     raise SessionError('p33_candidate_replay_failed',409)
                 result.update(candidate=impact(detail),candidate_hash=digest(alternative))
             result['best'] = exact(chosen)

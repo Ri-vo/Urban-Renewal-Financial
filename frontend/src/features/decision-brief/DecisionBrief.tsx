@@ -1,3 +1,4 @@
+import { ScopedFinanceResults } from '../finance/FinanceResults';
 import { PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { displayWon, exactWon, groupedDecimal } from '../finance/money-format';
 import { quantityForPlan } from '../spatial-studio/studio-model';
@@ -144,7 +145,8 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   });
   const [managementOwner, setManagementOwner] = useState('');
   const inFlight = useRef(false);
-  const partialRegistration = !!session && !!project && !result && !!currentEvidence;
+  const decisionRun = result ?? reviewState.currentScopedResult(session);
+  const partialRegistration = !!session && !result && !!currentEvidence;
   const readyToRegister = !!session && (!!result || partialRegistration) && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
   const eligible = readyToRegister && !!proposalId;
@@ -171,9 +173,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence ?? currentEvidence,
             ...(result ? {} : { calculation_status: 'not_calculated' }) },
           management_start_date: managementStart, owner: managementOwner.trim() || null,
-          ...(result ? { decision_reference: {
+          ...(decisionRun && (result || Object.keys(decisionRun.scoped_metrics ?? {}).length) ? { decision_reference: {
             decision: review.decision, note: review.note, session_id: session.session_id,
-            event_version: session.event_version, input_hash: result.binding.input_hash,
+            event_version: session.event_version, input_hash: decisionRun.binding.input_hash,
           } } : {}),
           baseline: { request: view.request, finance_input: view.request, decision: review.decision,
             note: review.note, source_snapshot: view.snapshot_id },
@@ -192,12 +194,12 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   }
   return <section aria-labelledby="decision-brief-heading" className="peak-stack">
     <h2 id="decision-brief-heading" tabIndex={-1} className="peak-sr-only">판단 요약</h2>
-    {project && !result && !needsRecheck && <div className="peak-notice" role="status">
+    {project && !result && !decisionRun && !needsRecheck && <div className="peak-notice" role="status">
       <strong>기록 자료로 검토 중 · 사업수지 미산정</strong>
       <p>공사비·월별 지출과 금융 약정이 미확인입니다. 판단 사유와 필요한 자료를 아래에 기록할 수 있습니다.</p>
       <a className="peak-button" href="#/finance">사업수지와 미입력 항목 확인</a>
     </div>}
-    {(!result || needsRecheck) && (!project || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
+    {(!decisionRun || needsRecheck) && (!project || needsRecheck) && <div className="peak-notice" role="status"><strong>{needsRecheck ? '이전 조건에서 기록한 판단입니다' : '현재 계산 결과가 없습니다'}</strong><p>입력이 바뀌면 이전 결과를 현재 결과로 표시하지 않습니다</p><p>사업수지에서 현재 조건으로 다시 계산하세요</p><a className="peak-button" href="#/finance">사업수지에서 재계산</a></div>}
     <div className="cv-decision-grid">
       <div className="cv-decision-main">
         <section aria-labelledby="dc-target" className="cv-stack"><h3 id="dc-target" className="cv-h2">대상</h3>
@@ -258,6 +260,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
     </div>
     <section id="register" aria-labelledby="dc-register" className="cv-surface cv-register">
       <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
+        <ScopedFinanceResults session={session} />
         {register === 'idle' && <span className="cv-register-cta">{readyToRegister && !proposalId && onCaptureProposal && <Button onClick={onCaptureProposal}>제안으로 보관하고 등록 준비</Button>}{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
         {!result && <p role="status">사업수지 미산정 상태로 등록합니다. 금액과 금융 조건은 미확인으로 유지됩니다.</p>}

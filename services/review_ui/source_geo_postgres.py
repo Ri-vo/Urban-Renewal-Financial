@@ -455,7 +455,11 @@ def _read_project(db, catalog_id, snapshot, ordinal):
     evidence_snapshot = binding['evidence_snapshot']
     if binding.get('catalog_raw_digest') != digest(raw):
         raise InventoryUnavailable('source_geo_evidence_mismatch')
-    fields, observations, notices = _project_records(db, evidence_snapshot, official, catalog_id)
+    packet = _project_records(db, evidence_snapshot, official, catalog_id)
+    if packet is None:
+        return catalog_row, dict(binding=dict(binding, site_id=site_id), fields={}, observations=[], notices=[],
+                                 packet_unavailable=True)
+    fields, observations, notices = packet
     if fields.get('site', {}).get('site_id', site_id) != site_id:
         raise InventoryUnavailable('source_geo_evidence_mismatch')
     return catalog_row, dict(binding=dict(binding, site_id=site_id), fields=fields,
@@ -469,7 +473,7 @@ def _project_records(db, snapshot, official, catalog_id):
           AND r.status='observed' AND s.status='observed' AND s.source_id='redevelopment:review'""",
                      (snapshot, official)).fetchone()
     if not row:
-        raise InventoryUnavailable('source_geo_evidence_missing')
+        return None
     sha, fields, digest_contract = row
     observations = [r[0] for r in db.execute("""SELECT payload FROM evidence.source_records
         WHERE snapshot_id=%s AND source_identifier=%s AND record_key LIKE 'observation:%%'

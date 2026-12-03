@@ -81,14 +81,14 @@ def active_spatial_editions(db):
     """Resolve all independently selectable region/layer pointers in one statement."""
     if not scoped_registry(db):
         return {}
-    rows = db.execute("""SELECT v.scope,s.snapshot_id,s.sha256,v.validation,s.status
+    rows = db.execute("""SELECT v.scope,s.snapshot_id,s.sha256,v.validation,s.status,s.reference_date,s.acquired_at
         FROM geo.planning_active_edition a JOIN geo.planning_validated_editions v
             ON (a.scope,a.snapshot_id)=(v.scope,v.snapshot_id)
         JOIN evidence.source_snapshots s ON s.snapshot_id=v.snapshot_id
         WHERE split_part(v.scope,':',1) IN ('parcel','building')""").fetchall()
-    return {scope: ((EditionRef(scope.split(':')[0], scope, report['edition'], snapshot, sha), report)
+    return {scope: ((EditionRef(scope.split(':')[0], scope, report['edition'], snapshot, sha, reference, acquired), report)
                     if status == 'observed' else None)
-            for scope, snapshot, sha, report, status in rows}
+            for scope, snapshot, sha, report, status, reference, acquired in rows}
 
 
 def resolve_planning_edition(db, *, selection):

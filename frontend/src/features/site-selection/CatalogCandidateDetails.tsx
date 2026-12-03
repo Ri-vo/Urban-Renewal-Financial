@@ -1,3 +1,4 @@
+import { ProjectEvidenceStatus } from './ProjectReviewEvidence';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { MarketLocation } from '../market/geographic-contract';
@@ -38,7 +39,7 @@ export type ProjectActions = {
   atlasProjects?: AtlasProjects;
   onLocate?: (project: AtlasProject) => void;
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
-  onProjectMarket?: (opener: HTMLElement, source: Source) => void;
+  onProjectMarket?: (opener: HTMLElement, source: Source, location?: MarketLocation) => void;
 };
 export type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'> & PfEvidenceApi;
 export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock, activeSnapshot, currentReview,
@@ -78,6 +79,11 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
   const source = record.source_snapshot;
   const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
+  const marketLocation = {
+    label: [record.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
+    point: marker?.position,
+    region: [record.raw_fields['시도'], record.raw_fields['시군구']].filter(Boolean).join(' ').trim(),
+  };
   const isActive = activeSnapshot !== undefined && activeSnapshot === lookup.source?.snapshot_id;
   function connect() {
     const selected = lookup.source;
@@ -91,9 +97,8 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <button type="button" className="secondary" onClick={onBack}>목록으로 돌아가기</button></div>
     <div className="cv-atlas-connection">
       {project ? <>
-        <strong>{project.status === 'partial' ? '부분 자료로 검토 가능' : '카탈로그 정보로 검토 가능'}</strong>
-        <p>{project.status === 'partial' ? '정비사업 검토에서 연결된 근거를 확인할 수 있습니다.'
-          : '상세 근거가 등록되지 않았습니다. 개발안과 사업수지 항목은 미입력으로 시작합니다.'}</p>
+        <strong>기준일 {project.catalog_date} 사업지 기록으로 검토 가능</strong>
+        <p>연결된 개발 자료는 초기 입력과 참조 근거에서 확인할 수 있습니다.</p>
         {isActive ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
           : connectLock ? <p>{connectLock}</p> : <>
             <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
@@ -102,18 +107,14 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
               {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
             </button>
           </>}
-        {lookup.source && onProjectMarket && <button type="button" onClick={event => {
-          if (lookup.source) onProjectMarket(event.currentTarget, lookup.source);
-        }}>이 사업지 시장 근거</button>}
       </> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
         : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
       {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}
     </div>
-    {onGeographicMarket && <button type="button" disabled={busy} onClick={event => onGeographicMarket(event.currentTarget, {
-      label: [record.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
-      point: marker?.position,
-      region: [record.raw_fields['시도'], record.raw_fields['시군구']].join(' ').trim(),
-    })}>위치·지역 시장 분석</button>}
+    {(onGeographicMarket || (lookup.source && onProjectMarket)) && <button type="button" disabled={busy} onClick={event => {
+      if (lookup.source && onProjectMarket) onProjectMarket(event.currentTarget, lookup.source, marketLocation);
+      else onGeographicMarket?.(event.currentTarget, marketLocation);
+    }}>이 사업지 시장 근거</button>}
     <dl className="cv-project-facts">
       <div><dt>지역</dt><dd>{record.raw_fields['시도']} {record.raw_fields['시군구']}</dd></div>
       <div><dt>사업 유형</dt><dd>{record.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>
@@ -137,10 +138,10 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
       <div><dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd></div>
     </dl>
 
+    {project && <ProjectEvidenceStatus project={project} />}
     {project?.identification && <details><summary>연결된 자료 확인 · {project.identification.state === 'ready'
       ? `${project.identification.relationships.length}건` : '조회 불가'}</summary>
       <p>사업지 연결 근거입니다. 후보·참고 자료는 공식 경계나 금융 약정의 확인이 아닙니다.</p>
-      {project.data_availability && <p>기본 정보: 사용 가능 · 공간: {project.data_availability.spatial === 'available' ? '자료 있음' : project.data_availability.spatial === 'reference' ? '참고 자료' : '미확인'} · 계획: {project.data_availability.planning === 'available' ? '자료 있음' : '미확인'} · 금융 근거: {project.data_availability.financial_evidence === 'available' ? '자료 있음' : project.data_availability.financial_evidence === 'reference' ? '참고 자료' : '미확인'}</p>}
       <ul>{project.identification.relationships.map((item, i) => <li key={`${item.dataset}:${item.edition}:${item.record_id}:${i}`}>
         {item.dataset} · {({ verified: '공식 확인', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보',
           conflicting: '충돌', missing: '미연결' } as const)[item.status]} · {item.source_status ?? '상태 미확인'} · {item.edition}
@@ -182,6 +183,5 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
     {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>
       필지번호 {row.pnu} · 근거 판본 {row.source_version}
     </li>)}</ul>}
-    <p>현재 사업 상태와 경제성은 미확인입니다.</p>
   </section>;
 }

@@ -3,7 +3,7 @@ from decimal import Decimal
 import re
 from urllib.parse import parse_qs
 
-from services.x1_consumer.claims import IDENTITY_VALUES
+from services.x1_consumer.claims import IDENTITY_VALUES, project_binding, selected_project
 from services.x1_consumer.sessions import SessionError
 
 from .analysis import (FILTER_KEYS, InvalidComparableSelection, evidence_version,
@@ -16,12 +16,27 @@ PUBLIC_ENTRY_KEYS = ('site', 'indicators', 'finance')
 QUERY_KEYS = FILTER_KEYS | {'site', 'area_m2', 'session_id', 'scenario_id', 'event_version', 'evidence_version'}
 
 
-def resolve_product_site(sites, envelope, scenario_id, requested_site=None):
+def resolve_product_site(sites, envelope, scenario_id, requested_site=None, *, allow_reference=False):
     view = envelope['view']
     if view['request']['scenario']['scenario_id'] != scenario_id:
         raise SessionError('market_scenario_changed', 409)
+    mapping = view.get('mapping') or {}
+    context = {'session_id': envelope['session_id'], 'scenario_id': scenario_id, 'event_version': envelope['event_version']}
     identity = view.get('claim_boundary', {}).get('verified_site_identity')
     if not identity or any(not identity.get(key) for key in IDENTITY_VALUES):
+        project = selected_project(view) if allow_reference and project_binding(view) else None
+        if project:
+            site = project['key']
+            entry = sites.get(site, {})
+            # Historical P32 official_ref uses the Seoul provider namespace.
+            # An exact retained review key and provider identifier are both required.
+            if (isinstance(entry, dict) and project['official_project_id']
+                    and entry.get('site', {}).get('official_ref') == ['seoul_cleanup', project['official_project_id']]):
+                if requested_site is not None and requested_site != site:
+                    raise SessionError('market_site_changed', 409)
+                return site, {**context, 'scope': 'reviewed_project_reference',
+                              'site_id': mapping['site_id'], 'site_version': mapping['site_version'],
+                              'source_snapshot': view['snapshot_id'], 'source_version': view['source']['source_version']}
         raise SessionError('market_site_binding_unverified', 409)
     expected = {key: identity[key] for key in IDENTITY_VALUES}
     matches = [key for key, entry in sites.items() if isinstance(entry, dict)
@@ -32,11 +47,8 @@ def resolve_product_site(sites, envelope, scenario_id, requested_site=None):
     site, = matches
     if requested_site is not None and site != requested_site:
         raise SessionError('market_site_changed', 409)
-    return site, {
-        'session_id': envelope['session_id'], 'scenario_id': scenario_id,
-        'event_version': envelope['event_version'],
-        **{key: identity[key] for key in ('site_id', 'site_version', 'source_snapshot', 'source_version')},
-    }
+    return site, {**context, **{key: identity[key] for key in
+                             ('site_id', 'site_version', 'source_snapshot', 'source_version')}}
 
 
 def _parse(query):
@@ -81,7 +93,7 @@ def dispatch(handler, query):
         if envelope is not None:
             if event is not None and int(event) != envelope['event_version']:
                 raise SessionError('market_scenario_changed', 409)
-            site, binding = resolve_product_site(sites, envelope, scenario, requested_site=site)
+            site, binding = resolve_product_site(sites, envelope, scenario, requested_site=site, allow_reference=True)
         if site not in sites:
             raise SessionError('unknown_market_site', 404)
         entry = sites[site]
@@ -106,8 +118,8 @@ def dispatch(handler, query):
                 raise SessionError('market_comparable_selection_out_of_scope', 400) from None
             except (KeyError, ValueError, TypeError, ArithmeticError):
                 raise SessionError('market_snapshot_unavailable', 503) from None
-        if binding:
-            if handler.store().get(session)['event_version'] != binding['event_version']:
+        if envelope is not None:
+            if handler.store().get(session)['event_version'] != envelope['event_version']:
                 raise SessionError('market_scenario_changed', 409)
             result['binding'] = binding
         return handler.respond(200, {**result, 'schema_version': SCHEMA_VERSION})

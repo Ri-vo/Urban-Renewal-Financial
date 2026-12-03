@@ -19,7 +19,7 @@ const validationLabels: Record<string, string> = {
 };
 type Api = ReturnType<typeof createApiClient>;
 export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure' | 'pfPreview' | 'pfApply'>;
-type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']>; verified?: boolean };
+type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']> };
 type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; disabled: boolean; onApply?: (reply: Session) => void; readOnly?: boolean };
 
 export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, readOnly = false }: Props) {
@@ -77,6 +77,12 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
               : '이 조건은 적용할 수 없습니다. 기준일과 공시의 값·출처를 확인해 주세요.');
         return;
       }
+      const basis = mode === 'project_specific' ? '선택 사업의 공시 조건' : '사용자 참조 가정';
+      const loan = preview.candidate?.loan_binding;
+      const identity = loan ? `
+시설 ${loan.facility_id} · 차주 ${loan.borrower_id}` : '';
+      if (!window.confirm(`${pfLabels[item.observation.field]} · ${String(item.observation.value)} ${item.observation.unit ?? ''}${identity}
+${basis}으로 적용할까요?`)) return;
       onApply(await api.pfApply(session, selection, preview.confirmation_token));
       setSelected(null);
     } catch {
@@ -94,7 +100,7 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
         label: '선택 사업지 연결 근거', load: page => api.pfSite(siteId, true, page),
       })}>연결 근거 조회</button>{' '}
       <button type="button" disabled={working} onClick={() => void run({
-        label: '공식 연결 공시', load: page => api.pfSite(siteId, false, page), verified: true,
+        label: '공식 연결 공시', load: page => api.pfSite(siteId, false, page),
       })}>공식 연결 조회</button>{' '}
       <button type="button" disabled={working} onClick={() => void run({
         label: '공식 연결 금융 사건', load: page => api.pfEvents(siteId, page),
@@ -166,7 +172,7 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
       {selected.observation.field === 'interest_rate' && mode === 'user_confirmed_reference' &&
         <p>선택한 공시 금리를 시뮬레이션의 연 금리 가정으로 사용합니다.</p>}
       {!selected.facility_id && <p>공시에 시설 식별자가 없어 다른 조건과 동일한 시설인지 확인할 수 없습니다.</p>}
-      {lookup?.verified && selected.project_relationship?.status === 'verified' && <label>적용 방식
+      {session && selected.site_links.some(link => link.status === 'verified' && link.site_id === session.view.mapping.site_id) && <label>적용 방식
         <select value={mode} onChange={event => setMode(event.target.value as PfSelection['mode'])}>
           <option value="user_confirmed_reference">사용자 참조 가정</option><option value="project_specific">검증된 사업별 조건</option>
         </select>

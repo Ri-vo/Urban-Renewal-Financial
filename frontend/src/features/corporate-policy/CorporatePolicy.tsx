@@ -134,6 +134,8 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
         <div className="cv-policy-actions"><button type="button" onClick={() => setDraft({ ...draft, conditions: [...draft.conditions, { id: newId(), metric: 'closing_cash', scope: 'project', unit: 'KRW', required: true, lower: { value: '0', inclusive: true } }] })}>조건 추가</button>
           <span className="cv-policy-spacer" /><button type="button" onClick={() => setDraft(null)}>편집 취소</button><button type="button" className="primary" onClick={save}>새 판본 저장</button></div></fieldset>
       : currentResult ? <div aria-live="polite" className="cv-policy-result">
+        {currentResult.conditions.some(condition => condition.evidence?.financing_constraint === 'violated') &&
+          <p role="alert">현재 가정에 금융 조건 위반이 있습니다. 개별 지표 충족 여부와 함께 확인하세요.</p>}
         <div className="cv-policy-summary">
           <span className={`cv-badge ${count(currentResult.conditions, true, 'not_met') ? 'cv-tone-bad' : 'cv-tone-ok'}`}>필수 미충족 {count(currentResult.conditions, true, 'not_met')}</span>
           <span className={`cv-badge ${count(currentResult.conditions, true, 'unknown') ? 'cv-tone-sand' : 'cv-tone-muted'}`}>필수 확인 필요 {count(currentResult.conditions, true, 'unknown')}</span>

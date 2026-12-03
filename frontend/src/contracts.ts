@@ -193,7 +193,16 @@ const retainedApproval = z.object({
     source_url: z.string(), source_sha256: snapshot, source_event: id, method: id,
   })).optional(),
 });
+const projectAssessment = z.object({
+  status: z.enum(['observed', 'reference', 'queryable', 'missing', 'unavailable']),
+  reason: id, coverage: id, use: id, count: counter.nullable(),
+  sources: z.array(z.object({
+    source_url: z.string().optional(), source_version: id.optional(), reference_date: z.string().optional(),
+    source_record_id: id.optional(), source_id: id.optional(), relationship: z.string().optional(),
+  })),
+});
 const projectReview = z.object({
+  assessment: z.record(z.string(), projectAssessment).optional(),
   catalog_id: id, key: id, official_project_id: id.nullable(),
   identity_url: officialUrl.nullable(), catalog_date: evidenceDate, status: z.enum(['partial', 'catalog_only']),
   spatial: z.array(projectObservation), finance: z.array(projectObservation),
@@ -337,7 +346,14 @@ const result = z.discriminatedUnion('status', [
   }),
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
-    binding: bindingSchema, economics: z.null(), periods: z.null(), reason: z.string().optional(),
+    binding: bindingSchema, economics: z.null(), periods: z.null(),
+    priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
+      price_krw: z.int(), amount_krw: z.int() })).optional(),
+    financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
+    scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
+    lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
+      economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),
+    reason: z.string().optional(),
   }),
 ]);
 export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });

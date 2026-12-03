@@ -26,14 +26,21 @@ def test_full_geometries_deduplicated_and_boundary_touch_excluded():
                     (building_edition, '{}'))
 
         class TempDb:
-            def execute(self, sql, params):
+            def transaction(self):
+                return raw.transaction()
+
+            def execute(self, sql, params=()):
+                if sql.startswith('SET TRANSACTION'):
+                    return None  # The temporary fixture is already in a transaction.
                 return raw.execute(sql.replace('geo.parcels', 'pg_temp.parcels').replace('geo.buildings', 'pg_temp.buildings'), params)
 
         @contextmanager
         def db():
             yield TempDb()
 
-        with patch('services.review_ui.spatial_summary.connection', db), patch('services.review_ui.spatial_summary.editions'):
+        with patch('services.review_ui.spatial_summary.connection', db), \
+                patch('services.review_ui.spatial_summary.active_spatial_editions', return_value={}), \
+                patch('services.review_ui.source_geo_postgres.editions'):
             multi = summary('pnu=1111010100100010000&pnu=1111010100100020000&pnu=1111010100100010000')
             empty = summary('pnu=1111010100100030000')
             duplicate = summary('pnu=1111010100100010000&pnu=1111010100100040000')

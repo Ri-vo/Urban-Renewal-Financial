@@ -31,7 +31,11 @@ def lookup(observation_id, *, connect=connection):
             links = pf_official_links(db, [link['site_id'] for link in item['site_links'] if link['status'] == 'verified'])
     if item is None:
         raise SessionError('pf_observation_not_found', 404)
-    item['official_links'] = [list(link) for link in links]
+    item['official_links'] = [list(pair) for pair in sorted({(site, official) for site, official, *_ in links if official})]
+    item['catalog_links'] = [
+        dict(site_id=site, catalog_id=catalog, evidence_snapshot=snapshot, catalog_raw_digest=raw_digest)
+        for site, _, catalog, snapshot, raw_digest in links
+    ]
     return item
 
 
@@ -62,19 +66,33 @@ def evaluate(envelope, selection, *, loader=lookup):
     assessment = assess(item, purpose=target, as_of=assessment_date, require_site=not reference,
                         information_cutoff=cutoff, carry_forward=carry, reference=reference)
     reasons = list(assessment['reasons'])
+    loan_binding = project = None
     if not reference:
-        identity = (view.get('claim_boundary') or {}).get('verified_site_identity') or {}
-        official_id = identity.get('official_site_id')
-        matching_sites = {link[0] for link in item['official_links'] if link[1] == official_id}
+        claims = view.get('claim_boundary') or {}
+        project = claims.get('reviewed_project_binding')
         verified_sites = {link['site_id'] for link in item['site_links'] if link['status'] == 'verified'}
-        if not official_id or len(matching_sites) != 1 or verified_sites != matching_sites:
+        if project:
+            bound = (project in item.get('catalog_links', [])
+                     and verified_sites == {project['site_id']}
+                     and view['request']['plan']['site_id'] == project['site_id'])
+        else:
+            # Already saved verified B1 adoptions retain their original binding.
+            official = (claims.get('verified_site_identity') or {}).get('official_site_id')
+            matching = {site for site, identifier in item.get('official_links', []) if identifier == official}
+            bound = bool(official and len(matching) == 1 and matching == verified_sites)
+        if not bound:
             reasons.append('verified_site_binding_required')
         loan = finance['loan']
-        if loan.get('facility_id') != item.get('facility_id'):
-            reasons.append('facility_binding_mismatch')
+        facility = item.get('facility_id')
         borrowers = {value for value in (row.get('borrower'), row.get('borrower_corp_code')) if value}
-        if borrowers and loan.get('borrower_id') not in borrowers:
+        can_bind = project and bound and facility and borrowers
+        if loan.get('facility_id') != facility and not (can_bind and loan.get('facility_id') == 'unknown'):
+            reasons.append('facility_binding_mismatch')
+        if borrowers and loan.get('borrower_id') not in borrowers and not (can_bind and loan.get('borrower_id') == 'unknown'):
             reasons.append('borrower_binding_mismatch')
+        if can_bind:
+            loan_binding = dict(facility_id=facility, borrower_id=loan['borrower_id'] if loan['borrower_id'] in borrowers
+                                else row.get('borrower_corp_code') or row['borrower'])
         if any(replaces_facility(rel, item['facility_id'], assessment_date, cutoff)
                for rel in item.get('relationships', [])):
             reasons.append('facility_replaced_before_calculation')
@@ -122,12 +140,16 @@ def evaluate(envelope, selection, *, loader=lookup):
             'evidence_status': assessment['evidence_status'], 'rule_version': assessment['rule_version'],
             'parser_version': row.get('parser_version'), 'source_verification_status': row.get('verification_status'),
         }
+        if project:
+            provenance['project_binding'] = project
         candidate = {'target': target, 'value': value,
                      'as_of': assessment_date if carry or reference else row['as_of_date'],
                      'status': 'assumed' if carry or reference else 'observed',
                      'source_ref': 'pf:' + item['observation_id'] + ':' + item['snapshot_id'],
                      'observation_id': item['observation_id'], 'rule_version': assessment['rule_version'],
                      'provenance': provenance, 'exposure_scope': exposure_scope(item)}
+        if loan_binding:
+            candidate['loan_binding'] = loan_binding
     token = digest([envelope['session_id'], selection, item, candidate]) if candidate else None
     return {'state': 'eligible' if candidate else 'ineligible', 'reasons': reasons,
             'candidate': candidate, 'confirmation_token': token,

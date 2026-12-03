@@ -88,7 +88,7 @@ def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
     assert all(point['state'] == 'calculated' for point in group['points'])
     assert prepare.call_count == 1
     assert sum(is_alternative(call.args[0]) for call in validate.call_args_list) == 3
-    assert validate.call_count == 7  # Two self-comparisons plus three alternatives.
+    assert validate.call_count == 5  # Two baseline checks plus three alternatives.
     assert store.risk_baseline(sid) == baseline
 
 
@@ -127,7 +127,7 @@ def test_existing_coverage_and_semantic_suppression(mode):
         return p
 
     store, sid = setup_store(factory)
-    if mode != 'partial':
+    if mode == 'unsupported':
         with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
             store.risk_baseline(sid)
         return
@@ -135,6 +135,12 @@ def test_existing_coverage_and_semantic_suppression(mode):
     group = store.run_risk(baseline, 'partial', 'sale_price', [0, 10],
                            goal={'metric': 'project_profit', 'target': 0})
     point = group['points'][0]
+    if mode == 'unknown':
+        assert point['metrics']['revenue']['alternative'] is not None
+        assert point['metrics']['maximum_cash_deficit']['alternative'] is None
+        assert point['monthly_deficits'] == []
+        assert group['boundary_candidate'] is None
+        return
     assert point['metrics']['project_profit'] == dict(baseline=None, alternative=None, delta=None,
                                                      reason='partial_coverage')
     assert point['metrics']['maximum_cash_deficit']['alternative'] == 808

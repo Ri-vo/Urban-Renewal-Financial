@@ -80,7 +80,13 @@ def test_catalog_project_session_and_uncalculated_management_reopen(monkeypatch,
                      'site_id':site['site_id'], 'use_fallback':False, 'confirm_assumptions':True}
         session = post('/api/review/sessions', selection)
         request = session['view']['request']
-        assert request['plan']['total_units'] is None
+        assert request['plan']['total_units'] == 1278
+        assert request['plan']['evidence_status'] == 'observed'
+        assert request['plan']['allocations']['general_sale'] is None
+        assert request['scenario']['price_rows'] is None
+        assert project['assessment']['market']['status'] == 'queryable'
+        assert session['view']['claim_boundary']['axes']['catalog']['reason'] == 'catalog_row_observed'
+        assert session['view']['claim_boundary']['legal_rule_active'] is False
         assert session['view']['screening_input']['redevelopment_type'] == 'housing_redevelopment'
         evidence = {'mode':'recorded','siteId':site['site_id'],'siteVersion':site['version'],
                     'sourceVersion':source['source_version'],'snapshot':source['snapshot_id']}
@@ -186,3 +192,24 @@ def test_identification_failure_log_excludes_connection_secrets(monkeypatch, cap
         assert secret not in caplog.text
     finally:
         identification._cache.clear()
+
+
+def test_assessment_preserves_relationships_and_partial_retrieval():
+    from services.review_ui.project_assessment import assess_project
+    project = {
+        'basic_information': {'fields': {'시도': '서울', '시군구': '구', '공급 예정 세대수': None},
+                              'catalog_edition': 'edition', 'source_url': 'https://example.test', 'reference_date': '2026-01-01'},
+        'observations': [], 'spatial': [], 'finance': [], 'notices': [],
+        'identity_url': None, 'official_project_id': None,
+        'identification': {'state': 'ready', 'relationships': [
+            {'dataset': 'pf:test', 'edition': 'pf-edition', 'record_id': str(i), 'status': status}
+            for i, status in enumerate(('verified', 'supported', 'candidate', 'ambiguous', 'conflicting'))]},
+        'external_evidence': {'contracts': [], 'approvals': [], 'contract_state': 'unavailable', 'approval_state': 'missing'},
+    }
+    result = assess_project(project, {}, packet_unavailable=True)
+    assert [ref['relationship'] for ref in result['pf']['sources']] == [
+        'verified', 'supported', 'candidate', 'ambiguous', 'conflicting']
+    assert result['pf']['status'] == 'reference'
+    assert result['finance']['coverage'] == 'partial'
+    assert result['planning']['status'] == 'unavailable'
+    assert result['market']['status'] == 'queryable'

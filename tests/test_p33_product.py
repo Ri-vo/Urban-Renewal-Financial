@@ -148,3 +148,71 @@ def test_selected_row_and_assumption_adoption_undo(server):
     assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
     command(server,edited,'undo')
     assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
+
+
+def test_reverse_search_uses_scoped_cost_without_opening_cash():
+    from domain.finance import p33_underwriting as engine
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.finance_input import model_request
+
+    request = model_request(build_pipeline(calculate=False).request)
+    request['finance']['opening_cash'].update(value=None, status='unknown')
+    model = dict(version=engine.VERSION, request=request, construction_total=None)
+    baseline = engine.forward(model)
+    assert baseline['economics'] is None and baseline['periods'] is None
+    assert engine.metric(baseline, 'finance_cost') == 8
+    assert engine.metric(baseline, 'closing_cash') is None
+    request['finance']['loan']['limit'].update(value=None, status='unknown')
+    assert engine.metric(engine.forward(model), 'finance_cost') == 8
+    result = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
+                           [('cost_before_finance', '<=', 100000)])
+    assert result['status'] == 'all_feasible' and result['best'] == 1
+
+
+def test_infeasible_debt_preserves_independent_metrics_but_search_rejects():
+    from domain.finance import p33_underwriting as engine
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.finance_input import model_request
+
+    request = model_request(build_pipeline(calculate=False).request)
+    request['finance']['loan']['limit']['value'] = 0
+    request['finance']['opening_cash'].update(value=None, status='unknown')
+    model = dict(version=engine.VERSION, request=request, construction_total=None)
+    result = engine.forward(model)
+    assert result['financing_constraints']['state'] == 'violated'
+    assert result['scoped_metrics']['cost_before_finance'] is not None
+    assert result['economics'] is None and result['periods'] is None
+    search = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
+                           [('cost_before_finance', '<=', 100000)])
+    assert search['status'] == 'infeasible'
+
+
+
+def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_apply(server):
+    from services.x1_consumer.p33 import evaluate_candidate, model_for, impact
+
+    def partial(_):
+        pipeline = fixture('gocheok')
+        pipeline.request.pop('semantic_scope')
+        pipeline.request['finance']['opening_cash'].update(value=None, status='unknown')
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    server.sessions = SessionStore(partial)
+    session = server.sessions.create('partial')
+    view = session['view']
+    assert view['result']['scoped_metrics'].get('revenue') is None
+    assert view['result']['scoped_metrics']['finance_cost'] is not None
+    path = session_path(session) + '/reverse/'
+    ref = call(server, path + 'baseline')['baseline']
+    query = request(ref, variable='annual_rate_bps', lower='500', upper='501',
+                    goals=[dict(metric='finance_cost', op='>=', value='0')])
+    reply = call(server, path + 'run', query)
+    assert reply['status'] == 'all_feasible'
+    selected = p33_underwriting.candidate(model_for(view), 'annual_rate_bps', 501, 0)
+    expected = evaluate_candidate(selected, view['request'])
+    assert reply['candidate']['metrics'] == impact(expected)['metrics']
+    assert reply['candidate']['metrics']['revenue'] is None
+    applied = call(server, path + 'apply', dict(baseline=ref, operation_id=query['operation_id'],
+                   candidate_hash=reply['candidate_hash'], confirmed=True))
+    assert impact(applied['view']['result'])['metrics'] == reply['candidate']['metrics']

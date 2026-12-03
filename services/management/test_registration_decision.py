@@ -81,3 +81,27 @@ def test_reference_conflicts_and_legacy_registration(registration_flow):
     assert service.registration_decision(legacy['id']) == {
         'status': 'unsupported', 'snapshot': None, 'reason': 'registration_decision_not_captured',
     }
+
+
+def test_registration_captures_scope_metrics_without_project_profit(registration_flow):
+    from services.x1_consumer.pipeline import Pipeline
+
+    service, store, body = registration_flow
+    def partial():
+        pipeline = build_pipeline(calculate=False)
+        pipeline.request['finance']['opening_cash'].update(value=None, status='unknown')
+        ticket = pipeline.begin()
+        assert pipeline.accept(Pipeline.execute(ticket, pipeline.screening_service))
+        return pipeline
+
+    session = store.create(build=partial)
+    view = session['view']
+    body['decision_reference'].update(session_id=session['session_id'],
+                                      event_version=session['event_version'],
+                                      input_hash=view['result']['binding']['input_hash'])
+    body['baseline']['finance_input'] = view['request']
+    project, _ = service.register(body, resolve_session=store.get)
+    source = service.financial_comparison(project['id'])['finance']['baseline']
+    assert source['scoped_metrics']['revenue'] == view['result']['scoped_metrics']['revenue']
+    assert source['project_profit']['value'] is None
+    assert source['periods']['value'] is None

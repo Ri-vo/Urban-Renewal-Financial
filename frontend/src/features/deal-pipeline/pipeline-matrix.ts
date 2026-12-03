@@ -11,7 +11,7 @@ export type DealSource = { state: 'unbound' | 'unavailable'; reason: string } | 
 export type DealSourceReview = { deal: DealCase; source: DealSource };
 
 // Resolve only the explicit per-Case draft selection; names/addresses/hints never bind a Site.
-export async function resolveDealSource(deal: DealCase, raw: string | null, inspect: Inspect, signal?: AbortSignal): Promise<DealSource> {
+export async function resolveDealSource(deal: DealCase, raw: string | null, inspect: Inspect, signal?: AbortSignal, inspectProject?: (catalogId: string, signal?: AbortSignal) => ReturnType<Inspect>): Promise<DealSource> {
   const draft = reviewState.restoreInputs(raw);
   const selection = draft?.sourceSelection;
   if (!draft || !selection) return { state: 'unbound', reason: '원천 명시 선택 없음 · 수동 제안은 공식 Site와 자동 연결하지 않습니다.' };
@@ -20,7 +20,8 @@ export async function resolveDealSource(deal: DealCase, raw: string | null, insp
     input.scenario.plan_version === input.plan.version)) {
     return { state: 'unavailable', reason: '제안 입력의 Site/Plan 결속 불일치 · 기존 근거와 자동 연결하지 않습니다.' };
   }
-  const response = (await inspect(selection.source_case, signal)).response;
+  const response = (await (selection.catalog_id && inspectProject
+    ? inspectProject(selection.catalog_id, signal) : inspect(selection.source_case, signal))).response;
   const source = selection.use_fallback ? response.fallback : response;
   if (source && (source.state === 'stale' || source.freshness.retrieval === 'stale' || source.freshness.reference === 'stale')) {
     return { state: 'unavailable', reason: '원천 최신성 확인 필요 · 다시 조회·선택하세요.' };
@@ -28,6 +29,7 @@ export async function resolveDealSource(deal: DealCase, raw: string | null, insp
   if (!source || source.snapshot_id !== selection.source_snapshot ||
       draft.sourceSnapshot !== source.snapshot_id ||
       // Review selection.py owns this explicit Plan provenance prefix; it is not a B1 edition.
+      !(selection.catalog_id && source.project_review?.catalog_id === selection.catalog_id) &&
       ![draft.restoreA, draft.restoreB].every(input => input.plan.source_version === 'assumed-plan@' + source.source_version)) {
     return { state: 'unavailable', reason: '저장한 원천 판본·snapshot과 현재 자료가 다름 · 다시 조회·선택하세요.' };
   }
@@ -38,7 +40,10 @@ export async function resolveDealSource(deal: DealCase, raw: string | null, insp
     return { state: 'unavailable', reason: '제안에 기록된 Site/원천 판본과 현재 자료가 다름 · 다시 확인하세요.' };
   }
   const verified = verifiedSiteIdentitySchema.safeParse(row.verified_site_identity);
-  const identityIssue = identity && (
+  const reviewedMatches = identity?.reviewedCatalog && source.project_review?.catalog_id === selection.catalog_id &&
+    source.project_review?.official_project_id === identity.officialId &&
+    source.project_review?.assessment?.identity?.sources.some(ref => ref.source_version === identity.edition);
+  const identityIssue = identity && !reviewedMatches && (
     source.state !== 'ready' || source.freshness.retrieval !== 'current' || source.freshness.reference !== 'current' ||
     !verified.success || verified.data.site_id !== row.site_id || verified.data.site_version !== row.version ||
     verified.data.source_snapshot !== source.snapshot_id || verified.data.source_version !== source.source_version ||

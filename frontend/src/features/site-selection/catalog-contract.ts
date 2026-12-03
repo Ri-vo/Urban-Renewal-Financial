@@ -32,6 +32,7 @@ export type CatalogRecord = z.infer<typeof recordSchema>;
 export const atlasProjectsSchema = z.object({
   state: z.enum(['ok', 'partial', 'unavailable']),
   catalog_edition: z.string().optional(),
+  coverage: z.object({ catalog_rows: z.number(), located_rows: z.number(), displayed_rows: z.number() }).optional(),
   projects: z.array(z.object({
     record: recordSchema,
     position: z.tuple([z.number().min(124).max(132), z.number().min(32).max(40)]),

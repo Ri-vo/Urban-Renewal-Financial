@@ -10,6 +10,7 @@ const amount = z.discriminatedUnion('status', [
   z.object({ status: z.enum(['missing', 'not_calculated', 'unsupported', 'stale', 'not_applicable']), value: z.null(), reason: z.string(), comparison_basis: basis.optional() }),
 ]);
 const projection = z.object({
+  scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
   project_profit: amount,
   first_shortfall_month: z.object({ status: z.string(), value: z.string().nullable(), reason: z.string().nullable() }),
   first_shortfall_amount: amount,

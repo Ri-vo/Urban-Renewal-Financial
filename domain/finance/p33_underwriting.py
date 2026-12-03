@@ -13,6 +13,7 @@ DIRECTIONS = {
     'annual_rate_bps': 'max',
 }
 METRICS = {
+    'revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost',
     'project_profit', 'profit_margin', 'maximum_cash_deficit', 'closing_cash',
     'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid',
 }
@@ -32,8 +33,12 @@ def forward(model):
 
 
 def metric(result, name):
+    if result['status'] == 'blocked_missing_inputs':
+        return result.get('scoped_metrics', {}).get(name)
     if result['status'] != 'calculated':
         return None
+    if name in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost'):
+        return result['economics'][name]
     if name == 'project_profit':
         return result['economics'][name]
     if name == 'profit_margin':
@@ -72,7 +77,7 @@ def _set_candidate(updated, variable, value, price_row):
         target.update(value=value, status='assumed', note=note)
 
 
-def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpoint=None):
+def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpoint=None, evaluator=forward):
     """Exhaustive finite search, with supported metrics ANDed for each candidate."""
     if variable not in DIRECTIONS or any(type(v) is not int for v in (lower, upper, step)):
         raise dev1.ContractError('invalid_search_domain')
@@ -95,8 +100,8 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
         raise dev1.ContractError('unsupported_construction_variable')
     if variable == 'annual_rate_bps' and model['request']['finance']['loan']['interest_mode'] != 'opening_balance_rate':
         raise dev1.ContractError('rate_does_not_drive_interest')
-    baseline = forward(model)
-    if baseline['status'] != 'calculated':
+    baseline = evaluator(model)
+    if baseline['status'] != 'calculated' and not baseline.get('scoped_metrics'):
         return dict(status='incomplete', best=None, evaluations=[], regions=[])
     if any(metric(baseline, name) is None for name, _, _ in targets):
         return dict(status='unsupported_metric', best=None, evaluations=[], regions=[])
@@ -110,11 +115,13 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
             checkpoint()
         try:
             _set_candidate(working, variable, value, price_row)
-            result = forward(working)
+            result = evaluator(working)
         except dev1.ContractError as ex:
             if str(ex) in ('loan_limit_exceeded', 'draw_outside_loan_window', 'repayment_exceeds_debt'):
                 return dict(value=value, state='infeasible', reason=str(ex))
             raise
+        if result.get('financing_constraints', {}).get('state') == 'violated':
+            return dict(value=value, state='infeasible', reason=result['reason'])
         values = {name: metric(result, name) for name, _, _ in targets}
         if any(v is None for v in values.values()):
             return dict(value=value, state='unknown', metrics=values)

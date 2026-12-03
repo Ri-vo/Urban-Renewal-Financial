@@ -381,6 +381,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       ? <p className="cv-small" role="status">정비사업 위치 자료를 불러올 수 없습니다.</p>
       : projectReply && <details className="cv-small">
         <summary>정비사업 위치 {projectReply.projects.length}건{projectReply.state === 'partial' && ' · 일부 위치 근거 조회 불가'}</summary>
+        {projectReply.coverage && <p>카탈로그 {projectReply.coverage.catalog_rows.toLocaleString('ko-KR')}건 중
+          위치 근거 {projectReply.coverage.located_rows.toLocaleString('ko-KR')}건 · 표시 {projectReply.coverage.displayed_rows.toLocaleString('ko-KR')}건</p>}
         <ul>{projectReply.projects.map(project => <li key={project.record.catalog_id}>
           <button type="button" className="cv-link-button" disabled={busy}
             onClick={() => { setMapFull(false); onProject?.(project); }}>{project.record.raw_fields['구역명칭']} · {locationLabels[project.location.kind]}</button>

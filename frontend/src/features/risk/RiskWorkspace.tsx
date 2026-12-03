@@ -108,7 +108,7 @@ function Results({ group, attempt, saleScope }: { group: Finished; attempt: Atte
     <div className="risk-table" role="region" aria-label="스크롤 가능한 민감도 결과 표" tabIndex={0}>
       <table><caption>{label} · 입력 순서</caption>
         <thead><tr>{['조건', '기준 → 실험 · 변화량', 'Run · 상태', '사업이익 (원)', '최대 부족액 (원)',
-          '최초 부족 월', ...(goal ? ['목표 충족'] : [])].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          '최초 부족 월', ...(group.points.some(point => point.metrics?.revenue) ? ['범위 지표 (원)'] : []), ...(goal ? ['목표 충족'] : [])].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{group.points.map((point, index) => {
           const metrics = point.metrics;
           const change = point.baseline_value === null ? null : riskChange(point.baseline_value, point.value);
@@ -120,7 +120,11 @@ function Results({ group, attempt, saleScope }: { group: Finished; attempt: Atte
               {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
             <td>{metricText(metrics?.project_profit)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
-            <td>{metrics ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
+            <td>{metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
+            {group.points.some(point => point.metrics?.revenue) && <td>{([
+              ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
+              ['이자·수수료', metrics?.finance_cost], ['상환 전 차입', metrics?.peak_debt_before_repayment],
+            ] as const).filter(([, metric]) => metric?.reason === null).map(([label, metric]) => <div key={label}>{label} {metricText(metric)}</div>)}</td>}
             {goal && <td>{goalMet === null ? '미산정' : goalMet ? '충족' : '미충족'}</td>}
           </tr>;
         })}</tbody>
@@ -140,7 +144,7 @@ function metricText(metric: NonNullable<Finished['points'][number]['metrics']>[M
 }
 
 export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createApiClient>; session: Session | null }) {
-  const result = reviewState.currentResult(session);
+  const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
   const [loader] = useState(() => new LatestRequest());
   const [runner] = useState(() => new LatestRequest());
   const [baseline, setBaseline] = useState<RiskBaseline | null>(null);
@@ -209,7 +213,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   return <>
     <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
     <p>만기와 인출 시점 변경은 <button type="button" onClick={() => document.getElementById('finance-detailed-inputs')?.scrollIntoView({behavior:'smooth'})}>상세 금융 가정의 월별 일정 열기</button>에서 수정 후 재계산하고 기준안과 비교하세요. 인출 지연은 입력한 단일 대출 일정의 시나리오이며 실제 본PF 전환이나 차환 현금흐름을 추정하지 않습니다. 사업관리의 브릿지 만기·본PF 예정일은 별도 일정 위험 조건입니다.</p>
-    <p>기준 만기 미상환 월: {result.periods.filter(row => row.maturity_unpaid).map(row => row.month).join(', ') || '없음'} · 종료 차입잔액 {comparisonAmount(result.closing_debt)}원</p>
+    <p>기준 만기 미상환 월: {result.periods?.filter(row => row.maturity_unpaid).map(row => row.month).join(', ') || (result.periods ? '없음' : '미산정')} · 종료 차입잔액 {comparisonAmount(result.status === 'calculated' ? result.closing_debt : Number(result.scoped_metrics?.closing_debt ?? NaN))}원</p>
     <details><summary>기준 금융 가정과 근거</summary>
       <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly disabled={false}
         siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
@@ -227,9 +231,9 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     </details>
     <dl aria-label="민감도 기준 지표">
       <div><dt>기준 사업이익 (원)</dt><dd>{coverage === 'partial' ?
-        '미산정 · partial_coverage' : comparisonAmount(result.economics.project_profit)}</dd></div>
-      <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.maximum_cash_deficit)}</dd></div>
-      <div><dt>기준 최초 부족 월</dt><dd>{shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null)}</dd></div>
+        '미산정 · partial_coverage' : comparisonAmount(result.economics?.project_profit ?? null)}</dd></div>
+      <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
+      <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>
     <form onSubmit={event => {
       event.preventDefault();

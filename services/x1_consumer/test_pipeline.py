@@ -76,7 +76,7 @@ class PipelineTests(unittest.TestCase):
         request=json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
         self.pipeline.edit(self.pipeline.revision, request); self.attach()
         self.assertTrue(self.pipeline.accept(self.run_current()))
-        self.assertEqual(self.pipeline.view()['claim_boundary']['axes']['finance_input']['reason'], 'not_calculable')
+        self.assertEqual(self.pipeline.view()['claim_boundary']['axes']['finance_input']['reason'], 'scoped_metrics_available')
         for source_state, reason in [('empty','filter_empty'),('auth_error','auth_error'),
                                       ('timeout','timeout'),('stale','stale'),('unsupported','unsupported')]:
             v=self.pipeline.view(); v['source']['state']=source_state;v['source']['records']=[]

@@ -1,5 +1,5 @@
 """Candidate B1 -> B2 -> DEV1 consumer; legal and financial claims stay separate."""
-from copy import deepcopy
+from copy import copy, deepcopy
 from services.data_adapter.service import digest
 from services.screening_adapter.service import CONTRACT_VERSION
 from .session import Session
@@ -60,6 +60,15 @@ class Pipeline(Session):
         else:
             self._clear_screening()
 
+    def _execution_snapshot(self):
+        """Owned calculation inputs, without the unused Undo history."""
+        snapshot = copy(self)
+        snapshot.__dict__ = deepcopy({key: value for key, value in vars(self).items()
+                                      if key not in ('screening_service', 'history')})
+        snapshot.screening_service = self.screening_service
+        snapshot.history = []
+        return snapshot
+
     def begin(self):
         from services.review_ui.pf_adoption import validate_bound
         validate_bound(self.view())
@@ -67,9 +76,10 @@ class Pipeline(Session):
             raise ValueError('screening_attachment_required')
         screening_binding=self.screening_service.snapshot_binding(self.screening_input,self.rule_id)
         finance_ticket = super().begin()
-        ticket = deepcopy(dict(finance=finance_ticket, screening_input=self.screening_input,
-                               rule_id=self.rule_id, screening_mapping=self.screening_mapping,
-                               screening_expected_binding=screening_binding))
+        # Session.begin already owns the finance ticket's input copy.
+        ticket = dict(finance=finance_ticket, **deepcopy(dict(screening_input=self.screening_input,
+                      rule_id=self.rule_id, screening_mapping=self.screening_mapping,
+                      screening_expected_binding=screening_binding)))
         self.flow_pending = digest(ticket)
         self.screening_result = None
         return ticket

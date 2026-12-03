@@ -65,7 +65,7 @@ class Pipeline(Session):
         validate_bound(self.view())
         if self.screening_input is None:
             raise ValueError('screening_attachment_required')
-        screening_binding=self.screening_service.evaluate(self.screening_input,self.rule_id)['binding']
+        screening_binding=self.screening_service.snapshot_binding(self.screening_input,self.rule_id)
         finance_ticket = super().begin()
         ticket = deepcopy(dict(finance=finance_ticket, screening_input=self.screening_input,
                                rule_id=self.rule_id, screening_mapping=self.screening_mapping,

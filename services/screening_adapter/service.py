@@ -151,6 +151,21 @@ class ScreeningService:
                 "hold": {"active": True, "reasons": ["R2_legal_evidence_pending", "V1_independent_validation_pending"],
                          "merge_allowed": False, "legal_approval": False}}
 
+    def snapshot_binding(self, input_payload, rule_id):
+        """Identify a server rule/input snapshot without evaluating its outcome.
+
+        This is not an acceptance or validation of numeric/legal results. Callers
+        must still evaluate and accept at their execution/commit boundaries.
+        """
+        try:
+            rule, data = self._construct(input_payload, rule_id)
+            return dict(site_id=data.site_id, site_version=data.site_version,
+                        plan_version=data.plan_version, rule_id=rule.rule_id,
+                        rule_version=rule.rule_version, snapshot_digest=digest(rule, data))
+        except Exception:
+            # Match the absent binding of unsupported/malformed evaluations.
+            return None
+
     def evaluate(self, input_payload, rule_id, *, expected_site_version=None,
                  expected_plan_version=None, previous=None):
         """Evaluate one condition; previous enables exact-snapshot invalidation.

@@ -14,14 +14,10 @@ class RequestCapacity:
     def _next(self):
         if sum(self._active.values()) >= self.size:
             return None
-        # A workspace may borrow the entire capacity when alone. When another
-        # workspace waits, leave the next available slots to that workspace.
-        for entry in self._waiting:
-            _, owner = entry
-            competing = any(other != owner for _, other in self._waiting)
-            if not competing or self._active.get(owner, 0) < max(1, self.size - 2):
-                return entry
-        return None
+        # Prefer the waiting workspace with the fewest running requests.
+        # min() preserves arrival order for equal counts and within a workspace.
+        # A workspace can still borrow every slot when no other workspace waits.
+        return min(self._waiting, key=lambda entry: self._active.get(entry[1], 0), default=None)
 
     def acquire(self, owner):
         deadline = monotonic() + self.wait
@@ -33,13 +29,17 @@ class RequestCapacity:
             self._waiting.append(entry)
             self._condition.notify_all()
             try:
+                first_attempt = True
                 while True:
+                    remaining = deadline - monotonic()
+                    if not first_attempt and remaining <= 0:
+                        return False
+                    first_attempt = False
                     if self._next() is entry:
                         self._waiting.remove(entry)
                         self._active[owner] = self._active.get(owner, 0) + 1
                         self._condition.notify_all()
                         return True
-                    remaining = deadline - monotonic()
                     if remaining <= 0:
                         return False
                     self._condition.wait(remaining)

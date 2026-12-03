@@ -62,6 +62,60 @@ def test_queue_and_per_workspace_limits_and_expiration_release_waiters():
         gate.release('b')
 
 
+def test_third_workspace_gets_a_slot_before_an_already_busy_queued_workspace():
+    gate = RequestCapacity(wait=2)
+    for _ in range(6):
+        assert gate.acquire('a')
+    for _ in range(2):
+        assert gate.acquire('b')
+    with ThreadPoolExecutor(2) as pool:
+        a = pool.submit(gate.acquire, 'a')
+        waiters(gate, 1)
+        c = pool.submit(gate.acquire, 'c')
+        waiters(gate, 2)
+        gate.release('a')
+        try:
+            assert c.result(1)
+            assert not a.done()
+        finally:
+            # Release all held capacity even if admission ordering regresses.
+            for owner in ('a', 'b', 'c'):
+                with gate._condition:
+                    count = gate._active.get(owner, 0)
+                for _ in range(count):
+                    gate.release(owner)
+        assert a.result(1)
+    while gate._active.get('a', 0):
+        gate.release('a')
+    assert gate._active == {} and gate._waiting == []
+
+
+def test_slot_available_after_deadline_does_not_admit_an_expired_request(monkeypatch):
+    from services.review_ui import request_capacity
+
+    now = [0.0]
+    monkeypatch.setattr(request_capacity, 'monotonic', lambda: now[0])
+    gate = RequestCapacity(1, wait=0.5)
+    assert gate.acquire('a')
+
+    def delayed_wakeup(timeout):
+        now[0] = 1.0
+        gate.release('a')
+
+    monkeypatch.setattr(gate._condition, 'wait', delayed_wakeup)
+    assert not gate.acquire('b')
+    assert gate._active == {} and gate._waiting == []
+
+
+def test_zero_wait_allows_only_immediately_available_capacity():
+    gate = RequestCapacity(1, wait=0)
+    assert gate.acquire('a')
+    assert not gate.acquire('b')
+    gate.release('a')
+    assert gate.acquire('b')
+    gate.release('b')
+
+
 @pytest.mark.parametrize('queued', [False, True])
 def test_twelve_http_requests_preserve_payload_and_recover_from_eight_active(server, monkeypatch, queued):
     cookie, _ = visit(server)

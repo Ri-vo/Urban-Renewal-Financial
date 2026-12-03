@@ -2,10 +2,11 @@
 import json
 import os
 import re
-import unicodedata
 from urllib.parse import parse_qs, urlencode
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+from domain.korean_identifiers import legacy_address_normalize, legacy_lot_address, build_pnu
 
 from .atlas_parcels import InventoryUnavailable, collection
 
@@ -16,23 +17,11 @@ LIMIT = 20
 
 
 def normalize(value):
-    if not isinstance(value, str):
-        return ''
-    parts = unicodedata.normalize('NFKC', value).split()
-    if not parts:
-        return ''
-    parts[0] = {'서울': '서울특별시', '서울시': '서울특별시', '경기': '경기도'}.get(parts[0], parts[0])
-    return ' '.join(parts)
+    return legacy_address_normalize(value)
 
 
 def lot_address(value):
-    match = LOT.fullmatch(normalize(value))
-    if not match:
-        return None
-    locality, mountain, main, sub = match.groups()
-    if not int(main):
-        return None
-    return f'{locality} {"산" if mountain else ""}{int(main)}' + (f'-{int(sub)}' if sub and int(sub) else '')
+    return legacy_lot_address(value)
 
 
 def parse_search(query):
@@ -51,7 +40,7 @@ def primary_pnu(row):
             or not re.fullmatch(r'[0-9]{1,4}', main) or not int(main)
             or not re.fullmatch(r'[0-9]{1,4}', sub)):
         return None
-    return code + ('2' if mountain == '1' else '1') + main.zfill(4) + sub.zfill(4)
+    return build_pnu(code, '2' if mountain == '1' else '1', int(main), int(sub))
 
 
 def official_address_search(keyword):

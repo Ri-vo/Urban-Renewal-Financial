@@ -5,6 +5,8 @@ from decimal import Decimal, InvalidOperation
 import re
 from statistics import median
 
+from domain.korean_identifiers import validate_pnu
+
 from .selection import distance_m, select
 from .supply import canonical_name, normalize
 
@@ -15,7 +17,7 @@ def lot_pnu(raw):
     parts = [raw.get(key) for key in fields]
     if all(isinstance(value, str) and re.fullmatch(pattern, value)
            for value, pattern in zip(parts, patterns)) and parts[3] != '0000':
-        return ''.join(parts)
+        return validate_pnu(''.join(parts))
     return None
 
 

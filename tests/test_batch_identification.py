@@ -105,3 +105,107 @@ def test_official_index_and_ambiguity_are_preserved(tmp_path):
     save_snapshot(outcome, path)
     assert for_official(read_snapshot(path), 'authority', 'x')[0]['status'] == 'ambiguous'
     assert for_official(read_snapshot(path), 'wrong', 'x') == []
+
+
+def test_pf_prior_sources_are_scoped_to_the_observation():
+    from services.source_geo.batch_candidate_evidence import eligible_pf_priors
+
+    valid = dict(catalog_id='e:805', source='experiments/r10-c1/case_matrix.csv:C1-C10',
+                 source_project='서울 광진구 자양5구역')
+    contaminated = dict(catalog_id='e:1248', source='experiments/r10-c3/case_matrix.csv:C3-C06',
+                        source_project='서울 마포구 합정7구역')
+    prior = [dict(status='ambiguous', evidence={'sources': [valid, contaminated]})]
+    case = dict(reference=valid['source'], name=valid['source_project'])
+    assert eligible_pf_priors({'borrower': '자양파이브피에프브이'}, case, {}, prior) == ([valid], False)
+    assert eligible_pf_priors({'borrower': '빌더스개발원'}, None, {}, prior) == ([], False)
+    assert prior[0]['evidence']['sources'] == [valid, contaminated]
+
+
+def _pf_row(key, site=None, borrower=None, facility=None, status='matched_expected'):
+    return dict(dataset='pf:r10-c1', edition='locked', record_id=key, names=(site or borrower or '',),
+                facility_id=facility, observation={'source_site': site, 'borrower': borrower},
+                provenance={'source_location': f'notice.xml#L{key}'}, source_status=status)
+
+
+def _catalog_row(key, name, district='광진구', kind='2)재개발(도시정비)'):
+    return dict(snapshot_id='catalog', source_row=key, project_name=name,
+                jurisdiction=('서울특별시', district), project_type=kind)
+
+
+def test_explicit_project_labels_preserve_district_type_and_subdistrict():
+    catalog = [_catalog_row(1, '자양5재정비촉진'), _catalog_row(2, '자양5재정비촉진', district='구로구'),
+               _catalog_row(3, '봉천제4-1-3', district='관악구'),
+               _catalog_row(4, '봉천제4-1-3', district='관악구', kind='재건축'),
+               _catalog_row(5, '반포주공1단지(1,2,4주구)', district='서초구')]
+    inputs = [_pf_row('1', site='서울 광진구 자양동 680-81 일대 자양5구역'),
+              _pf_row('2', borrower='봉천제4의1의3구역주택재개발정비사업조합'),
+              _pf_row('3', site='서울 광진구 자양5구역제2지구'),
+              _pf_row('4', borrower='반포주공1단지주택재건축정비사업조합'),
+              _pf_row('5', site='서울 광진구 자양5구역', status='mismatch_or_missing')]
+    rows = identify(catalog, inputs)['results']
+    assert [(r['status'], [c['catalog_id'] for c in r['candidates']]) for r in rows] == [
+        ('candidate', ['catalog:1']), ('candidate', ['catalog:3']),
+        ('missing', []), ('missing', []), ('missing', []),
+    ]
+
+
+def test_reviewed_facility_share_requires_location_borrower_and_no_contradiction():
+    catalog = [_catalog_row(1, '자양5재정비촉진')]
+    donor = _pf_row('1', '서울 광진구 자양5구역', '자양파이브피에프브이㈜', 'reviewed:facility')
+    same = _pf_row('2', borrower='자양파이브피에프브이', facility='reviewed:facility')
+    other_borrower = _pf_row('3', borrower='자양5구역피에프브이', facility='reviewed:facility')
+    other_facility = _pf_row('4', borrower='자양파이브피에프브이', facility='matched:facility')
+    blocked = _pf_row('5', borrower='자양파이브피에프브이', facility='reviewed:facility', status='blocked_fail_closed')
+    rows = identify(catalog, [same, other_borrower, other_facility, blocked, donor])['results']
+    assert [r['status'] for r in rows] == ['candidate', 'missing', 'missing', 'missing', 'candidate']
+    candidate, = rows[0]['candidates']
+    assert candidate['method'] == 'reviewed_facility_candidate'
+    assert candidate['candidate_evidence'][0]['record_id'] == '1'
+    assert candidate['candidate_evidence'][0]['edition'] == 'locked'
+    conflict = _pf_row('6', '경기 이천시 부발읍 아미리 737-6 일원', facility='reviewed:facility')
+    assert identify(catalog, [donor, conflict, same])['results'][2]['status'] == 'missing'
+
+
+def test_retained_zone_actors_require_exact_catalog_and_case_table_bytes():
+    from hashlib import sha256
+    from pathlib import Path
+    from services.source_geo.batch_candidate_evidence import retained_zone_actors
+    from services.source_geo.pf_site_mapping import retained_cases
+    from services.source_geo.redevelopment_seed import CATALOG_EDITION
+
+    root = Path(__file__).resolve().parents[1] / 'experiments'
+    path = 'experiments/r10-c1/case_matrix.csv'
+    hashes = {path: sha256((root.parent / path).read_bytes()).hexdigest()}
+    cases, _ = retained_cases(root)
+    site = dict(_catalog_row(805, '자양5재정비촉진'), snapshot_id=CATALOG_EDITION)
+    assert not retained_zone_actors([_catalog_row(805, site['project_name'])], cases, hashes)
+    assert not retained_zone_actors([site], cases, {})
+    actors = retained_zone_actors([site], cases, hashes)
+    one = _pf_row('1', borrower='자양파이브피에프브이(주)')
+    two = _pf_row('2', borrower='자양5구역피에프브이')
+    wrong = _pf_row('3', site='서울 서울시 다른 사업지', borrower='자양파이브피에프브이')
+    rows = identify([site], [one, two, wrong], zone_actors=actors)['results']
+    assert [r['status'] for r in rows] == ['candidate', 'candidate', 'missing']
+    assert [r['candidates'][0]['candidate_evidence'][0]['case_id'] for r in rows[:2]] == [
+        'C1-C10', 'C1-C10adj',
+    ]
+    assert rows[0]['facility_id'] is None and rows[1]['facility_id'] is None
+
+
+def test_legal_association_display_variants_keep_lot_and_project_qualifiers():
+    catalog = [_catalog_row(1, '수택E'), _catalog_row(2, '도마·변동1'),
+               _catalog_row(3, '사창제2공구B블럭', kind='재건축'),
+               _catalog_row(4, '사창제2공구A블럭', kind='재건축'),
+               _catalog_row(5, '주공4단지구역', district='과천시', kind='재건축'),
+               _catalog_row(6, '주공4단지구역', district='의왕시', kind='재건축'),
+               _catalog_row(7, '불광제5'), _catalog_row(8, '뉴타운맨션삼호아파트', kind='재건축'),
+               _catalog_row(9, '가락삼익맨숀', kind='재건축')]
+    labels = ('수택E구역주택재개발정비사업조합', '도마변동1재정비촉진구역주택재개발정비사업조합',
+              '사창제2공구비블럭주택재건축정비사업조합', '과천주공4단지주택재건축정비사업조합',
+              '불광동제5구역재개발사업조합', '뉴타운맨션삼호아파트지구 주택재건축정비사업조합',
+              '가락삼익맨숀아파트재건축정비사업조합')
+    inputs = [_pf_row(str(i), borrower=label) for i, label in enumerate(labels)]
+    result = identify(catalog, inputs)['results']
+    assert [[c['catalog_id'] for c in r['candidates']] for r in result] == [
+        ['catalog:1'], ['catalog:2'], ['catalog:3'], ['catalog:5'], ['catalog:7'], ['catalog:8'], ['catalog:9'],
+    ]

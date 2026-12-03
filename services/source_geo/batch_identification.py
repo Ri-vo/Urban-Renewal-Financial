@@ -10,11 +10,17 @@ from pathlib import Path
 from time import perf_counter
 
 from domain.korean_identifiers import legacy_lot_address
+from services.source_geo.batch_candidate_evidence import (
+    ProjectLabelIndex, eligible_pf_priors, match_retained_zone_actors, retained_zone_actors,
+    sale_title_ref, share_reviewed_facility_candidates, workbook_refs,
+)
+from services.source_geo.pf_ingest import compact
+from services.source_geo.pf_site_mapping import retained_cases
 from services.source_geo.site_identity import (CatalogScope, CandidateSignals, SiteRef,
     build_candidate_index, find_candidates, resolve_sites)
 
 
-def identify(catalog, observations, resolutions=()):
+def identify(catalog, observations, resolutions=(), *, zone_actors=None):
     """Identify observations against one indexed catalog; preserve observation grain.
 
     Each input has dataset, edition, record_id and names; optional jurisdiction,
@@ -22,6 +28,7 @@ def identify(catalog, observations, resolutions=()):
     No database writes or consumer-specific adoption decisions are made.
     """
     index = build_candidate_index(catalog)
+    project_labels = ProjectLabelIndex(catalog)
     address_index = defaultdict(list)
     for row in catalog:
         for value in row.get('addresses', ()):
@@ -63,6 +70,16 @@ def identify(catalog, observations, resolutions=()):
                                          'same_address': bool(prior.get('same_parcel')),
                                          'method': ('retained_pf_candidate' if obs['dataset'].startswith('pf:')
                                                     else 'retained_reference_candidate')})
+        if not matches and not ref and not obs.get('conflicting_refs') and obs['dataset'].startswith('pf:'):
+            for row, method, evidence in project_labels.candidates(obs):
+                cid = f"{row['snapshot_id']}:{row['source_row']}"
+                candidate = matches.setdefault(cid, {'catalog_id': cid, 'name': row['project_name'],
+                    'same_address': False, 'method': method, 'candidate_evidence': []})
+                candidate['candidate_evidence'].append({'method': method, **evidence})
+        for cid, method, evidence in obs.get('candidate_refs', ()):
+            if cid in catalog_by_id:
+                matches.setdefault(cid, {'catalog_id': cid, 'name': catalog_by_id[cid]['project_name'],
+                    'same_address': False, 'method': method, 'candidate_evidence': [evidence]})
         direct = obs.get('catalog_ref')
         if direct in catalog_by_id:
             matches.setdefault(direct, {'catalog_id': direct, 'name': catalog_by_id[direct]['project_name'],
@@ -80,7 +97,8 @@ def identify(catalog, observations, resolutions=()):
                             if link['relation_status'] == 'reviewed_project_identity'}
             status = 'ambiguous' if set(ids) - verified_ids else 'verified'
         elif ids and ((resolution and resolution.status == 'ambiguous') or
-                      any(link['status'] == 'ambiguous' for link in obs.get('prior_links', ()))):
+                      obs.get('prior_ambiguous', any(link['status'] == 'ambiguous'
+                                                   for link in obs.get('prior_links', ())))):
             status = 'ambiguous'
         elif direct in catalog_by_id and len(ids) == 1:
             status = 'supported'
@@ -100,6 +118,9 @@ def identify(catalog, observations, resolutions=()):
                         'observation': obs.get('observation'),
                         'official_identifiers': obs.get('official_identifiers', []),
                         'lookup_ref': asdict(ref) if ref else None})
+    share_reviewed_facility_candidates(results)
+    if zone_actors:
+        match_retained_zone_actors(results, zone_actors)
     return {'results': results, 'duplicate_observations': duplicates}
 
 
@@ -123,7 +144,8 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
         addresses = [v for k, v in attrs.items() if isinstance(v, str) and
                      any(x in k for x in ('주소', '위치', '소재지', 'address'))]
         catalog.append(dict(snapshot_id=edition, source_row=number, project_name=name,
-                            jurisdiction=(province, district), addresses=addresses))
+                            jurisdiction=(province, district), addresses=addresses,
+                            project_type=attrs.get('사업유형')))
     timings['catalog_query_seconds'] = round(perf_counter()-t, 4)
     t = perf_counter()
     pf = db.execute("""SELECT o.snapshot_id,o.observation_id,o.payload,s.source_id,o.facility_id,o.receipt_no
@@ -138,9 +160,8 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
     prior = defaultdict(list)
     for observation_id, status, site, evidence in links:
         prior[observation_id].append(dict(status=status, site_id=site, evidence=evidence))
-    from services.source_geo.pf_site_mapping import retained_cases
     root = Path(research_root) if research_root else Path(__file__).resolve().parents[2] / 'experiments'
-    cases, _ = retained_cases(root)
+    cases, borrower_cases = retained_cases(root)
     case_hashes = {}
     for case in cases.values():
         file = case['reference'].split(':', 1)[0]
@@ -150,8 +171,7 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
     for edition, record_id, payload, source, facility, receipt in pf:
         case = cases.get(payload.get('case_id'))
         prior_links = prior.get(record_id, [])
-        prior_candidates = [item for link in prior_links for item in link['evidence'].get('sources', ())
-                            if isinstance(item, dict) and link['status'] in ('candidate', 'ambiguous', 'verified')]
+        prior_candidates, prior_ambiguous = eligible_pf_priors(payload, case, borrower_cases, prior_links)
         refs = [link['site_id'] for link in prior_links if link['status'] == 'verified' and link['site_id']]
         case_name = case.get('name') if case else None
         obs = dict(dataset=':'.join(source.split(':')[:2]), edition=edition, record_id=record_id,
@@ -160,23 +180,29 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
             facility_id=facility, receipt_no=receipt, case_id=payload.get('case_id'),
             provenance={'snapshot_id': edition, 'source_location': payload.get('source_location'),
                         'case': case, 'case_sha256': case_hashes.get(case['reference'].split(':', 1)[0]) if case else None},
-            prior_candidates=prior_candidates, prior_links=prior_links,
+            prior_candidates=prior_candidates, prior_links=prior_links, prior_ambiguous=prior_ambiguous,
             conflicting_refs=len(set(refs)) > 1, duplicate_locations=payload.get('duplicate_locations') or [],
             observation=payload)
         if len(set(refs)) == 1:
             obs['official_ref'] = SiteRef('internal', refs[0])
         observations.append(obs)
+    title_refs = sale_title_ref(catalog) if disclosures else {}
     for edition, record_id, name, status, source in disclosures:
+        title = title_refs.get(compact(name))
         observations.append(dict(dataset=source, edition=edition, record_id=record_id,
-                                 names=(name,) if name else (), source_status=status,
-                                 observation={'project_name': name}, provenance={'snapshot_id': edition}))
+            names=(name,) if name else (), source_status=status,
+            candidate_refs=((title[0], 'retained_sale_title', title[1]),) if title else (),
+            observation={'project_name': name}, provenance={'snapshot_id': edition}))
     t = perf_counter()
+    workbook = {}
     if include_r6:
         from services.review_ui.evidence_packets import r6_packets
         from services.review_ui.atlas_catalog import R6
         manifest, registry, source_hashes = r6_packets(db)
         r6_edition = 'molit:15160169:' + registry['snapshot_sha256']
         if r6_edition in scope.editions:
+            if include_r8:
+                workbook = workbook_refs(manifest, source_hashes, r6_edition)
             records = [{'source_row': number, 'raw': attrs}
                        for edition, number, _, _, _, attrs in rows if edition == r6_edition]
             reviews = R6.load_review_registry(records, registry=registry, manifest=manifest,
@@ -202,9 +228,12 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
         projection = docs['r8:membership:projection', PROJECTION_SHA]
         for evidence in repository.evidence():
             data = asdict(evidence)
+            namespace, _, code = evidence.site_id.rpartition(':')
+            reference = workbook.get(code) if namespace == 'seoul:OA-22856' else None
+            candidate_refs = ((reference[0], 'retained_workbook_reference', reference[1]),) if reference else ()
             observations.append(dict(dataset='r8:membership', edition=evidence.source_version,
                 record_id=evidence.site_id + ':' + evidence.pnu, names=(), catalog_ref=evidence.site_id,
-                source_status='reference_unverified', provenance=data,
+                source_status='reference_unverified', provenance=data, candidate_refs=candidate_refs,
                 official_identifiers=([{'authority': 'r8:official_registry',
                                        'value': projection['official_registry_id']}]
                     if evidence.site_id == projection['catalog_id'] else [])))
@@ -247,7 +276,8 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
     resolutions = resolve_sites(db, refs, scope=scope) if refs else ()
     timings['official_query_seconds'] = round(perf_counter()-t, 4)
     t = perf_counter()
-    result = identify(catalog, observations, resolutions)
+    result = identify(catalog, observations, resolutions,
+                      zone_actors=retained_zone_actors(catalog, cases, case_hashes))
     timings['matching_seconds'] = round(perf_counter()-t, 4)
     result.update(contract_version='batch-identification-v1', catalog_count=len(catalog), catalog_editions=list(scope.editions), timings=timings,
                   counts=[{'dataset': d, 'status': st, 'count': n} for (d, st), n in

@@ -402,3 +402,20 @@ def test_rate_is_not_adopted_when_explicit_interest_schedule_ignores_it():
     envelope['view']['request']['finance']['loan']['interest_mode'] = 'explicit_schedule'
     selection.update(target='interest_rate', mode='user_confirmed_reference', information_cutoff='2026-04-01')
     assert 'interest_rate_not_used_by_current_mode' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+
+
+def test_candidate_unvalidated_reference_remains_assumption_and_conflicts_block():
+    item, envelope, selection = fixture()
+    item['site_links'] = [{'status': 'candidate', 'site_id': 'site1'}]
+    item['observation']['verification_status'] = 'parser_auto_unverified'
+    item['observation']['parser_version'] = 'other-parser'
+    selection.update(mode='user_confirmed_reference', information_cutoff='2026-04-01')
+    preview = evaluate(envelope, selection, loader=lambda _: item)
+    assert preview['state'] == 'eligible'
+    assert preview['evidence_status'] == 'partially_validated'
+    assert preview['candidate']['status'] == 'assumed'
+    item['conflicting'] = True
+    assert 'conflicting_values' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    item['conflicting'] = False
+    selection['mode'] = 'project_specific'
+    assert 'site_identity_unresolved' in evaluate(envelope, selection, loader=lambda _: item)['reasons']

@@ -48,6 +48,11 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const [sourceOpen, setSourceOpen] = useState(false);
   const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : identityRecord(key) ? '기록 연결' : badgeLabels[claim.axes[key].state];
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : identityRecord(key) ? 'muted' : badgeTone[claim.axes[key].state];
+  const assessmentKeys: Partial<Record<keyof typeof axisNames, string>> = {
+    catalog: 'catalog', official_identity: 'identity', spatial: 'spatial',
+    administrative_edition: 'approval', finance_input: 'finance',
+  };
+  const assessment = project?.assessment?.[assessmentKeys[selected] ?? ''];
   const axis = claim.axes[selected];
   const selectedRow = selectedEvidenceRow(session.view.source, session.view.mapping.site_id, session.view.mapping.site_version);
   const permitted = !!selectedRow && !evidenceRightsRestricted(selectedRow.usage_rights) &&
@@ -92,7 +97,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
           <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별로 어디까지 확인했는지 보기</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? (claim.axes[key].as_of.join(', ') || '미확인')}</td>{key === 'official_identity' && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
+            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? (claim.axes[key].as_of.join(', ') || '미확인')}</td>{identityRecord(key) && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
           </table>
           <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
         </CvModal>
@@ -119,7 +124,8 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           {identityRecord(selected) && project && <p><OfficialProjectRecord project={project} /></p>}
           <div className="cv-evidence-meta">{[['출처', sourceNames.join(', ') || '미확인'], ['기준일', axis.as_of.join(', ') || '미확인'], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          {sources.map((item, index) => <p key={index}>{String(item.source_record_id ?? item.source_id ?? '원천 기록')} · 판본 {String(item.source_version ?? '미확인')} · 기준일 {String(item.reference_date ?? '미확인')}</p>)}
+          {assessment && <p>자료 범위 · {({ partial: '일부 자료 조회 실패', record_scope: '기록 범위', reference_records: '참고 기록', catalog_row: '카탈로그 행', linked_records: '연결 기록', unchecked: '미조회', reviewed_project: '검토 사업', candidate_records: '후보 기록' } as Record<string, string>)[assessment.coverage] ?? assessment.coverage}</p>}
+          {sources.map((item, index) => <p key={index}>{String(item.source_record_id ?? item.source_id ?? '원천 기록')} · 판본 {String(item.source_version ?? '미확인')} · 기준일 {String(item.reference_date ?? '미확인')}{typeof item.relationship === 'string' && <> · 관계 {({ verified: '검증', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보', conflicting: '충돌' } as Record<string, string>)[item.relationship] ?? item.relationship}</>}</p>)}
           <div className="cv-evidence-source"><span className="cv-small">원문</span>{urls.length ? urls.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>) : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}</div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {reasonLabel(axis.reason, selected)}</p>
           <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>

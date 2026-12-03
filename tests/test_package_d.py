@@ -192,3 +192,24 @@ def test_identification_failure_log_excludes_connection_secrets(monkeypatch, cap
         assert secret not in caplog.text
     finally:
         identification._cache.clear()
+
+
+def test_assessment_preserves_relationships_and_partial_retrieval():
+    from services.review_ui.project_assessment import assess_project
+    project = {
+        'basic_information': {'fields': {'시도': '서울', '시군구': '구', '공급 예정 세대수': None},
+                              'catalog_edition': 'edition', 'source_url': 'https://example.test', 'reference_date': '2026-01-01'},
+        'observations': [], 'spatial': [], 'finance': [], 'notices': [],
+        'identity_url': None, 'official_project_id': None,
+        'identification': {'state': 'ready', 'relationships': [
+            {'dataset': 'pf:test', 'edition': 'pf-edition', 'record_id': str(i), 'status': status}
+            for i, status in enumerate(('verified', 'supported', 'candidate', 'ambiguous', 'conflicting'))]},
+        'external_evidence': {'contracts': [], 'approvals': [], 'contract_state': 'unavailable', 'approval_state': 'missing'},
+    }
+    result = assess_project(project, {}, packet_unavailable=True)
+    assert [ref['relationship'] for ref in result['pf']['sources']] == [
+        'verified', 'supported', 'candidate', 'ambiguous', 'conflicting']
+    assert result['pf']['status'] == 'reference'
+    assert result['finance']['coverage'] == 'partial'
+    assert result['planning']['status'] == 'unavailable'
+    assert result['market']['status'] == 'queryable'

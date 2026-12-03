@@ -115,7 +115,7 @@ def assess(item, *, purpose=None, as_of=None, require_site=False,
         reasons.append('calculation_date_required')
     supported_parser = (row.get('verification_status') == 'parser_auto_unverified'
                         and row.get('parser_version') == 'r10-a-parse-3+production.1')
-    if purpose and supported_parser:
+    if purpose and (supported_parser or reference) and 'independent_validation_unavailable' in reasons:
         reasons.remove('independent_validation_unavailable')
     if purpose and information_cutoff is not None:
         available_by = _date(information_cutoff)

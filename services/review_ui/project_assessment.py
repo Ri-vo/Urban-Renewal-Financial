@@ -10,7 +10,7 @@ def source_ref(item, *, edition='edition', url='source_url', day='reference_date
         'reference_date': item.get(day) or observation.get('as_of_date') or observation.get('reference_date'),
         'source_record_id': item.get(record),
         'source_id': item.get('dataset') or item.get('source_id'),
-        'relationship': item.get('relationship') or item.get('status') if item.get('dataset') or item.get('relationship') else None,
+        'relationship': (item.get('relationship') or item.get('status')) if item.get('dataset') or item.get('relationship') else None,
     }.items() if value}
 
 
@@ -39,10 +39,10 @@ def assess_project(project, binding, *, packet_unavailable=False):
     site = assessment('observed', 'catalog_row_observed', [catalog], use='identification',
                       coverage='catalog_row', count=sum(value is not None for value in basic['fields'].values()))
     candidates = related('redevelopment:', 'r6:', 'r8:')
-    identity_refs = [dict(catalog, source_url=project['identity_url'], source_record_id=project['official_project_id'])]
-    identity_refs = [ref for ref in identity_refs if ref['source_url'] and ref['source_record_id']]
+    identity_refs = [dict(catalog, source_url=project['identity_url'], source_record_id=project['official_project_id'], relationship='verified')] if binding.get('catalog_raw_digest') and project['official_project_id'] else []
+    identity_refs = [{key: value for key, value in ref.items() if value} for ref in identity_refs]
     identity = assessment('observed', 'reviewed_project_link', identity_refs,
-                          use='project_association', coverage='reviewed_project', count=1) if identity_refs else (
+                          use='project_association', coverage='partial' if project['identification']['state'] == 'unavailable' else 'reviewed_project', count=1) if identity_refs else (
         assessment('reference', 'project_candidates_available', candidates, coverage='candidate_records') if candidates else
         assessment('unavailable' if project['identification']['state'] == 'unavailable' else 'missing',
                    'project_crosswalk_unavailable' if project['identification']['state'] == 'unavailable' else 'project_crosswalk_missing',
@@ -74,7 +74,7 @@ def assess_project(project, binding, *, packet_unavailable=False):
     assessments = {
         'catalog': site,
         'identity': identity,
-        'spatial': group(spatial, spatial_refs, 'dated_spatial_evidence', unavailable=project['identification']['state'] == 'unavailable'),
+        'spatial': group(spatial, spatial_refs, 'dated_spatial_evidence', unavailable=packet_unavailable or project['identification']['state'] == 'unavailable'),
         'planning': group(observed(planning_items), supply_ref,
                           'dated_planning_evidence' if planning_items else 'catalog_supply_observed',
                           unavailable=packet_unavailable),
@@ -86,7 +86,7 @@ def assess_project(project, binding, *, packet_unavailable=False):
         'pf': group([], pf, 'dated_pf_evidence', unavailable=project['identification']['state'] == 'unavailable',
                     use='inspection'),
         'market': (assessment('queryable', 'catalog_geography_available', [catalog], use='geographic_analysis',
-                              coverage='coverage_checked_on_query') if any(region) else
+                              coverage='coverage_checked_on_query') if all(region) else
                    assessment('missing', 'market_geography_missing', coverage='catalog_row')),
     }
     if binding.get('evidence_snapshot') and identity_refs:

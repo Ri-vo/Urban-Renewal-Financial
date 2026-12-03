@@ -130,15 +130,22 @@ def claim_boundary(view):
             ('spatial', 'spatial', '기록 공간 수치 또는 필지 참고 범위', '필요한 경우 공식 경계와 전체 필지 범위를 확인하세요'),
             ('administrative_edition', 'approval', '보존된 인가와 변경 고시의 기록 범위', '현재 적용 판본과 효력일을 확인하세요'),
         ):
-            evidence = assessment[key]
+            evidence = assessment.get(key)
+            if not evidence:
+                continue
             status = evidence['status']
             axes[axis] = item('eligible' if axis == 'catalog' else
                               'limited' if status in ('observed', 'reference') else 'unknown',
                               evidence['reason'], scope, action, evidence['sources'])
-        evidence = assessment['finance']
-        if evidence['status'] in ('observed', 'reference') and finance_reason != 'scenario_only':
-            axes['finance_input'] = item('limited', evidence['reason'], '사업 관련 금융 관측과 참조 자료',
-                                         finance_action, evidence['sources'])
+        evidence = assessment.get('finance')
+        if evidence:
+            finance_axis = axes['finance_input']
+            if evidence['status'] in ('observed', 'reference'):
+                finance_axis['state'] = 'limited'
+            finance_axis['source'] = deepcopy(evidence['sources'])
+            finance_axis['as_of'] = sorted({entry['reference_date'] for entry in evidence['sources'] if entry.get('reference_date')})
+            if finance_reason != 'scenario_only':
+                finance_axis['reason'] = evidence['reason']
 
     if identity:
         refs = [dict(source_url=ref) for ref in identity['source_refs']]

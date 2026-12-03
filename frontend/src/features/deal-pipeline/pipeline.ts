@@ -144,7 +144,8 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
 
 const proposalRunSchema = z.object({
   inputHash: z.string(), sourceSnapshot: z.string(), planVersion: z.number(),
-  scenarioVersion: z.number(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
+  scenarioVersion: z.number(), metrics: z.record(z.string(), z.union([z.number(), z.boolean(), z.null()])).optional(),
+  scope: z.string().optional(), financingConstraints: z.object({ state: z.string(), violations: z.array(z.string()) }).optional(), sourceVersion: z.string().optional(), missingInputs: z.array(z.string()).optional(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
 });
 const proposalRunsSchema = z.array(proposalRunSchema).max(50);
 export function readProposalRuns(storage: Pick<Storage, 'getItem'>, proposalId: string) {
@@ -160,10 +161,21 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
   try {
     const key = draftKey(proposalId) + ':runs';
     const runs = proposalRunsSchema.parse(JSON.parse(storage.getItem(key) ?? '[]'));
-    if (runs.at(-1)?.inputHash === result.binding.input_hash && runs.at(-1)?.sourceSnapshot === session.view.snapshot_id) return;
+    if (runs.at(-1)?.inputHash === result.binding.input_hash && runs.at(-1)?.sourceSnapshot === session.view.snapshot_id && runs.at(-1)?.metrics) return;
     storage.setItem(key, JSON.stringify([...runs, {
       inputHash: result.binding.input_hash, sourceSnapshot: session.view.snapshot_id,
       planVersion: result.binding.plan_version, scenarioVersion: result.binding.scenario_version,
+      metrics: result.status === 'calculated' ? {
+        revenue: result.economics.revenue, cost_before_finance: result.economics.cost_before_finance,
+        finance_cost: result.economics.finance_cost, project_profit: result.economics.project_profit,
+        closing_cash: result.closing_cash, closing_debt: result.closing_debt,
+        maximum_cash_deficit: result.maximum_cash_deficit,
+      } : result.scoped_metrics ?? {},
+      ...(result.status === 'blocked_missing_inputs' && result.financing_constraints ? { financingConstraints: result.financing_constraints } : {}),
+      scope: String(session.view.request.budget.coverage ?? 'unknown'),
+      sourceVersion: session.view.source.source_version,
+      missingInputs: result.status === 'blocked_missing_inputs' && Array.isArray(result.missing_inputs)
+        ? result.missing_inputs.filter((value): value is string => typeof value === 'string') : [],
       state: result.status, recordedAt: new Date().toISOString(),
     }].slice(-50)));
   } catch {

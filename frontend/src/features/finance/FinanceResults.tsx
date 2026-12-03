@@ -114,6 +114,7 @@ export function ScopedFinanceResults({ session }: { session: Session | null }) {
   if (!metrics.length && !lines.length && !result.priced_sale_rows?.length) return null;
   return <section aria-label="산출 가능한 범위">
     <h3>산출 가능한 범위</h3>
+    {result.financing_constraints?.state === 'violated' && <p role="alert">금융 조건 위반 · {result.financing_constraints.violations.join(', ')} · 조건을 수정하세요.</p>}
     <dl>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
       <dd>{typeof value === 'number' && key === 'duration' ? `${value}개월` : typeof value === 'number' ? exactWon(value) : '미산정'}</dd></div>)}</dl>
     {!!result.priced_sale_rows?.length && <details><summary>가격과 세대수가 확인된 분양 행</summary>

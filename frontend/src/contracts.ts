@@ -349,6 +349,7 @@ const result = z.discriminatedUnion('status', [
     binding: bindingSchema, economics: z.null(), periods: z.null(),
     priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
       price_krw: z.int(), amount_krw: z.int() })).optional(),
+    financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
     scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
     lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
       economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),

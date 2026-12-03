@@ -125,6 +125,8 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason='invalid_run_binding')
         point['run'] = run_context(alternative)
         result = alternative['result']
+        if result.get('financing_constraints', {}).get('state') == 'violated':
+            return dict(point, reason=result.get('reason', 'financing_constraint_violated'))
         if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
             return dict(point, reason=reason)
         if not _periods_match(alternative):

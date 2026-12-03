@@ -79,6 +79,8 @@ def _condition(result, item):
         answer['reason'] = 'unsupported_metric'
         return answer
     answer['evidence'] = dict(spec, status='scenario_only')
+    if isinstance(result, dict) and result.get('financing_constraints', {}).get('state') == 'violated':
+        answer['evidence']['financing_constraint'] = 'violated'
     if item.get('scope') != spec['scope'] or item.get('unit') != spec['unit']:
         answer['reason'] = 'incompatible_scope_or_unit'
         return answer

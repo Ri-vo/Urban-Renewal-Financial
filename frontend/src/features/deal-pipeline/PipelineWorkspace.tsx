@@ -305,7 +305,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <ul>{readProposalRuns(sessionStorage, active.local_deal_id).map((run, index) =>
                 <li key={index}>{run.recordedAt.slice(0, 10)} · 계획 {run.planVersion} · 시나리오 {run.scenarioVersion}
                   {' · '}{run.state === 'calculated' ? '계산 완료' : '일부 산출'}
-                  {' · '}<code title={run.inputHash}>{run.inputHash.slice(0, 12)}</code></li>)}</ul>
+                  {' · '}<code title={run.inputHash}>{run.inputHash.slice(0, 12)}</code>
+                  <p>범위 {run.scope ?? '미기록'} · 원천 {run.sourceVersion ?? '미기록'} · 스냅샷 {run.sourceSnapshot}</p>
+                  {run.financingConstraints?.state === 'violated' && <p>금융 조건 위반 · {run.financingConstraints.violations.join(', ')}</p>}
+                  {run.metrics && <ul>{Object.entries(run.metrics).map(([name, value]) =>
+                    <li key={name}>{name} · {value === null ? '미산정' : String(value)}</li>)}</ul>}
+                  {!!run.missingInputs?.length && <p>미입력 {run.missingInputs.join(', ')}</p>}</li>)}</ul>
               <p>검토 메모는 이 제안의 동일 탭 기록에 저장됩니다</p>
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
             </details>

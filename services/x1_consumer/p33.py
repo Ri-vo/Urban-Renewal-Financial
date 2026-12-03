@@ -203,7 +203,8 @@ class ReverseOperations:
                 alternative = engine.candidate(model,body['variable'],chosen,body['price_row'])
                 detail = engine.forward(alternative)
                 chosen_point = next(p for p in result['evaluations'] if p['value']==chosen)
-                if any(engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
+                if detail.get('financing_constraints', {}).get('state') == 'violated' or any(
+                        engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
                     raise SessionError('p33_candidate_replay_failed',409)
                 result.update(candidate=impact(detail),candidate_hash=digest(alternative))
             result['best'] = exact(chosen)

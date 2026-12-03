@@ -120,7 +120,7 @@ function Results({ group, attempt, saleScope }: { group: Finished; attempt: Atte
               {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
             <td>{metricText(metrics?.project_profit)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
-            <td>{metrics ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
+            <td>{metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
             {group.points.some(point => point.metrics?.revenue) && <td>{([
               ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
               ['이자·수수료', metrics?.finance_cost], ['상환 전 차입', metrics?.peak_debt_before_repayment],
@@ -233,7 +233,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       <div><dt>기준 사업이익 (원)</dt><dd>{coverage === 'partial' ?
         '미산정 · partial_coverage' : comparisonAmount(result.economics?.project_profit ?? null)}</dd></div>
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
-      <div><dt>기준 최초 부족 월</dt><dd>{shownMonth(result.periods?.find(row => row.cash_deficit > 0)?.month ?? null)}</dd></div>
+      <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>
     <form onSubmit={event => {
       event.preventDefault();

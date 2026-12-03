@@ -167,3 +167,21 @@ def test_reverse_search_uses_scoped_cost_without_opening_cash():
     result = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
                            [('cost_before_finance', '<=', 100000)])
     assert result['status'] == 'all_feasible' and result['best'] == 1
+
+
+def test_infeasible_debt_preserves_independent_metrics_but_search_rejects():
+    from domain.finance import p33_underwriting as engine
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.finance_input import model_request
+
+    request = model_request(build_pipeline(calculate=False).request)
+    request['finance']['loan']['limit']['value'] = 0
+    request['finance']['opening_cash'].update(value=None, status='unknown')
+    model = dict(version=engine.VERSION, request=request, construction_total=None)
+    result = engine.forward(model)
+    assert result['financing_constraints']['state'] == 'violated'
+    assert result['scoped_metrics']['cost_before_finance'] is not None
+    assert result['economics'] is None and result['periods'] is None
+    search = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
+                           [('cost_before_finance', '<=', 100000)])
+    assert search['status'] == 'infeasible'

@@ -120,6 +120,8 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
             if str(ex) in ('loan_limit_exceeded', 'draw_outside_loan_window', 'repayment_exceeds_debt'):
                 return dict(value=value, state='infeasible', reason=str(ex))
             raise
+        if result.get('financing_constraints', {}).get('state') == 'violated':
+            return dict(value=value, state='infeasible', reason=result['reason'])
         values = {name: metric(result, name) for name, _, _ in targets}
         if any(v is None for v in values.values()):
             return dict(value=value, state='unknown', metrics=values)

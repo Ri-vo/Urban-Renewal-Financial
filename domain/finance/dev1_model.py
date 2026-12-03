@@ -130,18 +130,19 @@ def calculate_fresh(request, *, construction_total=None, general_sale_weights=No
 
 
 def _debt_path(debt, limit, rate, start, end, loan, ordinals, parsed):
+    violations = []
     if limit is not None and debt > limit:
-        raise ContractError('opening_debt_exceeds_limit')
+        violations.append('opening_debt_exceeds_limit')
     cumulative_draw = debt  # Conservative non-revolving capacity includes opening debt.
     debt_rows = []
     for ordinal, f in zip(ordinals, parsed):
         if f['debt_draw'] and ((start is not None and ordinal < start) or (end is not None and ordinal > end)):
-            raise ContractError('draw_outside_loan_window')
+            violations.append('draw_outside_loan_window')
         cumulative_draw += f['debt_draw']
         next_debt = debt + f['debt_draw'] - f['principal_repayment']
         # Draw before repayment; a simultaneous repayment cannot disguise excess capacity.
         if limit is not None and (debt + f['debt_draw'] > limit or (not loan['revolving'] and cumulative_draw > limit)):
-            raise ContractError('loan_limit_exceeded')
+            violations.append('loan_limit_exceeded')
         if next_debt < 0:
             raise ContractError('repayment_exceeds_debt')
         if loan['interest_mode'] == 'opening_balance_rate':
@@ -150,7 +151,7 @@ def _debt_path(debt, limit, rate, start, end, loan, ordinals, parsed):
         debt_rows.append(dict(opening_debt=debt, closing_debt=next_debt,
                               maturity_unpaid=(ordinal >= end and next_debt > 0) if end is not None else None))
         debt = next_debt
-    return debt_rows
+    return debt_rows, list(dict.fromkeys(violations))
 
 
 def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule,
@@ -322,10 +323,11 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     common.update(quantity=q, lines=lines, input_snapshot=request)
     debt_rows = []
     debt_error = None
+    violations = []
     if (parsed and debt is not None and finance['opening_balance_date'] == periods[0] + '-01'
             and all(row[field] is not None for row in parsed for field in ('debt_draw', 'principal_repayment'))):
         try:
-            debt_rows = _debt_path(debt, limit, rate, start, end, loan, ordinals, parsed)
+            debt_rows, violations = _debt_path(debt, limit, rate, start, end, loan, ordinals, parsed)
         except ContractError as error:
             debt_error = str(error)
     elif not missing:
@@ -335,9 +337,7 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         values = [row['economic_total'] for row in lines if row['side'] == side]
         return sum(values) if len(values) == count and all(value is not None for value in values) else None
 
-    if debt_error and not missing:
-        raise ContractError(debt_error)
-    if missing:
+    if missing or violations or debt_error:
         priced_sale_rows = [
             dict(row_id=row['row_id'], type_id=row['type_id'], units=row['units'],
                  price_krw=row['price_krw'], amount_krw=row['units'] * row['price_krw'])
@@ -360,7 +360,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
                     scoped_metrics={key: value for key, value in scoped.items() if value is not None},
                     priced_sale_rows=priced_sale_rows,
-                    **({'reason': debt_error} if debt_error else {}), economics=None, periods=None)
+                    financing_constraints={'state': 'violated' if violations or debt_error else 'undetermined', 'violations': violations + ([debt_error] if debt_error else [])},
+                    **({'reason': debt_error or violations[0]} if debt_error or violations else {}), economics=None, periods=None)
     rows = []
     for index, (period, f, debt_row) in enumerate(zip(periods, parsed, debt_rows)):
         receipts = sum(x['allocations'][index] for x in lines if x['side'] == 'revenue')

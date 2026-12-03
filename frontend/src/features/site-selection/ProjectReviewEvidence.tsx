@@ -16,7 +16,7 @@ const assessmentLabels: Record<string, string> = {
 const assessmentStatus = { observed: '기록 있음', reference: '참고 자료 있음',
   queryable: '지역 기준 조회 가능', missing: '연결 자료 없음', unavailable: '조회 불가' };
 const assessmentCoverage: Record<string, string> = {
-  catalog_row: '카탈로그 해당 행', record_scope: '문서 기록 범위', reviewed_project: '검토된 사업 연결',
+  partial: '일부 자료 조회 실패', catalog_row: '카탈로그 해당 행', record_scope: '문서 기록 범위', reviewed_project: '검토된 사업 연결',
   candidate_records: '후보 범위', reference_records: '참고 기록 범위', linked_records: '연결 자료 범위',
   coverage_checked_on_query: '시장 자료 범위는 분석 시 확인', unchecked: '범위 미조회',
 };
@@ -34,6 +34,7 @@ export function ProjectEvidenceStatus({ project }: { project: ProjectReview }) {
             const label = source.source_record_id ?? source.source_id ?? '원천 자료';
             const url = evidenceUrl(source.source_url);
             return <li key={index}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : label}
+              {source.relationship && <> · 관계 {({ verified: '검증', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보', conflicting: '충돌' } as Record<string, string>)[source.relationship] ?? source.relationship}</>}
               {source.source_version && <> · {source.source_version}</>}
               {source.reference_date && <> · {source.reference_date}</>}</li>;
           })}</ul></details>}

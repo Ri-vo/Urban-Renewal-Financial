@@ -10,6 +10,7 @@ def source_ref(item, *, edition='edition', url='source_url', day='reference_date
         'reference_date': item.get(day) or observation.get('as_of_date') or observation.get('reference_date'),
         'source_record_id': item.get(record),
         'source_id': item.get('dataset') or item.get('source_id'),
+        'relationship': item.get('relationship') or item.get('status') if item.get('dataset') or item.get('relationship') else None,
     }.items() if value}
 
 
@@ -64,9 +65,9 @@ def assess_project(project, binding, *, packet_unavailable=False):
 
     def group(primary, references, reason, *, unavailable=False, use='reference_assumption'):
         if primary:
-            return assessment('observed', reason, primary + references, use=use, count=len(primary))
+            return assessment('observed', reason, primary + references, use=use, coverage='partial' if unavailable else 'record_scope', count=len(primary))
         if references:
-            return assessment('reference', reason, references, use=use, coverage='reference_records', count=len(references))
+            return assessment('reference', reason, references, use=use, coverage='partial' if unavailable else 'reference_records', count=len(references))
         return assessment('unavailable' if unavailable else 'missing',
                           'evidence_lookup_unavailable' if unavailable else 'no_linked_evidence', coverage='unchecked' if unavailable else 'linked_records')
 
@@ -78,10 +79,10 @@ def assess_project(project, binding, *, packet_unavailable=False):
                           'dated_planning_evidence' if planning_items else 'catalog_supply_observed',
                           unavailable=packet_unavailable),
         'approval': group(observed(project['notices']), approvals if not project['notices'] else observed(external['approvals']),
-                          'dated_approval_evidence', unavailable=external['approval_state'] == 'unavailable', use='inspection'),
-        'construction': group(construction, construction_refs, 'dated_construction_evidence', unavailable=external['contract_state'] == 'unavailable'),
+                          'dated_approval_evidence', unavailable=packet_unavailable or external['approval_state'] == 'unavailable', use='inspection'),
+        'construction': group(construction, construction_refs, 'dated_construction_evidence', unavailable=packet_unavailable or external['contract_state'] == 'unavailable'),
         'finance': group(finance, pf + construction + construction_refs, 'dated_finance_evidence',
-                         unavailable=project['identification']['state'] == 'unavailable'),
+                         unavailable=packet_unavailable or project['identification']['state'] == 'unavailable' or external['contract_state'] == 'unavailable'),
         'pf': group([], pf, 'dated_pf_evidence', unavailable=project['identification']['state'] == 'unavailable',
                     use='inspection'),
         'market': (assessment('queryable', 'catalog_geography_available', [catalog], use='geographic_analysis',

@@ -198,7 +198,7 @@ const projectAssessment = z.object({
   reason: id, coverage: id, use: id, count: counter.nullable(),
   sources: z.array(z.object({
     source_url: z.string().optional(), source_version: id.optional(), reference_date: z.string().optional(),
-    source_record_id: id.optional(), source_id: id.optional(),
+    source_record_id: id.optional(), source_id: id.optional(), relationship: z.string().optional(),
   })),
 });
 const projectReview = z.object({

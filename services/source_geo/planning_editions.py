@@ -97,6 +97,11 @@ def validate(db, snapshot):
         stored = db.execute('SELECT validation FROM geo.planning_validated_editions WHERE snapshot_id=%s', (snapshot,)).fetchone()[0]
         if stored != report:
             raise ValueError('validated_edition_changed')
+        updated = db.execute("""UPDATE evidence.source_snapshots SET status='observed'
+            WHERE snapshot_id=%s AND status IN ('acquiring', 'observed') RETURNING snapshot_id""",
+            (snapshot,)).fetchone()
+        if not updated:
+            raise ValueError('planning_snapshot_status_invalid')
         return report
 
 

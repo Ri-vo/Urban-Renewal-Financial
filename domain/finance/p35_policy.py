@@ -102,14 +102,16 @@ def _condition(result, item):
     if item.get('applicable', True) is False:
         answer.update(status='not_applicable', reason='user_marked_not_applicable')
         return answer
-    if not isinstance(result, dict) or result.get('status') != 'calculated':
+    if not isinstance(result, dict) or result.get('status') not in ('calculated', 'blocked_missing_inputs'):
         answer['reason'] = 'run_unavailable'
         return answer
     if result.get('currency') != 'KRW' or result.get('period_unit') != 'month':
         answer['reason'] = 'incompatible_run'
         return answer
     name = item['metric']
-    if name == 'finance_cost':
+    if result['status'] == 'blocked_missing_inputs':
+        value = result.get('scoped_metrics', {}).get(name)
+    elif name == 'finance_cost':
         economics = result.get('economics')
         value = economics.get('finance_cost') if isinstance(economics, dict) else None
     elif name in ('project_profit', 'profit_margin'):

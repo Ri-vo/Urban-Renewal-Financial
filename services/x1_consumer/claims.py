@@ -84,6 +84,9 @@ def claim_boundary(view):
                       'not_calculable' if result and result['status'] == 'blocked_missing_inputs' else
                       view['calculation_state'])
     finance_action = finance_safety(view)['next_action']
+    scoped_result = bool(result and result.get('scoped_metrics'))
+    if scoped_result:
+        finance_reason = 'scoped_metrics_available'
     catalog_action = {
         'empty': 'Change or clear search filters; this is a successful zero-result response',
         'auth_error': 'Restore source authorization, then retry; explicitly select a dated Recorded source if permitted',
@@ -113,10 +116,10 @@ def claim_boundary(view):
         'legal_applicability': item('blocked', 'needs_expert',
                         'Actual legal suitability not assessed; Rule OFF; legal threshold null',
                         'Confirm legal definitions, edition, exceptions and independent reference'),
-        'finance_input': item('limited' if finance_reason == 'scenario_only' else 'unknown',
+        'finance_input': item('limited' if finance_reason in ('scenario_only', 'scoped_metrics_available') else 'unknown',
                         finance_reason, 'Explicit scenario budget and modeled horizon only',
                         finance_action),
-        'scenario': item('limited' if finance_reason == 'scenario_only' else 'blocked',
+        'scenario': item('limited' if finance_reason in ('scenario_only', 'scoped_metrics_available') else 'blocked',
                         finance_reason, 'Same-Site version-bound scenario; no actual PF approval',
                         ('Compare only compatible current runs within the declared scope'
                          if finance_reason == 'scenario_only' else finance_action)),
@@ -144,7 +147,7 @@ def claim_boundary(view):
                 finance_axis['state'] = 'limited'
             finance_axis['source'] = deepcopy(evidence['sources'])
             finance_axis['as_of'] = sorted({entry['reference_date'] for entry in evidence['sources'] if entry.get('reference_date')})
-            if finance_reason != 'scenario_only':
+            if finance_reason not in ('scenario_only', 'scoped_metrics_available'):
                 finance_axis['reason'] = evidence['reason']
 
     if identity:

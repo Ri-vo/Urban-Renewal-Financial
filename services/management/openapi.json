@@ -5115,6 +5115,11 @@
       "FinanceProjection": {
         "type": "object",
         "properties": {
+          "scoped_metrics": {
+            "type": "object",
+            "description": "Independently available scenario measurements.",
+            "additionalProperties": {"type": ["integer", "boolean"]}
+          },
           "status": {
             "enum": [
               "calculated",

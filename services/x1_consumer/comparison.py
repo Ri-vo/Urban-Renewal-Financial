@@ -24,7 +24,7 @@ def _basis(view):
         contract=request['contract_version'],scope_note=budget['scope_note'],coverage=budget['coverage'],
         semantic_scope=request.get('semantic_scope'),
         base_definitions={k:(v['as_of'],v['vat_basis']) for k,v in budget['base_evidence'].items()},
-        stream_definitions={kind:{k:(v['basis_note'],v['vat_basis'],v['economic_total']['as_of'],v['cash_total']['as_of']) for k,v in budget[kind].items()}
+        stream_definitions={kind:{k:(v['basis_note'],v['vat_basis'],v['economic_total']['as_of'],v['cash_total']['as_of']) if v is not None else None for k,v in budget[kind].items()}
                             for kind in ('revenues','costs')},
         borrower=request['finance']['loan']['borrower_id'],purpose=request['finance']['loan']['purpose'],
         interest_mode=request['finance']['loan']['interest_mode'])
@@ -32,7 +32,10 @@ def _basis(view):
 
 def summary_values(view):
     """Extract comparison metrics from a calculated view without validating it."""
-    result=view['result'];values={k:result['economics'][k] for k in SUMMARY[:4]}
+    result=view['result']
+    if result['status'] == 'blocked_missing_inputs':
+        return {key: result.get('scoped_metrics', {}).get(key) for key in SUMMARY}
+    values={k:result['economics'][k] for k in SUMMARY[:4]}
     values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
     rows=result['periods']
     values['peak_debt_before_repayment']=(max(r['opening_debt']+r['debt_draw'] for r in rows)
@@ -68,7 +71,7 @@ def _view_blocker(view):
         return 'source_not_available'
     if not valid_view(view):
         return 'invalid_run_binding'
-    if view['result']['status'] != 'calculated':
+    if view['result']['status'] != 'calculated' and not view['result'].get('scoped_metrics'):
         return 'missing_financial_inputs'
     return None
 
@@ -90,6 +93,8 @@ def _pair_blocker(a, b, *, baseline_basis=None):
 
 
 def _periods_match(view):
+    if view['result']['periods'] is None:
+        return True
     return [p['month'] for p in view['result']['periods']] == view['request']['scenario']['periods']
 
 
@@ -112,8 +117,10 @@ def compare(baseline,alternative):
         av,bv=summary_values(a),summary_values(b)
         partial=a['request']['budget']['coverage']=='partial'
         metrics=_summary_deltas(SUMMARY,av,bv,partial)
+        if not any(metric['reason'] is None for metric in metrics.values()):
+            return _blocked('missing_financial_inputs')
         periods=[dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
-                 for pa,pb in zip(a['result']['periods'],b['result']['periods'])]
+                 for pa,pb in zip(a['result']['periods'] or [],b['result']['periods'] or [])]
         identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],
             source_snapshot=v['snapshot_id']) for v in (a,b)]
         return dict(contract_version='x1-comparison-candidate-1',state='comparable',reason=None,

@@ -14,6 +14,8 @@ const variables: Record<string, string> = {
   annual_rate_bps: '연 대출 금리 (bp)',
 };
 const metricNames: Record<string, string> = {
+  revenue: '수익 항목 합계 (원)', cost_before_finance: '금융 전 비용 합계 (원)',
+  scoped_margin_before_finance: '가정 범위 금융 전 차액 (원)', finance_cost: '대출 이자·수수료 (원)',
   closing_cash: '종료 현금 (원)', maximum_cash_deficit: '최대 미충당 부족액 (원)',
   project_profit: '사업 이익 (원)', profit_margin: '사업 이익률 (이익/수익)',
   financing_sufficient: '월말 자금 충분', maturity_unpaid: '만기 미상환', terminal_debt_unpaid: '종료 미상환',
@@ -106,7 +108,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   const [confirm,setConfirm] = useState(false);
   const active = useRef<{ id: string; controller: AbortController } | null>(null);
   const touched = useRef(false);
-  const current = reviewState.currentResult(session);
+  const current = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
   const currentValue = axis === 'sale_price_krw' ? base?.rows[row]?.value : base?.variables[axis];
 
   useEffect(() => {

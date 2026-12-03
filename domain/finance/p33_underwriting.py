@@ -13,6 +13,7 @@ DIRECTIONS = {
     'annual_rate_bps': 'max',
 }
 METRICS = {
+    'revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost',
     'project_profit', 'profit_margin', 'maximum_cash_deficit', 'closing_cash',
     'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid',
 }
@@ -32,8 +33,12 @@ def forward(model):
 
 
 def metric(result, name):
+    if result['status'] == 'blocked_missing_inputs':
+        return result.get('scoped_metrics', {}).get(name)
     if result['status'] != 'calculated':
         return None
+    if name in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost'):
+        return result['economics'][name]
     if name == 'project_profit':
         return result['economics'][name]
     if name == 'profit_margin':
@@ -96,7 +101,7 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     if variable == 'annual_rate_bps' and model['request']['finance']['loan']['interest_mode'] != 'opening_balance_rate':
         raise dev1.ContractError('rate_does_not_drive_interest')
     baseline = forward(model)
-    if baseline['status'] != 'calculated':
+    if baseline['status'] != 'calculated' and not baseline.get('scoped_metrics'):
         return dict(status='incomplete', best=None, evaluations=[], regions=[])
     if any(metric(baseline, name) is None for name, _, _ in targets):
         return dict(status='unsupported_metric', best=None, evaluations=[], regions=[])

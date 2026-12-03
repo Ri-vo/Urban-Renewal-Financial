@@ -35,6 +35,7 @@ const reasonLabels: Record<string, string> = {
   official_boundary_unverified: '공식 경계 미확인',
   version_unverified: '적용 판본 미확인',
   needs_expert: '전문가 검토 필요',
+  scoped_metrics_available: '일부 지표 산출 가능',
   scenario_only: '가정 시나리오 계산',
   scenario_only_declared_scope: '가정 시나리오 계산',
   not_calculable: '현재 입력으로 계산 불가',

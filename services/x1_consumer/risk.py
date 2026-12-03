@@ -4,7 +4,7 @@ from services.data_adapter.service import digest
 
 from .comparison import (
     _basis, _changed_paths, _pair_blocker, _periods_match, _summary_deltas,
-    _view_blocker, compare, summary_values,
+    _view_blocker, summary_values,
 )
 from .pipeline import Pipeline
 
@@ -40,6 +40,8 @@ def run_context(view):
 def first_shortfall(view):
     """Validate the deficit series before interpreting None as 'no shortage'."""
     result = view['result']
+    if result['status'] == 'blocked_missing_inputs':
+        return None
     rows = result['periods']
     if (result['currency'] != 'KRW' or result['period_unit'] != 'month'
             or result['input_snapshot'] != view['request'] or not rows
@@ -87,7 +89,7 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         return dict(point, reason='pf_evidence_changed_or_unavailable')
     if variable == 'interest_rate' and request['finance']['loan']['interest_mode'] != 'opening_balance_rate':
         return dict(point, reason='interest_rate_not_used_by_current_mode')
-    if variable == 'loan_limit' and adjusted < max(row['opening_debt'] + row['debt_draw'] for row in baseline['result']['periods']):
+    if variable == 'loan_limit' and baseline_values['peak_debt_before_repayment'] is not None and adjusted < baseline_values['peak_debt_before_repayment']:
         return dict(point, reason='loan_limit_below_scheduled_borrowing')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
@@ -123,8 +125,6 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason='invalid_run_binding')
         point['run'] = run_context(alternative)
         result = alternative['result']
-        if result['status'] != 'calculated':
-            return dict(point, reason=result.get('reason') or result['status'])
         if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
             return dict(point, reason=reason)
         if not _periods_match(alternative):
@@ -150,12 +150,19 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason='unexpected_changed_inputs')
         metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative),
                                   baseline['request']['budget']['coverage'] == 'partial')
-        if (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
+        scoped = baseline['result']['periods'] is None or result['periods'] is None
+        if scoped:
+            candidates = ('revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment')
+            extra = _summary_deltas(candidates, baseline_values, summary_values(alternative), False)
+            if not any(item['reason'] is None for item in extra.values()):
+                return dict(point, reason='missing_financial_inputs')
+            metrics.update(extra)
+        if not scoped and (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
                 or metrics['maximum_cash_deficit']['reason'] is not None):
             return dict(point, reason='invalid_run_result')
         metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall,
                                                alternative=first_shortfall(alternative))
-        monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in result['periods']]
+        monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in (result['periods'] or [])]
         return dict(point, state='calculated', metrics=metrics, monthly_deficits=monthly_deficits)
     except TimeoutError:
         return dict(point, state='error', reason='calculation_timeout')
@@ -196,12 +203,13 @@ def baseline_reference(envelope):
         validate_bound(view)
     except Exception:
         raise ValueError('pf_evidence_changed_or_unavailable') from None
-    pair = compare(view, view)
-    if pair['state'] != 'comparable':
-        raise ValueError(pair['reason'])
+    if reason := _view_blocker(view):
+        raise ValueError(reason)
     first_shortfall(view)
-    if pair['metrics']['project_profit']['reason'] not in (None, 'partial_coverage'):
-        raise ValueError('invalid_run_result')
+    if view['result']['periods'] is not None:
+        profit = summary_values(view)['project_profit']
+        if view['request']['budget']['coverage'] != 'partial' and type(profit) is not int:
+            raise ValueError('invalid_run_result')
     identity = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                     run=run_context(view))
     return dict(identity, run_id=digest(identity))

@@ -22,7 +22,7 @@ const run = z.strictObject({
   binding: bindingSchema, mapping: mappingSchema, revision: counter, request_sequence: counter,
   source_snapshot: hash, source_mode: z.enum(['mock', 'recorded', 'live']),
   comparison_basis: z.looseObject({
-    currency: z.literal('KRW'), periods: z.array(month).min(1), plan_id: id, scenario_id: id,
+    currency: z.literal('KRW'), periods: z.array(month).nullable(), plan_id: id, scenario_id: id,
     reference_date: id, model: id, contract: id, scope_note: z.string(),
     quantity_definition: z.record(z.string(), z.unknown()),
     base_definitions: z.record(id, z.tuple([id, id])),
@@ -45,9 +45,11 @@ const point = z.discriminatedUnion('state', [
     ...pointInput, state: z.literal('calculated'), reason: z.null(), run_id: hash, run,
     metrics: z.strictObject({
       project_profit: metricSchema, maximum_cash_deficit: metricSchema,
+      revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
+      finance_cost: metricSchema.optional(), peak_debt_before_repayment: metricSchema.optional(),
       first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
     }),
-    monthly_deficits: z.array(z.strictObject({ month, cash_deficit: counter })).min(1),
+    monthly_deficits: z.array(z.strictObject({ month, cash_deficit: counter })),
   }),
   z.strictObject({
     ...pointInput, state: z.enum(['not_calculable', 'error']), reason: id,
@@ -112,13 +114,13 @@ function matchesAccounting(basis: RiskBaseline['run']['comparison_basis'], reque
 
 export function matchesRiskBaseline(baseline: RiskBaseline, session: Session) {
   const { view } = session;
-  const result = reviewState.currentResult(session);
+  const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
   const basis = baseline.run.comparison_basis;
   return !!result && baseline.session_id === session.session_id && baseline.event_version === session.event_version &&
     baseline.run.revision === view.revision && baseline.run.request_sequence === view.request_sequence &&
     baseline.run.source_snapshot === view.snapshot_id && baseline.run.source_mode === view.mode &&
     same(baseline.run.mapping, view.mapping) && same(baseline.run.binding, result.binding) &&
-    basis.currency === result.currency && same(basis.periods, result.periods.map(row => row.month)) &&
+    basis.currency === result.currency && same(basis.periods, result.periods?.map(row => row.month) ?? view.request.scenario.periods) &&
     basis.plan_id === view.request.plan.plan_id && basis.scenario_id === view.request.scenario.scenario_id &&
     basis.reference_date === view.request.plan.reference_date && basis.model === view.request.model_version &&
     basis.contract === view.request.contract_version && basis.scope_note === view.request.budget.scope_note &&
@@ -135,7 +137,7 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
       group.operation_id !== request.operation_id || group.variable !== request.variable || !same(group.goal, request.goal)) return false;
   if (group.state === 'calculating') return true;
 
-  const result = reviewState.currentResult(session)!;
+  const result = (reviewState.currentResult(session) ?? reviewState.currentScopedResult(session))!;
   const original = baselineRiskValue(session, request.variable);
   const runIds = new Set([baseline.run_id]);
   const fixedBinding = comparisonBindingFields.filter(key => !['quantity_hash', 'scenario_hash', 'input_hash'].includes(key));
@@ -151,16 +153,20 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
     const { project_profit, maximum_cash_deficit, first_shortfall_month } = metrics;
     const partial = baseline.run.comparison_basis.coverage === 'partial';
     const profitValid = partial ? project_profit.reason === 'partial_coverage' :
-      validDelta(project_profit, result.economics.project_profit);
+      validDelta(project_profit, result.economics?.project_profit ?? null);
     return point.baseline_value !== null &&
       fixedBinding.every(key => run.binding[key] === baseline.run.binding[key]) &&
       same(run.mapping, baseline.run.mapping) && run.source_mode === baseline.run.source_mode &&
       run.source_snapshot === baseline.run.source_snapshot && same(run.comparison_basis, baseline.run.comparison_basis) &&
-      profitValid && validDelta(maximum_cash_deficit, result.maximum_cash_deficit) &&
+      (result.periods === null ? monthly_deficits.length === 0 && maximum_cash_deficit.reason !== null &&
+        ['revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment'].some(key => {
+          const metric = metrics[key as keyof typeof metrics];
+          return metric && 'reason' in metric && typeof result.scoped_metrics?.[key] === 'number' && validDelta(metric, result.scoped_metrics[key] as number);
+        }) : profitValid && validDelta(maximum_cash_deficit, result.maximum_cash_deficit) &&
       same(monthly_deficits.map(row => row.month), baseline.run.comparison_basis.periods) &&
       maximum_cash_deficit.alternative === Math.max(...monthly_deficits.map(row => row.cash_deficit)) &&
       first_shortfall_month.baseline === (result.periods.find(row => row.cash_deficit > 0)?.month ?? null) &&
-      first_shortfall_month.alternative === (monthly_deficits.find(row => row.cash_deficit > 0)?.month ?? null);
+      first_shortfall_month.alternative === (monthly_deficits.find(row => row.cash_deficit > 0)?.month ?? null));
   });
 }
 

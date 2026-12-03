@@ -197,7 +197,9 @@ class ManagementService:
         request = view.get('request')
         if (
             envelope['session_id'] != reference['session_id'] or envelope['event_version'] != version
-            or view.get('calculation_state') != 'current' or result.get('status') != 'calculated'
+            or view.get('calculation_state') != 'current'
+            or (result.get('status') != 'calculated' and not (
+                result.get('status') == 'blocked_missing_inputs' and result.get('scoped_metrics')))
             or binding.get('input_hash') != reference['input_hash']
             or binding.get('site_id') != registration['site'].get('id')
             or binding.get('plan_id') != registration['plan_ref']

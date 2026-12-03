@@ -43,6 +43,8 @@ def projection(calculation, status, reason):
         output.update({name: metric(name, state, reason=reason) for name in METRICS})
         if calculation is not None and status == 'not_calculated':
             output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
+            if metrics := calculation['result'].get('scoped_metrics'):
+                output['scoped_metrics'] = metrics
         return output
 
     result = calculation['result']
@@ -152,7 +154,11 @@ def finance_comparison(project, canonical_json):
                 x1_binding=token, kind='registration_decision',
             ),
         )
-        baseline = projection(baseline_calc, 'calculated', None)
+        if decision['result']['status'] == 'calculated':
+            baseline = projection(baseline_calc, 'calculated', None)
+        else:
+            baseline = projection(baseline_calc, 'not_calculated', 'missing_finance_inputs')
+            baseline_calc = None
     current, current_calc = saved_results(project, project['forecast'], canonical_json, current=True)
     return dict(
         scope='scenario_only', actual_pf_eligibility='not_assessed', distribution_eligibility='not_assessed',

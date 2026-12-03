@@ -68,17 +68,27 @@ export function hideResult(session: Session): Session {
   };
 }
 
-function boundResult(session: Session) {
+function boundRun(session: Session) {
   const { view } = session;
   const { request, result } = view;
-  if (view.calculation_state !== 'current' || view.finance_safety?.support !== 'limited' ||
-      !['ready', 'partial', 'missing_fields'].includes(view.source_state) || result?.status !== 'calculated') return null;
+  if (view.calculation_state !== 'current' ||
+      !['ready', 'partial', 'missing_fields'].includes(view.source_state) || (!result || result.status === 'stale')) return null;
   const binding = result.binding;
   return binding.contract_version === request.contract_version &&
     binding.site_id === request.plan.site_id && binding.plan_id === request.plan.plan_id &&
     binding.plan_version === request.plan.version && binding.source_version === request.plan.source_version &&
     binding.scenario_id === request.scenario.scenario_id && binding.scenario_version === request.scenario.version &&
     binding.model_version === request.model_version ? result : null;
+}
+
+function boundResult(session: Session) {
+  const result = boundRun(session);
+  return result?.status === 'calculated' && session.view.finance_safety?.support === 'limited' ? result : null;
+}
+
+function currentScopedResult(session: Session | null) {
+  const result = session && claim(session) ? boundRun(session) : null;
+  return result?.status === 'blocked_missing_inputs' && (result.scoped_metrics || result.lines) ? result : null;
 }
 
 export function matchesComparison(comparison: Comparable, baseline: Session, alternative: Session) {
@@ -91,13 +101,15 @@ export function matchesComparison(comparison: Comparable, baseline: Session, alt
   return [baseline, alternative].every((session, index) => {
     const { view } = session;
     const identity = comparison.identities[index];
-    const result = boundResult(session);
+    const result = boundRun(session);
     if (!result || identity.source_snapshot !== view.snapshot_id || identity.revision !== view.revision ||
         identity.request_sequence !== view.request_sequence) return false;
     const { binding } = identity;
     return comparisonBindingFields.every(key => binding[key] === result.binding[key]) &&
-      comparison.periods.length === result.periods.length &&
-      comparison.periods.every((period, position) => period.month === result.periods[position].month);
+      (a.result?.periods && b.result?.periods
+        ? comparison.periods.length === result.periods?.length &&
+          comparison.periods.every((period, position) => period.month === result.periods?.[position]?.month)
+        : comparison.periods.length === 0);
   });
 }
 
@@ -134,8 +146,7 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
       reply.alternative.session_id !== alternative.session_id || reply.alternative.event_version !== alternative.event_version) return null;
   if (reply.comparison.state === 'not_comparable') return reply.comparison;
 
-  return currentResult(baseline) && currentResult(alternative) &&
-    matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
+  return matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
 function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
@@ -157,4 +168,4 @@ function restoreInputs(raw: string | null) {
   }
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentComparison, saveInputs, restoreInputs };
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs };

@@ -7,7 +7,8 @@ export const PIPELINE_KEY = 'urban-deal-pipeline-v1';
 const identitySchema = z.object({
   officialId: z.string().min(1), jurisdiction: z.string().min(1), businessScope: z.string().min(1),
   edition: z.string().min(1), sourceMode: z.enum(['recorded','live']),
-  sourceState: z.literal('ready'), sourceVersion: z.string().min(1), siteVersion: z.string().min(1),
+  reviewedCatalog: z.boolean().optional(),
+  sourceState: z.enum(['ready', 'partial', 'missing_fields']), sourceVersion: z.string().min(1), siteVersion: z.string().min(1),
   evidenceRefs: z.array(z.string().min(1)).min(1),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   selectedSiteId: z.string().min(1).optional(),
@@ -57,7 +58,8 @@ export function siteReference(identity: SiteIdentity | null): string | null {
   const parsed = identitySchema.parse(identity);
   if (!parsed.sourceSnapshot || !parsed.selectedSiteId) return null;
   // Evidence remains attached to each DealCase. Only the verified official tuple identifies the shared reference.
-  return JSON.stringify([parsed.officialId, parsed.jurisdiction, parsed.businessScope, parsed.edition]);
+  if (parsed.reviewedCatalog) return JSON.stringify(['reviewed_catalog', parsed.selectedSiteId, parsed.officialId]);
+  return JSON.stringify([parsed.officialId, parsed.jurisdiction, parsed.businessScope]);
 }
 export function withBoundDraft(deal: DealCase, rawDraft: string | null): DealCase {
   const identity = deal.identity;
@@ -78,10 +80,10 @@ export function identityStatus(deal: DealCase, cases: DealCase[], references: Re
     return '동일 Site 참조 통합 · 제안별 기록 보존';
   if (cases.some(other => other.local_deal_id !== deal.local_deal_id && siteReference(other.identity) &&
       (other.identity?.officialId === identity.officialId || other.identity?.selectedSiteId === identity.selectedSiteId)))
-    return '공식 ID·관할·사업범위 또는 인가판본의 근거 불일치 · 별도 관리';
+    return '공식 ID·관할·사업범위의 근거 불일치 · 별도 관리';
   if (cases.some(other => other.display_name === deal.display_name && siteReference(other.identity) &&
       other.identity?.officialId !== identity.officialId)) return '이름이 같은 제안과 공식 Site ID가 다름 · 별도 관리';
-  return '검증된 공식 Site 참조 · 일치하는 제안 없음';
+  return identity.reviewedCatalog ? '검토된 카탈로그 사업 연결' : '검증된 공식 Site 참조 · 일치하는 제안 없음';
 }
 export function siteReferences(value: Pipeline) {
   const references = new Map<string, { caseIds: string[]; evidenceRefs: string[] }>();
@@ -98,6 +100,20 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
   const view = session.view;
   const claim = reviewState.claim(session);
   const separate = (reason: string) => ({ identity: null, identityReason: reason + ' · 별도 관리' });
+  const reviewed = z.object({ catalog_id: z.string(), site_id: z.string(), evidence_snapshot: z.string() })
+    .safeParse(claim?.reviewed_project_binding);
+  const project = view.source.project_review;
+  if (reviewed.success && project?.official_project_id && view.mode === 'recorded' &&
+      reviewed.data.catalog_id === project.catalog_id && reviewed.data.site_id === view.mapping.site_id &&
+      ['ready', 'partial', 'missing_fields'].includes(view.source_state)) {
+    return { identity: identitySchema.parse({
+      reviewedCatalog: true, officialId: project.official_project_id, jurisdiction: reviewed.data.site_id,
+      businessScope: 'reviewed_catalog', edition: reviewed.data.evidence_snapshot,
+      sourceMode: view.mode, sourceState: view.source_state, sourceVersion: view.source.source_version,
+      siteVersion: view.mapping.site_version, sourceSnapshot: view.snapshot_id, selectedSiteId: view.mapping.site_id,
+      evidenceRefs: [project.identity_url ?? project.catalog_id],
+    }), identityReason: '검토된 카탈로그 사업 연결' };
+  }
   if (view.mode === 'mock') return separate('모의 후보의 공식 사업 식별 미확인');
   if (view.source_state !== 'ready' || view.source.freshness.reference !== 'current' ||
       view.source.freshness.retrieval !== 'current') return separate('원천 상태 또는 최신성 확인 필요');
@@ -124,4 +140,33 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
     sourceSnapshot: evidence.source_snapshot, selectedSiteId: evidence.site_id, evidenceRefs: evidence.source_refs,
   });
   return { identity, identityReason: '공식 사업 식별·인가판본 검증됨' };
+}
+
+const proposalRunSchema = z.object({
+  inputHash: z.string(), sourceSnapshot: z.string(), planVersion: z.number(),
+  scenarioVersion: z.number(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
+});
+const proposalRunsSchema = z.array(proposalRunSchema).max(50);
+export function readProposalRuns(storage: Pick<Storage, 'getItem'>, proposalId: string) {
+  try {
+    return proposalRunsSchema.parse(JSON.parse(storage.getItem(draftKey(proposalId) + ':runs') ?? '[]'));
+  } catch {
+    return [];
+  }
+}
+export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>, proposalId: string, session: Session) {
+  const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
+  if (!result) return;
+  try {
+    const key = draftKey(proposalId) + ':runs';
+    const runs = proposalRunsSchema.parse(JSON.parse(storage.getItem(key) ?? '[]'));
+    if (runs.at(-1)?.inputHash === result.binding.input_hash && runs.at(-1)?.sourceSnapshot === session.view.snapshot_id) return;
+    storage.setItem(key, JSON.stringify([...runs, {
+      inputHash: result.binding.input_hash, sourceSnapshot: session.view.snapshot_id,
+      planVersion: result.binding.plan_version, scenarioVersion: result.binding.scenario_version,
+      state: result.status, recordedAt: new Date().toISOString(),
+    }].slice(-50)));
+  } catch {
+    // Existing proposal inputs are still usable when history storage is unavailable.
+  }
 }

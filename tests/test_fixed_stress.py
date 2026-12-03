@@ -240,7 +240,7 @@ def test_site_scenarios_match_independent_full_ledger(name):
     for key, value in expected['metrics'].items():
         assert result['stress'][key] == value
 
-def test_unknown_cost_blocks_baseline():
+def test_unknown_cash_cost_blocks_fixed_stress_only():
     from services.x1_consumer.factory import build_pipeline
     from services.x1_consumer.pipeline import Pipeline
     from services.x1_consumer.sessions import SessionError, SessionStore
@@ -257,8 +257,8 @@ def test_unknown_cost_blocks_baseline():
     store = SessionStore(factory)
     session = store.create()
     assert session['view']['result']['status'] == 'blocked_missing_inputs'
-    with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
-        store.risk_baseline(session['session_id'])
+    baseline = store.risk_baseline(session['session_id'])
+    assert store.run_fixed_stress(baseline, 'missing-cost', terms())['result']['reason'] == 'risk_baseline_not_calculable'
 
 def test_zero_direct_cost_and_calendar_year_boundary():
     baseline = view()

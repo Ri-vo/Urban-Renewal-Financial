@@ -79,7 +79,12 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(result['state'],'not_comparable');self.assertIsNone(result['metrics'])
         def unknown(r):r['budget']['costs']['tax']['economic_total'].update(value=None,status='unknown')
         b=self.alternative(unknown)
-        self.assertEqual(compare(self.a,b)['reason'],'missing_financial_inputs')
+        result = compare(self.a, b)
+        self.assertEqual(result['state'], 'comparable')
+        self.assertEqual(result['metrics']['revenue']['delta'], 0)
+        self.assertIsNone(result['metrics']['cost_before_finance']['delta'])
+        self.assertIsNone(result['metrics']['project_profit']['delta'])
+        self.assertEqual(result['periods'], [])
 
     def test_same_partial_coverage_suppresses_profit_not_known_cash(self):
         a=self.alternative(lambda r:r['budget'].update(coverage='partial'))

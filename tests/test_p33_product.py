@@ -148,3 +148,22 @@ def test_selected_row_and_assumption_adoption_undo(server):
     assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
     command(server,edited,'undo')
     assert call(server,path+'apply',apply,status=409)=='risk_baseline_changed'
+
+
+def test_reverse_search_uses_scoped_cost_without_opening_cash():
+    from domain.finance import p33_underwriting as engine
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.finance_input import model_request
+
+    request = model_request(build_pipeline(calculate=False).request)
+    request['finance']['opening_cash'].update(value=None, status='unknown')
+    model = dict(version=engine.VERSION, request=request, construction_total=None)
+    baseline = engine.forward(model)
+    assert baseline['economics'] is None and baseline['periods'] is None
+    assert engine.metric(baseline, 'finance_cost') == 8
+    assert engine.metric(baseline, 'closing_cash') is None
+    request['finance']['loan']['limit'].update(value=None, status='unknown')
+    assert engine.metric(engine.forward(model), 'finance_cost') == 8
+    result = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
+                           [('cost_before_finance', '<=', 100000)])
+    assert result['status'] == 'all_feasible' and result['best'] == 1

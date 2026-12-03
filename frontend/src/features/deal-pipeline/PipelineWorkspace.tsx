@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, readProposalRuns, recordProposalRun, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
 import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
@@ -146,6 +146,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     if (!registered) return false;
     // The saved proposal exclusively owns this live review, independently of official identity.
     liveReviews.current.set(id, live);
+    recordProposalRun(sessionStorage, id, session);
     liveReviews.current.delete(reviewId);
     return true;
   }
@@ -301,6 +302,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <p>{overview.detail} · {overview.action}</p>
               <p>{identityStatus(activeReference ?? active, referenceCases, references)}</p>
               <p>공식 Site ID: {activeReference?.identity?.selectedSiteId ? activeReference.identity.officialId : active.official_id_hint || '미확인'}</p>
+              <ul>{readProposalRuns(sessionStorage, active.local_deal_id).map((run, index) =>
+                <li key={index}>{run.recordedAt.slice(0, 10)} · 계획 {run.planVersion} · 시나리오 {run.scenarioVersion}
+                  {' · '}{run.state === 'calculated' ? '계산 완료' : '일부 산출'}
+                  {' · '}<code title={run.inputHash}>{run.inputHash.slice(0, 12)}</code></li>)}</ul>
               <p>검토 메모는 이 제안의 동일 탭 기록에 저장됩니다</p>
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
             </details>

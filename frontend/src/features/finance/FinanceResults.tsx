@@ -100,6 +100,33 @@ const calculationRemedies: Record<string, string> = {
 const draftLineSchema = z.array(z.looseObject({ id: z.string(), economic_total: z.int().nullable() }));
 
 /** 사업수지와 월별 자금 흐름 · 캔버스 v0.4 배치. 값은 현재 API 계산에서만 온다. */
+export const scopedMetricLabels: Record<string, string> = {
+  revenue: '수익 항목 합계', cost_before_finance: '금융 전 비용 합계',
+  scoped_margin_before_finance: '가정 범위 금융 전 차액', finance_cost: '대출 이자·수수료',
+  closing_debt: '종료 차입잔액', peak_debt_before_repayment: '상환 전 최대 차입잔액', duration: '입력 기간',
+};
+
+export function ScopedFinanceResults({ session }: { session: Session | null }) {
+  const result = reviewState.currentScopedResult(session);
+  if (!result) return null;
+  const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key]);
+  const lines = (result.lines ?? []).filter(line => line.economic_total !== null || line.cash_total !== null);
+  if (!metrics.length && !lines.length && !result.priced_sale_rows?.length) return null;
+  return <section aria-label="산출 가능한 범위">
+    <h3>산출 가능한 범위</h3>
+    <dl>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
+      <dd>{typeof value === 'number' && key === 'duration' ? `${value}개월` : typeof value === 'number' ? exactWon(value) : '미산정'}</dd></div>)}</dl>
+    {!!result.priced_sale_rows?.length && <details><summary>가격과 세대수가 확인된 분양 행</summary>
+      <ul>{result.priced_sale_rows.map(row => <li key={row.row_id}>
+        {row.type_id} · {row.units}세대 × {exactWon(row.price_krw)} = {exactWon(row.amount_krw)}
+      </li>)}</ul>
+    </details>}
+    {!!lines.length && <table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
+      <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{line.id}</th>
+        <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table>}
+  </section>;
+}
+
 export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null }: {
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
@@ -115,6 +142,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
     ? draftLineSchema.safeParse(currentDraft.lines).data : undefined;
 
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
+    <ScopedFinanceResults session={session} />
     <FinanceSafetyDisclosure session={session} current={false} />
     <p className="peak-notice" role="status">{session?.view.calculation_error
       ? '현재 조건으로 결과를 계산하지 못했습니다. 금융 가정과 일정을 확인한 뒤 재계산하세요.'

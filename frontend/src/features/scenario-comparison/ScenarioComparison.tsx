@@ -90,7 +90,7 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
   brief?: boolean;
   basisMismatch?: boolean;
 }) {
-  if (!a && !b) return null;
+  if (!a && !b && !comparison) return null;
   const keys = brief ? briefMetrics : Object.keys(labels) as (keyof typeof labels)[];
   return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 기준안과 수정안의 사업수지 (원)' : '기준안과 수정안 비교 (원)'}</caption>
     <thead><tr>{['지표', '기준안', '수정안', '차이 (수정안 − 기준안)'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
@@ -110,6 +110,7 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 }
 
 function runStatus(session: Session | null, previousRun?: Session | null) {
+  if (reviewState.currentScopedResult(session)) return '현재 입력으로 범위 지표 산출';
   const result = reviewState.currentResult(session);
   if (result) return result.economics.project_profit === null ? '현재 계산 완료 · 일부 비용 범위' : '현재 조건으로 계산 완료';
   if (!session) return '실행 전';
@@ -179,13 +180,13 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
     {comparable && <>
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
-      <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
+      {comparable.periods.length ? <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
         <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 차입잔액</th><th scope="col">수정안 월말 차입잔액</th>
           {monthly.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
           <td>{comparisonAmount(period.metrics.closing_debt.baseline)}</td><td>{comparisonAmount(period.metrics.closing_debt.alternative)}</td>
           {monthly.map(([key]) => <td key={key}>{comparisonAmount(period.metrics[key].delta)}</td>)}</tr>)}</tbody>
-      </table></div>
+      </table></div> : <p>월별 원장에 필요한 입력을 확인하세요. 표에는 두 안에서 산출된 지표의 차이를 표시합니다.</p>}
       <p className="muted">변경 입력 · {comparable.changed_input_paths.map(path => ({
         'plan.areas.building_footprint_m2': '건축면적',
         'scenario.finance.loan.annual_rate_bps': '연 금리',

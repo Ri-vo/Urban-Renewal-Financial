@@ -44,9 +44,12 @@ def calculate(request,expected):
     result['input_snapshot']=deepcopy(request)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
-        for k in ('closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
+        for k in ('scoped_metrics','priced_sale_rows','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
             result.pop(k,None)
         return result
+    if result.get('scoped_metrics') and semantic_reason(request):
+        for key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance'):
+            result['scoped_metrics'].pop(key, None)
     if result['status']=='calculated':
         code=semantic_reason(request)
         if code:

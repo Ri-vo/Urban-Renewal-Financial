@@ -1,3 +1,4 @@
+import { scopedMetricLabels } from '../finance/FinanceResults';
 import { createApiClient } from '../../api';
 import { PfEvidenceSearch, PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { requestSchema } from '../../contracts';
@@ -627,7 +628,10 @@ export function ProjectManagement() {
             <Button id="pm-recalculate" kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
           {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
-          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small></div>)}</div>}
+          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small>
+              {value.scoped_metrics && <dl>{Object.entries(value.scoped_metrics).filter(([key, amount]) =>
+                scopedMetricLabels[key] && typeof amount === 'number').map(([key, amount]) =>
+                <div key={key}><dt>{scopedMetricLabels[key]}</dt><dd>{amount.toLocaleString('ko-KR')}{key === 'duration' ? '개월' : '원'}</dd></div>)}</dl>}</div>)}</div>}
           {recalculated && <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong title={cost.exact}>{cost.value}</strong><small>{cost.note}</small></div>)}</div>}
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-forecast">

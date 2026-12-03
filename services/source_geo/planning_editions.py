@@ -2,10 +2,12 @@
 import argparse
 import json
 import os
+from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
 from shapely.geometry import shape
+from .edition_refs import scoped_registry
 
 LAYERS = {'LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161'}
 
@@ -98,9 +100,21 @@ def validate(db, snapshot):
         return report
 
 
-def activate(db, snapshot):
+def activate(db, snapshot, *, scope='planning'):
     with db.transaction():
-        db.execute("SELECT pg_advisory_xact_lock(hashtext('planning-edition-management'))")
+        db.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', (scope + '-edition-management',))
+        if scoped_registry(db):
+            if not db.execute("""SELECT 1 FROM geo.planning_validated_editions v
+                JOIN evidence.source_snapshots s USING(snapshot_id)
+                WHERE v.scope=%s AND v.snapshot_id=%s AND s.status='observed'""", (scope, snapshot)).fetchone():
+                raise ValueError('edition_not_validated')
+            db.execute("""INSERT INTO geo.planning_active_edition(scope,snapshot_id) VALUES (%s,%s)
+                ON CONFLICT (scope) DO UPDATE SET previous_snapshot_id=geo.planning_active_edition.snapshot_id,
+                snapshot_id=excluded.snapshot_id,activated_at=now()
+                WHERE geo.planning_active_edition.snapshot_id<>excluded.snapshot_id""", (scope, snapshot))
+            return
+        if scope != 'planning':
+            raise ValueError('scoped_registry_unavailable')
         if not db.execute('SELECT 1 FROM geo.planning_validated_editions WHERE snapshot_id=%s', (snapshot,)).fetchone():
             raise ValueError('planning_edition_not_validated')
         db.execute("""INSERT INTO geo.planning_active_edition(singleton,snapshot_id) VALUES (true,%s)
@@ -109,9 +123,20 @@ def activate(db, snapshot):
           WHERE geo.planning_active_edition.snapshot_id<>excluded.snapshot_id""", (snapshot,))
 
 
-def rollback(db):
+def rollback(db, *, scope='planning'):
     with db.transaction():
-        db.execute("SELECT pg_advisory_xact_lock(hashtext('planning-edition-management'))")
+        db.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', (scope + '-edition-management',))
+        if scoped_registry(db):
+            restored = db.execute("""UPDATE geo.planning_active_edition a
+                SET snapshot_id=a.previous_snapshot_id,previous_snapshot_id=a.snapshot_id,activated_at=now()
+                FROM evidence.source_snapshots s
+                WHERE a.scope=%s AND s.snapshot_id=a.previous_snapshot_id AND s.status='observed'
+                RETURNING a.snapshot_id""", (scope,)).fetchone()
+            if not restored:
+                raise ValueError('previous_edition_unavailable')
+            return restored[0]
+        if scope != 'planning':
+            raise ValueError('scoped_registry_unavailable')
         row = db.execute('SELECT previous_snapshot_id FROM geo.planning_active_edition WHERE singleton FOR UPDATE').fetchone()
         if not row or not row[0]:
             raise ValueError('planning_previous_edition_unavailable')
@@ -124,14 +149,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('validate', 'activate', 'rollback'))
     parser.add_argument('snapshot', nargs='?')
+    parser.add_argument('--scope', default='planning')
+    parser.add_argument('--artifact', type=Path)
     args = parser.parse_args()
     if (args.action == 'rollback') != (args.snapshot is None):
         parser.error('validate and activate require snapshot; rollback takes none')
     with psycopg.connect(os.environ['SOURCE_GEO_POSTGRES_DSN'], autocommit=True) as db:
         if db.execute('SELECT current_database()').fetchone()[0] != 'source_geo':
             raise ValueError('wrong database')
-        result = validate(db, args.snapshot) if args.action == 'validate' else (
-            activate(db, args.snapshot) if args.action == 'activate' else rollback(db))
+        if args.action == 'validate' and args.scope != 'planning':
+            from .edition_validation import validate_dataset
+            result = validate_dataset(db, args.scope, args.snapshot, args.artifact)
+        else:
+            result = validate(db, args.snapshot) if args.action == 'validate' else (
+                activate(db, args.snapshot, scope=args.scope) if args.action == 'activate' else rollback(db, scope=args.scope))
         print(json.dumps({'action': args.action, 'result': result}, ensure_ascii=False))
 
 

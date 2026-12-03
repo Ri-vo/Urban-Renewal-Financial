@@ -31,6 +31,34 @@ def snapshot(cur, source_id, path, *, reference_date=None, acquired_at=None, met
     return key, digest
 
 
+def ingest_catalog(conn, path, manifest):
+    """Import a compatible MOLIT catalog as a new, inactive source edition."""
+    from services.review_ui.atlas_catalog import R6
+
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest['sha256'] or manifest['encoding'] != 'cp949':
+        raise ValueError('catalog_source_mismatch')
+    records, failures = R6.parse(raw)
+    if not records or failures or len(raw) != manifest['bytes']:
+        raise ValueError('catalog_source_incomplete')
+    with conn.transaction(), conn.cursor() as cur:
+        sid, _ = snapshot(cur, 'molit:15160169', path, reference_date=manifest['reference_date'],
+                          acquired_at=manifest['retrieved_at'], metadata={'url': manifest['url'], 'encoding': manifest['encoding']})
+        if sid != 'molit:15160169:' + manifest['sha256']:
+            raise ValueError('catalog_source_mismatch')
+        batch = []
+        for item in records:
+            fields = item['raw']
+            household = fields[R6.FIELDS[-1]].strip()
+            count = None if household in R6.MISSING else int(household)
+            if count is not None and count < 0:
+                raise ValueError('catalog_invalid_household_count')
+            batch.append((sid, item['source_row'], *(fields[key] for key in R6.FIELDS[:5]), count, Jsonb(fields)))
+        cur.executemany("""INSERT INTO catalog.redevelopment_projects VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'unverified',%s)
+            ON CONFLICT DO NOTHING""", batch)
+        return {'snapshot_id': sid, 'record_count': len(records), 'inserted': cur.rowcount}
+
+
 def insert_small(conn, membership_csv=None, notices_csv=None, boundary_project=None, boundary_files=()):
     counts = {}
     with conn.transaction():
@@ -217,6 +245,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dsn-env',default='SOURCE_GEO_POSTGRES_DSN')
     sub=p.add_subparsers(dest='command',required=True)
     sm=sub.add_parser('small');sm.add_argument('--membership-csv');sm.add_argument('--notices-csv');sm.add_argument('--boundary-project');sm.add_argument('--boundary-file',action='append',default=[])
+    cat=sub.add_parser('catalog');cat.add_argument('file',type=Path);cat.add_argument('--manifest',type=Path,required=True)
     review=sub.add_parser('redevelopment', help='Import reviewed redevelopment evidence')
     review.add_argument('--reviewed-packet', type=Path, help='Use an independently reviewed JSON packet instead of the retained P33 seed')
     pa=sub.add_parser('parcels');pa.add_argument('--index',required=True);pa.add_argument('--archive',required=True);pa.add_argument('--limit',type=int,required=True);pa.add_argument('--after-id',type=int,default=0)
@@ -230,6 +259,7 @@ def main():
             if db!='source_geo':raise ValueError('refusing connection outside source_geo')
         conn.commit()
         if args.command=='small':result=insert_small(conn,args.membership_csv,args.notices_csv,args.boundary_project,args.boundary_file)
+        elif args.command=='catalog':result=ingest_catalog(conn,args.file,json.loads(args.manifest.read_bytes()))
         elif args.command=='redevelopment':
             from .redevelopment_ingest import ingest, ingest_packet
             result=ingest_packet(conn,args.reviewed_packet) if args.reviewed_packet else ingest(conn)

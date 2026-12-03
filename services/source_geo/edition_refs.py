@@ -38,7 +38,7 @@ class EditionRef:
 
 @dataclass(frozen=True)
 class Active:
-    """The approved active planning edition."""
+    """The explicitly activated validated edition within the caller's scope."""
 
 
 @dataclass(frozen=True)
@@ -46,12 +46,59 @@ class Exact:
     edition_id: str
 
 
+def scoped_registry(db):
+    return db.execute("""SELECT EXISTS (
+        SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('geo.planning_active_edition')
+        AND attname='scope' AND NOT attisdropped)""").fetchone()[0]
+
+
+def scoped_editions(db, scopes, *, selection=Active()):
+    """Return edition and validation metadata in one read of the scoped registry."""
+    if not scoped_registry(db):
+        return {}
+    if isinstance(selection, Active):
+        join = """JOIN geo.planning_active_edition a
+                  ON (a.scope,a.snapshot_id)=(v.scope,v.snapshot_id)"""
+        predicate, args = '', (list(scopes),)
+    elif isinstance(selection, Exact) and selection.edition_id:
+        join = ''
+        predicate, args = 'AND v.snapshot_id=%s', (list(scopes), selection.edition_id)
+    else:
+        raise EditionInvalid('invalid_edition_selection')
+    rows = db.execute(f"""SELECT v.scope,s.snapshot_id,s.source_id,s.sha256,s.reference_date,
+                            s.acquired_at,s.metadata,v.validation,s.status
+        FROM geo.planning_validated_editions v {join}
+        JOIN evidence.source_snapshots s ON s.snapshot_id=v.snapshot_id
+        WHERE v.scope=ANY(%s) {predicate}""", args).fetchall()
+    if any(row[-1] != 'observed' for row in rows):
+        raise EditionInvalid('edition_source_unavailable')
+    return {scope: (EditionRef(scope.split(':')[0], scope, snapshot, snapshot, sha, day, acquired),
+                    source, metadata, validation)
+            for scope, snapshot, source, sha, day, acquired, metadata, validation, _ in rows}
+
+
+def active_spatial_editions(db):
+    """Resolve all independently selectable region/layer pointers in one statement."""
+    if not scoped_registry(db):
+        return {}
+    rows = db.execute("""SELECT v.scope,s.snapshot_id,s.sha256,v.validation,s.status
+        FROM geo.planning_active_edition a JOIN geo.planning_validated_editions v
+            ON (a.scope,a.snapshot_id)=(v.scope,v.snapshot_id)
+        JOIN evidence.source_snapshots s ON s.snapshot_id=v.snapshot_id
+        WHERE split_part(v.scope,':',1) IN ('parcel','building')""").fetchall()
+    return {scope: ((EditionRef(scope.split(':')[0], scope, report['edition'], snapshot, sha), report)
+                    if status == 'observed' else None)
+            for scope, snapshot, sha, report, status in rows}
+
+
 def resolve_planning_edition(db, *, selection):
     if isinstance(selection, Active):
         row = db.execute("""SELECT a.snapshot_id,s.acquired_at,s.metadata->>'boundary_edition'
             FROM geo.planning_active_edition a
             JOIN geo.planning_validated_editions v ON v.snapshot_id=a.snapshot_id
-            JOIN evidence.source_snapshots s ON s.snapshot_id=a.snapshot_id WHERE a.singleton""").fetchone()
+            JOIN evidence.source_snapshots s ON s.snapshot_id=a.snapshot_id
+            WHERE a.singleton AND s.status='observed'
+              AND COALESCE(to_jsonb(a)->>'scope','planning')='planning'""").fetchone()
         if row is None:
             raise EditionMissing('planning_edition_unavailable')
         edition, acquired, boundary = row
@@ -61,7 +108,8 @@ def resolve_planning_edition(db, *, selection):
         row = db.execute("""SELECT s.snapshot_id,s.acquired_at,s.metadata->>'boundary_edition',
                 v.snapshot_id IS NOT NULL
             FROM evidence.source_snapshots s LEFT JOIN geo.planning_validated_editions v
-              ON v.snapshot_id=s.snapshot_id WHERE s.snapshot_id=%s""", (selection.edition_id,)).fetchone()
+              ON v.snapshot_id=s.snapshot_id AND COALESCE(to_jsonb(v)->>'scope','planning')='planning'
+            WHERE s.snapshot_id=%s""", (selection.edition_id,)).fetchone()
         if row is None:
             raise EditionMissing('planning_edition_missing')
         edition, acquired, boundary, validated = row

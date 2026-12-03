@@ -5,6 +5,9 @@ from unittest.mock import patch
 from domain.site_parcel_membership import Fact
 from services.review_ui.atlas_projects import anchors, catalog_address, project_locations, query, unique_bindings
 from services.source_geo.redevelopment_seed import CATALOG_EDITION
+from services.source_geo.edition_refs import EditionRef
+
+PARCEL_REFS = {'11': EditionRef('parcel', '11', 'AL_D002_11_20261108')}
 
 
 def evidence(site_id, pnu, *, identity='success', overlap='success', schedule='untested', legacy=False):
@@ -63,7 +66,7 @@ def test_project_markers_use_reviewed_database_binding_and_catalog_snapshot():
     with patch('services.review_ui.atlas_projects.database_mode', return_value=True), \
             patch('services.review_ui.atlas_projects.recorded_membership', return_value=SimpleNamespace(repository=repository)), \
             patch('services.review_ui.atlas_projects.connection', connection), \
-            patch('services.review_ui.atlas_projects.editions'), \
+            patch('services.review_ui.atlas_projects.parcel_refs', return_value=PARCEL_REFS), \
             patch('services.review_ui.atlas_projects.catalog_snapshot', return_value=([{'file': 'seoul.xlsx'}], source, CATALOG_EDITION, {})), \
             patch('services.review_ui.atlas_projects.address_projection', return_value={}), \
             patch('services.review_ui.atlas_projects.catalog_record', return_value=record):
@@ -106,7 +109,7 @@ def test_address_markers_survive_missing_r8_and_skip_ambiguous_parcels():
     rows = [(806, {'시도': '서울특별시'}), (807, {'시도': '서울특별시'})]
     workbook = {'sha256': 'a'*64, 'url': 'https://example.com', 'reference_date': '2026-06-30'}
     with patch('services.review_ui.atlas_projects.address_projection', return_value=projection), \
-            patch('services.review_ui.atlas_projects.editions'):
+            patch('services.review_ui.atlas_projects.parcel_refs', return_value=PARCEL_REFS):
         points, bindings, linked = project_locations(Db(), rows, {}, workbook, CATALOG_EDITION, None)
     assert set(points) == {806}
     assert points[806][1]['kind'] == 'representative'

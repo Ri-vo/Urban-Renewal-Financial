@@ -11,8 +11,8 @@ from domain.korean_identifiers import canonical_text, validate_pnu
 from services.data_adapter.service import digest
 from services.review_ui.atlas_parcels import InventoryUnavailable, address_key
 from services.review_ui.atlas_projects import ADDRESS_SQL
-from services.review_ui.source_geo_postgres import PARCEL_EDITIONS, connection, database_mode, editions
-from services.source_geo.edition_refs import EditionRef
+from services.review_ui.source_geo_postgres import connection, database_mode, parcel_refs
+from services.source_geo.edition_refs import EditionRef, scoped_editions
 from services.source_geo.site_identity import JURISDICTION_ALIASES
 
 from .analysis import FILTER_KEYS, parse_filters, InvalidComparableSelection
@@ -41,7 +41,6 @@ DISTRICT_NAMES = {
 DEALS = {'brokered': '중개거래', 'direct': '직거래'}
 PAGE_SIZE = 30
 REGIONAL_FILTERS = ('announced_from', 'announced_to', 'move_from', 'move_to')
-PARCEL_REGIONS = {edition.split('_')[2]: edition for edition in PARCEL_EDITIONS}
 
 PARCEL_GEOMETRIES = """
     SELECT p.geom
@@ -54,7 +53,8 @@ POINT = 'SELECT public.ST_Transform(public.ST_SetSRID(public.ST_MakePoint(%s,%s)
 PARCEL_SCOPE = """
     SELECT p.pnu,p.address
     FROM scope s JOIN geo.parcels p ON public.ST_DWithin(p.geom,s.geom,%s)
-    WHERE p.edition=ANY(%s) AND p.edition=CASE left(p.pnu,2) WHEN '11' THEN %s WHEN '41' THEN %s END
+    JOIN unnest(%s::text[],%s::text[]) AS selected(region,edition)
+        ON selected.edition=p.edition AND selected.region=left(p.pnu,2)
 """
 DISTANCES = """
     SELECT p.pnu,public.ST_Distance(public.ST_PointOnSurface(p.geom),s.geom),p.edition
@@ -139,13 +139,14 @@ def parse(query):
     return context, {**filters, 'deal': deal}, pages
 
 
-def pinned_sources(db):
+def pinned_sources(db, selection=None):
+    selection = SOURCES if selection is None else selection
     rows = db.execute("""SELECT snapshot_id,source_id,sha256,reference_date,acquired_at
         FROM evidence.source_snapshots WHERE snapshot_id=ANY(%s) AND status='observed'""",
-        (list(SOURCES.values()),)).fetchall()
+        (list(selection.values()),)).fetchall()
     indexed = {row[0]: row[1:] for row in rows}
     result = {}
-    for dataset, edition in SOURCES.items():
+    for dataset, edition in selection.items():
         row = indexed.get(edition)
         if row is not None and ':'.join(row[:2]) == edition:
             result[dataset] = asdict(EditionRef(dataset, 'pinned_market_capture', edition, edition,
@@ -154,20 +155,19 @@ def pinned_sources(db):
     return result
 
 
-def parcel_params(pnus):
-    supported = [(pnu, PARCEL_REGIONS[pnu[:2]]) for pnu in sorted(set(pnus)) if pnu[:2] in PARCEL_REGIONS]
+def parcel_params(pnus, parcel_regions):
+    supported = [(pnu, parcel_regions[pnu[:2]]) for pnu in sorted(set(pnus)) if pnu[:2] in parcel_regions]
     return tuple(map(list, zip(*supported))) if supported else ([], [])
 
 
-def spatial_scope(db, context, radius):
+def spatial_scope(db, context, radius, parcel_regions, district_names):
     regions = {context['region']} if 'region' in context else set()
-    districts = {code for code, name in DISTRICT_NAMES.items()
+    districts = {code for code, name in district_names.items()
                  if any(name == r or name.startswith(r + ' ') for r in regions)}
     if not ('pnus' in context or 'point' in context):
         return '', (), sorted(districts), sorted(regions), []
-    editions(db, 'parcel_editions', PARCEL_EDITIONS)
     if 'pnus' in context:
-        args = parcel_params(context['pnus'])
+        args = parcel_params(context['pnus'], parcel_regions)
         anchors = db.execute("""SELECT pnu,address FROM geo.parcels
             JOIN unnest(%s::text[],%s::text[]) AS input(pnu,edition) USING(pnu,edition)
             WHERE NOT public.ST_IsEmpty(geom)""", args).fetchall()
@@ -178,7 +178,7 @@ def spatial_scope(db, context, radius):
         args, scope, missing = tuple(context['point']), POINT, []
         parts = POINT
         anchors = db.execute('WITH scope AS (' + scope + ')' + PARCEL_SCOPE,
-                             (*args, 0, list(PARCEL_EDITIONS), *PARCEL_REGIONS.values())).fetchall()
+                             (*args, 0, list(parcel_regions), list(parcel_regions.values()))).fetchall()
     regions.update(region for _, address in anchors if (region := address_region(address)))
     if radius is None:
         districts.update(pnu[:5] for pnu, _ in anchors)
@@ -186,7 +186,7 @@ def spatial_scope(db, context, radius):
         # Search around each component, avoiding a large index window between
         # distant parcels. Actual distances still use the full selected area.
         nearby = db.execute('WITH scope AS (' + parts + ') SELECT DISTINCT left(pnu,5) FROM (' + PARCEL_SCOPE + ') lots',
-                            (*args, radius, list(PARCEL_EDITIONS), *PARCEL_REGIONS.values())).fetchall()
+                            (*args, radius, list(parcel_regions), list(parcel_regions.values()))).fetchall()
         districts = {code for code, in nearby}
     return scope, args, sorted(districts), sorted(regions), missing
 
@@ -222,7 +222,7 @@ def complex_metadata(db, edition, pnus):
     return candidate_index(candidates), meta
 
 
-def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing):
+def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions):
     base = {'state': 'unsupported', 'observations': [], 'complexes': [], 'summary': None, 'period': None,
             'district_months': {}, 'missing_location': None}
     if 'transactions' not in sources:
@@ -257,7 +257,8 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
     distances = {}
     if radius is not None and scope:
         distances = {pnu: (dist, ed) for pnu, dist, ed in db.execute(
-            'WITH scope AS (' + scope + ')' + DISTANCES, (*args, *parcel_params(pnus))).fetchall() if dist is not None}
+            'WITH scope AS (' + scope + ')' + DISTANCES,
+            (*args, *parcel_params(pnus, parcel_regions))).fetchall() if dist is not None}
     available, unlocated = [], 0
     for key, ordinal, apt, when, area, price, district, year, raw in rows:
         pnu = lot_pnu(raw)
@@ -388,7 +389,7 @@ def regional_observations(db, sources, regions, pages):
     return supply, occupancy
 
 
-def resolve_regional_addresses(db, rows):
+def resolve_regional_addresses(db, rows, parcel_regions):
     """Find unique cadastral matches for explicit reported addresses only."""
     signals = []
     for ordinal, row in enumerate(rows):
@@ -399,7 +400,7 @@ def resolve_regional_addresses(db, rows):
         if not address:
             continue
         prefix = address.split()[0]
-        edition = PARCEL_REGIONS.get({'서울특별시': '11', '경기도': '41'}.get(prefix))
+        edition = parcel_regions.get({'서울특별시': '11', '경기도': '41'}.get(prefix))
         if edition:
             key, kind = address_key(address)
             signals.append((ordinal, edition, key[::-1], kind))
@@ -412,8 +413,8 @@ def resolve_regional_addresses(db, rows):
             if len(group) == 1 and group[0][2] is not None and json.loads(group[0][2])['coordinates']}
 
 
-def annotate_regional(db, rows, scope, args):
-    addresses = resolve_regional_addresses(db, rows)
+def annotate_regional(db, rows, scope, args, parcel_regions):
+    addresses = resolve_regional_addresses(db, rows, parcel_regions)
     distances = {}
     if addresses:
         pnus, eds = map(list, zip(*sorted(set(addresses.values()))))
@@ -429,26 +430,38 @@ def query(context, filters, pages, *, include_regional=True):
         raise InventoryUnavailable('market_database_unavailable')
     with connection() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        sources = pinned_sources(db)
+        active = scoped_editions(db, ('market',)).get('market')
+        selected = active[3]['members'] if active else None
+        sources = pinned_sources(db, selected) if active else pinned_sources(db)
+        if active and sources.keys() != selected.keys():
+            raise InventoryUnavailable('market_edition_incomplete')
+        district_names = active[3]['districts'] if active else DISTRICT_NAMES
+        parcel_regions, parcel_hashes = {}, {}
         try:
             with db.transaction():
-                scope, args, districts, regions, missing = spatial_scope(db, context, filters['radius_m'])
+                if 'point' in context or 'pnus' in context:
+                    refs = parcel_refs(db)
+                    parcel_regions = {region: ref.edition_id for region, ref in refs.items()}
+                    parcel_hashes = {ref.edition_id: ref.sha256 for ref in refs.values()}
+                scope, args, districts, regions, missing = spatial_scope(
+                    db, context, filters['radius_m'], parcel_regions, district_names)
         except InventoryUnavailable:
             scope, args, districts, regions, _ = spatial_scope(
-                db, {'region': context['region']} if 'region' in context else {}, None)
+                db, {'region': context['region']} if 'region' in context else {}, None, {}, district_names)
             missing = context.get('pnus', [])
-        analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'], missing=missing)
+        analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'],
+                                        missing=missing, parcel_regions=parcel_regions)
         if include_regional:
             supply, occupancy = regional_observations(db, sources, regions, pages)
             if scope and filters['radius_m'] is not None and not missing:
-                annotate_regional(db, supply['rows'] + occupancy['rows'], scope, args)
+                annotate_regional(db, supply['rows'] + occupancy['rows'], scope, args, parcel_regions)
         else:
             supply = occupancy = None
     analysis['sample_version'] = digest([context, filters, districts, sources, analysis['period'],
-                                         PARCEL_EDITIONS if scope else None])
+                                         parcel_hashes if scope else None])
     return dict(context=context, filters=filters, pages=pages, page_size=PAGE_SIZE, analysis=analysis,
                 districts=districts, regions=regions, missing_pnus=missing, sources=sources,
-                parcel_editions=PARCEL_EDITIONS if scope else {}, supply=supply, occupancy=occupancy)
+                parcel_editions=parcel_hashes if scope else {}, supply=supply, occupancy=occupancy)
 
 
 def dispatch(handler, query_string):

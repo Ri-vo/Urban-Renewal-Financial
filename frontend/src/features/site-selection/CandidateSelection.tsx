@@ -130,11 +130,12 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [projectFocus, setProjectFocus] = useState<AtlasProject>();
   const [projectReply, setProjectReply] = useState<AtlasProjects>();
   const [projectFailed, setProjectFailed] = useState(false);
+  const [catalogEdition, setCatalogEdition] = useState<string>();
   useEffect(() => {
-    if (!active || managementProjectId || projectReply) return;
+    if (!active || managementProjectId) return;
     const controller = new AbortController();
     setProjectFailed(false);
-    void fetch('/api/atlas/projects', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+    void fetch('/api/atlas/projects', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(response => {
         if (!response.ok) throw Error('atlas_projects_unavailable');
         return response.json();
@@ -142,7 +143,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       .then(payload => { if (!controller.signal.aborted) setProjectReply(atlasProjectsSchema.parse(payload)); })
       .catch(() => { if (!controller.signal.aborted) setProjectFailed(true); });
     return () => controller.abort();
-  }, [active, managementProjectId, projectReply]);
+  }, [active, managementProjectId, catalogEdition]);
   const [confirmed, setConfirmed] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -379,7 +380,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           requestAnimationFrame(() => { inspectorHeading.current?.focus(); inspectorHeading.current?.scrollIntoView({ block: 'center' }); });
         }} />
     </details>}
-    {active && !managementProjectId && <NationwideCatalog api={api} busy={busy} atlasProjects={projectReply} onLocate={locateProject} onGeographicMarket={onGeographicMarket} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
+    {active && !managementProjectId && <NationwideCatalog api={api} onCatalogEdition={setCatalogEdition} busy={busy} atlasProjects={projectReply} onLocate={locateProject} onGeographicMarket={onGeographicMarket} connectLock={connectLock ?? (onOpenCandidate ? '독립 분석을 유지하려면 사업지 검토 작업 공간에서 연결하세요.' : undefined)}
       currentReview={currentReview} activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume} onProjectMarket={onProjectMarket} />}
     <EvidenceReader entry="inspector" source={source ?? undefined}
       candidate={source && selectedSite ? candidateEvidenceContext(source, selectedSite) : null}

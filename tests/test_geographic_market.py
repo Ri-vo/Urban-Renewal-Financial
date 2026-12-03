@@ -41,7 +41,7 @@ def test_sparse_transactions_keep_observations_and_exact_area_denominator(monkey
 
     _, filters, _ = geographic.parse('region=서울+구로구&deal=direct')
     reply = geographic.transaction_analysis(Db(), {'transactions': {'edition_id': edition}},
-                                           ['11530'], '', (), filters, 1, missing=[])
+                                           ['11530'], '', (), filters, 1, missing=[], parcel_regions={})
     assert reply['state'] == 'sparse'
     assert reply['summary']['transaction_count'] == 2
     assert reply['summary']['transaction_weighted_krw_per_exclusive_m2']['median'] == 10_250_000

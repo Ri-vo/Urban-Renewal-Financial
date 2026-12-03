@@ -9,12 +9,11 @@ from services.source_geo.site_identity import reviewed_bindings
 
 from .atlas_parcels import InventoryUnavailable, address_key
 from .r8_membership import PROJECTION, PROJECTION_SHA, R8, REPORTS, checked_json, recorded_membership
-from .source_geo_postgres import PARCEL_EDITIONS, catalog_record, catalog_snapshot, connection, database_mode, editions
+from .source_geo_postgres import catalog_record, catalog_snapshot, connection, database_mode, parcel_refs
 
 ADDRESS_PROJECTION = Path(__file__).with_name('data') / 'r6_atlas_addresses.json'
 ADDRESS_DIGEST = 'bb9a58c53bcd41bc92e82a728aa28a8ad878487207b965668d3727d24fe6be17'
 ADDRESS_SOURCE = 'seoul.xlsx'
-PARCEL_REGION_EDITIONS = {edition.split('_')[2]: edition for edition in PARCEL_EDITIONS}
 POINT = 'public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(parcel.geom),4326), 7)'
 
 ADDRESS_SQL = f"""
@@ -84,11 +83,11 @@ def catalog_address(raw):
     return legacy_lot_address(f'{province} {district} {match[1]} {match[2]}') if match else None
 
 
-def address_signals(rows, projection, workbook, catalog_source, snapshot):
+def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions):
     result = {}
     for ordinal, raw in rows:
         region = {'서울특별시': '11', '경기도': '41'}.get(canonical_text(raw['시도']))
-        if region is None:
+        if region not in parcel_regions:
             continue
         if ordinal in projection:
             address, _, sheet, workbook_row = projection[ordinal]
@@ -104,7 +103,7 @@ def address_signals(rows, projection, workbook, catalog_source, snapshot):
                           reference_date=catalog_source['reference_date'], source_record=str(ordinal),
                           address=address, basis='catalog_lot_expression')
         key, kind = address_key(address)
-        result[ordinal] = (PARCEL_REGION_EDITIONS[region], key[::-1], kind, source)
+        result[ordinal] = (parcel_regions[region], key[::-1], kind, source)
     return result
 
 
@@ -112,6 +111,8 @@ def boundaries(db, snapshot, location_bindings):
     """Expose source metadata for retained reference observations without delivering archived geometry."""
     holdouts = checked_json(R8 / 'holdouts.json', REPORTS['holdouts.json'])
     projection = checked_json(PROJECTION, PROJECTION_SHA)
+    if row_number(projection['catalog_id'], snapshot) is None:
+        return []
     cases = {case['id']: case['catalog_row'] for case in holdouts['cases'] if case.get('catalog_row')}
     guwol_row = row_number(projection['catalog_id'], snapshot)
     if guwol_row is not None:
@@ -138,14 +139,14 @@ def boundaries(db, snapshot, location_bindings):
 def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
     if membership is not None and membership.mode != 'recorded':
         membership = None
-    projection = address_projection(catalog_source, workbook)
-    signals = address_signals(rows, projection, workbook, catalog_source, snapshot)
+    parcel_regions = {region: ref.edition_id for region, ref in parcel_refs(db).items()}
+    projection = address_projection(catalog_source, workbook) if workbook else {}
+    signals = address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions)
     bindings = unique_bindings(reviewed_bindings(db))
     # Workbook identity is a location-only crosswalk. Keep official identity and membership separate.
     location_bindings = {f'seoul:OA-22856:{item[1]}': f'{snapshot}:{ordinal}' for ordinal, item in projection.items()}
     location_bindings.update(bindings)
     linked = anchors(membership, snapshot, location_bindings) if membership is not None else []
-    editions(db, 'parcel_editions', PARCEL_EDITIONS)
     points = {}
     if signals:
         params = list(map(list, zip(*[(ordinal, *signal[:3]) for ordinal, signal in signals.items()])))
@@ -156,8 +157,8 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
             points[ordinal] = (point, dict(signals[ordinal][3], kind='representative', parcel_edition=edition, pnu=pnu))
         points = {ordinal: value for ordinal, value in points.items()
                   if ordinal not in ambiguous and value[0] is not None and json.loads(value[0])['coordinates']}
-    supported = [(ordinal, pnu, PARCEL_REGION_EDITIONS[pnu[:2]])
-                 for ordinal, pnu in linked if pnu[:2] in PARCEL_REGION_EDITIONS]
+    supported = [(ordinal, pnu, parcel_regions[pnu[:2]])
+                 for ordinal, pnu in linked if pnu[:2] in parcel_regions]
     if supported:
         params = list(map(list, zip(*supported)))
         facts = {(row_number(location_bindings.get(row.site_id, row.site_id), snapshot), row.pnu): row
@@ -185,7 +186,10 @@ def query():
         manifest, source, snapshot, reviews = catalog_snapshot(db)
         rows = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
                           (snapshot,)).fetchall()
-        workbook = next(item for item in manifest if item['file'] == ADDRESS_SOURCE)
+        workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+        if workbook is None:
+            state = 'partial'
+            repository = None
         points, bindings, linked = project_locations(db, rows, source, workbook, snapshot, repository)
     try:
         with connection() as db:
@@ -201,4 +205,6 @@ def query():
             record = catalog_record(ordinal, raw, source, reviews)
             projects.append(dict(record=record, position=json.loads(point)['coordinates'],
                                  location=location, site_id=registered_sites.get(record['catalog_id'])))
-    return dict(state=state, projects=projects, boundaries=boundary_metadata)
+    if len(projects) > 5000:
+        state = 'partial'
+    return dict(state=state, projects=projects[:5000], boundaries=boundary_metadata, catalog_edition=snapshot)

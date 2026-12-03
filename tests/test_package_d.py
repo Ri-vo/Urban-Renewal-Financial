@@ -30,8 +30,9 @@ def test_snapshot_cache_refresh_and_official_reference(tmp_path, monkeypatch):
     assert first['state'] == 'ready' and first['relationships'][0]['status'] == 'verified'
     assert first['relationships'][0]['official_identifiers'][0]['authority'] == 'agency'
     assert first['catalog_edition'] == CATALOG_EDITION
-    path.unlink()
     assert identification.project_relationships(catalog_id) == first
+    path.unlink()
+    assert identification.project_relationships(catalog_id)['state'] == 'unavailable'
     identification._cache.clear()
     assert identification.project_relationships(catalog_id)['state'] == 'unavailable'
     identification._cache.clear()

@@ -172,6 +172,16 @@ Create an offline session with `POST /api/x1/sessions` and `{"case":"r5_gocheok_
 
 The fixed example returns HTTP 400 with `r5_fixed_source_or_scope_changed` if the input or archived binding differs from the pinned case, or `r5_fixed_source_unavailable` if the required fixture cannot be read. The fixed example retains partial coverage, null project profit and unverified Site identity.
 
+## 사용자 사업기간과 일반분양 납부 조건
+
+Review의 기존 X1 `edit` 요청은 선택적으로 최상위 `project_schedule`을 포함합니다. `construction_start`, `construction_end`, `sale_start`에는 계산기간 안의 `YYYY-MM` 또는 `null`을 입력합니다. 계산기간은 기존 `scenario.periods`이며, 공사 시작과 완료 월은 명시적 월별 공사비 배분을 대체하지 않습니다.
+
+`payments: null`은 기존 일반분양·상가 공통 월별 배분을 사용합니다. 분리 방식은 `payments`에 `{kind, month, bps}`를 입력합니다. `kind`는 `deposit`, `installment`, `balance`입니다. 월과 항목을 시간순으로 입력하고, 같은 월·같은 항목은 한 줄로 합칩니다. 양의 정수 bps가 10,000을 넘거나, 월이 시작 월 또는 계산기간과 충돌하면 저장이 거부됩니다. 시작 월, 납부 월, 비율 또는 비율 합계가 미완성이면 초안 저장은 가능하며, 수지 계산은 `general_sale_payment_schedule_incomplete`를 반환합니다. 주택 물량·가격에서 산출한 매출과 나머지 입력은 유지됩니다.
+
+DEV1의 누적 반올림으로 월별 일반분양 원금을 배분합니다. 상가, 조합원, 임대, 기타 수입은 각 기존 계약을 따릅니다. 이 일정은 전체 일반분양 매출에 적용하는 월 단위 사용자 가정입니다. 개별 계약 코호트, 취소, 영업일 이동, 환불부 부채는 일반 일정으로 계산하지 않습니다. 차입·상환은 기존 단일 시설의 명시적 스케줄을 사용합니다.
+
+X1은 입력 전체를 계산에 결속합니다. 기간·납부조건 변경과 Undo는 이전 결과를 무효화합니다. 기존 A/B 수치 비교는 같은 계산기간 및 회계 기준을 요구합니다. 고정 스트레스는 합의한 분양 수납을 기존 3개월 규칙으로 이동합니다.
+
 ## 고척4 계약 속도·수납 시차 A/B
 
 `POST /api/x1/sessions/{session_id}/sales-timing` accepts `event_version` and `inputs` for the current recorded Gocheok 4 review. The request contains shared `funding` and separate `baseline` and `alternative` scenarios. Each scenario supplies a month-to-new-contract-count map, an assumed second-deposit month offset, a normal move-in balance month, a nullable catch-up rule and a nullable installment deferral (number, share in basis points, and months). The catch-up rule must be explicit when a nonzero cohort contracts after a payment month.

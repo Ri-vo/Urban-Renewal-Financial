@@ -55,6 +55,8 @@ def run(view, terms, cost=True, delay=True):
     periods = scenario['periods']
     lines = {line['id']: line for line in base['lines']}
     active = {name for name in ('general_sale', 'commercial') if lines[name]['cash_total'] > 0}
+    project_schedule = request.get('project_schedule') or {}
+    installments = project_schedule.get('payments')
     if delay:
         if not active:
             raise ValueError('no_eligible_sales_cash')
@@ -65,6 +67,8 @@ def run(view, terms, cost=True, delay=True):
         for name in streams:
             start = starts[name]
             if start not in periods:
+                raise ValueError('sale_start_or_link_unverified')
+            if name == 'general_sale' and project_schedule.get('sale_start') not in (None, start):
                 raise ValueError('sale_start_or_link_unverified')
             if any(amount and month < start for month, amount in
                    zip(periods, lines[name]['allocations'], strict=True)):
@@ -79,10 +83,19 @@ def run(view, terms, cost=True, delay=True):
             return dict(state='not_calculable', reason='receipt_horizon_overflow', overflow=overflow)
         if start_overflow:
             raise ValueError('sale_start_horizon_overflow')
-        weights = scenario['receipt_weights']
-        if len(weights) < 4 or any(Decimal(x) != 0 for x in weights[-3:]):
-            raise ValueError('shared_weight_tail_not_zero')
-        scenario['receipt_weights'] = ['0', '0', '0'] + weights[:-3]
+        if installments is None or 'commercial' in streams:
+            weights = scenario['receipt_weights']
+            if len(weights) < 4 or any(Decimal(x) != 0 for x in weights[-3:]):
+                raise ValueError('shared_weight_tail_not_zero')
+            scenario['receipt_weights'] = ['0', '0', '0'] + weights[:-3]
+        if 'general_sale' in streams and project_schedule.get('sale_start'):
+            project_schedule['sale_start'] = add_months(starts['general_sale'], 3)
+            for payment in installments or ():
+                target = add_months(payment['month'], 3)
+                if target > periods[-1]:
+                    # A positive ratio can round to zero won in the baseline.
+                    raise ValueError('shared_weight_tail_not_zero')
+                payment['month'] = target
         for name in streams:
             evidence = request['budget']['base_evidence'][name]
             evidence.update(status='assumed', note=(evidence.get('note') or '') +

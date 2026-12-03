@@ -88,6 +88,17 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
 
 const won = (value: number | null | undefined) => value == null ? '미산정' : `${money.format(value)}원`;
 
+const calculationRemedies: Record<string, string> = {
+  general_sale_payment_schedule_incomplete: '일반분양 시작 월, 납부 월과 비율 합계 10,000 bps를 입력하세요.',
+  opening_debt_exceeds_limit: '시작 차입잔액이 대출 한도를 초과합니다.',
+  draw_outside_loan_window: '차입 월이 차입 가능 시작 월과 만기 사이에 있어야 합니다.',
+  loan_limit_exceeded: '차입 일정이 대출 한도를 초과합니다.',
+  repayment_exceeds_debt: '상환액이 해당 월의 차입 원금 잔액을 초과합니다.',
+  invalid_loan_window_or_revolving: '차입 가능 시작 월과 만기, 한도 조건을 확인하세요.',
+  unsupported_interest_mode: '이 금융 가정의 이자 계산 방식을 지원하지 않습니다.',
+};
+const draftLineSchema = z.array(z.looseObject({ id: z.string(), economic_total: z.int().nullable() }));
+
 /** 사업수지와 월별 자금 흐름 · 캔버스 v0.4 배치. 값은 현재 API 계산에서만 온다. */
 export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null }: {
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
@@ -98,12 +109,20 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
   const funding = result && fundingSummary(result.periods);
   const [allMonths, setAllMonths] = useState(false);
   const [openMonth, setOpenMonth] = useState<string | null>(null);
+  const currentDraft = session?.view.calculation_state === 'current' ? session.view.result : null;
+  const draftLines = currentDraft?.status === 'blocked_missing_inputs' &&
+    currentDraft.reason === 'general_sale_payment_schedule_incomplete'
+    ? draftLineSchema.safeParse(currentDraft.lines).data : undefined;
 
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <FinanceSafetyDisclosure session={session} current={false} />
     <p className="peak-notice" role="status">{session?.view.calculation_error
       ? '현재 조건으로 결과를 계산하지 못했습니다. 금융 가정과 일정을 확인한 뒤 재계산하세요.'
-      : '미산정 · 현재 입력으로 재계산하세요.'}</p>
+      : calculationRemedies[session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
+    {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
+      {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
+        <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}
+    </dl>}
   </section>;
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';

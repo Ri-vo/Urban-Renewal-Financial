@@ -9,6 +9,7 @@ from domain.finance import p33_underwriting as engine
 from services.data_adapter.service import digest
 from .finance_input import model_request
 from .pipeline import Pipeline
+from .project_schedule import general_sale_weights
 from .sessions import SessionError
 
 BOOL_METRICS = {'financing_sufficient', 'maturity_unpaid', 'terminal_debt_unpaid'}
@@ -48,8 +49,11 @@ def exact(value):
 
 def model_for(view):
     request = view['request']
-    return dict(version=engine.VERSION, request=model_request(request),
-                construction_total=deepcopy(request.get('p33_construction_total')))
+    model = dict(version=engine.VERSION, request=model_request(request),
+                 construction_total=deepcopy(request.get('p33_construction_total')))
+    if (weights := general_sale_weights(request)) is not None:
+        model['general_sale_weights'] = weights
+    return model
 
 
 def impact(result):
@@ -127,6 +131,8 @@ class ReverseOperations:
                 return applied
             request = deepcopy(op['candidate']['request'])
             request['semantic_scope'] = deepcopy(view['request']['semantic_scope'])
+            if 'project_schedule' in view['request']:
+                request['project_schedule'] = deepcopy(view['request']['project_schedule'])
             if op['candidate']['construction_total'] is not None:
                 request['p33_construction_total'] = deepcopy(op['candidate']['construction_total'])
             service = self.store._get(session_id).screening_service

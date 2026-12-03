@@ -72,7 +72,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   }}>
     <fieldset disabled={busy}>
       <legend>사용자 금융 가정</legend>
-      <p>계약상 공사비 기준면적, 총사업비 세부 항목, 월별 수납·지출과 대출 약정이 확인되어야 전체 사업수지를 계산할 수 있습니다.</p>
+      <p>공사비 기준면적, 사업비, 월별 수납·지출과 차입·상환 조건을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
       <div className="fields">
         <label>공사비 단가 가정 (원/㎡)<input name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''} /></label>
         <label>연 금리 가정 (bps)<input name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''} /></label>

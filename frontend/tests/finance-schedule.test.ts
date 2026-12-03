@@ -62,6 +62,28 @@ test('moving the opening date marks carried balances as assumptions rather than 
   assert.equal(after.finance.opening_balance_date,'2026-10-01');
 });
 
+test('general-sale installment drafts keep commercial weights and reject obsolete payment months', () => {
+  const r = fixture();
+  const draft = scheduleDraft(scheduleContext(r)!);
+  draft.values.sale_start = '2026-11';
+  draft.values.construction_start = '2026-11';
+  draft.values.construction_end = '2026-12';
+  draft.payments = [
+    { kind: 'deposit', month: '2026-11', bps: '1000' },
+    { kind: 'installment', month: '2026-12', bps: '6000' },
+    { kind: 'balance', month: '2027-01', bps: '' },
+  ];
+  const edited = applySchedule(r, draft, true);
+  assert.deepEqual(edited.scenario.receipt_weights, r.scenario.receipt_weights);
+  assert.equal(scheduleContext(edited)?.project_schedule?.payments?.[2].bps, null);
+  assert.deepEqual(scheduleDraft(scheduleContext(edited)!).payments, draft.payments);
+  draft.payments[2].bps = '4000';
+  assert.throws(() => applySchedule(r, draft, true), /10,000/);
+  draft.payments[2].bps = '3000';
+  draft.months.pop();
+  assert.throws(() => applySchedule(r, draft, true), /납부 월/);
+});
+
 test('explicit bulk zero fills only blank fields in the selected NEW month and preserves prior inputs',()=>{
   const c=scheduleContext(fixture())!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-03');
   d.values['2027-02.equity_injection']='123'; d.values['receipt.2027-02']='0.25';

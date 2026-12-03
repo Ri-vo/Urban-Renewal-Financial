@@ -14,6 +14,7 @@ export const marketEvidenceSchema = z.looseObject({
   }),
   finance: z.looseObject({ automatic_application: z.literal(false), status: z.string() }),
   binding: z.looseObject({
+    scope: z.literal('reviewed_project_reference').optional(),
     session_id: z.string(), scenario_id: z.string(), event_version: version,
     site_id: z.string(), site_version: version, source_snapshot: z.string(),
   }).optional(),

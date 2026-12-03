@@ -116,20 +116,21 @@ def evaluate(envelope, values, *, snapshot=None):
     if (current['state'] != 'observed' or current['summary']['complex_count'] < MIN_COMPLEXES
             or current['summary'].get('target_median_krw') != approved):
         return blocked('market_sample_not_eligible')
-    if view['calculation_state'] != 'current' or (view.get('result') or {}).get('status') != 'calculated':
-        return blocked('current_finance_run_required')
     row = target_row(view, approval, area)
     if row is None:
         return blocked('finance_target_row_unverified')
-    if type(row.get('price_krw')) is not int or row['price_krw'] == approved:
-        return blocked('finance_target_already_applied' if row.get('price_krw') == approved else 'finance_target_row_unverified')
+    previous = row.get('price_krw')
+    if previous == approved:
+        return blocked('finance_target_already_applied')
+    if previous is not None and type(previous) is not int:
+        return blocked('finance_target_row_unverified')
     candidate = {
         'site': site, 'site_binding': binding, 'evidence_version': version,
         'sample_version': current['sample_version'], 'contract_window': current['contract_window'],
         'filters': current['filters'], 'complex_count': current['summary']['complex_count'],
         'transaction_count': current['summary']['transaction_count'],
         'house_type': values['house_type'], 'exclusive_m2': format(area.normalize(), 'f'),
-        'row_id': row['row_id'], 'previous_price_krw': row['price_krw'], 'price_krw': approved,
+        'row_id': row['row_id'], 'previous_price_krw': previous, 'price_krw': approved,
         'approval_ref': approval['approval_ref'], 'method': approval['method'],
     }
     # Approval is intentionally excluded from evidence_version. Bind it separately

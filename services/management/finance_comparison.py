@@ -77,7 +77,8 @@ def saved_results(project, snapshot, canonical_json, *, current):
     try:
         captured = project.get('registration_decision') or {}
         validate_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
-            'verified_site_identity': captured.get('verified_site_identity')}})
+            'verified_site_identity': captured.get('verified_site_identity'),
+            'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except (SessionError, InventoryUnavailable):
         return projection(None, 'stale', 'pf_evidence_changed_or_unavailable'), None
     serialized = canonical_json(finance_input)

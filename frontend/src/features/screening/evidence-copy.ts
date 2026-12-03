@@ -2,6 +2,22 @@
 // 원천 값·상태·판정은 바꾸지 않는다 · 목록에 없는 영어 문장은 원문 대신 안내 문구로 대체한다
 
 const reasonLabels: Record<string, string> = {
+  catalog_row_observed: '선택한 카탈로그 행의 기록',
+  reviewed_project_link: '기록된 사업 연결 확인',
+  project_candidates_available: '사업 연결 후보 있음',
+  project_crosswalk_unavailable: '사업 연결 자료 조회 불가',
+  project_crosswalk_missing: '공식 사업 연결 자료 없음',
+  dated_spatial_evidence: '공간 관측·참고 자료 있음',
+  catalog_supply_observed: '카탈로그 공급 예정 총량 기록',
+  dated_planning_evidence: '개발 계획 기록 있음',
+  dated_approval_evidence: '인가·변경 고시 기록 있음',
+  dated_finance_evidence: '금융 관측·참고 자료 있음',
+  dated_construction_evidence: '계약 또는 공사비 기록 있음',
+  dated_pf_evidence: '연결된 PF 참조 공시 있음',
+  catalog_geography_available: '카탈로그 지역으로 시장 조회 가능',
+  market_geography_missing: '시장 조회에 필요한 지역 없음',
+  evidence_lookup_unavailable: '근거 조회 불가',
+  no_linked_evidence: '조회 범위에 연결된 근거 없음',
   catalogued_snapshot: '조회한 판본 기준 목록',
   filter_empty: '조회 결과 0건',
   empty: '조회 결과 0건',

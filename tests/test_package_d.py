@@ -80,7 +80,13 @@ def test_catalog_project_session_and_uncalculated_management_reopen(monkeypatch,
                      'site_id':site['site_id'], 'use_fallback':False, 'confirm_assumptions':True}
         session = post('/api/review/sessions', selection)
         request = session['view']['request']
-        assert request['plan']['total_units'] is None
+        assert request['plan']['total_units'] == 1278
+        assert request['plan']['evidence_status'] == 'observed'
+        assert request['plan']['allocations']['general_sale'] is None
+        assert request['scenario']['price_rows'] is None
+        assert project['assessment']['market']['status'] == 'queryable'
+        assert session['view']['claim_boundary']['axes']['catalog']['reason'] == 'catalog_row_observed'
+        assert session['view']['claim_boundary']['legal_rule_active'] is False
         assert session['view']['screening_input']['redevelopment_type'] == 'housing_redevelopment'
         evidence = {'mode':'recorded','siteId':site['site_id'],'siteVersion':site['version'],
                     'sourceVersion':source['source_version'],'snapshot':source['snapshot_id']}

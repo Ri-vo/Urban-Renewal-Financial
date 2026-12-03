@@ -6,7 +6,13 @@ import {PfEvidenceSearch} from '../src/features/finance/PfEvidenceSearch';
 import type {Session} from '../src/contracts';
 const row={observation_id:'a'.repeat(64),receipt_no:'20260101000000',facility_id:null,metadata:{source_url:'https://example.test/report',publication_date:'2026-01-02'},observation:{field:'interest_rate',value:'5.5',unit:'percent',as_of_date:'2026-01-01',borrower:'차주',filer:'제출사'},site_links:[{status:'candidate'}],project_relationship:{status:'candidate'}};
 const result={status:'evidence_available',items:[row],next_offset:null};
-test('candidate is inspectable and applied as a user reference',async()=>{
+test('candidate is inspectable and applied as a user reference',async t=>{
+ const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+ Object.defineProperty(globalThis, 'window', { configurable: true, value: { confirm: () => true } });
+ t.after(() => {
+   if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+   else Reflect.deleteProperty(globalThis, 'window');
+ });
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
  const session={session_id:'1',event_version:2,view:{revision:3,request:{finance:{loan:{}}}}} as unknown as Session;
  const calls:any[]=[];let applied=false;let renderer:ReactTestRenderer;

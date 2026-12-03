@@ -41,7 +41,8 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 /** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const project = session.view.source.project_review;
-  const identityRecord = (selectedKey: keyof typeof axisNames) => selectedKey === 'official_identity' && project?.official_project_id ? project : undefined;
+  const identityRecord = (key: keyof typeof axisNames) => key === 'official_identity' && project?.official_project_id
+    && ['reviewed_project_link', 'verified_selected_site'].includes(claim.axes[key].reason) ? project : undefined;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -115,13 +116,12 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <button key={key} type="button" className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
         <div className="cv-panel cv-evidence-detail" aria-live="polite">
           <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
-          {selected === 'official_identity' && project ? <p><OfficialProjectRecord project={project} /></p> : <>
+          {identityRecord(selected) && project && <p><OfficialProjectRecord project={project} /></p>}
           <div className="cv-evidence-meta">{[['출처', sourceNames.join(', ') || '미확인'], ['기준일', axis.as_of.join(', ') || '미확인'], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
           <div className="cv-evidence-source"><span className="cv-small">원문</span>{urls.length ? urls.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>) : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}</div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {reasonLabel(axis.reason, selected)}</p>
           <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>
-          </>}
         </div>
       </div>
     </section>

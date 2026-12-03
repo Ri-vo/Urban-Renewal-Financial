@@ -142,7 +142,7 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
     parcel_regions = {region: ref.edition_id for region, ref in parcel_refs(db).items()}
     projection = address_projection(catalog_source, workbook) if workbook else {}
     signals = address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions)
-    bindings = unique_bindings(reviewed_bindings(db))
+    bindings = unique_bindings(reviewed_bindings(db, snapshot))
     # Workbook identity is a location-only crosswalk. Keep official identity and membership separate.
     location_bindings = {f'seoul:OA-22856:{item[1]}': f'{snapshot}:{ordinal}' for ordinal, item in projection.items()}
     location_bindings.update(bindings)
@@ -189,7 +189,6 @@ def query():
         workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
         if workbook is None:
             state = 'partial'
-            repository = None
         points, bindings, linked = project_locations(db, rows, source, workbook, snapshot, repository)
     try:
         with connection() as db:
@@ -207,4 +206,5 @@ def query():
                                  location=location, site_id=registered_sites.get(record['catalog_id'])))
     if len(projects) > 5000:
         state = 'partial'
-    return dict(state=state, projects=projects[:5000], boundaries=boundary_metadata, catalog_edition=snapshot)
+    return dict(state=state, projects=projects[:5000], boundaries=boundary_metadata, catalog_edition=snapshot,
+                coverage=dict(catalog_rows=len(rows), located_rows=len(projects), displayed_rows=min(len(projects), 5000)))

@@ -117,7 +117,7 @@ interface Props {
   busy: boolean;
   active?: boolean;
   onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
-  onProjectMarket?: (opener: HTMLElement, source: Source) => void;
+  onProjectMarket?: (opener: HTMLElement, source: Source, location?: MarketLocation) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
 }
 

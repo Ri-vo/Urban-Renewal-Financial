@@ -6,7 +6,7 @@ import { appliedPlanQuantities, draftFootprintDifference, planFootprint, validFo
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { compositionInputs } from '../finance/FinanceAssumptionForm';
 
-const product = z.object({ products: z.array(z.object({ units: z.int().nonnegative(),
+const product = z.object({ total_units: z.int().nonnegative().nullish(), products: z.array(z.object({ units: z.int().nonnegative(),
   type_id: z.string(), private_m2: z.union([z.string(), z.number()]).nullable() })).nullable(),
   allocations: z.object({ general_sale: z.int().nonnegative().nullable() }).nullish(),
   areas: z.object({ observed_total_gfa_m2: z.string().nullish() }).optional(),
@@ -37,7 +37,8 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
   const products = currentPlan?.products;
   const quantities = appliedPlanQuantities(baselineRun, session, pending).map(row => {
     if (!project) return row;
-    const pair = row.key === 'general_sale_units' ? [priorPlan?.allocations?.general_sale, currentPlan?.allocations?.general_sale]
+    const pair = row.key === 'total_units' ? [priorPlan?.total_units, currentPlan?.total_units]
+      : row.key === 'general_sale_units' ? [priorPlan?.allocations?.general_sale, currentPlan?.allocations?.general_sale]
       : row.key === 'building_footprint_m2' ? [baseline && planFootprint(baseline.request), applied]
       : row.key === 'total_gfa_m2' ? [priorPlan?.areas?.observed_total_gfa_m2, currentPlan?.areas?.observed_total_gfa_m2] : [];
     const [a, b] = pair.map(value => value == null ? null : String(value));
@@ -67,7 +68,7 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
             <div className="cv-label"><label htmlFor={`${title}-footprint`}>건축면적 (m²)</label><span className="cv-input"><input id={`${title}-footprint`} type="number" min="0.1" step={project ? "0.0001" : "0.1"} value={footprint} disabled={locked} aria-invalid={dirty && !valid || undefined} onChange={event => onFootprint(event.target.value)} /><span aria-hidden="true">m²</span></span></div>
             {dirty && !valid && <p className="bad" role="status">건축면적을 0m²보다 크게 입력하세요.</p>}
             {project && <p>{applied === null ? '건축면적 미확인 · 수정안에 가정을 입력할 수 있습니다.'
-              : applied === (baseline && planFootprint(baseline.request)) ? '건축면적 · 인가 문서에서 연결한 기록'
+              : plan.evidence_status === 'observed' ? '건축면적 · 연결된 개발 계획 기록'
                 : '건축면적 · 사용자가 수정한 가정'}</p>}
             <div className="cv-studio-actions"><Button disabled={locked || financeDraftDirty} onClick={onUndo}>되돌리기</Button><Button kind="primary" onClick={onApply} disabled={locked || financeDraftDirty || !dirty || !valid} loading={locked} loadingLabel="적용 중…">수정안에 적용</Button></div>
             {dirty && <div className="cv-studio-applied"><span>편집 중 건축면적 입력 차이 (수정안 − 기준안) · {draftDelta === null ? '표시 보류' : `${draftDelta} m²`}</span><Button disabled={locked} onClick={onCancel}>편집 취소</Button></div>}

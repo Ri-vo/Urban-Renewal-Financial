@@ -1,10 +1,36 @@
 import { useEffect, useState } from 'react';
 import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../../contracts';
 import { ConstructionObservation } from './RetainedConstructionEvidence';
+import { evidenceUrl } from '../evidence/evidence-reader';
+
+function retainedTotals(project: ProjectReview | undefined): RedevelopmentObservation[] {
+  return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
+    const row = contract.observation;
+    const value = row.total_amount_krw;
+    const url = typeof row.public_disclosure_url === 'string' ? evidenceUrl(row.public_disclosure_url) : undefined;
+    const reference = typeof row.contract_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_date)
+      ? row.contract_date : contract.publication_date;
+    if (!['verified', 'supported'].includes(contract.relationship ?? '') ||
+        !['disclosure_available', 'observed'].includes(contract.status) ||
+        !['initial', 'amendment'].includes(String(row.classification)) ||
+        (typeof value !== 'string' && typeof value !== 'number') ||
+        !url || !reference || (row.vat_basis !== 'included' && row.vat_basis !== 'excluded')) return [];
+    return [{
+      field: 'construction_contract', label: '공시 전체 계약액', value, unit: '원',
+      document_id: contract.receipt_no ?? contract.record_id, edition: contract.edition,
+      reference_date: reference, source_url: url, source_sha256: contract.source_sha256,
+      scope: '공시된 전체 계약 범위', verification: 'reviewed',
+      kind: row.classification === 'initial' ? 'initial_contract' : 'contract_amendment',
+      classification: 'disclosed_whole_contract', vat_basis: row.vat_basis,
+    }];
+  });
+}
 
 function explicitConstructionAmount(item: RedevelopmentObservation) {
   const raw = String(item.value), amount = Number(raw);
-  if (item.field !== 'construction_contract' || item.kind !== 'derived' || item.participation_pct != null ||
+  const wholeContract = item.classification === 'disclosed_whole_contract' ||
+    (item.kind === 'derived' && item.classification === 'initial_consortium_total');
+  if (item.field !== 'construction_contract' || !wholeContract || item.participation_pct != null ||
       item.unit !== '원' || !item.vat_basis || item.vat_basis === 'unknown' || !item.reference_date ||
       !/^\d+$/.test(raw) || !Number.isSafeInteger(amount)) return null;
   return amount;
@@ -40,7 +66,8 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   return <details>
     <summary>공사비 산정 기준</summary>
     <p>현재 {explicit ? '입력한 공사비 총액' : '면적 × 단가'} 방식을 사용합니다. 저장 후 재계산하면 새 기준 Run에서 역산할 수 있습니다.</p>
-    {project?.observations?.filter(item => ['construction_contract','construction_cost_amendment'].includes(item.field)).map((item: RedevelopmentObservation, i) => {
+    {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)),
+      ...retainedTotals(project)].map((item, i) => {
       const eligible = explicitConstructionAmount(item) != null;
       return <section key={item.document_id + i}><ConstructionObservation item={item} />
         {eligible && <button type="button" disabled={disabled || dirty} onClick={() => {

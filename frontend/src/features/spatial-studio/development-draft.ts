@@ -30,7 +30,11 @@ export function developmentDraft(request: ReviewRequest) {
   const areas = plan.areas as Product;
   const allocation = plan.allocations as Product | null;
   const products = (plan.products as Product[] | null) ?? [];
+  const refs = (plan.evidence_ids as string[]) ?? [];
   return {
+    references: { parcel: refs.filter(id => id.startsWith('parcel-area|')),
+      footprint: refs.filter(id => id.startsWith('planning-footprint|')),
+      gfa: refs.filter(id => id.startsWith('planning-gfa|')) },
     area: Object.fromEntries(areaFields.map(([key]) => [key, input(key === 'construction_basis_area_m2' ? plan[key] : areas[key])])),
     bcrMode: areas.assumed_bcr_percent != null ? 'ratio' : 'area',
     bcr: input(areas.assumed_bcr_percent ?? areas.building_footprint_m2),
@@ -47,6 +51,13 @@ export type DevelopmentDraft = ReturnType<typeof developmentDraft>;
 
 export function developmentRequest(request: ReviewRequest, base: DevelopmentDraft, draft: DevelopmentDraft): ReviewRequest {
   const plan: ReviewRequest['plan'] = { ...request.plan, evidence_status: 'assumed' };
+  plan.evidence_ids = [
+    ...((request.plan.evidence_ids as string[]) ?? []).filter(id => !/^(parcel-area|planning-footprint|planning-gfa)\|/.test(id)),
+    ...Object.values(draft.references).flat(),
+  ];
+  const planningEditions = new Set([...draft.references.footprint, ...draft.references.gfa]
+    .map(id => id.split('|').slice(1, 3).join('|')));
+  if (planningEditions.size > 1) throw Error('서로 다른 인가 판본의 건축면적과 총연면적을 함께 적용할 수 없습니다.');
   const areas = { ...plan.areas as Product };
   const changed = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
   for (const [key] of areaFields) {

@@ -12,6 +12,7 @@ from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
 from .source_geo_postgres import connection, database_mode, project_evidence
 from .atlas_parcels import InventoryUnavailable
+from .project_assessment import assess_project
 
 EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', 'association_expenditure',
                    'pre_development_valuation', 'post_development_valuation', 'official_proportional_rate',
@@ -93,6 +94,7 @@ def inspect_project(catalog_id):
     available = {item['field'] for item in project['observations']}
     if project['notices']:
         available.add('approval_history')
+    # Keep the existing snapshot address compatible with saved reviews.
     project['unavailable_fields'] = [field for field in EVIDENCE_FIELDS if field not in available]
     site = fields.get('site')
     if site is None:
@@ -149,21 +151,35 @@ def inspect_project(catalog_id):
         'contracts': contracts, 'contract_state': contract_state,
         'approvals': approvals, 'approval_state': approval_state,
     }
-    project['data_availability'] = {
-        'basic': 'available',
-        'spatial': 'available' if project['spatial'] else (
-            'reference' if any(item['dataset'].startswith('r8:') for item in links) else 'unknown'),
-        'planning': 'available' if any(item['field'] == 'development_plan' for item in project['observations']) else 'unknown',
-        'market': 'unknown',
-        'financial_evidence': 'available' if project['finance'] else (
-            'reference' if any(item['dataset'].startswith(('pf:', 'kind:', 'opendart:')) for item in links) else 'unknown'),
-    }
     project['basic_information'] = {
         'fields': {key: (value.strip() if value.strip() not in R6.MISSING else None)
                    for key, value in raw.items()},
         'source_url': row['url'], 'reference_date': catalog_date,
         'catalog_edition': catalog_id.rpartition(':')[0], 'status': 'observed',
     }
+    assessment = project['assessment'] = assess_project(
+        project, binding, packet_unavailable=bool(evidence and evidence.get('packet_unavailable')))
+    if binding.get('evidence_snapshot') and official:
+        project['reviewed_binding'] = {
+            'catalog_id': catalog_id, 'site_id': site['site_id'],
+            'catalog_raw_digest': binding['catalog_raw_digest'],
+            'evidence_snapshot': binding['evidence_snapshot'],
+        }
+    # Existing clients can keep reading the original availability projection.
+    project['data_availability'] = {'basic': 'available', **{
+        key: {'observed': 'available', 'reference': 'reference', 'queryable': 'reference'}.get(assessment[axis]['status'], 'unknown')
+        for key, axis in (('spatial', 'spatial'), ('planning', 'planning'), ('market', 'market'), ('financial_evidence', 'finance'))
+    }}
+    available.update(key for key, value in (('project_type', project['catalog_context']['project_type']),
+                     ('development_stage', project['catalog_context']['stage']), ('approval_history', approvals),
+                     ('construction_contract', contracts)) if value)
+    project['unavailable_fields'] = [field for field in EVIDENCE_FIELDS if field not in available]
+
+    # The nationwide supply figure covers the catalog project. It supports a
+    # development quantity independently of sale allocation, revenue and legal scope.
+    units = project['basic_information']['fields'].get('공급 예정 세대수')
+    if not fields.get('request') and units and re.fullmatch(r'[0-9]{1,9}', units):
+        request['plan'].update(total_units=int(units), evidence_status='observed')
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)

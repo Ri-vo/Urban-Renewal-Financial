@@ -1,5 +1,6 @@
 from copy import deepcopy
 import pytest
+from services.data_adapter.service import digest
 from services.review_ui.pf_adoption import evaluate, apply_candidate, validate_bound
 from services.x1_consumer.sessions import SessionError
 
@@ -39,6 +40,28 @@ def test_preview_apply_and_revalidation():
         validate_bound(envelope['view'], loader=loader)
     with pytest.raises(SessionError):
         apply_candidate(envelope, command, loader=loader)
+
+
+def test_project_condition_uses_exact_catalog_link_and_initializes_unbound_loan():
+    item, envelope, selection = fixture()
+    view = envelope['view']
+    project = dict(site_id='site1', catalog_id='edition:1', evidence_snapshot='packet', catalog_raw_digest='digest')
+    view['claim_boundary'] = {'reviewed_project_binding': project}
+    view['request']['plan'] = {'site_id': 'site1'}
+    view['request']['finance']['loan'].update(facility_id='unknown', borrower_id='unknown')
+    item['catalog_links'] = [deepcopy(project)]
+    selection['information_cutoff'] = '2026-04-01'
+    loader = lambda _: item
+    preview = evaluate(envelope, selection, loader=loader)
+    assert preview['state'] == 'eligible'
+    assert preview['candidate']['loan_binding'] == {'facility_id': 'reviewed:F1', 'borrower_id': 'borrower'}
+    assert preview['candidate']['provenance']['project_binding'] == project
+    item['catalog_links'][0]['evidence_snapshot'] = 'different-edition'
+    assert 'verified_site_binding_required' in evaluate(envelope, selection, loader=loader)['reasons']
+    selection['mode'] = 'user_confirmed_reference'
+    reference = evaluate(envelope, selection, loader=loader)['candidate']
+    assert reference['status'] == 'assumed'
+    assert 'loan_binding' not in reference
 
 
 def test_scope_semantics_and_parser_are_independent():
@@ -147,7 +170,7 @@ def test_lookup_uses_existing_d_observation_and_verified_site_links():
                 assert args == (ID,)
                 return Query(row=(deepcopy(item),))
             assert 'reviewed_project_identity' in sql
-            return Query(rows=[('site1', 'official1')])
+            return Query(rows=[('site1', 'official1', 'edition:1', 'packet', digest({}), {})])
     @contextmanager
     def connect(): yield DB()
     assert lookup(ID, connect=connect)['official_links'] == [['site1', 'official1']]

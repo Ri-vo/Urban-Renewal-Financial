@@ -41,6 +41,29 @@ def selected_site_identity(view):
     return deepcopy(evidence), 'verified_selected_site'
 
 
+def selected_project(view):
+    source, mapping = view.get('source') or {}, view.get('mapping') or {}
+    records = source.get('records') or []
+    project = source.get('project_review')
+    if (source.get('mode') != 'recorded' or source.get('state') not in ('ready', 'partial', 'missing_fields')
+            or 'stale' in (source.get('freshness') or {}).values()
+            or not project or len(records) != 1
+            or source.get('snapshot_id') != view.get('snapshot_id')
+            or source.get('snapshot_id') != mapping.get('snapshot_id')
+            or (records[0]['site_id'], records[0]['version']) != (mapping.get('site_id'), mapping.get('site_version'))):
+        return None
+    return project
+
+
+def project_binding(view):
+    project = selected_project(view)
+    binding = project and project.get('reviewed_binding')
+    if (binding and binding['site_id'] == view['mapping']['site_id']
+            and binding['catalog_id'] == project['catalog_id']):
+        return binding
+    return None
+
+
 def claim_boundary(view):
     source = view['source']
     fields = [dict(field=k, **deepcopy(v['evidence']))
@@ -98,6 +121,25 @@ def claim_boundary(view):
                         ('Compare only compatible current runs within the declared scope'
                          if finance_reason == 'scenario_only' else finance_action)),
     }
+    project = selected_project(view)
+    assessment = project.get('assessment', {}) if project else {}
+    if assessment:
+        for axis, key, scope, action in (
+            ('catalog', 'catalog', '카탈로그 해당 행의 기록과 기입 항목', '사업 단계와 공급 계획의 원천 기준일을 확인하세요'),
+            ('official_identity', 'identity', '카탈로그와 사업 기록의 연결 범위', '공식 사업 및 관할 연결을 확인하세요'),
+            ('spatial', 'spatial', '기록 공간 수치 또는 필지 참고 범위', '필요한 경우 공식 경계와 전체 필지 범위를 확인하세요'),
+            ('administrative_edition', 'approval', '보존된 인가와 변경 고시의 기록 범위', '현재 적용 판본과 효력일을 확인하세요'),
+        ):
+            evidence = assessment[key]
+            status = evidence['status']
+            axes[axis] = item('eligible' if axis == 'catalog' else
+                              'limited' if status in ('observed', 'reference') else 'unknown',
+                              evidence['reason'], scope, action, evidence['sources'])
+        evidence = assessment['finance']
+        if evidence['status'] in ('observed', 'reference') and finance_reason != 'scenario_only':
+            axes['finance_input'] = item('limited', evidence['reason'], '사업 관련 금융 관측과 참조 자료',
+                                         finance_action, evidence['sources'])
+
     if identity:
         refs = [dict(source_url=ref) for ref in identity['source_refs']]
         axes['official_identity'] = item('eligible', identity_reason,
@@ -105,6 +147,7 @@ def claim_boundary(view):
             'Use only for Site references in Pipeline', refs)
         axes['administrative_edition'] = item('eligible', identity_reason,
             'Verified edition of the selected record', 'Keep unlinked editions separate', refs)
+    reviewed = project_binding(view)
     return dict(version=VERSION, source_snapshot=view['snapshot_id'],
                 plan_version=view['request']['plan']['version'], axes=axes,
                 source_state=state, mode=source['mode'],
@@ -112,4 +155,5 @@ def claim_boundary(view):
                 usage_rights='unverified', limitations=deepcopy(source.get('limitations', [])),
                 legal_rule_active=False, legal_threshold=None,
                 missing_inputs=deepcopy(result.get('missing_inputs', [])) if result else [],
-                **({'verified_site_identity': identity} if identity else {}))
+                **({'verified_site_identity': identity} if identity else {}),
+                **({'reviewed_project_binding': reviewed} if reviewed else {}))

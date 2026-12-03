@@ -171,6 +171,8 @@ class Session:
                      source_ref=candidate['source_ref'], as_of=candidate['as_of'])
         if candidate.get('note'):
             value['note'] = candidate['note']
+        if candidate.get('loan_binding'):
+            finance['loan'].update(candidate['loan_binding'])
         if candidate['target'] == 'opening_debt':
             finance['opening_debt'] = value
         elif candidate['target'] == 'loan_limit':

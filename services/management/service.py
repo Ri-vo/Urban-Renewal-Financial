@@ -90,7 +90,8 @@ def validate_finance_evidence(project, request):
     captured = project.get('registration_decision') or {}
     try:
         validate_bound({'revision': 0, 'request': request, 'claim_boundary': {
-            'verified_site_identity': captured.get('verified_site_identity')}})
+            'verified_site_identity': captured.get('verified_site_identity'),
+            'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except SessionError as error:
         raise ManagementError(error.code, 409) from None
     except InventoryUnavailable:
@@ -210,12 +211,14 @@ class ManagementService:
                    for key in ('decision', 'note'))
         ):
             raise ManagementError('decision_reference_conflict', 409)
+        claims = view.get('claim_boundary') or {}
         return deepcopy(dict(
             **reference, id=ident(), project_id=project['id'], baseline_version=1,
             registered_at=baseline['timestamp'], site=registration['site'], plan_ref=registration['plan_ref'],
             scenario_ref=registration['scenario_ref'], source_snapshot=source,
             calculation_binding=binding, result=result,
-            verified_site_identity=deepcopy((view.get('claim_boundary') or {}).get('verified_site_identity')),
+            verified_site_identity=claims.get('verified_site_identity'),
+            **({'reviewed_project_binding': claims['reviewed_project_binding']} if 'reviewed_project_binding' in claims else {}),
         ))
 
     def registration_decision(self, project_id):

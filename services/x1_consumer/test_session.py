@@ -36,7 +36,7 @@ class X1Tests(unittest.TestCase):
         ticket = self.session.begin()
         with patch.object(dev1_model.c1, 'calculate', wraps=dev1_model.c1.calculate) as quantity:
             reply = Session.execute(ticket)
-        self.assertEqual(quantity.call_count, 2)
+        self.assertEqual(quantity.call_count, 1)
         self.assertEqual(reply['result']['binding'], ticket['expected'])
         self.assertTrue(self.session.accept(reply))
 

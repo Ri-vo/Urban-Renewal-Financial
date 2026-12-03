@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
-from domain.finance.dev1_model import binding as model_binding, calculate as model_calculate
+from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
@@ -26,18 +26,19 @@ def calculate(request,expected):
     raw=model_request(request)
     amount=request.get('p33_construction_total')
     weights = general_sale_weights(request)
-    raw_token=model_binding(raw, construction_total=amount, general_sale_weights=weights)
-    token={**raw_token, 'input_hash': digest(request)}
     # Always preserve the raw validation/missing/binding behavior first.
     try:
-        result=model_calculate(raw,raw_token,construction_total=amount,general_sale_weights=weights)
+        result=model_calculate_fresh(raw,construction_total=amount,general_sale_weights=weights)
+        raw_token=result['binding']
     except ContractError as error:
         if str(error) not in FINANCING_INPUT_ERRORS:
             raise
+        raw_token=model_binding(raw,construction_total=amount,general_sale_weights=weights)
         result = dict(status='blocked_missing_inputs', reason=str(error), missing_inputs=[],
                       economics=None, periods=None, actual_project_verified=False,
                       product_contract_approved=False, currency='KRW', period_unit='month',
                       limitations=list(LIMITATIONS))
+    token={**raw_token, 'input_hash': digest(request)}
     if weights is not None and result.get('status') == 'blocked_missing_inputs' and 'general_sale.weights' in result['missing_inputs']:
         result['reason'] = 'general_sale_payment_schedule_incomplete'
     result['binding']=token

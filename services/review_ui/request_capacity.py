@@ -32,7 +32,7 @@ class RequestCapacity:
                 first_attempt = True
                 while True:
                     remaining = deadline - monotonic()
-                    if not first_attempt and remaining <= 0:
+                    if remaining <= 0 and (not first_attempt or self.wait != 0):
                         return False
                     first_attempt = False
                     if self._next() is entry:

@@ -116,6 +116,16 @@ def test_zero_wait_allows_only_immediately_available_capacity():
     gate.release('b')
 
 
+def test_lock_delay_counts_toward_a_positive_wait_deadline(monkeypatch):
+    from services.review_ui import request_capacity
+
+    clock = iter((0.0, 0.6))
+    monkeypatch.setattr(request_capacity, 'monotonic', lambda: next(clock))
+    gate = RequestCapacity(1, wait=0.5)
+    assert not gate.acquire('a')
+    assert gate._active == {} and gate._waiting == []
+
+
 @pytest.mark.parametrize('queued', [False, True])
 def test_twelve_http_requests_preserve_payload_and_recover_from_eight_active(server, monkeypatch, queued):
     cookie, _ = visit(server)

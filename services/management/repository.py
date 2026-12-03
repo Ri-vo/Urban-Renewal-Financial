@@ -11,6 +11,10 @@ from typing import ContextManager, Protocol
 
 
 class Repository(Protocol):
+    def read(self, project_id=None, *, history=False, proposal_id=None) -> ContextManager[dict]:
+        """Yield an isolated read snapshot without committing writes."""
+        ...
+
     def transaction(self) -> ContextManager[dict]:
         """Yield isolated state; commit all writes or roll them all back."""
         ...
@@ -27,6 +31,19 @@ class MemoryRepository:
         if not re.fullmatch(r'[0-9a-f]{64}', workspace):
             raise ValueError('Invalid workspace scope')
         return MemoryRepository(workspace=workspace, states=self._states, lock=self._lock)
+
+    @contextmanager
+    def read(self, project_id=None, *, history=False, proposal_id=None):
+        with self._lock:
+            projects = self._states.get(self._workspace, {'projects': {}})['projects']
+            selected = {pid: p for pid, p in projects.items()
+                        if (project_id is None or pid == project_id)
+                        and (proposal_id is None or p['registration']['proposal_id'] == proposal_id)}
+            snapshot = deepcopy({'projects': {pid: {k: v for k, v in p.items()
+                if history or k != 'changes'} for pid, p in selected.items()}, 'proposals': {}})
+        for project in snapshot['projects'].values():
+            project.setdefault('changes', [])
+        yield snapshot
 
     @contextmanager
     def transaction(self):

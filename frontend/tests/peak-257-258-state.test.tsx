@@ -53,3 +53,38 @@ test('proposal persistence transfers an unverified live review only after storag
  assert.equal(typeof props.retainLiveReview,'function'); const retained={...live,needsRefresh:true}; props.retainLiveReview(retained);
  await act(async()=>{r.unmount()});
 });
+
+
+test('reverse navigation and unmount cancel the server operation as well as its transport', async () => {
+ const original = reviewState.currentResult;
+ (reviewState as any).currentResult = () => ({});
+ const cancellations: string[] = []; let signal: AbortSignal | undefined;
+ const baseline = {run_id:'run-cancel'};
+ const api = {
+  reverseBaseline: async () => ({baseline, rows:[{id:'a',units:1,value:'100'}],variables:{},
+    current:{metrics:{closing_cash:'0'}},coverage:'complete',provenance:{}}),
+  reverse: async (_s:any, _b:any, id:string, action:string, _q:any, supplied?:AbortSignal) => {
+    if(action==='cancel') {cancellations.push(id); return {status:'cancelled'}}
+    signal=supplied;
+    return new Promise((_resolve,reject) => supplied?.addEventListener('abort',()=>reject(new Error('aborted'))));
+  }
+ } as any;
+ try {
+  for(const exit of ['navigation','unmount']) {
+   data.clear(); listeners.clear(); location.hash='#/reverse'; let renderer:any;
+   await act(async()=>{renderer=create(<ReverseUnderwriting api={api} session={session(1)} onAlternative={async()=>{}}/>); await Promise.resolve()});
+   const numeric=renderer.root.findAllByType('input').filter((i:any)=>i.props.inputMode==='numeric');
+   await act(async()=>{numeric[0].props.onChange({target:{value:'100'}})});
+   await act(async()=>{renderer.root.findAllByType('input').filter((i:any)=>i.props.inputMode==='numeric')[1].props.onChange({target:{value:'101'}})});
+   await act(async()=>{renderer.root.findAllByType('button').find((b:any)=>b.children.includes('투자조건 계산')).props.onClick(); await Promise.resolve()});
+   assert.equal(signal?.aborted,false);
+   if(exit==='navigation') {
+    await act(async()=>{location.hash='#/finance'; for(const cb of [...listeners]) cb(); await Promise.resolve()});
+    assert.equal(renderer.root.findAllByType('button').some((b:any)=>b.children.includes('역산 취소')),false);
+    await act(async()=>renderer.unmount());
+   } else await act(async()=>renderer.unmount());
+   assert.equal(signal?.aborted,true);
+  }
+  assert.equal(cancellations.length,2);
+ } finally {(reviewState as any).currentResult=original}
+});

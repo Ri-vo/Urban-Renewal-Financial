@@ -216,3 +216,19 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     applied = call(server, path + 'apply', dict(baseline=ref, operation_id=query['operation_id'],
                    candidate_hash=reply['candidate_hash'], confirmed=True))
     assert impact(applied['view']['result'])['metrics'] == reply['candidate']['metrics']
+
+
+def test_completed_searches_reclaim_large_results_but_keep_identity_receipts():
+    from services.x1_consumer.sessions import SessionError
+    store = SessionStore(fixture)
+    a = store.create('gocheok')
+    sid = a['session_id']
+    ref = store.reverse.baseline(sid)['baseline']
+    for index in range(34):
+        query = request(ref, operation=f'bounded-{index}', lower='957700000', upper='957700000')
+        assert store.reverse.run(sid, query)['status'] != 'running'
+    entries = store.reverse.operations[sid]
+    assert len(entries) == 34
+    assert sum('candidate' in op for op in entries.values()) <= 32
+    assert store.reverse.run(sid, request(ref, operation='bounded-0', lower='957700000', upper='957700000')) == dict(
+        status='failed', reason='p33_result_expired')

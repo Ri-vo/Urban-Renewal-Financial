@@ -81,32 +81,51 @@ class PostgresRepository:
             yield state
             self._save(conn, before, state)
 
-    def _load(self, conn):
+    @contextmanager
+    def read(self, project_id=None, *, history=False, proposal_id=None):
+        with self._connect() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            conn.execute("SET LOCAL lock_timeout = '2s'")
+            conn.execute("SET LOCAL statement_timeout = '15s'")
+            conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + self._workspace,))
+            yield self._load(conn, project_id=project_id, history=history, proposal_id=proposal_id)
+
+    def _load(self, conn, *, project_id=None, history=True, proposal_id=None):
         projects, proposals = {}, {}
+        clause, params = "workspace_id=%s", [self._workspace]
+        if project_id is not None:
+            clause += " AND project_id=%s"
+            params.append(project_id)
+        if proposal_id is not None:
+            clause += " AND proposal_id=%s"
+            params.append(proposal_id)
         for pid, proposal, baseline, forecast, payload in conn.execute(
             "SELECT project_id, proposal_id, baseline_version, forecast_version, payload::text "
-            "FROM management.projects WHERE workspace_id=%s ORDER BY registration_order",
-            (self._workspace,),
+            f"FROM management.projects WHERE {clause} ORDER BY registration_order",
+            params,
         ):
             projects[pid] = dict(_from_json(payload), id=pid, baseline_version=baseline,
                                  forecast_version=forecast, baselines=[], changes=[])
             proposals[proposal] = pid
-        for table, field, order in (
-            ("baselines", "baselines", "version"),
-            ("change_events", "changes", "position"),
-        ):
+        if not projects:
+            return {"projects": projects, "proposals": proposals}
+        ids = list(projects)
+        tables = [("baselines", "baselines", "version")]
+        if history:
+            tables.append(("change_events", "changes", "position"))
+        for table, field, order in tables:
             for pid, payload in conn.execute(
                 f"SELECT h.project_id, h.payload::text FROM management.{table} h "
                 f"JOIN management.projects p ON p.project_id=h.project_id "
-                f"WHERE p.workspace_id=%s ORDER BY h.project_id, h.{order}",
-                (self._workspace,),
+                f"WHERE p.workspace_id=%s AND p.project_id=ANY(%s) ORDER BY h.project_id, h.{order}",
+                (self._workspace, ids),
             ):
                 projects[pid][field].append(_from_json(payload))
         for pid, snapshot in conn.execute(
             "SELECT p.project_id, f.snapshot::text FROM management.projects p "
             "JOIN management.forecasts f ON f.project_id = p.project_id "
-            "AND f.version = p.forecast_version WHERE p.workspace_id=%s",
-            (self._workspace,),
+            "AND f.version = p.forecast_version WHERE p.workspace_id=%s AND p.project_id=ANY(%s)",
+            (self._workspace, ids),
         ):
             projects[pid]["forecast"] = _from_json(snapshot)
         if any("forecast" not in p or len(p["baselines"]) != p["baseline_version"] for p in projects.values()):

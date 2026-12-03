@@ -87,6 +87,24 @@ class ReverseOperations:
         self.operations = {}
         self.slots = BoundedSemaphore(2)
 
+    def _entries(self, session_id, ref):
+        entries = self.operations.setdefault(session_id, {})
+        # Other baseline operations can never be read/applied after a change.
+        for key, op in list(entries.items()):
+            if op['ref'] != ref:
+                op['cancel'].set()
+                del entries[key]
+        return entries
+
+    @staticmethod
+    def _compact(entries):
+        retained = [op for op in entries.values() if 'candidate' in op and 'application' not in op]
+        for op in retained[:-31]:
+            # Keep the fingerprint receipt: a retired ID cannot be reused with
+            # different inputs or apply the same alternative twice.
+            op.pop('candidate', None)
+            op['reply'] = dict(status='failed', reason='p33_result_expired')
+
     def remove(self, session_id):
         for entry in self.operations.pop(session_id, {}).values():
             entry['cancel'].set()
@@ -119,10 +137,10 @@ class ReverseOperations:
         ref, key = self.identity(session_id, body)
         with self.store._lock:
             view = self.store._check_risk_baseline(ref)['view']
-            entries = self.operations.setdefault(session_id,{})
+            entries = self._entries(session_id, ref)
             op = entries.get(key)
             if action == 'cancel' and op is None:
-                if len(entries) >= 32:
+                if len(entries) >= self.store.max_commands:
                     raise SessionError('p33_session_capacity',503)
                 op = entries[key] = dict(ref=deepcopy(ref), cancel=Event(), reply={'status':'cancelled'})
                 op['cancel'].set()
@@ -183,7 +201,7 @@ class ReverseOperations:
         fingerprint = digest(body)
         with self.store._lock:
             view = self.store._check_risk_baseline(ref)['view']
-            entries = self.operations.setdefault(session_id,{})
+            entries = self._entries(session_id, ref)
             if key in entries:
                 op = entries[key]
                 if op['ref']!=ref or op.get('fingerprint',fingerprint)!=fingerprint:
@@ -191,8 +209,9 @@ class ReverseOperations:
                 return deepcopy(op['reply'])
             if any(entry['reply']['status']=='running' for entry in entries.values()):
                 raise SessionError('p33_session_busy',409)
-            if len(entries)>=32 or len(view['request']['scenario']['periods'] or [])>120 or not self.slots.acquire(blocking=False):
+            if len(entries)>=self.store.max_commands or len(view['request']['scenario']['periods'] or [])>120 or not self.slots.acquire(blocking=False):
                 raise SessionError('p33_evaluation_capacity',503)
+            self._compact(entries)
             op = entries[key] = dict(ref=deepcopy(ref),fingerprint=fingerprint,cancel=Event(),
                                      reply={'status':'running'})
         started = monotonic()

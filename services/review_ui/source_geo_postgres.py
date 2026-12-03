@@ -1,7 +1,10 @@
 """Bounded read-only access to the deployed Source & Geo snapshot."""
+from services.source_geo.site_identity import reviewed_catalog_links
+
 import atexit
 import json
 import os
+import re
 from contextlib import contextmanager, suppress
 from datetime import date, timedelta
 from queue import Empty, LifoQueue
@@ -13,7 +16,7 @@ from shapely.geometry import box, mapping, shape
 from services.data_adapter.service import digest
 
 from .atlas_indexed_parcels import IndexedParcelInventory, projections
-from .atlas_parcels import InventoryUnavailable, parse_viewport
+from .atlas_parcels import InventoryUnavailable, address_key, parse_viewport
 
 PARCEL_EDITIONS = {
     'AL_D002_11_20261108': '590401ddc91cf5298e005de31631bb9e35b57a31a7039247559557ce1c9c48e6',
@@ -120,11 +123,36 @@ def connection():
 
 
 def editions(db, table, expected):
-    # table is a module constant, never user input.
-    rows = db.execute(f'SELECT edition,source_sha256 FROM geo.{table} WHERE edition = ANY(%s)',
-                      (list(expected),)).fetchall()
-    if dict(rows) != expected:
-        raise InventoryUnavailable('source_geo_edition_mismatch')
+    from services.source_geo.edition_refs import EditionError, check_pinned_geo_editions
+    layers = {'parcel_editions': 'parcel', 'building_editions': 'building'}
+    try:
+        check_pinned_geo_editions(db, layer=layers[table], expected=expected)
+    except (EditionError, KeyError):
+        raise InventoryUnavailable('source_geo_edition_mismatch') from None
+
+
+def spatial_inventory(db, layers, *, selected=None):
+    """Resolve regional editions once for an Atlas operation."""
+    from services.source_geo.edition_refs import EditionRef, active_spatial_editions
+    selected = active_spatial_editions(db) if selected is None else selected
+    output = {}
+    for layer in layers:
+        legacy = PARCEL_EDITIONS if layer == 'parcel' else BUILDING_EDITIONS
+        active = {scope.split(':')[1]: value for scope, value in selected.items() if scope.startswith(layer + ':')}
+        exact = {edition: sha for edition, sha in legacy.items() if edition.split('_')[2] not in active}
+        if exact:
+            editions(db, layer + '_editions', exact)
+        historical = {
+            edition.split('_')[2]: (EditionRef(layer, edition.split('_')[2], edition, sha256=sha),
+                                    {'shards': [shard for shard in BUILDING_SHARDS if shard.startswith(edition)]})
+            for edition, sha in exact.items()
+        }
+        output[layer] = historical | {region: value for region, value in active.items() if value is not None}
+    return output
+
+
+def parcel_refs(db):
+    return {region: entry[0] for region, entry in spatial_inventory(db, ('parcel',))['parcel'].items()}
 
 
 def native_bounds(bounds):
@@ -144,9 +172,9 @@ class PostgresParcelInventory:
         window = box(*bounds)
         features, sources = [], []
         with connection() as db:
-            editions(db, 'parcel_editions', PARCEL_EDITIONS)
-            for edition, digest in PARCEL_EDITIONS.items():
-                region = edition.split('_')[2]
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            for region, ref in parcel_refs(db).items():
+                edition, digest = ref.edition_id, ref.sha256
                 before = len(features)
                 # Server-side cursor bounds memory while the spatial GiST filters candidates.
                 with db.cursor(name='atlas_viewport') as cur:
@@ -175,7 +203,8 @@ class PostgresParcelInventory:
         x1, y1, x2, y2 = native_bounds(bounds)
         features, sources = [], []
         with connection() as db:
-            editions(db, 'parcel_editions', PARCEL_EDITIONS)
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            by_edition = {ref.edition_id: (region, ref) for region, ref in parcel_refs(db).items()}
             # One bounded nearest-neighbour query avoids exhausting the budget in
             # the first edition. Order by native-CRS distance with stable ties.
             # The planner can use spatial filtering followed by a sort.
@@ -189,16 +218,16 @@ class PostgresParcelInventory:
                     AND public.ST_Intersects(public.ST_Transform(geom,4326),
                         public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
                     ORDER BY geom OPERATOR(public.<->) public.ST_SetSRID(public.ST_MakePoint(%s,%s),5186), edition, pnu
-                    LIMIT %s''', (zoom < 17, list(PARCEL_EDITIONS), x1-1, y1-1, x2+1, y2+1,
+                    LIMIT %s''', (zoom < 17, list(by_edition), x1-1, y1-1, x2+1, y2+1,
                                   west, south, east, north, (x1+x2)/2, (y1+y2)/2, limit))
                 for pnu, address, area, geojson, edition in cur:
-                    region = edition.split('_')[2]
+                    region = by_edition[edition][0]
                     features.append({'type': 'Feature', 'geometry': json.loads(geojson),
                         'properties': {'pnu': pnu, 'address': address, 'region': region,
                             'source_edition': edition, 'reference_date': None, 'map_area_m2': area}})
             for edition in sorted({f['properties']['source_edition'] for f in features}):
-                sources.append(dict(region=edition.split('_')[2], source_edition=edition,
-                                    reference_date=None, source_sha256=PARCEL_EDITIONS[edition]))
+                sources.append(dict(region=by_edition[edition][0], source_edition=edition,
+                                    reference_date=None, source_sha256=by_edition[edition][1].sha256))
         return features, 'unknown', sources
 
     def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):
@@ -207,21 +236,22 @@ class PostgresParcelInventory:
         if attributes:
             columns += ',source_shard,source_row,attributes'
         with connection() as db:
-            editions(db, 'parcel_editions', PARCEL_EDITIONS)
-            for edition in PARCEL_EDITIONS:
-                region = edition.split('_')[2]
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            for region, ref in parcel_refs(db).items():
+                edition = ref.edition_id
                 selected = sorted(p for p in pnus if p[:2] == region)[:limit]
                 queries = []
                 if selected:
                     queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND pnu=ANY(%s) ORDER BY pnu LIMIT %s', (edition, selected, limit)))
                 for address in ([lot] if lot else related):
+                    address, kind = address_key(address)
                     if address.startswith(('서울특별시 ', '경기도 ')):
-                        queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s LIMIT %s', (edition, address[::-1], limit)))
+                        queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s AND substring(pnu,11,1)=%s LIMIT %s', (edition, address[::-1], kind, limit)))
                     else:
                         # Escape LIKE wildcards; the matching policy is the same as SQLite's suffix lookup.
                         reversed_address = address[::-1]
                         escaped = reversed_address.replace('!', '!!').replace('%', '!%').replace('_', '!_')
-                        queries.append((f"SELECT {columns} FROM geo.parcels WHERE edition=%s AND (reverse(address) LIKE %s ESCAPE '!' OR reverse(address)=%s) LIMIT %s", (edition, escaped + ' %', reversed_address, limit)))
+                        queries.append((f"SELECT {columns} FROM geo.parcels WHERE edition=%s AND (reverse(address) LIKE %s ESCAPE '!' OR reverse(address)=%s) AND substring(pnu,11,1)=%s LIMIT %s", (edition, escaped + ' %', reversed_address, kind, limit)))
                 for sql, args in queries:
                     for row in db.execute(sql, args):
                         if row[0] not in result:
@@ -248,12 +278,15 @@ def buildings(query, *, map_view=False):
         return result
     west, south, east, north = bounds
     if east < 124 or west > 132 or north < 32 or south > 40:
-        result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS,
+        result.update(state='partial', coverage='partial', source_editions=[],
                       partial_reasons=['invalid_geometries_skipped'])
         return result
     x1, y1, x2, y2 = native_bounds(bounds)
     with connection() as db:
-        editions(db, 'building_editions', BUILDING_EDITIONS)
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        selected = spatial_inventory(db, ('building',))['building']
+        building_ids = [ref.edition_id for ref, _ in selected.values()]
+        shards = [shard for _, report in selected.values() for shard in report['shards']]
         columns = ("jsonb_strip_nulls(jsonb_build_object('building_id',attributes->'building_id',"
                    "'label',attributes->'label','code',attributes->'code'))" if map_view else 'attributes')
         with db.cursor(name='atlas_buildings') as cur:
@@ -265,8 +298,8 @@ def buildings(query, *, map_view=False):
                     public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
                 ORDER BY public.ST_XMin(public.Box2D(geom)), public.ST_YMin(public.Box2D(geom)),
                     array_position(%s::text[],source_shard),source_row LIMIT %s''',
-                (list(BUILDING_EDITIONS), x1-1, y1-1, x2+1, y2+1,
-                 west, south, east, north, BUILDING_SHARDS, limit+1))
+                (building_ids, x1-1, y1-1, x2+1, y2+1,
+                 west, south, east, north, shards, limit+1))
             geometry_bytes = 0
             for attrs, geojson in cur:
                 geometry_bytes += len(geojson)
@@ -276,19 +309,71 @@ def buildings(query, *, map_view=False):
                 result['features'].append({'type': 'Feature', 'geometry': json.loads(geojson), 'properties': attrs})
     # The pinned source index excludes 65 invalid source geometries (DB-L3).
     result['partial_reasons'].append('invalid_geometries_skipped')
-    result.update(state='partial', coverage='partial', source_editions=BUILDING_SHARDS)
+    result.update(state='partial', coverage='partial', source_editions=shards, dataset_editions=building_ids)
     return result
 
 
-def catalog(query, *, today=None, source_rows=None):
-    from .atlas_catalog import R6, filter_options
+def catalog_snapshot(db, *, selection=None):
+    """Resolve the active catalog or its exact predecessor."""
+    from .atlas_catalog import legacy_edition
+    from services.source_geo.edition_refs import Active, Exact, scoped_editions
+
+    selection = Active() if selection is None else selection
+    selected = scoped_editions(db, ('catalog',), selection=selection).get('catalog')
+    legacy_snapshot, legacy_count = legacy_edition()
+    if selected and selected[0].edition_id != legacy_snapshot:
+        ref, _, metadata, validation = selected
+        if not ref.reference_date or not ref.acquired_at or not validation.get('count'):
+            raise InventoryUnavailable('catalog_snapshot_mismatch')
+        source = dict(file='molit.csv', url=metadata['url'], sha256=ref.sha256,
+                      reference_date=ref.reference_date.isoformat(), retrieved_at=ref.acquired_at.isoformat(),
+                      encoding=metadata['encoding'], record_count=validation['count'])
+        return [], source, ref.edition_id, {}
+    if isinstance(selection, Exact) and selection.edition_id != legacy_snapshot:
+        raise InventoryUnavailable('catalog_edition_unavailable')
+    from .atlas_catalog import R6
     from .evidence_packets import r6_packets
+    manifest, registry, source_hashes = r6_packets(db)
+    source = next(item for item in manifest if item['file'] == 'molit.csv')
+    snapshot = 'molit:15160169:' + source['sha256']
+    total, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s',
+                        (snapshot,)).fetchone()
+    if total != legacy_count:
+        raise InventoryUnavailable('catalog_snapshot_mismatch')
+    review_rows = [entry['source_row'] for entry in registry['reviews']]
+    reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)',
+                          (snapshot, review_rows)).fetchall()
+    reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed],
+                                      registry=registry, manifest=manifest, source_hashes=source_hashes)
+    return manifest, dict(source, record_count=legacy_count), snapshot, reviews
+
+
+def catalog_record(ordinal, raw, source, reviews):
+    from .atlas_catalog import R6
+    item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
+    review = reviews.get(ordinal)
+    household = raw[R6.FIELDS[6]].strip()
+    item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
+                review_basis=review['review_basis'] if review else None,
+                review_evidence=review['evidence'] if review else None,
+                households=None if household in R6.MISSING else int(household),
+                coordinates=None, legal_site_area=None)
+    return item
+
+
+def catalog(query, *, today=None):
+    from .atlas_catalog import filter_options
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters'} or any(
+        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition'} or any(
                 len(v) != 1 or len(v[0]) > 100 for v in params.values()):
             raise ValueError()
         values = {k: v[0].strip() for k, v in params.items()}
+        from services.source_geo.edition_refs import Active, Exact
+        edition = values.get('edition')
+        if edition and not re.fullmatch(r'molit:15160169:[0-9a-f]{64}', edition):
+            raise ValueError()
+        selection = Exact(edition) if edition else Active()
         page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
         if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
@@ -302,25 +387,15 @@ def catalog(query, *, today=None, source_rows=None):
             conditions.append(f'btrim({column})=%s')
     # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
-        manifest, registry, source_hashes = r6_packets(db)
-        source = next(s for s in manifest if s['file'] == 'molit.csv')
-        review_rows = [entry['source_row'] for entry in registry['reviews']]
-        snapshot = 'molit:15160169:' + source['sha256']
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        _, source, snapshot, reviews = catalog_snapshot(db, selection=selection)
         args = [snapshot]
-        if source_rows is not None:
-            conditions.append('source_row=ANY(%s)')
-            args.append(source_rows)
         if values.get('q'):
             args.extend([values['q'].casefold()] * 3)
         for key in ('province', 'city', 'type', 'stage'):
             if values.get(key):
                 args.append(values[key])
         where = ' AND '.join(conditions)
-        total_snapshot, = db.execute('SELECT count(*) FROM catalog.redevelopment_projects WHERE snapshot_id=%s', (snapshot,)).fetchone()
-        if total_snapshot != 1566:
-            raise InventoryUnavailable('catalog_snapshot_mismatch')
-        reviewed = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)', (snapshot, review_rows)).fetchall()
-        reviews = R6.load_review_registry([{'source_row': row, 'raw': raw} for row, raw in reviewed], registry=registry, manifest=manifest, source_hashes=source_hashes)
         total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
         offset = (page-1)*size
         rows = [] if offset >= total else db.execute(
@@ -332,21 +407,11 @@ def catalog(query, *, today=None, source_rows=None):
                 '''SELECT DISTINCT province,district,project_type,stage
                    FROM catalog.redevelopment_projects WHERE snapshot_id=%s''',
                 (snapshot,)).fetchall())
-    output = []
-    for ordinal, raw in rows:
-        item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
-        review = reviews.get(ordinal)
-        household = raw[R6.FIELDS[6]].strip()
-        item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
-                    review_basis=review['review_basis'] if review else None,
-                    review_evidence=review['evidence'] if review else None,
-                    households=None if household in R6.MISSING else int(household),
-                    coordinates=None, legal_site_area=None)
-        output.append(item)
+    output = [catalog_record(ordinal, raw, source, reviews) for ordinal, raw in rows]
     stale = (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365)
     response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
             'state': 'stale' if stale else ('ready' if total else 'empty'), 'source': source,
-            'total_snapshot_records': total_snapshot, 'total': total, 'page': page, 'page_size': size,
+            'total_snapshot_records': source['record_count'], 'total': total, 'page': page, 'page_size': size,
             'records': output, 'limitations': [
                 'Historical catalog observations; current status and coverage are unverified.',
                 'Identity-only review does not verify geometry, legal applicability or investment availability.',
@@ -375,10 +440,12 @@ def _read_project(db, catalog_id, snapshot, ordinal):
     raw, reference, url = result
     if not reference or not url:
         raise InventoryUnavailable('source_geo_evidence_mismatch')
+    from .atlas_catalog import legacy_edition
+    from services.source_geo.edition_refs import Exact, scoped_editions
+    if snapshot != legacy_edition()[0] and not scoped_editions(db, ('catalog',), selection=Exact(snapshot)):
+        return None, None
     catalog_row = dict(raw_fields=raw, reference_date=reference.isoformat(), url=url)
-    links = db.execute("""SELECT site_key,attributes FROM catalog.site_identity_links
-        WHERE snapshot_id=%s AND source_key=%s AND relation_status='reviewed_project_identity'""",
-                       (snapshot, catalog_id)).fetchall()
+    links = reviewed_catalog_links(db, catalog_id, snapshot)
     if not links:
         return catalog_row, None
     if len(links) != 1:

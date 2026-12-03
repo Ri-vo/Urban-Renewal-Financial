@@ -22,6 +22,18 @@ test('catalog rejects duplicate IDs and IDs bound to a different snapshot', () =
   mismatch.records[0].source_snapshot.sha256 = 'a'.repeat(64);
   assert.equal(catalogSchema.safeParse(mismatch).success, false);
 });
+test('catalog accepts a reordered edition with a different record count', () => {
+  const other = structuredClone(data);
+  const sha = 'b'.repeat(64);
+  other.total_snapshot_records = other.total = 3;
+  other.source.sha256 = sha;
+  other.records.reverse().forEach((row: typeof data.records[number], index: number) => {
+    row.source_row = index + 2;
+    row.catalog_id = 'molit:15160169:' + sha + ':' + row.source_row;
+    row.source_snapshot.sha256 = sha;
+  });
+  assert.equal(catalogSchema.parse(other).total_snapshot_records, 3);
+});
 test('only the latest catalog search publishes', async () => {
   const request = new LatestRequest(); const published: string[] = [];
   let resolveFirst!: (value: string) => void;

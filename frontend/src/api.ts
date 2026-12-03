@@ -1,3 +1,4 @@
+import { geographicMarketSchema, geographicPricePreviewSchema, type GeographicPriceIntent } from './features/market/geographic-contract';
 import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
@@ -6,7 +7,7 @@ import { pfResultsSchema, pfPreviewSchema, pfScheduleRiskSchema, type PfSelectio
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
-  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
+  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison } from './state';
@@ -117,12 +118,16 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
 
   const projectTimeoutMs = configuredTimeout ?? 25_000;
   return {
+    retainedContracts(filter: string, value: string) {
+      return request(z.object({scope: z.literal('reference'), items: z.array(retainedContractSchema), truncated: z.boolean()}),
+        '/api/review/contract-disclosures?' + new URLSearchParams({mode: 'retained', [filter]: value}));
+    },
     pfScheduleRisk(maturity: string, draw: string) { return request(pfScheduleRiskSchema, '/api/pf/schedule-risk?' + new URLSearchParams({bridge_maturity:maturity,first_pf_expected_draw:draw})); },
     pfSearch(query: URLSearchParams) { return request(pfResultsSchema, '/api/pf/search?' + query.toString()); },
-    pfSite(id: string, candidates = false) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + (candidates ? '/candidates' : '')); },
-    pfEvents(id: string) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events'); },
-    pfFacility(id: string) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id)); },
-    pfDisclosure(id: string) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id)); },
+    pfSite(id: string, candidates = false, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + (candidates ? '/candidates' : '') + '?limit=30&offset=' + offset); },
+    pfEvents(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events?limit=30&offset=' + offset); },
+    pfFacility(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
+    pfDisclosure(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
     pfPreview(session: Session, selection: PfSelection) { return request(pfPreviewSchema, sessionPath(session) + '/pf-evidence/preview', undefined, 'POST', { selection }); },
     async pfApply(session: Session, selection: PfSelection, confirmation_token: string) {
       const reply = await request(sessionSchema, sessionPath(session) + '/pf-evidence/apply', undefined, 'POST', { selection, confirmation_token, confirmed: true, operation_id: crypto.randomUUID() });
@@ -151,6 +156,19 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       } else {
         checkBinding(!reply.binding && reply.site.key === query.get('site'));
       }
+      return reply;
+    },
+    geographicMarket(query: URLSearchParams, signal?: AbortSignal) {
+      return request(geographicMarketSchema, '/api/p32/geographic-market?' + query.toString(), signal);
+    },
+    geographicPricePreview(session: Session, input: GeographicPriceIntent, signal?: AbortSignal) {
+      return request(geographicPricePreviewSchema, sessionPath(session) + '/market-price/preview', signal, 'POST', input);
+    },
+    async applyGeographicPrice(session: Session, input: GeographicPriceIntent, confirmationToken: string, operationId: string) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/market-price/apply', undefined, 'POST', {
+        ...input, operation_id: operationId, confirmed: true, confirmation_token: confirmationToken,
+      });
+      checkBinding(sameSession(session, reply));
       return reply;
     },
     marketPricePreview(session: Session, input: PriceIntent, signal?: AbortSignal) {

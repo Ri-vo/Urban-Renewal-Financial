@@ -191,12 +191,20 @@ class Handler(ApiHandler):
 
         return recorded_membership()
 
+    def optional_atlas_membership(self):
+        from domain.site_parcel_membership import MembershipService
+
+        try:
+            return self.atlas_membership()
+        except InventoryUnavailable:
+            return MembershipService(None)
+
     def find_parcels(self, **lookup):
         from .atlas_parcels import parcel_membership
 
         inventory = self.atlas_inventory()
-        membership = self.atlas_membership()
         features = inventory.find_parcels(**lookup)
+        membership = self.optional_atlas_membership()
         for feature in features:
             for key in ('source_shard', 'source_row', 'source_attributes'):
                 feature['properties'].pop(key, None)
@@ -245,7 +253,7 @@ class Handler(ApiHandler):
 
                 return self.respond(200, {
                     'pnu': pnu, 'source_edition': edition, 'reference_date': parcel.get('reference_date'),
-                    'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
+                    'membership': self.optional_atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
                     'designations': spatial_designations(planning),
                     'planning': planning,
@@ -656,6 +664,9 @@ class Handler(ApiHandler):
         if parsed.path.startswith('/api/pf/'):
             from .pf_evidence import dispatch
             return dispatch(self, parsed)
+        if parsed.path == '/api/p32/geographic-market':
+            from services.market_intelligence.geographic import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)
@@ -695,13 +706,13 @@ class Handler(ApiHandler):
                 self.check_origin()
                 if parsed.query:
                     return self.respond(400, {'error': 'invalid_query'})
-                return self.respond(200, query())
+                return self.respond_atlas_display(200, query())
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
-            except (InventoryUnavailable, ValueError):
-                return self.respond(503, {'error': 'atlas_projects_unavailable'})
             except ConnectionError:
                 return
+            except Exception:
+                return self.respond(503, {'error': 'atlas_projects_unavailable'})
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
             from .source_geo_postgres import catalog, database_mode
@@ -720,13 +731,15 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'catalog_unavailable'})
 
         if parsed.path == '/api/review/contract-disclosures':
-            from .disclosure_comparison import review_site_evidence
+            from .disclosure_comparison import retained_reference_search, review_site_evidence
             from .opendart import DartError, OpenDartDisclosureProvider, review_response
             from .sources import inspect
             global DART_PROVIDER
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True)
+                if 'mode' in query:
+                    return self.respond(200, retained_reference_search(parsed.query))
                 required = {'corp_code', 'start', 'end'}
                 session_keys = {'session_id', 'event_version'}
                 if (set(query) not in (required, required | session_keys)
@@ -754,6 +767,8 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except DartError as error:
                 return self.respond(503 if error.code == 'credential_missing' else 502, {'error': error.code})
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'retained_disclosures_unavailable'})
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/administrative-boundaries':

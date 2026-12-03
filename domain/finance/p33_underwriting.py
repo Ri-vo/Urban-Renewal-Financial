@@ -20,11 +20,15 @@ METRICS = {
 
 def forward(model):
     """Compute a fresh binding for the complete pricing envelope."""
-    dev1.shape(model, ('version', 'request', 'construction_total'), 'p33')
+    required = ('version', 'request', 'construction_total')
+    if isinstance(model, dict) and 'general_sale_weights' in model:
+        required += ('general_sale_weights',)
+    dev1.shape(model, required, 'p33')
     if model['version'] != VERSION:
         raise dev1.ContractError('unsupported_p33_version')
     request, total = model['request'], model['construction_total']
-    return dev1.calculate_fresh(request, construction_total=total)
+    return dev1.calculate_fresh(request, construction_total=total,
+                                general_sale_weights=model.get('general_sale_weights'))
 
 
 def metric(result, name):

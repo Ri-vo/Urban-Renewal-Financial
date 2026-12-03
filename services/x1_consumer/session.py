@@ -1,14 +1,22 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
 from copy import deepcopy
 
+from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate as model_calculate
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
 from .finance_input import model_request, reason as semantic_reason
+from .project_schedule import general_sale_weights
+
+FINANCING_INPUT_ERRORS = frozenset({
+    'opening_debt_exceeds_limit', 'draw_outside_loan_window', 'loan_limit_exceeded',
+    'repayment_exceeds_debt', 'invalid_loan_window_or_revolving', 'unsupported_interest_mode',
+})
 
 
 def binding(request):
+    general_sale_weights(request)
     token=model_binding(model_request(request), construction_total=request.get('p33_construction_total'))
     token['input_hash']=digest(request)
     return token
@@ -17,10 +25,21 @@ def binding(request):
 def calculate(request,expected):
     raw=model_request(request)
     amount=request.get('p33_construction_total')
-    raw_token=model_binding(raw, construction_total=amount)
+    weights = general_sale_weights(request)
+    raw_token=model_binding(raw, construction_total=amount, general_sale_weights=weights)
     token={**raw_token, 'input_hash': digest(request)}
     # Always preserve the raw validation/missing/binding behavior first.
-    result=model_calculate(raw,raw_token,construction_total=amount)
+    try:
+        result=model_calculate(raw,raw_token,construction_total=amount,general_sale_weights=weights)
+    except ContractError as error:
+        if str(error) not in FINANCING_INPUT_ERRORS:
+            raise
+        result = dict(status='blocked_missing_inputs', reason=str(error), missing_inputs=[],
+                      economics=None, periods=None, actual_project_verified=False,
+                      product_contract_approved=False, currency='KRW', period_unit='month',
+                      limitations=list(LIMITATIONS))
+    if weights is not None and result.get('status') == 'blocked_missing_inputs' and 'general_sale.weights' in result['missing_inputs']:
+        result['reason'] = 'general_sale_payment_schedule_incomplete'
     result['binding']=token
     result['input_snapshot']=deepcopy(request)
     if expected!=token:
@@ -137,6 +156,10 @@ class Session:
                     and replacement['plan'].get('products') == self.request['plan'].get('products')
                     and target(replacement) == target(self.request)):
                 replacement['p32_price_adoption'] = deepcopy(provenance)
+            elif provenance.get('method') == 'user_assumption_with_market_observation':
+                general_sale = replacement['budget']['base_evidence']['general_sale']
+                if general_sale.get('source_ref') == 'user-market-assumption':
+                    general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         self._record_edit(replacement, scenario_only=False)
 
     def adopt_pf(self, expected_revision, candidate):
@@ -170,6 +193,9 @@ class Session:
                 if row['row_id'] == candidate['row_id']]
         row['price_krw'] = candidate['price_krw']
         replacement['scenario']['version'] += 1
+        if candidate.get('method') == 'user_assumption_with_market_observation':
+            evidence = replacement['budget']['base_evidence']['general_sale']
+            evidence.update(status='assumed', source_ref='user-market-assumption', note='사용자가 시장 관측을 참고해 주택형별 일반분양 가격을 입력했습니다.')
         replacement['p32_price_adoption'] = deepcopy(candidate)
         self._record_edit(replacement, scenario_only=True)
 

@@ -2,6 +2,9 @@
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 import re
 import unicodedata
+from urllib.parse import parse_qs
+
+from .source_geo_postgres import connection
 
 
 # Reviewed records belong here only after independently checking the cited sources.
@@ -18,6 +21,40 @@ REVIEWED_BINDINGS = {
 }
 # Additional scope evidence is specific to the DEV1 input hash, not just the Site.
 REVIEWED_COMPARISONS = {}
+
+RETAINED_CONTRACTS = """SELECT jsonb_build_object(
+    'edition', d.snapshot_id, 'record_id', d.record_key, 'receipt_no', d.receipt_no,
+    'source_id', s.source_id, 'source_sha256', s.sha256, 'status', d.status, 'issuer', d.issuer,
+    'project_name', d.project_name, 'publication_date', d.publication_date, 'observation', d.attributes)
+    FROM evidence.contract_disclosures d JOIN evidence.source_snapshots s USING(snapshot_id)
+    WHERE s.status='observed'"""
+
+
+def retained_project_contracts(relationships, *, connect=connection):
+    keys = {(row['edition'], row['record_id']): row['status'] for row in relationships
+            if row['dataset'].startswith(('kind:', 'opendart:', 'redevelopment:'))}
+    if not keys:
+        return []
+    with connect() as db:
+        rows = db.execute(RETAINED_CONTRACTS + """ AND (d.snapshot_id,d.record_key) IN
+            (SELECT * FROM unnest(%s::text[], %s::text[])) ORDER BY d.snapshot_id,d.record_key""",
+            ([key[0] for key in keys], [key[1] for key in keys])).fetchall()
+    return [dict(row, relationship=keys[row['edition'], row['record_id']]) for row, in rows]
+
+
+def retained_reference_search(query, *, connect=connection):
+    filters = parse_qs(query, strict_parsing=True, keep_blank_values=True, max_num_fields=5)
+    columns = {'project': "d.project_name", 'party': "concat_ws(' ',d.issuer,d.attributes->>'contracting_party')",
+               'receipt': "d.receipt_no", 'source': "s.source_id"}
+    if (filters.pop('mode', None) != ['retained'] or not filters or filters.keys() - columns.keys()
+            or any(len(values) != 1 or not values[0].strip() or len(values[0]) > 100 for values in filters.values())):
+        raise ValueError('invalid_retained_disclosure_query')
+    predicates = ['strpos(lower(' + columns[key] + '),lower(%s)) > 0' for key in filters]
+    with connect() as db:
+        rows = db.execute(RETAINED_CONTRACTS + ' AND ' + ' AND '.join(predicates) +
+                          ' ORDER BY d.publication_date DESC NULLS LAST,d.snapshot_id,d.record_key LIMIT 101',
+                          [values[0].strip() for values in filters.values()]).fetchall()
+    return {'scope': 'reference', 'items': [row for row, in rows[:100]], 'truncated': len(rows) > 100}
 
 
 def _name(value):

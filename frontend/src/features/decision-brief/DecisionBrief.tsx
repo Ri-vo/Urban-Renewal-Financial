@@ -144,11 +144,12 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   });
   const [managementOwner, setManagementOwner] = useState('');
   const inFlight = useRef(false);
-  const readyToRegister = !!session && !!result && !!review.decision && !!review.note.trim() &&
+  const partialRegistration = !!session && !!project && !result && !!currentEvidence;
+  const readyToRegister = !!session && (!!result || partialRegistration) && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
   const eligible = readyToRegister && !!proposalId;
   // 등록 버튼이 막힌 이유를 버튼 옆에 하나만 보여준다
-  const registerWhy = eligible ? '' : !session || !result ? '현재 조건의 계산 결과가 있어야 등록할 수 있습니다'
+  const registerWhy = eligible ? '' : !session || (!result && !partialRegistration) ? '현재 사업지와 자료 판본을 먼저 확인하세요'
     : needsRecheck ? '입력이 바뀌었습니다 · 사업수지에서 다시 계산하세요'
     : !proposalId ? '제안으로 보관한 검토에서만 등록할 수 있습니다'
     : !review.decision ? '판단을 먼저 고르세요' : !review.note.trim() ? '판단 메모를 적어 주세요'
@@ -156,7 +157,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
     : storageUnavailable ? '이 탭의 임시 보관을 쓸 수 없어 등록할 수 없습니다'
     : busy ? '처리 중입니다' : '지금은 편집할 수 없습니다';
   async function registerProject() {
-    if (!eligible || !session || !result || !review.decision || !proposalId || !managementStart || inFlight.current) return;
+    if (!eligible || !session || (!result && !partialRegistration) || !review.decision || !proposalId || !managementStart || inFlight.current) return;
     inFlight.current = true;
     setRegister('saving');
     setRegistrationError('');
@@ -167,12 +168,13 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           proposal_id: proposalId, site: { id: plan.site_id, ...(siteName ? { name: siteName } : {}) },
           plan_ref: plan.plan_id, scenario_ref: scenario.scenario_id,
           source_snapshot: { source_version: view.source.source_version, snapshot_id: view.snapshot_id },
-          provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence },
+          provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence ?? currentEvidence,
+            ...(result ? {} : { calculation_status: 'not_calculated' }) },
           management_start_date: managementStart, owner: managementOwner.trim() || null,
-          decision_reference: {
+          ...(result ? { decision_reference: {
             decision: review.decision, note: review.note, session_id: session.session_id,
             event_version: session.event_version, input_hash: result.binding.input_hash,
-          },
+          } } : {}),
           baseline: { request: view.request, finance_input: view.request, decision: review.decision,
             note: review.note, source_snapshot: view.snapshot_id },
       });
@@ -258,6 +260,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       <div className="cv-register-head"><div><span className="cv-eyebrow">다음 단계 · 사업관리</span><h3 id="dc-register" className="cv-decision-title">관리 사업으로 등록하기</h3><p className="cv-muted">검토 계속은 예비 판단입니다<br />관리 사업은 여기서 직접 등록할 때만 만들어지고, 지금 선택한 안이 기준계획 v1로 저장됩니다</p></div>
         {register === 'idle' && <span className="cv-register-cta">{readyToRegister && !proposalId && onCaptureProposal && <Button onClick={onCaptureProposal}>제안으로 보관하고 등록 준비</Button>}{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
+        {!result && <p role="status">사업수지 미산정 상태로 등록합니다. 금액과 금융 조건은 미확인으로 유지됩니다.</p>}
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·대출 금리' : '미확인', '등록 시 함께 저장'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],

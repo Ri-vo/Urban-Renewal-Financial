@@ -1,7 +1,8 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress } from './features/fixed-stress/useFixedStress';
+import type { MarketLocation } from './features/market/geographic-contract';
 import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
@@ -29,6 +30,7 @@ import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
 import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
@@ -66,10 +68,15 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
-  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string } | null>(null);
+  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
   const [spatialSelection, setSpatialSelection] = useState('');
+  const [selectedParcelArea, setSelectedParcelArea] = useState<{ area: number; selection: string }>();
+  const updateSpatialSelection = useCallback((selection: string) => {
+    setSpatialSelection(selection);
+    setSelectedParcelArea(previous => previous?.selection === selection ? previous : undefined);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
@@ -488,7 +495,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     publish(next, previous);
     setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
     setDecisionInherited(true);
-    setMessage('승인된 가격을 현재 금융 가정에 반영했습니다. 사업수지에서 재계산하세요.');
+    setMessage('선택한 가격 가정을 반영했습니다. 사업수지에서 재계산하세요.');
   }
   function captureReview() {
     if (!onCapture || !session || switchBlocked || storageUnavailable || captureLock.current) return;
@@ -504,6 +511,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setMessageError(true); setMessage('제안 보관에 실패했습니다. 현재 검토를 유지하고 다시 시도하세요.');
     }
   }
+  const projectRegion = project?.basic_information?.fields;
+  const regionalMarket = projectRegion?.['시도'] ? {
+    region: [projectRegion['시도'], projectRegion['시군구']].filter(Boolean).join(' '),
+  } : undefined;
   return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
     <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
@@ -524,7 +535,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </section>}
     <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
-    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
+    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
       projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
@@ -544,7 +555,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
-        onParcelSelection={setSpatialSelection}
+        onParcelSelection={updateSpatialSelection}
+        onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>
+          setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         onResume={() => navigate('screening')}
@@ -612,7 +625,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
-          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined} session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
+          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined}
+          location={marketReference(project?.key) ? undefined : regionalMarket}
+          session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
           onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
             applyMarketPrice(next, previous);
@@ -624,10 +639,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
-      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection} />
+      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
+        onArea={(area, selection) => setSelectedParcelArea(area === null ? undefined : { area, selection })} />
       <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
       {project && <ProjectReviewEvidence project={project} page="spatial" />}
       {session && <DevelopmentEditor key={editKey} request={session.view.request}
+        selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.area : undefined}
         locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
         onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
@@ -650,7 +667,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>
         {session && entryMode === 'candidate' && <a className="peak-button" href="#/atlas">검토 대상 변경</a>}
         <button type="button" data-testid="market-open-finance" onClick={event =>
-          setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
+          setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
         {currentResult && !needsRefresh && <a className="peak-button" href="#finance-summary">결과 요약 보기</a>}
         {currentResult && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
           if (pair) void release(pair.baseline);
@@ -700,10 +717,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           disabled={busy || needsRefresh || !!draftBlocked} onApply={reply => { setDecisionInherited(true); publish(reply, session); setMessage('선택한 공시 조건을 참조 가정으로 적용했습니다. 재계산하면 반영됩니다.'); }} />
         <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
         <AccountInputs key={'accounts:' + editKey} request={session.view.request} disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty} onDirtyChange={setAccountDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
           locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty}
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
+        <RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} />
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
           disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}

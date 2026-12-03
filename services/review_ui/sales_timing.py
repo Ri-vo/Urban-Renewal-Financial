@@ -1,4 +1,4 @@
-"""Gocheok 4 initial-notice timing scenarios over the existing DEV1 monthly model."""
+"""Opt-in Gocheok 4 notice replay. General Finance uses the X1 project schedule."""
 from collections import defaultdict
 from copy import deepcopy
 from decimal import Decimal

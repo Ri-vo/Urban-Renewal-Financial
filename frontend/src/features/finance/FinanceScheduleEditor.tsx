@@ -3,6 +3,19 @@ import { z } from 'zod';
 import type { ReviewRequest, Session } from '../../contracts';
 
 const month = z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/);
+const paymentKinds = ['deposit', 'installment', 'balance'] as const;
+const paymentLabels = { deposit: '계약금', installment: '중도금', balance: '잔금' };
+const milestones = [
+  ['construction_start', '착공 월'], ['construction_end', '공사 완료 월'], ['sale_start', '일반분양 시작 월'],
+] as const;
+const projectSchedule = z.strictObject({
+  construction_start: month.nullable(), construction_end: month.nullable(), sale_start: month.nullable(),
+  payments: z.array(z.strictObject({
+    kind: z.enum(paymentKinds), month: month.nullable(), bps: z.int().min(1).max(10000).nullable(),
+  })).nullable(),
+});
+type ProjectSchedule = z.infer<typeof projectSchedule>;
+type PaymentDraft = { kind: typeof paymentKinds[number]; month: string; bps: string };
 const evidence = z.looseObject({ value: z.int().nonnegative().nullable(), status: z.string(), unit: z.literal('KRW'), as_of: z.string(), note: z.string().optional() });
 const weights = z.array(z.string().nullable());
 export const flowFields = [
@@ -19,16 +32,17 @@ const schema = z.looseObject({
     schedule: z.array(flow) }),
   budget: z.looseObject({ revenues: z.record(z.string(), item), costs: z.record(z.string(), item) }),
   semantic_scope: z.looseObject({ cost_finance: z.record(z.string(), z.looseObject({ periods: z.array(month) })) }),
+  project_schedule: projectSchedule.optional(),
 });
 type Context = z.infer<typeof schema>;
-export type ScheduleDraft = { months: string[]; values: Record<string, string> };
+export type ScheduleDraft = { months: string[]; values: Record<string, string>; payments?: PaymentDraft[] };
 const names: Record<string, string> = {
   member: '조합원 수입', rental: '임대 수입', other: '기타', land_rights: '토지·권리 비용',
   relocation: '이주 비용', indirect: '간접비', tax: '세금', contingency: '예비비',
 };
 function allocationRows(c: Context) {
   return [
-    { key: 'receipt', label: '일반분양·상가 수납', weights: c.scenario.receipt_weights },
+    { key: 'receipt', label: '월별 수납 배분', weights: c.scenario.receipt_weights },
     { key: 'payment', label: '직접공사비 지급', weights: c.scenario.payment_weights },
     ...(['revenues', 'costs'] as const).flatMap(side => Object.entries(c.budget[side]).map(([key, value]) =>
       ({ key: `${side}.${key}`, label: `${side === 'revenues' ? '수입' : '비용'} · ${names[key] ?? '추가 항목'}`, weights: value.weights }))),
@@ -59,7 +73,11 @@ export function scheduleDraft(c: Context): ScheduleDraft {
   };
   for (const row of c.finance.schedule) for (const [field] of flowFields) values[`${row.month}.${field}`] = known(row[field]);
   for (const row of allocationRows(c)) c.scenario.periods.forEach((m, i) => { values[`${row.key}.${m}`] = row.weights[i] ?? ''; });
-  return { months: [...c.scenario.periods], values };
+  for (const [key] of milestones) values[key] = c.project_schedule?.[key] ?? '';
+  const payments = c.project_schedule?.payments?.map(payment => ({
+    kind: payment.kind, month: payment.month ?? '', bps: String(payment.bps ?? ''),
+  }));
+  return { months: [...c.scenario.periods], values, payments };
 }
 // Explicit user action only: never infer zero for an existing or unknown month.
 export function fillNewMonthBlanks(context: Context, draft: ScheduleDraft, target: string) {
@@ -86,11 +104,49 @@ function assumed(original: z.infer<typeof evidence>, value: number) {
   const { source_ref: _source, ...rest } = original;
   return { ...rest, value, status: 'assumed', as_of: new Date().toISOString().slice(0, 10), note: '사용자가 직접 입력한 미검증 금융 가정. 실제 금융약정 또는 확인된 자료가 아닙니다.' };
 }
+function scheduleTerms({ values, months, payments }: ScheduleDraft): ProjectSchedule | undefined {
+  const terms: ProjectSchedule = { construction_start: null, construction_end: null, sale_start: null, payments: null };
+  for (const [key, label] of milestones) {
+    if (!values[key]) continue;
+    if (!months.includes(values[key])) throw Error(`${label}이 계산 기간 밖에 있습니다.`);
+    terms[key] = values[key];
+  }
+  if (terms.construction_start && terms.construction_end && terms.construction_start > terms.construction_end)
+    throw Error('착공 월과 공사 완료 월을 순서대로 입력하세요.');
+  if (payments) {
+    terms.payments = payments.map(payment => {
+      if (payment.month && (!months.includes(payment.month) || (terms.sale_start && payment.month < terms.sale_start)))
+        throw Error('납부 월은 분양 시작 월부터 계산 종료 월 사이여야 합니다.');
+      const bps = payment.bps === '' ? null : Number(payment.bps);
+      if (bps !== null && (!/^\d+$/.test(payment.bps) || bps < 1 || bps > 10000))
+        throw Error('납부 비율을 1~10,000 bps 정수로 입력하세요.');
+      return { kind: payment.kind, month: payment.month || null, bps };
+    });
+    if (terms.payments.reduce((sum, row) => sum + (row.bps ?? 0), 0) > 10000)
+      throw Error('납부 비율의 합은 10,000 bps를 넘을 수 없습니다.');
+    const seen = new Set<string>();
+    let previousMonth = '';
+    let previousKind = -1;
+    for (const row of terms.payments) {
+      const kind = paymentKinds.indexOf(row.kind);
+      if (kind < previousKind || (row.month && row.month < previousMonth))
+        throw Error('계약금, 중도금, 잔금을 납부 월 순서대로 입력하세요.');
+      previousKind = kind;
+      if (!row.month) continue;
+      previousMonth = row.month;
+      const key = `${row.month}:${row.kind}`;
+      if (seen.has(key)) throw Error('같은 달의 같은 납부 항목을 한 줄로 합쳐 주세요.');
+      seen.add(key);
+    }
+  }
+  return payments || milestones.some(([key]) => terms[key]) ? terms : undefined;
+}
 export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, confirmed: boolean): ReviewRequest {
   const c = scheduleContext(request);
   if (!c) throw Error('현재 입력 형식은 일정 편집을 지원하지 않습니다.');
   if (!confirmed) throw Error('분류·비용 포함범위 확인이 필요합니다.');
   if (!draft.months.length || periodRange(draft.months[0], draft.months.at(-1)!).join() !== draft.months.join()) throw Error('계산 월이 연속되어야 합니다.');
+  const terms = scheduleTerms(draft);
   const v = draft.values;
   if (!month.safeParse(v.available_from).success || !month.safeParse(v.maturity).success || v.available_from > v.maturity) throw Error('차입 가능 시작 월과 만기를 순서대로 입력하세요.');
   const result = structuredClone(c);
@@ -101,6 +157,9 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     const units = parts.map(p => { const [whole, fraction = ''] = p.split('.'); return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0')); });
     if (units.reduce((a,b) => a+b, 0n) !== 1000000n) throw Error(`${row.label}: 월별 배분 비중의 합은 1이어야 합니다.`);
     const w = parts as string[];
+    if (row.key === 'receipt' && terms?.payments == null && terms?.sale_start &&
+        w.some((part, index) => Number(part) > 0 && draft.months[index] < terms.sale_start!))
+      throw Error('일반분양 시작보다 앞선 월별 수납 배분을 조정하세요.');
     if (row.key === 'receipt') result.scenario.receipt_weights = w;
     else if (row.key === 'payment') result.scenario.payment_weights = w;
     else { const [side, key] = row.key.split('.') as ['revenues' | 'costs', string]; result.budget[side][key].weights = w; }
@@ -123,7 +182,10 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     return row;
   });
   for (const scope of Object.values(result.semantic_scope.cost_finance)) scope.periods = [...draft.months];
-  return { ...request, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget, ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}) };
+  const { project_schedule: _previous, ...rest } = request;
+  return { ...rest, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget,
+    ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}),
+    ...(terms ? { project_schedule: terms } : {}) };
 }
 export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
@@ -144,6 +206,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
   const [notice, setNotice] = useState('');
   const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
     draft.months.join() !== initialDraft.months.join() ||
+    JSON.stringify(draft.payments) !== JSON.stringify(initialDraft.payments) ||
     Object.entries(draft.values).some(([key, value]) => {
       const rowMonth = /\.(\d{4}-\d{2})$/.exec(key)?.[1];
       return (!rowMonth || draft.months.includes(rowMonth)) && value !== (initialDraft.values[key] ?? '');
@@ -151,6 +214,10 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const change = (key: string, value: string) => { setDraft(d => ({ ...d, values: { ...d.values, [key]: value } })); setError(''); };
+  const changePayment = (index: number, update: Partial<PaymentDraft>) => {
+    setDraft(d => ({ ...d, payments: d.payments?.map((row, i) => i === index ? { ...row, ...update } : row) }));
+    setError('');
+  };
   const input = (key: string, label: string, type = 'number', step = '1') => <input aria-label={label} type={type} min={type === 'number' ? '0' : undefined} step={step}
     required value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} />;
   return <form noValidate onSubmit={e => { e.preventDefault(); try {
@@ -159,9 +226,28 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy}><legend>기간과 자금 일정 · 미검증 가정</legend>
       <p>실제 사업기간을 추정하거나 필요한 차입을 자동 계산하지 않습니다. 새 월의 빈칸을 직접 입력하세요. 기간 밖 월은 적용 시 제외되며, 취소하려면 적용하지 않고 원래 기간으로 돌아가세요.</p>
-      <div className="fields"><label>계산 시작 월<input type="month" required value={start} onChange={e => setStart(e.target.value)} /></label>
-        <label>계산 종료 월<input type="month" required value={end} onChange={e => setEnd(e.target.value)} /></label></div>
+      <div className="fields"><label>사업 시뮬레이션 시작 월<input type="month" required value={start} onChange={e => setStart(e.target.value)} /></label>
+        <label>사업 시뮬레이션 종료 월<input type="month" required value={end} onChange={e => setEnd(e.target.value)} /></label>
+        {milestones.map(([key, label]) => <label key={key}>{label}<input type="month" value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} /></label>)}</div>
       <button type="button" className="secondary" onClick={() => { try { setDraft(d => ({ ...d, months: periodRange(start,end) })); setError(''); } catch(e) { setError((e as Error).message); } }}>월별 입력란 갱신</button>
+      <details open={draft.payments !== undefined || undefined}><summary>일반분양 납부 조건</summary>
+        <label>일반분양 수납 배분 방식<select value={draft.payments === undefined ? 'monthly' : 'installments'} onChange={e => {
+          const installments = e.target.value === 'installments';
+          setDraft(d => ({ ...d, payments: installments ? (initialDraft.payments ?? []) : undefined }));
+          setError('');
+        }}><option value="monthly">일반분양·상가 공통 월별 비중</option><option value="installments">일반분양 계약금·중도금·잔금</option></select></label>
+        {draft.payments !== undefined && <>
+          <p>납부 월과 일반분양 예정 매출의 비율을 입력하세요. 1,000 bps는 10%입니다. 시작 월과 합계 10,000 bps를 갖추기 전에는 월별 현금흐름이 미산정 상태입니다. 상가 수납은 아래 월별 배분을 따릅니다.</p>
+          {draft.payments.map((payment, index) => <div className="fields" key={index}>
+            <label>납부 항목<select value={payment.kind} onChange={e => changePayment(index, { kind: paymentKinds[e.target.selectedIndex] })}>
+              {paymentKinds.map(kind => <option key={kind} value={kind}>{paymentLabels[kind]}</option>)}</select></label>
+            <label>납부 월<input type="month" value={payment.month} onChange={e => changePayment(index, { month: e.target.value })} /></label>
+            <label>비율 (bps)<input inputMode="numeric" value={payment.bps} onChange={e => changePayment(index, { bps: e.target.value })} /></label>
+            <button type="button" onClick={() => setDraft(d => ({ ...d, payments: d.payments?.filter((_, i) => i !== index) }))}>납부 항목 삭제</button>
+          </div>)}
+          <button type="button" onClick={() => setDraft(d => ({ ...d, payments: [...(d.payments ?? []), { kind: 'deposit', month: '', bps: '' }] }))}>납부 항목 추가</button>
+        </>}
+      </details>
       {draft.months.some(m => !context.scenario.periods.includes(m)) && <section aria-label="새 월 빠른 입력">
         <p>추가한 월에 자금 거래와 수납·지급 배분이 없다면 빈칸을 한 번에 0으로 입력할 수 있습니다. 이미 입력한 값과 기존 월은 유지합니다. 입력 후 아래 적용 버튼을 눌러야 계산 조건에 반영됩니다.</p>
         <div className="actions">{draft.months.filter(m => !context.scenario.periods.includes(m)).map(m =>

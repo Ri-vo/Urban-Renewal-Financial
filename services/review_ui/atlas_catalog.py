@@ -16,7 +16,7 @@ SPEC.loader.exec_module(R6)
 @lru_cache(maxsize=1)
 def _parse_snapshot(raw):
     records, failures = R6.parse(raw)
-    if failures or len(records) != 1566:
+    if failures or not records:
         raise ValueError('catalog_integrity_failure')
     return records
 
@@ -29,6 +29,12 @@ def _source_catalog():
     if hashlib.sha256(raw).hexdigest() != source['sha256']:
         raise ValueError('catalog_integrity_failure')
     return manifest, source, _parse_snapshot(raw)
+
+
+@lru_cache(maxsize=1)
+def legacy_edition():
+    _, source, records = _source_catalog()
+    return 'molit:15160169:' + source['sha256'], len(records)
 
 
 def lookup(catalog_id):
@@ -66,7 +72,7 @@ def search(query, *, today=None):
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters'}
+    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition'}
     if set(params) - allowed or any(len(v) != 1 or len(v[0]) > 100 for v in params.values()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
@@ -78,6 +84,8 @@ def search(query, *, today=None):
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
     manifest, source, records = _source_catalog()
+    if values.get('edition') and values['edition'] != 'molit:15160169:' + source['sha256']:
+        raise ValueError('catalog_edition_unavailable')
     reviews = R6.load_review_registry(records, manifest=manifest)
     fields = R6.FIELDS
     def matches(record):

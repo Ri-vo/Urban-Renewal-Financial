@@ -83,13 +83,15 @@ def evidence(item, unit, path, missing):
     return value
 
 
-def binding(request, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
+def binding(request, *, general_sale_schedule=None, construction_schedule=None, construction_total=None,
+            general_sale_weights=None):
     """Token to store at request dispatch and compare against current state on accept."""
-    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
+    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule,
+                                        construction_total, general_sale_weights)
     return token
 
 
-def _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total):
+def _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total, general_sale_weights):
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
@@ -97,6 +99,10 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
     q, valuation = quantity_valuation(request['plan'], s)
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
+    if general_sale_weights is not None:
+        if general_sale_schedule is not None:
+            raise ContractError('conflicting_general_sale_schedules')
+        identity = dict(underlying=identity, general_sale_weights=general_sale_weights)
     if construction_total is not None:
         if s['construction_rate_krw_m2'] is not None:
             raise ContractError('conflicting_construction_pricing_bases')
@@ -111,19 +117,23 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
     return token, q, valuation
 
 
-def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
+def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None,
+              general_sale_weights=None):
     """Calculate and verify the caller's complete expected binding."""
-    return _calculate(request, expected, True, general_sale_schedule, construction_schedule, construction_total)
+    return _calculate(request, expected, True, general_sale_schedule, construction_schedule,
+                      construction_total, general_sale_weights)
 
 
-def calculate_fresh(request, *, construction_total=None):
+def calculate_fresh(request, *, construction_total=None, general_sale_weights=None):
     """Create the binding and result together for a server-owned input."""
-    return _calculate(request, None, False, None, None, construction_total)
+    return _calculate(request, None, False, None, None, construction_total, general_sale_weights)
 
 
-def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule, construction_total):
+def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule,
+               construction_total, general_sale_weights):
     request, expected, construction_total = deepcopy((request, expected, construction_total))
-    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
+    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule,
+                                                construction_total, general_sale_weights)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
@@ -173,7 +183,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                           allocations=allocated, provenance=deepcopy(provenance)))
 
     for key, side, field, weights in (
-        ('general_sale', 'revenue', 'general_sale_revenue_krw', s.get('receipt_weights')),
+        ('general_sale', 'revenue', 'general_sale_revenue_krw',
+         s.get('receipt_weights') if general_sale_weights is None else general_sale_weights),
         ('commercial', 'revenue', 'commercial_revenue_krw', s.get('receipt_weights')),
         ('construction', 'cost', 'direct_construction_cost_krw', s.get('payment_weights')),
     ):
@@ -197,6 +208,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
                  'KRW', key, missing)
         provenance = dict(**meta, c1_binding=token)
+        if key == 'general_sale' and general_sale_weights is not None:
+            provenance['payment_basis'] = 'user_monthly_installment_assumption'
         if key == 'construction' and construction_total is not None:
             provenance['pricing_basis'] = 'explicit_document_total'
         if key == 'general_sale' and general_sale_schedule is not None:

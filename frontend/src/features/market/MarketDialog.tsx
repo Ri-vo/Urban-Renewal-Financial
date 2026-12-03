@@ -1,7 +1,9 @@
 import { displayWon, exactWon } from '../finance/money-format';
 import './market.css';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { FilterForm, defaultFilters, type Filters } from './MarketFilters';
+import { GeographicMarket } from './GeographicMarket';
+import type { MarketLocation } from './geographic-contract';
 import { ApiError, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { Housing, obj, quartiles, Sources, Supply, Table, value, won } from './MarketEvidenceSections';
@@ -19,14 +21,9 @@ type Reference = MarketReference;
 export function marketReference(key: string | undefined): Reference | undefined {
   return key && Object.hasOwn(references, key) ? key as Reference : undefined;
 }
-const defaultFilters = {
-  scope: 'primary', months: '12', radius_m: '', area_min: '', area_max: '',
-  age_min: '', age_max: '', property_type: 'apartment', area_m2: '',
-};
-type Filters = typeof defaultFilters;
 type Override = 'include' | 'exclude';
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string; projectReference?: Reference; projectOfficialId?: string;
+  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string; projectReference?: Reference; projectOfficialId?: string; location?: MarketLocation;
   opener: HTMLElement; onClose: () => void; adoptionBlocked: boolean; inline?: boolean;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -60,42 +57,12 @@ function filterQuery(filters: Filters, decisions: Record<string, Override>) {
   return result;
 }
 
-function FilterForm({ draft, setDraft, submit, reset, loading }: {
-  draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean;
-}) {
-  return <form onSubmit={submit}><fieldset className="p32-filter" disabled={loading}>
-    <label>공간 기준<select value={draft.scope} onChange={e => setDraft({ ...draft, scope: e.target.value, radius_m: '' })}>
-      <option value="primary">기본 반경</option><option value="relaxed">완화 반경</option><option value="district">행정구</option>
-    </select></label>
-    <label>거래 기간<select value={draft.months} onChange={e => setDraft({ ...draft, months: e.target.value })}>
-      <option value="6">6개월</option><option value="12">12개월</option><option value="24">24개월</option>
-    </select></label>
-    <label>주택 유형<select value={draft.property_type} onChange={e => setDraft({ ...draft, property_type: e.target.value })}>
-      <option value="apartment">아파트</option><option value="officetel">오피스텔 · 미지원</option>
-      <option value="other">기타 · 미지원</option>
-    </select></label>
-    {([
-      ['radius_m', '반경 (m)', 1, 1],
-      ['area_min', '최소 전용면적 (㎡)', 0.0001, 0.0001], ['area_max', '최대 전용면적 (㎡)', 0.0001, 0.0001],
-      ['age_min', '최소 건축연령 (년)', 0, 1], ['age_max', '최대 건축연령 (년)', 0, 1],
-      ['area_m2', '가정 전용면적 (㎡)', 10, 0.0001],
-    ] as const).map(([key, label, min, step]) =>
-      <label key={key}>{label}<input type="number" min={min} step={step} value={draft[key]}
-        disabled={key === 'radius_m' && draft.scope === 'district'} max={key === 'area_m2' ? 500 : undefined}
-        placeholder={key === 'area_min' ? '기본 59' : key === 'area_max' ? '기본 85'
-          : key === 'radius_m' && draft.scope !== 'district' ? (draft.scope === 'relaxed' ? '기본 1500' : '기본 1000') : undefined}
-        onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>)}
-    <button type="submit" data-testid="market-filter-submit" disabled={loading}>필터 적용</button>
-    <button type="button" className="secondary" onClick={reset}>선택 초기화</button>
-  </fieldset></form>;
-}
-
 export function MarketDialog(props: Props) {
   const { session, api, onClose, opener } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
-  const [mode, setMode] = useState<'context' | 'reference'>(props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
+  const [mode, setMode] = useState<'context' | 'reference' | 'geographic'>(props.location ? 'geographic' : props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
   const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? (session && !session.view.source.project_review ? 'gocheok4' : ''));
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
@@ -144,7 +111,7 @@ export function MarketDialog(props: Props) {
     return () => { if (!props.inline && opener.isConnected) opener.focus(); };
   }, [opener, props.inline]);
   useEffect(() => {
-    if (!context) return;
+    if (!context || mode === 'geographic') return;
     const controller = new AbortController();
     const params = new URLSearchParams(query);
     if (mode === 'reference') params.set('site', reference);
@@ -240,16 +207,21 @@ export function MarketDialog(props: Props) {
       {mode === 'reference' && reference === props.projectReference ? ' 이 사업지의 기록 시장 자료를 참고로 조회합니다.'
         : mode === 'reference' ? ' 별도로 선택한 참고 사업지를 조회합니다.' : ' 현재 검토 자료의 가격 채택 조건을 확인합니다.'}</p>}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
+      <button type="button" aria-pressed={mode === 'geographic'} disabled={adoptionRunning}
+        onClick={() => switchContext('geographic')}>위치·지역 분석</button>
       <button type="button" aria-pressed={mode === 'context'} disabled={adoptionRunning || !session} onClick={() => switchContext('context')}>현재 검토 사업지</button>
       <button type="button" aria-pressed={mode === 'reference'} data-testid="market-reference-mode" disabled={adoptionRunning}
         onClick={() => switchContext('reference')}>참고 사업지</button>
     </div>
-    {mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
+    {mode === 'geographic' ? null : mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
       value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference | '')}>
       <option value="">참고 사업지 선택</option>
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       : <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
     </div>
+    {mode === 'geographic' ? <GeographicMarket api={api} session={session} location={props.location}
+      adoptionBlocked={props.adoptionBlocked} onAdopted={props.onAdopted} onAdoptionError={props.onAdoptionError}
+      onBusy={setAdoptionRunning} /> : <>
     {!context && <p className="p32-status" role="status">조회할 참고 사업지를 선택하세요. 사업지에 연결된 승인 가격은 해당 검토에서 확인할 수 있습니다.</p>}
     {pending && !result && <p className="p32-status" role="status">시장 근거를 조회하는 중입니다.</p>}
     {current?.error && <div className="p32-status p32-status-error" role="alert"><span>{current.error}</span>
@@ -315,6 +287,7 @@ export function MarketDialog(props: Props) {
     </>}
 
     {result && <Sources evidence={result} />}
+    </>}
   </>;
   if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-labelledby={title}>{body}</section>;
   return <dialog data-testid="market-panel" className="product-evidence-reader p32-market-dialog" ref={dialog} aria-labelledby={title}

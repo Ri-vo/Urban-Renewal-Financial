@@ -100,7 +100,7 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
     ? timingErrors[serverError] ?? '계약·수납 시차 비교에 실패했습니다. 입력을 확인하고 다시 계산하세요.'
     : '');
   return <details>
-    <summary>계약 속도·중도금 수납 시차 비교</summary>
+    <summary>고척4 모집공고 기준 · 계약 속도와 수납 시차 비교</summary>
     <p>고척4 최초 공고 576세대 · 비교 기간 {start} ~ {end} · 시나리오 가정</p>
     <form onChange={() => { setError(''); onDirty(); }} onSubmit={event => {
       event.preventDefault();

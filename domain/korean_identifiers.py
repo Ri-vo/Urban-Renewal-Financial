@@ -41,7 +41,7 @@ def legacy_address_normalize(value):
     return " ".join(parts)
 
 
-_LOT = re.compile(r"(.+[동읍면리]) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?")
+_LOT = re.compile(r"(.+(?:[동읍면리]|[0-9]+가)) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?")
 
 
 def parse_lot(raw):

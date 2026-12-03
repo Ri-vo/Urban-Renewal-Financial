@@ -161,7 +161,7 @@ const projectObservation = z.object({
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
 });
-const redevelopmentObservation = z.object({
+export const redevelopmentObservation = z.object({
   field: id, label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   document_id: id, edition: id, reference_date: evidenceDate.nullable(), source_url: officialUrl,
   source_sha256: snapshot.nullable(), scope: id, verification: z.enum(['reviewed', 'derived']),
@@ -169,12 +169,29 @@ const redevelopmentObservation = z.object({
     'initial_contract', 'contract_amendment', 'order_backlog', 'derived']),
   locator: z.string().optional(), limitation: z.string().optional(), limitation_detail: z.string().optional(),
   published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
+  classification: z.string().optional(),
   vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
   source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
 });
 const redevelopmentNotice = z.object({
   document_id: id, edition: id, reference_date: evidenceDate, source_url: officialUrl,
   source_sha256: snapshot.nullable(), authority: id, status: z.enum(['original_obtained', 'contents_unavailable']),
+  published_on: evidenceDate.nullish(),
+});
+export const retainedContractSchema = z.object({
+  edition: id, record_id: id, receipt_no: z.string().nullable(), source_id: id, source_sha256: snapshot,
+  status: id, issuer: z.string().nullable(), project_name: z.string().nullable(),
+  publication_date: evidenceDate.nullable(), relationship: z.string().optional(),
+  observation: z.record(z.string(), z.unknown()),
+});
+const retainedApproval = z.object({
+  document_id: id, official_project_id: id.nullable(), event_type: z.string().nullable(), reference_date: evidenceDate.nullable(),
+  publication_date: evidenceDate.nullable(), source_url: officialUrl.nullable(), source_sha256: snapshot.nullable(), edition: id,
+  status: id, limitation: id, authority: z.string().optional(), effective_date: evidenceDate.nullish(),
+  relationship: z.string().optional(),
+  source_refs: z.array(z.object({
+    source_url: z.string(), source_sha256: snapshot, source_event: id, method: id,
+  })).optional(),
 });
 const projectReview = z.object({
   catalog_id: id, key: id, official_project_id: id.nullable(),
@@ -183,6 +200,18 @@ const projectReview = z.object({
   observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
   unavailable_fields: z.array(id).optional(),
   catalog_context: z.object({ project_type: id.nullable(), stage: id.nullable(), url: officialUrl }).optional(),
+  data_availability: z.record(z.string(), z.enum(['available', 'reference', 'unknown'])).optional(),
+  basic_information: z.object({ fields: z.record(z.string(), z.string().nullable()),
+    source_url: officialUrl, reference_date: evidenceDate, catalog_edition: id, status: z.literal('observed') }).optional(),
+  identification: z.looseObject({ state: z.enum(['ready', 'unavailable']), catalog_edition: id,
+    relationships: z.array(z.looseObject({ dataset: id, edition: id, record_id: id,
+      status: z.enum(['verified', 'supported', 'candidate', 'ambiguous', 'conflicting', 'missing']),
+      source_status: z.string().nullish() })) }).optional(),
+  external_evidence: z.object({
+    contracts: z.array(retainedContractSchema), approvals: z.array(retainedApproval),
+    contract_state: z.enum(['available', 'missing', 'unavailable']),
+    approval_state: z.enum(['available', 'missing', 'unavailable']),
+  }).optional(),
 });
 export type ProjectReview = z.infer<typeof projectReview>;
 export type RedevelopmentObservation = z.infer<typeof redevelopmentObservation>;

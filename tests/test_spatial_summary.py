@@ -22,7 +22,7 @@ def test_summary_reports_missing_and_does_not_use_map_limits():
     class Database:
         def execute(self, sql, params):
             if 'SELECT pnu, area_m2' in sql:
-                return Result([('1111010100100010000', 100.0)])
+                return Result([('1111010100100010000', 100.0, 1)])
             assert 'SELECT DISTINCT' in sql and 'ST_Relate' in sql and 'LIMIT' not in sql
             return Result([('multifamily', 2, 45.5), ('unknown', 1, 12.0)])
 
@@ -37,3 +37,24 @@ def test_summary_reports_missing_and_does_not_use_map_limits():
     assert result['parcel_area_m2'] is None
     assert result['mapped_building_count'] == 3
     assert result['geometry_footprint_m2'] == 57.5
+
+
+def test_duplicate_geometry_and_building_failure_are_independent():
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+
+    pnus = ['1111010100100010000', '1111010100100020000']
+
+    @contextmanager
+    def db():
+        from types import SimpleNamespace
+        yield SimpleNamespace(execute=lambda sql, params: SimpleNamespace(
+            fetchall=lambda: [(pnu, 20.0, 2) for pnu in pnus]))
+
+    with patch('services.review_ui.spatial_summary.connection', db), \
+            patch('services.review_ui.spatial_summary.editions'), \
+            patch('services.review_ui.spatial_summary._building_summary', side_effect=InventoryUnavailable):
+        result = summary('&'.join('pnu='+pnu for pnu in pnus))
+    assert result['parcel_area_m2'] is None
+    assert result['duplicate_geometry_pnus'] == pnus
+    assert result['building_state'] == 'unavailable'
+    assert result['mapped_building_count'] is None

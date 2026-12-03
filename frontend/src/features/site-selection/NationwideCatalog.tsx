@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
-import { CatalogCandidateDetails, type ProjectActions } from './CatalogCandidateDetails';
+import { CatalogCandidateDetails, type ProjectActions, type ProjectApi } from './CatalogCandidateDetails';
 import type { CatalogQuery } from './catalog-contract';
 
-type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog' | 'projectSource'>;
+type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'> & ProjectApi;
 type Reply = Awaited<ReturnType<CatalogApi['catalog']>>;
 type CatalogState = { status: 'loading' | 'error' } | { status: Reply['state']; reply: Reply };
 
@@ -20,7 +20,9 @@ const statusLabels = {
   error: '전국 후보를 불러오지 못했습니다. 다시 조회하거나 위 등록 후보에서 검토를 시작하세요.',
 };
 
-export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & ProjectActions) {
+export function NationwideCatalog({ api, onCatalogEdition, ...actions }: {
+  api: CatalogApi; onCatalogEdition?: (edition: string) => void;
+} & ProjectActions) {
   const [request] = useState(() => new LatestRequest());
   const [draft, setDraft] = useState<CatalogQuery>({});
   const [query, setQuery] = useState<CatalogQuery>({ page: 1, page_size: 20 });
@@ -40,9 +42,10 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
       }
       setFilterOptions(outcome.value.filter_options);
       setState({ status: outcome.value.state, reply: outcome.value });
+      if (!query.edition) onCatalogEdition?.('molit:15160169:' + outcome.value.source.sha256);
     });
     return () => request.invalidate();
-  }, [api, query, request]);
+  }, [api, query, request, onCatalogEdition]);
 
   function load(next: CatalogQuery) {
     setDetailOpen(false);
@@ -115,10 +118,10 @@ export function NationwideCatalog({ api, ...actions }: { api: CatalogApi } & Pro
       </table> : reply.total > 0 && <p>현재 페이지에 표시할 후보가 없습니다.</p>}
       {pageCount > 0 && <nav aria-label="전국 카탈로그 페이지" className="cv-catalog-pages">
         <button type="button" className="secondary" disabled={reply.page <= 1}
-          onClick={() => load({ ...query, page: reply.page - 1 })}>이전</button>
+          onClick={() => load({ ...query, edition: 'molit:15160169:' + reply.source.sha256, page: reply.page - 1 })}>이전</button>
         <span className="cv-small">{((reply.page - 1) * reply.page_size + 1).toLocaleString('ko-KR')}–{Math.min(reply.page * reply.page_size, reply.total).toLocaleString('ko-KR')} / {reply.total.toLocaleString('ko-KR')} · {reply.page} / {pageCount} 페이지</span>
         <button type="button" className="secondary" disabled={reply.page >= pageCount}
-          onClick={() => load({ ...query, page: reply.page + 1 })}>다음</button>
+          onClick={() => load({ ...query, edition: 'molit:15160169:' + reply.source.sha256, page: reply.page + 1 })}>다음</button>
       </nav>}
       </div>
     </>}

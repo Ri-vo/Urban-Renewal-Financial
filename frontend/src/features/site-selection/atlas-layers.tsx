@@ -61,7 +61,7 @@ const collection = z.object({
 });
 const buildings = collection.extend({
   state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
-  source_editions: z.array(z.string()), partial_reasons: z.array(z.string()),
+  source_editions: z.array(z.string()), dataset_editions: z.array(z.string()).optional(), partial_reasons: z.array(z.string()),
 });
 const planning = collection.extend({
   state: z.enum(['ok', 'partial', 'zoom_in', 'outside', 'no_result', 'unavailable', 'auth_failed', 'provider_failed', 'feature_limit', 'incomplete', 'invalid_response']),
@@ -161,7 +161,7 @@ export async function loadLayer(layer: Layer, viewport: Viewport, signal: AbortS
   return { ...shapes, state: reply.state, source, omittedByServer, reasons, status, provided: reply.features.length,
     datasetEdition: 'dataset_edition' in reply ? reply.dataset_edition : undefined,
     edition: 'source_editions' in reply
-      ? [...reply.source_editions].sort().join('|') || undefined
+      ? [...(reply.dataset_editions ?? reply.source_editions)].sort().join('|') || undefined
       : 'dataset_edition' in reply ? reply.dataset_edition : undefined,
     // Coverage warnings describe the acquired window and remain conservative within it.
     exhaustive: !shapes.omitted && !shapes.partial && !omittedByServer &&

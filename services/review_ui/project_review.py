@@ -1,4 +1,6 @@
 """Build a review from an exact catalog identity and its retained database evidence."""
+from services.source_geo.site_identity import reviewed_site_backlinks
+
 import re
 from copy import deepcopy
 
@@ -9,6 +11,7 @@ from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
 from .source_geo_postgres import connection, database_mode, project_evidence
+from .atlas_parcels import InventoryUnavailable
 
 EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', 'association_expenditure',
                    'pre_development_valuation', 'post_development_valuation', 'official_proportional_rate',
@@ -25,8 +28,7 @@ def project_catalog_id(site_id):
     if not database_mode():
         raise SessionError('project_review_unavailable', 404)
     with connection() as db:
-        rows = db.execute("""SELECT DISTINCT source_key FROM catalog.site_identity_links
-            WHERE site_key=%s AND relation_status='reviewed_project_identity'""", (site_id,)).fetchall()
+        rows = reviewed_site_backlinks(db, site_id)
     if not rows:
         raise SessionError('project_review_unavailable', 404)
     if len(rows) != 1:
@@ -122,6 +124,46 @@ def inspect_project(catalog_id):
                       'Dated project records; current approval, parcel membership and financing terms are unverified.'])
     legal = fields.get('legal_notice_evidence')
     source['snapshot_id'] = digest(dict(source=source, legal_evidence=legal, request=snapshot_request))
+    # Supplemental identification is not an approved financial input and does not
+    # alter the historically pinned review source snapshot or existing sessions.
+    from .identification import project_relationships
+    project['identification'] = project_relationships(catalog_id)
+    from .atlas_catalog import R6
+    links = project['identification']['relationships']
+    from .disclosure_comparison import retained_project_contracts
+    from .legal_notices import retained_approval_history
+    from .r8_membership import retained_approval_lineage
+    contracts, contract_state = [], 'unavailable'
+    try:
+        if database_mode() and project['identification']['state'] == 'ready':
+            contracts = retained_project_contracts(links)
+            contract_state = 'available' if contracts else 'missing'
+    except InventoryUnavailable:
+        contracts, contract_state = [], 'unavailable'
+    try:
+        approvals = retained_approval_lineage(catalog_id) + retained_approval_history(official, links)
+        approval_state = 'available' if approvals or project['notices'] else 'missing'
+    except (OSError, ValueError):
+        approvals, approval_state = [], 'unavailable'
+    project['external_evidence'] = {
+        'contracts': contracts, 'contract_state': contract_state,
+        'approvals': approvals, 'approval_state': approval_state,
+    }
+    project['data_availability'] = {
+        'basic': 'available',
+        'spatial': 'available' if project['spatial'] else (
+            'reference' if any(item['dataset'].startswith('r8:') for item in links) else 'unknown'),
+        'planning': 'available' if any(item['field'] == 'development_plan' for item in project['observations']) else 'unknown',
+        'market': 'unknown',
+        'financial_evidence': 'available' if project['finance'] else (
+            'reference' if any(item['dataset'].startswith(('pf:', 'kind:', 'opendart:')) for item in links) else 'unknown'),
+    }
+    project['basic_information'] = {
+        'fields': {key: (value.strip() if value.strip() not in R6.MISSING else None)
+                   for key, value in raw.items()},
+        'source_url': row['url'], 'reference_date': catalog_date,
+        'catalog_edition': catalog_id.rpartition(':')[0], 'status': 'observed',
+    }
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)
@@ -137,9 +179,11 @@ def build_project(source, request):
     pipeline = Pipeline(source, request, mapping, ScreeningService())
     # Evaluate the actual project scope. Unsupported rules stay unknown, with no synthetic payload.
     screening_id = site['site_id']
+    catalog_type = source.get('project_review', {}).get('catalog_context', {}).get('project_type') or ''
+    redevelopment_type = 'housing_redevelopment' if catalog_type.startswith('1)재개발') else 'unknown'
     payload = dict(site_id=screening_id, site_version=site['version'], plan_version=str(plan['version']),
                    parcel_ids=[], zoning=[], areas={}, evidence=[], jurisdiction_code=None,
-                   redevelopment_type='housing_redevelopment', review_as_of=plan['reference_date'],
+                   redevelopment_type=redevelopment_type, review_as_of=plan['reference_date'],
                    plan_chain_status='unverified', exceptions_status='unverified', source_conflict=False)
     pipeline.attach_screening(pipeline.revision, payload, 'SC-03', dict(
         source_site_id=site['site_id'], source_site_version=site['version'], source_snapshot=source['snapshot_id'],

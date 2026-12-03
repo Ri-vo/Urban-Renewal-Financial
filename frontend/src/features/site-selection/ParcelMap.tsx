@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import type { MarketLocation } from '../market/geographic-contract';
 import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
 import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
 import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
@@ -10,15 +11,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
 import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
-import { atlasProjectsSchema, type AtlasProject } from './catalog-contract';
+import { locationLabels, type AtlasProject, type AtlasProjects } from './catalog-contract';
+import type { Bounds } from './parcel-projection';
+
+const overview: Bounds = [125.8, 33, 130.3, 38.7];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot, onSelection }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, layerSlot, onSelection }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; layerSlot?: HTMLElement | null;
   onSelection?: (selection: string) => void;
+  onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProject?: (project: AtlasProject) => void;
+  projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
+
 }) {
   const [displayed, setDisplayed] = useState<{
     viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
@@ -28,22 +35,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
   const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
-  const [projectReply, setProjectReply] = useState<ReturnType<typeof atlasProjectsSchema.parse>>();
-  const [projectFailed, setProjectFailed] = useState(false);
-  const projectsEnabled = active && !!onProject;
-  useEffect(() => {
-    if (!projectsEnabled || projectReply) return;
-    const controller = new AbortController();
-    setProjectFailed(false);
-    void fetch('/api/atlas/projects', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
-      .then(response => {
-        if (!response.ok) throw Error('atlas_projects_unavailable');
-        return response.json();
-      })
-      .then(payload => { if (!controller.signal.aborted) setProjectReply(atlasProjectsSchema.parse(payload)); })
-      .catch(() => { if (!controller.signal.aborted) setProjectFailed(true); });
-    return () => controller.abort();
-  }, [projectsEnabled, projectReply]);
+  const projectsEnabled = !!onProject;
   const detailRequests = useRef(new ParcelDetailRequests());
   const detailControllers = useRef(new Map<string, AbortController>());
   const [candidateRequest] = useState(() => new LatestRequest());
@@ -96,7 +88,15 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
   const candidateBounds = useMemo(() => parcelBounds(drawableParcels(referenceParcels)), [referenceParcels]);
   const searchIds = useMemo(() => new Set(searchParcelsAt.map(feature => feature.properties.pnu)), [searchParcelsAt]);
   const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
-  const focus = searchBounds ?? candidateBounds;
+  const projectBounds = useMemo<Bounds | null>(() => {
+    if (!projectFocus) return null;
+    const [lon, lat] = projectFocus.position;
+    return [lon - .0015, lat - .0012, lon + .0015, lat + .0012];
+  }, [projectFocus]);
+  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? (active ? overview : null);
+  useEffect(() => {
+    if (projectFocus) setSearchParcelsAt([]);
+  }, [projectFocus]);
   const referenceTiles = useAtlasReferenceTiles(active);
   const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, sourceVersion);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
@@ -375,20 +375,20 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
     </section>;
   return <section aria-labelledby="parcel-map-title" className="cv-stack">
-    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
+    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2" tabIndex={-1}>지도에서 필지 찾기</h3></div>
     {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
     {projectsEnabled && (projectReply || projectFailed) && (projectFailed || projectReply?.state === 'unavailable'
       ? <p className="cv-small" role="status">정비사업 위치 자료를 불러올 수 없습니다.</p>
       : projectReply && <details className="cv-small">
-        <summary>정비사업 위치 {projectReply.projects.length}건 · 기록된 필지 기준</summary>
+        <summary>정비사업 위치 {projectReply.projects.length}건{projectReply.state === 'partial' && ' · 일부 위치 근거 조회 불가'}</summary>
         <ul>{projectReply.projects.map(project => <li key={project.record.catalog_id}>
           <button type="button" className="cv-link-button" disabled={busy}
-            onClick={() => { setMapFull(false); onProject?.(project); }}>{project.record.raw_fields['구역명칭']}</button>
+            onClick={() => { setMapFull(false); onProject?.(project); }}>{project.record.raw_fields['구역명칭']} · {locationLabels[project.location.kind]}</button>
         </li>)}</ul>
       </details>)}
     <div className="cv-surface cv-parcel-map">
       {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
-      {status && (parcels.length > 0 || focus) && <p className="cv-parcel-message" role="status">{status}
+      {status && <p className="cv-parcel-message" role="status">{status}
         {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
           onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
       <div ref={layers.frame} className="cv-atlas-map-frame">
@@ -401,20 +401,20 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
             <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={candidateBounds}
+            <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
               projects={projectsEnabled ? projectReply?.projects : undefined}
               onProject={project => { setMapFull(false); onProject?.(project); }}
-              empty={!parcels.length && !focus && <StateBlock tone={emptyTone} title={emptyTitle} compact
+              empty={!parcels.length && (emptyTone === 'error' || emptyTone === 'unsupported') && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}
-                {emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}
+                <p>등록 후보 목록과 상세를 열 수 있습니다.</p>
               </StateBlock>} />
             {layers.legend}
             <button ref={expandButton} type="button" className="peak-button cv-map-full-open"
-              hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
+              hidden={mapFull} onClick={() => setMapFull(true)}>지도 확대</button>
           </div>
           {!!parcels.length && <div className="cv-atlas-map-key">
             {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}
@@ -438,8 +438,20 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, b
           <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
         <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => { setSelected({}); setStale(new Set()); setDetails({}); }}>선택 해제</button><button className="peak-button" onClick={() => { cancelSearch(''); setQuery(''); setRevision(value => value + 1); }}>초기화</button></div>
       </div>
+      {onGeographicMarket && <div className="cv-parcel-actions">
+        <button type="button" className="peak-button" disabled={busy || !analysisSelection}
+          onClick={event => onGeographicMarket(event.currentTarget, {
+            pnus: analysisSelection.split(','), label: '선택 필지 주변 시장',
+          })}>선택 필지 시장 분석</button>
+        <button type="button" className="peak-button" disabled={busy || !layerViewport}
+          onClick={event => {
+            if (!layerViewport) return;
+            const [west, south, east, north] = layerViewport.bounds;
+            onGeographicMarket(event.currentTarget, { point: [(west + east) / 2, (south + north) / 2], label: '현재 지도 중심 주변 시장' });
+          }}>현재 지도 중심 시장 분석</button>
+      </div>}
       <SpatialAnalysisPanel key={analysisSelection} selection={analysisSelection} />
-      {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>미매핑 필지 {unmapped}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p>}
+      {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>공식 소속 미확인 필지 {unmapped}건 · 선택 필지 공간 집계와 개발 면적 가정에 사용할 수 있습니다</p>}
     </div>
     <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">
       <summary><span><strong>{parcel.addr}</strong><span className="cv-sub">지도 산출 {format(parcel.mapArea)} m² · 공식 지적 {parcel.officialArea === null ? '미확인' : format(parcel.officialArea)} m²</span></span>

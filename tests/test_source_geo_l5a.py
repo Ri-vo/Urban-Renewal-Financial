@@ -37,6 +37,15 @@ class EvidenceDB:
             source = sid.rsplit(':', 1)[0]
             payload = self.documents.get(sid)
             return Result([(sid[len(source)+1:], payload, 'observed', source, 'observed', source)] if payload else [])
+        if 'SELECT snapshot_id,source_id,sha256 FROM evidence.source_snapshots' in sql:
+            ids, = args
+            rows = []
+            for entry in self.manifest:
+                source_id = 'molit:15160169' if entry['file'] == 'molit.csv' else 'r6:source:' + entry['file']
+                sid = source_id + ':' + entry['sha256']
+                if sid in ids:
+                    rows.append((sid, source_id, entry['sha256']))
+            return Result(rows)
         if 'SELECT sha256 FROM evidence.source_snapshots' in sql:
             sid, source = args
             for entry in self.manifest:

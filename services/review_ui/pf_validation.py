@@ -12,6 +12,15 @@ SCALE = {'원': 1, 'KRW': 1, '천원': 1000, '백만원': 1000000, '억원': 100
 PURPOSES = {'opening_debt': 'outstanding_amount', 'loan_limit': 'commitment_amount',
             'interest_payment': 'interest_paid', 'principal_payment': 'principal_repayment',
             'guarantee': 'guarantee_limit', 'interest_rate': 'interest_rate', 'maturity': 'loan_maturity'}
+RETAINED_MATURITY_TRACKS = {'r10-b1', 'r10-b2', 'r10-c1', 'r10-c2'}
+
+
+def retained_maturity(item):
+    row = item.get('observation') or {}
+    source = str(item.get('source_id') or '').split(':')
+    return (row.get('field') == 'maturity_date' and row.get('unit') == 'date'
+            and row.get('verification_status') in INDEPENDENT and bool(item.get('facility_id'))
+            and len(source) >= 3 and source[0] == 'pf' and source[1] in RETAINED_MATURITY_TRACKS)
 
 
 def _date(value):
@@ -84,7 +93,8 @@ def assess(item, *, purpose=None, as_of=None, require_site=False,
                 reasons.append('invalid_rate_or_unit')
         except (InvalidOperation, ValueError, TypeError):
             reasons.append('invalid_rate_or_unit')
-    if field == 'loan_maturity' and value is not None and not _date(value):
+    maturity_field = field == 'loan_maturity' or retained_maturity(item)
+    if maturity_field and value is not None and not _date(value):
         reasons.append('invalid_maturity_date')
     if not publication:
         reasons.append('publication_date_unknown')
@@ -116,7 +126,7 @@ def assess(item, *, purpose=None, as_of=None, require_site=False,
     if purpose in ('opening_debt', 'loan_limit') and cutoff and observation != cutoff:
         if not (carry_forward and observation and observation < cutoff):
             reasons.append('calculation_date_mismatch')
-    if purpose and PURPOSES.get(purpose) != field:
+    if purpose and PURPOSES.get(purpose) != field and not (purpose == 'maturity' and maturity_field):
         reasons.append('field_not_suitable_for_purpose')
     if purpose and row.get('evidence_status') not in ('observed',):
         reasons.append('event_not_observed')

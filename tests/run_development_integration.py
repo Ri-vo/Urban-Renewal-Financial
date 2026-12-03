@@ -12,7 +12,7 @@ class SpatialFixture:
     def execute(self, sql, params):
         if 'SELECT pnu, area_m2' in sql:
             assert params[1] == ['1111010100100010000', '1111010100100020000']
-            rows = [(params[1][0], 4000), (params[1][1], 6000)]
+            rows = [(params[1][0], 4000, 1), (params[1][1], 6000, 1)]
         else:
             rows = [('multifamily', 1, 250)]
         return SimpleNamespace(fetchall=lambda: rows)

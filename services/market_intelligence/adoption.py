@@ -160,6 +160,9 @@ def dispatch(handler, session_id, action):
         if urlsplit(handler.path).query:
             raise SessionError('market_price_invalid_request')
         body = handler.read_body()
+        if isinstance(body, dict) and 'market_query' in body:
+            from .geographic_adoption import dispatch as adopt_geographic
+            return adopt_geographic(handler, session_id, action, body)
         applying = action == 'apply'
         values = selection(body, applying=applying)
         store = handler.store()

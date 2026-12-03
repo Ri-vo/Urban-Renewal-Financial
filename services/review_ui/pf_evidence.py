@@ -1,9 +1,13 @@
 """Read-only API for shared external PF evidence."""
+from services.source_geo.site_identity import pf_site_ids
+
 import re
 from datetime import date
 from urllib.parse import parse_qs, unquote
 
 from .atlas_parcels import InventoryUnavailable
+from .identification import project_relationships
+from .project_review import CATALOG_ID
 from .source_geo_postgres import connection
 from .pf_validation import assess
 
@@ -36,11 +40,14 @@ RELATIONSHIPS = """COALESCE((
 ), '[]'::jsonb)"""
 OBSERVATIONS = f"""SELECT jsonb_build_object(
     'observation_id', o.observation_id, 'facility_id', o.facility_id,
-    'receipt_no', o.receipt_no, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id,
+    'receipt_no', o.receipt_no, 'metadata', s.metadata, 'snapshot_id', o.snapshot_id, 'source_id', s.source_id,
+    'disclosure_url', d.source_url, 'event_date', e.event_date, 'classification', e.classification,
     'conflicting', {CONFLICT}, 'potential_duplicate_count', {DUPLICATES}, 'relationships', {RELATIONSHIPS}, 'superseded', EXISTS (SELECT 1 FROM evidence.source_snapshots newer WHERE newer.source_id LIKE 'pf:%%' AND newer.metadata->>'amendment_receipt_no'=o.receipt_no), 'observation', o.payload,
     'site_links', COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.link_id)
         FROM pf.site_links l WHERE l.observation_id=o.observation_id), '[]'::jsonb)
-    ) FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)"""
+    ) FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)
+      JOIN pf.disclosures d ON d.receipt_no=o.receipt_no
+      LEFT JOIN pf.events e ON e.observation_id=o.observation_id"""
 SITE = """EXISTS (SELECT 1 FROM pf.site_links l
     WHERE l.observation_id=o.observation_id AND l.site_id=%s AND l.status='verified')"""
 
@@ -51,10 +58,33 @@ def page_rows(db, sql, where, params, order_by, offset, limit):
     return [row[0] for row in result[:limit]], offset + limit if len(result) > limit else None
 
 
+def _present(item):
+    item['validation'] = assess(item)
+    if item.get('conflicting'):
+        row = item['observation']
+        row['conflicting_value'] = row['value']
+        row['value'] = None
+        row['verification_status'] = 'conflicting'
+
+
+def _catalog_pf(identifier):
+    catalog_id = identifier.removeprefix('catalog:')
+    if not CATALOG_ID.fullmatch(catalog_id):
+        return None, {}
+    snapshot = project_relationships(catalog_id)
+    rows = {(row['record_id'], row['edition']): row for row in snapshot['relationships']
+            if row['dataset'].startswith('pf:')}
+    return {key: value for key, value in snapshot.items() if key != 'relationships'}, rows
+
+
 def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=connection):
+    identification, linked = (None, {})
+    if (kind, resource) == ('sites', 'candidates'):
+        identification, linked = _catalog_pf(identifier)
     with connect() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
-        result = {'status': 'evidence_available', 'absence_implies_no_debt': False}
+        result = {'status': 'evidence_available', 'absence_implies_no_debt': False,
+                  'scope': 'project' if kind == 'sites' else 'reference'}
         if kind == 'sites' and resource == 'candidates':
             # Candidate IDs are stored in evidence, including catalog-only rows
             # without a reviewed site identity. Never promote them to verified.
@@ -66,13 +96,16 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
             params = (identifier, identifier)
             order_by = 'o.as_of_date DESC NULLS LAST, o.observation_id'
             result['requested_site_id'] = identifier
+            if identification is not None:
+                result['identification'] = identification
+                if identification['state'] == 'ready':
+                    # A valid edition-scoped Package E snapshot supersedes the ingest-time
+                    # name candidates. Join exact observation and edition keys.
+                    where = """(o.observation_id, o.snapshot_id) IN
+                        (SELECT * FROM unnest(%s::text[], %s::text[]))"""
+                    params = ([key[0] for key in linked], [key[1] for key in linked])
         elif kind == 'sites':
-            links = db.execute("""SELECT DISTINCT l.site_key FROM catalog.site_identity_links l
-                JOIN catalog.redevelopment_projects p ON p.snapshot_id=l.snapshot_id
-                  AND l.source_key=p.snapshot_id || ':' || p.source_row::text
-                WHERE l.relation_status='reviewed_project_identity' AND
-                    (l.site_key=%s OR l.source_key=%s OR l.attributes->>'official_project_id'=%s)""",
-                               (identifier, identifier, identifier)).fetchall()
+            links = pf_site_ids(db, identifier.removeprefix('catalog:'))
             site = links[0][0] if len(links) == 1 else None
             result.update(site_id=site, requested_site_id=identifier)
             if not site:
@@ -128,13 +161,26 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
             result['status'] = ('unresolved_site_identity' if result.get('unresolved_observations')
                                 else 'no_disclosure_evidence')
         for item in items:
-            if 'observation_id' in item:
-                item['validation'] = assess(item)
-            if item.get('conflicting'):
-                evidence = item['observation']
-                evidence['conflicting_value'] = evidence['value']
-                evidence['value'] = None
-                evidence['verification_status'] = 'conflicting'
+            if 'observation_id' not in item:
+                continue
+            _present(item)
+            relationship = linked.get((item['observation_id'], item['snapshot_id']))
+            if relationship:
+                item['project_relationship'] = {
+                    k: relationship[k] for k in ('status', 'source_status', 'provenance', 'dataset', 'edition')
+                }
+                if relationship.get('candidate_evidence'):
+                    item['project_relationship']['candidate_evidence'] = relationship['candidate_evidence']
+                    item['project_relationship']['candidate_count'] = relationship['candidate_count']
+            elif kind == 'sites':
+                status = 'verified' if resource != 'candidates' else 'candidate'
+                if resource == 'candidates' and any(
+                    link['status'] == 'ambiguous' and
+                    (link['site_id'] == identifier or identifier in (link['evidence'].get('candidates') or []))
+                    for link in item['site_links']
+                ):
+                    status = 'ambiguous'
+                item['project_relationship'] = {'status': status}
         return 200, {**result, 'items': items, 'next_offset': next_offset}
 
 
@@ -147,12 +193,22 @@ def search(filters, *, offset=0, limit=100, connect=connection):
         'contractor': "COALESCE(o.payload->>'filer', '')",
         'facility': "concat_ws(' ', o.payload->>'loan_type', o.payload->>'lender', o.facility_id)",
         'field': "o.field",
+        'receipt': "o.receipt_no",
+        'institution': "concat_ws(' ', o.payload->>'filer', o.payload->>'lender', o.payload->>'guarantor', s.metadata->>'corp_name')",
+        'party': "concat_ws(' ', o.payload->>'filer', o.payload->>'contracting_party', o.payload->>'borrower', o.payload->>'guarantor', o.payload->>'lender')",
     }
+    dates = {'observed_from': '>=', 'observed_to': '<='}
     clauses, params = [], []
     for key, value in filters.items():
-        if key not in columns or not isinstance(value, str) or not value.strip() or len(value) > 100:
+        if (key not in columns and key not in dates) or not isinstance(value, str) or not value.strip() or len(value) > 100:
             raise ValueError('invalid_pf_query')
-        if key == 'field':
+        if key in dates:
+            parsed_date = date.fromisoformat(value)
+            if parsed_date.isoformat() != value:
+                raise ValueError('invalid_pf_query')
+            clauses.append('o.as_of_date ' + dates[key] + ' %s')
+            params.append(parsed_date)
+        elif key in ('field', 'receipt'):
             clauses.append(columns[key] + ' = %s')
             params.append(value)
         elif key == 'project':
@@ -167,19 +223,18 @@ def search(filters, *, offset=0, limit=100, connect=connection):
         else:
             clauses.append('strpos(lower(' + columns[key] + '), lower(%s)) > 0')
             params.append(value.strip())
-    if not clauses:
+    if (not clauses or ('observed_from' in filters and 'observed_to' in filters
+                        and filters['observed_from'] > filters['observed_to'])):
         raise ValueError('invalid_pf_query')
     with connect() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         items, next_offset = page_rows(db, OBSERVATIONS, ' AND '.join(clauses), params,
                                       'o.as_of_date DESC NULLS LAST, o.observation_id', offset, limit)
         for item in items:
-            item['validation'] = assess(item)
-            if item.get('conflicting'):
-                row = item['observation']
-                row['conflicting_value'], row['value'], row['verification_status'] = row['value'], None, 'conflicting'
+            _present(item)
         return 200, {'status': 'evidence_available' if items else 'no_disclosure_evidence',
-                     'absence_implies_no_debt': False, 'items': items, 'next_offset': next_offset}
+                     'scope': 'reference', 'absence_implies_no_debt': False,
+                     'items': items, 'next_offset': next_offset}
 
 def dispatch(handler, parsed):
     from services.x1_consumer.sessions import SessionError
@@ -206,7 +261,7 @@ def dispatch(handler, parsed):
     if parsed.path == '/api/pf/search':
         try:
             handler.check_origin()
-            raw = parse_qs(parsed.query, strict_parsing=True, max_num_fields=7, keep_blank_values=True)
+            raw = parse_qs(parsed.query, strict_parsing=True, max_num_fields=12, keep_blank_values=True)
             if any(len(v) != 1 for v in raw.values()):
                 raise ValueError
             offset = int(raw.pop('offset', ['0'])[0])

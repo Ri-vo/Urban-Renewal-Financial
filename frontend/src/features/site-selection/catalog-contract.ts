@@ -12,9 +12,9 @@ const recordSchema = z.object({
 export const catalogSchema = z.object({
   contract_version: z.literal('atlas-r6-catalog-v1'), mode: z.literal('catalog_only'),
   state: z.enum(['ready', 'empty', 'stale']), source: sourceSchema,
-  total_snapshot_records: z.literal(1566), total: z.number().int().nonnegative(),
+  total_snapshot_records: z.number().int().positive(), total: z.number().int().nonnegative(),
   page: z.number().int().positive(), page_size: z.number().int().min(1).max(100),
-  records: z.array(recordSchema), limitations: z.array(z.string()),
+  records: z.array(recordSchema).max(100), limitations: z.array(z.string()),
   filter_options: z.object({
     provinces: z.array(z.string()),
     cities: z.array(z.object({ province: z.string(), name: z.string() })),
@@ -23,19 +23,33 @@ export const catalogSchema = z.object({
   }).optional(),
 }).refine(reply => {
   const ids = new Set(reply.records.map(row => row.catalog_id));
-  return ids.size === reply.records.length && reply.records.every(row =>
+  return reply.total <= reply.total_snapshot_records && reply.records.length <= reply.page_size && ids.size === reply.records.length && reply.records.every(row =>
     row.source_snapshot.sha256 === reply.source.sha256 &&
     row.catalog_id === `molit:15160169:${reply.source.sha256}:${row.source_row}`);
 }, 'Invalid catalog row identity');
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
 export const atlasProjectsSchema = z.object({
-  state: z.enum(['ok', 'unavailable']),
+  state: z.enum(['ok', 'partial', 'unavailable']),
+  catalog_edition: z.string().optional(),
   projects: z.array(z.object({
     record: recordSchema,
     position: z.tuple([z.number().min(124).max(132), z.number().min(32).max(40)]),
     site_id: z.string().nullable(),
-  })).max(100),
+    location: z.object({
+      kind: z.enum(['verified', 'representative', 'reference']),
+      basis: z.enum(['seoul_workbook_address', 'catalog_lot_expression', 'recorded_parcel']),
+      pnu: z.string().regex(/^\d{19}$/), parcel_edition: z.string(),
+      source_edition: z.string(), source_url: z.string().url().nullable(),
+      source_record: z.string(), reference_date: z.string().nullable(), address: z.string().nullable(),
+    }),
+  })).max(5000),
+  boundaries: z.array(z.object({
+    catalog_id: z.string(), kind: z.literal('reference'),
+    source_edition: z.string(), source_record: z.string(),
+  })),
 });
+export type AtlasProjects = z.infer<typeof atlasProjectsSchema>;
+export const locationLabels = { verified: '확인된 사업지 위치', representative: '주소 기반 대표 위치', reference: '기록 필지 기반 참조 위치' };
 export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];
-export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1 };
+export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1; edition?: string };

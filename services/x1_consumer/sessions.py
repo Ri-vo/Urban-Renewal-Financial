@@ -342,7 +342,7 @@ class SessionStore:
                 allowed={'revision_conflict','no_undo_history','screening_attachment_required',
                          'explicit_screening_mapping_required','invalid_screening_attachment',
                          'plan_identity_not_editable','source_state_requires_explicit_refresh_or_fallback_selection'}
-                raise SessionError(code if code in allowed else 'invalid_session_input',
+                raise SessionError(code if code in allowed or code.startswith('project_schedule_') else 'invalid_session_input',
                                    409 if code=='revision_conflict' else 422) from None
             except (KeyError,TypeError,AttributeError):
                 raise SessionError('invalid_session_input',422) from None

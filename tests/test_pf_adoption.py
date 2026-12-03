@@ -212,6 +212,36 @@ def test_refinancing_and_duplicate_scope_preserve_individual_reference():
     assert not security_scope['aggregation_allowed']
 
 
+def test_retained_maturity_preserves_date_semantics_and_reference_mode():
+    item, envelope, selection = fixture()
+    item['source_id'] = 'pf:r10-b1:20240516001454'
+    item['observation'].update(field='maturity_date', value='2028-06-15', unit='date')
+    selection.update(target='maturity', mode='user_confirmed_reference', information_cutoff='2026-04-01')
+    candidate = evaluate(envelope, selection, loader=lambda _: item)['candidate']
+    assert candidate['value'] == '2028-06'
+    assert candidate['status'] == 'assumed'
+    assert candidate['source_ref'] == 'pf:' + ID + ':' + item['snapshot_id']
+    item['observation'].update(field='loan_maturity_month', value='2028-06')
+    assert 'field_not_suitable_for_purpose' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    item['observation'].update(field='maturity_date', value='2028-06-15')
+    item['source_id'] = 'pf:r10-a:20240516001454'
+    assert 'field_not_suitable_for_purpose' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+
+
+def test_verified_field_cannot_cross_an_executed_replacement_or_two_verified_sites():
+    item, envelope, selection = fixture()
+    item['observation'].update(field='interest_rate', unit='percent', value='4.25')
+    selection.update(target='interest_rate', information_cutoff='2026-04-01')
+    item['relationships'] = [{'from_facility': 'reviewed:F1', 'to_facility': 'reviewed:F2',
+                              'kind': 'executed_observed', 'evidence': {'resolved': True},
+                              'event_date': '2026-03-01', 'publication_date': '2026-03-02'}]
+    item['site_links'].append({'status': 'verified', 'site_id': 'site2'})
+    reasons = evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    assert {'verified_site_binding_required', 'facility_replaced_before_calculation'} <= set(reasons)
+    selection['mode'] = 'user_confirmed_reference'
+    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+
+
 def test_individual_reference_conditions_change_calculation_and_undo():
     from services.x1_consumer.session import binding, calculate
     from services.x1_consumer.test_session import X1Tests

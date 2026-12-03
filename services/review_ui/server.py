@@ -7,7 +7,7 @@ import re
 import signal
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import Lock
 from time import monotonic
 from urllib.parse import urlsplit, parse_qs, urlencode
 from services.x1_consumer.api import Handler as ApiHandler, decimal_json
@@ -22,6 +22,7 @@ from .atlas_inventory_source import inventory_source
 from .atlas_parcels import InventoryUnavailable
 
 from . import atlas_reference_tiles, runtime
+from .request_capacity import RequestCapacity
 from .reference_wms import InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled
 from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
                            MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
@@ -79,7 +80,7 @@ class Handler(ApiHandler):
                         store, _ = self.server.alpha_stores[owner]
                         self.server.alpha_stores[owner] = (store, monotonic())
             if self._alpha_slot:
-                self.server.alpha_request_slots.release()
+                self.server.alpha_request_slots.release(self.alpha_workspace)
 
     def _reject_access(self, error):
         body = json.dumps({'error': error.code}).encode('utf-8')
@@ -104,7 +105,7 @@ class Handler(ApiHandler):
             self.alpha_workspace, self.alpha_cookie = alpha.authorize(
                 self.headers, self.command, self.path, self.client_address[0], self.server.server_port)
             if urlsplit(self.path).path not in ('/health', '/ready'):
-                if not self.server.alpha_request_slots.acquire(blocking=False):
+                if not self.server.alpha_request_slots.acquire(self.alpha_workspace):
                     raise AccessError('request_capacity', 503)
                 self._alpha_slot = True
                 with STORE_INIT:
@@ -992,7 +993,7 @@ def create_server(host, port, *, origins=None, management_dsn=None, management_m
     if alpha_access is not None:
         server.alpha_stores = {}
         server.alpha_active = {}
-        server.alpha_request_slots = BoundedSemaphore(MAX_ACTIVE_REQUESTS)
+        server.alpha_request_slots = RequestCapacity(MAX_ACTIVE_REQUESTS)
     server.allowed_origins = origins
     server.management_dsn = management_dsn
     if management_dsn or management_memory:

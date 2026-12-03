@@ -108,10 +108,11 @@ def activate(db, snapshot, *, scope='planning'):
                 JOIN evidence.source_snapshots s USING(snapshot_id)
                 WHERE v.scope=%s AND v.snapshot_id=%s AND s.status='observed'""", (scope, snapshot)).fetchone():
                 raise ValueError('edition_not_validated')
-            db.execute("""INSERT INTO geo.planning_active_edition(scope,snapshot_id) VALUES (%s,%s)
+            db.execute("""INSERT INTO geo.planning_active_edition(scope,snapshot_id,singleton) VALUES (%s,%s,%s)
                 ON CONFLICT (scope) DO UPDATE SET previous_snapshot_id=geo.planning_active_edition.snapshot_id,
                 snapshot_id=excluded.snapshot_id,activated_at=now()
-                WHERE geo.planning_active_edition.snapshot_id<>excluded.snapshot_id""", (scope, snapshot))
+                WHERE geo.planning_active_edition.snapshot_id<>excluded.snapshot_id""",
+                       (scope, snapshot, True if scope == 'planning' else None))
             return
         if scope != 'planning':
             raise ValueError('scoped_registry_unavailable')

@@ -1,9 +1,12 @@
 """Package D integration against the existing application and an isolated store."""
 import json
+import os
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+import pytest
 
 from services.management.repository import MemoryRepository
 from services.management.service import ManagementService
@@ -38,12 +41,26 @@ def test_snapshot_cache_refresh_and_official_reference(tmp_path, monkeypatch):
     identification._cache.clear()
 
 
-def test_catalog_project_session_and_uncalculated_management_reopen(monkeypatch):
-    monkeypatch.setenv('URF_SOURCE_GEO_MODE','file')
+@pytest.mark.parametrize('storage', ['file', 'postgres'])
+def test_catalog_project_session_and_uncalculated_management_reopen(monkeypatch, storage):
+    repository = MemoryRepository()
+    if storage == 'postgres':
+        source_dsn = os.environ.get('URF_PACKAGE_D_SOURCE_TEST_DSN')
+        business_dsn = os.environ.get('URF_PACKAGE_D_BUSINESS_TEST_DSN')
+        if not source_dsn or not business_dsn:
+            pytest.skip('requires disposable Package D Source & Geo and Management databases')
+        import psycopg
+        from services.management.postgres_repository import PostgresRepository
+
+        with psycopg.connect(business_dsn) as db:
+            assert db.execute('SELECT current_database()').fetchone() == ('urf_package_d_business_test',)
+        monkeypatch.setenv('URF_SOURCE_GEO_POSTGRES_DSN', source_dsn)
+        repository = PostgresRepository.from_dsn(business_dsn).for_workspace('d' * 64)
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', storage)
     monkeypatch.delenv('URF_IDENTIFICATION_SNAPSHOT_FILE', raising=False)
     identification._cache.clear()
     server = ThreadingHTTPServer(('127.0.0.1',0), Handler)
-    server.management_service = ManagementService(MemoryRepository())
+    server.management_service = ManagementService(repository)
     thread = Thread(target=server.serve_forever, daemon=True); thread.start()
     base = f'http://127.0.0.1:{server.server_port}'
     def get(path):

@@ -133,6 +133,27 @@ def test_isolated_postgis_activation_and_repeatable_read():
         with pytest.raises(IntegrityFailure):
             check_pinned_geo_editions(setup, layer='building', expected={'building-a': 'e' * 64})
 
+        setup.execute((root / '0007_pf_evidence.sql').read_text(encoding='utf8'))
+        setup.execute((root / '0008_dataset_activation.sql').read_text(encoding='utf8'))
+        assert setup.execute("""SELECT snapshot_id,previous_snapshot_id
+            FROM geo.planning_active_edition WHERE singleton""").fetchall() == [('edition-a', 'edition-b')]
+        setup.execute("""INSERT INTO geo.planning_validated_editions(scope,snapshot_id,validation)
+            VALUES ('catalog','unapproved','{}')""")
+        activate(setup, 'unapproved', scope='catalog')
+
+        # The pre-upgrade command and Review query still target only Planning.
+        setup.execute("""INSERT INTO geo.planning_active_edition(singleton,snapshot_id) VALUES (true,'edition-b')
+            ON CONFLICT (singleton) DO UPDATE SET previous_snapshot_id=geo.planning_active_edition.snapshot_id,
+            snapshot_id=excluded.snapshot_id""")
+        assert resolve_planning_edition(setup, selection=Active()).edition_id == 'edition-b'
+        setup.execute("""UPDATE geo.planning_active_edition SET snapshot_id=previous_snapshot_id,
+            previous_snapshot_id=snapshot_id WHERE singleton""")
+        assert resolve_planning_edition(setup, selection=Active()).edition_id == 'edition-a'
+        assert setup.execute("""SELECT snapshot_id FROM geo.planning_active_edition
+            WHERE scope='catalog'""").fetchone() == ('unapproved',)
+        activate(setup, 'edition-b')
+        assert rollback(setup) == 'edition-a'
+
 
 def test_database_errors_propagate():
     class DB:

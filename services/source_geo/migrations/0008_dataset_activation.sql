@@ -7,6 +7,11 @@ ALTER TABLE geo.planning_validated_editions
 ALTER TABLE geo.planning_active_edition
     ADD COLUMN scope text NOT NULL DEFAULT 'planning',
     DROP CONSTRAINT planning_active_edition_pkey,
+    -- Keep main's Planning-only WHERE singleton and ON CONFLICT (singleton)
+    -- working during a staged upgrade. Other scopes carry a NULL marker.
+    ALTER COLUMN singleton DROP NOT NULL,
+    ADD UNIQUE (singleton),
+    ADD CHECK (singleton IS NOT DISTINCT FROM CASE WHEN scope = 'planning' THEN true END),
     ADD PRIMARY KEY (scope),
     ADD FOREIGN KEY (scope, snapshot_id) REFERENCES geo.planning_validated_editions(scope, snapshot_id),
     ADD FOREIGN KEY (scope, previous_snapshot_id) REFERENCES geo.planning_validated_editions(scope, snapshot_id);

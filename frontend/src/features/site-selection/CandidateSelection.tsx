@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import { NationwideCatalog } from './NationwideCatalog';
 import { CatalogCandidateDetails } from './CatalogCandidateDetails';
+import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
+import { RetainedConstructionEvidence } from '../finance/RetainedConstructionEvidence';
 import { atlasProjectsSchema, type AtlasProject, type AtlasProjects } from './catalog-contract';
 import type { createApiClient } from '../../api';
 import { selectable } from '../../contracts';
@@ -283,6 +285,8 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       <div><span>현재 검토 대상</span><strong>{currentReview ?? '연결된 사업지 없음'}</strong></div>
       {activeCandidate ? <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>
         : <p>등록 후보와 전국 카탈로그에서 기록 자료가 연결된 사업지를 검토할 수 있습니다.</p>}
+      <PfEvidenceSearch key={siteId ?? 'independent'} siteId={siteId ?? undefined} api={api} readOnly disabled={false} />
+      <RetainedConstructionEvidence search={api.retainedContracts} project={project} />
     </section>}
     {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && retryInspection &&
       <button type="button" className="secondary" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}

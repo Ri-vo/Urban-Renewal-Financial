@@ -64,7 +64,11 @@ def project_relationships(catalog_id):
     if result is None:
         return {'state': state, 'catalog_edition': edition, **meta, 'relationships': []}
     rows = for_catalog(result, catalog_id)
-    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': [
-        {key: row.get(key) for key in ('dataset', 'edition', 'record_id', 'status', 'source_status',
-                                       'provenance', 'official_identifiers', 'observation')}
-        for row in rows]}
+    relationships = []
+    for row in rows:
+        entry = {key: row.get(key) for key in ('dataset', 'edition', 'record_id', 'status', 'source_status',
+                                               'provenance', 'official_identifiers', 'observation')}
+        entry['candidate_count'] = len(row['candidates'])
+        entry['candidate_evidence'] = [match for match in row['candidates'] if match['catalog_id'] == catalog_id]
+        relationships.append(entry)
+    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': relationships}

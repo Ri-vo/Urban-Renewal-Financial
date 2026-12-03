@@ -30,6 +30,7 @@ import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
 import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
@@ -720,6 +721,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
           locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty}
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
+        <RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} />
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
           disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}

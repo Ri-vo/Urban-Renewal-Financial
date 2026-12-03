@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
-import { CatalogCandidateDetails, type ProjectActions } from './CatalogCandidateDetails';
+import { CatalogCandidateDetails, type ProjectActions, type ProjectApi } from './CatalogCandidateDetails';
 import type { CatalogQuery } from './catalog-contract';
 
-type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog' | 'projectSource'>;
+type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'> & ProjectApi;
 type Reply = Awaited<ReturnType<CatalogApi['catalog']>>;
 type CatalogState = { status: 'loading' | 'error' } | { status: Reply['state']; reply: Reply };
 

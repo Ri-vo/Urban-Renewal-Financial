@@ -3,7 +3,7 @@ import { ApiError, LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
 import { comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { Session } from '../../contracts';
-import { PfAssumptionSummary } from '../finance/PfEvidenceSearch';
+import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
 import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
 import { baselineRiskValue, riskRunRequest, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
@@ -211,7 +211,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     <p>만기와 인출 시점 변경은 <button type="button" onClick={() => document.getElementById('finance-detailed-inputs')?.scrollIntoView({behavior:'smooth'})}>상세 금융 가정의 월별 일정 열기</button>에서 수정 후 재계산하고 기준안과 비교하세요. 인출 지연은 입력한 단일 대출 일정의 시나리오이며 실제 본PF 전환이나 차환 현금흐름을 추정하지 않습니다. 사업관리의 브릿지 만기·본PF 예정일은 별도 일정 위험 조건입니다.</p>
     <p>기준 만기 미상환 월: {result.periods.filter(row => row.maturity_unpaid).map(row => row.month).join(', ') || '없음'} · 종료 차입잔액 {comparisonAmount(result.closing_debt)}원</p>
     <details><summary>기준 금융 가정과 근거</summary>
-      <PfAssumptionSummary request={session.view.request} />
+      <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly disabled={false}
+        siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
     </details>
     <details><summary>브릿지 만기와 본PF 인출 지연 확인</summary>
       <p>직접 입력한 예정일의 선후 관계를 비교합니다. 차환 실행이나 현금흐름 계산은 포함하지 않습니다.</p>

@@ -66,7 +66,8 @@ def evaluate(envelope, selection, *, loader=lookup):
         identity = (view.get('claim_boundary') or {}).get('verified_site_identity') or {}
         official_id = identity.get('official_site_id')
         matching_sites = {link[0] for link in item['official_links'] if link[1] == official_id}
-        if not official_id or len(matching_sites) != 1:
+        verified_sites = {link['site_id'] for link in item['site_links'] if link['status'] == 'verified'}
+        if not official_id or len(matching_sites) != 1 or verified_sites != matching_sites:
             reasons.append('verified_site_binding_required')
         loan = finance['loan']
         if loan.get('facility_id') != item.get('facility_id'):
@@ -74,8 +75,8 @@ def evaluate(envelope, selection, *, loader=lookup):
         borrowers = {value for value in (row.get('borrower'), row.get('borrower_corp_code')) if value}
         if borrowers and loan.get('borrower_id') not in borrowers:
             reasons.append('borrower_binding_mismatch')
-        if carry and any(replaces_facility(rel, item['facility_id'], assessment_date, cutoff)
-                         for rel in item.get('relationships', [])):
+        if any(replaces_facility(rel, item['facility_id'], assessment_date, cutoff)
+               for rel in item.get('relationships', [])):
             reasons.append('facility_replaced_before_calculation')
     value = row.get('value')
     if target == 'interest_rate' and finance['loan'].get('interest_mode', 'opening_balance_rate') != 'opening_balance_rate':

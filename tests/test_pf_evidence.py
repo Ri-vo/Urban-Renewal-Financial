@@ -201,6 +201,41 @@ def test_search_filters_are_parameterized_and_deterministically_paginated():
         search({'unknown': 'x'}, connect=connect)
 
 
+def test_catalog_candidates_use_package_e_exact_observation_editions(monkeypatch):
+    from contextlib import contextmanager
+    from services.review_ui import pf_evidence
+
+    catalog_id = 'molit:15160169:' + 'a' * 64 + ':805'
+    key = ('b' * 64, 'pf:r10-c1:retained-edition')
+    row = {'record_id': key[0], 'edition': key[1], 'dataset': 'pf:r10-c1', 'status': 'ambiguous',
+           'source_status': 'matched_expected', 'provenance': {'source_location': 'source#L8'}}
+    monkeypatch.setattr(pf_evidence, 'project_relationships', lambda identifier: {
+        'state': 'ready', 'relationships': [row], 'catalog_edition': identifier.rpartition(':')[0],
+    })
+
+    class DB:
+        def execute(self, sql, params=()):
+            if not params:
+                return
+            assert 'unnest' in sql
+            assert params == ([key[0]], [key[1]], 2, 1)
+            return self
+
+        def fetchall(self):
+            return [({'observation_id': key[0], 'snapshot_id': key[1],
+                      'observation': {}, 'metadata': {}, 'site_links': []},)]
+
+    @contextmanager
+    def connect():
+        yield DB()
+
+    status, response = pf_evidence.query('sites', 'catalog:' + catalog_id, 'candidates',
+                                         limit=1, offset=1, connect=connect)
+    assert status == 200 and response['scope'] == 'project'
+    assert response['items'][0]['project_relationship']['status'] == 'ambiguous'
+    assert response['items'][0]['site_links'] == []
+
+
 @pytest.mark.skipif(not os.getenv('PF_EXISTING_POSTGRES_DSN'), reason='requires existing PF evidence PostgreSQL')
 def test_existing_database_search_and_candidate_queries(monkeypatch):
     import psycopg

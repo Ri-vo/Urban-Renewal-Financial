@@ -575,3 +575,11 @@ PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 �
 PostgreSQL 모드에서는 Package E를 해당 카탈로그 판본에 대해 읽기 전용으로 생성해 프로세스당 최대 15분 재사용한다. 최초 조회 또는 만료 후 한 번만 배치 매칭하며 개별 프로젝트 요청마다 재실행하지 않는다. `URF_IDENTIFICATION_SNAPSHOT_FILE`을 지정하면 해당 Package E 스냅샷의 해시와 판본을 확인해 같은 주기로 읽는다. `snapshot_sha256`, `loaded_at`, `refresh_seconds`, 관측별 `edition`은 스냅샷과 원천을 구분한다. 오류 또는 파일/판본 불일치는 식별 자료 `unavailable`로 표시하며 카탈로그 등록은 계속 가능하다. 자료가 새로고침되어도 참고 관계는 기존 재무 입력과 기존 `source.snapshot_id`를 변경하지 않는다. 검증·참고 관계는 법적 판정, 공식 필지 소속, 금융시설 채택이나 Finance 입력으로 자동 승격하지 않는다.
 
 카탈로그 프로젝트는 계산 전 수동 판단과 메모를 보관해 기존 Management 등록을 사용할 수 있다. 계산이 없는 등록은 `calculation_status=not_calculated`이며 검증된 계산의 `decision_reference`를 생성하지 않는다. 저장된 Site/원천 판본 확인 후 기존 사업지 역조회로 Atlas를 열며 workspace 소유권은 기존 Management 계약을 따른다.
+
+### Package I 외부 근거 조회와 채택
+
+- 기존 `GET /api/pf/sites/{catalog-id}/candidates`는 Package E의 판본별 카탈로그 인덱스로 관측을 찾고 정확한 `observation_id`와 `snapshot_id`를 결합한다. 결과에는 `scope=project`, 식별 스냅샷 상태, 선택 사업의 `project_relationship` 및 원래 PF 링크가 포함된다. 식별 스냅샷이 일시적으로 없으면 기존 적재 후보와 `identification.state=unavailable`을 반환한다. 공식 조회와 채택은 저장된 공식 관계를 별도로 검증한다.
+- 기존 `GET /api/pf/search`는 `receipt`(정확한 공시 접수번호), `institution`, `party`, `observed_from`, `observed_to` 필터를 추가했다. 기간은 관측일의 양쪽 경계를 포함한다. 독립 검색과 공시·시설 상세의 `scope=reference`는 현재 사업에 대한 검증을 부여하지 않는다. 상충 수치는 `conflicting_value`로 보존하고 노출을 합산하지 않는다.
+- 기존 `GET /api/review/contract-disclosures?mode=retained`는 `project`, `party`, `receipt`, `source`로 보존 DB 레코드를 조회한다. 결과는 최대 100개이며 초과 시 `truncated`가 표시된다. 원래 공시·비교 모드의 검증 조건은 그대로 적용한다. `project_review.external_evidence`는 Package E의 원천 판본·레코드 키로 연결된 도급 관측과 R8 및 검토 자료의 인가·고시 관측을 서로 독립적으로 표시한다. 도급 총액·시공사 지분·수주잔고·추정 사업비는 원천의 금액 범위를 유지한다.
+- Finance preview/apply는 독립 대조된 R10-B1/B2/C1/C2의 날짜형 `maturity_date`를 기존 만기 입력으로 변환한다. 원천 일자·판본을 보존하고, 계산에는 기존 월 단위를 사용한다. 계산된 만기 월, 실행일, 대출 기간 텍스트는 해당 입력의 채택 근거로 승격하지 않는다. 실행이 확인되고 정보 기준일 내에 공시된 대환 이후의 기존 시설 조건은 사업별 확인 조건으로 채택할 수 없다. 명시적으로 확인한 사용자 참조 가정에는 기존 개별 입력·재검증 규칙이 적용된다.
+- 브라우저에서 열람·검색만 하면 Finance, Risk, Decision, Management의 계산, 기준계획, 전망이 변경되지 않는다. 선택한 Finance 입력을 채택한 뒤에는 기존 재계산과 Undo 절차를 이용한다.

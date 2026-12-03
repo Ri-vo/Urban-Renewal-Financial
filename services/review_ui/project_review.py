@@ -11,6 +11,7 @@ from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
 from .source_geo_postgres import connection, database_mode, project_evidence
+from .atlas_parcels import InventoryUnavailable
 
 EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', 'association_expenditure',
                    'pre_development_valuation', 'post_development_valuation', 'official_proportional_rate',
@@ -129,6 +130,25 @@ def inspect_project(catalog_id):
     project['identification'] = project_relationships(catalog_id)
     from .atlas_catalog import R6
     links = project['identification']['relationships']
+    from .disclosure_comparison import retained_project_contracts
+    from .legal_notices import retained_approval_history
+    from .r8_membership import retained_approval_lineage
+    contracts, contract_state = [], 'unavailable'
+    try:
+        if database_mode() and project['identification']['state'] == 'ready':
+            contracts = retained_project_contracts(links)
+            contract_state = 'available' if contracts else 'missing'
+    except InventoryUnavailable:
+        contracts, contract_state = [], 'unavailable'
+    try:
+        approvals = retained_approval_lineage(catalog_id) + retained_approval_history(official, links)
+        approval_state = 'available' if approvals or project['notices'] else 'missing'
+    except (OSError, ValueError):
+        approvals, approval_state = [], 'unavailable'
+    project['external_evidence'] = {
+        'contracts': contracts, 'contract_state': contract_state,
+        'approvals': approvals, 'approval_state': approval_state,
+    }
     project['data_availability'] = {
         'basic': 'available',
         'spatial': 'available' if project['spatial'] else (

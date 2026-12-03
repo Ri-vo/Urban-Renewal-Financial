@@ -731,13 +731,15 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'catalog_unavailable'})
 
         if parsed.path == '/api/review/contract-disclosures':
-            from .disclosure_comparison import review_site_evidence
+            from .disclosure_comparison import retained_reference_search, review_site_evidence
             from .opendart import DartError, OpenDartDisclosureProvider, review_response
             from .sources import inspect
             global DART_PROVIDER
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True)
+                if 'mode' in query:
+                    return self.respond(200, retained_reference_search(parsed.query))
                 required = {'corp_code', 'start', 'end'}
                 session_keys = {'session_id', 'event_version'}
                 if (set(query) not in (required, required | session_keys)
@@ -765,6 +767,8 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except DartError as error:
                 return self.respond(503 if error.code == 'credential_missing' else 502, {'error': error.code})
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'retained_disclosures_unavailable'})
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/administrative-boundaries':

@@ -6,6 +6,8 @@ import type { Source } from './CandidateSelection';
 import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
+import { ConstructionObservation, RetainedConstructionEvidence } from '../finance/RetainedConstructionEvidence';
+import { PfEvidenceSearch, type PfEvidenceApi } from '../finance/PfEvidenceSearch';
 
 const verificationLabels = {
   confirmed_identity_only: '사업지 식별만 확인',
@@ -38,7 +40,7 @@ export type ProjectActions = {
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source) => void;
 };
-type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'>;
+export type ProjectApi = Pick<ReturnType<typeof createApiClient>, 'projectSource'> & PfEvidenceApi;
 export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock, activeSnapshot, currentReview,
   onSource, onResume, onProjectMarket, atlasProjects, onLocate, onGeographicMarket }: ProjectActions & { record: CatalogRecord; onBack: () => void; api: ProjectApi }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -144,6 +146,34 @@ export function CatalogCandidateDetails({ record, onBack, api, busy, connectLock
           conflicting: '충돌', missing: '미연결' } as const)[item.status]} · {item.source_status ?? '상태 미확인'} · {item.edition}
         {linkedObservation(item) && <span> · {linkedObservation(item)}</span>}
       </li>)}</ul></details>}
+    {project && <RetainedConstructionEvidence project={project} />}
+    <PfEvidenceSearch key={record.catalog_id} api={api} siteId={record.catalog_id} readOnly disabled={false} />
+    {project?.observations?.some(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)) &&
+      <details><summary>검토된 도급 계약·변경 기록</summary>
+        {project.observations.filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field))
+          .map((item, index) => <ConstructionObservation key={item.document_id + ':' + index} item={item} />)}
+      </details>}
+    {project && <details><summary>인가·고시 관측</summary>
+      {project.external_evidence?.approval_state === 'unavailable' && <p>인가·고시 자료를 조회할 수 없습니다.</p>}
+      {!project.notices?.length && !project.external_evidence?.approvals.length &&
+        project.external_evidence?.approval_state !== 'unavailable' && <p>이 사업지에 연결된 인가·고시 자료가 없습니다.</p>}
+      <ul>
+        {project.notices?.map(item => <li key={item.document_id + item.edition}>
+          <a href={item.source_url} target="_blank" rel="noreferrer">{item.document_id}</a>
+          {' · '}{item.authority} · 기록일 {item.reference_date}
+          {item.published_on && <> · 공고일 {item.published_on}</>}
+          {' · '}{item.status === 'original_obtained' ? '원문 보존' : '내용 미확인'} · {item.edition}
+        </li>)}
+        {project.external_evidence?.approvals.map((item, index) => <li key={item.document_id + ':' + index}>
+          {item.source_url ? <a href={item.source_url} target="_blank" rel="noreferrer">{item.document_id}</a> : item.document_id}
+          {' · '}{item.event_type ?? '고시 참조'} · 기록일 {item.reference_date ?? '미확인'} · 공고일 {item.publication_date ?? '미확인'}
+          {item.authority && <> · {item.authority}</>}{item.official_project_id && <> · {item.official_project_id}</>}
+          {' · '}{item.status} · {item.edition} · {item.limitation}
+          {item.source_refs?.filter(ref => ref.method === 'GET' && ref.source_url !== item.source_url && evidenceUrl(ref.source_url))
+            .map(ref => <a key={ref.source_event} href={ref.source_url} target="_blank" rel="noreferrer"> 출처 {ref.source_event}</a>)}
+        </li>)}
+      </ul>
+    </details>}
     <p role="status">{failed ? '필지 근거를 조회하지 못했습니다.'
       : !membership ? '필지 근거를 확인하는 중입니다.'
       : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건`

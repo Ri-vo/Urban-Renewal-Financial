@@ -31,11 +31,18 @@ function parameters(location: MarketLocation, filters: Filters, deal: string) {
 function Regional({ data, paginate, page }: {
   data: GeographicMarketReply; paginate: (key: string, page: number) => void; page: (key: string) => number;
 }) {
+  const [selectedNotice, setSelectedNotice] = useState('');
+  const noticeKey = (row: Record<string, unknown>) => String(row.house_manage_no) + ':' + String(row.pblanc_no);
+  const row = data.supply.rows.find(item => noticeKey(item) === selectedNotice);
   return <>
-    <section><h3>모집 공고와 주택형</h3>
+    <section><h3>모집 공고 및 주택형</h3>
       <p>주소에 기록된 지역 기준 · {states[data.supply.state]} · {value(data.supply.count)}건</p>
-      {data.supply.rows.map(row => <details key={String(row.house_manage_no) + ':' + String(row.pblanc_no)}>
-        <summary>{value(row.date)} · {value(row.name)} · 공고 공급 {value(row.units)}세대</summary>
+      {!!data.supply.rows.length && <div className="p32-notices">
+        <ul aria-label="모집 공고 목록">{data.supply.rows.map(item => <li key={noticeKey(item)}>
+          <button type="button" className="secondary p32-notice-row" aria-pressed={selectedNotice === noticeKey(item)}
+            onClick={() => setSelectedNotice(noticeKey(item))}><strong>{value(item.name)}</strong><time>{value(item.date)}</time><span>{value(item.units)}세대</span></button>
+        </li>)}</ul>
+        {row && <section aria-label="선택 공고 상세"><h4>{value(row.name)} · {value(row.units)}세대</h4>
         <p>{value(row.address)}{typeof row.distance_m === 'number' && ` · 기록 주소 ${row.distance_m}m`} · {value(row.housing_category)} · 공고상 입주예정 {value(row.expected_move_month)}</p>
         {Array.isArray(row.models) && row.models.length > 0 && <Table heads={['주택형 코드', '전용㎡', '공급㎡', '일반 / 특별 세대', '공고 최고분양가']}>
           {row.models.map((item, i) => { const m = obj(item); return <tr key={i}>
@@ -49,7 +56,8 @@ function Regional({ data, paginate, page }: {
             <td>{value(obj(c.rate).raw)}</td>
           </tr>; })}
         </Table>}
-      </details>)}
+      </section>}
+      </div>}
       {paging('supply_page', data.supply.count, data.page_size, page, paginate)}
     </section>
     <section><h3>입주예정 관측</h3>
@@ -157,16 +165,18 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     {located && <label><input type="checkbox" checked={useLocation} disabled={running}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
       {location?.pnus?.length ? `선택 필지 ${location.pnus.length}개의 도형 기준` : '선택한 지도 위치 기준'}</label>}
-    <label>분석 지역 (시·도 시군구)<input value={region} maxLength={50} disabled={running}
+    <div className="p32-region-inputs"><label>분석 지역 (시·도 시군구)<input value={region} maxLength={50} disabled={running}
       onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" /></label>
-    <label>아파트 거래 구분<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>
+    <label>거래 유형<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>
       <option value="brokered">중개거래</option><option value="direct">직거래</option>
-    </select></label>
-    <details><summary>공급 공고일과 입주예정 기간</summary>
+    </select></label></div>
+    <details><summary>상세 조회 조건{Object.values(dates).filter(Boolean).length > 0 && ` · 날짜 ${Object.values(dates).filter(Boolean).length}개 입력`}</summary>
+      <div className="p32-region-inputs p32-dates">
       {([['announced_from','공고 시작일'],['announced_to','공고 종료일'],
         ['move_from','입주예정 시작일'],['move_to','입주예정 종료일']] as const).map(([key,label]) =>
         <label key={key}>{label}<input type="date" value={dates[key]} disabled={running}
           onChange={e => setDates({ ...dates, [key]: e.target.value })} /></label>)}
+      </div>
     </details>
     <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic
       submit={e => {
@@ -177,13 +187,19 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         for (const [key, selectedDate] of Object.entries(dates)) if (selectedDate) next.set(key, selectedDate);
         start(next);
       }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setDates({ announced_from: '', announced_to: '', move_from: '', move_to: '' }); }} />
-    {pending && <p role="status">시장 자료 조회 중</p>}
-    {current?.error && <p role="alert">{current.error}</p>}
+    {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
+    {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}
+    {current?.error && <p className="p32-status p32-status-error" role="alert">{current.error}</p>}
     {message && <p role="status">{message}</p>}
     {data && market && <>
       <section><h3>아파트 실거래 관측</h3>
         <p>{states[market.state]} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {new URLSearchParams(active).get('deal') === 'direct' ? '직거래' : '중개거래'}</p>
-        <p>{data.regions.join(' · ') || '주소 지역 미확인'} · 거래 {value(market.summary?.transaction_count)}건 · 단지 {value(market.summary?.complex_count)}개</p>
+        <p>{data.regions.join(' · ') || '주소 지역 미확인'}</p>
+        {market.summary && <dl className="p32-value-list">
+          <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
+          <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>
+          <div><dt>단지 가중 중앙값 · 원/전용㎡</dt><dd>{won(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}</dd></div>
+        </dl>}
         {Object.keys(market.district_months ?? {}).length > 0 && <details><summary>시군구별 거래 자료 수집 범위</summary>
           <ul>{Object.entries(market.district_months ?? {}).map(([district, months]) =>
             <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>

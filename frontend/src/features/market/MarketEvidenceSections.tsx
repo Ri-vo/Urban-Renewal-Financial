@@ -28,8 +28,9 @@ export function state(v: unknown) {
   };
   return labels[String(v)] ?? value(v);
 }
-export function Table({ heads, children }: { heads: string[]; children: ReactNode }) {
-  return <div className="p32-table"><table><thead><tr>{heads.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+export function Table({ heads, children, numeric = [] }: { heads: string[]; children: ReactNode; numeric?: number[] }) {
+  return <div className="p32-table"><table><colgroup>{heads.map((head, index) =>
+    <col key={head} className={numeric.includes(index) ? 'p32-number-column' : undefined} />)}</colgroup><thead><tr>{heads.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{children}</tbody></table></div>;
 }
 function priceRow(name: string, raw: unknown, transactionKey = 'normalized_price_distribution_krw', complexKey = 'complex_balanced_distribution_krw') {
@@ -58,12 +59,17 @@ export function Housing({ market, housingType, setHousingType }: { market: Field
     {!housingType && <p>{Object.keys(modelMap).length ? '주택형을 선택하면 관측과 민감도를 볼 수 있습니다.' : state(h.state)}</p>}
     {!!model.target_exclusive_m2 && <>
       <p>전용 {value(model.target_exclusive_m2)}㎡ · {value(obj(h.area_evidence).basis)} · {value(h.observation_end)}까지</p>
-      <p>원/세대 · Q1–Q3는 관측 분산입니다. 지표성 환산 {quartiles(obj(model.indicative).price_distribution_krw)}</p>
-      <Table heads={headers}>{[
+      <dl className="p32-value-list">
+        <div><dt>공고 최고 기본가 · 원/세대</dt><dd>{[...new Set(sale.map(row => won(obj(row.announced).max_krw)))].join(' / ') || '미확인'}</dd></div>
+        <div><dt>기본 24개월 관측 · 단지 가중 중앙값</dt><dd>{won(obj(obj(c.primary).complex_balanced_distribution_krw).median)} · {value(obj(c.primary).transaction_count)}건</dd></div>
+        <div><dt>지표성 환산 · 원/세대</dt><dd>{quartiles(obj(model.indicative).price_distribution_krw)}</dd></div>
+      </dl>
+      <p>세부 표의 Q1–Q3는 관측 가격의 중간 50% 범위입니다.</p>
+      <details><summary>표본별 가격 산정 근거</summary><Table heads={headers}>{[
         ['기본 24개월', c.primary], ['완화 24개월', c.relaxed], ['최근 12개월', c.recent_12m], ['최근 6개월', c.recent_6m],
         ['면적 ±2㎡', c.narrow_area], ['면적 ±10㎡', c.wider_area], ['500m', c.nearer], ['1,500m', c.wider_radius], ['2010년 이후 준공', c.newer],
-      ].map(([name, r]) => priceRow(String(name), r))}</Table>
-      <details open><summary>건축연령·층·집중도</summary>
+      ].map(([name, r]) => priceRow(String(name), r))}</Table></details>
+      <details><summary>건축연령·층·집중도</summary>
         <Table heads={headers}>{[
           ['준공 0–5년', age['0_5']], ['준공 6–10년', age['6_10']], ['준공 11–20년', age['11_20']], ['준공 21년 이상', age['21_plus']],
           ['최다 거래 단지 제외', d.without_largest_complexes], ['공통 단지 직전 6개월', recency.previous_6m], ['공통 단지 최근 6개월', recency.latest_6m],
@@ -72,7 +78,7 @@ export function Housing({ market, housingType, setHousingType }: { market: Field
           {typeof floor.complex_balanced_median_difference_pct === 'number' ? value(floor.complex_balanced_median_difference_pct) + '%' : '—'}</p>
         <p>{value(floor.basis)}</p>
       </details>
-      {!!sale.length && <details open><summary>공고 분양가와 주변 실거래</summary>
+      {!!sale.length && <details><summary>공고 분양가와 주변 실거래</summary>
         <Table heads={['공고일 / 회차', '공고 최고 기본가', '공급 조건', '계약 거래창', '실거래 중위가 대비']}>
           {sale.map((r, i) => {
             const a = obj(r.announced);
@@ -102,7 +108,7 @@ export function Supply({ indicators }: { indicators: MarketEvidence['indicators'
         const competition = obj(n.competition);
         const general = obj(competition.general);
         const special = obj(competition.special);
-        return <tr key={i}><th scope="row">{value(n.name)} {Array.isArray(n.key) && n.key.join(' / ')}</th>
+        return <tr key={i}><th scope="row">{value(n.name)} {Array.isArray(n.key) && <details><summary>공고 식별 정보</summary>{n.key.join(' / ')}</details>}</th>
           <td>{value(n.published_date)}</td><td>{value(n.kind)}</td><td>{value(n.notice_supply_units)}</td>
           <td>{value(n.subscription_start)}–{value(n.subscription_end)}</td>
           <td>일반 {state(general.state)} · 특별 {state(special.state)}
@@ -135,16 +141,26 @@ function SourceFields({ record }: { record: unknown }) {
   })}</dl>;
 }
 
+const limitationCopy: Record<string, string> = {
+  'Existing-apartment resale evidence; no new-build premium or announced sale price.': '기존 아파트 실거래를 관측했습니다. 신축 프리미엄과 공고 분양가는 관측 가격에 포함되지 않습니다.',
+  'Quartiles describe sample dispersion, not prediction intervals.': '사분위수는 관측 표본의 가격 분포를 보여줍니다.',
+  'Full Site boundary and independent underlying contracts unverified.': '사업지 전체 경계와 개별 계약 원문은 확인되지 않았습니다.',
+  'Geocoding selection and district-month gaps can influence the sample.': '거래 위치 연결 여부와 시군구별 수집 기간의 공백이 표본에 영향을 줄 수 있습니다.',
+};
+
 export function Sources({ evidence }: { evidence: MarketEvidence }) {
   const m = evidence.indicators.resale_market;
   const h = obj(m.exploratory_housing_prices);
-  return <section><h3>출처와 제한</h3>
-    <ul>{evidence.site.sources.filter(u => /^https?:\/\//i.test(u)).map(u => <li key={u}><a href={u} target="_blank" rel="noreferrer">{u}</a></li>)}</ul>
+  return <section><h3>출처 및 제한사항</h3>
+    <ul>{evidence.site.sources.filter(u => /^https?:\/\//i.test(u)).map((u, i) => <li key={u}><a href={u} target="_blank" rel="noreferrer">사업지 원문 열람 {i + 1}</a></li>)}</ul>
     <p>실거래 관측 {value(m.observed_date)} · {value(h.spatial_scope)} · 원/전용㎡와 원/세대를 구별합니다.</p>
     <SourceFields record={m.source} /><SourceFields record={m.district_scope_provenance} />
     <SourceFields record={h.area_evidence} />
     <SourceFields record={obj(evidence.indicators.occupancy).reference} />
     <SourceFields record={obj(evidence.indicators.regional_unsold).provenance} />
-    {Array.isArray(h.limitations) && <ul>{h.limitations.map((l, i) => <li key={i}>{value(l)}</li>)}</ul>}
+    {Array.isArray(h.limitations) && h.limitations.length > 0 && <>
+      <ul>{h.limitations.map((item, i) => <li key={i}>{limitationCopy[value(item)] ?? value(item)}</li>)}</ul>
+      <details><summary>활용 제한 원문</summary><ul>{h.limitations.map((item, i) => <li key={i}>{value(item)}</li>)}</ul></details>
+    </>}
   </section>;
 }

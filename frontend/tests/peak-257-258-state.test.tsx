@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from '../src/features/finance/GroupedNumberInput';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
@@ -28,8 +29,8 @@ test('reverse range survives page navigation and resets with a new run', async()
  data.clear(); const original=reviewState.currentResult; (reviewState as any).currentResult=()=>({});
  const api={reverseBaseline:async()=>({baseline:{run_id:'run-a'},rows:[{id:'a',units:1,value:'100'}],variables:{},current:{metrics:{closing_cash:'0'}},coverage:'complete',provenance:{}})} as any;
  const render=(event:number,hidden:boolean)=><div hidden={hidden}><ReverseUnderwriting key={'session-a:'+event} api={api} session={session(event)} onAlternative={async()=>{}} /></div>; let r:any;
- try { await act(async()=>{r=create(render(1,false)); await Promise.resolve()}); const inputs=()=>r.root.findAllByType('input').filter((i:any)=>i.props.inputMode==='numeric');
- await act(async()=>{inputs()[0].props.onChange({target:{value:'50'}})}); await act(async()=>{r.update(render(1,true))}); await act(async()=>{r.update(render(1,false))}); assert.equal(inputs()[0].props.value,'50');
+ try { await act(async()=>{r=create(render(1,false)); await Promise.resolve()}); const inputs=()=>r.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'));
+ await act(async()=>{inputs()[0].props.onRawChange('50')}); await act(async()=>{r.update(render(1,true))}); await act(async()=>{r.update(render(1,false))}); assert.equal(inputs()[0].props.value,'50');
  await act(async()=>{r.update(render(2,false)); await Promise.resolve()}); assert.equal(inputs()[0].props.value,''); await act(async()=>r.unmount()); } finally {(reviewState as any).currentResult=original}
 });
 
@@ -73,9 +74,9 @@ test('reverse navigation and unmount cancel the server operation as well as its 
   for(const exit of ['navigation','unmount']) {
    data.clear(); listeners.clear(); location.hash='#/reverse'; let renderer:any;
    await act(async()=>{renderer=create(<ReverseUnderwriting api={api} session={session(1)} onAlternative={async()=>{}}/>); await Promise.resolve()});
-   const numeric=renderer.root.findAllByType('input').filter((i:any)=>i.props.inputMode==='numeric');
-   await act(async()=>{numeric[0].props.onChange({target:{value:'100'}})});
-   await act(async()=>{renderer.root.findAllByType('input').filter((i:any)=>i.props.inputMode==='numeric')[1].props.onChange({target:{value:'101'}})});
+   const numeric=renderer.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'));
+   await act(async()=>{numeric[0].props.onRawChange('100')});
+   await act(async()=>{renderer.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'))[1].props.onRawChange('101')});
    await act(async()=>{renderer.root.findAllByType('button').find((b:any)=>b.children.includes('투자조건 계산')).props.onClick(); await Promise.resolve()});
    assert.equal(signal?.aborted,false);
    if(exit==='navigation') {

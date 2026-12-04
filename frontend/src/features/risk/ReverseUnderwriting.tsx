@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from '../finance/GroupedNumberInput';
 import { displayWon, groupedDecimal } from '../finance/money-format';
 import { ReverseGraphs } from './ReverseGraphs';
 import { rangeText } from './reverse-graph';
@@ -231,13 +232,13 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <option value=">=">이상</option><option value="<=">이하</option></select></label>
           {boolMetric(rule.metric) ? <label>목표값<select value={rule.value} onChange={e => {setRule({...rule,value:e.target.value}); configurationChanged();}}>
             <option value="true">예</option><option value="false">아니요</option></select></label> :
-            rule.metric === 'profit_margin' ? <label>목표값 (%)<input inputMode="decimal" value={rule.percentDraft ?? percentageText(rule.value).text}
-              onChange={e => {setRule({...rule, percentDraft:e.target.value, value:percentageFraction(e.target.value)});configurationChanged();}} />
+            rule.metric === 'profit_margin' ? <label>목표값 (%)<GroupedNumberInput formatOnly decimals={6} value={rule.percentDraft ?? percentageText(rule.value).text}
+              onRawChange={value => {setRule({...rule, percentDraft:value, value:percentageFraction(value)});configurationChanged();}} />
               {rule.percentDraft !== undefined && !/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value) &&
                 <small>지원되는 범위의 백분율을 입력하세요. 정확한 분자·분모는 각각 16자리 이내여야 합니다.</small>}
               {rule.percentDraft === undefined && percentageText(rule.value).approximate &&
                 <small>표시값은 근사치이며 수정하지 않으면 기존 정확한 비율을 유지합니다.</small>}
-            </label> : <label>목표값<input value={rule.value} onChange={e => {setRule({...rule,value:e.target.value});configurationChanged();}} /></label>}
+            </label> : <label>목표값<GroupedNumberInput formatOnly value={rule.value} onRawChange={value => {setRule({...rule,value});configurationChanged();}} /></label>}
         </div>
         <button type="button" disabled={rules.length>=11 || !validRules} onClick={() => {setRules([...rules,rule]); configurationChanged();}}>추가 조건으로 고정</button>
         {rules.length>0 && <ul className="cv-reverse-rules">{rules.map((r,i) => <li key={i}><span>{metricNames[r.metric]} {r.op === '>=' ? '≥' : '≤'} {ruleDisplay(r)}</span>
@@ -251,7 +252,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
           {axis==='sale_price_krw' && <label className="is-wide">분양 가격 행<select value={row} onChange={e=>{setRow(Number(e.target.value));configurationChanged();}}>
             {base.rows.map((r,i)=><option key={r.id} value={i}>{r.id} · {r.units}세대</option>)}</select></label>}
           {([['lower','최솟값'],['upper','최댓값'],['step','간격']] as const).map(([k,label]) =>
-            <label key={k}>{label}<input inputMode="numeric" value={bounds[k]} onChange={e=>{setBounds({...bounds,[k]:e.target.value});configurationChanged();}}/></label>)}
+            <label key={k}>{label}<GroupedNumberInput name={"reverse-"+k} formatOnly value={bounds[k]} onRawChange={value=>{setBounds({...bounds,[k]:value});configurationChanged();}}/></label>)}
         </div>
         <p className="cv-small">현재 값 {currentValue ?? '미산정'} · 최대 257점 · 선택한 변수 외 입력은 고정됩니다</p>
       </fieldset>

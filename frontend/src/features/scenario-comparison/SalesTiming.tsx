@@ -1,3 +1,4 @@
+import { GroupedNumberInput, rawNumber } from '../finance/GroupedNumberInput';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { timingInputsSchema } from './sales-timing-contract';
@@ -80,8 +81,8 @@ function ScenarioFields({ side, balanceError }: { side: typeof sides[number]; ba
           {[1, 2, 3, 4, 5, 6].map(number => <option key={number} value={number}>{number}회차</option>)}
         </select>
       </label>
-      <label>이연 비중 (%)<input name={side + '-share'} type="number" min="0" max="100" step="0.01" required /></label>
-      <label>이연 개월<input name={side + '-months'} type="number" min="0" max="120" step="1" required /></label>
+      <label>이연 비중 (%)<GroupedNumberInput name={side + '-share'} min={0} max={100} decimals={2} required /></label>
+      <label>이연 개월<GroupedNumberInput name={side + '-months'} min={0} max={120} decimals={0} required /></label>
     </div>}
   </fieldset>;
 }
@@ -114,22 +115,22 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
             throw new Error(sideLabel[side] + '의 계약 세대수 합계가 576세대를 초과합니다.');
           }
           const delay = form.has(side + '-defer') ? {
-            installment: Number(value(side + '-installment')),
-            share_bps: Math.round(Number(value(side + '-share')) * 100),
-            months: Number(value(side + '-months')),
+            installment: Number(rawNumber(value(side + '-installment'))),
+            share_bps: Math.round(Number(rawNumber(value(side + '-share'))) * 100),
+            months: Number(rawNumber(value(side + '-months'))),
           } : null;
           return {
             contracts, catch_up: value(side + '-catch') || null,
-            deposit_second_month_offset: Number(value(side + '-deposit')),
+            deposit_second_month_offset: Number(rawNumber(value(side + '-deposit'))),
             balance_month: value(side + '-balance'), delay,
           };
         });
         const parsed = timingInputsSchema.safeParse({
           funding: {
-            opening_cash: Number(value('opening')),
+            opening_cash: Number(rawNumber(value('opening'))),
             construction_payments: schedule(value('costs'), '월별 공사비'),
-            annual_rate_bps: loan ? Number(value('rate')) : 0,
-            loan: loan ? { amount: Number(value('loan')), draw_month: value('draw'), repay_month: value('repay') } : null,
+            annual_rate_bps: loan ? Number(rawNumber(value('rate'))) : 0,
+            loan: loan ? { amount: Number(rawNumber(value('loan'))), draw_month: value('draw'), repay_month: value('repay') } : null,
           },
           baseline: scenarios[0], alternative: scenarios[1],
         });
@@ -143,7 +144,7 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
       <fieldset disabled={busy}>
         <legend>두 안에 공통으로 적용하는 자금 조건</legend>
         <div className="fields">
-          <label>기초 현금 (원)<input name="opening" type="number" min="0" max="100000000000000" step="1" required /></label>
+          <label>기초 현금 (원)<GroupedNumberInput name="opening" min={0} max={100000000000000} decimals={0} required /></label>
           <label>월별 공사비 지급액 (월,원)
             <textarea name="costs" rows={3} aria-describedby="timing-funding-help" />
           </label>
@@ -151,9 +152,9 @@ export function SalesTiming({ busy, reply, serverError, onDirty, onRun }: {
         <p id="timing-funding-help">한 줄에 한 달씩 입력합니다. 생략한 달의 공사비, 기초 차입잔액, 기타 수입·비용은 0원으로 계산합니다.</p>
         <label><input type="checkbox" checked={loan} onChange={event => setLoan(event.target.checked)} /> 공통 차입 약정 가정</label>
         {loan && <div className="fields">
-          <label>차입금 (원)<input name="loan" type="number" min="1" max="100000000000000" step="1" required /></label>
+          <label>차입금 (원)<GroupedNumberInput name="loan" min={1} max={100000000000000} decimals={0} required /></label>
           <MonthInput name="draw" label="차입 실행 월" /><MonthInput name="repay" label="전액 상환 월" />
-          <label>연 금리 (bps)<input name="rate" type="number" min="0" max="10000" step="1" required /></label>
+          <label>연 금리 (bps)<GroupedNumberInput name="rate" min={0} max={10000} decimals={0} required /></label>
         </div>}
         <p id="timing-contract-help">월별 신규 계약을 한 줄에 한 달씩 입력합니다. 예시 2025-05,120. 미입력 월은 0세대이며 공고 전체 주택형·층 가격 구성을 비례 적용합니다.</p>
         {sides.map(side => <ScenarioFields key={side} side={side} balanceError={balanceSide === side

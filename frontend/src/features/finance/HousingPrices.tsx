@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
@@ -60,8 +61,8 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
       <fieldset disabled={locked}>
         <legend>분양 단가 (원/세대)</legend>
         {rows.map(row => <label key={row.row_id}>{row.type_id} · {String(row.floor ?? row.row_id)} · {row.units ?? '미확인'}세대
-          <input inputMode="numeric" placeholder="미입력" value={prices[row.row_id] ?? row.price_krw ?? ''}
-            onChange={event => { const next = event.target.value; setPrices(previous => {
+          <GroupedNumberInput placeholder="미입력" value={prices[row.row_id] ?? row.price_krw ?? ''}
+            onRawChange={next => { setPrices(previous => {
               const entries = { ...previous };
               if (next === String(row.price_krw ?? '')) delete entries[row.row_id];
               else entries[row.row_id] = next;

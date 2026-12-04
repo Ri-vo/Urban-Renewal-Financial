@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from '../finance/GroupedNumberInput';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
@@ -272,9 +273,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
             <option value="">목표 없음</option>
             {Object.entries(goalLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
-          {goalMetric && <label>목표 금액 (원)<input required type="number" step="1"
-            min={goalMetric === 'maximum_cash_deficit' ? 0 : undefined}
-            value={goalTarget} onChange={event => setGoalTarget(event.target.value)} /></label>}
+          {goalMetric && <label>목표 금액 (원)<GroupedNumberInput required min={goalMetric === 'maximum_cash_deficit' ? 0 : -Number.MAX_SAFE_INTEGER}
+            value={goalTarget} onRawChange={setGoalTarget} /></label>}
         </div>
         {goalMetric && goalTarget && goal && !riskRunRequest.shape.goal.safeParse(goal).success &&
           <p className="bad">목표 금액은 정수 원으로 입력하세요. 부족액 목표는 0 이상이어야 합니다.</p>}

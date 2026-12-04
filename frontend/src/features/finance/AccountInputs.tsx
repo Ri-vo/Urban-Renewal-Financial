@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 
@@ -78,9 +79,9 @@ export function AccountInputs({ request, disabled, onEdit, onDirtyChange }: { re
     const next = applyAccountInputs(request, draft); setError(''); onEdit(next);
   } catch (reason) { setError(reason instanceof Error ? reason.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={disabled}><p>빈칸은 미확인입니다. 해당 없는 항목은 경제·현금 총액에 각각 0을 직접 입력하세요. 수입 분류와 비용의 금융비 포함 여부를 확인해야 합니다.</p>
-    <label>상가 단가 (원/㎡)<input inputMode="decimal" value={draft.commercial} onChange={e=>change('commercial',e.target.value)} /></label>
+    <label>상가 단가 (원/㎡)<GroupedNumberInput decimals={6} value={draft.commercial} onRawChange={value=>change('commercial',value)} /></label>
     {(['revenues','costs'] as const).map(side => Object.keys(budget[side]).map(key => <fieldset key={side+key}><legend>{side==='revenues'?'수입':'비용'} · {labels[key] ?? key}</legend>
-      {(['economic_total','cash_total'] as const).map(field => <label key={field}>{field==='economic_total'?'경제 총액':'현금 총액'} (원)<input inputMode="numeric" value={draft[`${side}.${key}.${field}`]} onChange={e=>change(`${side}.${key}.${field}`,e.target.value)} /></label>)}
+      {(['economic_total','cash_total'] as const).map(field => <label key={field}>{field==='economic_total'?'경제 총액':'현금 총액'} (원)<GroupedNumberInput value={draft[`${side}.${key}.${field}`]} onRawChange={value=>change(`${side}.${key}.${field}`,value)} /></label>)}
       <label>VAT {vat(`${side}.${key}.vat`)}</label>
       <label>{side==='revenues'?'수입 분류':'금융비 포함 여부'}<select value={draft[`${side}.${key}.classification`]} onChange={e=>change(`${side}.${key}.classification`,e.target.value)}><option value="unknown">미확인</option>{side==='revenues'?<><option value="nonrefundable">환급 의무 없음</option><option value="refundable">환급 가능</option></>:<><option value="false">금융비 제외</option><option value="true">금융비 포함</option></>}</select></label>
     </fieldset>))}

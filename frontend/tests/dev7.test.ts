@@ -1,3 +1,4 @@
+import { groupNumber, rawNumber, numericValid } from '../src/features/finance/GroupedNumberInput';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
@@ -135,9 +136,9 @@ test('fixed-context notice uses supplied period/maturity and preserves unknown v
   assert.equal(financeContext(s)?.scenario.periods.length, 2);
   const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
   assert.match(html, /2030-04 ~ 2030-05 · 2개월/);
-  assert.match(html, /가정 대출 만기<\/dt><dd>2030-09/);
+  assert.match(html, /대출 만기일 \(가정\)<\/dt><dd>2030-09/);
   assert.match(html, /현재 대출 한도<\/dt><dd>미확인/);
-  assert.match(html, /현재 시작 현금<\/dt><dd>0원/);
+  assert.match(html, /기초 현금잔액<\/dt><dd>0원/);
   assert.doesNotMatch(html, /2026-11|2027-01|3개월/);
   assert.equal(JSON.stringify(s), before);
   const help = renderToStaticMarkup(createElement(CashFlowHelp, { session: s }));
@@ -187,7 +188,7 @@ test('presentation keeps identifiers and calculation errors out of ordinary scre
   current.view.calculation_state = 'error';
   current.view.calculation_error = { code: 'internal_calculation_failure', retryable: true };
   const finance = renderToStaticMarkup(createElement(Finance, { session: current }));
-  assert.match(finance, /금융 가정과 일정을 확인한 뒤 재계산/);
+  assert.match(finance, /자금조달 조건과 일정을 확인한 뒤 재계산/);
   assert.doesNotMatch(finance, /internal_calculation_failure/);
   const brief = renderToStaticMarkup(createElement(DecisionBrief, {
     session: current, baseline: null, comparison: null, review: { decision: '', note: '' },
@@ -218,4 +219,55 @@ test('#295 a completed run records every scoped metric a partial run had, with t
     maximum_cash_deficit: 0, scoped_margin_before_finance: 20, peak_debt_before_repayment: 80,
     terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
   });
+});
+
+test('finance numeric grouping preserves decimals, missing and zero without changing model values', () => {
+  assert.equal(groupNumber('1000000000'),'1,000,000,000');
+  assert.equal(groupNumber('2450000.125'),'2,450,000.125');
+  assert.equal(rawNumber('1,050,000,000'),'1050000000');
+  assert.equal(groupNumber(''),'');
+  assert.equal(groupNumber('0'),'0');
+  assert.equal(numericValid('1,200'),true);
+  assert.equal(numericValid('1,200.001',{decimals:3}),true);
+  assert.equal(numericValid('1,200.0001',{decimals:3}),false);
+  assert.equal(numericValid('',{required:true}),false);
+  assert.equal(numericValid(''),true);
+  assert.equal(numericValid('9007199254740992'),false);
+  assert.equal(numericValid('1e9'),false);
+});
+
+
+test('liquidity summary marks zero, separate shortage months and final recovery without treating zero as a shortage', async () => {
+  const { liquiditySummary, CashFlowChart } = await import('../src/features/finance/CashFlowChart');
+  const rows=[0,20,50,0,10,0].map((cash_deficit,i)=>({month:'2027-0'+(i+1),cash_deficit,closing_cash:0}));
+  assert.deepEqual(liquiditySummary(rows),{first:'2027-02',maximum:50,peak:'2027-03',months:3,recovery:'2027-06',firstRecovery:'2027-04'});
+  assert.equal(liquiditySummary(rows.slice(0,5)).recovery,null);
+  assert.equal(liquiditySummary([rows[0]]).first,null);
+  const html=renderToStaticMarkup(createElement(CashFlowChart,{periods:rows,reference:{label:'기준안',periods:rows}}));
+  assert.match(html,/data-zero-line="true"/);
+  assert.equal((html.match(/data-shortage-month=/g)??[]).length,3);
+  assert.equal((html.match(/<polyline/g)??[]).length,1);
+  const changed=rows.map((p,i)=>i===1?{...p,cash_deficit:25}:p);
+  const compared=renderToStaticMarkup(createElement(CashFlowChart,{periods:changed,reference:{label:'기준안',periods:rows},label:'대안',selectedMonth:'2027-02'}));
+  assert.equal((compared.match(/<polyline/g)??[]).length,2);
+  assert.match(compared,/증감/);
+});
+
+
+test('project finance starts with identical confirmed baseline and alternative, preserving unknown and real zero',async()=>{
+  const { ProjectFinanceInputs }=await import('../src/features/finance/FinanceAssumptionForm');
+  const s=session();
+  const req=s.view.request;
+  req.scenario={...req.scenario,construction_rate_krw_m2:'2000000'};
+  req.finance={loan:{annual_rate_bps:{value:0}}};
+  const baseline=structuredClone(req);
+  const html=renderToStaticMarkup(createElement(ProjectFinanceInputs,{session:s,baseline,busy:false,blocked:false,onDraftChange:()=>{},onCalculate:()=>{}}));
+  assert.match(html,/<span class="pf-condition-base" title="2,000,000">2,000,000<\/span>/);
+  assert.match(html,/name="cost"[^>]*value="2,000,000"/);
+  assert.match(html,/<span class="pf-condition-base" title="0">0<\/span>/);
+  assert.match(html,/name="rate"[^>]*value="0"/);
+  req.finance={loan:{annual_rate_bps:{value:null}}};
+  const unknown=renderToStaticMarkup(createElement(ProjectFinanceInputs,{session:s,baseline:structuredClone(req),busy:false,blocked:false,onDraftChange:()=>{},onCalculate:()=>{}}));
+  assert.match(unknown,/<span class="pf-condition-base" title="미확인">미확인<\/span>/);
+  assert.match(unknown,/name="rate"[^>]*value=""/);
 });

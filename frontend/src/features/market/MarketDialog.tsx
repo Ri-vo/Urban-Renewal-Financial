@@ -246,14 +246,20 @@ export function MarketDialog(props: Props) {
       }}>다시 조회</button>
       {mode === 'context' && filtersUnavailable && <button type="button" onClick={() => switchContext('geographic')}>지역 자료로 분석하기</button>}
     </div>}
-    {context && (mode === 'context' || result) && <div className={result ? 'p32-design-overview' : 'p32-design-overview p32-design-overview-single'}>
+    {context && (mode === 'context' || result) && <div className={mode === 'reference' ? 'p32-reference-overview' : result ? 'p32-design-overview' : 'p32-design-overview p32-design-overview-single'}>
       {result && <MarketSummary result={result} currentPerM2={currentPerM2} />}
-    <section className="p32-adoption"><h3>사업수지 적용 가격</h3>
+    {mode === 'reference' ? <div className="p32-reference-use">
+      <p><strong>비교·검토용</strong> · 참고 사업지의 자료를 열람해도 현재 사업수지 입력은 유지됩니다.</p>
+      <details><summary>사업수지 적용 조건 보기</summary>
+        <p>가격 채택은 현재 검토 사업지의 승인된 주택형에서 확인할 수 있습니다.</p>
+        <p>현재 가정 {exactWon(currentPrice)} · 제안 가격 {exactWon(offeredPrice)} · 원/세대</p>
+        <button type="button" data-testid="market-adoption" disabled>가격 채택 자격 확인</button>
+      </details>
+    </div> : <section className="p32-adoption"><h3>사업수지 적용 가격</h3>
       <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong title={exactWon(currentPrice)}>{displayWon(currentPrice, '대상 확인 필요')}</strong></div><div><span>제안 가격 · 원/세대</span><strong title={exactWon(offeredPrice)}>{displayWon(offeredPrice, '미확인')}</strong></div></div>
       {!inactive && priceDifference !== null && <p title={exactWon(priceDifference)}>동일 주택형 · 제안 − 현재 {priceDifference > 0 ? '+' : ''}{displayWon(priceDifference)}{priceChangePercent !== null && <> ({priceChangePercent > 0 ? '+' : ''}{Math.abs(priceChangePercent) > 0 && Math.abs(priceChangePercent) < 0.01 ? (priceChangePercent < 0 ? '−0.01% 초과(음수)' : '0.01% 미만') : new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 }).format(priceChangePercent) + '%'})</>}</p>}
       <details><summary>가격 및 단위 확인</summary><p>현재 {exactWon(currentPrice)} · 제안 {exactWon(offeredPrice)}{!inactive && priceDifference !== null && <> · 차이 {exactWon(priceDifference)}</>}</p></details>
-      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
-        : inactive ? '보존된 승인 가격의 채택 조건을 확인할 수 없습니다. 위치·지역 분석에서 거래를 골라 가격 가정을 입력할 수 있습니다.'
+      <p className={inactive ? 'p32-adoption-why' : undefined}>{inactive ? '보존된 승인 가격의 채택 조건을 확인할 수 없습니다. 위치·지역 분석에서 거래를 골라 가격 가정을 입력할 수 있습니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
         onClick={() => void previewPrice()}>가격 채택 자격 확인</button>
@@ -264,7 +270,7 @@ export function MarketDialog(props: Props) {
         <button type="button" className="secondary" onClick={() => setAdoption(undefined)} disabled={adoptionRunning}>취소</button>
       </div>}
       {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
-    </section>
+    </section>}
     </div>}
     {result && <details><summary>거래 및 단지 가중 가격 분포</summary>
       <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).transaction_weighted_krw_per_exclusive_m2)}</p>

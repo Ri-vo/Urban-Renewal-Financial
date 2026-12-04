@@ -88,13 +88,19 @@ def workflow(browser, server, site, output):
     retained=page.request.get(f"{origin}/api/x1/sessions/{baseline['session_id']}").json()
     assert retained['event_version']==baseline['event_version'] and retained['view']==baseline['view']
     page.route('**/reverse/baseline',lambda route: route.fulfill(status=503,json={'error':'p33_evaluation_capacity'}))
-    open_finance_risk()
+    # Navigation retains the same baseline. Change the Run before asserting a
+    # failed baseline reload rather than expecting a redundant navigation read.
+    nav.get_by_role('link',name='사업수지·자금',exact=True).click()
+    with page.expect_response('**/commands'):
+        page.get_by_role('button',name='재계산',exact=True).click()
     open_reverse()
     expect(reverse.get_by_role('alert')).to_contain_text('실행 한도를 넘었습니다')
     open_finance_risk()
     expect(page.get_by_role('button',name='민감도 계산',exact=True)).to_be_visible()
     page.unroute('**/reverse/baseline')
-    page.get_by_role('button',name='현재 세션 다시 조회',exact=True).click()
+    # Explicit recovery is now shown only for uncertain mutations. A browser
+    # reload exercises the normal session refresh/invalidation path.
+    page.reload()
     open_reverse()
     expect(page.get_by_text('목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.',exact=True)).to_be_visible()
     assert page.evaluate('innerWidth')==1440

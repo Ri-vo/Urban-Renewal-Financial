@@ -5,7 +5,7 @@ import type { ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
 
-const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : groupNumber(value);
+const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
 function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value));
   const valid = draft !== '' && baseline != null && Number.isFinite(Number(draft)) && Number.isFinite(Number(baseline));
@@ -15,7 +15,7 @@ function ConditionRow({ label, baseline, value, children, rate = false }: { labe
   return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(rawNumber(input.value)); }}>
     <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
     <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
-    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{rate && draft!=='' && /^\d+$/.test(draft) && <small className="pf-input-unit">연 {Number(draft)/100}%</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{!rate && valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{!rate && valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}{rate && draft!=='' && /^\d+$/.test(draft) && <small className="pf-input-unit">연 {Number(draft)/100}%</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
 const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준</span><span>대안</span><span>증감</span></div>;
@@ -57,7 +57,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
 }) {
   const request = session.view.request;
   const current = projectFinance.safeParse(request).data;
-  if (!current) return <p>금융 가정 입력을 불러올 수 없습니다.</p>;
+  if (!current) return <p>자금조달 조건 입력을 불러올 수 없습니다.</p>;
   const appliedCost = current.scenario.construction_rate_krw_m2;
   const explicitCost = !!request.p33_construction_total;
   const appliedRate = current.finance.loan.annual_rate_bps.value;

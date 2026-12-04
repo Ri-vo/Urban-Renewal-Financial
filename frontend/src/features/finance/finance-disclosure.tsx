@@ -25,12 +25,12 @@ function evidenceAmount(item: z.infer<typeof amount>) {
 export function FinanceAssumptionNotice({ session }: { session: Session }) {
   const context = financeContext(session);
   return <aside className="cv-finance-conditions" aria-label="계산 전 고정 가정 확인">
-    <h3>계산 기간과 자금 가정</h3>
+    <h3>사업기간 및 자금조달 조건</h3>
     {context ? <dl>
       <div><dt>현재 계산 기간</dt><dd>{context.scenario.periods[0]} ~ {context.scenario.periods.at(-1)} · {context.scenario.periods.length}개월</dd></div>
-      <div><dt>가정 대출 만기</dt><dd>{context.finance.loan.maturity}</dd></div>
+      <div><dt>대출 만기일 (가정)</dt><dd>{context.finance.loan.maturity}</dd></div>
       <div><dt>현재 대출 한도</dt><dd>{evidenceAmount(context.finance.loan.limit)}</dd></div>
-      <div><dt>현재 시작 현금</dt><dd>{evidenceAmount(context.finance.opening_cash)}</dd></div>
+      <div><dt>기초 현금잔액</dt><dd>{evidenceAmount(context.finance.opening_cash)}</dd></div>
     </dl> : <p>기간·만기·금융 조건을 확인할 수 없습니다. 아래 원문에서 확인하세요. 미확인을 0원으로 처리하지 않습니다.</p>}
     <p>사업기간과 수납·지급·차입·상환 일정은 아래에서 따로 적용합니다. 실제 일정과 금융 약정은 별도 확인이 필요합니다.</p>
   </aside>;
@@ -50,10 +50,10 @@ export function BudgetBreakdown({ session }: { session: Session }) {
   const lines = parsed.success ? parsed.data.filter(line => line.side === 'cost') : [];
   const construction = lines.find(line => line.id === 'construction');
   return <details>
-    <summary>금융 전 비용의 구성 확인 · 공사비와 구분</summary>
-    <p>금융 전 비용은 공사비만을 뜻하지 않습니다. 아래는 현재 계산에 포함된 모델 비용이며 실사업 전체 비용의 완전성을 보증하지 않습니다.</p>
+    <summary>금융비용 제외 사업비의 구성 확인 · 공사비와 구분</summary>
+    <p>금융비용 제외 사업비는 공사비만을 뜻하지 않습니다. 아래는 현재 계산에 포함된 모델 비용이며 실사업 전체 비용의 완전성을 보증하지 않습니다.</p>
     {lines.length ? <table>
-      <caption>현재 계산의 금융 전 비용 구성 (원)</caption>
+      <caption>현재 계산의 금융비용 제외 사업비 구성 (원)</caption>
       <thead><tr><th scope="col">비용 항목</th><th scope="col">금액 (원)</th></tr></thead>
       <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{costNames[line.id] ?? '추가 모델 비용'}</th><td>{money.format(line.economic_total)}</td></tr>)}</tbody>
     </table> : <p>현재 비용별 금액은 제공되지 않았습니다. 임의로 분해하거나 0원으로 채우지 않습니다.</p>}

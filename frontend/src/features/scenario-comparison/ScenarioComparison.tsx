@@ -8,8 +8,8 @@ import { fundingSummary } from '../finance/FinanceResults';
 export type ComparisonView = Comparison['comparison'];
 
 const labels = {
-  revenue: '수입', cost_before_finance: '금융 전 비용', finance_cost: '금융비용',
-  project_profit: '범위 내 이익', closing_cash: '최종 현금', maximum_cash_deficit: '최대 부족금액',
+  revenue: '사업수입 합계', cost_before_finance: '금융비용 제외 사업비', finance_cost: '금융비용',
+  project_profit: '범위 내 사업손익', closing_cash: '기말 현금잔액', maximum_cash_deficit: '최대 월말 부족액',
   peak_debt_before_repayment: '상환 전 최대 차입잔액', interest_paid: '누적 지급 이자',
 };
 
@@ -29,7 +29,7 @@ const blockedReasons: Record<string, string> = {
   incompatible_definition_unit_or_horizon: '두 안의 산정 정의, 단위 또는 기간이 다릅니다.',
   incompatible_periods: '두 안의 계산 기간이 다릅니다.',
   missing_financial_inputs: '비교에 필요한 금융 입력이 없습니다.',
-  run_not_current: '유효한 현재 비교에 사용할 계산 결과이 필요합니다.',
+  run_not_current: '유효한 현재 비교에 사용할 산정 결과가 필요합니다.',
   source_not_available: '비교에 필요한 원천 자료를 확인할 수 없습니다.',
   invalid_run_binding: '두 안의 현재 계산을 확인할 수 없습니다.',
 };
@@ -158,8 +158,8 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const retainedGfa = rateChanged ? unchangedQuantity(alternative, lastRun, draftFootprint) : null;
 
   return <section className="card" aria-labelledby="scenario-comparison-heading">
-    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '금융 조건 비교'}</h2>
-    <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '같은 사업지의 금융 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
+    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '자금조달 조건 비교'}</h2>
+    <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '동일 사업지의 자금조달 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
     <section className="run-validity" aria-labelledby="run-validity-heading">
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
       <dl><div><dt>기준안</dt><dd>{runStatus(baseline)}</dd></div>
@@ -176,7 +176,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       {blockedReasons[blocked] ?? '현재 자료로 두 안을 비교할 수 없습니다.'}
     </p>}
     {!rateChanged && !comparison && <p className="muted">
-      {a && b ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 계산 결과이 필요합니다.'}
+      {a && b ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 산정 결과가 필요합니다.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}

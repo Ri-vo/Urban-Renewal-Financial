@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ProjectReview, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
+import { RegionalEvidence } from '../evidence/RegionalEvidence';
 import { reasonLabel } from '../screening/evidence-copy';
 
 const status = { observed: '기록', derived: '산출', estimate: '계획 추계' };
@@ -51,8 +52,9 @@ export function ProjectReviewEvidence({ project, page, session }: {
   if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
     <h3 className="cv-h2">사업지 검토 자료</h3>
     <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a>
-      : project.identity_conflict ? '공식 사업 식별 자료 충돌' : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
+      : project.identity_conflict ? '공식 사업 식별 자료 충돌' : '공식 사업지 기록 미확인'} · 카탈로그 기준일 {project.catalog_date ?? '미제공'}</p>
     <p>공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
+    <RegionalEvidence project={project} session={session} />
     <ProjectEvidenceStatus project={project} />
   </section>;
   const rows = project[page];
@@ -67,6 +69,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
           target="_blank" rel="noopener noreferrer">카탈로그 원천</a></>}</p>}
     {page === 'spatial' && project.vicinity && <p>카탈로그 지번 참고 · {project.vicinity}</p>}
     <ProjectEvidenceStatus project={project} axes={page === 'spatial' ? ['spatial', 'planning'] : ['finance', 'construction', 'pf']} />
+    <RegionalEvidence project={project} session={session} />
     {rows.length === 0 && <p>연결된 상세 문서 수치가 없습니다.</p>}
     <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
       <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>

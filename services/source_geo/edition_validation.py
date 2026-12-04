@@ -120,6 +120,13 @@ def validate_dataset(db, scope, snapshot, artifact_path):
             if sha256(artifact).hexdigest() != digest:
                 raise ValueError('snapshot_artifact_mismatch')
             report = _catalog(db, snapshot, artifact, metadata)
+        elif scope == 'catalog:regional' and source == 'urf:regional-catalog':
+            from .regional_catalog import validate_regional_catalog
+
+            artifact = artifact_path.read_bytes() if artifact_path else b''
+            if sha256(artifact).hexdigest() != digest:
+                raise ValueError('snapshot_artifact_mismatch')
+            report = validate_regional_catalog(db, snapshot, artifact, metadata)
         elif match := re.fullmatch(r'(parcel|building):([0-9]{2})', scope):
             if artifact_path:
                 manifest = json.loads(artifact_path.read_bytes())

@@ -38,7 +38,7 @@ def project_screening(source, plan):
     payload = dict(site_id=site['site_id'], site_version=site['version'], plan_version=str(plan['version']),
                    parcel_ids=[], zoning=[], areas={}, evidence=[], jurisdiction_code=None,
                    redevelopment_type='housing_redevelopment' if catalog_type.startswith('1)재개발') else 'unknown',
-                   review_as_of=max(plan['reference_date'], project.get('catalog_date', plan['reference_date'])),
+                   review_as_of=max(plan['reference_date'], (project.get('catalog_date') or plan['reference_date'])),
                    plan_chain_status='unknown', exceptions_status='unknown',
                    source_conflict=bool(project.get('identity_conflict')))
     if payload['source_conflict']:

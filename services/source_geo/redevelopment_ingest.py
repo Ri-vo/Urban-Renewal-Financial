@@ -1,6 +1,8 @@
 """Retain reviewed redevelopment observations without calling providers."""
 import json
+import re
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
 from psycopg.types.json import Jsonb
@@ -166,9 +168,31 @@ def backlog_disclosures(db):
         yield ('kind:' + key, None, issuer, published, row['status'], row, values)
 
 
-def store_project(db, row, site_id, binding, fields, observations, notices, disclosures, *, reviewed_packet=False):
+def store_project(db, row, site_id, binding, fields, observations, notices, disclosures, *, reviewed_packet=False, normalized=None):
     """Store a reviewed edition atomically. Call inside a writer transaction."""
     catalog_id = row['catalog_id']
+    if normalized is not None:
+        from .regional_catalog import SOURCE_ID, catalog_fields
+
+        snapshot, _, ordinal = catalog_id.rpartition(':')
+        current = db.execute("""SELECT p.attributes FROM catalog.redevelopment_projects p
+            JOIN evidence.source_snapshots s USING(snapshot_id)
+            WHERE p.snapshot_id=%s AND p.source_row=%s AND s.source_id=%s AND s.status='observed'
+            FOR UPDATE OF p""", (snapshot, int(ordinal), SOURCE_ID)).fetchone()
+        if not current or current[0] != row['raw_fields'] or current[0] != catalog_fields(normalized):
+            raise ValueError('project_catalog_binding_changed')
+        if normalized.get('normalization_version') != 'regional-normalization-v1':
+            raise ValueError('unsupported_normalized_project_packet')
+        key = 'regional:' + ordinal
+        db.execute("""INSERT INTO evidence.source_records
+            (snapshot_id,record_key,source_identifier,status,payload)
+            VALUES (%s,%s,%s,'observed',%s) ON CONFLICT DO NOTHING""",
+                   (snapshot, key, normalized['record_id'], Jsonb(normalized)))
+        if db.execute("""SELECT source_identifier,status,payload FROM evidence.source_records
+            WHERE snapshot_id=%s AND record_key=%s""", (snapshot, key)).fetchone() != (
+                normalized['record_id'], 'observed', normalized):
+            raise ValueError('regional_evidence_edition_changed')
+        return dict(edition=snapshot, observations=len(normalized['fields']), calculation_inputs={})
     official = binding['official_project_id']
     if not site_id or not official or fields.get('site', {}).get('site_id', site_id) != site_id:
         raise ValueError('project_catalog_binding_changed')
@@ -187,6 +211,11 @@ def store_project(db, row, site_id, binding, fields, observations, notices, disc
                        (catalog_snapshot, catalog_id, site_id)).fetchall()
     if links and links != [(site_id, official, 'reviewed_project_identity')]:
         raise ValueError('project_catalog_identity_conflict')
+    if 'development_plan_inputs' in fields:
+        if not reviewed_packet or not links:
+            raise ValueError('calculation_inputs_require_existing_reviewed_identity')
+        fields = dict(fields, development_plan_inputs=checked_plan_inputs(
+            fields['development_plan_inputs'], observations, official))
     if len({item[0] for item in disclosures}) != len(disclosures):
         raise ValueError('duplicate_project_disclosure_key')
     # The underlying amount may be corroborated by multiple records, but an identical fact is stored once.
@@ -231,11 +260,44 @@ def store_project(db, row, site_id, binding, fields, observations, notices, disc
 
 
 
-def ingest_packet(conn, path):
+def checked_plan_inputs(requested, observations, official):
+    """Keep only explicitly selected approved facts for the bound project."""
+    allowed = {'total_units': ('units', 'approved_project_total_supply'),
+               'legal_site_area_m2': ('m2', 'approved_legal_site_area'),
+               'building_footprint_m2': ('m2', 'approved_building_footprint')}
+    if not isinstance(requested, dict) or requested.keys() - allowed.keys():
+        raise ValueError('unsupported_development_plan_input')
+    inputs = {}
+    for key, value in requested.items():
+        unit, semantic = allowed[key]
+        matching = {digest(row): row for row in observations if row.get('field') == key
+                    and row.get('unit') == unit and row.get('semantic') == semantic
+                    and row.get('kind') == 'approved_plan' and row.get('verification') == 'reviewed'
+                    and row.get('official_project_id') == official and row.get('value') == value
+                    and re.fullmatch(r'[0-9a-f]{64}', row.get('source_sha256') or '')
+                    and all(row.get(k) for k in ('source_url', 'reference_date', 'edition', 'document_id', 'locator'))}
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation:
+            raise ValueError('unverified_development_plan_input') from None
+        if (len(matching) != 1 or not number.is_finite() or number <= 0
+                or key == 'total_units' and number != number.to_integral_value()):
+            raise ValueError('unverified_development_plan_input')
+        inputs[key] = value
+    return inputs
+
+
+def ingest_packet(conn, path, *, in_transaction=False):
     """Import an operator-reviewed packet with the same contract as the P33 importer."""
-    packet = json.loads(path.read_text(encoding='utf8'))
+    packet = path if isinstance(path, dict) else json.loads(path.read_text(encoding='utf-8-sig'))
+    if set(packet) == {'catalog', 'normalized'}:
+        from contextlib import nullcontext
+
+        with (nullcontext() if in_transaction else conn.transaction()):
+            return store_project(conn, packet['catalog'], None, {}, {}, [], [], [],
+                                 normalized=packet['normalized'])
     if (set(packet) != {'catalog', 'site_id', 'binding', 'fields', 'observations', 'notices', 'disclosures'}
-            or set(packet['fields']) - {'site', 'source_version'}):
+            or set(packet['fields']) - {'site', 'source_version', 'development_plan_inputs'}):
         raise ValueError('invalid_reviewed_project_packet')
     disclosures = [(key, receipt, issuer, date.fromisoformat(day).isoformat() if day is not None else None,
                     status, attrs, values) for key, receipt, issuer, day, status, attrs, values in packet['disclosures']]

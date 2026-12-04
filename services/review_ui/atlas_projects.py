@@ -179,9 +179,61 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership, 
     return points, bindings, linked
 
 
-def query():
+def regional_projects(db, edition):
+    from services.source_geo.edition_refs import Active, Exact
+    from .source_geo_postgres import catalog_snapshot
+
+    selection = Active() if edition == 'regional' else Exact(edition)
+    _, source, snapshot, reviews = catalog_snapshot(db, selection=selection, regional=True)
+    aliases = source['aliases']
+    national_rows = {}
+    if aliases:
+        national_id = next(iter(aliases.values()))['catalog_id'].rpartition(':')[0]
+        _, national_source, _, national_reviews = catalog_snapshot(db, selection=Exact(national_id))
+        national_rows = dict(db.execute("""SELECT source_row,attributes FROM catalog.redevelopment_projects
+            WHERE snapshot_id=%s AND source_row=ANY(%s)""",
+            (national_id, [int(alias['catalog_id'].rpartition(':')[2]) for alias in aliases.values()])).fetchall())
+    rows = db.execute("""SELECT p.source_row,p.attributes,r.payload
+        FROM catalog.redevelopment_projects p JOIN evidence.source_records r
+          ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
+        WHERE p.snapshot_id=%s AND r.status='observed' ORDER BY p.source_row""", (snapshot,)).fetchall()
+    if len(rows) != source['record_count']:
+        raise InventoryUnavailable('catalog_snapshot_mismatch')
+    projects = []
+    for ordinal, raw, regional in rows:
+        evidence = regional['address']['location']
+        location = evidence['location']
+        alias = aliases.get(str(ordinal))
+        if not location:
+            continue
+        if alias:
+            target = int(alias['catalog_id'].rpartition(':')[2])
+            record = catalog_record(target, national_rows[target], national_source, national_reviews)
+            record['regional_catalog_id'] = f'{snapshot}:{ordinal}'
+        else:
+            record = catalog_record(ordinal, raw, source, reviews, regional)
+        origin = regional['source']
+        projects.append(dict(record=record, position=location['point'], site_id=None, location=dict(
+            kind='representative', basis='regional_representative_parcel', pnu=location['pnu'],
+            parcel_edition=None, source_edition=origin['edition'], source_url=origin['source_url'],
+            source_record=origin['source_record'], reference_date=origin['reference_date'],
+            address=regional['address']['normalized_lot'] or regional['address']['raw'])))
+    return dict(state='ok', projects=projects, boundaries=[], catalog_edition=snapshot,
+                coverage=dict(catalog_rows=len(rows), located_rows=len(projects), displayed_rows=len(projects)))
+
+
+def query(edition=None):
     if not database_mode():
         return {'state': 'unavailable', 'projects': [], 'boundaries': []}
+    from services.source_geo.regional_catalog import EDITION_PATTERN, SOURCE_ID
+    from services.source_geo.edition_refs import Exact
+
+    if edition is not None and edition != 'regional' and not re.fullmatch(EDITION_PATTERN, edition):
+        raise ValueError('invalid_catalog_query')
+    if edition and (edition == 'regional' or edition.startswith(SOURCE_ID + ':')):
+        with connection() as db:
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            return regional_projects(db, edition)
     state = 'ok'
     try:
         repository = recorded_membership().repository
@@ -191,7 +243,7 @@ def query():
         state = 'partial'
     with connection() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-        manifest, source, snapshot, reviews = catalog_snapshot(db)
+        manifest, source, snapshot, reviews = catalog_snapshot(db, selection=Exact(edition) if edition else None)
         rows = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
                           (snapshot,)).fetchall()
         workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)

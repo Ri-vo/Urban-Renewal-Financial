@@ -215,14 +215,33 @@ const projectReview = z.object({
   }).optional(),
   vicinity: z.string().optional(),
   catalog_id: id, key: id, official_project_id: id.nullable(),
-  identity_url: officialUrl.nullable(), catalog_date: evidenceDate, status: z.enum(['partial', 'catalog_only']),
+  identity_url: officialUrl.nullable(), catalog_date: z.string().nullable(), status: z.enum(['partial', 'catalog_only']),
   spatial: z.array(projectObservation), finance: z.array(projectObservation),
   observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
   unavailable_fields: z.array(id).optional(),
+  regional_evidence: z.object({
+    catalog_id: id,
+    record_id: id,
+    source: z.object({ source_url: officialUrl, edition: id, reference_date: z.string().nullable(), source_record: id }).passthrough(),
+    fields: z.record(z.string(), z.object({
+      value: z.string().nullable(), raw: z.unknown(), status: id, semantic: z.string().nullable(),
+      unit: z.string().nullable(), compatibility: id,
+    }).passthrough()),
+    assumptions: z.object({
+      total_units: z.object({ value: z.number().int().positive(), field: id, evidence_id: id }).optional(),
+      assumed_far_percent: z.object({ value: z.string(), field: id, evidence_id: id }).optional(),
+    }),
+    address: z.object({ location: z.object({
+      location: z.object({ pnu: z.string().regex(/^\d{19}$/), point: z.tuple([z.number(), z.number()]) }).passthrough().nullable(),
+    }).passthrough() }).passthrough(),
+    development: z.record(z.string(), z.unknown()),
+    identity: z.record(z.string(), z.unknown()), identity_relationship: z.record(z.string(), z.unknown()),
+    scenario_date_basis: z.string().optional(),
+  }).optional(),
   catalog_context: z.object({ project_type: id.nullable(), stage: id.nullable(), url: officialUrl }).optional(),
   data_availability: z.record(z.string(), z.enum(['available', 'reference', 'unknown'])).optional(),
   basic_information: z.object({ fields: z.record(z.string(), z.string().nullable()),
-    source_url: officialUrl, reference_date: evidenceDate, catalog_edition: id, status: z.literal('observed') }).optional(),
+    source_url: officialUrl, reference_date: z.string().nullable(), catalog_edition: id, status: z.literal('observed') }).optional(),
   identification: z.looseObject({ state: z.enum(['ready', 'unavailable']), catalog_edition: id,
     relationships: z.array(z.looseObject({ dataset: id, edition: id, record_id: id,
       status: z.enum(['verified', 'supported', 'candidate', 'ambiguous', 'conflicting', 'missing']),
@@ -285,6 +304,7 @@ export const selectionSchema = z.object({
   use_fallback: z.boolean(),
   confirm_assumptions: z.literal(true),
   catalog_id: id.optional(),
+  regional_assumptions: z.tuple([z.literal('total_units')]).optional(),
 });
 const selectionReply = selectionSchema.extend({
   selected_mode: mode, original_state: sourceState, mapping_verified: z.literal(false),

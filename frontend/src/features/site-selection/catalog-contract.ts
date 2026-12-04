@@ -1,12 +1,17 @@
 import { z } from 'zod';
 
-const sourceSchema = z.object({ file: z.literal('molit.csv'), url: z.string().url(), sha256: z.string().regex(/^[a-f0-9]{64}$/), reference_date: z.string(), retrieved_at: z.string(), encoding: z.string() });
+const sourceSchema = z.object({ file: z.string().min(1), url: z.string().url().nullable(), sha256: z.string().regex(/^[a-f0-9]{64}$/), reference_date: z.string().nullable(), retrieved_at: z.string().nullable(), encoding: z.string(), edition_id: z.string().optional(), source_id: z.string().optional() });
 const recordSchema = z.object({
   catalog_id: z.string(), source_row: z.number().int().min(2), raw_fields: z.record(z.string(), z.string()),
   source_snapshot: sourceSchema, mode: z.literal('catalog_only'),
   verification: z.enum(['unverified', 'confirmed_identity_only', 'ambiguous']), review_basis: z.string().nullable(),
   review_evidence: z.record(z.string(), z.unknown()).nullable(),
   households: z.number().int().nonnegative().nullable(), pnu: z.null(), geometry: z.null(), coordinates: z.null(),
+  regional_source: z.record(z.string(), z.unknown()).optional(),
+  regional_catalog_id: z.string().optional(),
+  regional_record_id: z.string().optional(),
+  representative_location: z.record(z.string(), z.unknown()).optional(),
+  canonical_catalog_id: z.string().nullable().optional(),
   legal_site_area: z.null(), investment_availability: z.null(), financial_feasibility: z.null(), legal_verdict: z.literal('needs_expert'),
 });
 export const catalogSchema = z.object({
@@ -23,9 +28,12 @@ export const catalogSchema = z.object({
   }).optional(),
 }).refine(reply => {
   const ids = new Set(reply.records.map(row => row.catalog_id));
+  const edition = reply.source.edition_id ?? `molit:15160169:${reply.source.sha256}`;
+  if (reply.source.edition_id && edition !== `${reply.source.source_id}:${reply.source.sha256}`) return false;
   return reply.total <= reply.total_snapshot_records && reply.records.length <= reply.page_size && ids.size === reply.records.length && reply.records.every(row =>
     row.source_snapshot.sha256 === reply.source.sha256 &&
-    row.catalog_id === `molit:15160169:${reply.source.sha256}:${row.source_row}`);
+    row.source_snapshot.edition_id === reply.source.edition_id &&
+    row.catalog_id === `${edition}:${row.source_row}`);
 }, 'Invalid catalog row identity');
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
@@ -39,8 +47,8 @@ export const atlasProjectsSchema = z.object({
     site_id: z.string().nullable(),
     location: z.object({
       kind: z.enum(['verified', 'representative', 'reference']),
-      basis: z.enum(['seoul_workbook_address', 'catalog_lot_expression', 'recorded_parcel']),
-      pnu: z.string().regex(/^\d{19}$/), parcel_edition: z.string(),
+      basis: z.enum(['seoul_workbook_address', 'catalog_lot_expression', 'recorded_parcel', 'regional_representative_parcel']),
+      pnu: z.string().regex(/^\d{19}$/), parcel_edition: z.string().nullable(),
       source_edition: z.string(), source_url: z.string().url().nullable(),
       source_record: z.string(), reference_date: z.string().nullable(), address: z.string().nullable(),
     }),

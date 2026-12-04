@@ -77,6 +77,23 @@ test('switching proposal or opening a new review asks before dropping unapplied 
   await act(async () => { stub.setDirty(true); });
   location.hash = '#/home/proposal/' + B; await act(async () => { listeners.forEach(listener => listener()); });
   assert.equal(dialogText(), ''); assert.equal(stub.props.proposalId, B);
+
+  // Adding a manual proposal makes it active, which also remounts Review.
+  await act(async () => { stub.setDirty(true); });
+  const formData = globalThis.FormData; let resets = 0;
+  Object.assign(globalThis, { FormData: class { constructor(private form: any) {} get(key: string) { return this.form.fields[key] ?? null; } } });
+  const form = { fields: { name: '제안 C' }, reset: () => { resets += 1; } };
+  const submit = () => r.root.findAll(node => node.type === 'form' && node.props.className === 'cv-review-add')[0].props.onSubmit({ preventDefault() {}, currentTarget: form });
+  try {
+    await act(async () => { submit(); });
+    assert.match(dialogText(), /적용하지 않은 입력/); assert.equal(JSON.parse(data.get(PIPELINE_KEY)!).cases.length, 2);
+    await act(async () => { button('입력 유지').props.onClick(); });
+    assert.equal(stub.props.proposalId, B); assert.equal(stub.dirty, true); assert.equal(resets, 0);
+    await act(async () => { submit(); });
+    await act(async () => { button('변경 버리고 이동').props.onClick(); });
+    const registry = JSON.parse(data.get(PIPELINE_KEY)!);
+    assert.equal(registry.cases.length, 3); assert.equal(stub.props.proposalId, registry.activeId); assert.equal(resets, 1);
+  } finally { Object.assign(globalThis, { FormData: formData }); }
   await act(async () => { r.unmount(); });
 });
 

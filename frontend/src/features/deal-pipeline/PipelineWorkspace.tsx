@@ -46,7 +46,8 @@ export interface ReviewWorkspaceProps {
 const independentDraftKey = 'peak:independent-review:inputs';
 const workspaceModeKey = 'peak:workspace-mode';
 
-type ReviewSwitch = { deal: DealCase } | { mode: 'candidate' | 'assumed' };
+// Adding a manual proposal also makes it active, so it switches the Review like opening one.
+type ReviewSwitch = { deal: DealCase } | { mode: 'candidate' | 'assumed' } | { add: DealCase; form: HTMLFormElement };
 const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, originProposalId } = useWorkspace();
@@ -196,11 +197,13 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   }
   function runSwitch(target: ReviewSwitch) {
     if ('deal' in target) { openDeal(target.deal); setHomeTab('existing'); }
+    else if ('add' in target) { if (register(target.add)) target.form.reset(); }
     else openReview(target.mode);
   }
   // User-initiated Pipeline switches only; Review's own entry buttons are already disabled while edits are unapplied.
   function requestSwitch(target: ReviewSwitch) {
-    const next = 'deal' in target ? target.deal.local_deal_id : target.mode === 'assumed' ? 'independent-review' : 'legacy-review';
+    const next = 'deal' in target ? target.deal.local_deal_id : 'add' in target ? target.add.local_deal_id
+      : target.mode === 'assumed' ? 'independent-review' : 'legacy-review';
     if (reviewSwitchDecision(reviewId, next, unapplied) === 'confirm') setPendingSwitch(target);
     else runSwitch(target);
   }
@@ -262,8 +265,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'existing' && <div className="cv-review-bar">
         <form className="cv-review-add" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
-          const saved = register({ local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' });
-          if (saved) event.currentTarget.reset();
+          requestSwitch({ form: event.currentTarget, add: { local_deal_id: crypto.randomUUID(), display_name: name, entry_origin: 'manual_proposal', provenance: String(fields.get('provenance') ?? ''), official_id_hint: String(fields.get('official') ?? ''), lifecycle: 'active', created_at: new Date().toISOString(), identity: null, identityReason: '사용자 제안 · 공식 식별·위치·판본 미확인, 자동 통합 차단' } });
         }}><fieldset disabled={busy || !!loaded.warning}><legend className="peak-sr-only">수동 제안 등록</legend>
           <div className="cv-review-inline">
             <label className="cv-field">제안 이름<span className="cv-input"><input ref={proposalName} name="name" required maxLength={120} placeholder="예: 중앙역 제안" /></span></label>

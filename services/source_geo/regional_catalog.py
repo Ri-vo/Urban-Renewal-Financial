@@ -3,16 +3,16 @@ import json
 import re
 from collections import Counter
 from hashlib import sha256
+from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
 from domain.korean_identifiers import validate_pnu
-from .ingest import ROOT, snapshot
 
 SOURCE_ID = 'urf:regional-catalog'
 SCOPE = 'catalog:regional'
 EDITION_PATTERN = r'(?:molit:15160169|urf:regional-catalog):[0-9a-f]{64}'
-ARTIFACT = ROOT / 'experiments/regional-catalog-trials/package-bc-normalization/outputs/regional-records.jsonl'
+ARTIFACT = Path(__file__).resolve().parents[2] / 'experiments/regional-catalog-trials/package-bc-normalization/outputs/regional-records.jsonl'
 
 
 def entries(body):
@@ -84,6 +84,7 @@ def reviewed_aliases(db, records):
 def ingest_regional_catalog(db, path=ARTIFACT, *, expected_sha256):
     """Import and validate an inactive catalog edition and its normalized evidence."""
     from .edition_validation import validate_dataset
+    from .ingest import snapshot
     from .redevelopment_ingest import ingest_packet
 
     body = path.read_bytes()

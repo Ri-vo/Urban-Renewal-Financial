@@ -475,7 +475,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
-    atlas: ['사업지 탐색', '등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다\n선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다'],
+    atlas: ['Atlas', undefined],
     screening: ['확인 항목 점검', undefined],
     spatial: ['물량 편집', undefined],
     finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다'],
@@ -560,7 +560,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
-    {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
+    {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
@@ -570,6 +570,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
+        sessionControls={saved && !session ? <><p>복원한 입력은 사업수지에서 다시 계산할 수 있습니다.</p>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void task(() => restore(saved),
+            '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></> : undefined}
         onResume={() => navigate('screening')}
         onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
         switchBlocked={switchBlocked}

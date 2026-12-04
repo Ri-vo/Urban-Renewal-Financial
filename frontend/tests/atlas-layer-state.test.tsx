@@ -27,7 +27,7 @@ test('planning remains visible across overlapping scale transitions', async () =
   let latest: ReturnType<typeof useAtlasLayers>;
   let renderer: ReactTestRenderer;
   function Harness({ view, site }: { view: AtlasViewport; site: string }) {
-    latest = useAtlasLayers(true, view, site); return <>{latest.controls}{latest.legend}</>;
+    latest = useAtlasLayers(true, view, site, '', false); return <>{latest.controls}{latest.legend}</>;
   }
   try {
     await act(async () => { renderer = create(<Harness view={base} site="a" />); });
@@ -92,7 +92,7 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
   let renderer: ReactTestRenderer;
   let latest: ReturnType<typeof useAtlasLayers>;
   function Harness({ viewport }: { viewport: AtlasViewport }) {
-    latest = useAtlasLayers(true, viewport, 'site');
+    latest = useAtlasLayers(true, viewport, 'site', '', false);
     return latest.controls;
   }
   try {
@@ -161,7 +161,7 @@ test('planning layers can overlap and preferences survive site changes', async (
   const view: AtlasViewport = { bounds: [126.1, 37.1, 126.12, 37.12], zoom: 17 };
   let latest: ReturnType<typeof useAtlasLayers>;
   let renderer: ReactTestRenderer;
-  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site); return latest.controls; }
+  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site, '', false); return latest.controls; }
   const wait = () => new Promise<void>(resolve => setTimeout(resolve, 250));
   try {
     await act(async () => { renderer = create(<Harness site="one" />); });

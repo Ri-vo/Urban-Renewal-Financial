@@ -10,7 +10,7 @@ import { registerManagement } from '../../api';
 import { UnsupportedHint } from '../../shared/ui/StateBlock';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
-import type { JudgmentEvidence } from '../../state';
+import type { JudgmentEvidence, StoredReviewRead } from '../../state';
 import { briefEvidenceState } from '../evidence/evidence-reader';
 import { ClaimBoundary } from '../screening/ClaimBoundary';
 import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/ScenarioComparison';
@@ -26,11 +26,17 @@ const KEY = 'urban-review-react-context';
 const PREVIOUS_DRAFT_KEY = 'urban-review-context';
 
 export function readReview(storageKey = KEY) {
+  const read = readReviewState(storageKey);
+  return read.state === 'ok' ? read.inputs : null;
+}
+
+/** 없음·정상·저장 형식 판본 불일치·손상을 구분해 읽는다(#303). */
+export function readReviewState(storageKey = KEY): StoredReviewRead {
   try {
     const raw = sessionStorage.getItem(storageKey) ?? (storageKey === KEY ? sessionStorage.getItem(PREVIOUS_DRAFT_KEY) : null);
-    return reviewState.restoreInputs(raw);
+    return reviewState.readInputs(raw);
   } catch {
-    return null;
+    return { state: 'none' };
   }
 }
 

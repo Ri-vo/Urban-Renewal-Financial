@@ -115,5 +115,12 @@ assert.equal(undone.view.calculation_state, 'stale');
 assert.equal(undone.view.result, null);
 assert.equal(state.currentResult(undone), null);
 assert.equal(undone.view.revision, edited.view.revision + 1);
-for (const session of [original, other, selected]) assert.equal((await api.delete(session)).deleted, true);
+// #317: 저장본 복원 명령도 입력 수정과 같은 revision 계약을 지키고 근거 판정을 돌려준다.
+const fresh = await api.create('synthetic');
+const restored = await api.command(fresh, { operation: 'restore', request: edited.view.request });
+assert.equal(restored.view.revision, fresh.view.revision + 1);
+assert.deepEqual(restored.view.restore_verification, { revision: restored.view.revision, items: [] });
+await assert.rejects(api.command(restored, { operation: 'restore', request: edited.view.request }),
+  { kind: 'http', status: 422, code: 'restore_requires_new_session' });
+for (const session of [original, other, selected, restored]) assert.equal((await api.delete(session)).deleted, true);
 console.log('RT1 HTTP session, revision, comparison, and snapshot checks passed');

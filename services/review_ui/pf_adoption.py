@@ -201,48 +201,60 @@ def is_reference(value):
         return False
 
 
-def validate_bound(view, *, loader=lookup):
-    """Re-read bound evidence before and after a calculation."""
+def bound_values(view):
+    """(대상, 값) 목록 중 `pf:` 근거가 붙은 것만. validate_bound와 저장본 복원(#317)이 같이 쓴다."""
     finance = view.get('request', {}).get('finance')
     if not isinstance(finance, dict):
-        return
+        return []
     loan = finance.get('loan') if isinstance(finance.get('loan'), dict) else {}
     maturity = view.get('request', {}).get('pf_maturity_adoption')
-    for target, value in (('opening_debt', finance.get('opening_debt')), ('loan_limit', loan.get('limit')),
-                          ('interest_rate', loan.get('annual_rate_bps')), ('maturity', maturity)):
-        if not isinstance(value, dict) or not str(value.get('source_ref', '')).startswith('pf:'):
-            continue
-        parts = value['source_ref'].split(':', 2)
-        if len(parts) != 3:
-            raise SessionError('pf_evidence_changed', 409)
-        note = value.get('note')
-        modern = isinstance(note, str) and note.startswith(NOTE_PREFIX)
-        try:
-            saved = json.loads(note[len(NOTE_PREFIX):]) if modern else {}
-            selection = {'observation_id': parts[1], 'target': target,
-                         'revision': view['revision'], 'event_version': 0,
-                         'carry_forward_confirmed': saved.get('carry_forward_confirmed', note == LEGACY_CARRY_NOTE)}
-            if modern:
-                selection.update(mode=saved['mode'], information_cutoff=saved['information_cutoff'])
-        except (ValueError, KeyError, AttributeError):
-            raise SessionError('pf_evidence_changed', 409) from None
-        result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
-        candidate = result['candidate']
-        expected_unit = 'bps_per_year' if target == 'interest_rate' else ('month' if target == 'maturity' else 'KRW')
-        if not candidate or value.get('unit') != expected_unit or (target == 'maturity' and loan.get('maturity') != value.get('value')):
-            raise SessionError('pf_evidence_changed', 409)
-        expected = {key: candidate[key] for key in ('value', 'as_of', 'source_ref', 'status')}
+    return [(target, value) for target, value in (
+        ('opening_debt', finance.get('opening_debt')), ('loan_limit', loan.get('limit')),
+        ('interest_rate', loan.get('annual_rate_bps')), ('maturity', maturity))
+        if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:')]
+
+
+def validate_bound_target(view, target, value, *, loader=lookup):
+    """Re-read one bound PF value; raises like validate_bound when it no longer matches."""
+    loan = view['request']['finance'].get('loan')
+    loan = loan if isinstance(loan, dict) else {}
+    parts = value['source_ref'].split(':', 2)
+    if len(parts) != 3:
+        raise SessionError('pf_evidence_changed', 409)
+    note = value.get('note')
+    modern = isinstance(note, str) and note.startswith(NOTE_PREFIX)
+    try:
+        saved = json.loads(note[len(NOTE_PREFIX):]) if modern else {}
+        selection = {'observation_id': parts[1], 'target': target,
+                     'revision': view['revision'], 'event_version': 0,
+                     'carry_forward_confirmed': saved.get('carry_forward_confirmed', note == LEGACY_CARRY_NOTE)}
         if modern:
-            current_provenance = {**candidate['provenance'], 'user_confirmed': True}
-            if 'facility_id' not in saved:
-                current_provenance.pop('facility_id', None)
-            expected['note'] = provenance_note(current_provenance)
-        elif candidate['status'] == 'observed':
-            expected['note'] = None
-        else:
-            raise SessionError('pf_evidence_changed', 409)
-        if any(value.get(key) != expected_value for key, expected_value in expected.items()):
-            raise SessionError('pf_evidence_changed', 409)
+            selection.update(mode=saved['mode'], information_cutoff=saved['information_cutoff'])
+    except (ValueError, KeyError, AttributeError):
+        raise SessionError('pf_evidence_changed', 409) from None
+    result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
+    candidate = result['candidate']
+    expected_unit = 'bps_per_year' if target == 'interest_rate' else ('month' if target == 'maturity' else 'KRW')
+    if not candidate or value.get('unit') != expected_unit or (target == 'maturity' and loan.get('maturity') != value.get('value')):
+        raise SessionError('pf_evidence_changed', 409)
+    expected = {key: candidate[key] for key in ('value', 'as_of', 'source_ref', 'status')}
+    if modern:
+        current_provenance = {**candidate['provenance'], 'user_confirmed': True}
+        if 'facility_id' not in saved:
+            current_provenance.pop('facility_id', None)
+        expected['note'] = provenance_note(current_provenance)
+    elif candidate['status'] == 'observed':
+        expected['note'] = None
+    else:
+        raise SessionError('pf_evidence_changed', 409)
+    if any(value.get(key) != expected_value for key, expected_value in expected.items()):
+        raise SessionError('pf_evidence_changed', 409)
+
+
+def validate_bound(view, *, loader=lookup):
+    """Re-read bound evidence before and after a calculation."""
+    for target, value in bound_values(view):
+        validate_bound_target(view, target, value, loader=loader)
 
 
 

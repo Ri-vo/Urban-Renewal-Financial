@@ -305,7 +305,7 @@ class SessionStore:
             if not isinstance(body,dict):
                 raise SessionError('invalid_command')
             operation, key=body.get('operation'), body.get('operation_id')
-            fields={'edit':{'request'}, 'undo':set(), 'attach_screening':{'input','rule_id','mapping'},
+            fields={'edit':{'request'}, 'restore':{'request'}, 'undo':set(), 'attach_screening':{'input','rule_id','mapping'},
                     'begin':set(), 'complete':{'job_id'}, 'cancel':{'job_id'}, 'calculate':set()}
             if pf_resolver is not None:
                 fields['adopt_pf'] = {'selection', 'confirmed', 'confirmation_token'}
@@ -332,6 +332,9 @@ class SessionStore:
                 extra={}
                 if operation=='edit':
                     pipeline.edit(body['revision'],body['request'])
+                    self._jobs[session_id].clear()
+                elif operation=='restore':
+                    pipeline.restore(body['revision'],body['request'])
                     self._jobs[session_id].clear()
                 elif operation == 'adopt_pf':
                     candidate = pf_resolver(self.get(session_id), body)
@@ -377,7 +380,8 @@ class SessionStore:
                 code=str(error)
                 allowed={'revision_conflict','no_undo_history','screening_attachment_required',
                          'explicit_screening_mapping_required','invalid_screening_attachment',
-                         'plan_identity_not_editable','source_state_requires_explicit_refresh_or_fallback_selection'}
+                         'plan_identity_not_editable','source_state_requires_explicit_refresh_or_fallback_selection',
+                         'restore_requires_new_session'}
                 raise SessionError(code if code in allowed or code.startswith('project_schedule_') else 'invalid_session_input',
                                    409 if code=='revision_conflict' else 422) from None
             except (KeyError,TypeError,AttributeError):

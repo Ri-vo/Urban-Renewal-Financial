@@ -140,6 +140,51 @@ def evaluate(envelope, values, *, snapshot=None):
     return {'state': 'eligible', 'reasons': [], 'candidate': candidate, 'confirmation_token': token}
 
 
+def verify_applied(envelope, candidate, *, snapshot=None):
+    """저장본 복원(#317): 이미 적용된 승인 시장가격 근거가 지금도 같은지 확인한다.
+
+    `evaluate`는 새 채택을 위한 것이라 '이미 적용됨'과 세션 revision 일치를 요구한다.
+    여기서는 저장된 candidate의 판본·승인 항목이 현재 스냅샷·승인과 같고, 사업지 연결을
+    현재 세션에서 다시 풀어 같은 사업지가 나오며, 대상 행이 있고 그 가격이 candidate와 같은지만
+    본다. 통과하면 None, 아니면 사유 코드를 돌려준다.
+    """
+    if not isinstance(candidate, dict) or candidate.get('method') != 'transaction_weighted_target_median':
+        return 'market_adoption_method_unverifiable'
+    sites, _ = get_snapshot() if snapshot is None else snapshot
+    if sites is None:
+        return 'market_snapshot_unavailable'
+    view = envelope['view']
+    try:
+        # 저장된 site_binding에는 이전 세션 ID·이벤트가 들어 있으므로 믿지 않고 현재 세션으로 다시 푼다.
+        site, _ = resolve_product_site(sites, envelope, view['request']['scenario']['scenario_id'], candidate.get('site'))
+    except SessionError as error:
+        return error.code
+    entry = sites[site]
+    if evidence_version(entry) != candidate.get('evidence_version'):
+        return 'market_evidence_changed'
+    approval = entry.get('_approved_adoption')
+    model = entry.get('indicators', {}).get('resale_market', {}).get('exploratory_housing_prices', {}).get(
+        'models', {}).get(candidate.get('house_type'))
+    try:
+        area = Decimal(candidate['exclusive_m2'])
+        same = (isinstance(approval, dict) and approval.get('state') == 'approved' and isinstance(model, dict)
+                and all(approval.get(key) == candidate.get(key)
+                        for key in ('sample_version', 'approval_ref', 'method', 'price_krw', 'house_type'))
+                and Decimal(approval['exclusive_m2']) == area and Decimal(model['target_exclusive_m2']) == area
+                and model.get('krw_per_target_unit') == candidate.get('price_krw'))
+    except (KeyError, TypeError, ArithmeticError):
+        same = False
+    if not same:
+        return 'market_approval_changed'
+    try:
+        row = target_row(view, approval, area)
+    except (KeyError, TypeError, ArithmeticError):
+        row = None
+    if row is None or row['row_id'] != candidate.get('row_id') or row.get('price_krw') != candidate.get('price_krw'):
+        return 'finance_target_row_unverified'
+    return None
+
+
 def apply_candidate(envelope, command, *, snapshot=None, selected=None):
     if selected is not None and database_selection() != selected:
         raise SessionError('market_evidence_changed', 409)

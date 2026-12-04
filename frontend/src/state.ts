@@ -165,16 +165,36 @@ function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, no
   });
 }
 
-function restoreInputs(raw: string | null) {
-  if (!raw) return null;
+export type StoredReview = ReviewInputs & { case: z.infer<typeof reviewDraft>['case']; sourceSelection: SourceSelection | null };
+/** 보관 검토 읽기 결과(#303): 없음·정상·다른 저장 형식 판본·손상을 구분한다. */
+export type StoredReviewRead =
+  | { state: 'none' }
+  | { state: 'ok'; inputs: StoredReview }
+  | { state: 'version_mismatch'; version: string }
+  | { state: 'corrupt' };
+
+function readInputs(raw: string | null): StoredReviewRead {
+  if (!raw) return { state: 'none' };
+  let value: unknown;
   try {
-    const parsed = reviewDraft.safeParse(JSON.parse(raw));
-    if (!parsed.success) return null;
-    const { baseline, alternative, sourceSelection, ...context } = parsed.data;
-    return { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+    value = JSON.parse(raw);
   } catch {
-    return null;
+    return { state: 'corrupt' };
   }
+  // 판본이 없는 이전 저장본과 현재 판본은 그대로 받는다. 판본 값은 스키마가 지우기 전에 원문에서 본다.
+  const version = value && typeof value === 'object' && !Array.isArray(value) && 'version' in value
+    ? (value as { version: unknown }).version : undefined;
+  if (version !== undefined && typeof version !== 'string') return { state: 'corrupt' };
+  if (version !== undefined && version !== STORAGE_VERSION) return { state: 'version_mismatch', version };
+  const parsed = reviewDraft.safeParse(value);
+  if (!parsed.success) return { state: 'corrupt' };
+  const { baseline, alternative, sourceSelection, ...context } = parsed.data;
+  return { state: 'ok', inputs: { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null } };
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs };
+function restoreInputs(raw: string | null) {
+  const read = readInputs(raw);
+  return read.state === 'ok' ? read.inputs : null;
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs };

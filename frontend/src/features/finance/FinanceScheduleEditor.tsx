@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import type { ReviewRequest, Session } from '../../contracts';
@@ -218,8 +219,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
     setDraft(d => ({ ...d, payments: d.payments?.map((row, i) => i === index ? { ...row, ...update } : row) }));
     setError('');
   };
-  const input = (key: string, label: string, type = 'number', step = '1') => <input aria-label={label} type={type} min={type === 'number' ? '0' : undefined} step={step}
-    required value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} />;
+  const input = (key: string, label: string, type = 'number', step = '1') => type==='number' ? <GroupedNumberInput aria-label={label} decimals={step.includes('.')?step.split('.')[1].length:0} required value={draft.values[key] ?? ''} onRawChange={value=>change(key,value)}/> : <input aria-label={label} type={type} required value={draft.values[key] ?? ''} onChange={e=>change(key,e.target.value)}/>;
   return <form noValidate onSubmit={e => { e.preventDefault(); try {
     if (start !== draft.months[0] || end !== draft.months.at(-1)) throw Error('기간을 바꿨다면 먼저 월별 입력란을 갱신하세요.');
     const edited = applySchedule(request, draft, confirmed); setError(''); onEdit(edited);
@@ -242,7 +242,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
             <label>납부 항목<select value={payment.kind} onChange={e => changePayment(index, { kind: paymentKinds[e.target.selectedIndex] })}>
               {paymentKinds.map(kind => <option key={kind} value={kind}>{paymentLabels[kind]}</option>)}</select></label>
             <label>납부 월<input type="month" value={payment.month} onChange={e => changePayment(index, { month: e.target.value })} /></label>
-            <label>비율 (bps)<input inputMode="numeric" value={payment.bps} onChange={e => changePayment(index, { bps: e.target.value })} /></label>
+            <label>비율 (bps)<GroupedNumberInput value={payment.bps} onRawChange={value => changePayment(index, { bps:value })} /></label>
             <button type="button" onClick={() => setDraft(d => ({ ...d, payments: d.payments?.filter((_, i) => i !== index) }))}>납부 항목 삭제</button>
           </div>)}
           <button type="button" onClick={() => setDraft(d => ({ ...d, payments: [...(d.payments ?? []), { kind: 'deposit', month: '', bps: '' }] }))}>납부 항목 추가</button>

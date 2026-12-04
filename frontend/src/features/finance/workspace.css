@@ -182,3 +182,68 @@
 .peak-app .pf-comparison-scope strong { font-size:14px; }
 .peak-app .pf-comparison-scope small,.peak-app .pf-comparison-scope span { font-size:11px; color:#5f5e56; }
 .peak-app .pf-comparison-scope button { justify-self:start; padding-left:0; }
+.peak-app .pf-entry-note { font-size:13px; color:#5f5e56; margin:6px 0; }
+.peak-app .pf-input-required { display:block; color:#a84d1d; font-size:10px; text-align:right; }
+.peak-app .pf-input-unit { display:block; font-size:10px; color:#5f5e56; text-align:right; }
+.peak-app .pf-condition-edit input { font-variant-numeric:tabular-nums; }
+.peak-app .peak-main:has(.cv-review-workspace[data-workspace-page="finance"]:not([hidden])) { margin-block:0; align-self:start; }
+.peak-app .pf-entry-empty { margin-top:8px; display:flex; flex-direction:column; gap:4px; background:white; border:1px solid #e7e4dd; border-radius:10px; padding:18px; }
+.peak-app .pf-entry-empty strong { font-size:14px; }
+.peak-app .pf-entry-empty span { font-size:12px; color:#5f5e56; }
+/* Keep all workflow controls in place; historical results are visibly non-current. */
+.peak-app .pf-summary-controls .cv-finance-toolbar { flex-wrap:wrap; }
+.peak-app .pf-details:not([hidden]) { position:fixed; top:0; right:0; bottom:0; width:min(640px,calc(100vw - 20px)); overflow:auto; z-index:55; box-shadow:-12px 0 32px #26251e22; border-radius:12px 0 0 12px; padding:20px; background:white; }
+.peak-app .pf-details > .cv-head-row { position:sticky; top:-20px; background:white; z-index:2; padding:12px 0; }
+.peak-app .pf-comparison-layout { grid-template-columns:minmax(340px,422px) minmax(0,1fr); }
+.peak-app .pf-comparison-layout .pf-summary-controls,.peak-app .pf-comparison-layout .pf-scenario-select { grid-column:1/-1; }
+.peak-app .pf-comparison-layout .pf-scenario-select { display:flex; gap:20px; align-items:center; padding:10px 16px; }
+.peak-app .pf-comparison-layout .pf-comparison-scope { margin:0; padding:0; border:0; }
+.peak-app .pf-comparison-layout .pf-result-area { grid-column:1; grid-row:auto; min-width:0; background:white; padding:16px; border-radius:12px; }
+.peak-app .pf-comparison-layout .pf-scenario-content { grid-column:2; grid-row:auto; min-width:0; }
+.peak-app .pf-cashflow .pf-line-chart { max-height:170px; }
+.peak-app .pf-cashflow { gap:8px; }
+.peak-app .pf-cashflow .pf-balance-chart { padding:8px 12px; }
+.peak-app .pf-historical-results { background:#f5f2e9; border:1px solid #d8ccb9; border-radius:12px; padding:12px; }
+.peak-app .pf-historical-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.peak-app .pf-historical-kpis>div { display:grid; gap:4px; background:white; padding:10px; border-radius:8px; }
+.peak-app .pf-historical-kpis strong { font-variant-numeric:tabular-nums; font-size:18px; }
+@media(max-width:1100px) { .peak-app .pf-comparison-layout {grid-template-columns:1fr;} .peak-app .pf-comparison-layout .pf-scenario-content,.peak-app .pf-comparison-layout .pf-result-area{grid-column:1;} }
+
+/* Separate review context from analysis navigation. */
+.peak-app .pf-entry-actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; background:white; padding:16px; border-radius:12px; flex:1 0 100%; }
+.peak-app .pf-entry-actions>div { display:grid; gap:8px; }
+.peak-app .pf-entry-actions>div>div { display:flex; gap:8px; }
+.peak-app .pf-target-label { align-items:center; flex-wrap:wrap; }
+.peak-app .pf-target-label>span:first-child { display:grid; gap:2px; }
+.peak-app .pf-target-label small { font-size:10px; color:#77716a; }
+.peak-app .pf-target-menu { position:relative; }
+.peak-app .pf-target-options { position:absolute; top:calc(100% + 5px); left:0; width:170px; z-index:25; display:grid; gap:4px; padding:6px; border:1px solid #dedbd3; border-radius:8px; background:white; box-shadow:0 6px 16px #26251e22; }
+.peak-app .pf-target-options button { text-align:left; }
+.peak-app .pf-calc-state { color:#5f5e56; font-size:11px; }
+.peak-app .pf-chart-legend { flex-wrap:wrap; gap:5px 14px; }
+.peak-app .pf-chart-legend i { background:#a84d1d; }
+.peak-app .pf-chart-legend i.pf-dashed { background:none; border-top:2px dashed #85827b; }
+.peak-app .pf-chart-legend i.pf-shortage-key { background:#f3d4cc; height:9px; }
+.peak-app .pf-chart-legend i.pf-base-key { background:#85827b; }
+.peak-app .pf-liquidity-overview,.peak-app .pf-economics-comparison { padding:12px 16px; border-radius:12px; background:#fff; display:grid; gap:8px; }
+.peak-app .pf-liquidity-overview header,.peak-app .pf-economics-comparison header { position:static; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; background:transparent; box-shadow:none; padding:0; min-height:0; }
+.peak-app .pf-liquidity-overview small,.peak-app .pf-economics-comparison small { font-size:11px; color:#6d6258; }
+.peak-app .pf-liquidity-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.peak-app .pf-liquidity-grid>div { background:#f6f3ef; border-radius:6px; padding:8px; display:grid; gap:4px; }
+.peak-app .pf-liquidity-grid strong { font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.peak-app .pf-liquidity-grid span { font-size:10px; color:#6d6258; }
+.peak-app .pf-economics-row { display:grid; gap:3px; font-size:11px; }
+.peak-app .pf-bar-line { display:grid; grid-template-columns:42px minmax(0,1fr) 65px; gap:7px; align-items:center; }
+.peak-app .pf-bar-line b { text-align:right; font-variant-numeric:tabular-nums; }
+.peak-app .pf-bar-track { height:6px; background:#f0ede8; border-radius:3px; overflow:hidden; }
+.peak-app .pf-bar-track i { display:block; height:100%; background:#a84d1d; }
+.peak-app .pf-bar-track i.base { background:#85827b; }
+@media(max-width:900px){.peak-app .pf-liquidity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.peak-app .pf-entry-actions .pf-independent-area{border-left:0;padding-left:0}}
+
+.peak-app .pf-bar-track { position:relative; }
+.peak-app .pf-bar-track:after { content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#a6a29b; }
+.peak-app .pf-bar-track i {position:absolute;}
+
+.peak-app .pf-entry-actions .pf-independent-area {border-left:1px solid #dedbd3;padding-left:18px;}
+.peak-app .pf-entry-actions small {color:#67645e;font-size:12px;}
+.peak-app .pf-entry-primary {background:#543e35!important;color:white!important;border-color:#543e35!important;}

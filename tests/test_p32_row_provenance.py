@@ -1,7 +1,7 @@
-"""#299: market-price provenance is kept per price row and only dropped by a change to its own inputs.
+"""#299: 시장 가격 근거는 행별로 보존되고, 그 행의 입력이 바뀔 때만 제거된다.
 
-Fixture request: two housing types, one price row each, units agree with the products.
-  row-A: type S60, 100 units, price 10     row-B: type S85, 50 units, price 12
+기준 요청: 주택형 둘, 각각 가격 행 하나, 세대수는 product와 일치.
+  row-A: S60 100세대 가격 10     row-B: S85 50세대 가격 12
 """
 from copy import deepcopy
 
@@ -77,7 +77,7 @@ def test_editing_one_rows_price_drops_only_that_rows_provenance(pipeline):
     adopt_both(pipeline)
     assert sale_ref(pipeline) == GENERAL_SALE_MARKET
     request = edited(pipeline, lambda r: r['scenario']['price_rows'][1].update(price_krw=1400))
-    # B (the market assumption) is gone, A (an approval) stays; no market assumption is left -> reverted.
+    # B(시장 가정)는 사라지고 A(승인)만 남는다. 시장 가정이 하나도 없으므로 출처를 되돌린다.
     assert set(request['p32_price_adoptions']) == {'row-A'}
     assert 'p32_price_adoption' not in request
     assert sale_ref(pipeline) == GENERAL_SALE_USER
@@ -105,7 +105,7 @@ def test_two_market_rows_revert_the_reference_only_after_both_are_gone(pipeline)
 
 def test_unrelated_edits_keep_every_row_and_other_type_edits_drop_only_that_type(pipeline):
     adopt_both(pipeline)
-    # An unrelated budget note change touches neither price row nor housing type.
+    # 예산 메모 변경은 가격 행·주택형 어느 쪽도 건드리지 않는다.
     request = edited(pipeline, lambda r: r['budget']['base_evidence']['general_sale'].update(note='메모'))
     assert set(request['p32_price_adoptions']) == {'row-A', 'row-B'}
     assert request['p32_price_adoption']['row_id'] == 'row-B'
@@ -114,7 +114,7 @@ def test_unrelated_edits_keep_every_row_and_other_type_edits_drop_only_that_type
         product = r['plan']['products'][1]
         product.update(private_m2='86', supply_m2='126', contract_m2='126')
     request = edited(pipeline, widen_b)
-    # Only B's own housing type changed: A keeps its provenance, B loses it.
+    # B의 주택형만 바뀌었다: A는 근거를 유지하고 B는 잃는다.
     assert set(request['p32_price_adoptions']) == {'row-A'}
     assert 'p32_price_adoption' not in request
 
@@ -140,7 +140,7 @@ def test_forged_client_provenance_is_ignored(pipeline, template):
     assert 'p32_price_adoption' not in request and 'p32_price_adoptions' not in request
     adopt_both(pipeline)
     request = edited(pipeline, lambda r: r.update(p32_price_adoptions={'row-B': forged}, p32_price_adoption=forged))
-    # The server-owned record, not the forged one, survives.
+    # 위조 레코드가 아니라 서버가 가진 레코드가 남는다.
     assert request['p32_price_adoptions']['row-B'] == candidate('row-B', 1350, MARKET)
     assert request['p32_price_adoption'] == candidate('row-B', 1350, MARKET)
 
@@ -162,11 +162,11 @@ def test_provenance_keys_never_reach_the_model_binding(pipeline):
     assert 'p32_price_adoptions' in adopted
     assert model_request(adopted).keys() == model_request(bare).keys()
     assert 'p32_price_adoptions' not in model_request(adopted)
-    # Same model inputs apart from the two prices: compare after restoring them.
+    # 두 가격만 다르므로 원래 값으로 되돌려 모델 입력을 같게 만든 뒤 비교한다.
     restored = deepcopy(adopted)
     restored['scenario']['price_rows'] = deepcopy(bare['scenario']['price_rows'])
     restored['scenario']['version'] = bare['scenario']['version']
     restored['budget'] = deepcopy(bare['budget'])
     with_keys, without = binding(restored), binding(bare)
-    # input_hash covers the whole request (including provenance) by design; the model binding must not move.
+    # input_hash는 근거 키를 포함한 요청 전체를 덮는 것이 원래 설계다. 모델 binding은 움직이면 안 된다.
     assert {k: v for k, v in with_keys.items() if k != 'input_hash'} == {k: v for k, v in without.items() if k != 'input_hash'}

@@ -179,9 +179,48 @@ class PostgresIntegrationTest(unittest.TestCase):
 
         with psycopg.connect(dsn) as blocker:
             blocker.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
+            # Reads use MVCC, while writes still honor the writer protocol.
+            self.assertEqual(app_service.get(pid)['forecast_version'], 2)
             with self.assertRaises(psycopg.errors.LockNotAvailable):
-                app_service.get(pid)
-        app_service.revise(pid, {"expected_version": 2, "snapshot": {}, "reason": "app write"})
+                app_service.revise(pid, {"expected_version": 2, "snapshot": {}, "reason": "blocked"})
+        with app_repository.read(pid) as snapshot:
+            self.assertEqual(list(snapshot['projects']), [pid])
+            self.assertEqual(snapshot['projects'][pid]['changes'], [])
+            app_service.revise(pid, {"expected_version": 2, "snapshot": {}, "reason": "concurrent write"})
+            self.assertEqual(snapshot['projects'][pid]['forecast_version'], 2)
+        self.assertEqual(app_service.get(pid)['forecast_version'], 3)
+        from concurrent.futures import ThreadPoolExecutor
+        def revise_once():
+            try:
+                app_service.revise(pid, {"expected_version": 3, "snapshot": {}, "reason": "race"})
+                return 'updated'
+            except ManagementError as error:
+                return error.status
+        with ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(list(pool.map(lambda _: revise_once(), range(2))), ['updated', 409])
+        with app_repository.for_workspace('a' * 64).read(b['id']) as snapshot:
+            self.assertEqual(snapshot['projects'], {})
+        # Other-project growth must not broaden project/history read SQL.
+        for index in range(20):
+            unrelated = registration()
+            unrelated['proposal_id'] = f'unrelated-{index}'
+            bob.register(unrelated)
+        queries = []
+        class TracedConnection(psycopg.Connection):
+            def execute(self, query, params=None, **kwargs):
+                queries.append((str(query), params))
+                return super().execute(query, params, **kwargs)
+        traced = PostgresRepository(lambda: TracedConnection.connect(app_dsn))
+        with traced.read(pid) as snapshot:
+            self.assertEqual(list(snapshot['projects']), [pid])
+            self.assertEqual(snapshot['projects'][pid]['changes'], [])
+        selects = [(query, params) for query, params in queries if query.startswith('SELECT') and 'management.' in query]
+        self.assertEqual(len(selects), 3)
+        self.assertIn('AND project_id=%s', selects[0][0])
+        self.assertEqual(selects[0][1], ['', pid])
+        self.assertTrue(all('ANY(%s)' in query and params[1] == [pid] for query, params in selects[1:]))
+        self.assertFalse(any('LOCK TABLE' in query or 'change_events' in query for query, _ in queries))
+        app_service.revise(pid, {"expected_version": 4, "snapshot": {}, "reason": "app write"})
 
         from services.management.postgres_server import create_server
 

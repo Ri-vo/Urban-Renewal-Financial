@@ -56,7 +56,14 @@ def request(server, path, *, cookie=None, method='GET', body=None, overrides=Non
             headers[name] = value
     conn = HTTPConnection('127.0.0.1', server.server_port, timeout=15)
     try:
+        # Send these small fixture headers/body together. Header-only ingress
+        # rejection can otherwise close before http.client's separate body send
+        # and produce a Windows TCP reset instead of the asserted HTTP reply.
+        chunks, send = [], conn.send
+        conn.send = chunks.append
         conn.request(method, path, body, headers)
+        conn.send = send
+        conn.send(b''.join(chunks))
         response = conn.getresponse()
         payload = response.read()
         if response.getheader('Content-Type', '').startswith('application/json'):

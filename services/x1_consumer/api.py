@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(201,data)
             elif parsed.path.startswith('/api/x1/sessions/') and parsed.path.endswith('/commands'):
                 session_id=parsed.path[len('/api/x1/sessions/'):-len('/commands')]
-                data=self.store().command(session_id,body)
+                data=self.store().command(session_id,body,wait_for=self.wait_for_operation)
                 self.respond(200,data)
             elif parsed.path=='/api/x1/compare':
                 required={'baseline_session_id','alternative_session_id','baseline_event_version','alternative_event_version'}
@@ -131,6 +131,9 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(error.status,{'error':error.code})
         except Exception:
             self.respond(500,{'error':'session_operation_failed'})
+
+    def wait_for_operation(self, event):
+        event.wait()
 
     def do_DELETE(self):
         try:

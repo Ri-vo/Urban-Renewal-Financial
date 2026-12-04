@@ -30,17 +30,21 @@ class SessionStore:
             if len(self._sessions) >= self.max_sessions:
                 raise SessionError('session_capacity',503)
             pipeline = self.factory(case) if build is None else build()
-            session_id=uuid4().hex
             view = pipeline.view()
-            self._sessions[session_id]=pipeline
-            self._commands[session_id]={}
-            self._jobs[session_id]={}
-            self._events[session_id]=0
-            self._risk[session_id]={}
-            self._stress[session_id]={}
-            if build is None and case in ('synthetic', 'manual', 'illustrative'):
-                self._rebinds[session_id] = {}
-            return dict(session_id=session_id,event_version=0,view=view)
+            return self._insert(pipeline, view, rebindable=build is None and case in ('synthetic', 'manual', 'illustrative'))
+
+    def _insert(self, pipeline, view, *, rebindable=False):
+        """Register a server-owned, already validated pipeline while holding _lock."""
+        if len(self._sessions) >= self.max_sessions:
+            raise SessionError('session_capacity', 503)
+        session_id = uuid4().hex
+        self._sessions[session_id] = pipeline
+        self._commands[session_id], self._jobs[session_id] = {}, {}
+        self._events[session_id] = 0
+        self._risk[session_id], self._stress[session_id] = {}, {}
+        if rebindable:
+            self._rebinds[session_id] = {}
+        return dict(session_id=session_id, event_version=0, view=view)
 
     def rebind(self, origin_id, origin_event, operation_id, selection, build):
         """Create once from the confirmed input event, with no mutation of the origin."""
@@ -265,7 +269,7 @@ class SessionStore:
                     self._stress[sid].pop(operation_id, None)
             raise
 
-    def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None):
+    def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, wait_for=None):
         body = deepcopy(body)
         if not isinstance(body, dict) or not isinstance(body.get('operation_id'), str):
             raise SessionError('invalid_command')
@@ -284,7 +288,7 @@ class SessionStore:
                     break
                 if pending[0] != fingerprint:
                     raise SessionError('operation_id_conflict', 409)
-            pending[1].wait()
+            (wait_for or (lambda event: event.wait()))(pending[1])
         try:
             return self._command(session_id, body, market_price_resolver=market_price_resolver,
                                  pf_resolver=pf_resolver)

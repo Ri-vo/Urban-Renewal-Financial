@@ -1,0 +1,30 @@
+.peak-app .peak-main .cv-review-workspace[data-workspace-page="spatial"] { gap:16px; }
+.peak-app .cv-review-workspace[data-workspace-page="spatial"] .peak-page-heading h1 { font-size:30px; line-height:1.25; }
+.peak-app .cv-review-workspace[data-workspace-page="spatial"] .cv-review-context { gap:12px 24px; padding:12px 16px; }
+.peak-app .cv-spatial-workspace:not([hidden]) { display:grid; gap:16px; }
+.peak-app .cv-spatial-grid { display:grid; grid-template-columns:minmax(288px, 1fr) minmax(0, 1.85fr); gap:16px; align-items:start; }
+.peak-app .cv-spatial-card { display:grid; gap:12px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:var(--radius-inset); }
+.peak-app .cv-spatial-card .cv-h2 { font-size:19px; line-height:26px; }
+.peak-app .cv-spatial-card .cv-label { font-size:14px; }
+.peak-app .cv-spatial-card .cv-tech, .peak-app .cv-spatial-next .cv-tech { font-size:13px; line-height:20px; }
+.peak-app .cv-spatial-edit[data-quick-dirty="false"]:has(> .cv-development-editor[open]) > .cv-spatial-quick { display:none; }
+.peak-app .cv-spatial-table-wrap { overflow-x:auto; }
+.peak-app .cv-table.cv-spatial-table { min-width:0; font-size:14px; }
+.peak-app .cv-table.cv-spatial-table :is(th,td) { padding:9px 8px; border-bottom:1px solid var(--line); border-radius:0; }
+.peak-app .cv-table.cv-spatial-table th:first-child { width:41%; white-space:normal; }
+.peak-app .cv-table.cv-spatial-table :is(th,td):not(:first-child) { text-align:right; }
+.peak-app .cv-table.cv-spatial-table td.cv-spatial-changed { font-weight:700; }
+.peak-app .cv-spatial-table sup { margin-inline-start:4px; color:var(--muted); font-size:10px; }
+.peak-app .cv-spatial-missing { color:var(--muted); }
+.peak-app .cv-spatial-comparison > .cv-link-button { justify-self:start; min-height:28px; }
+.peak-app .cv-spatial-next { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.peak-app .cv-spatial-evidence { display:grid; gap:4px; }
+.peak-app .cv-spatial-disclosure { padding:8px 0; border-top:1px solid var(--line); }
+.peak-app .cv-spatial-disclosure > summary { width:fit-content; cursor:pointer; color:var(--accent); font-size:14px; font-weight:600; }
+.peak-app .cv-spatial-disclosure[open] > summary { margin-bottom:10px; }
+.peak-app .cv-spatial-disclosure > .cv-panel { padding:12px 16px; }
+.peak-app .cv-spatial-disclosure > form fieldset { min-width:0; }
+.peak-app .cv-spatial-disclosure > form .fields { grid-template-columns:repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+@media (max-width:1050px) {
+  .peak-app .cv-spatial-grid { grid-template-columns:minmax(0,1fr); }
+}

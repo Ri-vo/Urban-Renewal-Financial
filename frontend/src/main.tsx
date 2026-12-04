@@ -46,6 +46,7 @@ import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/canvas.css';
 import './features/finance/workspace.css';
+import './features/spatial-studio/workspace.css';
 import { proposalRunNotice, recordProposalRun } from './features/deal-pipeline/pipeline';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
@@ -242,6 +243,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     screeningTemplate.current = next.view;
     baseline.current = structuredClone(next.view.request);
     baselinePlan.current = capturePlan(next, baseline.current);
+    if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
     setCaseName(example);
     setTargetMenuOpen(false);
     setFinanceMode('finance');
@@ -264,7 +266,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setLastRun(reviewState.currentResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '사업지를 연결했습니다. 확인된 조건을 기준안과 대안에 동일하게 반영했습니다. 미확인 조건은 별도로 입력하세요.');
+    setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -397,10 +399,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (issue) throw new Error(issue);
   }
 
-  async function refresh(base: Session) {
+  async function refresh(base: Session, keepFootprintDraft = false) {
     setSession(hideResult(base));
     setNeedsRefresh(true);
-    publish(hideResult(await api.refresh(base)), base);
+    const refreshed = hideResult(await api.refresh(base));
+    publish(refreshed, base);
+    if (keepFootprintDraft && footprintDraft !== null && footprintDraft !== (planFootprint(refreshed.view.request) ?? '')) {
+      setFootprintDraft(footprintDraft);
+    }
     setMessage('현재 서버 상태 조회 완료 · 현재 입력으로 다시 계산하세요.');
   }
 
@@ -583,15 +589,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>}
     </div>
     {session && reviewStage && !financeActive && <section className="cv-review-context" aria-label="현재 검토 대상">
-      <div><span>{entryMode === 'assumed' ? '사업지 미연결' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
+      <div><span>{entryMode === 'assumed' ? '사업지 미연결' : page === 'spatial' ? '검토 사업지' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
         <strong>{reviewLabel}</strong></div>
-      <div><span>{page === 'screening' ? '자료 범위' : '현재 계산에 쓰는 개발안'}</span>
+      <div><span>{page === 'screening' ? '자료 범위' : '적용 개발안'}</span>
         <strong>{page === 'screening' ? (project ? `사업지 기록 · ${project.catalog_date}` : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정')
           : '현재 개발안 · 판본 ' + planVersion}</strong></div>
-      <p>{page === 'spatial' ? '기준안 (A)은 최초 입력입니다. 적용한 수정안 (B)을 사업수지에서 계산합니다.'
-        : project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
-        : financeActive ? '기준 시나리오는 읽기 전용이며, 현재 개발안의 분석 조건을 검토합니다.'
-        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>
+      {page !== 'spatial' && <p>{project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
+        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>}
     </section>}
     <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
       role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
@@ -702,27 +706,43 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
     {!session && !saved && page !== 'atlas' && !financeActive && <EmptyReview busy={busy} onStart={startAssumed} />}
-    <div hidden={page !== 'spatial'}>
-      {representativeParcel && <button type="button" className="peak-button"
-        onClick={() => updateSpatialSelection(representativeParcel)}>지역 대표 필지를 공간 조회 대상으로 선택</button>}
-      <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
-        onArea={(reference, selection) => setSelectedParcelArea(reference === null ? undefined : { reference, selection })} />
-      <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
-      {project && <ProjectReviewEvidence project={project} page="spatial" session={session} />}
-      {session && <DevelopmentEditor key={editKey} request={session.view.request}
-        project={project} selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.reference : undefined}
-        locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
-        onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />}
+    <div className="cv-spatial-workspace" hidden={page !== 'spatial'}>
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
-        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
-        financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+        footprint={footprint} pending={draftBlocked || busy || needsRefresh} applying={busy}
+        locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
+        financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare}
+        onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
         onApply={() => {
           const request = session.view.request;
           if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
-          void task(() => mutate(session, { operation: 'edit', request: withFootprintAssumption(request, footprint) }));
+          void task(() => mutate(session, { operation: 'edit', request: withFootprintAssumption(request, footprint) }),
+            '수정안을 적용하지 못했습니다. 입력을 유지했습니다. 현재 검토를 다시 불러온 뒤 적용 상태를 확인하세요.');
         }}
-        onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(async () => { await compare(session); })} />}
+        onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}
+        onCompare={() => void task(async () => { await compare(session); })}
+        recovery={needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session, true),
+          '현재 검토를 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
+        developmentEditor={<DevelopmentEditor key={editKey} request={session.view.request}
+          project={project} selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.reference : undefined}
+          locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
+          onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />} />}
+      {page === 'spatial' && <div className="cv-spatial-evidence" key={session?.session_id}>
+        {project && <details className="cv-spatial-disclosure"><summary>개발안 근거</summary>
+          <ProjectReviewEvidence project={project} page="spatial" session={session} />
+        </details>}
+        {(spatialSelection || representativeParcel) && <details className="cv-spatial-disclosure">
+          <summary>{spatialSelection ? `필지 분석 · ${spatialSelection.split(',').length}필지` : '필지 분석 · 지역 대표 필지'}</summary>
+          {representativeParcel && spatialSelection !== representativeParcel && <button type="button" className="peak-button"
+            onClick={() => updateSpatialSelection(representativeParcel)}>지역 대표 필지 선택</button>}
+          {spatialSelection && <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
+            onArea={(reference, selection) => setSelectedParcelArea(reference === null ? undefined : { reference, selection })} />}
+        </details>}
+        {spatialSelection && <details className="cv-spatial-disclosure" key={spatialSelection}><summary>건축물 공공자료</summary>
+          <BuildingHubPanel selection={spatialSelection} />
+        </details>}
+      </div>}
     </div>
+
     <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
       {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><span><small>검토 대상</small><strong>{reviewLabel} / 개발안 v{planVersion}</strong></span><div className="pf-target-menu"><button type="button" aria-expanded={targetMenuOpen} aria-controls="pf-target-options" disabled={switchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)}>검토 대상 변경 ▾</button>{targetMenuOpen && <div id="pf-target-options" className="pf-target-options"><button type="button" disabled={switchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) navigate('atlas'); else onOpenCandidate?.();}}>사업지 기반 분석</button><button type="button" disabled={switchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else onOpenIndependent?.();}}>직접 조건 입력</button></div>}</div><span className="pf-calc-state">{draftBlocked ? '재산정 필요' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || accountDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>{lastRun || currentResult ? "재산정" : "산정"}</button>}</div></div>}
       <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>

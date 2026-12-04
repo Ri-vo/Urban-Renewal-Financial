@@ -64,7 +64,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
     <p>{page === 'spatial' ? '초기 개발안에 연결된 값과 인허가 문서의 참고 수치를 확인할 수 있습니다.'
       : '공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.'}</p>
     {page === 'spatial' && project.basic_information?.fields['공급 예정 세대수'] != null &&
-      <p>카탈로그 공급 예정 {project.basic_information.fields['공급 예정 세대수']}세대 · {project.catalog_date}
+      <p>카탈로그 참고값 · 공급 예정 {project.basic_information.fields['공급 예정 세대수']}세대 · {project.catalog_date}
         {evidenceUrl(project.basic_information.source_url) && <> · <a href={project.basic_information.source_url}
           target="_blank" rel="noopener noreferrer">카탈로그 원천</a></>}</p>}
     {page === 'spatial' && project.vicinity && <p>카탈로그 지번 참고 · {project.vicinity}</p>}

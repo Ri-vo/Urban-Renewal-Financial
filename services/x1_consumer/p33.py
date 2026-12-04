@@ -112,7 +112,7 @@ class ReverseOperations:
 
     def baseline(self, session_id):
         with self.store._lock:
-            ref = self.store.baseline_reference(session_id)
+            ref = self.store.risk_baseline(session_id)
             view = self.store._check_risk_baseline(ref)['view']
         model = model_for(view)
         raw = model['request']

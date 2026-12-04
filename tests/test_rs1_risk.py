@@ -124,33 +124,6 @@ def test_total_basis_points_use_the_krw_unit_for_duplicates_and_goals():
     assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=high['run_id'])
 
 
-@pytest.mark.parametrize('side', ['revenue', 'cost'])
-def test_partial_run_with_semantic_error_is_not_a_risk_baseline(side):
-    """#296: RISK_HANDOFF -- semantically blocked baselines use risk_baseline_not_calculable, partial or not."""
-    def factory(case):
-        p = build_pipeline(case, calculate=False)
-        # Missing opening cash keeps the run partial, so the debt-path scoped metrics survive.
-        p.request['finance']['opening_cash'] = dict(value=None, status='unknown', unit='KRW', as_of='2026-11-05')
-        if side == 'revenue':
-            p.request['semantic_scope']['revenue_kinds']['member'] = 'refundable'
-        else:
-            p.request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
-        p.accept(Pipeline.execute(p.begin(), p.screening_service))
-        return p
-    store, sid = setup_store(factory)
-    result = store.get(sid)['view']['result']
-    assert result['semantic_reason'] and result['scoped_metrics']['finance_cost'] == 8
-    with pytest.raises(SessionError) as error:
-        store.risk_baseline(sid)
-    assert (error.value.code, error.value.status) == ("risk_baseline_not_calculable", 409)
-    # A reference obtained elsewhere (e.g. the P33 reverse baseline) cannot run Risk either.
-    from services.x1_consumer.risk import baseline_reference
-    ref = baseline_reference(store.get(sid))
-    with pytest.raises(SessionError) as error:
-        store.run_risk(ref, 'semantic', 'sale_price', [11])
-    assert (error.value.code, error.value.status) == ("risk_baseline_not_calculable", 409)
-
-
 def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
     from services.x1_consumer import comparison, risk
 

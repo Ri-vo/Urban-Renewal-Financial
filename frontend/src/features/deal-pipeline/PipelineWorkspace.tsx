@@ -95,7 +95,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const overviews = new Map(cases.map(deal => [deal.local_deal_id,
     proposalOverview({ getItem: key => sessionStorage.getItem(key) }, deal.local_deal_id)] as const));
   const heldCount = Array.from(overviews.values()).some(item => item.state === 'unavailable')
-    ? null : Array.from(overviews.values()).filter(item => item.decision === '보류').length;
+    ? null : Array.from(overviews.values()).filter(item => item.decisionCode === 'hold').length;
   const active = cases.find(deal => deal.local_deal_id === pipeline.activeId);
   const referenceCases = cases.map(deal => {
     const issue = identityIssues.get(deal.local_deal_id);

@@ -1,4 +1,5 @@
 import { ProjectEvidenceStatus } from './ProjectReviewEvidence';
+import { RegionalEvidence } from '../evidence/RegionalEvidence';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { MarketLocation } from '../market/geographic-contract';
@@ -61,13 +62,15 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
   const [lookup, setLookup] = useState<{ source?: Source; error?: 'unavailable' | 'failed' }>({});
+  const [adoptSupply, setAdoptSupply] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const evidenceCatalogId = record?.regional_catalog_id ?? catalogId;
   const [membershipRetry, setMembershipRetry] = useState(0);
   useEffect(() => {
     const request = new AbortController();
     if (!catalogId && (!siteId || connectLock)) return;
-    void api.projectSource(catalogId ?? { siteId: siteId! }, request.signal).then(
+    void api.projectSource(evidenceCatalogId ?? { siteId: siteId! }, request.signal).then(
       reply => {
         if (request.signal.aborted) return;
         const matched = catalogId
@@ -79,7 +82,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         ? 'unavailable' : 'failed' }); },
     );
     return () => request.abort();
-  }, [api, catalogId, siteId, siteVersion, connectLock, retry]);
+  }, [api, catalogId, evidenceCatalogId, siteId, siteVersion, connectLock, retry]);
   useEffect(() => {
     heading.current?.focus();
     if (!catalogId) return;
@@ -99,6 +102,8 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const marker = atlasProjects?.projects.find(item => item.record.catalog_id === catalogId);
   const boundaries = atlasProjects?.boundaries.filter(item => item.catalog_id === catalogId) ?? [];
   const source = record?.source_snapshot;
+  const sourceName = record?.regional_source ? '지역 정비사업 자료' : '국토교통부 전국 도시정비사업 CSV';
+  const sourceUrl = evidenceUrl(typeof record?.regional_source?.source_url === 'string' ? record.regional_source.source_url : source?.url);
   const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
   const marketLocation = {
@@ -117,7 +122,8 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     const site = selected?.records?.[0];
     if (!selected || !site || !project || !confirmed) return;
     onSource({ source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: selected.snapshot_id,
-      site_id: site.site_id, use_fallback: false, confirm_assumptions: true }, selected, selected);
+      site_id: site.site_id, use_fallback: false, confirm_assumptions: true,
+      ...(adoptSupply ? { regional_assumptions: ['total_units'] as ['total_units'] } : {}) }, selected, selected);
   }
   return <section className="cv-surface cv-atlas-detail" aria-label="사업지 상세">
     <div className="cv-head-row"><h3 ref={heading} tabIndex={-1}>{record?.raw_fields['구역명칭'] || registered?.name || '이름 미확인 후보'}</h3>
@@ -132,6 +138,10 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
             {switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}</> : <>
             <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
               onChange={event => setConfirmed(event.target.checked)} /> 기록된 사업지와 검토 자료의 범위를 확인했습니다.</label>
+            {project.regional_evidence?.assumptions.total_units && <label className="cv-atlas-confirm">
+              <input type="checkbox" checked={adoptSupply} disabled={busy}
+                onChange={event => setAdoptSupply(event.target.checked)} /> 공급 {project.regional_evidence.assumptions.total_units.value.toLocaleString('ko-KR')}세대를 분석 가정으로 사용
+            </label>}
             <button type="button" className="primary" disabled={busy || !confirmed} onClick={connect}>
               {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
             </button>
@@ -166,7 +176,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     {record && source && <details><summary>카탈로그·위치 자료 출처와 판본</summary>
       <dl className="cv-project-facts">
       <div><dt>원천 기록의 사업 단계</dt><dd>{record?.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
-      <div><dt>원천</dt><dd>{evidenceUrl(source.url) ? <a href={evidenceUrl(source.url)!} target="_blank" rel="noopener noreferrer">국토교통부 전국 도시정비사업 CSV</a> : '국토교통부 전국 도시정비사업 CSV'}</dd></div>
+      <div><dt>원천</dt><dd>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceName}</a> : sourceName}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
       <div><dt>카탈로그 검토 상태</dt><dd>{project?.identity_conflict ? '공식 사업 식별 자료 충돌'
         : project?.assessment?.identity?.status === 'verified' ? '공식 기관 사업 기록 연결'
@@ -181,6 +191,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     {project?.assessment && <details><summary>연결 자료 현황 · {Object.values(project.assessment).filter(item =>
       item.status === 'missing' || item.status === 'unavailable').length}개 항목 확인 필요</summary>
       <ProjectEvidenceStatus project={project} /></details>}
+    {project && <RegionalEvidence project={project} />}
     {project?.identification && <details><summary>연결된 자료 확인 · {project.identification.state === 'ready'
       ? `${project.identification.relationships.length}건` : '조회 불가'}</summary>
       <p>사업지 연결 근거입니다. 후보·참고 자료는 공식 경계나 금융 약정의 확인이 아닙니다.</p>

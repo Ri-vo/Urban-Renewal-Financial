@@ -35,7 +35,8 @@ export function developmentDraft(request: ReviewRequest) {
   return {
     references: { parcel: refs.filter(id => id.startsWith('parcel-area|')),
       footprint: refs.filter(id => id.startsWith('planning-footprint|')),
-      gfa: refs.filter(id => id.startsWith('planning-gfa|')) },
+      gfa: refs.filter(id => id.startsWith('planning-gfa|')),
+      regionalFar: [] as string[] },
     area: Object.fromEntries(areaFields.map(([key]) => [key, input(key === 'construction_basis_area_m2' ? plan[key] : areas[key])])),
     bcrMode: areas.assumed_bcr_percent != null ? 'ratio' : 'area',
     bcr: input(areas.assumed_bcr_percent ?? areas.building_footprint_m2),
@@ -53,7 +54,8 @@ export type DevelopmentDraft = ReturnType<typeof developmentDraft>;
 export function developmentRequest(request: ReviewRequest, base: DevelopmentDraft, draft: DevelopmentDraft): ReviewRequest {
   const plan: ReviewRequest['plan'] = { ...request.plan, evidence_status: 'assumed' };
   plan.evidence_ids = [
-    ...((request.plan.evidence_ids as string[]) ?? []).filter(id => !/^(parcel-area|planning-footprint|planning-gfa)\|/.test(id)),
+    ...((request.plan.evidence_ids as string[]) ?? []).filter(id =>
+      !/^(parcel-area|planning-footprint|planning-gfa)\|/.test(id) && !base.references.regionalFar.includes(id)),
     ...Object.values(draft.references).flat(),
   ];
   const planningEditions = new Set([...draft.references.footprint, ...draft.references.gfa]
@@ -72,6 +74,7 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
     areas.building_footprint_m2 = draft.bcrMode === 'area' ? value(draft.bcr) : null;
   }
   const farChanged = base.farMode !== draft.farMode || base.far !== draft.far;
+  if (draft.farMode === 'ratio' && !areas.legal_site_area_m2) throw Error('용적률 계산에는 대지면적 가정이 필요합니다.');
   if (farChanged) {
     if (draft.farMode !== 'components' && !draft.far) throw Error('용적률 가정 또는 산정 연면적을 입력하세요.');
     areas.assumed_far_percent = draft.farMode === 'ratio' ? value(draft.far) : null;

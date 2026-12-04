@@ -6,6 +6,7 @@ import {
   candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
   type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
+import { RegionalEvidence } from './RegionalEvidence';
 
 const entries = { inspector: '후보 상세', screening: '자료 확인', brief: '판단 보고서' };
 const fieldLabels: Record<string, string> = {
@@ -148,6 +149,8 @@ export function EvidenceReader(props: ReaderProps) {
       <p className="bad">법적 적용 미판정 · 법적 상한 미확인</p>
       <p>{'source' in props ? 'Atlas에서 후보 자료를 열람합니다.' : `${entries[entry]}에서 열람 · 닫으면 검토 화면으로 돌아갑니다.`}</p>
       {projection?.state === 'available' && projection.notices?.comparison === 'available' && <PublishedNotices evidence={projection.notices} />}
+      {context && !stale && !unavailable && source?.project_review?.regional_evidence &&
+        <RegionalEvidence project={source.project_review} session={'session' in props ? props.session : undefined} />}
       {context && !stale && !unavailable && fields.length > 0 &&
         <label>확인할 관측 항목<select value={field} onChange={event => setField(event.target.value)}>
           {fields.map((key, index) => <option key={key} value={key}>{Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${index + 1}`}</option>)}

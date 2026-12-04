@@ -21,7 +21,7 @@ P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기
 - **Rule OFF.** Keep unapproved real rules inactive, legal status at `needs_expert`, and unknown thresholds null. A supported assumption-based scenario can still calculate.
 - **Finance safety.** Surface unsupported inputs and warnings, and suppress results when the current model cannot calculate. Scenario output carries no actual PF or distribution eligibility. See the [finance safety handoff](../x1_consumer/FINANCE_SAFETY_HANDOFF.md).
 
-## 등록 후보와 전국 후보의 기록 사업지 검토
+## 등록 후보와 카탈로그 후보의 기록 사업지 검토
 
 `GET /api/review/project-source?catalog_id=…`는 카탈로그 스냅샷과 원본 행 번호로 사업지를 조회하고
 `review-source-1`의 `response.project_review`에 결과를 반환한다. PostgreSQL 모드에서는 검토된 신원
@@ -37,6 +37,8 @@ P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기
   미연결 카탈로그 사업지는 `catalog:<catalog_id>`를 사용한다. 파일 모드는 카탈로그 정보만 제공한다.
 - `observations`와 `notices`는 열람용이다. 기존 `spatial` 및 `finance` 출처 목록과 DEV1 시작 입력은
   이전에 지원된 두 사례의 범위를 유지한다. 신규 관측이 Finance 입력을 바꾸지 않는다.
+- 지역 행은 `regional_evidence`에 원문 값, 단위, 의미, 결측 상태, 출처 판본과 대표 필지를 반환한다.
+  확인된 동일 사업의 지역 ID로 조회하면 전국의 기존 사업 ID와 스냅샷에 해당 지역 행의 열람 근거가 붙는다.
 
 `POST /api/review/sessions`의 기존 명시 확인 요청에 `catalog_id`를 추가하면 동일한
 사업지·자료 스냅샷을 다시 확인하고 기존 X1 세션을 생성한다. 이 경로는
@@ -48,6 +50,9 @@ P35의 조건 평가·프로필·P33/P34 연결 및 인계는 [기업 심사 기
 `catalog_id`가 없는 기존 명시 확인 요청은 과거 저장 입력의 재구성 및 회귀·호환성
 호출에 사용된다. 기존 가정의 출처와 보관 판본은 그대로 비교한다.
 월별 일정, 공사비 기준·지출 분해 및 금융 약정의 누락은 차단 상태와 null 결과를 유지한다.
+지역 세션의 명시적 `regional_assumptions=["total_units"]` 선택은 서버에서 조회한 호환 공급 총량만
+가정으로 적용한다. Spatial 편집은 서버가 확인한 지역 신축 용적률과 사용자 지정 대지면적으로 기존
+`assumed_far_percent`를 적용할 수 있다. 두 입력 모두 계획 승인 상태를 부여하지 않는다.
 
 프로젝트별 P32 자료는 검토 대상 이름을 표시하는 읽기 전용 참고 모드로 진입한다.
 현재 세션에서 가격을 채택하려면 기존 P32 공식 판본·비교 표본·승인·명시 확인 조건을 만족해야 한다.
@@ -287,6 +292,11 @@ The source PRJ WKT is used directly with `always_xy` to transform to WGS84; auto
 Atlas building and planning layer clients may request `view=map` to receive display attributes only. Building identity and planning provider identity, label, code, edition and geometry quality are included where present. Layer-level source metadata and response states remain available. Requests without `view` retain the full properties; other values return 400.
 
 ### GET /api/atlas/catalog
+
+PostgreSQL에서 `edition=regional`은 활성 지역 판본을, 정규 판본 ID는 해당 보관 판본을 조회한다.
+같은 `edition`을 `GET /api/atlas/projects`에 전달하면 해당 지역 판본의 검증된 대표점을 반환한다.
+대표점의 PNU는 Spatial 조회의 선택 대상으로 사용할 수 있으며 별도의 활성 필지 판본에서 집계한다.
+확인된 동일 사업은 지역 목록에서 중복을 제거하고 지역 대표점에는 기존 전국 ID를 유지한다.
 
 Read-only R6 MOLIT 15160169 historical snapshot search. Optional single parameters `q` (substring in name/province/city), `province`, `city`, `type`, `stage` (exact source values), `page` (1-based) and `page_size` (1–100, default 20). The response `atlas-r6-catalog-v1` includes `state` (`ready`, `empty`, or `stale`), source URL, SHA-256, reference and retrieval dates, total snapshot and filtered counts, pagination, and source-row keyed records. `stale` means more than 365 days after the reference date; it does not establish currency before then. Invalid queries return 400; unavailable or integrity-invalid snapshots return 503. Raw fields preserve recorded zeros and missing tokens; normalized `households` is null for missing and 0 for recorded zero. `confirmed_identity_only` is a dated, bounded identity review, not verified geometry or legal status. PNU, coordinates, geometry and legal area remain null, and legal verdict remains `needs_expert`. Records cannot create or select a finance Site.
 

@@ -313,16 +313,27 @@ def buildings(query, *, map_view=False):
     return result
 
 
-def catalog_snapshot(db, *, selection=None):
+def catalog_snapshot(db, *, selection=None, regional=False):
     """Resolve the active catalog or its exact predecessor."""
     from .atlas_catalog import legacy_edition
     from services.source_geo.edition_refs import Active, Exact, scoped_editions
 
     selection = Active() if selection is None else selection
-    selected = scoped_editions(db, ('catalog',), selection=selection).get('catalog')
+    from services.source_geo.regional_catalog import SCOPE, SOURCE_ID
+
+    scope = SCOPE if regional else 'catalog'
+    selected = scoped_editions(db, (scope,), selection=selection).get(scope)
+    if regional and not selected:
+        raise InventoryUnavailable('catalog_edition_unavailable')
     legacy_snapshot, legacy_count = legacy_edition()
     if selected and selected[0].edition_id != legacy_snapshot:
-        ref, _, metadata, validation = selected
+        ref, source_id, metadata, validation = selected
+        if source_id == SOURCE_ID:
+            source = dict(file=metadata['file'], url=metadata.get('url'), sha256=ref.sha256,
+                          reference_date=None, retrieved_at=None, encoding=metadata['encoding'],
+                          edition_id=ref.edition_id, source_id=source_id,
+                          record_count=validation['count'], aliases=metadata['aliases'])
+            return [], source, ref.edition_id, {}
         if not ref.reference_date or not ref.acquired_at or not validation.get('count'):
             raise InventoryUnavailable('catalog_snapshot_mismatch')
         source = dict(file='molit.csv', url=metadata['url'], sha256=ref.sha256,
@@ -348,7 +359,7 @@ def catalog_snapshot(db, *, selection=None):
     return manifest, dict(source, record_count=legacy_count), snapshot, reviews
 
 
-def catalog_record(ordinal, raw, source, reviews):
+def catalog_record(ordinal, raw, source, reviews, regional=None):
     from .atlas_catalog import R6
     item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
     review = reviews.get(ordinal)
@@ -358,6 +369,12 @@ def catalog_record(ordinal, raw, source, reviews):
                 review_evidence=review['evidence'] if review else None,
                 households=None if household in R6.MISSING else int(household),
                 coordinates=None, legal_site_area=None)
+    if regional is not None:
+        item.update(source_snapshot={key: value for key, value in source.items() if key != 'aliases'},
+                    catalog_id=f"{source['edition_id']}:{ordinal}",
+                    regional_source=regional['source'], regional_record_id=regional['record_id'],
+                    representative_location=regional['address']['location'],
+                    canonical_catalog_id=source['aliases'].get(str(ordinal), {}).get('catalog_id'))
     return item
 
 
@@ -371,9 +388,11 @@ def catalog(query, *, today=None):
         values = {k: v[0].strip() for k, v in params.items()}
         from services.source_geo.edition_refs import Active, Exact
         edition = values.get('edition')
-        if edition and not re.fullmatch(r'molit:15160169:[0-9a-f]{64}', edition):
+        from services.source_geo.regional_catalog import EDITION_PATTERN
+        if edition and edition != 'regional' and not re.fullmatch(EDITION_PATTERN, edition):
             raise ValueError()
-        selection = Exact(edition) if edition else Active()
+        selection = Exact(edition) if edition and edition != 'regional' else Active()
+        select_regional = bool(edition and (edition == 'regional' or edition.startswith('urf:regional-catalog:')))
         page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
         if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
@@ -388,34 +407,54 @@ def catalog(query, *, today=None):
     # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        _, source, snapshot, reviews = catalog_snapshot(db, selection=selection)
+        _, source, snapshot, reviews = catalog_snapshot(db, selection=selection, regional=select_regional)
         args = [snapshot]
         if values.get('q'):
             args.extend([values['q'].casefold()] * 3)
         for key in ('province', 'city', 'type', 'stage'):
             if values.get(key):
                 args.append(values[key])
+        regional = 'edition_id' in source
+        aliases = [int(key) for key in source.get('aliases', {})]
+        if aliases:
+            conditions.append('NOT (source_row=ANY(%s))')
+            args.append(aliases)
         where = ' AND '.join(conditions)
         total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
         offset = (page-1)*size
         rows = [] if offset >= total else db.execute(
             f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
             [*args, size, offset]).fetchall()
+        payloads = {}
+        if regional and rows:
+            payloads = dict(db.execute(
+                "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                (snapshot, [f'regional:{ordinal}' for ordinal, _ in rows])).fetchall())
         options = None
         if values.get('include_filters') == '1':
             options = filter_options(db.execute(
                 '''SELECT DISTINCT province,district,project_type,stage
-                   FROM catalog.redevelopment_projects WHERE snapshot_id=%s''',
-                (snapshot,)).fetchall())
-    output = [catalog_record(ordinal, raw, source, reviews) for ordinal, raw in rows]
-    stale = (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365)
+                   FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND NOT (source_row=ANY(%s))''',
+                (snapshot, aliases)).fetchall())
+    if regional and len(payloads) != len(rows):
+        raise InventoryUnavailable('catalog_snapshot_mismatch')
+    output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
+              for ordinal, raw in rows]
+    stale = bool(source['reference_date'] and
+                 (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365))
     response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
-            'state': 'stale' if stale else ('ready' if total else 'empty'), 'source': source,
+            'state': 'stale' if stale else ('ready' if total else 'empty'),
+            'source': {key: value for key, value in source.items() if key != 'aliases'},
             'total_snapshot_records': source['record_count'], 'total': total, 'page': page, 'page_size': size,
             'records': output, 'limitations': [
                 'Historical catalog observations; current status and coverage are unverified.',
                 'Identity-only review does not verify geometry, legal applicability or investment availability.',
                 'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}
+    if regional:
+        response['limitations'] = [
+            'Regional observations have distinct provider editions and reference dates.',
+            'Confirmed aliases are available by exact record ID; the national identity is canonical.',
+            'Representative points preserve research provenance and do not establish project boundaries.']
     if options is not None:
         response['filter_options'] = options
     return response

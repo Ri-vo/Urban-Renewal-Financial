@@ -571,8 +571,12 @@ class Handler(ApiHandler):
             if has_rebinding and (not isinstance(rebinding, dict)
                     or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id', 'fields'}):
                 raise SessionError('invalid_rebind_request')
+            has_regional_assumptions = 'regional_assumptions' in body
+            regional_assumptions = body.pop('regional_assumptions', None)
+            if has_regional_assumptions and ('catalog_id' not in body or has_rebinding):
+                raise SessionError('invalid_regional_assumption_selection')
             if 'catalog_id' in body:
-                from .project_review import build_project, inspect_project
+                from .project_review import adopt_regional_assumptions, build_project, inspect_project
                 from .selection import FIELDS
                 if (set(body) != FIELDS | {'catalog_id'}
                         or body['source_case'] != 'recorded' or body['use_fallback'] is not False
@@ -586,6 +590,9 @@ class Handler(ApiHandler):
                 if body['source_snapshot'] != source['snapshot_id'] or body['site_id'] != source['records'][0]['site_id']:
                     raise SessionError('source_snapshot_changed', 409)
                 context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
+                if has_regional_assumptions:
+                    adopt_regional_assumptions(source, request, regional_assumptions)
+                    context['regional_assumptions'] = regional_assumptions
                 if has_rebinding:
                     result = self.store().rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
                         rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
@@ -720,11 +727,16 @@ class Handler(ApiHandler):
             from .atlas_projects import query
             try:
                 self.check_origin()
-                if parsed.query:
+                options = parse_qs(parsed.query, keep_blank_values=True)
+                if options and (set(options) != {'edition'} or len(options['edition']) != 1):
                     return self.respond(400, {'error': 'invalid_query'})
-                return self.respond_atlas_display(200, query())
+                return self.respond_atlas_display(200, query(options['edition'][0]) if options else query())
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                if str(error) == 'invalid_catalog_query':
+                    return self.respond(400, {'error': 'invalid_query'})
+                return self.respond(503, {'error': 'atlas_projects_unavailable'})
             except ConnectionError:
                 return
             except Exception:

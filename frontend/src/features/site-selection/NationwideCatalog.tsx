@@ -70,6 +70,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
 }) {
   const cache = useRef(new Map<string, { first: Reply; rows: CatalogRecord[] }>());
   const [request] = useState(() => new LatestRequest());
+  const [sourceScope, setSourceScope] = useState('national');
   const [draft, setDraft] = useState<CatalogQuery>({});
   const [query, setQuery] = useState<CatalogQuery>({});
   const [page, setPage] = useState(1);
@@ -84,6 +85,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const [comparison, setComparison] = useState<DiscoveryRow[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
+  const requestedEdition = pinnedEdition ?? (sourceScope === 'regional' ? 'regional' : undefined);
   const scansCatalog = (!!location || !!review) && review !== 'unavailable' && review !== 'unknown';
   const serverPage = scansCatalog ? 1 : page;
 
@@ -91,17 +93,17 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     if (!active) return;
     setState('loading');
     void request.run(async signal => {
-      const cacheKey = JSON.stringify([query, pinnedEdition ?? '', serverPage, scansCatalog]);
+      const cacheKey = JSON.stringify([query, requestedEdition ?? '', serverPage, scansCatalog]);
       const cached = cache.current.get(cacheKey);
       if (cached) return cached;
-      const first = await api.catalog({ ...query, edition: pinnedEdition, page: serverPage,
+      const first = await api.catalog({ ...query, edition: requestedEdition, page: serverPage,
         page_size: scansCatalog ? 100 : pageSize, include_filters: 1 }, signal);
       if (!scansCatalog || first.total <= first.page_size) {
         const value = { first, rows: first.records };
         cache.current.set(cacheKey, value);
         return value;
       }
-      const edition = 'molit:15160169:' + first.source.sha256;
+      const edition = first.source.edition_id ?? 'molit:15160169:' + first.source.sha256;
       const rows = [...first.records];
       const lastPage = Math.ceil(first.total / first.page_size);
       for (let next = 2; next <= lastPage; next += 2) {
@@ -124,12 +126,12 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       setOptions(first.filter_options);
       setRecords(rows);
       setState('ready');
-      onCatalogEdition('molit:15160169:' + first.source.sha256);
+      onCatalogEdition(first.source.edition_id ?? 'molit:15160169:' + first.source.sha256);
     });
     return () => request.invalidate();
-  }, [active, api, onCatalogEdition, pinnedEdition, query, retry, request, scansCatalog, serverPage]);
+  }, [active, api, onCatalogEdition, requestedEdition, query, retry, request, scansCatalog, serverPage]);
 
-  const edition = reply && 'molit:15160169:' + reply.source.sha256;
+  const edition = reply && (reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256);
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projects, edition), [projects, edition]);
   const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
     && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
@@ -192,6 +194,9 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   }
 
   return <div className="atlas-discovery">
+    <label>자료 선택 <select value={sourceScope} onChange={event => {
+      setSourceScope(event.target.value); resetPage(); setReply(undefined); setRecords(undefined); setState('loading');
+    }}><option value="national">전국</option><option value="regional">지역 자료</option></select></label>
     <form aria-label="사업지 검색" className="atlas-discovery-form" onSubmit={event => {
       event.preventDefault(); resetPage(); setQuery({ ...draft });
     }}>

@@ -59,6 +59,8 @@ const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
 
 function projectMarketLocation(project?: Session['view']['source']['project_review']): MarketLocation | undefined {
+  const regional = project?.regional_evidence?.address.location.location;
+  if (regional) return { pnus: [regional.pnu], label: '지역 사업 대표 필지 주변 시장' };
   const fields = project?.basic_information?.fields;
   const region = [fields?.['시도'], fields?.['시군구']].filter(Boolean).join(' ');
   return region ? { region } : undefined;
@@ -273,7 +275,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
-      const restoredA = migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection);
+      const migratedA = migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection);
+      const regional = next.view.source.project_review?.regional_evidence;
+      const refs = Array.isArray(migratedA.plan.evidence_ids) ? migratedA.plan.evidence_ids : [];
+      const regionalParcel = regional && refs.some(ref => typeof ref === 'string' && ref.startsWith('parcel-area|'));
+      const restoredA = regionalParcel ? {
+        ...migratedA,
+        plan: { ...migratedA.plan,
+          evidence_ids: refs.filter(ref => typeof ref !== 'string' || (!ref.startsWith('parcel-area|') &&
+            ref !== regional.assumptions.assumed_far_percent?.evidence_id)),
+          areas: { ...(migratedA.plan.areas as Record<string, unknown>), legal_site_area_m2: null,
+            assumed_far_percent: null, assumed_bcr_percent: null },
+        },
+      } : migratedA;
       const restoredB = migrateLegacySelection(inputs.restoreB, next.view.request, inputs.sourceSelection);
       if (!sameInputContext(restoredA, next.view.request) ||
           !sameInputContext(restoredB, next.view.request)) {
@@ -447,6 +461,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }, [entryRequest]);
 
   const project = session?.view.source.project_review;
+  const representativeParcel = project?.regional_evidence?.address.location.location?.pnu;
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
   const reviewLabel = caseName === 'illustrative' || (!session?.source_selection && caseName === 'synthetic') ? '가상 시뮬레이션' : entryMode === 'assumed' ? '독립 가정 분석'
     : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
@@ -669,7 +684,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
         {(!session || screeningTab === 'status') && <>
-          {project && <ProjectReviewEvidence project={project} page="screening" />}
+          {project && <ProjectReviewEvidence project={project} page="screening" session={session} />}
           <CandidateSummary session={session} />
         </>}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
@@ -688,10 +703,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
     {!session && !saved && page !== 'atlas' && !financeActive && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
+      {representativeParcel && <button type="button" className="peak-button"
+        onClick={() => updateSpatialSelection(representativeParcel)}>지역 대표 필지를 공간 조회 대상으로 선택</button>}
       <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
         onArea={(reference, selection) => setSelectedParcelArea(reference === null ? undefined : { reference, selection })} />
       <BuildingHubPanel key={spatialSelection} selection={spatialSelection} />
-      {project && <ProjectReviewEvidence project={project} page="spatial" />}
+      {project && <ProjectReviewEvidence project={project} page="spatial" session={session} />}
       {session && <DevelopmentEditor key={editKey} request={session.view.request}
         project={project} selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.reference : undefined}
         locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}

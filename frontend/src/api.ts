@@ -369,9 +369,13 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       const reply = await request(sourceSchema, '/api/review/project-source?' + query,
         signal, 'GET', undefined, projectTimeoutMs);
       const source = reply.response;
+      const project = source.project_review;
+      const regional = project?.regional_evidence;
+      const linked = regional?.catalog_id === reference &&
+        regional?.identity_relationship.catalog_id === project?.catalog_id;
       checkBinding(reply.fixture_case === 'recorded' && !reply.simulated && source.mode === 'recorded' &&
-        source.project_review && source.records?.length === 1 &&
-        (byCatalog ? source.project_review.catalog_id === reference : source.records[0].site_id === reference.siteId));
+        project && source.records?.length === 1 &&
+        (byCatalog ? project.catalog_id === reference || linked : source.records[0].site_id === reference.siteId));
       return reply;
     },
     async create(exampleCase: ExampleCase, signal?: AbortSignal) {

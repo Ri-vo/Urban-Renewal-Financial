@@ -16,12 +16,33 @@ def model_request(request):
 
 
 def reason(request):
+    return _scope_reason(request) or _revenue_reason(request) or _cost_reason(request)
+
+
+# Scoped totals whose meaning each declaration side establishes (#296).
+REVENUE_TOTALS=('revenue','scoped_margin_before_finance')
+COST_TOTALS=('cost_before_finance','scoped_margin_before_finance')
+
+
+def unsupported_totals(request):
+    """Scoped totals invalidated by the semantic declaration; finance-path totals are independent."""
+    if _scope_reason(request):
+        return set(REVENUE_TOTALS+COST_TOTALS)
+    return ({*REVENUE_TOTALS} if _revenue_reason(request) else set()) | (
+        {*COST_TOTALS} if _cost_reason(request) else set())
+
+
+def _scope_reason(request):
     scope=request.get('semantic_scope')
     if not isinstance(scope,dict) or set(scope)!={'version','revenue_kinds','cost_finance','source_ref'}:
         return 'semantic_classification_required'
     if scope['version']!=VERSION or not isinstance(scope['source_ref'],str) or not scope['source_ref'].strip():
         return 'semantic_scope_unverified'
-    kinds=scope['revenue_kinds'];costs=scope['cost_finance']
+    return None
+
+
+def _revenue_reason(request):
+    kinds=request['semantic_scope']['revenue_kinds']
     if not isinstance(kinds,dict) or set(kinds)!=set(request['budget']['revenues']):
         return 'refundability_unresolved'
     for key,item in request['budget']['revenues'].items():
@@ -30,6 +51,11 @@ def reason(request):
         amount=any((item.get(k) or {}).get('value',0) for k in ('economic_total','cash_total')) if item else False
         if amount and kinds[key]!='nonrefundable':
             return 'refundable_amount_unsupported' if kinds[key]=='refundable' else 'refundability_unresolved'
+    return None
+
+
+def _cost_reason(request):
+    costs=request['semantic_scope']['cost_finance']
     definitions=dict(construction=request['budget']['base_evidence']['construction'],**request['budget']['costs'])
     if not isinstance(costs,dict) or set(costs)!=set(definitions):
         return 'finance_cost_scope_unresolved'

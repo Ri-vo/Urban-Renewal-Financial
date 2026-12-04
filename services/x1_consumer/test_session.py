@@ -96,6 +96,58 @@ class X1Tests(unittest.TestCase):
         item['vat_basis']='included'
         self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
 
+    def test_semantic_failure_removes_only_the_dependent_scoped_total(self):
+        """#296: a semantic failure on one side must not delete the other side's total."""
+        from .api import build_pipeline
+        from .session import binding, calculate
+        base = build_pipeline(calculate=False).request
+        # Missing opening cash keeps the run partial; the debt path still runs.
+        base['finance']['opening_cash'] = dict(value=None, status='unknown', unit='KRW', as_of='2026-11-05')
+        # Revenue 100x10 + 0.05x2000 + 200 + 50 + 0 = 1350.
+        # Cost 0.02x29000 + 100 + 20 + 30 + 40 + 10 + 0 = 780.
+        # Interest 0 + 3 + 2 and fees 3 = 8; peak before repayment max(0+300, 300+0, 200+0) = 300.
+        cases = (
+            ('revenue', 'refundable_amount_unsupported', {'cost_before_finance': 780}),
+            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1350}),
+            ('scope', 'semantic_classification_required', {}),
+        )
+        for side, code, kept in cases:
+            with self.subTest(side=side):
+                request = deepcopy(base)
+                if side == 'revenue':
+                    request['semantic_scope']['revenue_kinds']['member'] = 'refundable'
+                elif side == 'cost':
+                    request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
+                else:
+                    request.pop('semantic_scope')
+                out = calculate(request, binding(request))
+                self.assertEqual(out['status'], 'blocked_missing_inputs')
+                self.assertEqual(out['missing_inputs'], ['opening_cash'])
+                totals = {key: out['scoped_metrics'].get(key) for key in
+                          ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')}
+                self.assertEqual(totals, {'revenue': None, 'cost_before_finance': None,
+                                          'scoped_margin_before_finance': None, **kept})
+                self.assertEqual(out['semantic_reason'], code)
+                self.assertEqual(out['scoped_metrics']['finance_cost'], 8)
+                self.assertEqual(out['scoped_metrics']['peak_debt_before_repayment'], 300)
+
+    def test_loan_limit_violation_keeps_independent_revenue_and_cost(self):
+        """#296 acceptance: a limit breach blocks finance results, not sale revenue or cost."""
+        from .api import build_pipeline
+        from .session import binding, calculate
+        request = build_pipeline(calculate=False).request
+        request['finance']['loan']['limit']['value'] = 200  # First-month draw 300 > 200.
+        out = calculate(request, binding(request))
+        self.assertEqual(out['status'], 'blocked_missing_inputs')
+        self.assertEqual(out['reason'], 'loan_limit_exceeded')
+        self.assertEqual(out['financing_constraints'], {'state': 'violated', 'violations': ['loan_limit_exceeded']})
+        self.assertEqual(out['missing_inputs'], [])
+        self.assertNotIn('semantic_reason', out)
+        self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
+        # 1350 - 780 = 570; no profit or cash balance is produced.
+        self.assertEqual({k: out['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')},
+                         {'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570})
+
     def test_semantic_blocked_pipeline_never_produces_comparison_delta(self):
         from .api import build_pipeline
         from .comparison import compare

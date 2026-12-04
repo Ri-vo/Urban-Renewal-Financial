@@ -173,7 +173,7 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 기존 필드의 이름과 의미는 그대로다. 아래 필드만 추가된다.
 
 - X1 비교(`POST /api/x1/compare`)의 comparable 응답에 `independent_values.{baseline,alternative}`가 있다. 각 Run 자신의 요약 값(정수 또는 null)이다. 한쪽만 산출된 지표도 산출된 쪽 값을 유지한다. `metrics.*`는 지금처럼 reason이 있으면 baseline·alternative·delta가 모두 null이다. 스키마는 `GET /api/x1/comparison-schema`를 따른다.
-- X1 결과의 의미 오류는 `semantic_reason`으로 표시한다. 누락 입력(`missing_inputs`), 금융 제약 위반(`financing_constraints.state='violated'`)과 구분된다. `status`는 계속 `blocked_missing_inputs`다. 부분 산출에서는 실패한 쪽 합계만 제외한다. 수입 쪽 선언 오류는 `revenue`와 마진을, 비용 쪽 선언 오류는 `cost_before_finance`와 마진을 뺀다. 선언 자체가 없거나 검증되지 않으면 셋 다 뺀다. 차입한도·인출기간 위반은 수입·금융 전 비용을 지우지 않는다. 완전 입력의 의미 오류는 기존처럼 수치 없이 차단한다. 따라서 비교·Risk 기준·등록 관문도 열리지 않는다.
+- X1 결과의 의미 오류는 `semantic_reason`으로 표시한다. 누락 입력(`missing_inputs`), 금융 제약 위반(`financing_constraints.state='violated'`)과 구분된다. `status`는 계속 `blocked_missing_inputs`다. 부분 산출에서는 실패한 쪽 합계만 제외한다. 수입 쪽 선언 오류는 `revenue`와 마진을, 비용 쪽 선언 오류는 `cost_before_finance`와 마진을 뺀다. 선언 자체가 없거나 검증되지 않으면 셋 다 뺀다. 차입한도·인출기간 위반은 수입·금융 전 비용을 지우지 않는다. 완전 입력의 의미 오류는 기존처럼 수치 없이 차단한다. 따라서 비교·Risk 기준·등록 관문도 열리지 않는다. 한계: 부분 산출에 의미 오류가 겹친 Run은 이 변경 전에도 `scoped_metrics`(금융비용·차입 경로)가 있어 Risk 기준이 될 수 있었고, 이제 실패하지 않은 쪽 합계(예: 비용 쪽 오류일 때 `revenue`)의 델타도 함께 나온다. `RISK_HANDOFF.md`의 "의미 차단 기준안은 `risk_baseline_not_calculable`" 문장과 다르며, 막을지는 제품 결정이 필요하다.
 - Management 금융 투영에 `peak_debt_before_repayment`(각 월 `opening_debt + debt_draw`의 최댓값)가 추가된다. 기존 `peak_borrowing_balance`는 월말 `closing_debt`의 최댓값 그대로다. 두 값은 정의가 달라 같은 이름으로 표시하거나 비교하지 않는다. 세부는 [MB1 계약](../management/MB1_CONTRACT.md)을 따른다.
 
 ### Fixed Gocheok 4 R5 example

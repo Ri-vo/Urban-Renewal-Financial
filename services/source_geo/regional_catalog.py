@@ -85,12 +85,13 @@ def ingest_regional_catalog(db, path=ARTIFACT, *, expected_sha256):
     """Import and validate an inactive catalog edition and its normalized evidence."""
     from .edition_validation import validate_dataset
     from .ingest import snapshot
-    from .redevelopment_ingest import ingest_packet
 
     body = path.read_bytes()
     records = entries(body)
     if sha256(body).hexdigest() != expected_sha256:
         raise ValueError('regional_catalog_artifact_mismatch')
+    if any(record.get('normalization_version') != 'regional-normalization-v1' for record in records):
+        raise ValueError('unsupported_normalized_project_packet')
     with db.transaction(), db.cursor() as cursor:
         db.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', (SCOPE + '-edition-management',))
         aliases = reviewed_aliases(db, records)
@@ -106,10 +107,12 @@ def ingest_regional_catalog(db, path=ARTIFACT, *, expected_sha256):
             VALUES (%s,%s,%s,%s,%s,%s,%s,'unverified',%s) ON CONFLICT DO NOTHING""",
             [(edition, ordinal, *list(fields.values())[:5], Jsonb(fields)) for ordinal, fields in rows])
         inserted = cursor.rowcount
-        for ordinal, record in enumerate(records, 2):
-            ingest_packet(db, {'catalog': {'catalog_id': f'{edition}:{ordinal}',
-                                           'raw_fields': catalog_fields(record)},
-                               'normalized': record}, in_transaction=True)
+        # The edition validator checks every catalog row and its evidence before commit.
+        cursor.executemany("""INSERT INTO evidence.source_records
+            (snapshot_id,record_key,source_identifier,status,payload)
+            VALUES (%s,%s,%s,'observed',%s) ON CONFLICT DO NOTHING""",
+            [(edition, f'regional:{ordinal}', record['record_id'], Jsonb(record))
+             for ordinal, record in enumerate(records, 2)])
         report = validate_dataset(db, SCOPE, edition, path)
         return dict(edition=edition, inserted=inserted, **report)
 

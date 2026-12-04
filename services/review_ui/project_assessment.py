@@ -51,8 +51,7 @@ def assess_project(project, binding, *, packet_unavailable=False):
     identity_refs = [{key: value for key, value in ref.items() if value} for ref in identity_refs]
     # Both sources attest identity within their retained records. Neither attests
     # full business scope, current validity or a controlling approval.
-    conflict = bool(registry and project['official_project_id']
-                    and registry['official_project_id'] != project['official_project_id'])
+    conflict = project.get('identity_conflict')
     if conflict:
         identity = assessment('reference', 'project_identity_conflict', identity_refs)
     elif identity_refs:
@@ -68,6 +67,8 @@ def assess_project(project, binding, *, packet_unavailable=False):
 
     planning_items = [item for item in observations if item['field'] in ('development_plan', 'post_development_buildings')]
     catalog_supply = basic['fields'].get('공급 예정 세대수')
+    unresolved_zero = bool(catalog_supply and catalog_supply.isascii() and catalog_supply.isdecimal()
+                           and int(catalog_supply) == 0)
     supply_ref = [dict(catalog, source_record_id='공급 예정 세대수')] if catalog_supply else []
     spatial = retained(project['spatial'])
     spatial_refs = related('r8:', 'spatial:', 'geo:')
@@ -100,7 +101,8 @@ def assess_project(project, binding, *, packet_unavailable=False):
         'identity': identity,
         'spatial': group(spatial, spatial_refs, 'dated_spatial_evidence', unavailable=packet_unavailable or project['identification']['state'] == 'unavailable'),
         'planning': group(observed(planning_items), supply_ref,
-                          'dated_planning_evidence' if planning_items else 'catalog_supply_observed',
+                          'dated_planning_evidence' if planning_items else
+                          'catalog_supply_zero_unresolved' if unresolved_zero else 'catalog_supply_observed',
                           unavailable=packet_unavailable),
         'approval': group(observed(project['notices']), approvals if not project['notices'] else observed(external['approvals']),
                           'dated_approval_evidence', unavailable=packet_unavailable or external['approval_state'] == 'unavailable', use='inspection'),

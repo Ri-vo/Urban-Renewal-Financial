@@ -13,6 +13,7 @@ const reasonLabels: Record<string, string> = {
   project_crosswalk_missing: '공식 사업 연결 자료 없음',
   dated_spatial_evidence: '공간 관측·참고 자료 있음',
   catalog_supply_observed: '카탈로그 공급 예정 총량 기록',
+  catalog_supply_zero_unresolved: '카탈로그 0 표기 · 실제 공급 없음은 미확인',
   dated_planning_evidence: '개발 계획 기록 있음',
   dated_approval_evidence: '인가·변경 고시 기록 있음',
   dated_finance_evidence: '금융 관측·참고 자료 있음',

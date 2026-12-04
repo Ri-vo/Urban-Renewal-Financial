@@ -15,6 +15,7 @@ import { candidateEvidenceContext, evidenceUrl } from '../evidence/evidence-read
 import type { MarketLocation } from '../market/geographic-contract';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
+import type { SiteSource } from '../../contracts';
 import { loadProject } from '../../api';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import './atlas-workspace.css';
@@ -122,6 +123,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [catalogEdition, setCatalogEdition] = useState<string>();
   const [locationRetry, setLocationRetry] = useState(0);
   const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [projectEvidence, setProjectEvidence] = useState<{ snapshot: string; rows: Record<string, SiteSource> }>();
   const [eligibilities, setEligibilities] = useState<Record<string, ReviewEligibility>>({});
   useEffect(() => {
     if (!active || managementProjectId) return;
@@ -157,13 +159,17 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     const controller = new AbortController();
     const rows = source.records ?? [];
     setBindings({});
+    setProjectEvidence({ snapshot: source.snapshot_id, rows: {} });
     void (async () => {
       for (const row of rows) {
         if (controller.signal.aborted) return;
         try {
           const { response } = await api.projectSource({ siteId: row.site_id }, controller.signal);
           if (response.records?.some(item => item.site_id === row.site_id && item.version === row.version) && response.project_review?.catalog_id) {
+            if (controller.signal.aborted) return;
             setBindings(current => ({ ...current, [row.site_id]: response.project_review!.catalog_id }));
+            setProjectEvidence(current => current?.snapshot === source.snapshot_id
+              ? { snapshot: current.snapshot, rows: { ...current.rows, [row.site_id]: response } } : current);
             setEligibilities(current => ({ ...current, [row.site_id]: response.project_review!.status === 'catalog_only' ? 'catalog' : 'eligible' }));
           }
         } catch { /* Unresolved bindings stay independent. */ }
@@ -323,6 +329,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           <RetainedConstructionEvidence search={api.retainedContracts} />
         </div>}
         {section === 'sources' && source && <SiteSourceMatrix key={source.snapshot_id}
+          projectEvidence={projectEvidence?.snapshot === source.snapshot_id ? projectEvidence.rows : undefined}
           source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds} onInspect={chooseSite} />}
       </section>
       <div className="atlas-map-pane" hidden={view !== 'map'}>

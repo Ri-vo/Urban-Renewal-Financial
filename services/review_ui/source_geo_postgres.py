@@ -1,5 +1,5 @@
 """Bounded read-only access to the deployed Source & Geo snapshot."""
-from services.source_geo.site_identity import reviewed_catalog_links
+from services.source_geo.site_identity import CatalogScope, SiteRef, project_authority, resolve_site, reviewed_catalog_links
 
 import atexit
 import json
@@ -448,13 +448,17 @@ def _read_project(db, catalog_id, snapshot, ordinal):
     links = reviewed_catalog_links(db, catalog_id, snapshot)
     if not links:
         return catalog_row, None
-    if len(links) != 1:
+    if any(attrs.get('catalog_raw_digest') != digest(raw) for _, attrs in links):
         raise InventoryUnavailable('source_geo_evidence_mismatch')
+    if len(links) != 1:
+        return catalog_row, dict(identity_conflict=True, binding={}, fields={}, observations=[], notices=[])
     site_id, binding = links[0]
     official = binding['official_project_id']
     evidence_snapshot = binding['evidence_snapshot']
-    if binding.get('catalog_raw_digest') != digest(raw):
-        raise InventoryUnavailable('source_geo_evidence_mismatch')
+    authority = project_authority(binding)
+    if authority and official and resolve_site(db, SiteRef('official', official, authority),
+                                               scope=CatalogScope((snapshot,))).status == 'conflicting':
+        return catalog_row, dict(identity_conflict=True, binding={}, fields={}, observations=[], notices=[])
     packet = _project_records(db, evidence_snapshot, official, catalog_id)
     if packet is None:
         return catalog_row, dict(binding=dict(binding, site_id=site_id), fields={}, observations=[], notices=[],

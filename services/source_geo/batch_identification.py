@@ -219,6 +219,7 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
                     record_id=str(ordinal), names=(), catalog_ref=cid,
                     prior_candidates=[{'catalog_id': f'{r6_edition}:{peer}'}] if peer is not None else [],
                     source_status=review['status'], provenance=review, observation=review))
+    repository = None
     if include_r8:
         from services.review_ui.evidence_packets import packet_batch
         from services.review_ui.r8_membership import REPORTS, PROJECTION_SHA, R8, PROJECTION, _recorded_repository
@@ -229,19 +230,6 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
             name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
             return docs['r8:membership:' + name, expected]
         repository = _recorded_repository(R8, PROJECTION, loader=loader)
-        if catalog_location_source:
-            from services.review_ui.atlas_projects import ADDRESS_SOURCE, project_locations
-            from services.review_ui.atlas_parcels import InventoryUnavailable
-            workbook_source = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
-            try:
-                with db.transaction():
-                    points, _, _ = project_locations(
-                        db, [(number, raw) for edition, number, _, _, _, raw in rows if edition == r6_edition],
-                        catalog_location_source, workbook_source, r6_edition, repository)
-                locations = {f'{r6_edition}:{number}': location for number, (_, location) in points.items()}
-            except InventoryUnavailable:
-                # A location inventory failure must leave independent matches usable.
-                pass
         projection = docs['r8:membership:projection', PROJECTION_SHA]
         for evidence in repository.evidence():
             data = asdict(evidence)
@@ -287,6 +275,36 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
                 record_id=f'{site}:{parcel_edition}:{pnu}', names=names, source_status=status,
                 prior_candidates=prior, provenance={'snapshot_id': edition, 'site_key': site,
                 'parcel_edition': parcel_edition, 'boundary_snapshots': [r[0] for r in refs_for_case]}, observation=attrs))
+    if include_locations:
+        from psycopg import Error as DatabaseError
+        from services.review_ui.atlas_parcels import InventoryUnavailable
+        from services.review_ui.atlas_projects import ADDRESS_SOURCE, project_locations
+        from services.review_ui.source_geo_postgres import catalog_snapshot, parcel_refs
+        from services.source_geo.edition_refs import Exact, EditionError
+        for selected in scope.editions:
+            try:
+                with db.transaction():
+                    historical = catalog_location_source and selected == r6_edition
+                    if historical:
+                        source = catalog_location_source
+                        workbook_source = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+                    else:
+                        _, source, _, _ = catalog_snapshot(db, selection=Exact(selected))
+                        workbook_source = None
+                    refs = parcel_refs(db)
+                    editions = {ref.edition_id: ref for ref in refs.values()}
+                    points, _, _ = project_locations(
+                        db, [(number, raw) for edition, number, _, _, _, raw in rows if edition == selected],
+                        source, workbook_source, selected, repository if historical else None, editions=refs)
+                    for number, (point, location) in points.items():
+                        ref = editions[location['parcel_edition']]
+                        locations[f'{selected}:{number}'] = dict(
+                            location, coordinates=json.loads(point)['coordinates'],
+                            parcel_source_snapshot=ref.source_snapshot_id, parcel_sha256=ref.sha256,
+                        )
+            except (InventoryUnavailable, DatabaseError, EditionError):
+                # Optional vicinity reads roll back to a savepoint without hiding other evidence.
+                continue
     timings['evidence_query_validation_seconds'] = round(perf_counter()-t, 4)
     refs = list(dict.fromkeys(o['official_ref'] for o in observations if o.get('official_ref')))
     t = perf_counter()

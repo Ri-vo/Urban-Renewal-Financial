@@ -90,6 +90,7 @@ def _retained_approval_index():
             event_type=row['role'], status=row['evidence_state'], relationship='supported',
             reference_date=None, publication_date=row.get('publication_date'), effective_date=row.get('effective_at'),
             source_url=first.get('source_url'), source_sha256=first.get('source_sha256'), source_refs=refs,
+            retrieved_at=events.get(first.get('source_event'), {}).get('retrieved_at'),
             edition='r8:membership:reports/official_case_resolution.json:' + REPORTS[resolution_path],
             limitation=row.get('limitation') or row.get('date_resolution') or identity['scope'],
         ))

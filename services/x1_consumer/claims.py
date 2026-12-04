@@ -62,7 +62,7 @@ def selected_project(view):
 def bound_assessment(view, project):
     source, mapping = view['source'], view['mapping']
     catalog_id = project['catalog_id']
-    assessment = project['assessment']
+    assessment = project.get('assessment') or {}
     return project.get('assessment_binding') == dict(
         catalog_id=catalog_id, catalog_edition=catalog_id.rpartition(':')[0],
         site_id=mapping['site_id'], site_version=mapping['site_version'],
@@ -73,10 +73,31 @@ def bound_assessment(view, project):
 def project_binding(view):
     project = selected_project(view)
     binding = project and project.get('reviewed_binding')
+    if project and (project.get('identity_conflict') or
+                    (project.get('assessment_binding') and not bound_assessment(view, project))):
+        return None
     if (binding and binding['site_id'] == view['mapping']['site_id']
             and binding['catalog_id'] == project['catalog_id']):
         return binding
     return None
+
+
+def analytical_capabilities(result):
+    """Read only metrics produced by the current C1/DEV1 calculation."""
+    result = result or {}
+    values = (result.get('quantity') or {}).get('values', {})
+    general_sale = next((line for line in result.get('lines') or () if line['id'] == 'general_sale'), {})
+    economics, metrics = result.get('economics') or {}, result.get('scoped_metrics') or {}
+    return dict(
+        supply_quantity=values.get('total_units') is not None,
+        sale_allocation=all(values.get(key) is not None for key in
+                            ('general_sale_units', 'rental_units', 'member_units')),
+        revenue=economics.get('revenue') is not None or general_sale.get('economic_total') is not None,
+        partial_financial_analysis=any(metrics.get(key) is not None for key in (
+            'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
+            'finance_cost', 'closing_debt', 'peak_debt_before_repayment')),
+        cash_flow=result.get('status') == 'calculated' and bool(result.get('periods')),
+    )
 
 
 def claim_boundary(view):
@@ -95,6 +116,7 @@ def claim_boundary(view):
     source_reason = ('catalogued_snapshot' if available else
                      'filter_empty' if state == 'empty' else state)
     result = view.get('result') if view['calculation_state'] == 'current' else None
+    capabilities = analytical_capabilities(result)
     finance_reason = ('scenario_only' if result and result['status'] == 'calculated' else
                       'not_calculable' if result and result['status'] == 'blocked_missing_inputs' else
                       view['calculation_state'])
@@ -175,9 +197,7 @@ def claim_boundary(view):
             if finance_reason not in ('scenario_only', 'scoped_metrics_available'):
                 finance_axis['reason'] = evidence['reason']
         if bound and result:
-            quantity = result.get('quantity') or {}
-            amounts = result.get('priced_sale_rows') or ()
-            partial = bool(amounts or any(value is not None for value in quantity.get('values', {}).values()))
+            partial = any(capabilities.values())
             if partial or scoped_result or result['status'] == 'calculated':
                 plan = view['request']['plan']
                 scenario = view['request']['scenario']
@@ -193,6 +213,11 @@ def claim_boundary(view):
                     scenario_axis['source'] = refs
                     scenario_axis['as_of'] = [plan['reference_date']]
 
+    if project and project.get('identity_conflict'):
+        identity = None
+        axes['official_identity'] = item('blocked', 'project_identity_conflict',
+            '같은 기관 식별자 또는 검토된 사업 연결 간 충돌', '공식 교차 연결을 다시 검토하세요',
+            axes['official_identity']['source'])
     if identity:
         refs = [dict(source_url=ref) for ref in identity['source_refs']]
         axes['official_identity'] = item('eligible', identity_reason,
@@ -207,6 +232,7 @@ def claim_boundary(view):
                 retrieved_at=source.get('retrieved_at'), reference_dates=dates,
                 usage_rights='unverified', limitations=deepcopy(source.get('limitations', [])),
                 legal_rule_active=False, legal_threshold=None,
+                analytical_capabilities=capabilities,
                 missing_inputs=deepcopy(result.get('missing_inputs', [])) if result else [],
                 **({'verified_site_identity': identity} if identity else {}),
                 **({'reviewed_project_binding': reviewed} if reviewed else {}))

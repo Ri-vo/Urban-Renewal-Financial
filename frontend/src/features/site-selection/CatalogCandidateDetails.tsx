@@ -168,7 +168,9 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <div><dt>원천 기록의 사업 단계</dt><dd>{record?.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
       <div><dt>원천</dt><dd>{evidenceUrl(source.url) ? <a href={evidenceUrl(source.url)!} target="_blank" rel="noopener noreferrer">국토교통부 전국 도시정비사업 CSV</a> : '국토교통부 전국 도시정비사업 CSV'}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
-      <div><dt>카탈로그 검토 상태</dt><dd>{project?.official_project_id ? (evidenceUrl(project.identity_url) ? <a href={evidenceUrl(project.identity_url)!} target="_blank" rel="noopener noreferrer">공식 사업지 기록 연결</a> : '공식 사업지 기록 연결') : verificationLabels[record.verification]}</dd></div>
+      <div><dt>카탈로그 검토 상태</dt><dd>{project?.identity_conflict ? '공식 사업 식별 자료 충돌'
+        : project?.assessment?.identity?.status === 'verified' ? '공식 기관 사업 기록 연결'
+        : verificationLabels[record.verification]}</dd></div>
       <div><dt>검토 근거</dt><dd>{record.review_basis ?? '별도 검토 근거 없음'}</dd></div>
         <div><dt>수집 시각 · 판본</dt><dd>{source.retrieved_at} · {source.sha256}</dd></div>
         {marker && <div><dt>위치 근거</dt><dd>{marker.location.reference_date ?? '기준일 미제공'} · {marker.location.source_edition} · {marker.location.source_record} · 필지 {marker.location.parcel_edition}

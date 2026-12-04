@@ -1,5 +1,5 @@
 """Explicit server-side selection of one D PF observation for an X1 input."""
-from services.source_geo.site_identity import pf_official_links
+from services.source_geo.site_identity import pf_official_links, project_identifiers_conflict
 
 import json
 import re
@@ -29,6 +29,23 @@ def lookup(observation_id, *, connect=connection):
             links = []
         else:
             links = pf_official_links(db, [link['site_id'] for link in item['site_links'] if link['status'] == 'verified'])
+            from .atlas_catalog import lookup as catalog_lookup
+            from .r8_membership import retained_registry_identity
+            from .source_geo_postgres import _read_project
+            eligible = []
+            for link in links:
+                catalog_id = link[2]
+                registry = retained_registry_identity(catalog_id)
+                if registry is None:
+                    eligible.append(link)
+                    continue
+                edition, _, ordinal = catalog_id.rpartition(':')
+                catalog, project = _read_project(db, catalog_id, edition, int(ordinal))
+                if (project and not project.get('identity_conflict') and not (
+                        catalog_lookup(catalog_id) == catalog
+                        and project_identifiers_conflict(project['binding'], registry))):
+                    eligible.append(link)
+            links = eligible
     if item is None:
         raise SessionError('pf_observation_not_found', 404)
     item['official_links'] = [list(pair) for pair in sorted({(site, official) for site, official, *_ in links if official})]
@@ -80,7 +97,7 @@ def evaluate(envelope, selection, *, loader=lookup):
             official = (claims.get('verified_site_identity') or {}).get('official_site_id')
             matching = {site for site, identifier in item.get('official_links', []) if identifier == official}
             bound = bool(official and len(matching) == 1 and matching == verified_sites)
-        if not bound:
+        if not bound or (claims.get('axes') or {}).get('official_identity', {}).get('reason') == 'project_identity_conflict':
             reasons.append('verified_site_binding_required')
         loan = finance['loan']
         facility = item.get('facility_id')

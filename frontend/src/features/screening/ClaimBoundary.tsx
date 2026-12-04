@@ -38,6 +38,10 @@ function OfficialProjectRecord({ project }: { project: ProjectReview }) {
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
 const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unknown: 'neutral', not_tested: 'neutral' } as const;
+const capabilities = {
+  supply_quantity: '공급 총량', sale_allocation: '공급 배분', revenue: '근거가 연결된 수입',
+  partial_financial_analysis: '일부 사업수지 지표', cash_flow: '월별 현금흐름',
+} as const;
 
 /** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
@@ -87,6 +91,10 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
                 <div><dt>사유</dt><dd>{reasonLabel(item.reason, key)} · {axisQuestions[key].replace(/\.$/, '')}</dd></div>
                 <div><dt>기준일</dt><dd>{item.as_of.join(', ') || '미확인'}</dd></div>
                 <div><dt>범위</dt><dd>{plainText(item.scope)}</dd></div>
+                {key === 'scenario' && claim.analytical_capabilities && <div><dt>현재 계산</dt><dd>
+                  {Object.entries(capabilities).filter(([id]) =>
+                    claim.analytical_capabilities?.[id as keyof typeof capabilities]).map(([, name]) => name).join(', ') || '산출 항목 없음'}
+                </dd></div>}
                 <div><dt>다음 할 일</dt><dd>{plainText(item.next_action)}</dd></div>
               </dl>}
               <button type="button" className="cv-link-button" aria-label={`${axisNames[key]} 근거 열람으로 이동`} onClick={() => open(key)}>근거 열람으로 이동</button>

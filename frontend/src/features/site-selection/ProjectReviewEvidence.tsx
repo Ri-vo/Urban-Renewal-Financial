@@ -47,10 +47,11 @@ export function ProjectEvidenceStatus({ project, axes }: { project: ProjectRevie
 export function ProjectReviewEvidence({ project, page, session }: {
   project: ProjectReview; page: 'screening' | 'spatial' | 'finance'; session?: Session | null;
 }) {
-  const identityUrl = evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
+  const identityUrl = !project.identity_conflict && evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
   if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
     <h3 className="cv-h2">사업지 검토 자료</h3>
-    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
+    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a>
+      : project.identity_conflict ? '공식 사업 식별 자료 충돌' : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
     <p>공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
     <ProjectEvidenceStatus project={project} />
   </section>;

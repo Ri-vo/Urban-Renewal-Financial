@@ -124,6 +124,15 @@ class ReviewUiTests(unittest.TestCase):
         first = self.api('/api/review/sessions', select(gocheok))
         second = self.api('/api/review/sessions', select(sindang))
         initial = first['view']['request']
+        first_screening = first['view']['screening_input']
+        self.assertEqual(first_screening['jurisdiction_code'], '11530')
+        self.assertEqual(first_screening['areas']['building_footprint_m2']['value'], '6820.3287')
+        self.assertTrue(first_screening['areas']['legal_site_area_m2']['legal_definition'].startswith('historical_notice:'))
+        self.assertEqual(first_screening['parcel_ids'], [])
+        second_screening = second['view']['screening_input']
+        self.assertEqual(second_screening['areas']['recorded_zone_area_m2']['value'], '63893.4')
+        self.assertNotIn('legal_site_area_m2', second_screening['areas'])
+        self.assertEqual(second_screening['parcel_ids'], [])
         self.assertEqual(initial['plan']['areas']['building_footprint_m2'], '6820.3287')
         self.assertEqual(initial['plan']['areas']['legal_site_area_m2'], '33672.80')
         self.assertEqual(initial['plan']['areas']['observed_total_gfa_m2'], '147240.4031')

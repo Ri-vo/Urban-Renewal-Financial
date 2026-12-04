@@ -204,6 +204,11 @@ const projectAssessment = z.object({
 });
 const projectReview = z.object({
   assessment: z.record(z.string(), projectAssessment).optional(),
+  identity_conflict: z.boolean().optional(),
+  assessment_binding: z.object({
+    catalog_id: id, catalog_edition: id, site_id: id, site_version: id,
+    source_version: id, source_snapshot: snapshot, assessment_digest: snapshot,
+  }).optional(),
   registry_identity: z.object({
     official_project_id: id, authority: id, scope: id, reference_date: evidenceDate,
     source_url: officialUrl, source_sha256: snapshot, source_event: id, edition: id,
@@ -301,6 +306,10 @@ export const claimSchema = z.looseObject({
   legal_threshold: z.null(),
   source_state: sourceState,
   mode, usage_rights: id,
+  analytical_capabilities: z.object({
+    supply_quantity: z.boolean(), sale_allocation: z.boolean(), revenue: z.boolean(),
+    partial_financial_analysis: z.boolean(), cash_flow: z.boolean(),
+  }).optional(),
   axes: z.object({
     catalog: claimAxis, official_identity: claimAxis, spatial: claimAxis,
     administrative_edition: claimAxis, legal_applicability: claimAxis,

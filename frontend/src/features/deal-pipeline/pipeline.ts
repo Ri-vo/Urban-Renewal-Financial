@@ -103,6 +103,9 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
   const reviewed = z.object({ catalog_id: z.string(), site_id: z.string(), evidence_snapshot: z.string() })
     .safeParse(claim?.reviewed_project_binding);
   const project = view.source.project_review;
+  if (project?.identity_conflict || claim?.axes.official_identity.reason === 'project_identity_conflict') {
+    return separate('공식 사업 식별 자료 충돌');
+  }
   if (reviewed.success && project?.official_project_id && view.mode === 'recorded' &&
       reviewed.data.catalog_id === project.catalog_id && reviewed.data.site_id === view.mapping.site_id &&
       ['ready', 'partial', 'missing_fields'].includes(view.source_state)) {

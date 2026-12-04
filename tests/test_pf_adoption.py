@@ -159,6 +159,7 @@ def test_lookup_uses_existing_d_observation_and_verified_site_links():
     from contextlib import contextmanager
     from services.review_ui.pf_adoption import lookup
     item, _, _ = fixture()
+    peers = [{'official_authority': 'incheon'}]
     class Query:
         def __init__(self, row=None, rows=None): self.row, self.rows = row, rows
         def fetchone(self): return self.row
@@ -170,10 +171,13 @@ def test_lookup_uses_existing_d_observation_and_verified_site_links():
                 assert args == (ID,)
                 return Query(row=(deepcopy(item),))
             assert 'reviewed_project_identity' in sql
-            return Query(rows=[('site1', 'official1', 'edition:1', 'packet', digest({}), {})])
+            return Query(rows=[('site1', 'official1', 'edition:1', 'packet', digest({}), {},
+                                {'official_authority': 'seoul'}, peers)])
     @contextmanager
     def connect(): yield DB()
     assert lookup(ID, connect=connect)['official_links'] == [['site1', 'official1']]
+    peers.append({'official_authority': 'Seoul cleanup municipal project registry'})
+    assert lookup(ID, connect=connect)['official_links'] == []
 
 def test_unlinked_parser_reference_runs_as_assumption_and_keeps_provenance():
     from services.x1_consumer.session import binding, calculate

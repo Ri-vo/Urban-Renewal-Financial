@@ -69,6 +69,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
             }); }} />
         </label>)}
       </fieldset>
+      {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. 이 화면은 가격만 편집합니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
       {error && <p role="alert">{error}</p>}
       <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setError(''); }}>편집 취소</Button>{' '}
       <Button type="submit" kind="primary" disabled={locked || !dirty}>가격 적용</Button>

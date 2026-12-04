@@ -50,6 +50,19 @@ test('일부 주택형 세대수가 미확정이면 바뀐 물량의 합계는 �
   assert.equal(member.plan.total_units, 125);
 });
 
+test('면적만 바꾸면 세대수 구성이 그대로이므로 출처의 일반분양 총계를 유지한다', () => {
+  const request = make([product('A', 100), product('B', null)], null,
+    { general_sale: 150, member_including_reserved: 10, rental: 5 });
+  request.plan.total_units = 165;
+  // 면적(전용 60→61)만 변경: 세대수 구성 불변 → 150 유지, 총 150+10+5=165.
+  const area = edit(request, d => { d.products[0].private_m2 = '61'; });
+  assert.equal((area.plan.allocations as any).general_sale, 150);
+  assert.equal(area.plan.total_units, 165);
+  // 세대수를 바꾸면(100→120) B가 미확정이라 합계는 null.
+  const units = edit(request, d => { d.products[0].units = '120'; });
+  assert.equal((units.plan.allocations as any).general_sale, null);
+});
+
 // ---- #300: 복수 층 가격 행 ------------------------------------------------------
 const floors = () => make([product('A', 100)], [
   { row_id: 'r1', type_id: 'A', units: 40, price_krw: 1000, floor: '1층' },

@@ -122,11 +122,13 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
   }
   if (productChanged || base.member !== draft.member || base.rental !== draft.rental) {
     const products = plan.products as Product[] | null;
-    // 주택형 세대수가 하나라도 미확정이면, 물량을 바꾼 경우 이전 합계를 확정값처럼 남기지 않는다(미확정=null).
-    // 물량을 바꾸지 않고 세대·임대만 바꾼 경우는 출처의 독립 총계를 그대로 둔다.
+    // 주택형 세대수가 하나라도 미확정이면, 주택형 구성(이름·세대수)이 바뀐 경우 이전 합계를 확정값처럼 남기지 않는다(미확정=null).
+    // 면적만 바꾸거나 조합원·임대만 바꾼 경우는 세대수 구성이 그대로이므로 출처의 독립 총계를 그대로 둔다.
+    const unitsOf = (rows: Array<{ id: string; units: string }>) => JSON.stringify(rows.map(row => [row.id.trim(), row.units]).sort());
+    const quantityChanged = unitsOf(base.products) !== unitsOf(draft.products);
     const sale = products && products.every(row => typeof row.units === 'number')
       ? products.reduce((sum, row) => sum + Number(row.units), 0)
-      : productChanged ? null : (request.plan.allocations as Product | null)?.general_sale ?? null;
+      : quantityChanged ? null : (request.plan.allocations as Product | null)?.general_sale ?? null;
     const member = draft.member === '' ? null : count(draft.member);
     const rental = draft.rental === '' ? null : count(draft.rental);
     plan.allocations = { general_sale: sale, member_including_reserved: member, rental };

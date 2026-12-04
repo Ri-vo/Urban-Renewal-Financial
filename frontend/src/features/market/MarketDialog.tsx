@@ -151,7 +151,7 @@ export function MarketDialog(props: Props) {
 
   function switchContext(nextMode: typeof mode, nextReference = reference) {
     if (nextMode === mode && nextReference === reference) return;
-    setComplexSearch(''); setComplexPage(1);
+    setComplexSearch(''); setComplexPage(1); setShowSampleControls(false);
     setMode(nextMode); setReference(nextReference); setDecisions({}); setHousingType('');
     pinnedVersion.current = undefined;
     setReload(n => n + 1);
@@ -207,6 +207,7 @@ export function MarketDialog(props: Props) {
       : b.transactions - a.transactions || a.id.localeCompare(b.id));
 
   const [complexSearch, setComplexSearch] = useState('');
+  const [showSampleControls, setShowSampleControls] = useState(false);
   const [complexPage, setComplexPage] = useState(1);
   const matching = complexes.filter(row => (row.name || row.id).toLocaleLowerCase().includes(complexSearch.trim().toLocaleLowerCase()));
   const pageSize = 10;
@@ -283,17 +284,20 @@ export function MarketDialog(props: Props) {
 
     {result && <>
 
-      <section><h3>비교 단지</h3>
+      <section className="p32-reading-section"><h3>비교 단지</h3>
         {!!complexes.length && <div className="p32-list-controls">
           <label>단지명 검색 <input type="search" value={complexSearch} onChange={e => { setComplexSearch(e.target.value); setComplexPage(1); }} /></label>
           <label>정렬 <select value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setComplexPage(1); }}>
             <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
+          <button type="button" className="secondary" aria-pressed={showSampleControls}
+            onClick={() => setShowSampleControls(open => !open)}>가격 집계에 포함할 단지 설정</button>
         </div>}
+        {showSampleControls && !!complexes.length && <p>포함할 단지를 바꾸면 위 시장 요약의 거래 건수와 가격이 다시 계산됩니다.</p>}
         {!complexes.length && <p>선택할 수 있는 단지가 없습니다.</p>}
         {!!complexes.length && !matching.length && <p role="status">검색어와 일치하는 단지가 없습니다.</p>}
-        {!!matching.length && <><Table heads={['단지', '거리 (m)', '거래 (건)', '중위가 (원/전용㎡)', '표본 사용']} numeric={[1, 2, 3]}>{matching.slice(firstRow, firstRow + pageSize).map(complex =>
+        {!!matching.length && <><Table heads={['단지', '거리 (m)', '거래 (건)', '거래 중앙값 (원/전용㎡)', ...(showSampleControls ? ['가격 집계'] : [])]} numeric={[1, 2, 3]}>{matching.slice(firstRow, firstRow + pageSize).map(complex =>
           <tr key={complex.id}><th scope="row">{complex.name || complex.id}</th><td>{value(complex.distance_m)}</td>
-            <td>{value(complex.transactions)}</td><td>{won(complex.median_krw_per_exclusive_m2)}</td><td>
+            <td>{value(complex.transactions)}</td><td>{won(complex.median_krw_per_exclusive_m2)}</td>{showSampleControls && <td>
               <label><span className="peak-sr-only">{complex.name || complex.id} 사용</span>
                 <select data-testid="market-comparable-toggle" disabled={adoptionRunning} value={decisions[complex.id] ?? 'auto'}
                   onChange={e => {
@@ -307,7 +311,7 @@ export function MarketDialog(props: Props) {
                   }}>
                   <option value="auto">자동 · {complex.selected ? '포함' : '제외'}</option>
                   <option value="include">수동 포함</option><option value="exclude">수동 제외</option>
-                </select></label></td></tr>)}</Table>
+                </select></label></td>}</tr>)}</Table>
           <div className="p32-list-controls">
             <span role="status">전체 {value(complexes.length)}곳 · 검색 결과 {value(matching.length)}곳 중 {firstRow + 1}–{Math.min(firstRow + pageSize, matching.length)}</span>
             {totalPages > 1 && <>

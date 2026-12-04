@@ -59,6 +59,8 @@ def workflow(page, origin, output, snapshot):
     expected_count, expected_median = independent_actual_sample(snapshot)
     assert six['summary']['transaction_count'] == expected_count
     assert six['summary']['transaction_weighted_krw_per_exclusive_m2']['median'] == expected_median
+    expect(panel.get_by_test_id('market-comparable-toggle')).to_have_count(0)
+    panel.get_by_role('button', name='가격 집계에 포함할 단지 설정').click()
     toggle = panel.get_by_test_id('market-comparable-toggle').first
     expect(toggle).to_be_visible()
     with page.expect_response(lambda response: 'market-evidence' in response.url

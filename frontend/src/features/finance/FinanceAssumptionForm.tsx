@@ -1,10 +1,24 @@
-import { useId } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { validFootprint } from '../spatial-studio/studio-model';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
+function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
+  const [draft, setDraft] = useState(value == null ? '' : String(value));
+  const valid = draft !== '' && baseline != null && Number.isFinite(Number(draft)) && Number.isFinite(Number(baseline));
+  const change = valid ? Number(draft) - Number(baseline) : null;
+  const delta = change == null ? '—' : change === 0 ? '—' : rate ? `${change > 0 ? '+' : ''}${formatBaseline(change)}bp` : Number(baseline) === 0 ? `${change > 0 ? '+' : ''}${formatBaseline(change)}` : `${change > 0 ? '+' : ''}${(change / Number(baseline) * 100).toFixed(1)}%`;
+  const match= /^(.*?)\s*\(([^)]+)\)$/.exec(label);
+  return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(input.value); }}>
+    <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
+    <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
+    <div className="pf-condition-edit">{children}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+  </div>;
+}
+const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준</span><span>대안</span><span>증감</span></div>;
+
 const integer = z.int().nonnegative();
 const decimal = z.union([z.string(), z.number()]).nullable();
 const compositionSchema = z.looseObject({
@@ -75,9 +89,10 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     <fieldset disabled={busy}>
       <legend>대안 사업비·자금조달 조건</legend>
       <p>공사비 기준면적, 사업비, 월별 수납·지출과 차입·상환 조건을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
-      <div className="fields">
-        <label>공사비 단가 (원/㎡)<small className="pf-baseline">기준: {formatBaseline(base?.scenario.construction_rate_krw_m2)}</small><input aria-label="공사비 단가 (원/㎡)" name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''} /></label>
-        <label>연 금리 (bps)<small className="pf-baseline">기준: {formatBaseline(base?.finance.loan.annual_rate_bps.value)}</small><input aria-label="연 금리 (bps)" name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''} /></label>
+      <div className="pf-condition-grid">
+        <ConditionHead/>
+        <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><input aria-label="공사비 단가 (원/㎡)" name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
+        <ConditionRow label="연 금리 (bps)" baseline={base?.finance.loan.annual_rate_bps.value} value={appliedRate} rate><input aria-label="연 금리 (bps)" name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''}/></ConditionRow>
       </div>
       {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
       {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
@@ -194,19 +209,12 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
         : marketAssumed ? <>첫 일반분양 단가 · 사용자 가정 · 참고 거래 {selectedMarket.observation.date} ({selectedMarket.observation.id}).</>
         : '아래 단가와 금리는 검토용 가정입니다. 사업지의 관측 가격이나 대출 약정은 별도로 확인하세요.'}
         {current.scenario.price_rows.length > 1 && ' 이 화면에서는 첫 일반분양 가격 항목을 편집합니다.'}</p>
-      <div className="fields">{fields.map(({ name, label, step }) =>
-        <div key={name}>
-          <label>{label}
-            {externalSubmit && <small className="pf-baseline">기준: {formatBaseline(baseValues[name])}</small>}
-            {name === 'footprint' ? <input aria-label={label} name={name} type="number" min="0.1" step={step} required value={footprint}
-              onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined}
-              aria-describedby={invalidFootprint ? errorId : undefined} /> :
-              <input aria-label={label} name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}
-          </label>
-          {name === 'footprint' && invalidFootprint && <p id={errorId} className="bad field-error" role="alert">
-            건축면적을 0㎡보다 크게 입력하세요.
-          </p>}
-        </div>)}</div>
+      <div className="pf-condition-grid"><ConditionHead/>{fields.map(({name,label,step}) => <ConditionRow key={name} label={label} baseline={baseValues[name]} value={name==='footprint'?footprint:values[name]} rate={name==='rate'}>
+        {name === 'footprint' ? <input aria-label={label} name={name} type="number" min="0.1" step={step} required value={footprint}
+            onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined} aria-describedby={invalidFootprint ? errorId : undefined} />
+          : <input aria-label={label} name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''}/>}
+      </ConditionRow>)}</div>
+      {invalidFootprint && <p id={errorId} className="bad field-error" role="alert">건축면적을 0㎡보다 크게 입력하세요.</p>}
       <div className="actions">
         {!externalSubmit && <Button kind="primary" type="submit" disabled={recalculateDisabled} data-recalculate={recalculate ? true : undefined} loading={busy} loadingLabel={recalculate ? '재계산 중…' : '적용 중…'}>{recalculate ? '재계산' : '조건 적용'}</Button>}
         <Button onClick={onUndo}>되돌리기</Button>

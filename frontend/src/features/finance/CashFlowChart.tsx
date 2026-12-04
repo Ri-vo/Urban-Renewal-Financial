@@ -1,60 +1,58 @@
-import type { reviewState } from '../../state';
-import { compactWon, fullWon } from './money-format';
-type Periods = NonNullable<ReturnType<typeof reviewState.currentResult>>['periods'];
+import { exactWon, compactWon } from './money-format';
 
-const W = 960, H = 280, PAD_L = 64, PAD_R = 16, PAD_T = 16, PAD_B = 36;
+export type BalancePeriod = { month: string; closing_cash: number | string; cash_deficit: number | string; closing_debt?: number | string; receipts?: number | string; payments?: number | string };
+export type CashFlowMetric = "balance" | "closing_debt" | "receipts" | "payments";
+type Series = { label: string; periods: readonly BalancePeriod[] };
+const W=960, H=235, L=66, R=22, T=14, B=30;
+const signed = (p: BalancePeriod) => Number(p.cash_deficit) > 0 ? -Number(p.cash_deficit) : Number(p.closing_cash);
+const metricValue = (p: BalancePeriod, metric: CashFlowMetric) => metric === "balance" ? signed(p) : Number(p[metric]);
 
 function ticks(min: number, max: number) {
-  const span = max - min || 1;
-  const raw = span / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw) ?? raw;
-  const out: number[] = [];
-  const end = Math.ceil(max / step) * step;
-  for (let v = Math.floor(min / step) * step; v <= end + 1e-9; v += step) out.push(Math.round(v / step) * step);
-  if (!out.includes(0) && min <= 0 && max >= 0) out.push(0);
-  return out.sort((a, b) => a - b);
+  const raw=(max-min || 1)/4, power=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].map(v=>v*power).find(v=>v>=raw) ?? raw;
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step;
+  return Array.from({length:Math.round((hi-lo)/step)+1},(_,i)=>lo+i*step);
 }
 
-/** 월별 누적 잔액 막대 · 값은 현재 API 계산(월말 현금·부족액·차입잔액)에서만 온다. */
-export function CashFlowChart({ periods, selectedMonth, onSelect }: { periods: Periods; selectedMonth?: string | null; onSelect?: (month: string) => void }) {
-  if (!periods.length) return <p className="muted">월별 잔액 표시 보류 · 계산 기간 없음</p>;
-  const values = periods.map(row => row.cash_deficit > 0 ? -row.cash_deficit : row.closing_cash);
-  const max = Math.max(0, ...values), min = Math.min(0, ...values);
-  const grid = ticks(min, max === min ? 1 : max);
-  const lo = Math.min(min, grid[0]), hi = Math.max(max, grid.at(-1) ?? 1);
-  const y = (v: number) => PAD_T + (hi - v) / (hi - lo || 1) * (H - PAD_T - PAD_B);
-  const slot = (W - PAD_L - PAD_R) / periods.length;
-  const barW = Math.max(0.5, Math.min(36, slot * 0.62));
-  let peak = -1;
-  let peakDebt = -Infinity;
-  for (let i = 0; i < periods.length; i++) {
-    const row = periods[i];
-    const value = typeof row.opening_debt === 'number' ? row.opening_debt + row.debt_draw : NaN;
-    if (!Number.isSafeInteger(value)) { peak = -1; break; }
-    if (value > peakDebt) { peak = i; peakDebt = value; }
-  }
-  const every = Math.max(1, Math.ceil(periods.length / 12));
-  const label = `${periods[0].month}부터 ${periods.at(-1)?.month}까지 ${periods.length}개 월의 월말 현금과 부족액 막대그래프입니다. 정확한 금액은 아래 월별 원장에서 확인하세요.`;
-  return <figure className="cv-surface cv-chart peak-cashflow-chart">
-    <div className="cv-chart-head"><figcaption className="cv-h2">월별 누적 잔액</figcaption>
-      <div className="cv-chart-legend"><span><i style={{ background: '#D9D7CF' }} />월말 현금</span><span><i style={{ background: '#D0794A' }} />부족액</span><span><i style={{ background: '#543E35' }} />상환 전 최대 차입 월</span></div></div>
-    <svg className="cv-bar-chart" viewBox={`0 0 ${W} ${H}`} role={onSelect ? "group" : "img"} aria-label={label}>
-      {grid.map(v => <g key={v}>
-        <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#26251E' : '#E6E5E0'} strokeWidth={v === 0 ? 1.2 : 1} vectorEffect="non-scaling-stroke" />
-        <text x={PAD_L - 10} y={y(v) + 4} textAnchor="end" className="cv-bar-tick">{v === 0 ? '0' : compactWon(v)}</text>
-      </g>)}
-      {values.map((v, i) => {
-        const x = PAD_L + slot * i + (slot - barW) / 2;
-        const top = y(Math.max(0, v)), bottom = y(Math.min(0, v));
-        const fill = i === peak ? '#543E35' : v < 0 ? '#D0794A' : '#D9D7CF';
-        return <g key={periods[i].month} role={onSelect ? "button" : undefined} tabIndex={onSelect ? 0 : undefined} aria-label={periods[i].month} aria-pressed={onSelect ? selectedMonth === periods[i].month : undefined} onClick={() => onSelect?.(periods[i].month)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect?.(periods[i].month); } }}>
-          {onSelect && <rect x={PAD_L + slot * i} y={PAD_T} width={slot} height={H-PAD_T-PAD_B} fill={selectedMonth === periods[i].month ? '#e2e8f0' : 'transparent'} /> }
-          <rect x={x} y={top} width={barW} height={Math.max(v === 0 ? 0 : 1.5, bottom - top)} rx={Math.min(4, barW / 4)} fill={fill}><title>{`${periods[i].month} · ${v < 0 ? `부족 ${fullWon(-v)}` : `월말 현금 ${fullWon(v)}`}`}</title></rect>
-          {i % every === 0 && <text x={x + barW / 2} y={H - 12} textAnchor="middle" className="cv-bar-tick">{periods[i].month}</text>}
-        </g>;
+/** Graph only API-returned monthly signed balances: positive closing cash or negative unmet funding. */
+export function CashFlowChart({ periods, selectedMonth, onSelect, reference, label='현재 산정 결과', title='월별 누적 자금수지', metric='balance', monthOffset=0, peakMonth }: {
+  periods: readonly BalancePeriod[]; selectedMonth?: string | null; onSelect?: (month:string)=>void;
+  reference?: Series; label?: string; title?: string; metric?: CashFlowMetric; monthOffset?: number; peakMonth?: string | null;
+}) {
+  const value=(p:BalancePeriod)=>metricValue(p,metric);
+  const safe=(p:BalancePeriod)=>Number.isSafeInteger(value(p));
+  if (!periods.length || !periods.every(safe)) return <figure className="pf-balance-chart cv-surface"><figcaption>{title}</figcaption><p>월별 잔액 미산정 · 현재 입력으로 재산정하세요.</p></figure>;
+  const values=periods.map(value);
+  const other=reference && reference.periods.length===periods.length && reference.periods.every((p,i)=>p.month===periods[i].month && safe(p)) ? reference.periods.map(value) : null;
+  const combined=other ? [...values,...other] : values;
+  const grid=ticks(Math.min(0,...combined),Math.max(0,...combined,combined.every(v=>v===0)?1e8:1));
+  const lo=grid[0], hi=grid.at(-1)!;
+  const y=(v:number)=>T+(hi-v)/(hi-lo || 1)*(H-T-B);
+  const x=(i:number)=>L+(periods.length===1 ? (W-L-R)/2 : i*(W-L-R)/(periods.length-1));
+  const path=(v:number[])=>v.map((n,i)=>[x(i),y(n)].join(',')).join(' ');
+  const every=Math.max(1,Math.ceil(periods.length/5));
+  const selected=periods.findIndex(p=>p.month===selectedMonth);
+  const peak=periods.findIndex(p=>p.month===peakMonth);
+  const low=values.findIndex(v=>v===Math.min(...values));
+  return <figure className={`cv-surface cv-chart pf-balance-chart${onSelect?" peak-cashflow-chart":""}`}>
+    <div className="cv-chart-head"><figcaption className="cv-h2">{title}</figcaption><span className="pf-chart-unit">단위: 억원</span></div>
+    <div className="pf-chart-legend"><span><i/>{label}</span>{peak>=0 && <span><i className="pf-peak-key"/>상환 전 최대 차입 월</span>}{other && <span><i className="pf-dashed"/>{reference!.label}</span>}</div>
+    <svg viewBox={`0 0 ${W} ${H}`} className="pf-line-chart" role={onSelect?"group":"img"} aria-label={title+(metric==="balance"?" · 월말 현금 및 미충당 부족액":"")}>
+      {grid.map(v=><g key={v}><line x1={L} x2={W-R} y1={y(v)} y2={y(v)} stroke={v===0?'#a29c91':'#deddd6'} strokeWidth={1} vectorEffect="non-scaling-stroke"/><text x={L-12} y={y(v)+4} textAnchor="end">{(v/1e8).toLocaleString('ko-KR',{maximumFractionDigits:8})}</text></g>)}
+      <polyline fill="none" stroke="#543e35" strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" points={path(values)}/>
+      {other && <polyline fill="none" stroke="#bd6c40" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeDasharray="6 5" points={path(other)}/>}
+      {selected>=0 && <line x1={x(selected)} x2={x(selected)} y1={T} y2={H-B} stroke="#bd6c40" strokeDasharray="4 4" vectorEffect="non-scaling-stroke"/>}
+      {periods.map((p,i)=>{
+        const width=periods.length>1?(W-L-R)/(periods.length-1):W-L-R;
+        return <g key={p.month} role={onSelect?"button":undefined} tabIndex={onSelect?0:undefined} aria-label={p.month} aria-pressed={onSelect?i===selected:undefined} onClick={()=>onSelect?.(p.month)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect?.(p.month)}}}>
+          {onSelect && <rect x={Math.max(L,x(i)-width/2)} width={Math.min(W-R,x(i)+width/2)-Math.max(L,x(i)-width/2)} y={T} height={H-T-B} fill="transparent"/>}
+          {i===peak && <circle data-peak-month={p.month} cx={x(i)} cy={y(values[i])} r={5} fill="#543e35" stroke="white" strokeWidth={1.5}/>}
+          {(i!==peak && (i===selected||i===low||periods.length===1)) && <circle cx={x(i)} cy={y(values[i])} r={i===selected?5:4} fill={values[i]<0?'#bd6c40':'#543e35'}/>}
+          <title>{p.month+(i===peak?' · 상환 전 최대 차입 월':'')+' · '+(metric==='balance'?(values[i]<0?'미충당 부족액 '+exactWon(p.cash_deficit):'월말 현금 '+exactWon(p.closing_cash)):exactWon(p[metric]))+(other?' · '+reference!.label+' '+compactWon(other[i]):'')}</title>
+          {(i===0||i===periods.length-1||i%every===0) && <text x={x(i)} y={H-6} textAnchor={i===0?'start':i===periods.length-1?'end':'middle'}>{i+1+monthOffset}개월</text>}
+        </g>
       })}
     </svg>
-    <p className="cv-tech">원 · 조달·상환을 반영한 월말 현금과 미충당 부족액입니다. 누적 순사업 CF와 구분합니다.</p>
+    <p className="pf-chart-note">{selected>=0 ? periods[selected].month+' 선택 · '+compactWon(values[selected]) : metric==='balance'?'월말 현금 / 미충당 부족액 · 순사업 현금흐름과 구분':title+' · 월별 산정 결과'}</p>
   </figure>;
 }

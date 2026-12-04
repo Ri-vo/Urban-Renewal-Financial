@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Comparison, Session } from '../../contracts';
+import { CashFlowChart } from '../finance/CashFlowChart';
 import { fundingSummary } from '../finance/FinanceResults';
 
 export type ComparisonView = Comparison['comparison'];
@@ -180,6 +181,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
     {comparable && <>
+      {a && b && <CashFlowChart title="기준·대안 자금수지 비교" label="기준 결과" periods={a.periods} reference={{label:"대안 결과",periods:b.periods}}/>}
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
       {comparable.periods.length ? <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
         <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 차입잔액</th><th scope="col">수정안 월말 차입잔액</th>

@@ -47,9 +47,10 @@ test('summary displays provider amounts, valid zero and supported period without
   const html = renderToStaticMarkup(createElement(Finance, { session: session() }));
   assert.match(html, /가정 매출/);
   assert.match(html, /범위 내 사업이익/);
-  assert.match(html, /<dd title="0원">0원<\/dd>/);
+  assert.match(html, /<dd title="0원">0<\/dd>/);
   assert.match(html, /2026-01/);
-  assert.ok(html.indexOf('현재 가정 경제성 요약') < html.indexOf('대안 월별 수지'));
+  assert.ok(html.indexOf('현재 가정 경제성 요약') < html.indexOf('월별 원장 (원)'));
+  assert.match(html, /<polyline[^>]+points=/);
   const partial = renderToStaticMarkup(createElement(Finance, { session: session(null) }));
   assert.match(partial, /미산정 · 부분 범위\/미지원/);
 });
@@ -64,11 +65,12 @@ test('ledger and chart mark pre-repayment peak rather than the largest closing b
     { ...row, month: '2026-03', opening_debt: 100, debt_draw: 900, principal_repayment: 1000, closing_debt: 0, closing_cash: 30 },
   ];
   const html = renderToStaticMarkup(createElement(Finance, { session: s }));
-  const ledger = html.slice(html.indexOf('<table class="cv-ledger cv-ledger2"'));
-  assert.match(ledger, /<tr class="is-peak"><th scope="row"><strong>2026-01<\/strong>/);
-  assert.doesNotMatch(ledger, /<tr class="is-peak"><th scope="row"><strong>2026-0[23]<\/strong>/);
+  const ledger = html.slice(html.indexOf('<table class="pf-ledger-table"'));
+  assert.match(ledger, /<tr class="is-peak ?"><th scope="row"><strong>2026-01<\/strong>/);
+  assert.doesNotMatch(ledger, /<tr class="is-peak ?"><th scope="row"><strong>2026-0[23]<\/strong>/);
   assert.match(ledger, /1개월차 · 상환 전 최대 차입/);
-  assert.equal((html.match(/fill="#543E35"/g) ?? []).length, 1);
+  assert.equal((html.match(/data-peak-month="2026-01"/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /data-peak-month="2026-0[23]"/);
 });
 
 test('missing opening debt leaves peak unassessed and does not mark a fallback month', () => {
@@ -77,10 +79,23 @@ test('missing opening debt leaves peak unassessed and does not mark a fallback m
   if (result?.status !== 'calculated') throw Error('fixture result');
   delete result.periods[0].opening_debt;
   const html = renderToStaticMarkup(createElement(Finance, { session: s }));
-  const ledger = html.slice(html.indexOf('<table class="cv-ledger cv-ledger2"'));
+  const ledger = html.slice(html.indexOf('<table class="pf-ledger-table"'));
   assert.doesNotMatch(ledger, /class="is-peak"|개월차 · 상환 전 최대 차입/);
-  assert.doesNotMatch(html, /fill="#543E35"/);
+  assert.doesNotMatch(html, /data-peak-month=/);
   assert.match(html, /상환 전 최대 차입잔액<\/dt><dd title="미산정">미산정<\/dd>/);
+});
+
+test('partial Finance uses only bound scoped metrics and does not invent monthly points', () => {
+  const s = session();
+  s.view.result = { status: 'blocked_missing_inputs', binding: s.view.result!.binding, economics: null, periods: null,
+    scoped_metrics: { revenue: 120000000, cost_before_finance: 0, duration: 12 }, reason: 'missing_finance' };
+  const html = renderToStaticMarkup(createElement(Finance, { session: s, mode: 'summary' }));
+  assert.match(html, /현재 산출 가능 금액 · 부분 범위/);
+  assert.match(html, /120,000,000원/);
+  assert.match(html, /title="0원"/);
+  assert.doesNotMatch(html, /<polyline/);
+  assert.match(html, /월별 잔액 미산정/);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(Finance, { session: hideResult(s), mode: 'summary' })), /pf-scoped-chart/);
 });
 
 test('stale, calculating and unsupported sessions never render summary or ledger numbers', () => {

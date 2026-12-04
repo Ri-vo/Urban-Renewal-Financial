@@ -14,7 +14,7 @@ import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 import type { AtlasProject, AtlasProjects } from './catalog-contract';
 import type { Bounds } from './parcel-projection';
 
-const overview: Bounds = [125.8, 33, 130.3, 38.7];
+const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 

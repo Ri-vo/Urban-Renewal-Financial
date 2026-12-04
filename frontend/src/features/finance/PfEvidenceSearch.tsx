@@ -49,7 +49,11 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
       if (reply.identification?.state === 'unavailable')
         setNotice('사업지 식별 판본을 불러오지 못했습니다. 저장된 후보 또는 직접 검색을 이용할 수 있습니다.');
       else if (!reply.items.length)
-        setNotice(reply.status === 'unresolved_site_identity' ? '공식 사업지 연결을 확인할 수 없습니다.' : '해당 범위에서 공시 관측을 찾지 못했습니다.');
+        setNotice(reply.status === 'unresolved_site_identity' ? '공식 사업지 연결을 확인할 수 없습니다.'
+          : reply.empty_reason === 'page_exhausted' ? '더 불러올 공시 관측이 없습니다. 이미 받은 목록은 그대로 둡니다.'
+            : reply.empty_reason === 'no_evidence' ? '조회 범위에 적재된 PF 공시 관측이 없습니다. 차입이 없다는 뜻은 아닙니다.'
+              : reply.empty_reason === 'no_match' ? '조건에 맞는 공시 관측을 찾지 못했습니다. 검색 조건을 바꿔 다시 찾아보세요.'
+                : '해당 범위에서 공시 관측을 찾지 못했습니다.');
     } catch {
       setNotice('공시를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {

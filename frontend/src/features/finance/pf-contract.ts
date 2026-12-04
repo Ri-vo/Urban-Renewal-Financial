@@ -6,6 +6,8 @@ export const pfObservationSchema = z.looseObject({ observation_id:z.string(), fa
  metadata:z.looseObject({source_url:z.string().nullish(), publication_date:z.string().nullish()}),
  observation:z.looseObject({field:z.string(), value:z.unknown(), unit:z.string().nullish(), source_location:z.string().nullish(), as_of_date:z.string().nullish(), borrower:z.string().nullish(), filer:z.string().nullish(), source_site:z.string().nullish(), event_date:z.string().nullish(), event_classification:z.string().nullish()}), event_date:z.string().nullish(), classification:z.string().nullish(), relationships:z.array(z.looseObject({kind:z.string().nullish(),event_date:z.string().nullish()})).optional(), site_links:z.array(z.looseObject({status:z.string(),site_id:z.string().optional()})) });
 export const pfResultsSchema=z.looseObject({status:z.string(),items:z.array(pfObservationSchema),next_offset:z.number().nullable(),
+ // #305 · added field: no_evidence | no_match | page_exhausted, null when items exist; absent on older replies.
+ empty_reason:z.string().nullish(),
  identification:z.looseObject({state:z.string()}).optional()});
 export const pfScheduleRiskSchema=z.looseObject({status:z.enum(['undetermined','condition_not_met','review_required']),reason:z.string(),bridge_maturity:z.string().nullable(),first_pf_expected_draw:z.string().nullable()});
 export const pfPreviewSchema = z.looseObject({

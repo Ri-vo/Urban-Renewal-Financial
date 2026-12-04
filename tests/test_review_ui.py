@@ -101,9 +101,13 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(empty['project_review']['observations'], [])
         self.assertEqual(inspect_source(site_id=empty['records'][0]['site_id']), empty)
         catalog_session = self.api('/api/review/sessions', select(empty))
-        self.assertIsNone(catalog_session['view']['request']['plan']['total_units'])
+        catalog_plan = catalog_session['view']['request']['plan']
+        self.assertEqual(catalog_plan['total_units'], 315)
+        self.assertIsNone(catalog_plan['allocations']['general_sale'])
         self.assertIsNone(catalog_session['view']['request']['scenario']['price_rows'])
-        self.assertEqual(self.command(catalog_session, 'calculate')['view']['result']['status'], 'blocked_missing_inputs')
+        catalog_result = self.command(catalog_session, 'calculate')['view']
+        self.assertEqual(catalog_result['result']['status'], 'blocked_missing_inputs')
+        self.assertEqual(catalog_result['claim_boundary']['axes']['scenario']['reason'], 'partial_scenario_available')
         for unsupported_query in ({'catalog_id': f'{CATALOG_EDITION}:99999'}, {'site_id': 'seoul:OA-22856:1'}):
             with self.assertRaises(HTTPError) as unsupported:
                 inspect_source(**unsupported_query)

@@ -73,7 +73,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, onUnappliedChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
@@ -515,6 +515,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
   const switchDraftBlocked = draftBlocked || timingDraft;
   const switchBlocked = busy || switchDraftBlocked || needsRefresh;
+  useEffect(() => { onUnappliedChange?.(switchDraftBlocked); }, [switchDraftBlocked, onUnappliedChange]);
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
   const financeActive = page === 'finance' || page === 'reverse';
   const activeFinanceTab = page === 'reverse' ? 'scenario' : financeTab;
@@ -592,8 +593,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }}
       onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
-    {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {runHistoryNotice && <p className="peak-notice peak-error" role="status">{runHistoryNotice}</p>}
+    {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}

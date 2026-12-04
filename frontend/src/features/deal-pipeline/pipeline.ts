@@ -146,6 +146,11 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
   return { identity, identityReason: '공식 사업 식별·인가판본 검증됨' };
 }
 
+/** #240: a Review key change remounts it and drops unapplied edits, so ask only when that would happen. */
+export function reviewSwitchDecision(currentReviewId: string, nextReviewId: string, unapplied: boolean): 'proceed' | 'confirm' {
+  return unapplied && currentReviewId !== nextReviewId ? 'confirm' : 'proceed';
+}
+
 const proposalRunSchema = z.object({
   inputHash: z.string(), sourceSnapshot: z.string(), planVersion: z.number(),
   scenarioVersion: z.number(), metrics: z.record(z.string(), z.union([z.number(), z.boolean(), z.null()])).optional(),

@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
 import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
@@ -11,6 +11,7 @@ import { proposalOverview } from './proposal-overview';
 import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { readProposalNote, saveProposalNote } from './proposal-note';
+import { CvModal } from '../../shared/ui/CvModal';
 
 export interface LiveReview {
   session: Session;
@@ -38,11 +39,14 @@ export interface ReviewWorkspaceProps {
   liveReview?: LiveReview;
   retainLiveReview?: (live: LiveReview) => void;
   onBusyChange?: (busy: boolean) => void;
+  /** Reports edits held only in the Review's editors; a Review remount would drop them. */
+  onUnappliedChange?: (unapplied: boolean) => void;
   onDraftSaved?: () => void;
 }
 const independentDraftKey = 'peak:independent-review:inputs';
 const workspaceModeKey = 'peak:workspace-mode';
 
+type ReviewSwitch = { deal: DealCase } | { mode: 'candidate' | 'assumed' };
 const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, originProposalId } = useWorkspace();
@@ -61,6 +65,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const liveReviews = useRef(new Map<string, LiveReview>());
   const [message, setMessage] = useState(loaded.warning);
   const [busy, setBusy] = useState(false);
+  const [unapplied, setUnapplied] = useState(false);
+  const [pendingSwitch, setPendingSwitch] = useState<ReviewSwitch | null>(null);
   const [, setDraftRevision] = useState(0);
   const onDraftSaved = useCallback(() => setDraftRevision(value => value + 1), []);
   const [memoRevision, setMemoRevision] = useState(0);
@@ -188,6 +194,16 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     // When the selected case is already active, React may not rerun the effect.
     if (pipeline.activeId === deal.local_deal_id) detailHeadingRef.current?.focus();
   }
+  function runSwitch(target: ReviewSwitch) {
+    if ('deal' in target) { openDeal(target.deal); setHomeTab('existing'); }
+    else openReview(target.mode);
+  }
+  // User-initiated Pipeline switches only; Review's own entry buttons are already disabled while edits are unapplied.
+  function requestSwitch(target: ReviewSwitch) {
+    const next = 'deal' in target ? target.deal.local_deal_id : target.mode === 'assumed' ? 'independent-review' : 'legacy-review';
+    if (reviewSwitchDecision(reviewId, next, unapplied) === 'confirm') setPendingSwitch(target);
+    else runSwitch(target);
+  }
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   useEffect(() => {
     if (!originProposalId) return;
@@ -227,11 +243,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
         {[
           { image: 'entry-atlas', stage: '후보 탐색', title: '새 사업지 찾기', description: '후보 목록과 출처를 살펴보고 다음에 검토할 사업지를 고릅니다', label: '후보 탐색 열기', action: () => {
-            openReview('candidate');
+            requestSwitch({ mode: 'candidate' });
           } },
           { image: 'entry-proposal', stage: '기존 제안', title: '받은 제안 검토', description: '사업지와 제안을 구분하고, 제안별 판단과 메모를 확인합니다', label: '제안 목록 열기', action: () => setHomeTab('existing') },
           { image: 'entry-assumed', stage: '명시 가정', title: '가정으로 경제성 검토', description: '확인된 사업지와 별도로, 범위를 정한 가정을 두고 검토합니다', label: '가정 분석 열기', action: () => {
-            openReview('assumed');
+            requestSwitch({ mode: 'assumed' });
           } },
         ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><small>{item.stage}</small><h3>{item.title}</h3><p>{item.description}</p><Button disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
@@ -274,7 +290,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               const summaryId = `proposal-summary-${deal.local_deal_id}`;
               const status = deal.lifecycle === 'archived' ? '보관됨' : overview.decision;
               return <li key={deal.local_deal_id} className={deal.local_deal_id === activeId ? 'is-selected' : undefined}>
-                <button className="cv-review-row" aria-describedby={summaryId} aria-current={deal.local_deal_id === activeId || undefined} disabled={busy} onClick={() => { openDeal(deal); setHomeTab('existing'); }}><strong>{deal.display_name}<span className="peak-sr-only"> · 제안</span></strong></button>
+                <button className="cv-review-row" aria-describedby={summaryId} aria-current={deal.local_deal_id === activeId || undefined} disabled={busy} onClick={() => requestSwitch({ deal })}><strong>{deal.display_name}<span className="peak-sr-only"> · 제안</span></strong></button>
                 <span id={summaryId} className="cv-review-site">{identityStatus(deal, referenceCases, references)}</span>
                 <span className={`cv-badge ${decisionTone[status] ?? 'cv-b-muted'}`}>{status}</span>
               </li>;
@@ -323,12 +339,21 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               <form onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget); commit(updateDeal(pipeline, active.local_deal_id, { display_name: String(form.get('title') ?? '') })); }} key={active.local_deal_id}><fieldset disabled={busy || !!loaded.warning}><legend>현재 제안 편집</legend><div className="fields"><label>현재 제안명<input name="title" required maxLength={120} defaultValue={active.display_name} /></label></div><Button type="submit">제안 정보 적용</Button></fieldset></form>
             </details>
             <div className="cv-review-actions"><Button disabled={busy} onClick={() => navigate('finance')}>이 제안으로 재개</Button><Button onClick={() => navigate('screening')}>근거 확인</Button><Button disabled={busy} onClick={() => {
-              openReview('assumed');
+              requestSwitch({ mode: 'assumed' });
             }}>독립 가정 분석</Button></div>
           </aside>;
         })() : pipeline.cases.length > 0 && <aside className="cv-surface cv-review-detail cv-review-pick"><p>왼쪽 목록에서 검토할 제안을 고르세요</p></aside>}
       </div>}
-      {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={openDeal} onSourceReviewed={recordSourceReviews} /></section>}
+      {homeTab === 'existing' && pipeline.cases.length >= 2 && <section className="card"><ProposalMatrix cases={pipeline.cases} busy={busy} onOpen={deal => requestSwitch({ deal })} onSourceReviewed={recordSourceReviews} /></section>}
+      <CvModal open={!!pendingSwitch} onClose={() => setPendingSwitch(null)} title="적용하지 않은 입력이 있습니다">
+        <p>현재 검토에 적용하지 않은 물량·금융·일정 편집이 있습니다. 다른 검토로 이동하면 이 편집만 사라지고 이미 적용한 입력은 그대로입니다.</p>
+        <p className="cv-tech">편집 값은 각 입력 영역이 따로 들고 있어 여기서 대신 적용할 수 없습니다. 적용하려면 편집으로 돌아가 적용한 뒤 다시 이동하세요.</p>
+        <div className="cv-review-actions">
+          <Button kind="primary" onClick={() => setPendingSwitch(null)}>입력 유지</Button>
+          <Button onClick={() => { setPendingSwitch(null); navigate('finance'); }}>편집으로 돌아가기</Button>
+          <Button onClick={() => { const target = pendingSwitch; setPendingSwitch(null); if (target) runSwitch(target); }}>변경 버리고 이동</Button>
+        </div>
+      </CvModal>
     </div>
     <Review key={reviewId} entryRequest={active ? undefined : entryRequest}
       draftStorageKey={active ? draftKey(active.local_deal_id) : independent ? independentDraftKey : undefined}
@@ -336,6 +361,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       liveReview={liveReviews.current.get(reviewId)}
       retainLiveReview={live => liveReviews.current.set(reviewId, live)}
       onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
-      proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'} onCapture={capture} onBusyChange={setBusy} />
+      proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'}
+      // A saved proposal already owns its review; capturing it again would register a duplicate and move the live session.
+      onCapture={active ? undefined : capture} onBusyChange={setBusy} onUnappliedChange={setUnapplied} />
   </>;
 }

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { validFootprint } from '../spatial-studio/studio-model';
+import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
@@ -35,6 +36,21 @@ const compositionSchema = z.looseObject({
 export function compositionInputs(request: ReviewRequest) {
   const result = compositionSchema.safeParse(request);
   return result.success ? result.data : null;
+}
+
+// compositionInputs가 null일 때의 이유별 문구. 공용 스키마는 느슨하게 하지 않고, 문구만 구분한다.
+export function compositionUnavailable(request: ReviewRequest) {
+  const rows = request.scenario.price_rows;
+  if (rows == null || (Array.isArray(rows) && rows.length === 0)) {
+    return { normal: true, text: '일반분양 가격 행이 아직 없습니다 · 미산정. ‘사업비·자금수지 계획’의 ‘일반분양 주택형별 가격’에서 행을 만들고 가격을 입력하세요.' };
+  }
+  const list = Array.isArray(rows) ? rows as unknown[] : [];
+  const first = list[0] as Record<string, unknown> | null | undefined;
+  if (first && typeof first === 'object' && first.price_krw === null &&
+      compositionInputs({ ...request, scenario: { ...request.scenario, price_rows: [{ ...first, price_krw: 0 }, ...list.slice(1)] } })) {
+    return { normal: true, text: '첫 일반분양 가격이 아직 입력되지 않았습니다 · 미산정. ‘일반분양 주택형별 가격’에서 입력하세요.' };
+  }
+  return { normal: false, text: '조건 입력 형식 미지원 · 미산정' };
 }
 
 const projectFinance = z.looseObject({
@@ -134,7 +150,10 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
   const errorId = useId();
   const request = session.view.request;
   const current = compositionInputs(request);
-  if (!current) return <p className="bad">조건 입력 형식 미지원 · 미산정</p>;
+  if (!current) {
+    const reason = compositionUnavailable(request);
+    return <p className={reason.normal ? undefined : 'bad'} role={reason.normal ? 'status' : undefined}>{reason.text}</p>;
+  }
   const values = {
     price: current.scenario.price_rows[0].price_krw,
     cost: current.scenario.construction_rate_krw_m2,
@@ -143,13 +162,14 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
 
   const base = baseline ? compositionInputs(baseline) : null;
   const baseValues = {price: base?.scenario.price_rows[0].price_krw, cost: base?.scenario.construction_rate_krw_m2, rate: base?.finance.loan.annual_rate_bps.value, footprint: base?.plan.areas.building_footprint_m2};
+  const adoption = priceAdoptionFor(request, current.scenario.price_rows[0].row_id);
   const approved = z.object({ row_id: z.string(), price_krw: integer, approval_ref: z.string().min(1) })
-    .safeParse(request.p32_price_adoption).data;
+    .safeParse(adoption).data;
   const priceAdopted = approved && approved.row_id === current.scenario.price_rows[0].row_id && approved.price_krw === values.price;
   const selectedMarket = z.object({ row_id: z.string(), price_krw: integer,
     method: z.literal('user_assumption_with_market_observation'),
     observation: z.object({ id: z.string(), date: z.string() }),
-  }).safeParse(request.p32_price_adoption).data;
+  }).safeParse(adoption).data;
   const marketAssumed = selectedMarket && selectedMarket.row_id === current.scenario.price_rows[0].row_id
     && selectedMarket.price_krw === values.price;
   const invalidFootprint = footprint !== '' && !validFootprint(footprint);

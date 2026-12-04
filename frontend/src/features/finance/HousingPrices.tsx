@@ -1,21 +1,41 @@
 import { useEffect, useState } from 'react';
-import { z } from 'zod';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-
-const rowsSchema = z.array(z.looseObject({ row_id: z.string(), type_id: z.string(),
-  units: z.int().nonnegative().nullable(), price_krw: z.int().nonnegative().nullable() })).nullable();
+import { initialPriceRows, priceRowsState } from './price-rows';
 
 export function HousingPrices({ request, locked, onDirty, onApply }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
 }) {
-  const rows = rowsSchema.safeParse(request.scenario.price_rows).data ?? [];
+  const state = priceRowsState(request);
+  const rows = state.kind === 'rows' ? state.rows : [];
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const dirty = Object.keys(prices).length > 0;
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
-  if (!rows.length) return null;
+  if (state.kind === 'empty') {
+    return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
+      {state.canCreate
+        ? <div role="status"><p>주택형은 있으나 가격 행이 아직 없습니다(정상 미입력). 행을 만든 뒤 가격을 입력하세요. 가격은 비어 있는 채로 만들어집니다.</p>
+          <Button type="button" disabled={locked} onClick={async () => {
+            try {
+              setError('');
+              await onApply({ ...request, scenario: { ...request.scenario, price_rows: initialPriceRows(request) } });
+            } catch (reason) {
+              setError(reason instanceof Error ? reason.message : '가격 행을 만들지 못했습니다.');
+            }
+          }}>주택형으로 가격 행 만들기</Button></div>
+        : <p role="status">일반분양 주택형이 아직 없습니다. 공간 스튜디오에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다.</p>}
+      {error && <p role="alert">{error}</p>}
+    </details>;
+  }
+  if (state.kind === 'invalid') {
+    return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
+      <div role="alert"><p>가격 행의 형식이 올바르지 않습니다.</p>
+        <ul>{state.problems.map(problem => <li key={problem}>{problem}</li>)}</ul>
+        <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 공간 스튜디오에서 주택형을 확인하세요.</p></div>
+    </details>;
+  }
   return <details className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
     <form onSubmit={async event => {
       event.preventDefault();

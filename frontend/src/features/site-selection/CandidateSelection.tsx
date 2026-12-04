@@ -121,6 +121,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [projectFailed, setProjectFailed] = useState(false);
   const [catalogEdition, setCatalogEdition] = useState<string>();
   const [locationRetry, setLocationRetry] = useState(0);
+  const [bindings, setBindings] = useState<Record<string, string>>({});
   const [eligibilities, setEligibilities] = useState<Record<string, ReviewEligibility>>({});
   useEffect(() => {
     if (!active || managementProjectId) return;
@@ -151,6 +152,25 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const choices = source && selectable(source) ? (source.records ?? []).filter(row => !managementProjectId ||
     (!!reference && source.mode === 'recorded' && source.source_version === reference.sourceVersion &&
       source.snapshot_id === reference.snapshot && row.site_id === reference.siteId && row.version === reference.siteVersion)) : [];
+  useEffect(() => {
+    if (!active || managementProjectId || !source || !selectable(source)) return;
+    const controller = new AbortController();
+    const rows = source.records ?? [];
+    setBindings({});
+    void (async () => {
+      for (const row of rows) {
+        if (controller.signal.aborted) return;
+        try {
+          const { response } = await api.projectSource({ siteId: row.site_id }, controller.signal);
+          if (response.records?.some(item => item.site_id === row.site_id && item.version === row.version) && response.project_review?.catalog_id) {
+            setBindings(current => ({ ...current, [row.site_id]: response.project_review!.catalog_id }));
+            setEligibilities(current => ({ ...current, [row.site_id]: response.project_review!.status === 'catalog_only' ? 'catalog' : 'eligible' }));
+          }
+        } catch { /* Unresolved bindings stay independent. */ }
+      }
+    })();
+    return () => controller.abort();
+  }, [active, api, managementProjectId, source]);
   const siteIds = choices.map(site => site.site_id);
   const matchingIds = new Set(siteIds);
   const selectedSite = choices.find(site => site.site_id === siteId);
@@ -178,7 +198,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     const marker = bySite.get(id);
     detailOpener.current = opener ?? null;
     setCatalogSelection(marker ? { ...catalogFacts(marker.record), record: marker.record, marker, id: marker.record.catalog_id,
-      eligibility: 'eligible', location: 'located' } : undefined);
+      eligibility: 'catalog', location: 'located' } : undefined);
     setSiteId(id);
     setProjectFocus(marker);
     setDetail('project');
@@ -294,7 +314,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
               aria-pressed={siteId === site.site_id && detail === 'project'}
               onClick={event => chooseSite(site.site_id, event.currentTarget)}>{siteName(site)}</button>)
               : <NationwideCatalog api={api} active={active} full={view === 'catalog'} projects={visibleProjects}
-                projectFailed={projectFailed || (!!projectReply && !visibleProjects)} registered={registered} selected={detail === 'project' ? catalogSelection?.id ?? siteId : undefined}
+                projectFailed={projectFailed || (!!projectReply && !visibleProjects)} registered={registered} bindings={bindings} selected={detail === 'project' ? catalogSelection?.id ?? siteId : undefined}
                 onSelect={chooseProject} onCatalogEdition={setCatalogEdition} />}
           </div>
         </div>
@@ -306,7 +326,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds} onInspect={chooseSite} />}
       </section>
       <div className="atlas-map-pane" hidden={view !== 'map'}>
-        <ParcelMap key={source?.snapshot_id} onGeographicMarket={onGeographicMarket} projectReply={visibleProjects}
+        <ParcelMap onGeographicMarket={onGeographicMarket} projectReply={visibleProjects}
           projectFailed={projectFailed || (!!projectReply && !visibleProjects)} onProjectRetry={() => setLocationRetry(value => value + 1)}
           projectFocus={projectFocus} active={active} addressSlot={addressSlot} parcelSlot={parcelSlot}
           onParcelInspect={revealParcels} onParcelCount={setParcelCount} onSelection={onParcelSelection}
@@ -315,7 +335,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             const bound = marker.site_id && bySite.get(marker.site_id)?.record.catalog_id === marker.record.catalog_id
               ? registered.find(site => site.siteId === marker.site_id) : undefined;
             chooseProject({ ...catalogFacts(marker.record), record: marker.record, marker: byId.get(marker.record.catalog_id),
-              id: marker.record.catalog_id, registered: bound, location: 'located', eligibility: 'eligible' });
+              id: marker.record.catalog_id, registered: bound, location: 'located', eligibility: 'catalog' });
           }}
           referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
       </div>
@@ -341,7 +361,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             onGeographicMarket={onGeographicMarket} onProjectMarket={onProjectMarket} onBack={closeDetail}
             connectLock={connectLock ?? (managementProjectId ? '등록 당시 사업지 자료를 참고용으로 열었습니다.' : undefined)}
             onOpenCandidate={onOpenCandidate} switchBlocked={switchBlocked} currentReview={currentReview}
-            activeSnapshot={activeCandidate?.snapshot} onSource={onSource} onResume={onResume}>
+            activeSnapshot={activeCandidate?.snapshot} activeSiteId={activeCandidate?.id} onSource={onSource} onResume={onResume}>
             <div ref={setReaderOpenerContainer} />
           </CatalogCandidateDetails>}
       </aside>

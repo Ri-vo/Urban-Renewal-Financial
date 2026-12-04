@@ -21,7 +21,7 @@ test('administrative layer rejects stale viewport results and can recover indepe
   let latest: ReturnType<typeof useAtlasLayers>;
   const view: AtlasViewport = { bounds: [126, 37, 127, 38], zoom: 10 };
   function Harness({ viewport }: { viewport: AtlasViewport }) {
-    latest = useAtlasLayers(true, viewport, 'site');
+    latest = useAtlasLayers(true, viewport, 'site', '', false);
     return latest.controls;
   }
   try {

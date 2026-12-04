@@ -34,7 +34,7 @@ function linkedObservation(item: Record<string, unknown>) {
 }
 
 export type ProjectActions = {
-  busy: boolean; connectLock?: string; activeSnapshot?: string; currentReview?: string;
+  busy: boolean; connectLock?: string; activeSnapshot?: string; activeSiteId?: string; currentReview?: string;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
   onResume?: () => void;
   atlasProjects?: AtlasProjects;
@@ -48,7 +48,7 @@ type RegisteredProject = {
   market?: (opener: HTMLElement) => void;
   onEligibility?: (state: ReviewEligibility) => void;
 };
-export function CatalogCandidateDetails({ record, registered, onBack, api, busy, connectLock, activeSnapshot, currentReview,
+export function CatalogCandidateDetails({ record, registered, onBack, api, busy, connectLock, activeSnapshot, activeSiteId, currentReview,
   onSource, onResume, onProjectMarket, atlasProjects, onLocate, onGeographicMarket, onOpenCandidate, switchBlocked,
   children }: ProjectActions & {
   record?: CatalogRecord; registered?: RegisteredProject; onBack: () => void; api: ProjectApi;
@@ -108,10 +108,10 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   };
   const onEligibility = registered?.onEligibility;
   useEffect(() => {
-    if (project) onEligibility?.('eligible');
+    if (project) onEligibility?.(project.status === 'catalog_only' ? 'catalog' : 'eligible');
     else if (lookup.error === 'unavailable') onEligibility?.('unavailable');
   }, [lookup.error, onEligibility, project]);
-  const isActive = activeSnapshot !== undefined && activeSnapshot === lookup.source?.snapshot_id;
+  const isActive = activeSnapshot !== undefined && activeSnapshot === lookup.source?.snapshot_id && activeSiteId === lookup.source?.records?.[0]?.site_id;
   function connect() {
     const selected = lookup.source;
     const site = selected?.records?.[0];
@@ -150,6 +150,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     {record && source && <dl className="cv-project-facts">
       <div><dt>지역</dt><dd>{record?.raw_fields['시도']} {record?.raw_fields['시군구']}</dd></div>
       <div><dt>사업 유형</dt><dd>{record?.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>
+      <div><dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
       <div><dt>사업시행자</dt><dd>{project?.basic_information?.fields['사업시행자'] ?? '미확인'}</dd></div>
       <div><dt>지도 위치</dt><dd>{marker ? <>

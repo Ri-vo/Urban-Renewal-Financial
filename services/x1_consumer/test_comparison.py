@@ -41,6 +41,27 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result['scope'],'scenario_only')
         self.assertEqual(result['legal_status'],'needs_expert')
 
+    def test_baseline_only_values_survive_beside_suppressed_deltas(self):
+        """#295: when only the baseline is fully calculated, keep its own values."""
+        b=self.alternative(lambda r:r['finance']['loan']['limit'].update(value=200))
+        self.assertEqual(b['result']['reason'],'loan_limit_exceeded')
+        result=compare(self.a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        # Existing delta contract is unchanged: a one-sided metric has null values and a reason.
+        self.assertEqual(result['metrics']['project_profit'],dict(baseline=None,alternative=None,delta=None,
+                                                                 reason='missing_or_invalid_numeric_value'))
+        self.assertEqual(result['metrics']['revenue'],dict(baseline=1350,alternative=1350,delta=0,reason=None))
+        # Baseline: revenue 1350, cost 780, finance 0+3+2+3=8, profit 1350-780-8=562,
+        # closing cash 10+110-490+100+300-3=27; 27+390-145-100-3=169; 169+770-145-200-2-400=192,
+        # no deficit, peak before repayment max(300,300,200)=300.
+        # Alternative (limit breach): only the totals that do not depend on the breach.
+        self.assertEqual(result['independent_values'],dict(
+            baseline=dict(revenue=1350,cost_before_finance=780,finance_cost=8,project_profit=562,
+                          closing_cash=192,maximum_cash_deficit=0,peak_debt_before_repayment=300),
+            alternative=dict(revenue=1350,cost_before_finance=780,finance_cost=8,project_profit=None,
+                             closing_cash=None,maximum_cash_deficit=None,peak_debt_before_repayment=300)))
+
     def test_comparison_result_and_inputs_are_isolated(self):
         b=deepcopy(self.a)
         original=deepcopy((self.a,b))

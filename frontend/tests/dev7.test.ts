@@ -9,6 +9,7 @@ import { ClaimBoundary } from '../src/features/screening/ClaimBoundary';
 import { sourceName } from '../src/features/screening/evidence-copy';
 import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/features/finance/finance-disclosure';
 import { hideResult, reviewState } from '../src/state';
+import { readProposalRuns, recordProposalRun } from '../src/features/deal-pipeline/pipeline';
 
 const hash = 'a'.repeat(64);
 const request = { contract_version: 'test', model_version: 'test-model',
@@ -199,4 +200,22 @@ test('presentation keeps identifiers and calculation errors out of ordinary scre
   assert.match(claims, /법적 적용 미판정/);
   assert.equal(sourceName('OA-22856'), '서울시 정비사업 목록');
   assert.equal(sourceName('internal-source'), '출처명 미확인');
+});
+
+test('#295 a completed run records every scoped metric a partial run had, with the same definitions', () => {
+  const s = session(20);
+  const result = s.view.result;
+  if (result?.status !== 'calculated') throw Error('fixture result');
+  result.periods = [{ ...result.periods[0], opening_debt: 50, debt_draw: 30, principal_repayment: 80, closing_debt: 0,
+    maturity_unpaid: false }];
+  const map = new Map<string, string>();
+  const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => { map.set(key, value); } };
+  const id = '00000000-0000-4000-8000-000000000001';
+  recordProposalRun(storage, id, s);
+  // Margin 100 - 80 = 20; peak before repayment 50 + 30 = 80 although month-end debt is 0.
+  assert.deepEqual(readProposalRuns(storage, id)[0].metrics, {
+    revenue: 100, cost_before_finance: 80, finance_cost: 20, project_profit: 20, closing_cash: 0, closing_debt: 0,
+    maximum_cash_deficit: 0, scoped_margin_before_finance: 20, peak_debt_before_repayment: 80,
+    terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
+  });
 });

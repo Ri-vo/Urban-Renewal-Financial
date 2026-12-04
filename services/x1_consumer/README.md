@@ -194,6 +194,9 @@ quantity/accounting definitions, VAT basis, coverage and borrower/purpose. Missi
 costs or stale/error/calculating runs suppress the entire numerical comparison.
 Identical partial budgets may compare known cash/revenue/cost metrics, while
 project_profit baseline/alternative/delta all stay null with partial_coverage.
+A comparable result also returns `independent_values.{baseline,alternative}`: each
+run's own summary value (integer or null). It keeps the baseline value when only the
+alternative is missing a metric; the metric's suppressed delta contract is unchanged.
 Unknown or Boolean numeric values never become monetary zero. Peak debt is defined
 explicitly as max(opening principal + draws) before that month's repayments.
 

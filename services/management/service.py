@@ -286,17 +286,40 @@ class ManagementService:
 
     def baseline(self, project_id, version):
         with self.repository.read(project_id) as state:
+            return self.baseline_view(self.project(state, project_id), version)
+
+    @staticmethod
+    def baseline_view(p, version):
+        baseline = next((b for b in p['baselines'] if b['version'] == version), None)
+        if baseline is None:
+            raise ManagementError('not_found', 404)
+        result = deepcopy(baseline)
+        result['milestone_dates'] = {}
+        for mid, item in p['milestones'].items():
+            record = next((entry for entry in item['baseline_history'] if entry['version'] == version), None)
+            if record is not None:
+                result['milestone_dates'][mid] = record['date']
+        return result
+
+    def baseline_calculations(self, project_id, version):
+        """Historical calculations reusable as the baseline result, newest forecast first.
+
+        Server-side narrowing only; clients still apply their own binding checks to each item.
+        """
+        with self.repository.read(project_id) as state:
             p = self.project(state, project_id)
-            baseline = next((b for b in p['baselines'] if b['version'] == version), None)
-            if baseline is None:
-                raise ManagementError('not_found', 404)
-            result = deepcopy(baseline)
-            result['milestone_dates'] = {}
-            for mid, item in p['milestones'].items():
-                record = next((entry for entry in item['baseline_history'] if entry['version'] == version), None)
-                if record is not None:
-                    result['milestone_dates'][mid] = record['date']
-            return result
+            baseline = self.baseline_view(p, version)
+            finance_input = baseline['snapshot'].get('finance_input')
+            candidates = [
+                item for item in p['calculations'].values()
+                if item['binding']['project_id'] == project_id and item['binding']['baseline_version'] == version
+                and type(item['binding']['forecast_version']) is int
+                and 1 <= item['binding']['forecast_version'] <= p['forecast_version']
+                and finance_input is not None and item['input'] == finance_input
+                and item['result'].get('status') == 'calculated'
+            ]
+            candidates.sort(key=lambda item: item['binding']['forecast_version'], reverse=True)
+            return dict(baseline=baseline, calculations=deepcopy(candidates))
 
     @staticmethod
     def dependency_impacts(project, milestone_id):

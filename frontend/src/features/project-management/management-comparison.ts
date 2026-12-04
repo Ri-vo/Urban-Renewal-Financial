@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { read, type Project } from './live';
 
@@ -49,15 +49,21 @@ const decision = z.discriminatedUnion('status', [
 export type Comparison = z.infer<typeof comparison>;
 export type ComparisonAmount = z.infer<typeof amount>;
 
+export type ComparisonPart = 'comparison' | 'pf' | 'decision';
+type ComparisonState = {
+  key: string; comparison: Comparison | null; pf: z.infer<typeof pf> | null;
+  decision: z.infer<typeof decision> | null; pending: readonly ComparisonPart[]; failed: readonly ComparisonPart[];
+};
+
 export function useManagementComparison(project: Project | null, revision: number) {
   const id = project?.id;
   const baselineVersion = project?.baseline_version;
   const forecastVersion = project?.forecast_version;
   const key = id ? [id, baselineVersion, forecastVersion, revision].join(':') : '';
-  const [state, setState] = useState<{
-    key: string; comparison: Comparison | null; pf: z.infer<typeof pf> | null;
-    decision: z.infer<typeof decision> | null;
-  }>();
+  const [state, setState] = useState<ComparisonState>();
+  // The registration decision is captured once at registration; the PF schedule changes only with the forecast version.
+  // The financial comparison is re-read because the server re-validates PF evidence on every read.
+  const reuse = useRef<{ pf?: { key: string; value: z.infer<typeof pf> }; decision?: { key: string; value: z.infer<typeof decision> } }>({});
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
@@ -69,16 +75,32 @@ export function useManagementComparison(project: Project | null, revision: numbe
         return null;
       }
     };
-    void Promise.all([
-      load('financial-comparison', comparison), load('pf-schedule', pf), load('registration-decision', decision),
-    ]).then(([financial, schedule, judgment]) => {
+    const pfKey = id + ':' + forecastVersion;
+    const reusedPf = reuse.current.pf?.key === pfKey ? reuse.current.pf.value : null;
+    const reusedDecision = reuse.current.decision?.key === id ? reuse.current.decision.value : null;
+    let next: ComparisonState = { key, comparison: null, pf: reusedPf, decision: reusedDecision, failed: [],
+      pending: (['comparison', 'pf', 'decision'] as const).filter(part =>
+        !(part === 'pf' && reusedPf) && !(part === 'decision' && reusedDecision)) };
+    setState(next);
+    // Publish each part independently; a slow or failed part does not hold back the others.
+    const settle = <K extends ComparisonPart>(part: K, value: Promise<ComparisonState[K]>) => void value.then(result => {
       if (controller.signal.aborted) return;
-      setState({ key,
-        comparison: financial?.project_id === id && financial.baseline_version === baselineVersion && financial.forecast_version === forecastVersion ? financial : null,
-        pf: schedule?.project_id === id && schedule.forecast_version === forecastVersion ? schedule : null,
-        decision: judgment?.status === 'unsupported' || judgment?.snapshot.project_id === id ? judgment : null,
-      });
+      next = { ...next, [part]: result, pending: next.pending.filter(item => item !== part),
+        failed: result === null ? [...next.failed, part] : next.failed };
+      setState(next);
     });
+    settle('comparison', load('financial-comparison', comparison).then(financial =>
+      financial?.project_id === id && financial.baseline_version === baselineVersion && financial.forecast_version === forecastVersion ? financial : null));
+    if (!reusedPf) settle('pf', load('pf-schedule', pf).then(schedule => {
+      if (schedule?.project_id !== id || schedule.forecast_version !== forecastVersion) return null;
+      reuse.current.pf = { key: pfKey, value: schedule };
+      return schedule;
+    }));
+    if (!reusedDecision) settle('decision', load('registration-decision', decision).then(judgment => {
+      if (!(judgment?.status === 'unsupported' || judgment?.snapshot.project_id === id)) return null;
+      reuse.current.decision = { key: id, value: judgment };
+      return judgment;
+    }));
     return () => controller.abort();
   }, [id, baselineVersion, forecastVersion, key]);
   return state?.key === key ? state : undefined;

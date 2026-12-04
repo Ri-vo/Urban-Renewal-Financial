@@ -80,6 +80,40 @@ def source_view(response):
         screening_state='needs_data', legal_status='needs_expert'))
 
 
+MARKET_ASSUMPTION = 'user_assumption_with_market_observation'
+
+
+def _price_adoptions(request):
+    """Row-keyed market-price provenance; a stored request that only has the latest single record stays readable."""
+    adoptions = request.get('p32_price_adoptions')
+    if isinstance(adoptions, dict):
+        return adoptions
+    latest = request.get('p32_price_adoption')
+    return {latest['row_id']: latest} if isinstance(latest, dict) and 'row_id' in latest else {}
+
+
+def _market_assumption(adoptions):
+    return any(record.get('method') == MARKET_ASSUMPTION for record in adoptions.values())
+
+
+def _surviving_price_adoptions(before, after, adoptions):
+    """Keep a row's provenance only while its own row, its housing type and the scenario are unchanged."""
+    if not adoptions or after['scenario']['scenario_id'] != before['scenario']['scenario_id']:
+        return {}
+
+    def rows(request):
+        return {row['row_id']: row for row in request['scenario']['price_rows'] or []
+                if isinstance(row, dict) and 'row_id' in row}
+
+    def products(request, type_id):
+        return [item for item in request['plan'].get('products') or [] if item.get('type_id') == type_id]
+
+    old_rows, new_rows = rows(before), rows(after)
+    return {row_id: deepcopy(record) for row_id, record in adoptions.items()
+            if row_id in old_rows and new_rows.get(row_id) == old_rows[row_id]
+            and products(before, old_rows[row_id].get('type_id')) == products(after, old_rows[row_id].get('type_id'))}
+
+
 class Session:
     def __init__(self, response, request, mapping, *, trusted_pf=False):
         response, request, mapping = deepcopy((response, request, mapping))
@@ -150,22 +184,20 @@ class Session:
                 (not is_reference(previous_maturity) and any(replacement['finance']['loan'][k] != self.request['finance']['loan'][k] for k in ('facility_id','borrower_id')))):
                 raise ValueError('invalid_pf_adoption_edit')
             replacement['pf_maturity_adoption'] = deepcopy(previous_maturity)
-        # Only the server-owned adoption command can introduce provenance.
+        # Only the server-owned adoption command can introduce provenance; client-sent keys are ignored.
         replacement.pop('p32_price_adoption', None)
-        provenance = self.request.get('p32_price_adoption')
-        if provenance:
-            row_id = provenance['row_id']
-            def target(request):
-                return [row for row in request['scenario']['price_rows'] or [] if row['row_id'] == row_id]
-
-            if (replacement['scenario']['scenario_id'] == self.request['scenario']['scenario_id']
-                    and replacement['plan'].get('products') == self.request['plan'].get('products')
-                    and target(replacement) == target(self.request)):
-                replacement['p32_price_adoption'] = deepcopy(provenance)
-            elif provenance.get('method') == 'user_assumption_with_market_observation':
-                general_sale = replacement['budget']['base_evidence']['general_sale']
-                if general_sale.get('source_ref') == 'user-market-assumption':
-                    general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        replacement.pop('p32_price_adoptions', None)
+        previous_adoptions = _price_adoptions(self.request)
+        kept = _surviving_price_adoptions(self.request, replacement, previous_adoptions)
+        if kept:
+            replacement['p32_price_adoptions'] = kept
+        latest = self.request.get('p32_price_adoption')
+        if isinstance(latest, dict) and latest.get('row_id') in kept:
+            replacement['p32_price_adoption'] = deepcopy(latest)
+        if _market_assumption(previous_adoptions) and not _market_assumption(kept):
+            general_sale = replacement['budget']['base_evidence']['general_sale']
+            if general_sale.get('source_ref') == 'user-market-assumption':
+                general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         self._record_edit(replacement, scenario_only=False)
 
     def adopt_pf(self, expected_revision, candidate):
@@ -204,6 +236,10 @@ class Session:
         if candidate.get('method') == 'user_assumption_with_market_observation':
             evidence = replacement['budget']['base_evidence']['general_sale']
             evidence.update(status='assumed', source_ref='user-market-assumption', note='사용자가 시장 관측을 참고해 주택형별 일반분양 가격을 입력했습니다.')
+        # Per-row provenance: adopting row B must not erase the source of row A (#299).
+        adoptions = deepcopy(_price_adoptions(self.request))
+        adoptions[candidate['row_id']] = deepcopy(candidate)
+        replacement['p32_price_adoptions'] = adoptions
         replacement['p32_price_adoption'] = deepcopy(candidate)
         self._record_edit(replacement, scenario_only=True)
 

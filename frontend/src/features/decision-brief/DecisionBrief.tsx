@@ -15,9 +15,10 @@ import { briefEvidenceState } from '../evidence/evidence-reader';
 import { ClaimBoundary } from '../screening/ClaimBoundary';
 import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { ComparisonView } from '../scenario-comparison/ScenarioComparison';
-import type { ReviewRequest, Session } from '../../contracts';
+import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import { compositionInputs, reviewInterestRate } from '../finance/FinanceAssumptionForm';
+import { reviewInterestRate } from '../finance/FinanceAssumptionForm';
+import { priceSummary } from '../finance/price-rows';
 import { FinanceSafetyDisclosure, fundingSummary } from '../finance/FinanceResults';
 import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
@@ -46,6 +47,23 @@ export function saveReview(review: Parameters<typeof reviewState.saveInputs>[0],
 
 export type Decision = NonNullable<ReturnType<typeof readReview>>['decision'];
 export type ReviewNote = { decision: Decision; note: string; judgmentEvidence?: JudgmentEvidence | null };
+
+// 업무 항목은 생산자가 붙인 안정 키(field)로 고른다(#294). 키가 없는 행은 이미 적재된 검토 packet 등
+// 키 도입 전 기록이므로, 그 행에 한해서만 표시 문구로 보조한다.
+const BOUNDARY_FIELDS = new Set(['lot_area_total', 'lot_area_1']);
+type ProjectObservation = ProjectReview['spatial'][number];
+function recorded(rows: ProjectObservation[] | undefined, field: (key: string) => boolean, legacyLabel: (label: string) => boolean) {
+  return rows?.filter(row => row.field ? field(row.field) : legacyLabel(row.label)) ?? [];
+}
+
+function priceAssumption(request: ReviewRequest | undefined) {
+  const price = request ? priceSummary(request) : { kind: 'none' as const };
+  if (price.kind === 'weighted') return ['세대수 가중 평균 분양가', price.price, '원/세대', '가정', undefined] as const;
+  if (price.kind === 'single') return ['분양가', price.price, '원/세대', '가정', undefined] as const;
+  if (price.kind === 'multiple') return ['분양가', null, '원/세대', '가정', `복수 가격 · 평균 미산정 (${price.rows}행, ${
+    price.min == null ? '가격 미입력' : displayWon(price.min) + '~' + displayWon(price.max)})`] as const;
+  return ['분양가', null, '원/세대', '미확인', price.kind === 'invalid' ? '가격 행 형식 확인 필요' : undefined] as const;
+}
 
 const decisions: Record<Decision, string> = {
   '': '미선택', continue: '검토 계속', revise: '조건 수정', hold: '보류',
@@ -100,7 +118,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const saveHistory = () => setHistory(previous => [...previous.slice(-29), review]);
 
   const request = session?.view.request ?? restoredRequest;
-  const values = request && compositionInputs(request);
   const funding = result && fundingSummary(result.periods);
   const amount = (value: number | null | undefined) => displayWon(value);
   const siteRecord = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id);
@@ -122,18 +139,19 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   ];
   const rateBps = request && reviewInterestRate(request);
   const unitCost = request?.scenario.construction_rate_krw_m2;
-  const recordedSaleUnits = project?.spatial.find(row => row.label === '일반분양');
-  const constructionPeriod = project?.finance.find(row => row.label.includes('공사기간'));
-  const boundaryEvidence = project?.spatial.filter(row => /필지|경계|획지/.test(row.label)) ?? [];
-  const assumptions = [
-    ...(project ? [] : [['평균 분양가', values?.scenario.price_rows[0].price_krw, '원/세대', '가정']] as const),
+  const recordedSaleUnits = recorded(project?.spatial, key => key === 'general_sale_units', label => label === '일반분양')[0];
+  const constructionPeriod = recorded(project?.finance, key => key === 'construction_period_months', label => label.includes('공사기간'))[0];
+  const boundaryEvidence = recorded(project?.spatial, key => BOUNDARY_FIELDS.has(key), label => /필지|경계|획지/.test(label));
+  const recordedFootprint = recorded(project?.spatial, key => key === 'building_footprint_m2', label => label === '건축면적');
+  const assumptions: readonly (readonly [string, unknown, string, string, string?])[] = [
+    ...(project ? [] : [priceAssumption(request)]),
     ['공사비 단가', typeof unitCost === 'string' || typeof unitCost === 'number' ? unitCost : null, '원/m²', '가정'],
     ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%', '가정'],
     ['공사기간', constructionPeriod?.value, constructionPeriod?.unit ?? '개월', constructionPeriod ? '공시 기록' : '미확인'],
     ['일반분양 세대수', quantityForPlan(session)?.values.general_sale_units ?? recordedSaleUnits?.value, '세대', recordedSaleUnits ? '기록·계산 물량' : '계산 물량'],
-    ['건축면적', footprint, 'm²', project?.spatial.some(row => row.label === '건축면적' && row.applied &&
+    ['건축면적', footprint, 'm²', recordedFootprint.some(row => row.applied &&
       Number(row.value) === Number(footprint)) ? '기록' : '가정'],
-  ] as const;
+  ];
   const baselineResults = [
     ['가정 매출', amount(result?.economics.revenue), exactWon(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit), exactWon(result?.economics.project_profit)],
     ['상환 전 최대 차입잔액', amount(funding?.peakDebt), exactWon(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
@@ -214,8 +232,8 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         </section>
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
-          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') ? exactWon(value) : undefined}>{value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit}</strong><span><span className="cv-badge cv-b-sand">{value == null ? '미확인' : status}</span></span></div>)}</div>
-          <details><summary>금융 가정 출처와 원 단위 확인</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}{unit.slice(1)}</dd></div>)}</dl></details>
+          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status, text], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') && !text ? exactWon(value) : undefined}>{text ?? (value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit)}</strong><span><span className="cv-badge cv-b-sand">{value == null && !text ? '미확인' : status}</span></span></div>)}</div>
+          <details><summary>금융 가정 출처와 원 단위 확인</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit, , text]) => <div key={label}><dt>{label}</dt><dd>{text ?? exactWon(value) + unit.slice(1)}</dd></div>)}</dl></details>
           <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다. 금융 계산 기간 {result?.periods[0]?.month ?? '미확인'} ~ {result?.periods.at(-1)?.month ?? '미확인'}.</p>
           <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>

@@ -157,6 +157,8 @@ const legalNoticeEvidence = z.object({
   }),
 });
 const projectObservation = z.object({
+  // 안정 업무 키(#294). 키 도입 전에 적재된 기록에는 없다.
+  field: id.optional(),
   label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),

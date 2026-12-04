@@ -131,7 +131,7 @@ function unchangedQuantity(alternative: Session | null, lastRun: Session | null,
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  draftFootprint, rateChanged, recalculate, ready, onCompare, timing, calculating }: {
+  draftFootprint, rateChanged, recalculate, ready, onCompare, timing, calculating, onInputs }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
@@ -141,6 +141,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   recalculate?: ReactNode;
   ready: boolean;
   onCompare: () => void;
+  onInputs?: () => void;
   timing?: ReactNode;
   calculating?: boolean;
 }) {
@@ -162,7 +163,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
       <dl><div><dt>기준안</dt><dd>{runStatus(baseline)}</dd></div>
         <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
-      {alternative && !b && !rateChanged && !calculating && <a href="#finance-inputs">입력 및 재계산</a>}
+      {alternative && !b && !rateChanged && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재계산</a>}
     </section>
     <button disabled={!ready} onClick={onCompare}>기준안과 수정안 비교하기</button>
     {rateChanged && <div className="comparison-status">

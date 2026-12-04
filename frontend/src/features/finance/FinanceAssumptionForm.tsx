@@ -4,6 +4,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { validFootprint } from '../spatial-studio/studio-model';
 
+const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
 const integer = z.int().nonnegative();
 const decimal = z.union([z.string(), z.number()]).nullable();
 const compositionSchema = z.looseObject({
@@ -34,8 +35,8 @@ export function updateInterestAssumption(original: z.infer<typeof projectFinance
     note: value === null ? 'Unavailable.' : 'User-entered annual rate assumption.' };
 }
 
-export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, onCalculate }: {
-  session: Session; busy: boolean; blocked: boolean;
+export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, onCalculate, formId, baseline, externalSubmit }: {
+  session: Session; busy: boolean; blocked: boolean; formId?: string; baseline?: ReviewRequest | null; externalSubmit?: boolean;
   onDraftChange: (value: CompositionDraft) => void;
   onCalculate: (request: ReviewRequest, changed: boolean) => void;
 }) {
@@ -55,7 +56,8 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
       dirty: (values.cost === null) !== (appliedCost === null) ||
         Number(values.cost) !== Number(appliedCost) || values.rate !== appliedRate };
   }
-  return <form onInput={event => {
+  const base = projectFinance.safeParse(baseline).data;
+  return <form id={formId} onInput={event => {
     const draft = read(event.currentTarget);
     onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid, rate: draft.values.rate ?? NaN });
   }} onSubmit={event => {
@@ -71,14 +73,14 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     onCalculate(next, dirty);
   }}>
     <fieldset disabled={busy}>
-      <legend>사용자 금융 가정</legend>
+      <legend>대안 사업비·자금조달 조건</legend>
       <p>공사비 기준면적, 사업비, 월별 수납·지출과 차입·상환 조건을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
       <div className="fields">
-        <label>공사비 단가 가정 (원/㎡)<input name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''} /></label>
-        <label>연 금리 가정 (bps)<input name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''} /></label>
+        <label>공사비 단가 (원/㎡)<small className="pf-baseline">기준: {formatBaseline(base?.scenario.construction_rate_krw_m2)}</small><input aria-label="공사비 단가 (원/㎡)" name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''} /></label>
+        <label>연 금리 (bps)<small className="pf-baseline">기준: {formatBaseline(base?.finance.loan.annual_rate_bps.value)}</small><input aria-label="연 금리 (bps)" name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''} /></label>
       </div>
       {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
-      <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>
+      {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
     </fieldset>
   </form>;
 }
@@ -100,7 +102,9 @@ export function reviewInterestRate(request: ReviewRequest) {
   return projectFinance.safeParse(request).data?.finance.loan.annual_rate_bps.value ?? null;
 }
 
-export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false }: {
+export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false, baseline, externalSubmit }: {
+  baseline?: ReviewRequest | null;
+  externalSubmit?: boolean;
   recalculate?: boolean;
   recalculateDisabled?: boolean;
   session: Session;
@@ -122,6 +126,8 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
     rate: current.finance.loan.annual_rate_bps.value,
   };
 
+  const base = baseline ? compositionInputs(baseline) : null;
+  const baseValues = {price: base?.scenario.price_rows[0].price_krw, cost: base?.scenario.construction_rate_krw_m2, rate: base?.finance.loan.annual_rate_bps.value, footprint: base?.plan.areas.building_footprint_m2};
   const approved = z.object({ row_id: z.string(), price_krw: integer, approval_ref: z.string().min(1) })
     .safeParse(request.p32_price_adoption).data;
   const priceAdopted = approved && approved.row_id === current.scenario.price_rows[0].row_id && approved.price_krw === values.price;
@@ -182,7 +188,7 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
     });
   }}>
     <fieldset disabled={busy}>
-      <legend>검토용 입력</legend>
+      <legend>대안 사업비·자금조달 조건</legend>
       <p className="cv-input-provenance">{priceAdopted
         ? <>첫 일반분양 단가 · 채택한 시장 근거 {approved.approval_ref}. 단가를 직접 바꾸면 새 가정으로 계산합니다.</>
         : marketAssumed ? <>첫 일반분양 단가 · 사용자 가정 · 참고 거래 {selectedMarket.observation.date} ({selectedMarket.observation.id}).</>
@@ -191,17 +197,18 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
       <div className="fields">{fields.map(({ name, label, step }) =>
         <div key={name}>
           <label>{label}
-            {name === 'footprint' ? <input name={name} type="number" min="0.1" step={step} required value={footprint}
+            {externalSubmit && <small className="pf-baseline">기준: {formatBaseline(baseValues[name])}</small>}
+            {name === 'footprint' ? <input aria-label={label} name={name} type="number" min="0.1" step={step} required value={footprint}
               onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined}
               aria-describedby={invalidFootprint ? errorId : undefined} /> :
-              <input name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}
+              <input aria-label={label} name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''} />}
           </label>
           {name === 'footprint' && invalidFootprint && <p id={errorId} className="bad field-error" role="alert">
             건축면적을 0㎡보다 크게 입력하세요.
           </p>}
         </div>)}</div>
       <div className="actions">
-        <Button kind="primary" type="submit" disabled={recalculateDisabled} data-recalculate={recalculate ? true : undefined} loading={busy} loadingLabel={recalculate ? '재계산 중…' : '적용 중…'}>{recalculate ? '재계산' : '조건 적용'}</Button>
+        {!externalSubmit && <Button kind="primary" type="submit" disabled={recalculateDisabled} data-recalculate={recalculate ? true : undefined} loading={busy} loadingLabel={recalculate ? '재계산 중…' : '적용 중…'}>{recalculate ? '재계산' : '조건 적용'}</Button>}
         <Button onClick={onUndo}>되돌리기</Button>
       </div>
     </fieldset>

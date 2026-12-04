@@ -81,7 +81,7 @@ export function WorkspaceShell({
       window.scrollTo(0, 0);
     }
   }, [page, managementProjectId, managementAtlasProjectId]);
-  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={page === target ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
+  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
     {home && <StageIcon icon="home" active={page === 'home'} />}{label}
   </a>;
   return <WorkspaceContext value={{
@@ -120,7 +120,7 @@ export function WorkspaceShell({
             {navLink('home', '업무 홈', true)}
             <p className="peak-nav-caption">작업 단계</p>
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
-            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}{navLink('reverse', '목표 충족 조건 찾기')}</NavGroup>
+            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
             <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
           </nav>

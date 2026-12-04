@@ -128,7 +128,8 @@ export function ScopedFinanceResults({ session }: { session: Session | null }) {
   </section>;
 }
 
-export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null }: {
+export function Finance({ session, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView }: {
+  mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
 }) {
@@ -137,11 +138,13 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
   const funding = result && fundingSummary(result.periods);
   const [allMonths, setAllMonths] = useState(false);
   const [openMonth, setOpenMonth] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const currentDraft = session?.view.calculation_state === 'current' ? session.view.result : null;
   const draftLines = currentDraft?.status === 'blocked_missing_inputs' &&
     currentDraft.reason === 'general_sale_payment_schedule_incomplete'
     ? draftLineSchema.safeParse(currentDraft.lines).data : undefined;
 
+  if (mode === 'hidden') return null;
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <ScopedFinanceResults session={session} />
     <FinanceSafetyDisclosure session={session} current={false} />
@@ -158,7 +161,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
   const rows = allMonths ? result.periods : result.periods.slice(0, 12);
   const flowMax = Math.max(1, ...result.periods.map(p => Math.max(p.receipts + p.debt_draw, p.payments + p.principal_repayment + p.interest_paid)));
   return <section aria-label="Finance 계산 결과" className="cv-stack-32" style={{ gap: 40 }}>
-    <section aria-labelledby="finance-summary" className="cv-stack" style={{ gap: 20 }}>
+    <section hidden={mode !== "all" && mode !== "summary"} aria-labelledby="finance-summary" className="cv-stack" style={{ gap: 20 }}>
       <h3 id="finance-summary" tabIndex={-1} className="cv-h2">결과 요약</h3>
       <div className="cv-finance-cards">
         <section className="cv-surface cv-finance-card" aria-label="현재 가정 경제성 요약"><span className="cv-eyebrow">사업수지</span>
@@ -169,7 +172,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
           <dl>{([['상환 전 최대 차입잔액', funding.peakDebt, funding.peakMonth ?? ''], ['최대 월말 부족액', result.maximum_cash_deficit, `종료 월말 현금 ${exactWon(result.closing_cash)}`]] as const).map(([label, value, sub]) =>
             <div key={label}><dt>{label}</dt><dd title={exactWon(value)} className={label.startsWith('최대 월말') && result.maximum_cash_deficit > 0 ? 'cv-negative' : undefined}>{displayWon(value)}</dd><small>{sub}</small></div>)}<div><dt>첫 월말 자금 부족</dt><dd>{firstShortfall}</dd><small>누적 잔액이 처음 0 아래로</small></div></dl></section>
       </div>
-      <a href="#finance-scenario" className="cv-panel cv-stress-link">
+      <a onClick={onStressView ? event => { event.preventDefault(); onStressView(); } : undefined} href="#finance-scenario" className="cv-panel cv-stress-link">
         <span><span className="cv-stress-label">스트레스 조건 · 직접 공사비 +10% · {stress.state === 'calculated' && stress.reply.result.state === 'calculated' ? stress.reply.result.terms.streams.map(stream => stream === 'general_sale' ? '일반분양' : '상가').join('·') : '선택한 판매'} 수납 3개월 지연</span><strong>{stress.state === 'calculated' && stress.reply.result.state === 'calculated' ? '최대 월말 부족액 ' + displayWon(stress.reply.result.stress.maximum_cash_deficit) + ' · 상환 전 최대 차입 ' + displayWon(stress.reply.result.stress.peak_debt_before_repayment) : '스트레스 미산정 · PF 한도 초과 미산정'}</strong></span>
         <span className="peak-button">조건 비교 보기</span>
       </a>
@@ -179,11 +182,12 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
       <p className="cv-tech">금융비용 {money.format(result.economics.finance_cost)}원 · 종료 월말 차입잔액 {money.format(result.closing_debt)}원 · 실제 PF 적격·한도 승인·전체 사업 수익률은 미판정입니다.</p>
       <p className="cv-tech">기간 {result.periods[0]?.month ?? '미확인'} ~ {result.periods.at(-1)?.month ?? '미확인'} · 월 단위</p>
     </section>
-    <CashFlowChart periods={result.periods} />
-    {session && <BudgetBreakdown session={session} />}
+    {(mode === 'summary' || mode === 'all') && session && <BudgetBreakdown session={session} />}
+    <div hidden={mode !== 'cashflow' && mode !== 'all'} className="pf-cashflow">
+    <CashFlowChart periods={result.periods} selectedMonth={selectedMonth} onSelect={month => { setSelectedMonth(month); if (result.periods.findIndex(period => period.month === month) >= 12) setAllMonths(true); }} />
     <details className="cv-surface cv-ledger-wrap"><summary>월별 자금 흐름 요약 · 억·만 원</summary>
-      <div className="cv-ledger-legend"><span><i className="in" />들어온 돈 · 수납+신규 차입</span><span><i className="out" />나간 돈 · 지급+원금 상환+이자</span></div>
-      <table className="cv-ledger2"><caption>월별 자금 흐름 요약 (정확한 금액은 원 단위 원장 참조)</caption><thead><tr><th scope="col">월</th><th scope="col">들어온 돈</th><th scope="col">나간 돈</th><th scope="col">월 순흐름</th><th scope="col">월말 현금 · 차입잔액</th></tr></thead><tbody>{rows.map(period => {
+      <div className="cv-ledger-legend"><span><i className="in" />자금 유입 · 수납+신규 차입</span><span><i className="out" />자금 유출 · 지급+원금 상환+이자</span></div>
+      <table className="cv-ledger2"><caption>월별 자금 흐름 요약 (정확한 금액은 원 단위 원장 참조)</caption><thead><tr><th scope="col">월</th><th scope="col">들어온 돈</th><th scope="col">나간 돈</th><th scope="col">월 순현금흐름</th><th scope="col">월말 현금 · 차입잔액</th></tr></thead><tbody>{rows.map(period => {
         const inflow = period.receipts + period.debt_draw;
         const outflow = period.payments + period.principal_repayment + period.interest_paid;
         const net = inflow - outflow;
@@ -194,16 +198,16 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
       <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">대안 월별 수지 · 금액은 억·만 원으로 줄여 표시하고, 세부에서 원 단위로 확인합니다</span></div>
         {result.periods.length > 12 && <button className="peak-button" onClick={() => setAllMonths(!allMonths)}>{allMonths ? '처음 12개월만 보기' : `전체 ${result.periods.length}개월 보기`}</button>}</div>
       <div className="cv-surface cv-ledger-wrap">
-        <div className="cv-ledger-legend" aria-hidden="true"><span><i className="in" />들어온 돈 · 수납+신규 차입</span><span><i className="out" />나간 돈 · 지급+원금 상환+이자</span></div>
+        <div className="cv-ledger-legend" aria-hidden="true"><span><i className="in" />자금 유입 · 수납+신규 차입</span><span><i className="out" />자금 유출 · 지급+원금 상환+이자</span></div>
         <table className="cv-ledger cv-ledger2"><caption className="peak-sr-only">월별 원장 (원)</caption>
-          <thead><tr><th scope="col">월</th><th scope="col">들어온 돈과 나간 돈</th><th scope="col">월 순흐름</th><th scope="col">월말 현금 · 차입잔액</th><th scope="col"><span className="peak-sr-only">세부 항목</span></th></tr></thead>
+          <thead><tr><th scope="col">월</th><th scope="col">자금 유입 · 유출</th><th scope="col">월 순현금흐름</th><th scope="col">월말 현금 · 차입잔액</th><th scope="col"><span className="peak-sr-only">세부 항목</span></th></tr></thead>
           <tbody>{rows.flatMap((period, index) => {
             const inflow = period.receipts + period.debt_draw;
             const outflow = period.payments + period.principal_repayment + period.interest_paid;
             const net = inflow - outflow;
             const open = openMonth === period.month;
             const detailId = `ledger-detail-${index}`;
-            const row = <tr key={period.month} className={`${period.month === funding.peakMonth ? 'is-peak' : ''}${period.cash_deficit > 0 ? ' is-short' : ''}`}>
+            const row = <tr key={period.month} className={`${period.month === selectedMonth ? "pf-selected " : ""}${period.month === funding.peakMonth ? 'is-peak' : ''}${period.cash_deficit > 0 ? ' is-short' : ''}`}>
               <th scope="row"><strong>{period.month}</strong><small>{index + 1}개월차{period.month === funding.peakMonth ? ' · 상환 전 최대 차입' : ''}</small></th>
               <td className="cv-ledger-flows">
                 <span className="cv-flow"><i className="in" style={{ width: `${Math.max(inflow ? 2 : 0, inflow / flowMax * 100)}%` }} /><b>{compactWon(inflow)}</b></span>
@@ -213,7 +217,7 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
               <td className="cv-ledger-close">{period.cash_deficit > 0
                 ? <span className="cv-badge cv-b-error">부족 {compactWon(period.cash_deficit)}</span>
                 : <strong>{compactWon(period.closing_cash)}</strong>}<small>차입잔액 {compactWon(period.closing_debt)}</small></td>
-              <td className="cv-ledger-more"><button type="button" className="peak-button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => setOpenMonth(open ? null : period.month)}><span className="peak-sr-only">{period.month} </span>{open ? '접기' : '세부'}</button></td>
+              <td className="cv-ledger-more"><button type="button" className="peak-button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => { setSelectedMonth(period.month); setOpenMonth(open ? null : period.month); }}><span className="peak-sr-only">{period.month} </span>{open ? '접기' : '세부'}</button></td>
             </tr>;
             return open ? [row, <tr key={period.month + ':detail'} id={detailId} className="cv-ledger-detail"><td colSpan={5}><dl>{periodFields.map(([key, label]) =>
               <div key={key}><dt>{label}</dt><dd className={key === 'cash_deficit' && period[key] > 0 ? 'cv-negative' : ''}>{money.format(period[key])}원</dd></div>)}</dl></td></tr>] : [row];
@@ -221,9 +225,10 @@ export function Finance({ session, stress = { state: 'idle', reply: null }, onSt
         </table>
       </div>
       {session && <details><summary>월별 금액 읽는 방법</summary><CashFlowHelp session={session} /></details>}
-      <p className="cv-tech"><a href="#scenario-comparison-heading">기준안과 수정안 비교 보기</a> · 수량 / 건축연면적 가정 {groupedDecimal(area.data?.values.total_gfa_m2)} m²</p>
+      <p className="cv-tech"><a href="#scenario-comparison-heading" onClick={onComparisonView ? event => { event.preventDefault(); onComparisonView(); } : undefined}>기준안과 수정안 비교 보기</a> · 수량 / 건축연면적 가정 {groupedDecimal(area.data?.values.total_gfa_m2)} m²</p>
     </section>
-    <section id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
+    </div>
+    <section hidden={mode !== "stress" && mode !== "all"} id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
       <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
         <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 기준안과 수정안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
       <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}

@@ -117,6 +117,25 @@ class ComparisonTests(unittest.TestCase):
         self.validator.validate(result)
         self.assertEqual(result['metrics']['closing_cash']['delta'],0)
 
+    def test_partial_coverage_never_exposes_project_profit_as_an_independent_value(self):
+        """#295: the same partial-coverage rule as the delta applies to each run's own profit."""
+        from services.review_ui.investment_projection import MONEY, _comparison
+        a=self.alternative(lambda r:r['budget'].update(coverage='partial'))
+        # The engine already leaves partial-coverage profit null; the comparison must not depend on that.
+        self.assertIsNone(a['result']['economics']['project_profit'])
+        b=deepcopy(a);b['result']['economics']['project_profit']=562  # 1350-780-8, a full-scope number.
+        for pair in ((a,deepcopy(a)),(b,deepcopy(b))):
+            result=compare(*pair)
+            self.validator.validate(result)
+            self.assertEqual({side:values['project_profit'] for side,values in result['independent_values'].items()},
+                             dict(baseline=None,alternative=None))
+            # Unaffected totals stay: revenue 1350 and cost 780 as in the fully calculated fixture.
+            self.assertEqual(result['independent_values']['baseline']['revenue'],1350)
+            self.assertEqual(result['independent_values']['baseline']['cost_before_finance'],780)
+            summary=_comparison(result,pair[0],pair[1]['request'])[0]
+            row=next(row for row in summary['rows'] if row[0]==MONEY['project_profit'])
+            self.assertEqual(row[1:4],(None,None,None))
+
     def test_cross_site_snapshot_and_accounting_definition_blocked(self):
         b=deepcopy(self.a);b['mapping']['site_id']='other'
         self.assertEqual(compare(self.a,b)['reason'],'different_site')

@@ -113,7 +113,7 @@
       ]
     },
     "independent_values": {
-      "description": "Each run's own summary value; integer or null when that run did not produce it. Unlike metrics, one side is kept when the other is missing.",
+      "description": "Each run's own summary value; integer or null when that run did not produce it. Unlike metrics, one side is kept when the other is missing. project_profit is null on both sides under partial coverage.",
       "type": "object",
       "additionalProperties": false,
       "required": [

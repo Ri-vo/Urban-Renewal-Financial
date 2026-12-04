@@ -73,10 +73,12 @@ test('switching proposal or opening a new review asks before dropping unapplied 
   await act(async () => { button('제안 A').props.onClick(); });
   assert.equal(dialogText(), ''); assert.equal(stub.props.proposalId, A); assert.equal(stub.mounts, 3);
 
-  // Navigation without a Pipeline click (originProposalId from the hash) never opens the in-page choice.
+  // Opening the original proposal from Management (originProposalId in the hash) remounts Review too, so it asks the same way.
   await act(async () => { stub.setDirty(true); });
   location.hash = '#/home/proposal/' + B; await act(async () => { listeners.forEach(listener => listener()); });
-  assert.equal(dialogText(), ''); assert.equal(stub.props.proposalId, B);
+  assert.match(dialogText(), /적용하지 않은 입력/); assert.equal(stub.props.proposalId, A); assert.equal(stub.dirty, true);
+  await act(async () => { button('변경 버리고 이동').props.onClick(); });
+  assert.equal(stub.props.proposalId, B);
 
   // Adding a manual proposal makes it active, which also remounts Review.
   await act(async () => { stub.setDirty(true); });
@@ -141,6 +143,18 @@ test('#293 proposal history shows access failure and damaged records apart from 
   const damaged = await render();
   assert.match(damaged, /형식 불일치 · 기존 이력 보존/); assert.doesNotMatch(damaged, /기록된 계산 이력이 없습니다/);
   assert.equal(data.get(draftKey(A) + ':runs'), '{bad');
+  // Recovery: the damaged record moves to a separate key (kept, not deleted) and the history starts empty again.
+  {
+    let r!: ReactTestRenderer;
+    await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
+    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('기존 제안 검토'))!.props.onClick(); });
+    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('손상 이력 따로 보관'))!.props.onClick(); });
+    await act(async () => { r.unmount(); });
+  }
+  assert.equal(data.get(draftKey(A) + ':runs'), undefined);
+  assert.deepEqual([...data.entries()].filter(([key]) => key.startsWith(draftKey(A) + ':runs:damaged:')).map(([, value]) => value), ['{bad']);
+  assert.match(await render(), /기록된 계산 이력이 없습니다/);
+  data.set(draftKey(A) + ':runs', '{bad');
   const getItem = sessionStorage.getItem;
   (sessionStorage as any).getItem = (key: string) => { if (key.endsWith(':runs')) throw Error('SecurityError'); return getItem(key); };
   try {

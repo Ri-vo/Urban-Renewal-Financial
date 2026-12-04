@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
-import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
+import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, setAsideProposalRuns, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
 import { ProposalMatrix } from './ProposalMatrix';
 import type { DealSourceReview } from './pipeline-matrix';
@@ -214,7 +214,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     const origin = cases.find(deal => deal.local_deal_id === originProposalId);
     if (origin) {
       setShowArchived(origin.lifecycle === 'archived');
-      openDeal(origin);
+      // Opening the original proposal from Management also remounts the Review, so it asks the same way.
+      requestSwitch({ deal: origin });
     } else {
       setMessage('이 탭에서 원래 제안을 찾을 수 없습니다');
     }
@@ -325,7 +326,10 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               {(() => {
                 const history = readProposalRuns(sessionStorage, active.local_deal_id);
                 if (history.state === 'unavailable') return <p role="status">계산 이력을 읽지 못했습니다 · 탭 저장 접근 실패, 이력 없음으로 처리하지 않음</p>;
-                if (history.state === 'invalid') return <p role="status">{proposalRunNotice('invalid_history')}</p>;
+                if (history.state === 'invalid') return <div role="status"><p>{proposalRunNotice('invalid_history')}</p>
+                  <Button disabled={busy} onClick={() => setMessage(setAsideProposalRuns(sessionStorage, active.local_deal_id)
+                    ? '손상된 계산 이력을 별도 키에 보관했습니다 · 다음 계산부터 새 이력에 기록'
+                    : '손상 이력 보관 실패 · 기존 이력 그대로, 새 계산은 이력에 기록하지 않음')}>손상 이력 따로 보관하고 새 이력 시작</Button></div>;
                 if (!history.runs.length) return <p>기록된 계산 이력이 없습니다</p>;
                 return <ul>{history.runs.map((run, index) =>
                 <li key={index}>{run.recordedAt.slice(0, 10)} · 계획 {run.planVersion} · 시나리오 {run.scenarioVersion}

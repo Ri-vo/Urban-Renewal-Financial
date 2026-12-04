@@ -173,9 +173,20 @@ export function readProposalRuns(storage: Pick<Storage, 'getItem'>, proposalId: 
 export type ProposalRunRecord = 'recorded' | 'skipped' | 'invalid_history' | 'unavailable';
 /** Message for a run that was not recorded; empty when nothing needs attention. */
 export function proposalRunNotice(record: ProposalRunRecord) {
-  return record === 'invalid_history' ? '계산 이력 저장 형식 불일치 · 기존 이력 보존, 새 계산은 이력에 기록하지 않음 · 입력·판단·메모는 별도 보관'
+  return record === 'invalid_history' ? '계산 이력 저장 형식 불일치 · 기존 이력 보존, 새 계산은 이력에 기록하지 않음 · 입력·판단·메모는 별도 보관 · 업무 홈 제안 상세에서 손상 이력을 따로 보관하면 다시 기록'
     : record === 'unavailable' ? '계산 이력 저장 실패 · 입력과 현재 결과는 유지, 다시 계산하면 이력 기록을 재시도'
       : '';
+}
+/** #293 recovery: keep the damaged history under a separate key (never deleted) so new runs can be recorded again. */
+export function setAsideProposalRuns(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, proposalId: string): boolean {
+  try {
+    const key = draftKey(proposalId) + ':runs';
+    const raw = storage.getItem(key);
+    if (raw === null) return true;
+    storage.setItem(key + ':damaged:' + new Date().toISOString(), raw);
+    storage.removeItem(key);
+    return true;
+  } catch { return false; }
 }
 export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>, proposalId: string, session: Session): ProposalRunRecord {
   const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);

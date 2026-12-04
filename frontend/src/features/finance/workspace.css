@@ -247,3 +247,37 @@
 .peak-app .pf-entry-actions .pf-independent-area {border-left:1px solid #dedbd3;padding-left:18px;}
 .peak-app .pf-entry-actions small {color:#67645e;font-size:12px;}
 .peak-app .pf-entry-primary {background:#543e35!important;color:white!important;border-color:#543e35!important;}
+/* Finance evidence: aligned user-facing data; raw source identity stays in the source contract. */
+.peak-app .pf-evidence-section { background:white; border-radius:12px; padding:16px 18px; display:grid; gap:14px; min-width:0; }
+.peak-app .pf-evidence-compact { display:flex; min-width:0; }
+.peak-app .pf-evidence-head { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+.peak-app .pf-evidence-head h3 { margin:0; font-size:16px; line-height:1.5; }
+.peak-app .pf-evidence-head p { margin:3px 0 0; color:#69665e; font-size:12px; line-height:1.5; }
+.peak-app .pf-evidence-compact .pf-evidence-head { padding:10px 14px; border-radius:9px; background:#fff; }
+.peak-app .pf-evidence-compact .pf-evidence-head>div { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; min-width:0; }
+.peak-app .pf-evidence-compact .pf-evidence-head h3 { font-size:13px; }
+.peak-app .pf-evidence-compact .pf-evidence-head p { margin:0; }
+.peak-app .pf-evidence-action { white-space:nowrap; min-height:32px!important; font-size:12px!important; border-radius:6px!important; }
+.peak-app .pf-evidence-table-scroll { overflow-x:auto; min-width:0; }
+.peak-app .pf-evidence-table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; table-layout:auto; }
+.peak-app .pf-evidence-table caption { caption-side:top; text-align:left; color:#26251e; font-weight:700; padding:0 0 7px; }
+.peak-app .pf-evidence-table thead { background:#f4f2ee; color:#69665e; }
+.peak-app .pf-evidence-table th,.peak-app .pf-evidence-table td { padding:8px 12px; border-bottom:1px solid #e9e6df; vertical-align:middle; line-height:1.4; }
+.peak-app .pf-evidence-table tbody th { font-weight:600; white-space:nowrap; }
+.peak-app .pf-evidence-table td:nth-last-child(2) { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.peak-app .pf-evidence-table .pf-evidence-number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.peak-app .pf-evidence-table td small { font-size:11px; color:#69665e; }
+.peak-app .pf-evidence-table button.pf-evidence-link { min-height:28px; padding:2px 4px; background:transparent; border:0; color:#74543d; font-size:12px; white-space:nowrap; }
+.peak-app .pf-evidence-state,.peak-app .pf-evidence-use { display:inline-block; border-radius:4px; padding:2px 6px; background:#f0efeb; color:#66635b; font-size:11px; white-space:nowrap; }
+.peak-app .pf-evidence-state.is-available,.peak-app .pf-evidence-use.is-applied { color:#53644c; background:#eaf0e6; }
+.peak-app .pf-evidence-subtle { color:#69665e; font-size:12px; line-height:1.5; margin:0; }
+.peak-app .pf-evidence-modal { display:grid; gap:18px; min-width:0; }
+.peak-app .pf-evidence-detail-section { display:grid; gap:8px; }
+.peak-app .pf-evidence-detail-section h3 { margin:0; font-size:15px; }
+.peak-app .pf-evidence-modal .pf-evidence-table td a { color:#74543d; white-space:nowrap; }
+@media(max-width:600px){.peak-app .pf-evidence-section{padding:12px}.peak-app .pf-evidence-head{align-items:flex-start}.peak-app .pf-evidence-table th,.peak-app .pf-evidence-table td{padding:7px 8px}.peak-app .pf-evidence-compact .pf-evidence-head>div{display:grid}}
+
+.peak-app .pf-evidence-source-name{display:block;margin-top:4px;color:#69665e;}
+.peak-app .pf-evidence-values-disclosure{margin:0;font-size:12px;}
+.peak-app .pf-evidence-values-disclosure summary{cursor:pointer;color:#74543d;}
+.peak-app .pf-evidence-values-disclosure[open] .pf-evidence-table-scroll{margin-top:10px;}

@@ -271,3 +271,27 @@ test('project finance starts with identical confirmed baseline and alternative, 
   assert.match(unknown,/<span class="pf-condition-base" title="미확인">미확인<\/span>/);
   assert.match(unknown,/name="rate"[^>]*value=""/);
 });
+
+
+test('finance evidence presents aligned counts and latest date without exposing internal IDs, and compact mode retains detail entry', async()=>{
+  const { FinanceProjectEvidence,financeEvidenceRows }=await import('../src/features/site-selection/ProjectReviewEvidence');
+  const project: import('../src/contracts').ProjectReview={
+    catalog_id:'catalog:test',key:'test',official_project_id:null,identity_url:null,catalog_date:'2026-05-18',status:'partial',
+    spatial:[],finance:[{label:'최초 공고 분양대금 합계',value:584993500000,unit:'원',version:'internal/version/hidden',date:'2025-05-08',url:'https://example.com/document',sha256:null,applied:true,status:'derived'}],
+    assessment:{
+      construction:{status:'observed',reason:'test',coverage:'record_scope',use:'reference',count:2,sources:[{source_record_id:'record:technical:hidden',source_version:'version:technical:hidden',reference_date:'2026-05-15'},{reference_date:'2024-07-30'}]},
+      finance:{status:'reference',reason:'test',coverage:'record_scope',use:'reference',count:8,sources:[{reference_date:'2025-11-14'},{reference_date:'2026-03-18'}]},
+      pf:{status:'missing',reason:'test',coverage:'linked_records',use:'reference',count:0,sources:[]},
+    }
+  };
+  const rows=financeEvidenceRows(project);
+  assert.equal(rows[0].latest,'2026-05-15');assert.equal(rows[0].summary,'2건');assert.equal(rows[2].summary,'연결 자료 없음');
+  const full=renderToStaticMarkup(createElement(FinanceProjectEvidence,{project}));
+  assert.match(full,/금융 근거 확보 현황/);assert.match(full,/584,993,500,000/);assert.match(full,/2026.05.15/);
+  assert.doesNotMatch(full,/record:technical:hidden|version:technical:hidden|internal\/version\/hidden|2024.07.30/);
+  const compact=renderToStaticMarkup(createElement(FinanceProjectEvidence,{project,compact:true}));
+  assert.match(compact,/공사비·도급 2건 · 자금조달·재무 8건 · PF 공시 연결 자료 없음/);
+  assert.match(compact,/상세 보기/);assert.doesNotMatch(compact,/584,993,500,000|금융 근거 확보 현황/);
+  project.assessment!.pf={...project.assessment!.pf,status:'unavailable'};
+  assert.equal(financeEvidenceRows(project)[2].summary,'조회 불가');
+});

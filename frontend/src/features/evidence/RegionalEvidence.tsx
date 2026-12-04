@@ -19,7 +19,7 @@ const regionalStates: Record<string, string> = {
   not_provided: '원천 미제공', ambiguous: '해석 보류', schema_missing: '원천 열 미확인',
 };
 
-export function RegionalEvidence({ project, session }: { project: ProjectReview; session?: Session | null }) {
+export function RegionalEvidence({ project, session, hideTechnical = false }: { project: ProjectReview; session?: Session | null; hideTechnical?:boolean }) {
   const evidence = project.regional_evidence;
   if (!evidence) return null;
   const supply = evidence.assumptions.total_units;
@@ -27,10 +27,10 @@ export function RegionalEvidence({ project, session }: { project: ProjectReview;
   const sourceUrl = evidenceUrl(evidence.source.source_url);
   const plan = session?.view.request.plan;
   const refs = Array.isArray(plan?.evidence_ids) && plan.evidence_status === 'assumed' ? plan.evidence_ids : [];
-  return <details open><summary>지역 사업 관측과 출처</summary>
+  return <details open={!hideTechnical}><summary>지역 사업 관측과 출처</summary>
     <p>{sourceUrl ? <a href={sourceUrl}
       target="_blank" rel="noopener noreferrer">원천 자료</a> : '원천 링크 미제공'}
-      {' · '}{evidence.source.reference_date ?? '기준일 미제공'} · 기록 {evidence.source.source_record} · {evidence.source.edition}</p>
+      {' · '}{evidence.source.reference_date ?? '기준일 미제공'}{!hideTechnical&&<> · 기록 {evidence.source.source_record} · {evidence.source.edition}</>}</p>
     {supply && refs.includes(supply.evidence_id) && <p>공급 {supply.value.toLocaleString('ko-KR')}세대 · 사용자 선택 가정</p>}
     {far && refs.includes(far.evidence_id) && <p>신축 용적률 {far.value}% · 사용자 선택 가정</p>}
     <dl>{Object.entries(evidence.fields).map(([key, value]) => <div key={key}>
@@ -39,8 +39,8 @@ export function RegionalEvidence({ project, session }: { project: ProjectReview;
         value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}
         {' · '}{regionalStates[value.status] ?? value.status}
         {value.semantic && <> · {regionalSemantics[value.semantic] ?? value.semantic}</>}
-        {value.raw != null && <> · 원문 {String(value.raw)}</>}
-        {(typeof value.source_column === 'number' || typeof value.source_column === 'string') &&
+        {!hideTechnical && value.raw != null && <> · 원문 {String(value.raw)}</>}
+        {!hideTechnical && (typeof value.source_column === 'number' || typeof value.source_column === 'string') &&
           <> · 원천 열 {value.source_column}</>}</dd>
     </div>)}</dl>
   </details>;

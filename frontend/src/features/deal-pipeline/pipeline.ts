@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { reviewState } from '../../state';
 import { verifiedSiteIdentitySchema } from '../../contracts';
 import type { Session } from '../../contracts';
+import { fundingSummary } from '../finance/FinanceResults';
 
 export const PIPELINE_KEY = 'urban-deal-pipeline-v1';
 const identitySchema = z.object({
@@ -170,6 +171,12 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
         finance_cost: result.economics.finance_cost, project_profit: result.economics.project_profit,
         closing_cash: result.closing_cash, closing_debt: result.closing_debt,
         maximum_cash_deficit: result.maximum_cash_deficit,
+        // Same definitions as the partial-run scoped metrics, so completing a run never drops them.
+        scoped_margin_before_finance: result.economics.revenue - result.economics.cost_before_finance,
+        peak_debt_before_repayment: fundingSummary(result.periods).peakDebt,
+        terminal_debt_unpaid: result.closing_debt > 0, duration: result.periods.length,
+        maturity_unpaid: result.periods.every(row => typeof row.maturity_unpaid === 'boolean')
+          ? result.periods.some(row => row.maturity_unpaid === true) : null,
       } : result.scoped_metrics ?? {},
       ...(result.status === 'blocked_missing_inputs' && result.financing_constraints ? { financingConstraints: result.financing_constraints } : {}),
       scope: String(session.view.request.budget.coverage ?? 'unknown'),

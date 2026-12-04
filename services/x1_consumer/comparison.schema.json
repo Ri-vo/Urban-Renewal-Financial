@@ -112,6 +112,23 @@
         }
       ]
     },
+    "independent_values": {
+      "description": "Each run's own summary value; integer or null when that run did not produce it. Unlike metrics, one side is kept when the other is missing. project_profit is null on both sides under partial coverage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "alternative"
+      ],
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/summary_values"
+        },
+        "alternative": {
+          "$ref": "#/$defs/summary_values"
+        }
+      }
+    },
     "periods": {
       "type": [
         "array",
@@ -178,6 +195,42 @@
     }
   },
   "$defs": {
+    "summary_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revenue",
+        "cost_before_finance",
+        "finance_cost",
+        "project_profit",
+        "closing_cash",
+        "maximum_cash_deficit",
+        "peak_debt_before_repayment"
+      ],
+      "properties": {
+        "revenue": {
+          "type": ["integer", "null"]
+        },
+        "cost_before_finance": {
+          "type": ["integer", "null"]
+        },
+        "finance_cost": {
+          "type": ["integer", "null"]
+        },
+        "project_profit": {
+          "type": ["integer", "null"]
+        },
+        "closing_cash": {
+          "type": ["integer", "null"]
+        },
+        "maximum_cash_deficit": {
+          "type": ["integer", "null"]
+        },
+        "peak_debt_before_repayment": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
     "metric": {
       "type": "object",
       "additionalProperties": false,

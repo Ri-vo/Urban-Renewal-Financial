@@ -35,6 +35,14 @@ reason and missing_inputs=['semantic_scope']; contaminated lines/balances are no
 released. Session/ViewConsumer reject calculated results for unclassified inputs.
 Semantic changes participate in binding and A/B definition; stale results lose
 numbers. Missing required amounts preserve the original missing-input path.
+Every semantic block also sets `semantic_reason` (same code), separate from
+`missing_inputs` and `financing_constraints`. When a run is already partial,
+only the scoped totals that depend on the failed side are removed: revenue
+declarations (`refundability_unresolved`, `refundable_amount_unsupported`) remove
+`revenue` and `scoped_margin_before_finance`; cost declarations
+(`finance_cost_scope_unresolved`, `finance_inclusive_cost_unsupported`) remove
+`cost_before_finance` and the margin; a missing or unverified declaration removes
+all three. Debt-path scoped values are independent of these declarations.
 
 Only the known offline example builder supplies explicit nonrefundable/disjoint
 synthetic declarations. Arbitrary incoming edits are never automatically enriched.

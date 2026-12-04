@@ -148,7 +148,7 @@ class SessionStore:
 
     def run_risk(self, baseline, operation_id, variable, values, *, goal=None):
         """Run one axis off a current baseline; retries are scoped to that baseline."""
-        from .risk import AXES, GOALS, boundary_candidate, point_value, prepare_baseline, run_point
+        from .risk import AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline, run_point
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
                 or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
@@ -182,14 +182,15 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
 
         points, seen = [], {}
+        unit = axis(variable, view['request'])[1]
         for index, value in enumerate(values):
             try:
-                canonical = point_value(variable, value)
+                canonical = point_value(variable, value, unit)
             except ValueError:
                 canonical = None
             if canonical is not None and canonical in seen:
                 points.append(dict(run_id=None, value=value, baseline_value=seen[canonical],
-                                   unit=AXES[variable][1], state='not_calculable', reason='duplicate_point',
+                                   unit=unit, state='not_calculable', reason='duplicate_point',
                                    run=None, metrics=None, monthly_deficits=None))
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))

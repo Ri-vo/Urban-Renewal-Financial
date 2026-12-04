@@ -24,6 +24,8 @@ METRICS = {
     'first_shortfall_month': ('month', 'first_positive_month_end_cash_deficit'),
     'first_shortfall_amount': ('KRW', 'cash_deficit_at_first_shortfall_month'),
     'peak_borrowing_balance': ('KRW', 'maximum_month_end_closing_debt'),
+    # Same definition as X1/DEV1 `peak_debt_before_repayment`; never merged with the month-end peak.
+    'peak_debt_before_repayment': ('KRW', 'maximum_opening_debt_plus_draw_before_repayment'),
     'periods': ('KRW', 'dev1_monthly_finance_path'),
 }
 
@@ -62,6 +64,8 @@ def projection(calculation, status, reason):
         ),
         first_shortfall_amount=metric('first_shortfall_amount', 'confirmed', first['cash_deficit'] if first else 0),
         peak_borrowing_balance=metric('peak_borrowing_balance', 'confirmed', max(row['closing_debt'] for row in rows)),
+        peak_debt_before_repayment=metric('peak_debt_before_repayment', 'confirmed',
+                                          max(row['opening_debt'] + row['debt_draw'] for row in rows)),
         periods=metric('periods', 'confirmed', [
             {key: row[key] for key in PERIOD_FIELDS} for row in rows
         ]),

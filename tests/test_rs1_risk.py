@@ -72,6 +72,58 @@ def test_one_field_per_independent_run(axis, value, control, profit, maximum, fi
     assert store.get_risk(baseline, 'points') == group
 
 
+def _explicit_total_pipeline(case):
+    p = build_pipeline(case, calculate=False)
+    # Same 580 KRW direct cost as 0.02 KRW/m2 x 29000 m2, stated as a document total instead.
+    p.request['scenario']['construction_rate_krw_m2'] = None
+    p.request['p33_construction_total'] = dict(value=580, unit='KRW', status='assumed', as_of='2026-11-05',
+                                               note='Synthetic explicit construction total.')
+    p.accept(Pipeline.execute(p.begin(), p.screening_service))
+    return p
+
+
+@pytest.mark.parametrize('basis,values,unit,original,changed', [
+    ('rate', ['0.022', '0.02'], 'KRW/m2', '0.02', {'input_hash', 'scenario_hash'}),
+    ('total', [638, 580], 'KRW', 580, {'input_hash'}),
+])
+def test_construction_cost_plus_ten_percent_uses_the_baseline_pricing_basis(basis, values, unit, original, changed):
+    """#302: +10% direct construction cost changes the server run in either pricing basis."""
+    store, sid = setup_store(_explicit_total_pipeline if basis == 'total' else build_pipeline)
+    a = store.get(sid)
+    assert a['view']['result']['economics']['project_profit'] == 562
+    baseline = store.risk_baseline(sid)
+    point, zero = store.run_risk(baseline, 'cost-10', 'construction_cost', values)['points']
+    assert (point['state'], point['unit'], point['baseline_value']) == ('calculated', unit, original)
+    assert zero['metrics']['project_profit']['delta'] == 0 and zero['run']['binding'] == baseline['run']['binding']
+    identity = baseline['run']['binding']
+    assert {k for k in identity if point['run']['binding'][k] != identity[k]} == changed
+    # Direct cost 580 x 1.1 = 638 (rate 0.022 x 29000 m2 or total 638).
+    # Profit 1350 - (200 + 638) - 8 = 504.
+    assert point['metrics']['project_profit'] == dict(baseline=562, alternative=504, delta=-58, reason=None)
+    # Payments 0.5/0.25/0.25 with cumulative half-up: 319, 160, 159.
+    # Month-end cash 10+110-(200+319)+300-3+100 = -2, then 125, 134 -> largest deficit 2 in 2026-11.
+    assert point['metrics']['maximum_cash_deficit'] == dict(baseline=0, alternative=2, delta=2, reason=None)
+    assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': '2026-11'}
+    assert point['monthly_deficits'] == [{'month': '2026-11', 'cash_deficit': 2},
+                                         {'month': '2026-12', 'cash_deficit': 0},
+                                         {'month': '2027-01', 'cash_deficit': 0}]
+    assert store.get(sid) == a
+
+
+def test_total_basis_points_use_the_krw_unit_for_duplicates_and_goals():
+    """#302: a KRW total axis never treats a rate-style string as the same point."""
+    store, sid = setup_store(_explicit_total_pipeline)
+    baseline = store.risk_baseline(sid)
+    first, text = store.run_risk(baseline, 'total-text', 'construction_cost', [638, '638'])['points']
+    assert first['state'] == 'calculated'
+    assert (text['state'], text['reason'], text['unit']) == ('not_calculable', 'invalid_or_missing_point_input', 'KRW')
+    # Profit 504 at total 638 and 562 at 580 (see the +10% case); target 530 lies between them.
+    group = store.run_risk(baseline, 'total-goal', 'construction_cost', [638, 580],
+                           goal={'metric': 'project_profit', 'target': 530})
+    high, low = group['points']
+    assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=high['run_id'])
+
+
 def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
     from services.x1_consumer import comparison, risk
 

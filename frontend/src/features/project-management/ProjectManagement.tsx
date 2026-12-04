@@ -612,14 +612,16 @@ export function ProjectManagement() {
                   <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
                     {value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}
                   </td>)}</tr>
-                  {([['사업 손익', 'project_profit'], ['최초 부족액', 'first_shortfall_amount'], ['최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
+                  {([['사업 손익', 'project_profit'], ['최초 부족액', 'first_shortfall_amount'], ['월말 최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
                     <tr key={field}><th scope="row">{label}</th>{[baseline, current].map((value, index) =>
                       <td key={index} title={value[field].reason ?? undefined}>{comparisonLabel(value[field])}</td>)}</tr>)}
-                  <tr><th scope="row">최대 차입월</th>{[baseline, current].map((value, index) => <td key={index}>
+                  <tr><th scope="row">월말 최대 차입월</th>{[baseline, current].map((value, index) => <td key={index}>
                     {value.peak_borrowing_balance.status === 'confirmed'
                       ? value.periods.value?.filter(period => period.closing_debt === value.peak_borrowing_balance.value).map(period => period.month).join(' · ') || '미산정'
                       : comparisonLabel(value.peak_borrowing_balance)}
                   </td>)}</tr>
+                  <tr><th scope="row">상환 전 최대 차입잔액</th>{[baseline, current].map((value, index) => <td key={index} title={value.peak_debt_before_repayment?.reason ?? undefined}>
+                    {value.peak_debt_before_repayment ? comparisonLabel(value.peak_debt_before_repayment) : '미산정'}</td>)}</tr>
                 </tbody>
               </table>
               <p title={actuals_integration.reason ?? undefined}>실적 반영 수치 · 미산정</p>

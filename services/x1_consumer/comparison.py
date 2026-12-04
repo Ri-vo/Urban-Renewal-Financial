@@ -123,9 +123,14 @@ def compare(baseline,alternative):
                  for pa,pb in zip(a['result']['periods'] or [],b['result']['periods'] or [])]
         identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],
             source_snapshot=v['snapshot_id']) for v in (a,b)]
+        # Each run's own integer value, kept even when the paired delta is suppressed (#295).
+        # Partial coverage suppresses profit exactly as _summary_deltas does.
+        independent={side:{k:(v[k] if type(v[k]) is int and not (partial and k=='project_profit') else None)
+                           for k in SUMMARY}
+                     for side,v in (('baseline',av),('alternative',bv))}
         return dict(contract_version='x1-comparison-candidate-1',state='comparable',reason=None,
             pair_id=digest(dict(identities=identities,metrics=metrics,periods=periods)),
-            identities=identities,metrics=metrics,periods=periods,currency='KRW',
+            identities=identities,metrics=metrics,independent_values=independent,periods=periods,currency='KRW',
             changed_input_paths=_changed_paths(a['request'],b['request']),
             delta_definition='alternative_minus_baseline',scope='scenario_only',legal_status='needs_expert')
     except (KeyError,TypeError,ValueError,AttributeError,IndexError):

@@ -354,6 +354,7 @@ const result = z.discriminatedUnion('status', [
     lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
       economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),
     reason: z.string().optional(),
+    semantic_reason: z.string().optional(),
   }),
 ]);
 export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });

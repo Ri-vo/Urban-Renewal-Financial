@@ -6,7 +6,7 @@ from domain.finance.dev1_model import binding as model_binding, calculate_fresh 
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
-from .finance_input import model_request, reason as semantic_reason
+from .finance_input import model_request, reason as semantic_reason, unsupported_totals
 from .project_schedule import general_sale_weights
 
 FINANCING_INPUT_ERRORS = frozenset({
@@ -48,17 +48,19 @@ def calculate(request,expected):
         for k in ('scoped_metrics','financing_constraints','priced_sale_rows','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
             result.pop(k,None)
         return result
-    if result.get('scoped_metrics') and semantic_reason(request):
-        for key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance'):
-            result['scoped_metrics'].pop(key, None)
+    code=semantic_reason(request)
+    if not code:
+        return result
     if result['status']=='calculated':
-        code=semantic_reason(request)
-        if code:
-            # No contaminated current totals, line allocations or deltas escape X1.
-            return dict(binding=token,status='blocked_missing_inputs',reason=code,
-                        missing_inputs=['semantic_scope'],economics=None,periods=None,
-                        actual_project_verified=False,product_contract_approved=False,
-                        currency='KRW',period_unit='month',limitations=result['limitations'])
+        # No contaminated current totals, line allocations or deltas escape X1.
+        return dict(binding=token,status='blocked_missing_inputs',reason=code,semantic_reason=code,
+                    missing_inputs=['semantic_scope'],economics=None,periods=None,
+                    actual_project_verified=False,product_contract_approved=False,
+                    currency='KRW',period_unit='month',limitations=result['limitations'])
+    # Semantic errors are a separate blocking cause from missing inputs and financing violations.
+    result['semantic_reason']=code
+    for key in unsupported_totals(request) if result.get('scoped_metrics') else ():
+        result['scoped_metrics'].pop(key, None)
     return result
 
 CONTRACT = 'x1-session-candidate-1'

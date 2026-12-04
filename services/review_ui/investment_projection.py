@@ -473,9 +473,14 @@ def _comparison_inputs(request):
 
 
 def _comparison(comparison, baseline, request):
-    def values(metric):
-        return tuple(metric[key] for key in ('baseline', 'alternative', 'delta')) + (
-            '원', explanation(metric['reason']) if metric['reason'] else '비교 가능',)
+    def values(metric, own=None):
+        # A suppressed delta keeps each run's own value when the comparison provides it (#295).
+        sides = tuple(metric[key] if metric[key] is not None or own is None else own[key]
+                      for key in ('baseline', 'alternative'))
+        return sides + (metric['delta'], '원', explanation(metric['reason']) if metric['reason'] else '비교 가능',)
+    independent = comparison.get('independent_values')
+    def own(key):
+        return None if independent is None else {side: independent[side][key] for side in ('baseline', 'alternative')}
     a, b = _comparison_inputs(baseline['request']), _comparison_inputs(request)
     changed = [(key, a.get((key, unit)), b.get((key, unit)), unit, '가정 변경') for key, unit in
                dict.fromkeys([*a, *b]) if a.get((key, unit)) != b.get((key, unit))]
@@ -483,7 +488,7 @@ def _comparison(comparison, baseline, request):
         changed.append(('근거·판본 등 비수치 변경', None, None, '', '비교 계산 판본과 분석 가정을 함께 확인하세요.'))
     return [
         table('기준 A / 대안 B 요약', ['지표', '기준 A', '대안 B', '차이 B−A', '단위', '상태·사유'],
-              [(MONEY[key], *values(comparison['metrics'][key])) for key in SUMMARY]),
+              [(MONEY[key], *values(comparison['metrics'][key], own(key))) for key in SUMMARY]),
         table('월별 대안 비교', ['월', '지표', '기준 A', '대안 B', '차이 B−A', '단위', '상태·사유'],
               [(month(row['month']), CASHFLOW[key], *values(row['metrics'][key]))
                for row in comparison['periods'] for key in MONTHLY], formats={'month': [0]}),

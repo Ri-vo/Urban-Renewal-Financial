@@ -76,8 +76,11 @@ export function MarketDialog(props: Props) {
   const [adoptionRunning, setAdoptionRunning] = useState(false);
   const preview = useRef<AbortController | null>(null);
   const pinnedVersion = useRef<{ context: string; version: string } | undefined>(undefined);
+  // The request binding: everything the evidence reply is checked against, not the Session object identity.
   const context = mode === 'reference' ? reference : session
-    ? `${session.session_id}:${session.view.request.scenario.scenario_id}:${session.event_version}:${session.view.snapshot_id}` : '';
+    ? `${session.session_id}:${session.view.request.scenario.scenario_id}:${session.event_version}:${session.view.snapshot_id}:${session.view.mapping.site_id}:${session.view.mapping.site_version}` : '';
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const query = filterQuery(filters, decisions).toString();
   const signature = [mode, context, query, reload].join('|');
   const signatureRef = useRef(signature);
@@ -114,6 +117,7 @@ export function MarketDialog(props: Props) {
     if (!context || mode === 'geographic') return;
     const controller = new AbortController();
     const params = new URLSearchParams(query);
+    const session = mode === 'context' ? sessionRef.current : null;
     if (mode === 'reference') params.set('site', reference);
     else if (session) {
       params.set('session_id', session.session_id);
@@ -121,7 +125,7 @@ export function MarketDialog(props: Props) {
       params.set('event_version', String(session.event_version));
     }
     if (pinnedVersion.current?.context === context) params.set('evidence_version', pinnedVersion.current.version);
-    void api.marketEvidence(params, mode === 'context' ? session : null, controller.signal).then(data => {
+    void api.marketEvidence(params, session, controller.signal).then(data => {
       if (controller.signal.aborted || signatureRef.current !== signature) return;
       if (mode === 'reference' && reference === props.projectReference && props.projectOfficialId) {
         const official = data.site.official_ref;
@@ -137,7 +141,7 @@ export function MarketDialog(props: Props) {
       if (!controller.signal.aborted && signatureRef.current === signature) setPacket({ signature, error: errorCopy(error), code: error instanceof ApiError ? error.code : undefined });
     });
     return () => controller.abort();
-  }, [api, context, mode, props.projectOfficialId, props.projectReference, query, reference, session, signature]);
+  }, [api, context, mode, props.projectOfficialId, props.projectReference, query, reference, signature]);
 
   useEffect(() => {
     setAdoptionMessage('');
@@ -181,6 +185,8 @@ export function MarketDialog(props: Props) {
     try {
       const next = await api.applyMarketPrice(session, picked.intent, picked.reply.confirmation_token, globalThis.crypto.randomUUID());
       if (signatureRef.current === signature) props.onAdopted(next, session);
+      // The server changed but this dialog no longer owns the reply: the review must re-read it.
+      else props.onAdoptionError(session);
     } catch (error) {
       if (signatureRef.current === signature) setAdoptionMessage(errorCopy(error));
       props.onAdoptionError(session);

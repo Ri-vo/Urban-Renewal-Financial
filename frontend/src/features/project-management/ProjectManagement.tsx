@@ -10,7 +10,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
 import { saveAssignment, type Project } from './live';
 import { financeInput, loadReferencedCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
-import { decisionData, decisionLabels, financeData, scheduleData, managementActions, managementOrigin, unknown, useManagementDetail } from './management-data';
+import { decisionData, decisionLabels, financeData, scheduleData, managementActions, managementOrigin, currentResultMissing, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
 import { mayDiscardManagementDraft } from './useManagementDirty';
@@ -216,11 +216,14 @@ export function ProjectManagement() {
   }
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
+  // Parts publish independently (#244); an unresolved current result is not yet a missing one.
+  const currentPending = detail.pending.includes('current');
+  const partialStatus = detail.status || (mb1?.failed.length ? '일부 기록 조회 실패' : '');
   const month = months.find(item => item.month === selectedMonth) ?? months[0];
   const scheduleMonth = row && record?.milestones[row.id]?.forecast_date?.slice(0, 7);
   const linkedScheduleMonth = months.findIndex(item => item.month === scheduleMonth);
   const counts = [String(schedule.filter(item => item.changed).length || ''),
-    String(unassigned || ''), record && !recalculated ? '1' : ''];
+    String(unassigned || ''), record && !recalculated && !currentPending ? '1' : ''];
   const decisionAtRegistration = mb1?.decision?.status === 'captured' ? {
     date: mb1.decision.snapshot.registered_at,
     title: decisionLabels[mb1.decision.snapshot.decision] ?? unknown,
@@ -328,7 +331,7 @@ export function ProjectManagement() {
     }
   }
 
-  const nextActions = managementActions(loaded, !!loaded && !detail.status && !saving && !calculating && !detail.current && !!financeInput(loaded));
+  const nextActions = managementActions(loaded, currentResultMissing(detail, saving || calculating) && !!loaded && !!financeInput(loaded));
 
   // 관리 사업이 없거나 아직 못 불러온 상태는 빈 표·간트 대신 이유와 다음 행동을 보여준다
   const viewState = !activeId ? 'empty' : record ? null
@@ -627,7 +630,8 @@ export function ProjectManagement() {
             <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
             <Button id="pm-recalculate" kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
-          {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
+          {!recalculated && (currentPending ? <p className="pm-stale" role="status">사업관리 자료 조회 중</p>
+            : <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>)}
           {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small>
               {value.scoped_metrics && <dl>{Object.entries(value.scoped_metrics).filter(([key, amount]) =>
                 scopedMetricLabels[key] && typeof amount === 'number').map(([key, amount]) =>
@@ -694,7 +698,7 @@ export function ProjectManagement() {
                 if (!select({ tab: item.tab, ...(item.scheduleId ? { scheduleId: item.scheduleId } : {}), ...(item.riskId ? { riskId: item.riskId } : {}) })) return;
                 requestAnimationFrame(() => (item.tab === 2 ? document.getElementById('pm-recalculate') : tabRefs.current[item.tab])?.focus());
               }}>확인하기</button></div>) : <p>현재 확인할 조치가 없습니다.</p>}</section>
-          {(message || detail.status) && <p role="status">{message || detail.status}</p>}
+          {(message || partialStatus) && <p role="status">{message || partialStatus}</p>}
           <section className="pm-panel pm-history"><small className="pm-rail-label">사업 진행 내역</small>
             {changes.map(change => <button key={change.id} onClick={event => openPanel({ kind: 'evidence', key: change.id }, event.currentTarget)}><small className="muted">{activityDate(change.timestamp)} · {change.actor ?? '작성자 정보 없음'}</small><strong>{activityLabel(change)}</strong><small className="muted">{['registration', 'calculation', 'synthetic'].includes(change.reason) ? null : change.reason}</small></button>)}
             <div><small className="muted">{`${registrationDate?.slice(0, 10) ?? unknown} · ${project.owner}`}</small><strong>{record ? '최초 기준계획 등록' : unknown}</strong><small className="muted">판단 보고서에서 등록</small></div>

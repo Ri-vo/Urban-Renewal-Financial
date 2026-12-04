@@ -4,6 +4,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
+import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
 function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
@@ -144,13 +145,14 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
 
   const base = baseline ? compositionInputs(baseline) : null;
   const baseValues = {price: base?.scenario.price_rows[0].price_krw, cost: base?.scenario.construction_rate_krw_m2, rate: base?.finance.loan.annual_rate_bps.value, footprint: base?.plan.areas.building_footprint_m2};
+  const adoption = priceAdoptionFor(request, current.scenario.price_rows[0].row_id);
   const approved = z.object({ row_id: z.string(), price_krw: integer, approval_ref: z.string().min(1) })
-    .safeParse(request.p32_price_adoption).data;
+    .safeParse(adoption).data;
   const priceAdopted = approved && approved.row_id === current.scenario.price_rows[0].row_id && approved.price_krw === values.price;
   const selectedMarket = z.object({ row_id: z.string(), price_krw: integer,
     method: z.literal('user_assumption_with_market_observation'),
     observation: z.object({ id: z.string(), date: z.string() }),
-  }).safeParse(request.p32_price_adoption).data;
+  }).safeParse(adoption).data;
   const marketAssumed = selectedMarket && selectedMarket.row_id === current.scenario.price_rows[0].row_id
     && selectedMarket.price_krw === values.price;
   const invalidFootprint = footprint !== '' && !validFootprint(footprint);

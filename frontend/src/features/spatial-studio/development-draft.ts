@@ -1,4 +1,5 @@
 import type { ReviewRequest } from '../../contracts';
+import { newPriceRowId } from '../finance/price-rows';
 
 export const areaFields = [
   ['legal_site_area_m2', '대지면적 가정 (㎡)'],
@@ -106,19 +107,28 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
       const matching = (prices ?? []).filter(price => price.type_id === row.type_id);
       if (old && old.units === row.units && productFields.slice(1).every(key => old[key] === row[key]) && matching.length) return matching;
       if (row.units === 0 || row.units == null) return [];
+      if (old && matching.length > 1) {
+        // 복수 층 행은 하나로 합치지 않는다. 바뀐 값만 미확정(null)으로 두고 층·행 ID는 유지한다(0이나 임의 배분 금지).
+        const unitsChanged = old.units !== row.units;
+        const areaChanged = !productFields.slice(1).every(key => old[key] === row[key]);
+        return matching.map(price => ({ ...price, units: unitsChanged ? null : price.units,
+          price_krw: areaChanged ? null : price.price_krw }));
+      }
       const reusable = matching.length === 1 && old && productFields.slice(1).every(key => old[key] === row[key]);
-      const occupied = new Set((prices ?? []).map(price => price.row_id));
-      let rowId = `studio-${index}`;
-      while (occupied.has(rowId)) rowId += '-new';
+      const rowId = newPriceRowId(index, new Set((prices ?? []).map(price => price.row_id)));
       return [{ row_id: reusable ? matching[0].row_id : rowId, type_id: String(row.type_id), units: Number(row.units),
         price_krw: reusable ? matching[0].price_krw : null, floor: reusable ? matching[0].floor : '미지정' }];
     });
   }
   if (productChanged || base.member !== draft.member || base.rental !== draft.rental) {
     const products = plan.products as Product[] | null;
+    // 주택형 세대수가 하나라도 미확정이면, 주택형 구성(이름·세대수)이 바뀐 경우 이전 합계를 확정값처럼 남기지 않는다(미확정=null).
+    // 면적만 바꾸거나 조합원·임대만 바꾼 경우는 세대수 구성이 그대로이므로 출처의 독립 총계를 그대로 둔다.
+    const unitsOf = (rows: Array<{ id: string; units: string }>) => JSON.stringify(rows.map(row => [row.id.trim(), row.units]).sort());
+    const quantityChanged = unitsOf(base.products) !== unitsOf(draft.products);
     const sale = products && products.every(row => typeof row.units === 'number')
       ? products.reduce((sum, row) => sum + Number(row.units), 0)
-      : (request.plan.allocations as Product | null)?.general_sale ?? null;
+      : quantityChanged ? null : (request.plan.allocations as Product | null)?.general_sale ?? null;
     const member = draft.member === '' ? null : count(draft.member);
     const rental = draft.rental === '' ? null : count(draft.rental);
     plan.allocations = { general_sale: sale, member_including_reserved: member, rental };

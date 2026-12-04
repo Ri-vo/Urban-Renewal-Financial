@@ -10,6 +10,7 @@ def model_request(request):
     value.pop('semantic_scope',None)
     value.pop('p33_construction_total',None)
     value.pop('p32_price_adoption', None)
+    value.pop('p32_price_adoptions', None)
     value.pop('pf_maturity_adoption', None)
     value.pop('project_schedule', None)
     return value

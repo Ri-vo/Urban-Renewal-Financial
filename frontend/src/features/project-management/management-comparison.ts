@@ -15,6 +15,7 @@ const projection = z.object({
   first_shortfall_month: z.object({ status: z.string(), value: z.string().nullable(), reason: z.string().nullable() }),
   first_shortfall_amount: amount,
   peak_borrowing_balance: amount,
+  peak_debt_before_repayment: amount.optional(),
   periods: z.object({ value: z.array(z.object({ month: z.string(), closing_debt: z.number().int() })).nullable() }),
 });
 const comparison = z.object({

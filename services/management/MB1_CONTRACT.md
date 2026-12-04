@@ -36,7 +36,8 @@
 | `project_profit_delta` | 최신 전망 손익 − 기준 손익. 동일 사업·원천·Site/Plan/Scenario·모델·원화·모델 기간과 손익 정의가 일치할 때만 제공 |
 | `first_shortfall_month` | `cash_deficit > 0`인 최초 월. 전체 기간에 부족이 없으면 `not_applicable`, null과 `no_shortfall` |
 | `first_shortfall_amount` | 첫 부족월의 `cash_deficit`. 전체 기간 계산 완료 및 부족 없음이면 0 |
-| `peak_borrowing_balance` | 월말 `closing_debt`의 최댓값 |
+| `peak_borrowing_balance` | 월말 `closing_debt`의 최댓값(`maximum_month_end_closing_debt`). 화면 명칭 '월말 최대 차입잔액' |
+| `peak_debt_before_repayment` | 각 월 `opening_debt + debt_draw`의 최댓값(`maximum_opening_debt_plus_draw_before_repayment`), X1·DEV1 같은 이름 지표와 동일 정의. 화면 명칭 '상환 전 최대 차입잔액'. 같은 달 인출·상환이 있으면 월말 최대보다 클 수 있으며 두 지표를 합치거나 서로 비교하지 않는다 |
 | `periods` | DEV1 월별 수납·지급, 인출·상환·이자, 월말 현금·차입 및 부족액 |
 
 DEV1의 blocked 입력은 기존 사유와 미산정으로 응답한다. 과거 계산의 수치를 현재 값으로 채우지 않는다. PF 한도 초과 부족액, 브릿지·본PF 분리 잔액, 계약 확정 총사업비는 각각 null과 미지원 사유를 갖는다. 실제 대환 자금 배분, 다중 트랜치, 보증 현실화, 실제 대주 승인 역시 미지원이다. 이천 부발의 보증표 제외는 상환 확정 근거가 아니며 양지7의 분류 상충은 연구에서 유지한다.

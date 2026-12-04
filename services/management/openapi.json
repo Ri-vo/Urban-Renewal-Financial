@@ -5632,6 +5632,88 @@
               }
             }
           },
+          "peak_debt_before_repayment": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "missing",
+                  "not_calculated",
+                  "unsupported",
+                  "stale",
+                  "not_applicable"
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "enum": [
+                  "KRW"
+                ]
+              },
+              "definition": {
+                "enum": [
+                  "maximum_opening_debt_plus_draw_before_repayment"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "value",
+              "reason",
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "confirmed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
           "periods": {
             "type": "object",
             "properties": {
@@ -5729,6 +5811,7 @@
           "first_shortfall_month",
           "first_shortfall_amount",
           "peak_borrowing_balance",
+          "peak_debt_before_repayment",
           "periods"
         ],
         "additionalProperties": false

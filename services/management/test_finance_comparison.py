@@ -88,3 +88,43 @@ def test_matching_blocked_calculation_does_not_fall_back_to_old_values(finance_p
     assert current['project_profit']['value'] is None
     assert current['first_shortfall_amount']['value'] is None
     assert current['periods']['value'] is None
+
+
+def test_month_end_and_pre_repayment_peaks_are_separate_metrics(finance_project):
+    """#298: a same-month draw and repayment separates the two peak definitions."""
+    service, pid, request, _ = finance_project
+    current_input = deepcopy(request)
+    december = current_input['finance']['schedule'][1]
+    december['debt_draw']['value'] = 100
+    december['principal_repayment']['value'] = 200
+    service.revise(pid, dict(expected_version=1, snapshot={'finance_input': current_input}, reason='draw and repay'))
+    service.calculate(pid, dict(baseline_version=1, forecast_version=2, model=MODEL_VERSION, input=current_input))
+    finance = service.financial_comparison(pid)['finance']
+    base, latest = finance['baseline'], finance['current']
+    # Month-end debt 300 / 300+100-200=200 / 200-200=0 -> max 300.
+    assert latest['peak_borrowing_balance']['value'] == 300
+    assert latest['peak_borrowing_balance']['definition'] == 'maximum_month_end_closing_debt'
+    # Before repayment 0+300 / 300+100 / 200+0 -> max 400.
+    assert latest['peak_debt_before_repayment'] == dict(
+        status='confirmed', value=400, reason=None, unit='KRW',
+        definition='maximum_opening_debt_plus_draw_before_repayment')
+    # Baseline schedule draws 300 once and only repays later: both definitions give 300.
+    assert base['peak_borrowing_balance']['value'] == base['peak_debt_before_repayment']['value'] == 300
+    # The extra 100 draw is repaid in the same month: interest and cash are unchanged.
+    assert latest['project_profit']['value'] == base['project_profit']['value'] == 562
+
+
+def test_loan_limit_violation_keeps_scoped_revenue_and_cost(finance_project):
+    """#296: Management passes the X1 independent totals of a limit breach unchanged."""
+    service, pid, request, _ = finance_project
+    breach = deepcopy(request)
+    breach['finance']['loan']['limit']['value'] = 200
+    service.revise(pid, dict(expected_version=1, snapshot={'finance_input': breach}, reason='limit'))
+    service.calculate(pid, dict(baseline_version=1, forecast_version=2, model=MODEL_VERSION, input=breach))
+    current = service.financial_comparison(pid)['finance']['current']
+    assert current['status'] == 'not_calculated' and current['reason'] == 'loan_limit_exceeded'
+    assert current['project_profit']['value'] is None
+    # Revenue 1350, cost before finance 780, margin 570 (see the baseline test arithmetic).
+    assert {k: current['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')} == {
+        'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570}
+    assert current['peak_debt_before_repayment']['status'] == 'not_calculated'

@@ -30,9 +30,10 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
 };
 
 function OfficialProjectRecord({ project }: { project: ProjectReview }) {
-  const url = evidenceUrl(project.identity_url);
-  return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {project.official_project_id}</a>
-    : <>{project.official_project_id ? `공식 사업 번호 ${project.official_project_id}` : '공식 사업 번호 미확인'}</>} · 카탈로그 기준일 {project.catalog_date}</>;
+  const official = project.official_project_id ?? project.registry_identity?.official_project_id;
+  const url = evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
+  return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {official}</a>
+    : <>공식 사업 번호 {official}</>} · 카탈로그 기준일 {project.catalog_date}</>;
 }
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
@@ -41,8 +42,8 @@ const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unk
 /** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const project = session.view.source.project_review;
-  const identityRecord = (key: keyof typeof axisNames) => key === 'official_identity' && project?.official_project_id
-    && ['reviewed_project_link', 'verified_selected_site'].includes(claim.axes[key].reason) ? project : undefined;
+  const identityRecord = (key: keyof typeof axisNames) => key === 'official_identity'
+    && claim.axes[key].state === 'eligible' && (project?.official_project_id || project?.registry_identity) ? project : undefined;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -50,7 +51,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : identityRecord(key) ? 'muted' : badgeTone[claim.axes[key].state];
   const assessmentKeys: Partial<Record<keyof typeof axisNames, string>> = {
     catalog: 'catalog', official_identity: 'identity', spatial: 'spatial',
-    administrative_edition: 'approval', finance_input: 'finance',
+    administrative_edition: 'approval', legal_applicability: 'legal', finance_input: 'finance',
   };
   const assessment = project?.assessment?.[assessmentKeys[selected] ?? ''];
   const axis = claim.axes[selected];
@@ -124,7 +125,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           {identityRecord(selected) && project && <p><OfficialProjectRecord project={project} /></p>}
           <div className="cv-evidence-meta">{[['출처', sourceNames.join(', ') || '미확인'], ['기준일', axis.as_of.join(', ') || '미확인'], ['적용 범위', plainText(axis.scope)]].map(([k, v]) =>
             <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          {assessment && <p>자료 범위 · {({ partial: '일부 자료 조회 실패', record_scope: '기록 범위', reference_records: '참고 기록', catalog_row: '카탈로그 행', linked_records: '연결 기록', unchecked: '미조회', reviewed_project: '검토 사업', candidate_records: '후보 기록' } as Record<string, string>)[assessment.coverage] ?? assessment.coverage}</p>}
+          {assessment && <p>자료 범위 · {({ partial: '일부 자료 조회 실패', record_scope: '기록 범위', reference_records: '참고 기록', catalog_row: '카탈로그 행', linked_records: '연결 기록', unchecked: '미조회', reviewed_project: '검토 사업', candidate_records: '후보 기록', source_scoped_identity: '선택한 목록 행과 기관 사업 기록의 연결' } as Record<string, string>)[assessment.coverage] ?? assessment.coverage}</p>}
           {sources.map((item, index) => <p key={index}>{String(item.source_record_id ?? item.source_id ?? '원천 기록')} · 판본 {String(item.source_version ?? '미확인')} · 기준일 {String(item.reference_date ?? '미확인')}{typeof item.relationship === 'string' && <> · 관계 {({ verified: '검증', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보', conflicting: '충돌' } as Record<string, string>)[item.relationship] ?? item.relationship}</>}</p>)}
           <div className="cv-evidence-source"><span className="cv-small">원문</span>{urls.length ? urls.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>) : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}</div>
           <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {reasonLabel(axis.reason, selected)}</p>

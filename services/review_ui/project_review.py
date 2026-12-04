@@ -134,7 +134,7 @@ def inspect_project(catalog_id):
     links = project['identification']['relationships']
     from .disclosure_comparison import retained_project_contracts
     from .legal_notices import retained_approval_history
-    from .r8_membership import retained_approval_lineage
+    from .r8_membership import retained_approval_lineage, retained_registry_identity
     contracts, contract_state = [], 'unavailable'
     try:
         if database_mode() and project['identification']['state'] == 'ready':
@@ -143,6 +143,11 @@ def inspect_project(catalog_id):
     except InventoryUnavailable:
         contracts, contract_state = [], 'unavailable'
     try:
+        registry = retained_registry_identity(catalog_id)
+        if registry:
+            from .atlas_catalog import lookup
+            if lookup(catalog_id) == row:
+                project['registry_identity'] = registry
         approvals = retained_approval_lineage(catalog_id) + retained_approval_history(official, links)
         approval_state = 'available' if approvals or project['notices'] else 'missing'
     except (OSError, ValueError):
@@ -157,8 +162,18 @@ def inspect_project(catalog_id):
         'source_url': row['url'], 'reference_date': catalog_date,
         'catalog_edition': catalog_id.rpartition(':')[0], 'status': 'observed',
     }
+    from .atlas_projects import catalog_address
+    vicinity = catalog_address(raw)
+    if vicinity:
+        project['vicinity'] = vicinity
     assessment = project['assessment'] = assess_project(
         project, binding, packet_unavailable=bool(evidence and evidence.get('packet_unavailable')))
+    project['assessment_binding'] = {
+        'catalog_id': catalog_id, 'catalog_edition': catalog_id.rpartition(':')[0],
+        'site_id': site['site_id'], 'site_version': site['version'],
+        'source_version': source['source_version'], 'source_snapshot': source['snapshot_id'],
+        'assessment_digest': digest(assessment),
+    }
     if binding.get('evidence_snapshot') and official:
         project['reviewed_binding'] = {
             'catalog_id': catalog_id, 'site_id': site['site_id'],
@@ -167,7 +182,7 @@ def inspect_project(catalog_id):
         }
     # Existing clients can keep reading the original availability projection.
     project['data_availability'] = {'basic': 'available', **{
-        key: {'observed': 'available', 'reference': 'reference', 'queryable': 'reference'}.get(assessment[axis]['status'], 'unknown')
+        key: {'observed': 'available', 'verified': 'available', 'reference': 'reference', 'queryable': 'reference'}.get(assessment[axis]['status'], 'unknown')
         for key, axis in (('spatial', 'spatial'), ('planning', 'planning'), ('market', 'market'), ('financial_evidence', 'finance'))
     }}
     available.update(key for key, value in (('project_type', project['catalog_context']['project_type']),
@@ -179,7 +194,8 @@ def inspect_project(catalog_id):
     # development quantity independently of sale allocation, revenue and legal scope.
     units = project['basic_information']['fields'].get('공급 예정 세대수')
     if not fields.get('request') and units and re.fullmatch(r'[0-9]{1,9}', units):
-        request['plan'].update(total_units=int(units), evidence_status='observed')
+        request['plan'].update(total_units=int(units), evidence_status='observed',
+                               source_version=project['basic_information']['catalog_edition'])
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)

@@ -53,7 +53,8 @@ def _load(edition):
         with connection() as db:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
             historical = edition == legacy_edition()[0]
-            result = load_and_identify(db, scope=CatalogScope((edition,)), include_r6=historical, include_r8=historical)
+            result = load_and_identify(db, scope=CatalogScope((edition,)), include_r6=historical,
+                                       include_r8=historical, include_locations=True)
             result['dependency_revision'] = _revision(db)
     else:
         return None
@@ -101,4 +102,6 @@ def project_relationships(catalog_id):
         entry['candidate_count'] = len(row['candidates'])
         entry['candidate_evidence'] = [match for match in row['candidates'] if match['catalog_id'] == catalog_id]
         relationships.append(entry)
-    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': relationships}
+    location = (result.get('spatial_locations') or {}).get(catalog_id)
+    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': relationships,
+            **({'location': location} if location else {})}

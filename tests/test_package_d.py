@@ -132,6 +132,45 @@ def test_non_redevelopment_project_does_not_get_fixed_rule_type(monkeypatch):
     assert request['plan']['total_units'] is None
 
 
+def test_real_registry_identity_is_bound_independently_from_approval_and_scope(monkeypatch):
+    from services.review_ui.project_review import inspect_project, build_project
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    inspection, request = inspect_project(CATALOG_EDITION + ':1481')
+    source = inspection['response']
+    view = build_project(source, request).view()
+    claims = view['claim_boundary']
+    assert source['project_review']['registry_identity']['official_project_id'] == 'BARA_0000000000524'
+    assert claims['axes']['official_identity']['state'] == 'eligible'
+    assert claims['axes']['administrative_edition']['state'] == 'limited'
+    assert claims['axes']['spatial']['state'] != 'eligible'
+    assert claims['axes']['legal_applicability']['source']
+    assert claims['axes']['legal_applicability']['state'] == 'blocked'
+    assert claims['legal_rule_active'] is False
+    assert claims['legal_threshold'] is None
+    assert 'verified_site_identity' not in claims
+
+    source['project_review']['assessment_binding']['catalog_edition'] = 'another-edition'
+    invalid = build_project(source, request).view()['claim_boundary']
+    assert invalid['axes']['official_identity']['state'] == 'unknown'
+    assert invalid['axes']['legal_applicability']['source'] == []
+
+
+def test_catalog_quantity_is_a_partial_scenario_only_for_current_run(monkeypatch):
+    from services.review_ui.project_review import inspect_project, build_project
+    from services.x1_consumer.pipeline import Pipeline
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    inspection, request = inspect_project(CATALOG_EDITION + ':1566')
+    pipeline = build_project(inspection['response'], request)
+    assert pipeline.view()['claim_boundary']['axes']['scenario']['state'] == 'blocked'
+    pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+    view = pipeline.view()
+    assert int(view['result']['quantity']['values']['total_units']) == 1206
+    assert view['result']['quantity']['values']['general_sale_units'] is None
+    assert view['result']['periods'] is None
+    assert view['claim_boundary']['axes']['scenario']['reason'] == 'partial_scenario_available'
+    assert view['claim_boundary']['axes']['finance_input']['state'] == 'unknown'
+
+
 def test_detailed_research_projects_preserve_initial_inputs(monkeypatch):
     from services.review_ui.project_review import inspect_project, build_project
     from services.source_geo.redevelopment_seed import reviewed_seed

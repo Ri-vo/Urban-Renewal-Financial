@@ -138,8 +138,13 @@ class ReviewUiTests(unittest.TestCase):
             self.assertEqual(reply['result']['status'], 'blocked_missing_inputs')
             self.assertIsNone(reply['result']['periods'])
             self.assertEqual(reply['legal_status'], 'needs_expert')
-            self.assertIsNone(reply['claim_boundary']['legal_threshold'])
-            self.assertNotIn('verified_site_identity', reply['claim_boundary'])
+            claims = reply['claim_boundary']
+            self.assertIsNone(claims['legal_threshold'])
+            self.assertNotIn('verified_site_identity', claims)
+            self.assertEqual(claims['axes']['official_identity']['state'], 'eligible')
+            self.assertEqual(claims['axes']['administrative_edition']['state'], 'limited')
+            self.assertEqual(claims['axes']['legal_applicability']['state'], 'blocked')
+            self.assertEqual(claims['axes']['scenario']['state'], 'limited')
         plan = second['view']['request']['plan']
         self.assertEqual(plan['total_units'], 1426)
         self.assertEqual(plan['allocations'], dict(general_sale=None, member_including_reserved=None, rental=261))

@@ -124,7 +124,7 @@ def identify(catalog, observations, resolutions=(), *, zone_actors=None):
     return {'results': results, 'duplicate_observations': duplicates}
 
 
-def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_root=None):
+def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_locations=False, research_root=None):
     """Read R6, PF observations and contractor disclosures in bounded batch queries.
 
     Scope explicitly selects catalog editions; observed source snapshots are retained.
@@ -195,12 +195,16 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
             observation={'project_name': name}, provenance={'snapshot_id': edition}))
     t = perf_counter()
     workbook = {}
+    catalog_location_source = None
+    locations = {}
     if include_r6:
         from services.review_ui.evidence_packets import r6_packets
         from services.review_ui.atlas_catalog import R6
         manifest, registry, source_hashes = r6_packets(db)
         r6_edition = 'molit:15160169:' + registry['snapshot_sha256']
         if r6_edition in scope.editions:
+            if include_locations:
+                catalog_location_source = next(item for item in manifest if item['file'] == 'molit.csv')
             if include_r8:
                 workbook = workbook_refs(manifest, source_hashes, r6_edition)
             records = [{'source_row': number, 'raw': attrs}
@@ -225,6 +229,19 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
             name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
             return docs['r8:membership:' + name, expected]
         repository = _recorded_repository(R8, PROJECTION, loader=loader)
+        if catalog_location_source:
+            from services.review_ui.atlas_projects import ADDRESS_SOURCE, project_locations
+            from services.review_ui.atlas_parcels import InventoryUnavailable
+            workbook_source = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+            try:
+                with db.transaction():
+                    points, _, _ = project_locations(
+                        db, [(number, raw) for edition, number, _, _, _, raw in rows if edition == r6_edition],
+                        catalog_location_source, workbook_source, r6_edition, repository)
+                locations = {f'{r6_edition}:{number}': location for number, (_, location) in points.items()}
+            except InventoryUnavailable:
+                # A location inventory failure must leave independent matches usable.
+                pass
         projection = docs['r8:membership:projection', PROJECTION_SHA]
         for evidence in repository.evidence():
             data = asdict(evidence)
@@ -283,6 +300,8 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
                   counts=[{'dataset': d, 'status': st, 'count': n} for (d, st), n in
                           sorted(Counter((r['dataset'], r['status']) for r in result['results']).items())])
     result['by_catalog'] = {}
+    if include_locations:
+        result['spatial_locations'] = locations
     result['by_official'] = {}
     for i, row in enumerate(result['results']):
         for candidate in row['candidates']:

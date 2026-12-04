@@ -7,10 +7,12 @@ def source_ref(item, *, edition='edition', url='source_url', day='reference_date
     return {key: value for key, value in {
         'source_version': item.get(edition),
         'source_url': item.get(url) or provenance.get('source_url') or observation.get('source_url'),
-        'reference_date': item.get(day) or observation.get('as_of_date') or observation.get('reference_date'),
+        'reference_date': (item.get(day) or item.get('publication_date') or item.get('published_on')
+                           or observation.get('as_of_date') or observation.get('reference_date')),
         'source_record_id': item.get(record),
         'source_id': item.get('dataset') or item.get('source_id'),
-        'relationship': (item.get('relationship') or item.get('status')) if item.get('dataset') or item.get('relationship') else None,
+        'source_sha256': item.get('source_sha256') or item.get('sha256'),
+        'relationship': item.get('relationship') or item.get('status'),
     }.items() if value}
 
 
@@ -39,20 +41,42 @@ def assess_project(project, binding, *, packet_unavailable=False):
     site = assessment('observed', 'catalog_row_observed', [catalog], use='identification',
                       coverage='catalog_row', count=sum(value is not None for value in basic['fields'].values()))
     candidates = related('redevelopment:', 'r6:', 'r8:')
-    identity_refs = [dict(catalog, source_url=project['identity_url'], source_record_id=project['official_project_id'], relationship='verified')] if binding.get('catalog_raw_digest') and project['official_project_id'] else []
+    identity_refs = []
+    registry = project.get('registry_identity')
+    if binding.get('catalog_raw_digest') and project['official_project_id'] and project['identity_url']:
+        identity_refs.append(dict(catalog, source_url=project['identity_url'],
+                                  source_record_id=project['official_project_id'], relationship='verified'))
+    if registry:
+        identity_refs.append(source_ref(registry, record='official_project_id'))
     identity_refs = [{key: value for key, value in ref.items() if value} for ref in identity_refs]
-    identity = assessment('observed', 'reviewed_project_link', identity_refs,
-                          use='project_association', coverage='partial' if project['identification']['state'] == 'unavailable' else 'reviewed_project', count=1) if identity_refs else (
-        assessment('reference', 'project_candidates_available', candidates, coverage='candidate_records') if candidates else
-        assessment('unavailable' if project['identification']['state'] == 'unavailable' else 'missing',
-                   'project_crosswalk_unavailable' if project['identification']['state'] == 'unavailable' else 'project_crosswalk_missing',
-                   [catalog], coverage='catalog_row'))
+    # Both sources attest identity within their retained records. Neither attests
+    # full business scope, current validity or a controlling approval.
+    conflict = bool(registry and project['official_project_id']
+                    and registry['official_project_id'] != project['official_project_id'])
+    if conflict:
+        identity = assessment('reference', 'project_identity_conflict', identity_refs)
+    elif identity_refs:
+        reason = 'reviewed_project_link' if project['official_project_id'] else 'verified_registry_identity'
+        identity = assessment('verified', reason, identity_refs, use='project_association',
+                              coverage='source_scoped_identity', count=1)
+    elif candidates:
+        identity = assessment('reference', 'project_candidates_available', candidates, coverage='candidate_records')
+    elif project['identification']['state'] == 'unavailable':
+        identity = assessment('unavailable', 'project_crosswalk_unavailable', coverage='unchecked')
+    else:
+        identity = assessment('missing', 'project_crosswalk_missing', coverage='linked_records')
 
     planning_items = [item for item in observations if item['field'] in ('development_plan', 'post_development_buildings')]
     catalog_supply = basic['fields'].get('공급 예정 세대수')
     supply_ref = [dict(catalog, source_record_id='공급 예정 세대수')] if catalog_supply else []
     spatial = retained(project['spatial'])
     spatial_refs = related('r8:', 'spatial:', 'geo:')
+    location = project['identification'].get('location')
+    if location:
+        spatial_refs.append(dict(source_ref(location, edition='source_edition', record='source_record'),
+                                 relationship=location['kind'], parcel_edition=location['parcel_edition']))
+    elif project.get('vicinity'):
+        spatial_refs.append(dict(catalog, source_record_id=project['catalog_id'], relationship='catalog_address'))
     approvals = observed(project['notices'] + external['approvals'])
     construction_items = [item for item in observations if item['field'] in ('construction_contract', 'construction_cost_amendment')]
     construction = observed(construction_items)
@@ -80,6 +104,10 @@ def assess_project(project, binding, *, packet_unavailable=False):
                           unavailable=packet_unavailable),
         'approval': group(observed(project['notices']), approvals if not project['notices'] else observed(external['approvals']),
                           'dated_approval_evidence', unavailable=packet_unavailable or external['approval_state'] == 'unavailable', use='inspection'),
+        'legal': group([], [source_ref(item) for item in project['notices'] + external['approvals']
+                            if item.get('relationship') not in ('candidate', 'ambiguous', 'conflicting')],
+                       'legal_context_available', unavailable=packet_unavailable or external['approval_state'] == 'unavailable',
+                       use='expert_review'),
         'construction': group(construction, construction_refs, 'dated_construction_evidence', unavailable=packet_unavailable or external['contract_state'] == 'unavailable'),
         'finance': group(finance, pf + construction + construction_refs, 'dated_finance_evidence',
                          unavailable=packet_unavailable or project['identification']['state'] == 'unavailable' or external['contract_state'] == 'unavailable'),

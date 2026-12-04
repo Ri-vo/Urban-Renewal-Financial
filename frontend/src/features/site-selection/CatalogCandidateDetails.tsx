@@ -125,7 +125,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     <div className="cv-atlas-connection">
       {project ? <>
         <strong>기준일 {project.catalog_date} 사업지 기록으로 검토 가능</strong>
-        {project.status === 'catalog_only' && <p className="cv-note-sand">카탈로그 기록만 확인됩니다. 개발·금융 입력은 미확인 상태로 시작합니다.</p>}
+        {project.status === 'catalog_only' && <p className="cv-note-sand">카탈로그 행에서 검토를 시작합니다. 연결된 자료와 초기 입력 범위는 아래에서 확인할 수 있습니다.</p>}
         {isActive ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
           : connectLock ? <p>{connectLock}</p>
           : onOpenCandidate ? <><button type="button" className="primary" disabled={busy || switchBlocked} onClick={onOpenCandidate}>사업지 검토 열기</button>

@@ -3,6 +3,7 @@
 
 const reasonLabels: Record<string, string> = {
   catalog_row_observed: '선택한 카탈로그 행의 기록',
+  regional_source_observation: '지역 원천의 공개 관측',
   reviewed_project_link: '기록된 사업 연결 확인',
   verified_registry_identity: '공식 기관 기록의 사업 식별 확인',
   project_identity_conflict: '사업 식별 자료가 서로 다름',

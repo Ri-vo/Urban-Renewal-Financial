@@ -2,10 +2,15 @@
 from services.source_geo.site_identity import project_identifiers_conflict, reviewed_site_backlinks
 
 import re
+from calendar import monthrange
 from copy import deepcopy
+from datetime import date
+from decimal import Decimal
 
 from domain.finance.dev1_model import CONTRACT, MODEL, COSTS, REVENUES
+from domain.quantity.c1_engine import ContractError, number
 from services.data_adapter.service import digest
+from services.source_geo.regional_catalog import EDITION_PATTERN, SOURCE_ID, catalog_fields, read_regional_evidence
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
@@ -18,7 +23,7 @@ EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', '
                    'official_contribution', 'construction_contract', 'construction_cost_amendment',
                    'approval_history', 'development_plan', 'pre_development_buildings', 'post_development_buildings')
 
-CATALOG_ID = re.compile(r'molit:15160169:[0-9a-f]{64}:[1-9][0-9]{0,8}')
+CATALOG_ID = re.compile(EDITION_PATTERN + r':[1-9][0-9]{0,8}')
 
 
 def project_catalog_id(site_id):
@@ -68,10 +73,39 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
 
+def regional_project_evidence(selected, catalog_id):
+    record = selected['record']
+    linked = selected['canonical_catalog_id'] != catalog_id
+    return dict(catalog_id=catalog_id, record_id=record['record_id'], source=record['source'],
+                fields=record['fields'], address=record['address'], development=record['development'],
+                identity=record['identity'], identity_relationship=selected['identity_relationship'],
+                assumptions={} if linked else regional_assumptions(record))
+
+
 def inspect_project(catalog_id):
     if not isinstance(catalog_id, str) or not CATALOG_ID.fullmatch(catalog_id):
         raise SessionError('invalid_project_review_query')
-    if database_mode():
+    regional = None
+    if catalog_id.startswith(SOURCE_ID + ':'):
+        if not database_mode():
+            raise SessionError('project_review_unavailable', 404)
+        with connection() as db:
+            db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            selected = read_regional_evidence(db, catalog_id)
+        if not selected:
+            raise SessionError('project_review_unavailable', 404)
+        if selected['canonical_catalog_id'] != catalog_id:
+            reply, request = inspect_project(selected['canonical_catalog_id'])
+            # A linked regional row is inspectable under its exact edition while
+            # the existing canonical selection and saved snapshot stay intact.
+            reply['response']['project_review']['regional_evidence'] = regional_project_evidence(selected, catalog_id)
+            return reply, request
+        regional = selected['record']
+        regional_source = regional['source']
+        row = dict(raw_fields=catalog_fields(regional), url=regional_source['source_url'],
+                   reference_date=regional_source['reference_date'])
+        evidence = None
+    elif database_mode():
         row, evidence = project_evidence(catalog_id)
     else:
         from .atlas_catalog import lookup
@@ -90,6 +124,8 @@ def inspect_project(catalog_id):
                    notices=evidence['notices'] if evidence else [],
                    catalog_context=dict(project_type=raw['사업유형'].strip() or None,
                                         stage=raw['현 사업추진단계'].strip() or None, url=row['url']))
+    if regional:
+        project.update(status='partial', regional_evidence=regional_project_evidence(selected, catalog_id))
     available = {item['field'] for item in project['observations']}
     if project['notices']:
         available.add('approval_history')
@@ -98,15 +134,26 @@ def inspect_project(catalog_id):
     site = fields.get('site')
     if site is None:
         provenance = dict(status='unverified', reference_date=catalog_date, source_url=row['url'],
-                          response_sha256=catalog_id.rsplit(':', 1)[0].rsplit(':', 1)[1], source_id='15160169')
+                          response_sha256=catalog_id.rsplit(':', 1)[0].rsplit(':', 1)[1], source_id=regional['source']['source_name'] if regional else '15160169')
         data = dict(site_name=raw['구역명칭'], district=raw['시군구'], project_type=raw['사업유형'])
         site = dict(site_id=binding.get('site_id', 'catalog:' + catalog_id), version=digest(row),
                     fields={k: dict(value=v, evidence=provenance) for k, v in data.items()})
-    request = deepcopy(fields.get('request')) if fields.get('request') else catalog_only_request(site['site_id'], catalog_date, catalog_id)
+    plan_date = catalog_date
+    if regional and (not plan_date or len(plan_date) == 7):
+        if plan_date:
+            year, month = map(int, plan_date.split('-'))
+            plan_date = date(year, month, monthrange(year, month)[1]).isoformat()
+        else:
+            capture = regional_source['retrieved_at'] or regional_source['acquisition_or_local_mtime_utc']
+            plan_date = date.fromisoformat(capture[:10]).isoformat()
+        project['regional_evidence']['scenario_date_basis'] = (
+            'reference_month_end' if catalog_date else
+            'retrieval_date' if regional_source['retrieved_at'] else 'artifact_date')
+    request = deepcopy(fields.get('request')) if fields.get('request') else catalog_only_request(site['site_id'], plan_date, catalog_id)
     for value in (request['plan'], request['scenario']):
         value['site_id'] = site['site_id']
     snapshot_request = deepcopy(request)
-    if not fields.get('request'):
+    if not fields.get('request') and not regional:
         # Keep the historic source snapshot stable for already saved drafts.
         snapshot_request['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
         snapshot_request['finance']['loan']['available_from'] = catalog_date[:7]
@@ -128,7 +175,8 @@ def inspect_project(catalog_id):
     # Supplemental identification is not an approved financial input and does not
     # alter the historically pinned review source snapshot or existing sessions.
     from .identification import project_relationships
-    project['identification'] = project_relationships(catalog_id)
+    project['identification'] = (dict(state='ready', catalog_edition=catalog_id.rpartition(':')[0], relationships=[])
+                                 if regional else project_relationships(catalog_id))
     from .atlas_catalog import R6
     links = project['identification']['relationships']
     from .disclosure_comparison import retained_project_contracts
@@ -179,6 +227,14 @@ def inspect_project(catalog_id):
         project['vicinity'] = vicinity
     assessment = project['assessment'] = assess_project(
         project, binding, packet_unavailable=bool(evidence and evidence.get('packet_unavailable')))
+    if regional:
+        regional_reference = {'source_version': regional['source']['edition'], 'source_url': row['url'],
+                              'source_record_id': regional['source']['source_record']}
+        for axis, present in (('spatial', regional['address']['location']['location'] is not None),
+                              ('planning', bool(project['regional_evidence']['assumptions']))):
+            if present:
+                assessment[axis].update(status='reference', reason='regional_source_observation',
+                                        count=1, sources=[regional_reference])
     project['assessment_binding'] = {
         'catalog_id': catalog_id, 'catalog_edition': catalog_id.rpartition(':')[0],
         'site_id': site['site_id'], 'site_version': site['version'],
@@ -204,14 +260,57 @@ def inspect_project(catalog_id):
     # The nationwide supply figure covers the catalog project. It supports a
     # development quantity independently of sale allocation, revenue and legal scope.
     units = project['basic_information']['fields'].get('공급 예정 세대수')
-    if (not fields.get('request') or project.get('identity_conflict')) and units and re.fullmatch(r'[0-9]{1,9}', units) and int(units) > 0:
+    if not regional and (not fields.get('request') or project.get('identity_conflict')) and units and re.fullmatch(r'[0-9]{1,9}', units) and int(units) > 0:
         request['plan'].update(total_units=int(units), evidence_status='observed',
                                source_version=project['basic_information']['catalog_edition'])
+    if fields.get('development_plan_inputs') and not project.get('identity_conflict'):
+        for key, value in fields['development_plan_inputs'].items():
+            if key == 'total_units':
+                request['plan'][key] = int(value)
+            else:
+                request['plan']['areas'][key] = str(value)
+        request['plan']['evidence_status'] = 'observed'
+        request['plan']['evidence_ids'].append(binding['evidence_snapshot'])
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)
     return dict(contract_version='review-source-1', fixture_case='recorded', simulated=False,
                 response=source, view=source_view(source), financial_mapping_verified=False), request
+
+
+def regional_assumptions(record):
+    """Eligibility depends on quantity meaning and this exact catalog row."""
+    def option(key, value):
+        return dict(value=value, field=key, evidence_id='regional-assumption:' +
+                    digest(dict(record=record['record_id'], field=record['fields'][key])))
+
+    result = {}
+    field = record['fields']['households']
+    if (field['status'] == 'observed' and field['unit'] == 'households'
+            and field['semantic'] in {'planned_supply_total', 'planned_supply',
+                                      'project_implementation_households'}
+            and re.fullmatch(r'[1-9][0-9]{0,8}(?:\.0+)?', str(field['value']))):
+        result['total_units'] = option('households', int(Decimal(field['value'])))
+    far = record['fields']['far_percent']
+    if far['status'] == 'observed' and far['unit'] == 'percent' and far['semantic'] == 'new_build_far':
+        try:
+            value = number(far['value'], 'assumed_far_percent', positive=True)
+        except ContractError:
+            value = None
+        if value is not None:
+            result['assumed_far_percent'] = option('far_percent', format(value, 'f'))
+    return result
+
+
+def adopt_regional_assumptions(source, request, selection):
+    """Apply explicit scenario choices from the inspected snapshot, without trusting client values."""
+    options = source['project_review'].get('regional_evidence', {}).get('assumptions', {})
+    if selection != ['total_units'] or 'total_units' not in options or request['plan']['total_units'] is not None:
+        raise SessionError('invalid_regional_assumption_selection')
+    option = options['total_units']
+    request['plan']['total_units'] = option['value']
+    request['plan']['evidence_status'] = 'assumed'
+    request['plan']['evidence_ids'].append(option['evidence_id'])
 
 
 def build_project(source, request):

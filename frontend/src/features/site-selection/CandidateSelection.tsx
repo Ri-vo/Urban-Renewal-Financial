@@ -129,7 +129,10 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     if (!active || managementProjectId) return;
     const controller = new AbortController();
     setProjectFailed(false);
-    void fetch('/api/atlas/projects', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+    setProjectReply(undefined);
+    setProjectFocus(undefined);
+    const url = catalogEdition ? '/api/atlas/projects?edition=' + encodeURIComponent(catalogEdition) : '/api/atlas/projects';
+    void fetch(url, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then(response => {
         if (!response.ok) throw Error('atlas_projects_unavailable');
         return response.json();

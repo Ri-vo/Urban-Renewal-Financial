@@ -115,6 +115,21 @@ def _surviving_price_adoptions(before, after, adoptions):
             and products(before, old_rows[row_id].get('type_id')) == products(after, old_rows[row_id].get('type_id'))}
 
 
+def clear_regional_parcel_area(response, request):
+    """Retire selected-parcel provenance in restored regional project plans."""
+    if not (response.get('project_review') or {}).get('regional_evidence'):
+        return
+    plan = request['plan']
+    refs = plan.get('evidence_ids')
+    if not isinstance(refs, list) or not any(isinstance(ref, str) and ref.startswith('parcel-area|') for ref in refs):
+        return
+    plan['areas'].update(legal_site_area_m2=None, assumed_far_percent=None, assumed_bcr_percent=None)
+    options = response['project_review']['regional_evidence'].get('assumptions', {})
+    far_ref = options.get('assumed_far_percent', {}).get('evidence_id')
+    plan['evidence_ids'] = [ref for ref in refs if not isinstance(ref, str)
+                            or (not ref.startswith('parcel-area|') and ref != far_ref)]
+
+
 class Session:
     def __init__(self, response, request, mapping, *, trusted_pf=False):
         response, request, mapping = deepcopy((response, request, mapping))
@@ -130,6 +145,7 @@ class Session:
         for value in (request['finance']['opening_debt'], request['finance']['loan']['limit'], request['finance']['loan']['annual_rate_bps'], request.get('pf_maturity_adoption')):
             if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
+        clear_regional_parcel_area(response, request)
         binding(request)
         self.response, self.request, self.mapping = response, request, mapping
         self.revision, self.sequence = 1, 0
@@ -157,6 +173,25 @@ class Session:
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id','plan_id')):
             raise ValueError('plan_identity_not_editable')
+        clear_regional_parcel_area(self.response, replacement)
+        plan, previous_plan = replacement['plan'], self.request['plan']
+        evidence_ids = plan.get('evidence_ids')
+        if isinstance(evidence_ids, list):
+            options = self.response.get('project_review', {}).get('regional_evidence', {}).get('assumptions', {})
+            regional_ids = {value['evidence_id']: key for key, value in options.items()}
+            for ref in list(evidence_ids):
+                if not isinstance(ref, str) or not ref.startswith('regional-assumption:'):
+                    continue
+                key = regional_ids.get(ref)
+                if key is None or plan.get('evidence_status') != 'assumed':
+                    raise ValueError('invalid_regional_assumption_selection')
+                if key == 'total_units':
+                    if ref not in previous_plan['evidence_ids']:
+                        raise ValueError('invalid_regional_assumption_selection')
+                    if plan.get(key) != options[key]['value']:
+                        evidence_ids.remove(ref)
+                elif str(plan['areas'].get(key)) != options[key]['value']:
+                    raise ValueError('invalid_regional_assumption_selection')
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
         # PF evidence can only be introduced by the server-owned adoption command.

@@ -107,7 +107,8 @@ class SessionStore:
                 baseline={k:a[k] for k in ('session_id','event_version')},
                 alternative={k:b[k] for k in ('session_id','event_version')})
 
-    def risk_baseline(self, session_id):
+    def baseline_reference(self, session_id):
+        """Current-run reference shared by Risk, P33 and P35; each caller keeps its own gate."""
         from .risk import baseline_reference
         with self._lock:
             envelope = self.get(session_id)
@@ -115,6 +116,17 @@ class SessionStore:
                 return baseline_reference(envelope)
             except (ValueError, KeyError, TypeError, AttributeError, IndexError):
                 raise SessionError('risk_baseline_not_calculable', 409) from None
+
+    @staticmethod
+    def _risk_semantic_gate(envelope):
+        # RISK_HANDOFF: semantically blocked baselines use risk_baseline_not_calculable, partial or not.
+        if envelope['view']['result'].get('semantic_reason'):
+            raise SessionError('risk_baseline_not_calculable', 409)
+
+    def risk_baseline(self, session_id):
+        with self._lock:
+            self._risk_semantic_gate(self.get(session_id))
+            return self.baseline_reference(session_id)
 
     def _check_risk_baseline(self, baseline):
         if (not isinstance(baseline, dict)
@@ -165,6 +177,7 @@ class SessionStore:
             raise SessionError('invalid_risk_request') from None
         with self._lock:
             envelope = self._check_risk_baseline(baseline)
+            self._risk_semantic_gate(envelope)
             session_id = envelope['session_id']
             groups = self._risk[session_id]
             if operation_id in groups:

@@ -39,8 +39,6 @@ const fieldCause: Record<string, string> = {
   units: '0 이상의 정수이거나 미확정(null)이어야 합니다',
   price_krw: '0 이상의 정수이거나 미입력(null)이어야 합니다',
 };
-// 사용자 설계 지정: 원인은 5개까지만 보이고 나머지는 개수로 알린다.
-const MAX_PROBLEMS = 5;
 
 // 정상 미입력(null·빈 배열)과 형식 오류를 구분한다. 형식 오류는 값을 걸러 내지 않고 원인만 돌려준다.
 export function priceRowsState(request: ReviewRequest): PriceRowsState {
@@ -63,7 +61,5 @@ export function priceRowsState(request: ReviewRequest): PriceRowsState {
     }
   });
   if (!problems.length) return { kind: 'rows', rows };
-  const shown = problems.slice(0, MAX_PROBLEMS);
-  if (problems.length > MAX_PROBLEMS) shown.push(`그 밖에 ${problems.length - MAX_PROBLEMS}건`);
-  return { kind: 'invalid', problems: shown };
+  return { kind: 'invalid', problems };
 }

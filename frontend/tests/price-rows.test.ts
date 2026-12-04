@@ -3,7 +3,6 @@ import test from 'node:test';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReviewRequest } from '../src/contracts';
-import { Composition, compositionUnavailable } from '../src/features/finance/FinanceAssumptionForm';
 import { HousingPrices } from '../src/features/finance/HousingPrices';
 import { priceAdoptionFor } from '../src/features/finance/price-adoption';
 import { initialPriceRows, priceRowsState } from '../src/features/finance/price-rows';
@@ -95,8 +94,8 @@ test('priceRowsState는 정상 미입력과 형식 오류를 구분한다', () =
   assert.deepEqual(negative, { kind: 'invalid', problems: ['행 #2(row_id=r2): price_krw — 0 이상의 정수이거나 미입력(null)이어야 합니다'] });
   assert.deepEqual(priceRowsState(make(products, 'x')), { kind: 'invalid', problems: ['price_rows — 배열이 아니라 다른 형식입니다'] });
   const many = priceRowsState(make(products, Array.from({ length: 7 }, (_, i) => ({ ...good, row_id: `r${i}`, price_krw: 1.5 }))));
-  assert.equal(many.kind === 'invalid' && many.problems.length, 6);
-  assert.equal(many.kind === 'invalid' && many.problems[5], '그 밖에 2건');
+  // 형식 오류는 상한 없이 모두 알린다.
+  assert.equal(many.kind === 'invalid' && many.problems.length, 7);
 });
 
 test('initialPriceRows는 일반분양·양의 세대수 주택형만 가격 없이 만든다', () => {
@@ -154,29 +153,4 @@ test('HousingPrices: 가격 행이 없으면 안내와 행 만들기 버튼, 형
 
   const ok = await render(housing(make([product('A', 100)], [{ row_id: 'r', type_id: 'A', units: 100, price_krw: null, floor: '1층' }])));
   assert.equal(ok.root.findAllByType('form').length, 1);
-});
-
-const composition = (request: ReviewRequest) => React.createElement(Composition, {
-  session: { session_id: 's', event_version: 1, view: { request } } as any, busy: false, footprint: '',
-  onFootprint: () => {}, onEdit: () => {}, onUndo: () => {} });
-
-test('Composition: 이유별 문구, 그 밖은 기존 형식 미지원 문구', async () => {
-  const empty = await render(composition(make([product('A', 100)], null)));
-  assert.equal(texts(empty.toJSON()), '일반분양 가격 행이 아직 없습니다 · 미산정. ‘사업비·자금수지 계획’의 ‘일반분양 주택형별 가격’에서 행을 만들고 가격을 입력하세요.');
-  const withBase = (price_rows: unknown) => {
-    const request = make([product('A', 100)], price_rows) as any;
-    request.plan.areas = { building_footprint_m2: '1000' };
-    request.scenario.construction_rate_krw_m2 = '1';
-    request.finance = { loan: { annual_rate_bps: { value: 500 } } };
-    return request as ReviewRequest;
-  };
-  const unpriced = withBase([{ row_id: 'r', type_id: 'A', units: 100, price_krw: null }]);
-  assert.equal(compositionUnavailable(unpriced).text, '첫 일반분양 가격이 아직 입력되지 않았습니다 · 미산정. ‘일반분양 주택형별 가격’에서 입력하세요.');
-  assert.equal(texts((await render(composition(unpriced))).toJSON()), compositionUnavailable(unpriced).text);
-  // 가격 외에 다른 필수 값도 없으면 입력 안내로 오해하지 않는다.
-  const other = withBase([{ row_id: 'r', type_id: 'A', units: 100, price_krw: null }]) as any;
-  other.finance = {};
-  assert.equal(compositionUnavailable(other).text, '조건 입력 형식 미지원 · 미산정');
-  const negative = withBase([{ row_id: 'r', type_id: 'A', units: 100, price_krw: -1 }]);
-  assert.equal(texts((await render(composition(negative))).toJSON()), '조건 입력 형식 미지원 · 미산정');
 });

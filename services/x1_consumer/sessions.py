@@ -182,14 +182,15 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
 
         points, seen = [], {}
+        unit = axis(variable, view['request'])[1]
         for index, value in enumerate(values):
             try:
-                canonical = point_value(variable, value)
+                canonical = point_value(variable, value, unit)
             except ValueError:
                 canonical = None
             if canonical is not None and canonical in seen:
                 points.append(dict(run_id=None, value=value, baseline_value=seen[canonical],
-                                   unit=axis(variable, view['request'])[1], state='not_calculable', reason='duplicate_point',
+                                   unit=unit, state='not_calculable', reason='duplicate_point',
                                    run=None, metrics=None, monthly_deficits=None))
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))

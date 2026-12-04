@@ -110,6 +110,20 @@ def test_construction_cost_plus_ten_percent_uses_the_baseline_pricing_basis(basi
     assert store.get(sid) == a
 
 
+def test_total_basis_points_use_the_krw_unit_for_duplicates_and_goals():
+    """#302: a KRW total axis never treats a rate-style string as the same point."""
+    store, sid = setup_store(_explicit_total_pipeline)
+    baseline = store.risk_baseline(sid)
+    first, text = store.run_risk(baseline, 'total-text', 'construction_cost', [638, '638'])['points']
+    assert first['state'] == 'calculated'
+    assert (text['state'], text['reason'], text['unit']) == ('not_calculable', 'invalid_or_missing_point_input', 'KRW')
+    # Profit 504 at total 638 and 562 at 580 (see the +10% case); target 530 lies between them.
+    group = store.run_risk(baseline, 'total-goal', 'construction_cost', [638, 580],
+                           goal={'metric': 'project_profit', 'target': 530})
+    high, low = group['points']
+    assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=high['run_id'])
+
+
 def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
     from services.x1_consumer import comparison, risk
 

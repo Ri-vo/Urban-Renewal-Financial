@@ -153,3 +153,22 @@ def test_receipt_capacity_keeps_existing_operations_and_recovers_on_new_baseline
     ref = store.reverse.baseline(sid)['baseline']
     store.reverse.run(sid, dict(query, baseline=ref, operation_id='third'))
     assert len(store.reverse.operations[sid]) == 1
+
+
+def test_default_512_receipts_allow_result_cancel_apply_and_baseline_recovery():
+    store = SessionStore(fixture)
+    a, query, body = candidate(store)
+    sid, ref = a['session_id'], query['baseline']
+    for index in range(511):
+        store.reverse.dispatch(sid, 'cancel', dict(baseline=ref, operation_id=f'cancel-{index}'))
+    assert len(store.reverse.operations[sid]) == store.max_commands == 512
+    with pytest.raises(SessionError, match='capacity'):
+        store.reverse.run(sid, dict(query, operation_id='full'))
+    assert store.reverse.dispatch(sid, 'result', dict(baseline=ref, operation_id=query['operation_id']))['candidate_hash'] == body['candidate_hash']
+    applied = store.reverse.dispatch(sid, 'apply', body)
+    assert store.reverse.dispatch(sid, 'apply', body) == applied
+    assert store.reverse.dispatch(sid, 'cancel', dict(baseline=ref, operation_id='cancel-0'))['status'] == 'cancelled'
+    store.command(sid, dict(operation='calculate', operation_id='new-baseline', revision=a['view']['revision']))
+    fresh = store.reverse.baseline(sid)['baseline']
+    store.reverse.run(sid, dict(query, baseline=fresh, operation_id='full'))
+    assert len(store.reverse.operations[sid]) == 1

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { createApiClient, LatestRequest } from '../src/api';
-import { catalogSchema } from '../src/features/site-selection/catalog-contract';
+import { projectIndex } from '../src/features/site-selection/NationwideCatalog';
+import { catalogSchema, type AtlasProjects } from '../src/features/site-selection/catalog-contract';
 const data = JSON.parse(execFileSync('python', ['-c', "import json; from services.review_ui.atlas_catalog import search; print(json.dumps(search('page_size=3'), ensure_ascii=True))"], { cwd: '..', encoding: 'utf8' }));
 test('actual catalog response validates and rejects fabricated geometry', async () => {
   const parsed = catalogSchema.parse(data);
@@ -40,4 +41,25 @@ test('only the latest catalog search publishes', async () => {
   const first = request.run(() => new Promise<string>(resolve => { resolveFirst = resolve; }), outcome => { if ('value' in outcome) published.push(outcome.value); });
   await request.run(async () => 'new', outcome => { if ('value' in outcome) published.push(outcome.value); });
   resolveFirst('old'); await first; assert.deepEqual(published, ['new']);
+});
+
+test('discovery joins registered records only to unique mappings in the same catalog edition', () => {
+  const [first, second, third] = catalogSchema.parse(data).records;
+  const catalog_edition = 'molit:15160169:' + first.source_snapshot.sha256;
+  const location = { kind: 'reference', basis: 'recorded_parcel', pnu: '1153010600102310000',
+    parcel_edition: 'parcel-edition', source_edition: 'source-edition', source_url: null,
+    source_record: 'record', reference_date: null, address: null } as const;
+  const projects: AtlasProjects['projects'] = [
+    { record: first, location, position: [126.87, 37.51], site_id: 'shared' },
+    { record: second, location, position: [126.88, 37.52], site_id: 'shared' },
+    { record: { ...third, verification: 'unverified' }, location, position: [126.89, 37.53], site_id: 'exact' },
+  ];
+  const reply: AtlasProjects = { state: 'partial', catalog_edition, projects, boundaries: [] };
+  const indexed = projectIndex(reply, catalog_edition);
+  assert.equal(indexed.projects.size, 3);
+  assert.equal(indexed.registered.has('shared'), false);
+  assert.equal(indexed.registered.get('exact')?.record.catalog_id, third.catalog_id);
+  assert.equal(projectIndex(reply, 'different-edition').registered.size, 0);
+  assert.equal(projectIndex({ ...reply, catalog_edition: undefined }).registered.size, 0);
+  assert.equal(projectIndex({ ...reply, projects: [projects[2], { ...projects[2], record: { ...third, verification: 'ambiguous' } }] }).registered.size, 0);
 });

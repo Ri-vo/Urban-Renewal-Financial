@@ -23,6 +23,7 @@ All paths are under `/api/management/projects`; all mutation bodies are JSON.
 | POST `/` | Explicit proposal registration; identical retry returns 200, initial registration 201; divergent retry 409. |
 | GET `/` or `/?proposal_id=...`; GET `/{id}` | List, proposal lookup, retrieve. |
 | GET `/{id}/baselines/{version}` | Historical immutable snapshot and milestone dates. |
+| GET `/{id}/baselines/{version}/calculations` | `{baseline, calculations}`: the baseline above plus historical calculations bound to that baseline version with `0 < forecast_version <= current`, input equal to the baseline `finance_input` and `calculated` status, newest forecast first. Server narrowing only; clients re-apply their binding checks and treat results as historical context. |
 | POST `/{id}/baselines` or `/{id}/forecast` | Explicit baseline or forecast revision, with expected version and reason. |
 | POST `/{id}/milestones` or `/{id}/milestones/{milestone_id}`; GET the ID path | Create, edit, or retrieve a milestone; edits return explicit downstream impacts. |
 | POST `/{id}/risks` or `/{id}/risks/{risk_id}`; GET the ID path | Create, edit, close, or retrieve a business risk/action; closing requires resolution evidence. |

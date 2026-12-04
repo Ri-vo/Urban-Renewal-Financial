@@ -13,7 +13,7 @@ ROUTES = (
     (re.compile(r'/api/management/projects'), ('GET', 'POST')),
     (re.compile(r'/api/management/projects/' + ID), ('GET',)),
     (re.compile(r'/api/management/projects/' + ID + r'/pf-schedule'), ('GET', 'POST')),
-    (re.compile(r'/api/management/projects/' + ID + r'/(?:history|financial-comparison|registration-decision|baselines/[^/]+)'), ('GET',)),
+    (re.compile(r'/api/management/projects/' + ID + r'/(?:history|financial-comparison|registration-decision|baselines/[^/]+|baselines/[^/]+/calculations)'), ('GET',)),
     (re.compile(r'/api/management/projects/' + ID + r'/(?:forecast|baselines|milestones|risks|actuals|calculations)'), ('POST',)),
     (re.compile(r'/api/management/projects/' + ID + r'/(?:milestones|risks)/[^/]+'), ('GET', 'POST')),
     (re.compile(r'/api/management/projects/' + ID + r'/calculations/[^/]+'), ('GET',)),
@@ -74,6 +74,11 @@ def dispatch(handler, method):
                 return handler.respond(200, service.pf_schedule(pid))
             if suffix == 'financial-comparison':
                 return handler.respond(200, service.financial_comparison(pid))
+            if suffix and suffix.startswith('baselines/') and suffix.endswith('/calculations'):
+                version = suffix.removeprefix('baselines/').removesuffix('/calculations')
+                if not version.isascii() or not version.isdigit():
+                    raise ManagementError('invalid_input')
+                return handler.respond(200, service.baseline_calculations(pid, int(version)))
             p = service.get(pid)
             if not suffix:
                 return handler.respond(200,p)

@@ -90,7 +90,7 @@ def verify(exchange, method, path, expected=200, body=None, *, valid_request=Tru
     if len(pieces) > 4:
         pieces[4] = '{id}'
     if len(pieces) > 6:
-        pieces[6] = {'risks': '{risk_id}', 'calculations': '{calculation_id}'}[pieces[5]]
+        pieces[6] = {'risks': '{risk_id}', 'calculations': '{calculation_id}', 'baselines': '{version}'}[pieces[5]]
     operation = DOC['paths']['/'.join(pieces)][method.lower()]
     if body is not None and valid_request:
         assert_contract(operation['requestBody']['content']['application/json']['schema'], body)
@@ -120,6 +120,9 @@ def test_mb1_contract_and_atomicity(http, monkeypatch):
     assert comparison['finance']['unsupported']['bridge_loan_balance']['value'] is None
     assert verify(exchange, 'GET', calc_path, 409)['error'] == 'stale_result'
     assert verify(exchange, 'GET', calc_path + '?historical=1') == calculation
+    assert calculation['result']['status'] == 'calculated'
+    assert verify(exchange, 'GET', path + '/baselines/1/calculations') == {
+        'baseline': verify(exchange, 'GET', path + '/baselines/1'), 'calculations': [calculation]}
 
     schedule = path + '/pf-schedule'
     verify(exchange, 'GET', schedule)

@@ -1,0 +1,18 @@
+{
+  "catalog_rows": 1566,
+  "seoul_catalog_rows": 644,
+  "workbook_rows": 496,
+  "workbook_lot_nonempty": 496,
+  "workbook_road_nonempty": 445,
+  "workbook_lot_parser_usable": 486,
+  "projection_count": 174,
+  "projection_equals_stored": true,
+  "literal_unique": 140,
+  "literal_usable_address": 137,
+  "package_a_unique": 178,
+  "package_a_usable_address": 174,
+  "package_a_gained_usable_address": 37,
+  "package_a_lost_usable_address": 0,
+  "package_a_no_workbook_candidate": 466,
+  "package_a_ambiguous_or_collision": 0
+}

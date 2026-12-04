@@ -1,0 +1,1567 @@
+source_row,province,district,project_name,workbook_address,region_supported_by_code,primary_cause,display_status
+2,강원특별자치도,속초시,속초중앙동,,False,unknown,unknown
+3,강원특별자치도,원주시,단구동14통,,False,unknown,unknown
+4,강원특별자치도,원주시,원동다박골,,False,unknown,unknown
+5,강원특별자치도,원주시,원동나래,,False,unknown,unknown
+6,강원특별자치도,원주시,명륜동세경1차아파트,,False,unknown,unknown
+7,강원특별자치도,원주시,단계주공아파트,,False,unknown,unknown
+8,강원특별자치도,춘천시,약사촉진4,,False,unknown,unknown
+9,강원특별자치도,춘천시,약사촉진6,,False,unknown,unknown
+10,강원특별자치도,춘천시,약사촉진8,,False,unknown,unknown
+11,강원특별자치도,춘천시,소양촉진1,,False,unknown,unknown
+12,강원특별자치도,춘천시,소양촉진2,,False,unknown,unknown
+13,강원특별자치도,춘천시,소양촉진3,,False,unknown,unknown
+14,강원특별자치도,춘천시,소양촉진6,,False,unknown,unknown
+15,강원특별자치도,강릉시,옥포연립,,False,unknown,unknown
+16,강원특별자치도,원주시,원동주공아파트,,False,unknown,unknown
+17,강원특별자치도,강릉시,포남주공1단지아파트,,False,unknown,unknown
+18,강원특별자치도,원주시,동주·선아아파트,,False,unknown,unknown
+19,강원특별자치도,춘천시,효자2동,,False,unknown,unknown
+20,경기도,수원영통구,영통3구역(원천주공),,True,unknown,unknown
+21,경기도,수원권선구,권선2구역(성일아파트),,True,unknown,unknown
+22,경기도,수원권선구,권선1구역(동남아파트),,True,unknown,unknown
+23,경기도,수원영통구,영통1구역,,True,unknown,unknown
+24,경기도,수원장안구,111-3,,True,unknown,unknown
+25,경기도,수원팔달구,115-12,,True,unknown,unknown
+26,경기도,수원영통구,"영통2구역(매탄주공4,5단지)",,True,unknown,unknown
+27,경기도,수원팔달구,팔달1구역(현대아파트),,True,unknown,unknown
+28,경기도,수원권선구,113-6,,True,unknown,unknown
+29,경기도,수원팔달구,115-10,,True,unknown,unknown
+30,경기도,수원권선구,113-7구역(평동지구),,True,unknown,unknown
+31,경기도,수원팔달구,115-3,,True,unknown,unknown
+32,경기도,고양덕양구,관산Ⅱ-1구역(새서울아파트),,True,unknown,unknown
+33,경기도,고양덕양구,행신Ⅰ-1구역,,True,unknown,unknown
+34,경기도,고양덕양구,고양Ⅰ-1구역,,True,unknown,unknown
+35,경기도,고양덕양구,원당2,,True,unknown,unknown
+36,경기도,고양덕양구,능곡5,,True,unknown,unknown
+37,경기도,고양덕양구,능곡6,,True,unknown,unknown
+38,경기도,고양덕양구,능곡2,,True,unknown,unknown
+39,경기도,고양덕양구,행신Ⅱ-1구역,,True,unknown,unknown
+40,경기도,고양일산서구,일산Ⅰ-2구역,,True,unknown,unknown
+41,경기도,고양덕양구,고양Ⅰ-2구역,,True,unknown,unknown
+42,경기도,고양덕양구,원당1,,True,unknown,unknown
+43,경기도,고양덕양구,원당4,,True,unknown,unknown
+44,경기도,고양덕양구,능곡2-1(능곡연합),,True,unknown,unknown
+45,경기도,용인수지구,풍덕천1,,True,unknown,unknown
+46,경기도,용인처인구,모현1,,True,unknown,unknown
+47,경기도,용인기흥구,신갈2,,True,unknown,unknown
+48,경기도,용인처인구,고림1,,True,unknown,unknown
+49,경기도,용인처인구,용인7,,True,unknown,unknown
+50,경기도,용인처인구,이동2,,True,unknown,unknown
+51,경기도,성남수정구,신흥1,,True,unknown,unknown
+52,경기도,성남수정구,신흥3,,True,unknown,unknown
+53,경기도,성남수정구,수진1,,True,unknown,unknown
+54,경기도,성남수정구,태평3,,True,unknown,unknown
+55,경기도,성남중원구,상대원3,,True,unknown,unknown
+56,경기도,성남중원구,도환중2,,True,unknown,unknown
+57,경기도,성남중원구,성지궁전아파트,,True,unknown,unknown
+58,경기도,성남중원구,은행주공아파트,,True,unknown,unknown
+59,경기도,성남중원구,상대원2,,True,unknown,unknown
+60,경기도,성남수정구,산성,,True,unknown,unknown
+61,경기도,성남중원구,도환중1,,True,unknown,unknown
+62,경기도,부천소사구,"괴안3-6,괴안3-7",,True,unknown,unknown
+63,경기도,부천원미구,심곡3-1,,True,unknown,unknown
+64,경기도,부천원미구,소사3,,True,unknown,unknown
+65,경기도,부천소사구,소사본1-1,,True,unknown,unknown
+66,경기도,부천오정구,성곡2-1,,True,unknown,unknown
+67,경기도,부천소사구,송내1-1,,True,unknown,unknown
+68,경기도,부천소사구,괴안3D,,True,unknown,unknown
+69,경기도,부천원미구,도당1-1,,True,unknown,unknown
+70,경기도,부천원미구,소사1-1,,True,unknown,unknown
+71,경기도,화성병점구,화산주택,,True,unknown,unknown
+72,경기도,안산단원구,고잔연립3,,True,unknown,unknown
+73,경기도,안산단원구,고잔연립4,,True,unknown,unknown
+74,경기도,안산단원구,고잔연립5,,True,unknown,unknown
+75,경기도,안산단원구,고잔연립6,,True,unknown,unknown
+76,경기도,안산단원구,고잔연립7,,True,unknown,unknown
+77,경기도,안산단원구,선부연립1,,True,unknown,unknown
+78,경기도,안산단원구,군자주공9,,True,unknown,unknown
+79,경기도,안산단원구,군자주공10,,True,unknown,unknown
+80,경기도,안산상록구,월드아파트,,True,unknown,unknown
+81,경기도,안산상록구,성포예술인,,True,unknown,unknown
+82,경기도,안산상록구,주공4단지,,True,unknown,unknown
+83,경기도,안산상록구,현대1차아파트,,True,unknown,unknown
+84,경기도,안산단원구,고잔연립2,,True,unknown,unknown
+85,경기도,안산단원구,중앙주공6단지,,True,unknown,unknown
+86,경기도,안산상록구,팔곡일동1,,True,unknown,unknown
+87,경기도,안산단원구,중앙주공5단지1,,True,unknown,unknown
+88,경기도,안산단원구,중앙주공5단지2,,True,unknown,unknown
+89,경기도,안산단원구,고잔연립9,,True,unknown,unknown
+90,경기도,안산상록구,인정프린스아파트,,True,unknown,unknown
+91,경기도,남양주시,퇴계원1,,True,unknown,unknown
+92,경기도,남양주시,퇴계원2,,True,unknown,unknown
+93,경기도,남양주시,퇴계원4,,True,unknown,unknown
+94,경기도,남양주시,지금도농6-1구역,,True,unknown,unknown
+95,경기도,남양주시,금곡2(서울아파트),,True,unknown,unknown
+96,경기도,남양주시,지금도농1-1,,True,unknown,unknown
+97,경기도,남양주시,지금도농6-2,,True,unknown,unknown
+98,경기도,남양주시,덕소4,,True,unknown,unknown
+99,경기도,남양주시,덕소3,,True,unknown,unknown
+100,경기도,남양주시,덕소5B,,True,unknown,unknown
+101,경기도,남양주시,덕소2,,True,unknown,unknown
+102,경기도,남양주시,덕소5A,,True,unknown,unknown
+103,경기도,남양주시,도곡2,,True,unknown,unknown
+104,경기도,남양주시,덕소6A,,True,unknown,unknown
+105,경기도,남양주시,덕소7,,True,unknown,unknown
+106,경기도,남양주시,평내1(진주아파트),,True,unknown,unknown
+107,경기도,안양동안구,현대아파트,,True,unknown,unknown
+108,경기도,안양동안구,미륭아파트,,True,unknown,unknown
+109,경기도,안양만안구,박달신한아파트,,True,unknown,unknown
+110,경기도,안양만안구,상록지구,,True,unknown,unknown
+111,경기도,안양동안구,뉴타운맨션삼호아파트,,True,unknown,unknown
+112,경기도,안양만안구,안양역세권지구,,True,unknown,unknown
+113,경기도,안양동안구,호계온천주변지구,,True,unknown,unknown
+114,경기도,안양만안구,화창지구,,True,unknown,unknown
+115,경기도,안양동안구,비산초교주변지구,,True,unknown,unknown
+116,경기도,안양만안구,냉천지구,,True,unknown,unknown
+117,경기도,안양동안구,덕현지구,,True,unknown,unknown
+118,경기도,평택시,합정주공,,True,unknown,unknown
+119,경기도,평택시,"송원,현대연립",,True,unknown,unknown
+120,경기도,평택시,세교1구역,,True,unknown,unknown
+121,경기도,시흥시,은행1,,True,unknown,unknown
+122,경기도,시흥시,목감1,,True,unknown,unknown
+123,경기도,시흥시,포동1,,True,unknown,unknown
+124,경기도,시흥시,거모3(일우아파트),,True,unknown,unknown
+125,경기도,시흥시,대야3(시흥영남2차아파트),,True,unknown,unknown
+126,경기도,파주시,파주1-3,,True,unknown,unknown
+127,경기도,파주시,문산3리지구,,True,unknown,unknown
+128,경기도,파주시,새말지구,,True,unknown,unknown
+129,경기도,파주시,문산1-5,,True,unknown,unknown
+130,경기도,파주시,금촌2동제2지구,,True,unknown,unknown
+131,경기도,파주시,금촌율목지구,,True,unknown,unknown
+132,경기도,의정부시,장암5구역,,True,unknown,unknown
+133,경기도,의정부시,장암3구역,,True,unknown,unknown
+134,경기도,의정부시,금오1구역,,True,unknown,unknown
+135,경기도,의정부시,장암1구역,,True,unknown,unknown
+136,경기도,김포시,북변3,,True,unknown,unknown
+137,경기도,김포시,북변5,,True,unknown,unknown
+138,경기도,김포시,북변4,,True,unknown,unknown
+139,경기도,광명시,"철산주공10,11단지",,True,unknown,unknown
+140,경기도,광명시,"철산주공8,9단지",,True,unknown,unknown
+141,경기도,광명시,광명제12R,,True,unknown,unknown
+142,경기도,광명시,광명제9R,,True,unknown,unknown
+143,경기도,광명시,광명제11R,,True,unknown,unknown
+144,경기도,광명시,광명제1R,,True,unknown,unknown
+145,경기도,광명시,광명제5R,,True,unknown,unknown
+146,경기도,군포시,군포10구역,,True,unknown,unknown
+147,경기도,군포시,금정4구역,,True,unknown,unknown
+148,경기도,오산시,오산경일신안,,True,unknown,unknown
+149,경기도,오산시,궐동,,True,unknown,unknown
+150,경기도,이천시,이천관고동,,True,unknown,unknown
+151,경기도,구리시,딸기원2지구,,True,unknown,unknown
+152,경기도,구리시,수택E,,True,unknown,unknown
+153,경기도,의왕시,부곡다구역(우성5차아파트),,True,unknown,unknown
+154,경기도,의왕시,오전라구역,,True,unknown,unknown
+155,경기도,의왕시,고천나구역,,True,unknown,unknown
+156,경기도,의왕시,고천가구역,,True,unknown,unknown
+157,경기도,의왕시,오전다구역,,True,unknown,unknown
+158,경기도,의왕시,부곡가구역,,True,unknown,unknown
+159,경기도,의왕시,내손라구역,,True,unknown,unknown
+160,경기도,의왕시,내손다구역,,True,unknown,unknown
+161,경기도,의왕시,오전나구역,,True,unknown,unknown
+162,경기도,동두천시,중앙,,True,unknown,unknown
+163,경기도,동두천시,생연동국민주택,,True,unknown,unknown
+164,경기도,과천시,"주공8,9단지구역",,True,unknown,unknown
+165,경기도,과천시,주공10단지구역,,True,unknown,unknown
+166,경기도,과천시,주암장군마을,,True,unknown,unknown
+167,경기도,과천시,주공4단지구역,,True,unknown,unknown
+168,경기도,용인처인구,처인1(공신연립주택),,True,unknown,unknown
+169,경기도,용인기흥구,기흥1(구갈한성1차),,True,unknown,unknown
+170,경기도,용인기흥구,기흥2(구갈한성2차),,True,unknown,unknown
+171,경기도,용인기흥구,기흥3(풍림),,True,unknown,unknown
+172,경기도,용인수지구,수지1(수지삼성4차),,True,unknown,unknown
+173,경기도,용인수지구,수지2(수지한성),,True,unknown,unknown
+174,경기도,용인수지구,수지3(수지삼성2차),,True,unknown,unknown
+175,경기도,남양주시,퇴계원7,,True,unknown,unknown
+176,경기도,남양주시,금곡7,,True,unknown,unknown
+177,경기도,안양만안구,향림아파트,,True,unknown,unknown
+178,경기도,안양만안구,석수럭키아파트,,True,unknown,unknown
+179,경기도,안양만안구,진흥5차아파트,,True,unknown,unknown
+180,경기도,안양만안구,벽산아파트,,True,unknown,unknown
+181,경기도,안양동안구,호계럭키아파트,,True,unknown,unknown
+182,경기도,안양만안구,충훈부일원,,True,unknown,unknown
+183,경기도,안양동안구,종합운동장북측일원,,True,unknown,unknown
+184,경기도,안양동안구,종합운동장동측일원,,True,unknown,unknown
+185,경기도,평택시,평택1,,True,unknown,unknown
+186,경기도,평택시,서정3(송탄서정주공3단지아파트),,True,unknown,unknown
+187,경기도,시흥시,은행동산호,,True,unknown,unknown
+188,경기도,시흥시,목감2,,True,unknown,unknown
+189,경기도,수원장안구,파장1구역(삼익아파트),,True,unknown,unknown
+190,경기도,수원팔달구,"우만1구역(우만주공1,2단지)",,True,unknown,unknown
+191,경기도,수원영통구,망포1구역(청와아파트),,True,unknown,unknown
+192,경기도,화성효행구,매송02,,True,unknown,unknown
+193,경기도,화성효행구,매송03,,True,unknown,unknown
+194,경기도,군포시,금정역역세권,,True,unknown,unknown
+195,경기도,군포시,산본1동1지구,,True,unknown,unknown
+196,경기도,군포시,산본1동2지구,,True,unknown,unknown
+197,경기도,수원권선구,구운1(구운삼환아파트),,True,unknown,unknown
+198,경기도,광명시,철산주공12단지,,True,unknown,unknown
+199,경기도,광명시,철산주공13단지,,True,unknown,unknown
+200,경기도,안산상록구,월피연립1,,True,unknown,unknown
+201,경기도,안산상록구,성포연립1,,True,unknown,unknown
+202,경기도,안산단원구,"군자주공11,12",,True,unknown,unknown
+203,경기도,안산상록구,선경성포,,True,unknown,unknown
+204,경기도,안산상록구,한양상록수,,True,unknown,unknown
+205,경기도,구리시,수택동,,True,unknown,unknown
+206,경기도,의정부시,의정부역2,,True,unknown,unknown
+207,경기도,군포시,군포1구역,,True,unknown,unknown
+208,경기도,군포시,군포3구역,,True,unknown,unknown
+209,경기도,군포시,금정3구역,,True,unknown,unknown
+210,경기도,군포시,금정2구역,,True,unknown,unknown
+211,경기도,군포시,군포2구역,,True,unknown,unknown
+212,경기도,군포시,GTX금정역역세권1구역,,True,unknown,unknown
+213,경기도,군포시,산본1동3구역,,True,unknown,unknown
+214,경기도,군포시,금정역남측구역,,True,unknown,unknown
+215,경기도,군포시,금정역세권1구역,,True,unknown,unknown
+216,경기도,의정부시,장암6,,True,unknown,unknown
+217,경기도,과천시,과천주공5단지,,True,unknown,unknown
+218,경기도,부천소사구,심곡본동제1구역,,True,unknown,unknown
+219,경기도,의정부시,호원2구역,,True,unknown,unknown
+220,경기도,하남시,하남시청역일원,,True,unknown,unknown
+221,경기도,의정부시,가능중앙구역,,True,unknown,unknown
+222,경기도,의정부시,가능6구역,,True,unknown,unknown
+223,경기도,의정부시,장암2구역,,True,unknown,unknown
+224,경기도,의정부시,가재울구역,,True,unknown,unknown
+225,경기도,의정부시,가능4구역,,True,unknown,unknown
+226,경기도,의정부시,가능3구역,,True,unknown,unknown
+227,경기도,의정부시,가능8구역,,True,unknown,unknown
+228,경기도,광명시,하안주공5단지,,True,unknown,unknown
+229,경기도,의정부시,의정부9구역,,True,unknown,unknown
+230,경기도,의정부시,중앙1구역,,True,unknown,unknown
+231,경기도,의정부시,가능11구역,,True,unknown,unknown
+232,경기도,광명시,"하안주공3,4단지",,True,unknown,unknown
+233,경기도,광명시,광명7구역,,True,unknown,unknown
+234,경기도,남양주시,지금도농3구역,,True,unknown,unknown
+235,경기도,광명시,"하안주공6,7단지",,True,unknown,unknown
+236,경기도,광명시,하안주공8단지,,True,unknown,unknown
+237,경기도,광명시,하안주공9단지,,True,unknown,unknown
+238,경기도,광명시,하안주공10·11단지,,True,unknown,unknown
+239,경기도,광명시,하안주공12단지,,True,unknown,unknown
+240,경기도,광명시,하안주공1·2단지,,True,unknown,unknown
+241,경기도,군포시,군포산본9-2,,True,unknown,unknown
+242,경기도,군포시,군포산본11,,True,unknown,unknown
+243,경기도,안양만안구,안양9동행정복지센터주변,,True,unknown,unknown
+244,경기도,안양동안구,인덕원중학교주변(B블럭),,True,unknown,unknown
+245,경기도,안양만안구,뉴골든아파트,,True,unknown,unknown
+246,경기도,안양만안구,금호타운아파트,,True,unknown,unknown
+247,경기도,안양만안구,무림아파트,,True,unknown,unknown
+248,경기도,안양동안구,수촌마을(A블럭)재개발사업,,True,unknown,unknown
+249,경기도,안양만안구,만안도서관주변,,True,unknown,unknown
+250,경기도,안양만안구,만안초등학교주변,,True,unknown,unknown
+251,경기도,안양동안구,중촌마을,,True,unknown,unknown
+252,경기도,안양만안구,우주타운주변,,True,unknown,unknown
+253,경기도,안양만안구,삼봉지구,,True,unknown,unknown
+254,경기도,안양동안구,수촌마을(B블럭)재개발사업,,True,unknown,unknown
+255,경기도,안양만안구,박달신안아파트,,True,unknown,unknown
+256,경기도,안양동안구,부림마을,,True,unknown,unknown
+257,경기도,안양동안구,관양초등학교주변,,True,unknown,unknown
+258,경기도,안양동안구,평촌신도시A-18특별정비,,True,unknown,unknown
+259,경기도,안양동안구,평촌신도시A-17특별정비,,True,unknown,unknown
+260,경기도,오산시,오산원동주공아파트재건축정비구역,,True,unknown,unknown
+261,경상남도,거제시,고현주공,,False,unknown,unknown
+262,경상남도,김해시,외동주공아파트,,False,unknown,unknown
+263,경상남도,양산시,근로자복지(그린피아)아파트,,False,unknown,unknown
+264,경상남도,진주시,이현1-5,,False,unknown,unknown
+265,경상남도,진주시,상봉3,,False,unknown,unknown
+266,경상남도,창원마산합포구,문화구역,,False,unknown,unknown
+267,경상남도,창원마산합포구,반월지구,,False,unknown,unknown
+268,경상남도,창원마산합포구,상남·산호지구,,False,unknown,unknown
+269,경상남도,창원마산합포구,해바라기아파트,,False,unknown,unknown
+270,경상남도,창원마산회원구,봉암연립,,False,unknown,unknown
+271,경상남도,창원마산합포구,자산,,False,unknown,unknown
+272,경상남도,창원마산회원구,양덕3,,False,unknown,unknown
+273,경상남도,창원마산회원구,회원2,,False,unknown,unknown
+274,경상남도,창원마산합포구,신포삼익,,False,unknown,unknown
+275,경상남도,창원성산구,반지1,,False,unknown,unknown
+276,경상남도,창원성산구,사파1,,False,unknown,unknown
+277,경상남도,창원성산구,가음2,,False,unknown,unknown
+278,경상남도,창원성산구,가음3,,False,unknown,unknown
+279,경상남도,창원성산구,상남1(상남동대우아파트),,False,unknown,unknown
+280,경상남도,창원성산구,가음1,,False,unknown,unknown
+281,경상남도,창원성산구,가음4,,False,unknown,unknown
+282,경상남도,창원성산구,내2,,False,unknown,unknown
+283,경상남도,창원성산구,신촌2,,False,unknown,unknown
+284,경상남도,창원성산구,용호1(롯데아파트),,False,unknown,unknown
+285,경상남도,창원성산구,용호2(일동아파트),,False,unknown,unknown
+286,경상남도,창원성산구,용호3(무학아파트),,False,unknown,unknown
+287,경상남도,창원성산구,신월1(은아아파트),,False,unknown,unknown
+288,경상남도,창원성산구,신월2,,False,unknown,unknown
+289,경상남도,창원성산구,신월3,,False,unknown,unknown
+290,경상남도,창원진해구,대야,,False,unknown,unknown
+291,경상남도,창원진해구,경화,,False,unknown,unknown
+292,경상남도,진주시,하대6구역,,False,unknown,unknown
+293,경상남도,진주시,하대7구역,,False,unknown,unknown
+294,경상남도,김해시,삼방지구,,False,unknown,unknown
+295,경상남도,김해시,삼방동동성아파트,,False,unknown,unknown
+296,경상남도,양산시,"범어주공2,3차",,False,unknown,unknown
+297,경상북도,경주시,경주황성주공1차,,False,unknown,unknown
+298,경상북도,구미시,구미송림아파트,,False,unknown,unknown
+299,경상북도,구미시,구미원평구역(원평3),,False,unknown,unknown
+300,경상북도,구미시,구미시원평2동,,False,unknown,unknown
+301,경상북도,구미시,형곡3주공아파트,,False,unknown,unknown
+302,경상북도,포항북구,용흥4,,False,unknown,unknown
+303,경상북도,포항북구,장성동,,False,unknown,unknown
+304,경상북도,포항북구,학산1구역,,False,unknown,unknown
+305,경상북도,포항북구,학잠1구역,,False,unknown,unknown
+306,경상북도,구미시,형곡4주공아파트,,False,unknown,unknown
+307,경상북도,안동시,송현1주공아파트,,False,unknown,unknown
+308,경상북도,김천시,부곡주공1차,,False,unknown,unknown
+309,경상북도,포항북구,옥성2리,,False,unknown,unknown
+310,경상북도,포항북구,흥해향교,,False,unknown,unknown
+311,경상북도,경주시,안강경림소망,,False,unknown,unknown
+312,경상북도,경주시,성건동,,False,unknown,unknown
+313,경상북도,경주시,동천동,,False,unknown,unknown
+314,경상북도,구미시,원평4,,False,unknown,unknown
+315,경상북도,구미시,도량동,,False,unknown,unknown
+316,경상북도,포항북구,대신1,,False,unknown,unknown
+317,경상북도,포항북구,용흥5구역재개발사업,,False,unknown,unknown
+318,경상북도,포항북구,죽도4구역재개발사업,,False,unknown,unknown
+319,경상북도,포항북구,죽도5구역재개발사업,,False,unknown,unknown
+320,광주광역시,광산구,서동,,False,unknown,unknown
+321,광주광역시,광산구,도산7통,,False,unknown,unknown
+322,광주광역시,광산구,용보촌,,False,unknown,unknown
+323,광주광역시,광산구,신가동,,False,unknown,unknown
+324,광주광역시,남구,방림삼일,,False,unknown,unknown
+325,광주광역시,남구,백운1동1,,False,unknown,unknown
+326,광주광역시,남구,서동1,,False,unknown,unknown
+327,광주광역시,남구,월산신우,,False,unknown,unknown
+328,광주광역시,동구,계림3,,False,unknown,unknown
+329,광주광역시,동구,계림4,,False,unknown,unknown
+330,광주광역시,동구,계림1,,False,unknown,unknown
+331,광주광역시,동구,산수3,,False,unknown,unknown
+332,광주광역시,동구,지산1,,False,unknown,unknown
+333,광주광역시,동구,학동4,,False,unknown,unknown
+334,광주광역시,북구,누문,,False,unknown,unknown
+335,광주광역시,서구,광천동,,False,unknown,unknown
+336,광주광역시,서구,농성,,False,unknown,unknown
+337,광주광역시,서구,덕흥,,False,unknown,unknown
+338,광주광역시,서구,서창,,False,unknown,unknown
+339,광주광역시,서구,상무2동,,False,unknown,unknown
+340,광주광역시,서구,양동3,,False,unknown,unknown
+341,광주광역시,서구,유촌,,False,unknown,unknown
+342,광주광역시,서구,화정1동2,,False,unknown,unknown
+343,광주광역시,북구,북동,,False,unknown,unknown
+344,광주광역시,북구,우산,,False,unknown,unknown
+345,광주광역시,북구,풍향,,False,unknown,unknown
+346,광주광역시,광산구,동·서작,,False,unknown,unknown
+347,광주광역시,광산구,운남,,False,unknown,unknown
+348,광주광역시,동구,학운2,,False,unknown,unknown
+349,광주광역시,서구,우성아파트,,False,unknown,unknown
+350,광주광역시,동구,산수2,,False,unknown,unknown
+351,광주광역시,서구,양동삼익맨션,,False,unknown,unknown
+352,대구광역시,남구,대명1동앵두주택,,False,unknown,unknown
+353,대구광역시,남구,명덕지구,,False,unknown,unknown
+354,대구광역시,남구,대명3지구,,False,unknown,unknown
+355,대구광역시,남구,대명3동뉴타운,,False,unknown,unknown
+356,대구광역시,남구,대명4동,,False,unknown,unknown
+357,대구광역시,남구,앞산점보,,False,unknown,unknown
+358,대구광역시,남구,대명6동44,,False,unknown,unknown
+359,대구광역시,남구,대명8지구,,False,unknown,unknown
+360,대구광역시,남구,대명3지구,,False,unknown,unknown
+361,대구광역시,남구,대명3-1지구,,False,unknown,unknown
+362,대구광역시,남구,봉덕1동,,False,unknown,unknown
+363,대구광역시,남구,봉덕대덕지구,,False,unknown,unknown
+364,대구광역시,남구,남봉덕,,False,unknown,unknown
+365,대구광역시,남구,봉덕1동,,False,unknown,unknown
+366,대구광역시,남구,서봉덕,,False,unknown,unknown
+367,대구광역시,남구,앞산보성,,False,unknown,unknown
+368,대구광역시,남구,봉덕2지구,,False,unknown,unknown
+369,대구광역시,남구,봉덕3지구,,False,unknown,unknown
+370,대구광역시,남구,이천2-4지구,,False,unknown,unknown
+371,대구광역시,달성군,한우,,False,unknown,unknown
+372,대구광역시,동구,불로공항,,False,unknown,unknown
+373,대구광역시,동구,불로강변,,False,unknown,unknown
+374,대구광역시,동구,신암10촉진,,False,unknown,unknown
+375,대구광역시,동구,신암1촉진,,False,unknown,unknown
+376,대구광역시,동구,신암4촉진,,False,unknown,unknown
+377,대구광역시,동구,신암9촉진,,False,unknown,unknown
+378,대구광역시,동구,신암1,,False,unknown,unknown
+379,대구광역시,동구,신암4,,False,unknown,unknown
+380,대구광역시,동구,신암5,,False,unknown,unknown
+381,대구광역시,동구,신암5-1,,False,unknown,unknown
+382,대구광역시,동구,신암5-2,,False,unknown,unknown
+383,대구광역시,동구,동구43,,False,unknown,unknown
+384,대구광역시,동구,동구46,,False,unknown,unknown
+385,대구광역시,동구,신천3,,False,unknown,unknown
+386,대구광역시,동구,효목1동6구역,,False,unknown,unknown
+387,대구광역시,동구,효목1동7구역,,False,unknown,unknown
+388,대구광역시,북구,노원2동,,False,unknown,unknown
+389,대구광역시,북구,대현2동강변,,False,unknown,unknown
+390,대구광역시,북구,복현,,False,unknown,unknown
+391,대구광역시,북구,칠성24지구,,False,unknown,unknown
+392,대구광역시,북구,칠성새동네,,False,unknown,unknown
+393,대구광역시,북구,팔달동,,False,unknown,unknown
+394,대구광역시,북구,팔달,,False,unknown,unknown
+395,대구광역시,서구,서구25,,False,unknown,unknown
+396,대구광역시,서구,원대동2가,,False,unknown,unknown
+397,대구광역시,서구,서대구지구,,False,unknown,unknown
+398,대구광역시,서구,평리1촉진,,False,unknown,unknown
+399,대구광역시,서구,평리2촉진(舊평리6-1지구),,False,unknown,unknown
+400,대구광역시,서구,평리4촉진(舊평리동광명아파트),,False,unknown,unknown
+401,대구광역시,서구,내당시영아파트,,False,unknown,unknown
+402,대구광역시,서구,내당내서,,False,unknown,unknown
+403,대구광역시,서구,내당동,,False,unknown,unknown
+404,대구광역시,수성구,만촌3동(수성32구역),,False,unknown,unknown
+405,대구광역시,수성구,수성구28(을지맨션),,False,unknown,unknown
+406,대구광역시,수성구,수성구29(범어목련),,False,unknown,unknown
+407,대구광역시,수성구,경남타운,,False,unknown,unknown
+408,대구광역시,수성구,중동희망지구(수성구19),,False,unknown,unknown
+409,대구광역시,수성구,수성구38(대자연2차),,False,unknown,unknown
+410,대구광역시,수성구,수성지구2차우방타운,,False,unknown,unknown
+411,대구광역시,중구,명륜,,False,unknown,unknown
+412,대구광역시,중구,남산3-1,,False,unknown,unknown
+413,대구광역시,중구,대봉1-2,,False,unknown,unknown
+414,대구광역시,중구,서문,,False,unknown,unknown
+415,대구광역시,중구,대신1,,False,unknown,unknown
+416,대구광역시,중구,동인4가7통,,False,unknown,unknown
+417,대구광역시,중구,동인3가,,False,unknown,unknown
+418,대구광역시,중구,중구70,,False,unknown,unknown
+419,대구광역시,중구,서성,,False,unknown,unknown
+420,대구광역시,달서구,반고개(달서구4),,False,unknown,unknown
+421,대구광역시,달서구,두류1,,False,unknown,unknown
+422,대구광역시,달서구,달자01지구(달서구6),,False,unknown,unknown
+423,대구광역시,달서구,본리지구(달서구8),,False,unknown,unknown
+424,대구광역시,달서구,본리덕인(달서구17),,False,unknown,unknown
+425,대구광역시,달서구,성당우방(9),,False,unknown,unknown
+426,대구광역시,달서구,달서구28(고려낙원),,False,unknown,unknown
+427,대구광역시,달서구,"달서구29(청자,우방)",,False,unknown,unknown
+428,대구광역시,달서구,송현주공3단지,,False,unknown,unknown
+429,대구광역시,달서구,"남도,라일락,성남,황실(9)",,False,unknown,unknown
+430,대구광역시,달서구,달서구32(송현월성),,False,unknown,unknown
+431,대구광역시,달서구,송현1,,False,unknown,unknown
+432,대구광역시,달서구,"월송,상록(24)",,False,unknown,unknown
+433,대구광역시,서구,중리지구,,False,unknown,unknown
+434,대구광역시,수성구,수성구47(궁전맨션),,False,unknown,unknown
+435,대구광역시,서구,내당1,,False,unknown,unknown
+436,대구광역시,서구,내당3,,False,unknown,unknown
+437,대구광역시,서구,내당2,,False,unknown,unknown
+438,대구광역시,서구,비산2,,False,unknown,unknown
+439,대구광역시,서구,비산3,,False,unknown,unknown
+440,대구광역시,서구,비산7,,False,unknown,unknown
+441,대구광역시,서구,비산4,,False,unknown,unknown
+442,대구광역시,서구,비산6,,False,unknown,unknown
+443,대구광역시,서구,비산1,,False,unknown,unknown
+444,대구광역시,서구,평리1,,False,unknown,unknown
+445,대구광역시,서구,평리2,,False,unknown,unknown
+446,대구광역시,서구,원대1,,False,unknown,unknown
+447,대구광역시,서구,원대2,,False,unknown,unknown
+448,대구광역시,서구,내당아파트지구1주구,,False,unknown,unknown
+449,대구광역시,서구,내당아파트지구3주구,,False,unknown,unknown
+450,대구광역시,북구,복현시장,,False,unknown,unknown
+451,대구광역시,북구,칠성원·경명·상가,,False,unknown,unknown
+452,대구광역시,수성구,수성1지구(수성구54),,False,unknown,unknown
+453,대구광역시,수성구,산장맨션,,False,unknown,unknown
+454,대구광역시,동구,동구-30-10,,False,unknown,unknown
+455,대구광역시,동구,동구-30-12,,False,unknown,unknown
+456,대구광역시,북구,북구-30-11,,False,unknown,unknown
+457,대구광역시,중구,남산3,,False,unknown,unknown
+458,대구광역시,달서구,월촌역청솔,,False,unknown,unknown
+459,대구광역시,중구,남산4-7,,False,unknown,unknown
+460,대구광역시,수성구,가든하이츠1차재건축사업,,False,unknown,unknown
+461,대구광역시,수성구,장원맨션재건축사업,,False,unknown,unknown
+462,대구광역시,수성구,명문빌라재건축사업,,False,unknown,unknown
+463,대전광역시,대덕구,대화동1,,False,unknown,unknown
+464,대전광역시,대덕구,대화동2,,False,unknown,unknown
+465,대전광역시,대덕구,법동2,,False,unknown,unknown
+466,대전광역시,대덕구,효자,,False,unknown,unknown
+467,대전광역시,동구,가양동1,,False,unknown,unknown
+468,대전광역시,동구,가양동5,,False,unknown,unknown
+469,대전광역시,동구,가양동7,,False,unknown,unknown
+470,대전광역시,동구,가오동1,,False,unknown,unknown
+471,대전광역시,동구,대동4·8,,False,unknown,unknown
+472,대전광역시,동구,대동3(대동2구역),,False,unknown,unknown
+473,대전광역시,동구,삼성1,,False,unknown,unknown
+474,대전광역시,동구,대전역삼성4,,False,unknown,unknown
+475,대전광역시,동구,삼성동1,,False,unknown,unknown
+476,대전광역시,동구,성남동1,,False,unknown,unknown
+477,대전광역시,동구,성남동3,,False,unknown,unknown
+478,대전광역시,동구,성남동2(구성2구역),,False,unknown,unknown
+479,대전광역시,동구,대전역복합2,,False,unknown,unknown
+480,대전광역시,동구,중앙1,,False,unknown,unknown
+481,대전광역시,동구,가오동2(천동주공아파트),,False,unknown,unknown
+482,대전광역시,동구,홍도동2,,False,unknown,unknown
+483,대전광역시,서구,도마·변동1,,False,unknown,unknown
+484,대전광역시,서구,도마·변동6,,False,unknown,unknown
+485,대전광역시,서구,도마·변동9,,False,unknown,unknown
+486,대전광역시,서구,도마·변동3,,False,unknown,unknown
+487,대전광역시,서구,복수동2,,False,unknown,unknown
+488,대전광역시,유성구,도룡동2,,False,unknown,unknown
+489,대전광역시,유성구,장대B,,False,unknown,unknown
+490,대전광역시,중구,대사동1,,False,unknown,unknown
+491,대전광역시,중구,보문1,,False,unknown,unknown
+492,대전광역시,중구,보문3,,False,unknown,unknown
+493,대전광역시,중구,대흥동1,,False,unknown,unknown
+494,대전광역시,중구,대흥4,,False,unknown,unknown
+495,대전광역시,중구,대흥2,,False,unknown,unknown
+496,대전광역시,중구,문화2,,False,unknown,unknown
+497,대전광역시,중구,문화동8,,False,unknown,unknown
+498,대전광역시,중구,문화동6,,False,unknown,unknown
+499,대전광역시,중구,부사동4,,False,unknown,unknown
+500,대전광역시,중구,산성동2,,False,unknown,unknown
+501,대전광역시,중구,선화2,,False,unknown,unknown
+502,대전광역시,중구,선화1-A,,False,unknown,unknown
+503,대전광역시,중구,옥계동2,,False,unknown,unknown
+504,대전광역시,중구,용두동2,,False,unknown,unknown
+505,대전광역시,중구,은행1,,False,unknown,unknown
+506,대전광역시,중구,태평동2,,False,unknown,unknown
+507,대전광역시,중구,태평동5,,False,unknown,unknown
+508,대전광역시,중구,산성동1,,False,unknown,unknown
+509,대전광역시,서구,도마·변동12,,False,unknown,unknown
+510,대전광역시,중구,오류동삼성,,False,unknown,unknown
+511,대전광역시,서구,도마·변동4,,False,unknown,unknown
+512,대전광역시,서구,도마·변동5,,False,unknown,unknown
+513,대전광역시,서구,도마·변동13,,False,unknown,unknown
+514,대전광역시,동구,삼성5,,False,unknown,unknown
+515,대전광역시,동구,신안1재정비촉진,,False,unknown,unknown
+516,대전광역시,서구,도마ㆍ변동2,,False,unknown,unknown
+517,대전광역시,유성구,장대A,,False,unknown,unknown
+518,대전광역시,유성구,장대C,,False,unknown,unknown
+519,대전광역시,중구,오류동1구역,,False,unknown,unknown
+520,대전광역시,중구,용두동3,,False,unknown,unknown
+521,대전광역시,서구,도마·변동6-1,,False,unknown,unknown
+522,대전광역시,서구,도마·변동16,,False,unknown,unknown
+523,대전광역시,중구,호동,,False,unknown,unknown
+524,대전광역시,중구,유천동3,,False,unknown,unknown
+525,대전광역시,동구,삼성3,,False,unknown,unknown
+526,대전광역시,대덕구,신탄진동1,,False,unknown,unknown
+527,대전광역시,대덕구,덕암동1,,False,unknown,unknown
+528,대전광역시,중구,문창동2,,False,unknown,unknown
+529,대전광역시,서구,정림동1,,False,unknown,unknown
+530,대전광역시,동구,삼성6,,False,unknown,unknown
+531,대전광역시,동구,판암2,,False,unknown,unknown
+532,대전광역시,동구,판암6,,False,unknown,unknown
+533,대전광역시,서구,내동1구역,,False,unknown,unknown
+534,대전광역시,서구,내동2구역,,False,unknown,unknown
+535,부산광역시,금정구,구서4,,False,unknown,unknown
+536,부산광역시,금정구,구서3,,False,unknown,unknown
+537,부산광역시,금정구,구서5,,False,unknown,unknown
+538,부산광역시,금정구,남산1,,False,unknown,unknown
+539,부산광역시,금정구,부곡2,,False,unknown,unknown
+540,부산광역시,금정구,부곡1,,False,unknown,unknown
+541,부산광역시,금정구,촉진A,,False,unknown,unknown
+542,부산광역시,금정구,촉진5,,False,unknown,unknown
+543,부산광역시,금정구,촉진6,,False,unknown,unknown
+544,부산광역시,금정구,청룡1,,False,unknown,unknown
+545,부산광역시,기장군,길천,,False,unknown,unknown
+546,부산광역시,기장군,월내,,False,unknown,unknown
+547,부산광역시,남구,감만5,,False,unknown,unknown
+548,부산광역시,남구,감만1,,False,unknown,unknown
+549,부산광역시,남구,대연3,,False,unknown,unknown
+550,부산광역시,남구,대연3,,False,unknown,unknown
+551,부산광역시,남구,대연8,,False,unknown,unknown
+552,부산광역시,남구,대연3,,False,unknown,unknown
+553,부산광역시,남구,문현1,,False,unknown,unknown
+554,부산광역시,남구,문현2,,False,unknown,unknown
+555,부산광역시,남구,문현1,,False,unknown,unknown
+556,부산광역시,남구,문현3,,False,unknown,unknown
+557,부산광역시,남구,용호6,,False,unknown,unknown
+558,부산광역시,남구,용호3,,False,unknown,unknown
+559,부산광역시,남구,용호2,,False,unknown,unknown
+560,부산광역시,남구,우암1,,False,unknown,unknown
+561,부산광역시,동구,범일2,,False,unknown,unknown
+562,부산광역시,동구,범일2,,False,unknown,unknown
+563,부산광역시,동구,범일3,,False,unknown,unknown
+564,부산광역시,동구,초량2,,False,unknown,unknown
+565,부산광역시,동구,수정2,,False,unknown,unknown
+566,부산광역시,동구,수정3,,False,unknown,unknown
+567,부산광역시,동구,수정4,,False,unknown,unknown
+568,부산광역시,동구,수정6,,False,unknown,unknown
+569,부산광역시,동구,수정7,,False,unknown,unknown
+570,부산광역시,동구,수정8,,False,unknown,unknown
+571,부산광역시,동구,좌천1,,False,unknown,unknown
+572,부산광역시,동구,좌천2,,False,unknown,unknown
+573,부산광역시,동구,좌천3,,False,unknown,unknown
+574,부산광역시,동구,좌천4,,False,unknown,unknown
+575,부산광역시,동구,초량3,,False,unknown,unknown
+576,부산광역시,동구,초량1,,False,unknown,unknown
+577,부산광역시,동구,초량2,,False,unknown,unknown
+578,부산광역시,동구,초량3,,False,unknown,unknown
+579,부산광역시,동구,초량5,,False,unknown,unknown
+580,부산광역시,동래구,낙민1,,False,unknown,unknown
+581,부산광역시,동래구,명륜2,,False,unknown,unknown
+582,부산광역시,동래구,사직1-5,,False,unknown,unknown
+583,부산광역시,동래구,사직1-6,,False,unknown,unknown
+584,부산광역시,동래구,"수안1(해바라기1,2차,새동래마동)",,False,unknown,unknown
+585,부산광역시,동래구,수안3,,False,unknown,unknown
+586,부산광역시,동래구,안락1,,False,unknown,unknown
+587,부산광역시,동래구,온천1,,False,unknown,unknown
+588,부산광역시,동래구,복산1,,False,unknown,unknown
+589,부산광역시,부산진구,가야2,,False,unknown,unknown
+590,부산광역시,부산진구,가야3,,False,unknown,unknown
+591,부산광역시,부산진구,가야4,,False,unknown,unknown
+592,부산광역시,부산진구,가야1,,False,unknown,unknown
+593,부산광역시,부산진구,가야6,,False,unknown,unknown
+594,부산광역시,부산진구,가야1,,False,unknown,unknown
+595,부산광역시,부산진구,개금2,,False,unknown,unknown
+596,부산광역시,부산진구,당감1,,False,unknown,unknown
+597,부산광역시,부산진구,촉진2-1,,False,unknown,unknown
+598,부산광역시,부산진구,촉진3,,False,unknown,unknown
+599,부산광역시,부산진구,범천3,,False,unknown,unknown
+600,부산광역시,부산진구,범천2,,False,unknown,unknown
+601,부산광역시,부산진구,범천1-1,,False,unknown,unknown
+602,부산광역시,부산진구,범천4,,False,unknown,unknown
+603,부산광역시,부산진구,부암1,,False,unknown,unknown
+604,부산광역시,부산진구,촉진1,,False,unknown,unknown
+605,부산광역시,부산진구,촉진2-2,,False,unknown,unknown
+606,부산광역시,부산진구,양정3,,False,unknown,unknown
+607,부산광역시,부산진구,양정3,,False,unknown,unknown
+608,부산광역시,부산진구,촉진4,,False,unknown,unknown
+609,부산광역시,부산진구,전포1,,False,unknown,unknown
+610,부산광역시,부산진구,전포2,,False,unknown,unknown
+611,부산광역시,부산진구,전포3,,False,unknown,unknown
+612,부산광역시,부산진구,초읍1,,False,unknown,unknown
+613,부산광역시,부산진구,당감1-1,,False,unknown,unknown
+614,부산광역시,북구,금곡2-1,,False,unknown,unknown
+615,부산광역시,북구,만덕4(만덕동원맨션),,False,unknown,unknown
+616,부산광역시,북구,만덕3,,False,unknown,unknown
+617,부산광역시,북구,화명2(재건축),,False,unknown,unknown
+618,부산광역시,사상구,엄궁1,,False,unknown,unknown
+619,부산광역시,사상구,엄궁3,,False,unknown,unknown
+620,부산광역시,사하구,감천1,,False,unknown,unknown
+621,부산광역시,사하구,감천2,,False,unknown,unknown
+622,부산광역시,사하구,괴정2,,False,unknown,unknown
+623,부산광역시,사하구,괴정1,,False,unknown,unknown
+624,부산광역시,사하구,괴정5,,False,unknown,unknown
+625,부산광역시,사하구,괴정2,,False,unknown,unknown
+626,부산광역시,사하구,괴정3,,False,unknown,unknown
+627,부산광역시,사하구,당리2,,False,unknown,unknown
+628,부산광역시,사하구,당리1,,False,unknown,unknown
+629,부산광역시,사하구,당리2,,False,unknown,unknown
+630,부산광역시,사하구,장림4,,False,unknown,unknown
+631,부산광역시,사하구,장림2,,False,unknown,unknown
+632,부산광역시,사하구,장림3,,False,unknown,unknown
+633,부산광역시,사하구,하단1,,False,unknown,unknown
+634,부산광역시,서구,남부민2,,False,unknown,unknown
+635,부산광역시,서구,남부민1,,False,unknown,unknown
+636,부산광역시,서구,동대신1,,False,unknown,unknown
+637,부산광역시,서구,동대신2,,False,unknown,unknown
+638,부산광역시,서구,동대신7,,False,unknown,unknown
+639,부산광역시,서구,동대신8,,False,unknown,unknown
+640,부산광역시,서구,동대신10,,False,unknown,unknown
+641,부산광역시,서구,동대신4,,False,unknown,unknown
+642,부산광역시,서구,동대신5,,False,unknown,unknown
+643,부산광역시,서구,동대신9,,False,unknown,unknown
+644,부산광역시,서구,동대신1(삼익아파트),,False,unknown,unknown
+645,부산광역시,서구,동대신6,,False,unknown,unknown
+646,부산광역시,서구,부민2,,False,unknown,unknown
+647,부산광역시,서구,부용1,,False,unknown,unknown
+648,부산광역시,서구,서대신5,,False,unknown,unknown
+649,부산광역시,서구,서대신6,,False,unknown,unknown
+650,부산광역시,서구,서대신4,,False,unknown,unknown
+651,부산광역시,서구,아미1,,False,unknown,unknown
+652,부산광역시,서구,아미3,,False,unknown,unknown
+653,부산광역시,수영구,광안2,,False,unknown,unknown
+654,부산광역시,수영구,남천2구역(제3지구삼익비치),,False,unknown,unknown
+655,부산광역시,수영구,광안A,,False,unknown,unknown
+656,부산광역시,연제구,거제2(거제한양아파트),,False,unknown,unknown
+657,부산광역시,연제구,거제1(재건축),,False,unknown,unknown
+658,부산광역시,연제구,거제3(거제경남아파트),,False,unknown,unknown
+659,부산광역시,연제구,연산5,,False,unknown,unknown
+660,부산광역시,연제구,연산5(망미주공아파트),,False,unknown,unknown
+661,부산광역시,연제구,연산6(한양5차아파트),,False,unknown,unknown
+662,부산광역시,영도구,대평1,,False,unknown,unknown
+663,부산광역시,영도구,동삼1,,False,unknown,unknown
+664,부산광역시,영도구,촉진5,,False,unknown,unknown
+665,부산광역시,영도구,청학1,,False,unknown,unknown
+666,부산광역시,영도구,청학1,,False,unknown,unknown
+667,부산광역시,영도구,청학4,,False,unknown,unknown
+668,부산광역시,중구,대청3,,False,unknown,unknown
+669,부산광역시,중구,대청1,,False,unknown,unknown
+670,부산광역시,중구,대청2,,False,unknown,unknown
+671,부산광역시,중구,동광3,,False,unknown,unknown
+672,부산광역시,중구,보수1,,False,unknown,unknown
+673,부산광역시,중구,보수2,,False,unknown,unknown
+674,부산광역시,중구,보수3,,False,unknown,unknown
+675,부산광역시,중구,보수4,,False,unknown,unknown
+676,부산광역시,중구,보수6,,False,unknown,unknown
+677,부산광역시,중구,보수7,,False,unknown,unknown
+678,부산광역시,중구,영주2,,False,unknown,unknown
+679,부산광역시,해운대구,반여3,,False,unknown,unknown
+680,부산광역시,해운대구,반여3-1,,False,unknown,unknown
+681,부산광역시,해운대구,반여4,,False,unknown,unknown
+682,부산광역시,해운대구,우동2,,False,unknown,unknown
+683,부산광역시,해운대구,우동3,,False,unknown,unknown
+684,부산광역시,해운대구,우동1,,False,unknown,unknown
+685,부산광역시,해운대구,재송2(재건축),,False,unknown,unknown
+686,부산광역시,해운대구,재송5,,False,unknown,unknown
+687,부산광역시,해운대구,재송본동,,False,unknown,unknown
+688,부산광역시,영도구,동삼1(조양비취맨션),,False,unknown,unknown
+689,부산광역시,연제구,거제1,,False,unknown,unknown
+690,부산광역시,사하구,괴정6,,False,unknown,unknown
+691,부산광역시,사하구,괴정7(재개발),,False,unknown,unknown
+692,부산광역시,수영구,민락2(재개발),,False,unknown,unknown
+693,부산광역시,해운대구,중동5(재개발),,False,unknown,unknown
+694,부산광역시,수영구,광안3,,False,unknown,unknown
+695,부산광역시,동래구,사직2,,False,unknown,unknown
+696,부산광역시,서구,부민3,,False,unknown,unknown
+697,부산광역시,동구,범일3-1재개발,,False,unknown,unknown
+698,부산광역시,동구,범일3재개발,,False,unknown,unknown
+699,부산광역시,동구,좌천·범일통합2지구,,False,unknown,unknown
+700,부산광역시,사하구,다대3,,False,unknown,unknown
+701,부산광역시,사하구,다대4,,False,unknown,unknown
+702,부산광역시,영도구,청학2,,False,unknown,unknown
+703,부산광역시,동래구,명장2,,False,unknown,unknown
+704,부산광역시,수영구,수영1,,False,unknown,unknown
+705,부산광역시,북구,구포8,,False,unknown,unknown
+706,부산광역시,중구,영주1구역(재건축),,False,unknown,unknown
+707,부산광역시,금정구,구서1,,False,unknown,unknown
+708,부산광역시,수영구,망미7,,False,unknown,unknown
+709,부산광역시,수영구,광안4,,False,unknown,unknown
+710,부산광역시,부산진구,개금주공1단지아파트,,False,unknown,unknown
+711,부산광역시,부산진구,범천5,,False,unknown,unknown
+712,부산광역시,부산진구,가야4,,False,unknown,unknown
+713,부산광역시,부산진구,연지3,,False,unknown,unknown
+714,부산광역시,동래구,명서1,,False,unknown,unknown
+715,부산광역시,동래구,사직3,,False,unknown,unknown
+716,부산광역시,동래구,온천5,,False,unknown,unknown
+717,부산광역시,동래구,명장3,,False,unknown,unknown
+718,부산광역시,동래구,온천3,,False,unknown,unknown
+719,부산광역시,사하구,괴정8구역,,False,unknown,unknown
+720,부산광역시,동래구,사직5,,False,unknown,unknown
+721,부산광역시,연제구,연산7,,False,unknown,unknown
+722,부산광역시,연제구,연산8,,False,unknown,unknown
+723,부산광역시,연제구,연산10,,False,unknown,unknown
+724,부산광역시,수영구,광안5,,False,unknown,unknown
+725,부산광역시,동래구,사직4,,False,unknown,unknown
+726,부산광역시,동래구,수안1,,False,unknown,unknown
+727,부산광역시,영도구,청학1,,False,unknown,unknown
+728,부산광역시,수영구,망미5,,False,unknown,unknown
+729,부산광역시,사상구,괘법1,,False,unknown,unknown
+730,부산광역시,연제구,연산13,,False,unknown,unknown
+731,부산광역시,동구,수정2,,False,unknown,unknown
+732,부산광역시,연제구,연산11,,False,unknown,unknown
+733,부산광역시,연제구,연산12,,False,unknown,unknown
+734,부산광역시,해운대구,대우마리나1·2차,,False,unknown,unknown
+735,부산광역시,남구,용호1,,False,unknown,unknown
+736,부산광역시,금정구,금사1,,False,unknown,unknown
+737,부산광역시,사하구,하단2,,False,unknown,unknown
+738,부산광역시,사하구,하단3,,False,unknown,unknown
+739,부산광역시,남구,용호12,,False,unknown,unknown
+740,부산광역시,동래구,명장5,,False,unknown,unknown
+741,부산광역시,동래구,안락1,,False,unknown,unknown
+742,부산광역시,북구,덕천3,,False,unknown,unknown
+743,부산광역시,북구,덕천1,,False,unknown,unknown
+744,부산광역시,사상구,학장1재건축,,False,unknown,unknown
+745,부산광역시,사상구,주례2재건축,,False,unknown,unknown
+746,부산광역시,사상구,주례1재건축,,False,unknown,unknown
+747,부산광역시,사상구,주례4재개발,,False,unknown,unknown
+748,부산광역시,동구,수정3,,False,unknown,unknown
+749,부산광역시,남구,용호4,,False,unknown,unknown
+750,부산광역시,남구,용호7,,False,unknown,unknown
+751,부산광역시,남구,용호A,,False,unknown,unknown
+752,부산광역시,남구,감만2,,False,unknown,unknown
+753,부산광역시,부산진구,가야5,,False,unknown,unknown
+754,부산광역시,부산진구,양정4,,False,unknown,unknown
+755,부산광역시,해운대구,대우마리나3차,,False,unknown,unknown
+756,부산광역시,북구,만덕1구역재개발사업,,False,unknown,unknown
+757,부산광역시,수영구,광안7,,False,unknown,unknown
+758,부산광역시,중구,영주1,,False,unknown,unknown
+759,부산광역시,사상구,주례3구역,,False,unknown,unknown
+760,부산광역시,남구,문현6구역재개발정비사업,,False,unknown,unknown
+761,부산광역시,사하구,당리4,,False,unknown,unknown
+762,서울특별시,강남구,개포주공5단지,서울특별시 강남구 개포동 187,True,unknown,unknown
+763,서울특별시,강남구,"개포주공6,7단지",서울특별시 강남구 개포동 185,True,unknown,unknown
+764,서울특별시,강남구,도곡삼익아파트,,True,unknown,unknown
+765,서울특별시,강남구,압구정특별계획구역3,,True,unknown,unknown
+766,서울특별시,강남구,압구정특별계획구역4,,True,unknown,unknown
+767,서울특별시,강남구,압구정특별계획구역5,,True,unknown,unknown
+768,서울특별시,강남구,압구정한양7차아파트,,True,unknown,unknown
+769,서울특별시,강남구,은마아파트,서울특별시 강남구 대치동 316,True,unknown,unknown
+770,서울특별시,강남구,대치우성1차아파트,,True,unknown,unknown
+771,서울특별시,강남구,도곡개포한신아파트,,True,unknown,unknown
+772,서울특별시,강남구,도곡삼호아파트,,True,unknown,unknown
+773,서울특별시,강남구,일원개포한신아파트,,True,unknown,unknown
+774,서울특별시,강남구,"역삼동(758,은하수,760)",서울특별시 강남구 역삼동 758,True,unknown,unknown
+775,서울특별시,강남구,대치쌍용1차아파트,,True,unknown,unknown
+776,서울특별시,강남구,대치쌍용2차아파트,,True,unknown,unknown
+777,서울특별시,강동구,삼익파크아파트,,True,unknown,unknown
+778,서울특별시,강동구,삼익맨숀아파트,,True,unknown,unknown
+779,서울특별시,강동구,천호3촉진(천호),,True,unknown,unknown
+780,서울특별시,강동구,목화연립,,True,unknown,unknown
+781,서울특별시,강북구,미아제4-1,서울특별시 강북구 미아동 8-373,True,unknown,unknown
+782,서울특별시,강북구,미아제9-2,서울특별시 강북구 미아동 137-72,True,unknown,unknown
+783,서울특별시,강북구,미아제11,서울특별시 강북구 미아동 791-108,True,unknown,unknown
+784,서울특별시,강북구,미아2재정비촉진,,True,unknown,unknown
+785,서울특별시,강북구,미아3재정비촉진,,True,unknown,unknown
+786,서울특별시,강북구,미아4재정비촉진,,True,unknown,unknown
+787,서울특별시,강북구,강북3재정비촉진,,True,unknown,unknown
+788,서울특별시,강북구,미아3(주환),,True,unknown,unknown
+789,서울특별시,강북구,미아4(주환),,True,unknown,unknown
+790,서울특별시,강북구,미아5(주환),,True,unknown,unknown
+791,서울특별시,강북구,수유1(주환),,True,unknown,unknown
+792,서울특별시,강북구,수유2(주환),,True,unknown,unknown
+793,서울특별시,강북구,수유3(주환),,True,unknown,unknown
+794,서울특별시,강북구,미아1(주환),,True,unknown,unknown
+795,서울특별시,강북구,미아2(주환),,True,unknown,unknown
+796,서울특별시,강서구,신안빌라,서울특별시 강서구 마곡동 327-53,True,unknown,unknown
+797,서울특별시,강서구,등촌1,서울특별시 강서구 등촌동 366-24,True,unknown,unknown
+798,서울특별시,강서구,방화3재정비촉진,,True,unknown,unknown
+799,서울특별시,강서구,방화6재정비촉진,,True,unknown,unknown
+800,서울특별시,관악구,봉천제14,서울특별시 관악구 봉천동 4-51,True,unknown,unknown
+801,서울특별시,관악구,봉천제4-1-3,서울특별시 관악구 봉천동 480,True,unknown,unknown
+802,서울특별시,관악구,봉천1-1,서울특별시 관악구 보라매동 728-57,True,unknown,unknown
+803,서울특별시,관악구,미성아파트(관악),,True,unknown,unknown
+804,서울특별시,광진구,자양7(재건축),,True,unknown,unknown
+805,서울특별시,광진구,자양5재정비촉진,,True,unknown,unknown
+806,서울특별시,구로구,고척제4,서울특별시 구로구 고척동 148,True,unknown,unknown
+807,서울특별시,구로구,보광아파트,서울특별시 구로구 구로동 440,True,unknown,unknown
+808,서울특별시,구로구,고척동산업인아파트,서울특별시 구로구 고척동 57-9,True,unknown,unknown
+809,서울특별시,구로구,대흥·성원·동진빌라,,True,unknown,unknown
+810,서울특별시,구로구,오류동현대연립,서울특별시 구로구 오류동 156-15,True,unknown,unknown
+811,서울특별시,구로구,길훈아파트,서울특별시 구로구 개봉동 312-38,True,unknown,unknown
+812,서울특별시,구로구,개봉3,서울특별시 구로구 고척동 311-14,True,unknown,unknown
+813,서울특별시,금천구,무지개아파트(남서울무지개아파트),,True,unknown,unknown
+814,서울특별시,금천구,시흥동현대아파트,서울특별시 금천구 시흥동 220-2,True,unknown,unknown
+815,서울특별시,금천구,금하마을,,True,unknown,unknown
+816,서울특별시,노원구,중계본동,,True,unknown,unknown
+817,서울특별시,노원구,상계1재정비촉진,,True,unknown,unknown
+818,서울특별시,노원구,상계2재정비촉진,,True,unknown,unknown
+819,서울특별시,노원구,상계5재정비촉진,,True,unknown,unknown
+820,서울특별시,노원구,동신아파트,,True,unknown,unknown
+821,서울특별시,노원구,월계동487-17일대(재해관리),,True,unknown,unknown
+822,서울특별시,도봉구,무수골,,True,unknown,unknown
+823,서울특별시,도봉구,새동네안골,,True,unknown,unknown
+824,서울특별시,도봉구,도봉제2구역,,True,unknown,unknown
+825,서울특별시,동대문구,"이문3재정비촉진(3-1지구,3-2지구)",,True,unknown,unknown
+826,서울특별시,동대문구,이문4재정비촉진,,True,unknown,unknown
+827,서울특별시,동대문구,전농8,서울특별시 동대문구 전농동 204,True,unknown,unknown
+828,서울특별시,동대문구,전농12,서울특별시 동대문구 전농동 643-51,True,unknown,unknown
+829,서울특별시,동대문구,"용두1-1,4,6지구",,True,unknown,unknown
+830,서울특별시,동대문구,용두1-2지구,,True,unknown,unknown
+831,서울특별시,동대문구,용두1-5지구,,True,unknown,unknown
+832,서울특별시,동대문구,전농,서울특별시 동대문구 전농동 494-1,True,unknown,unknown
+833,서울특별시,동대문구,용두1지구,,True,unknown,unknown
+834,서울특별시,동대문구,용두2지구,,True,unknown,unknown
+835,서울특별시,동대문구,용두6지구,,True,unknown,unknown
+836,서울특별시,동대문구,용두7지구,,True,unknown,unknown
+837,서울특별시,동대문구,용두8지구,,True,unknown,unknown
+838,서울특별시,동대문구,장안현대아파트,,True,unknown,unknown
+839,서울특별시,동대문구,제기1(경동미주아파트),서울특별시 동대문구 제기동 892-68,True,unknown,unknown
+840,서울특별시,동대문구,용두1,,True,unknown,unknown
+841,서울특별시,동대문구,제기3,,True,unknown,unknown
+842,서울특별시,동대문구,제기제6,서울특별시 동대문구 제기동 120-104,True,unknown,unknown
+843,서울특별시,동대문구,제기제4,서울특별시 동대문구 제기동 288,True,unknown,unknown
+844,서울특별시,동대문구,청량리제7,,True,unknown,unknown
+845,서울특별시,동대문구,청량리제6,서울특별시 동대문구 청량리동 205,True,unknown,unknown
+846,서울특별시,동대문구,청량리제8,서울특별시 동대문구 청량리동 435,True,unknown,unknown
+847,서울특별시,동작구,흑석1재정비촉진,,True,unknown,unknown
+848,서울특별시,동작구,흑석9재정비촉진,,True,unknown,unknown
+849,서울특별시,동작구,흑석11재정비촉진,,True,unknown,unknown
+850,서울특별시,동작구,노량진1재정비촉진,,True,unknown,unknown
+851,서울특별시,동작구,노량진2재정비촉진,,True,unknown,unknown
+852,서울특별시,동작구,노량진3재정비촉진,,True,unknown,unknown
+853,서울특별시,동작구,노량진4재정비촉진,,True,unknown,unknown
+854,서울특별시,동작구,노량진5재정비촉진,,True,unknown,unknown
+855,서울특별시,동작구,노량진6재정비촉진,,True,unknown,unknown
+856,서울특별시,동작구,노량진7재정비촉진,,True,unknown,unknown
+857,서울특별시,동작구,노량진8재정비촉진,,True,unknown,unknown
+858,서울특별시,동작구,사당5,서울특별시 동작구 사당동 303,True,unknown,unknown
+859,서울특별시,마포구,공덕제6,서울특별시 마포구 공덕동 119,True,unknown,unknown
+860,서울특별시,마포구,공덕1(재건축),,True,unknown,unknown
+861,서울특별시,마포구,마포로3구역3지구,,True,unknown,unknown
+862,서울특별시,서대문구,연희제1(재개발),,True,unknown,unknown
+863,서울특별시,서대문구,영천,서울특별시 서대문구 영천동 69-20,True,unknown,unknown
+864,서울특별시,서대문구,홍은제13,,True,unknown,unknown
+865,서울특별시,서대문구,가재울뉴타운7,,True,unknown,unknown
+866,서울특별시,서대문구,북아현2재정비촉진,,True,unknown,unknown
+867,서울특별시,서대문구,북아현3재정비촉진,,True,unknown,unknown
+868,서울특별시,서대문구,가재울8재정비촉진,,True,unknown,unknown
+869,서울특별시,서대문구,북가좌제6,서울특별시 서대문구 북가좌동 372-1,True,unknown,unknown
+870,서울특별시,서대문구,홍은제5,서울특별시 서대문구 홍은동 277-45,True,unknown,unknown
+871,서울특별시,서대문구,홍제3(재건축),,True,unknown,unknown
+872,서울특별시,서대문구,현저2,,True,unknown,unknown
+873,서울특별시,서대문구,홍은2-2,,True,unknown,unknown
+874,서울특별시,서대문구,홍제3(도시환경),,True,unknown,unknown
+875,서울특별시,서대문구,홍제제2(도시환경),,True,unknown,unknown
+876,서울특별시,서대문구,신촌1-1,,True,unknown,unknown
+877,서울특별시,서대문구,"신촌지역(서대문,신촌1-2)",,True,unknown,unknown
+878,서울특별시,서대문구,신촌2-1,,True,unknown,unknown
+879,서울특별시,서대문구,신촌(서대문)2-2,,True,unknown,unknown
+880,서울특별시,서대문구,신촌2-3,,True,unknown,unknown
+881,서울특별시,서대문구,마포로5구역제2지구,,True,unknown,unknown
+882,서울특별시,서초구,"반포주공1단지(1,2,4주구)",서울특별시 서초구 반포동 810,True,unknown,unknown
+883,서울특별시,서초구,반포아파트(3주구),,True,unknown,unknown
+884,서울특별시,서초구,방배삼익,서울특별시 서초구 방배동 1018-1,True,unknown,unknown
+885,서울특별시,서초구,방배신삼호아파트,,True,unknown,unknown
+886,서울특별시,서초구,서초신동아아파트,,True,unknown,unknown
+887,서울특별시,서초구,서초진흥아파트,서울특별시 서초구 서초동 1315,True,unknown,unknown
+888,서울특별시,서초구,신반포12차아파트,,True,unknown,unknown
+889,서울특별시,서초구,신반포16차아파트,,True,unknown,unknown
+890,서울특별시,서초구,신반포18차337동,,True,unknown,unknown
+891,서울특별시,서초구,신반포21차아파트,,True,unknown,unknown
+892,서울특별시,서초구,신반포22차아파트,,True,unknown,unknown
+893,서울특별시,서초구,신반포27차아파트,,True,unknown,unknown
+894,서울특별시,서초구,신반포4차아파트,,True,unknown,unknown
+895,서울특별시,서초구,신반포7차아파트,,True,unknown,unknown
+896,서울특별시,서초구,신반포궁전아파트,,True,unknown,unknown
+897,서울특별시,서초구,방배5,서울특별시 서초구 방배동 946-8,True,unknown,unknown
+898,서울특별시,서초구,방배7,서울특별시 서초구 방배동 891-3,True,unknown,unknown
+899,서울특별시,서초구,방배13,서울특별시 서초구 방배동 541-2,True,unknown,unknown
+900,서울특별시,서초구,방배14,서울특별시 서초구 방배동 975-35,True,unknown,unknown
+901,서울특별시,서초구,삼호가든5차아파트,,True,unknown,unknown
+902,서울특별시,서초구,방배삼호아파트,,True,unknown,unknown
+903,서울특별시,서초구,신반포2차아파트,,True,unknown,unknown
+904,서울특별시,성동구,성수전략정비구역제1지구,,True,unknown,unknown
+905,서울특별시,성동구,성수전략정비구역제2지구,,True,unknown,unknown
+906,서울특별시,성동구,성수전략정비구역제3지구,,True,unknown,unknown
+907,서울특별시,성동구,성수전략정비구역제4지구,,True,unknown,unknown
+908,서울특별시,성동구,용답동,서울특별시 성동구 용답동 108-1,True,unknown,unknown
+909,서울특별시,성동구,행당제7,,True,unknown,unknown
+910,서울특별시,성동구,금호제16,서울특별시 성동구 금호동2가 501-31,True,unknown,unknown
+911,서울특별시,성동구,응봉1(재건축),,True,unknown,unknown
+912,서울특별시,성동구,한남하이츠,서울특별시 성동구 옥수동 220-1,True,unknown,unknown
+913,서울특별시,성동구,성수동장미아파트,,True,unknown,unknown
+914,서울특별시,성동구,장안평중고차매매센터,서울특별시 성동구 용답동 234,True,unknown,unknown
+915,서울특별시,성북구,장위3재정비촉진,,True,unknown,unknown
+916,서울특별시,성북구,장위4재정비촉진,,True,unknown,unknown
+917,서울특별시,성북구,장위6재정비촉진,,True,unknown,unknown
+918,서울특별시,성북구,장위10재정비촉진,,True,unknown,unknown
+919,서울특별시,성북구,장위14재정비촉진,,True,unknown,unknown
+920,서울특별시,성북구,길음5재정비촉진,,True,unknown,unknown
+921,서울특별시,성북구,신월곡1,서울특별시 성북구 하월곡동 88-142,True,unknown,unknown
+922,서울특별시,성북구,신길음1,서울특별시 성북구 길음동 31-1,True,unknown,unknown
+923,서울특별시,성북구,삼선제5,서울특별시 성북구 삼선동2가 296,True,unknown,unknown
+924,서울특별시,성북구,보문제5,서울특별시 성북구 보문동1가 196-11,True,unknown,unknown
+925,서울특별시,성북구,동소문제2,서울특별시 성북구 동소문동2가 33,True,unknown,unknown
+926,서울특별시,성북구,정릉골,서울특별시 성북구 정릉동 757,True,unknown,unknown
+927,서울특별시,성북구,성북제2,서울특별시 성북구 성북동 226-103,True,unknown,unknown
+928,서울특별시,성북구,동선제2,서울특별시 성북구 동선동4가 304-2,True,unknown,unknown
+929,서울특별시,성북구,돈암제6,서울특별시 성북구 돈암동 48-29,True,unknown,unknown
+930,서울특별시,성북구,안암제1,서울특별시 성북구 안암동3가 136-1,True,unknown,unknown
+931,서울특별시,송파구,가락1차현대아파트,,True,unknown,unknown
+932,서울특별시,송파구,삼환가락아파트,,True,unknown,unknown
+933,서울특별시,송파구,가락극동아파트,,True,unknown,unknown
+934,서울특별시,송파구,가락상아1차아파트,,True,unknown,unknown
+935,서울특별시,송파구,가락프라자아파트,,True,unknown,unknown
+936,서울특별시,송파구,가락삼익맨숀,서울특별시 송파구 송파동 166,True,unknown,unknown
+937,서울특별시,송파구,"장미1,2,3차아파트",,True,unknown,unknown
+938,서울특별시,송파구,송파한양2차아파트,,True,unknown,unknown
+939,서울특별시,송파구,"잠실우성1,2,3차아파트",,True,unknown,unknown
+940,서울특별시,송파구,잠실우성4차아파트,,True,unknown,unknown
+941,서울특별시,송파구,잠실주공5단지,서울특별시 송파구 잠실동 27,True,unknown,unknown
+942,서울특별시,송파구,마천1재정비촉진,,True,unknown,unknown
+943,서울특별시,송파구,마천3재정비촉진,,True,unknown,unknown
+944,서울특별시,송파구,마천4재정비촉진,,True,unknown,unknown
+945,서울특별시,송파구,한양3차아파트,,True,unknown,unknown
+946,서울특별시,양천구,신정재정비촉진지구제1구역3지구,,True,unknown,unknown
+947,서울특별시,양천구,신정3재정비촉진구역1지구,,True,unknown,unknown
+948,서울특별시,양천구,신정3재정비촉진구역2지구,,True,unknown,unknown
+949,서울특별시,양천구,신정4재정비촉진,,True,unknown,unknown
+950,서울특별시,영등포구,신길10재정비촉진,,True,unknown,unknown
+951,서울특별시,영등포구,신길13재정비촉진,,True,unknown,unknown
+952,서울특별시,영등포구,영등포1-2재정비촉진,,True,unknown,unknown
+953,서울특별시,영등포구,영등포1-11재정비촉진,,True,unknown,unknown
+954,서울특별시,영등포구,영등포1-12재정비촉진,,True,unknown,unknown
+955,서울특별시,영등포구,영등포1-13재정비촉진,,True,unknown,unknown
+956,서울특별시,영등포구,양평제12,,True,unknown,unknown
+957,서울특별시,영등포구,양평제13,서울특별시 영등포구 양평동2가 33-20,True,unknown,unknown
+958,서울특별시,영등포구,양평제14,서울특별시 영등포구 양평동2가 29-6,True,unknown,unknown
+959,서울특별시,영등포구,신길역세권,서울특별시 영등포구 신길동 39-3,True,unknown,unknown
+960,서울특별시,영등포구,유원제일2차아파트,서울특별시 영등포구 당산동5가 7-2,True,unknown,unknown
+961,서울특별시,영등포구,신길제2구역,서울특별시 영등포구 신길동 190,True,unknown,unknown
+962,서울특별시,영등포구,신길삼성아파트,,True,unknown,unknown
+963,서울특별시,영등포구,신동아아파트(양평),,True,unknown,unknown
+964,서울특별시,영등포구,유원제일1차아파트,서울특별시 영등포구 당산동4가 91,True,unknown,unknown
+965,서울특별시,영등포구,남성아파트,,True,unknown,unknown
+966,서울특별시,영등포구,문래진주아파트,,True,unknown,unknown
+967,서울특별시,영등포구,문래동4가,서울특별시 영등포구 문래동4가 23-6,True,unknown,unknown
+968,서울특별시,영등포구,광장아파트28,,True,unknown,unknown
+969,서울특별시,영등포구,여의도수정아파트,서울특별시 영등포구 여의도동 32,True,unknown,unknown
+970,서울특별시,영등포구,미성아파트,,True,unknown,unknown
+971,서울특별시,영등포구,여의도시범아파트,서울특별시 영등포구 여의도동 50,True,unknown,unknown
+972,서울특별시,영등포구,양평제10,,True,unknown,unknown
+973,서울특별시,영등포구,목화아파트,,True,unknown,unknown
+974,서울특별시,용산구,한남2재정비촉진,,True,unknown,unknown
+975,서울특별시,용산구,한남3재정비촉진,,True,unknown,unknown
+976,서울특별시,용산구,한남4재정비촉진,,True,unknown,unknown
+977,서울특별시,용산구,한남5재정비촉진,,True,unknown,unknown
+978,서울특별시,용산구,청화아파트,서울특별시 용산구 이태원동 22-2,True,unknown,unknown
+979,서울특별시,용산구,산호아파트,서울특별시 용산구 원효로4가 118-16,True,unknown,unknown
+980,서울특별시,용산구,신동아아파트(서빙고),,True,unknown,unknown
+981,서울특별시,용산구,한강맨션,,True,unknown,unknown
+982,서울특별시,용산구,한강삼익아파트,서울특별시 용산구 이촌동 300-301,True,unknown,unknown
+983,서울특별시,용산구,왕궁아파트,서울특별시 용산구 이촌동 300-11,True,unknown,unknown
+984,서울특별시,용산구,강변·강서아파트,,True,unknown,unknown
+985,서울특별시,용산구,동자동2,서울특별시 용산구 동자동 15-1,True,unknown,unknown
+986,서울특별시,용산구,용산역전면제1-2,서울특별시 용산구 한강로3가 40-712,True,unknown,unknown
+987,서울특별시,용산구,한강로,서울특별시 용산구 한강로1가 158,True,unknown,unknown
+988,서울특별시,용산구,신용산역북측제1,서울특별시 용산구 한강로2가 2-116,True,unknown,unknown
+989,서울특별시,용산구,신용산역북측제2,서울특별시 용산구 한강로2가 2-194,True,unknown,unknown
+990,서울특별시,용산구,신용산역북측제3구역,,True,unknown,unknown
+991,서울특별시,용산구,정비창전면제1,서울특별시 용산구 한강로3가 40-641,True,unknown,unknown
+992,서울특별시,용산구,정비창전면2,,True,unknown,unknown
+993,서울특별시,용산구,정비창전면제3,서울특별시 용산구 한강로3가 40-19,True,unknown,unknown
+994,서울특별시,용산구,청파제1,,True,unknown,unknown
+995,서울특별시,은평구,수색8재정비촉진,,True,unknown,unknown
+996,서울특별시,은평구,증산5재정비촉진,,True,unknown,unknown
+997,서울특별시,은평구,불광1(재건축),,True,unknown,unknown
+998,서울특별시,은평구,신사1,,True,unknown,unknown
+999,서울특별시,은평구,갈현제1,서울특별시 은평구 갈현동 300,True,unknown,unknown
+1000,서울특별시,은평구,대조제1,,True,unknown,unknown
+1001,서울특별시,은평구,불광제5,서울특별시 은평구 불광동 238,True,unknown,unknown
+1002,서울특별시,종로구,신영제1,서울특별시 종로구 신영동 158-2,True,unknown,unknown
+1003,서울특별시,종로구,세운2,,True,unknown,unknown
+1004,서울특별시,종로구,세운4,서울특별시 종로구 예지동 85,True,unknown,unknown
+1005,서울특별시,종로구,돈의문2재정비촉진,,True,unknown,unknown
+1006,서울특별시,종로구,내자필운구역2-1지구(내자동),,True,unknown,unknown
+1007,서울특별시,종로구,내자필운구역2-2지구,,True,unknown,unknown
+1008,서울특별시,종로구,사직2,서울특별시 종로구 사직동 311-10,True,unknown,unknown
+1009,서울특별시,종로구,종로6가,서울특별시 종로구 종로6가 117,True,unknown,unknown
+1010,서울특별시,종로구,중학2-2지구,,True,unknown,unknown
+1011,서울특별시,종로구,이화동성곽마을,,True,unknown,unknown
+1012,서울특별시,종로구,충신동성곽마을,,True,unknown,unknown
+1013,서울특별시,종로구,옥인동47번지일대,,True,unknown,unknown
+1014,서울특별시,중구,신당제8,서울특별시 중구 청구동 321-1,True,unknown,unknown
+1015,서울특별시,중구,다산권성곽마을,,True,unknown,unknown
+1016,서울특별시,중구,서울역-서대문1·2구역제1지구,,True,unknown,unknown
+1017,서울특별시,중구,수표,서울특별시 중구 입정동 237,True,unknown,unknown
+1018,서울특별시,중구,을지로3가구역제3지구,,True,unknown,unknown
+1019,서울특별시,중구,을지로3가구역제4지구,,True,unknown,unknown
+1020,서울특별시,중구,을지로3가구역제5지구,,True,unknown,unknown
+1021,서울특별시,중구,을지로3가구역제6지구,,True,unknown,unknown
+1022,서울특별시,중구,을지로3가구역제7지구,,True,unknown,unknown
+1023,서울특별시,중구,을지로3가구역제8지구,,True,unknown,unknown
+1024,서울특별시,중구,을지로3가구역제9지구,,True,unknown,unknown
+1025,서울특별시,중구,을지로3가구역제10지구,,True,unknown,unknown
+1026,서울특별시,중구,을지로3가구역제11지구,,True,unknown,unknown
+1027,서울특별시,중구,을지로3가구역제12지구,,True,unknown,unknown
+1028,서울특별시,중구,을지로3가구역제13지구,,True,unknown,unknown
+1029,서울특별시,중구,봉래제2지구,,True,unknown,unknown
+1030,서울특별시,중구,봉래제3지구,,True,unknown,unknown
+1031,서울특별시,중구,봉래제4지구,,True,unknown,unknown
+1032,서울특별시,중구,봉래제5지구,,True,unknown,unknown
+1033,서울특별시,중구,봉래제6지구,,True,unknown,unknown
+1034,서울특별시,중랑구,염광아파트(망우1),,True,unknown,unknown
+1035,서울특별시,중랑구,상봉7재정비촉진,,True,unknown,unknown
+1036,서울특별시,중랑구,중화동324번지일대,,True,unknown,unknown
+1037,서울특별시,종로구,공평F1,,True,unknown,unknown
+1038,서울특별시,중구,남대문제3지구,,True,unknown,unknown
+1039,서울특별시,중구,남대문-11,,True,unknown,unknown
+1040,서울특별시,중구,남대문-13,,True,unknown,unknown
+1041,서울특별시,중구,남대문-14,,True,unknown,unknown
+1042,서울특별시,중구,남대문-15,,True,unknown,unknown
+1043,서울특별시,관악구,"뉴서울아파트,개나리·열망연립",,True,unknown,unknown
+1044,서울특별시,마포구,마포로1-34,서울특별시 마포구 도화동 169-1,True,unknown,unknown
+1045,서울특별시,마포구,마포로1-36,,True,unknown,unknown
+1046,서울특별시,마포구,마포로1-38,,True,unknown,unknown
+1047,서울특별시,마포구,마포로1-43,,True,unknown,unknown
+1048,서울특별시,마포구,마포로1-51,,True,unknown,unknown
+1049,서울특별시,마포구,마포로3구역제1지구,,True,unknown,unknown
+1050,서울특별시,마포구,마포로3-8-1,,True,unknown,unknown
+1051,서울특별시,마포구,마포로3-8-2,,True,unknown,unknown
+1052,서울특별시,중구,마포로5-09-1,,True,unknown,unknown
+1053,서울특별시,중구,명동구역제2지구,,True,unknown,unknown
+1054,서울특별시,중구,무교·다동구역제21지구,,True,unknown,unknown
+1055,서울특별시,중구,무교·다동구역제30지구,,True,unknown,unknown
+1056,서울특별시,강북구,미아7,,True,unknown,unknown
+1057,서울특별시,중랑구,상봉9재정비촉진,,True,unknown,unknown
+1058,서울특별시,중구,서-서1·2제2-2지구,,True,unknown,unknown
+1059,서울특별시,중구,서-서1·2-04-1,,True,unknown,unknown
+1060,서울특별시,중구,서소문-01-1,,True,unknown,unknown
+1061,서울특별시,중구,서소문-08-1,,True,unknown,unknown
+1062,서울특별시,중구,서소문-08-3,,True,unknown,unknown
+1063,서울특별시,성동구,성수1,서울특별시 성동구 성수동1가 656-1267,True,unknown,unknown
+1064,서울특별시,중구,소공4-02,,True,unknown,unknown
+1065,서울특별시,은평구,수색12,서울특별시 은평구 수색동 369-3,True,unknown,unknown
+1066,서울특별시,은평구,수색1재정비촉진,,True,unknown,unknown
+1067,서울특별시,은평구,수색3,서울특별시 은평구 수색동 106-1,True,unknown,unknown
+1068,서울특별시,은평구,수색5,서울특별시 은평구 수색동 102-20,True,unknown,unknown
+1069,서울특별시,종로구,수송구역제1-1지구,,True,unknown,unknown
+1070,서울특별시,종로구,수송구역제1-2지구,,True,unknown,unknown
+1071,서울특별시,종로구,수송구역제1-3지구,,True,unknown,unknown
+1072,서울특별시,종로구,수송구역제1-7지구,,True,unknown,unknown
+1073,서울특별시,종로구,수송구역제1-8지구,,True,unknown,unknown
+1074,서울특별시,중구,순화-01-2,,True,unknown,unknown
+1075,서울특별시,구로구,신도림동293번지일대,서울특별시 구로구 신도림동 293,True,unknown,unknown
+1076,서울특별시,관악구,신림1재정비촉진,,True,unknown,unknown
+1077,서울특별시,관악구,신림2재정비촉진,,True,unknown,unknown
+1078,서울특별시,마포구,신촌지역(마포)1-3지구,,True,unknown,unknown
+1079,서울특별시,마포구,신촌지역(마포)1-4지구,,True,unknown,unknown
+1080,서울특별시,마포구,신촌지역(마포)2-2지구,,True,unknown,unknown
+1081,서울특별시,마포구,신촌지역(마포)2-7지구,,True,unknown,unknown
+1082,서울특별시,마포구,신촌지역(마포)2-8지구,,True,unknown,unknown
+1083,서울특별시,마포구,신촌지역(마포)3-1지구,,True,unknown,unknown
+1084,서울특별시,마포구,신촌지역(마포)3-2지구,,True,unknown,unknown
+1085,서울특별시,마포구,신촌지역(마포)4-10지구,,True,unknown,unknown
+1086,서울특별시,마포구,신촌지역(마포)4-12지구,,True,unknown,unknown
+1087,서울특별시,마포구,신촌지역(마포)4-13지구,,True,unknown,unknown
+1088,서울특별시,마포구,신촌지역(마포)4-14지구,,True,unknown,unknown
+1089,서울특별시,마포구,신촌지역(마포)4-16지구,,True,unknown,unknown
+1090,서울특별시,마포구,신촌지역(마포)4-19지구,,True,unknown,unknown
+1091,서울특별시,마포구,신촌지역(마포)4-2지구,,True,unknown,unknown
+1092,서울특별시,마포구,신촌지역(마포)4-5지구,,True,unknown,unknown
+1093,서울특별시,마포구,신촌지역(마포)4-7지구,,True,unknown,unknown
+1094,서울특별시,마포구,신촌지역(마포)4-9지구,,True,unknown,unknown
+1095,서울특별시,중구,양동구역제4-2·7,,True,unknown,unknown
+1096,서울특별시,중구,을지로2가구역제1·3·6·18지구,,True,unknown,unknown
+1097,서울특별시,광진구,중곡아파트,서울특별시 광진구 중곡동 190-26,True,unknown,unknown
+1098,서울특별시,중랑구,중화3재정비촉진,,True,unknown,unknown
+1099,서울특별시,중구,회현-04-2,,True,unknown,unknown
+1100,서울특별시,광진구,자양한양아파트,서울특별시 광진구 자양동 695,True,unknown,unknown
+1101,서울특별시,서초구,방배15,,True,unknown,unknown
+1102,서울특별시,서초구,방배신동아아파트,,True,unknown,unknown
+1103,서울특별시,강남구,개포경남아파트,,True,unknown,unknown
+1104,서울특별시,동대문구,답십리17,,True,unknown,unknown
+1105,서울특별시,마포구,마포4-3,,True,unknown,unknown
+1106,서울특별시,마포구,마포4-8,,True,unknown,unknown
+1107,서울특별시,마포구,신촌지역(마포)4-1,서울특별시 마포구 노고산동 107-2,True,unknown,unknown
+1108,서울특별시,마포구,마포4-11,,True,unknown,unknown
+1109,서울특별시,마포구,마포4-4,,True,unknown,unknown
+1110,서울특별시,마포구,마포4-6,,True,unknown,unknown
+1111,서울특별시,마포구,마포3-4,,True,unknown,unknown
+1112,서울특별시,마포구,마포1-1,,True,unknown,unknown
+1113,서울특별시,마포구,마포2-4,,True,unknown,unknown
+1114,서울특별시,마포구,마포2-1,,True,unknown,unknown
+1115,서울특별시,마포구,마포2-6,,True,unknown,unknown
+1116,서울특별시,마포구,마포2-5,,True,unknown,unknown
+1117,서울특별시,마포구,마포2-3,,True,unknown,unknown
+1118,서울특별시,마포구,마포2-9,,True,unknown,unknown
+1119,서울특별시,마포구,마포로1-14,,True,unknown,unknown
+1120,서울특별시,마포구,마포4-17,,True,unknown,unknown
+1121,서울특별시,마포구,마포4-18,,True,unknown,unknown
+1122,서울특별시,서대문구,마포로4-2,,True,unknown,unknown
+1123,서울특별시,서대문구,마포로4-1,서울특별시 서대문구 북아현동 876,True,unknown,unknown
+1124,서울특별시,서대문구,마포로4-7,,True,unknown,unknown
+1125,서울특별시,서대문구,마포로4-5,,True,unknown,unknown
+1126,서울특별시,서대문구,마포로5-3,,True,unknown,unknown
+1127,서울특별시,서대문구,마포로5-4,,True,unknown,unknown
+1128,서울특별시,서대문구,마포로5-8,,True,unknown,unknown
+1129,서울특별시,종로구,청진18,,True,unknown,unknown
+1130,서울특별시,종로구,도렴16,,True,unknown,unknown
+1131,서울특별시,종로구,도렴17,,True,unknown,unknown
+1132,서울특별시,종로구,도렴10,,True,unknown,unknown
+1133,서울특별시,종로구,삼청2,,True,unknown,unknown
+1134,서울특별시,종로구,서린4,,True,unknown,unknown
+1135,서울특별시,종로구,서린5,,True,unknown,unknown
+1136,서울특별시,종로구,세종로3,,True,unknown,unknown
+1137,서울특별시,종로구,세종로5,,True,unknown,unknown
+1138,서울특별시,종로구,"도렴8,9",,True,unknown,unknown
+1139,서울특별시,종로구,인사동일대수복형(소단위맞춤형),,True,unknown,unknown
+1140,서울특별시,종로구,공평구역제15·16지구,,True,unknown,unknown
+1141,서울특별시,종로구,청진9,,True,unknown,unknown
+1142,서울특별시,종로구,청진4,,True,unknown,unknown
+1143,서울특별시,종로구,청진10,,True,unknown,unknown
+1144,서울특별시,종로구,청진11,,True,unknown,unknown
+1145,서울특별시,강북구,양지마을,,True,unknown,unknown
+1146,서울특별시,강북구,인수봉숲길마을,,True,unknown,unknown
+1147,서울특별시,관악구,굴참마을,,True,unknown,unknown
+1148,서울특별시,구로구,한뜻모아마을,,True,unknown,unknown
+1149,서울특별시,노원구,상계4-1지구,,True,unknown,unknown
+1150,서울특별시,동대문구,휘경마을,,True,unknown,unknown
+1151,서울특별시,성북구,369성곽마을,,True,unknown,unknown
+1152,서울특별시,성북구,삼태기마을,,True,unknown,unknown
+1153,서울특별시,성북구,한천마을,,True,unknown,unknown
+1154,서울특별시,성북구,정릉정든마을,,True,unknown,unknown
+1155,서울특별시,성북구,정릉동삼덕마을,,True,unknown,unknown
+1156,서울특별시,영등포구,대림동1,,True,unknown,unknown
+1157,서울특별시,영등포구,조롱박마을,,True,unknown,unknown
+1158,서울특별시,종로구,혜화명륜성곽마을,,True,unknown,unknown
+1159,서울특별시,종로구,부암성곽마을,,True,unknown,unknown
+1160,서울특별시,종로구,행촌성곽마을,,True,unknown,unknown
+1161,서울특별시,중구,신당9,서울특별시 중구 신당동 432-1008,True,unknown,unknown
+1162,서울특별시,은평구,신사동200일대,,True,unknown,unknown
+1163,서울특별시,성북구,장위15재정비촉진,,True,unknown,unknown
+1164,서울특별시,은평구,불광8,서울특별시 은평구 불광동 600,True,unknown,unknown
+1165,서울특별시,종로구,공평구역제17지구,,True,unknown,unknown
+1166,서울특별시,종로구,서린02,,True,unknown,unknown
+1167,서울특별시,종로구,서린17-2,,True,unknown,unknown
+1168,서울특별시,종로구,서린18,,True,unknown,unknown
+1169,서울특별시,종로구,세종로1,,True,unknown,unknown
+1170,서울특별시,종로구,수송구역제1-4지구,,True,unknown,unknown
+1171,서울특별시,종로구,수송구역제1-6지구,,True,unknown,unknown
+1172,서울특별시,종로구,수송구역제1-10지구,,True,unknown,unknown
+1173,서울특별시,강남구,압구정아파트지구특별계획구역1,서울특별시 강남구 압구정동 414,True,unknown,unknown
+1174,서울특별시,강남구,압구정아파트지구특별계획구역2,서울특별시 강남구 압구정동 434,True,unknown,unknown
+1175,서울특별시,노원구,광운대역세권,,True,unknown,unknown
+1176,서울특별시,동작구,신대방역세권,,True,unknown,unknown
+1177,서울특별시,양천구,수정아파트,서울특별시 양천구 신정동 733-31,True,unknown,unknown
+1178,서울특별시,중구,세운6-3-3,서울특별시 중구 을지로4가 310-2,True,unknown,unknown
+1179,서울특별시,중구,양동구역제11·12지구,,True,unknown,unknown
+1180,서울특별시,영등포구,영등포도심역세권,,True,unknown,unknown
+1181,서울특별시,강동구,천호우성아파트,서울특별시 강동구 천호동 19-1,True,unknown,unknown
+1182,서울특별시,강동구,삼익그린2차,서울특별시 강동구 명일동 15,True,unknown,unknown
+1183,서울특별시,구로구,남구로역세권공공임대주택,,True,unknown,unknown
+1184,서울특별시,양천구,신정동1152번지일대,서울특별시 양천구 신정동 1152,True,unknown,unknown
+1185,서울특별시,중구,신당제10,서울특별시 중구 신당동 236-100,True,unknown,unknown
+1186,서울특별시,중구,중림동398번지일대,,True,unknown,unknown
+1187,서울특별시,마포구,염리동488-14번지일대,서울특별시 마포구 염리동 488-14,True,unknown,unknown
+1188,서울특별시,동대문구,답십리자동차부품상가,,True,unknown,unknown
+1189,서울특별시,마포구,마포로1구역제10지구,,True,unknown,unknown
+1190,서울특별시,서초구,강남원효성빌라,,True,unknown,unknown
+1191,서울특별시,송파구,대림가락아파트,,True,unknown,unknown
+1192,서울특별시,송파구,송파미성아파트,,True,unknown,unknown
+1193,서울특별시,송파구,가락미륭아파트,,True,unknown,unknown
+1194,서울특별시,강동구,천호동532-2번지일대,,True,unknown,unknown
+1195,서울특별시,금천구,"독산동4,5구역",,True,unknown,unknown
+1196,서울특별시,노원구,상계주공5단지,서울특별시 노원구 상계동 721,True,unknown,unknown
+1197,서울특별시,강서구,유풍연립,,True,unknown,unknown
+1198,서울특별시,영등포구,영등포대선제분일대1구역제1지구,,True,unknown,unknown
+1199,서울특별시,영등포구,국화아파트,,True,unknown,unknown
+1200,서울특별시,영등포구,신길우성2차·우창아파트,,True,unknown,unknown
+1201,서울특별시,영등포구,삼부아파트,,True,unknown,unknown
+1202,서울특별시,영등포구,여의도대교아파트,서울특별시 영등포구 여의도동 41,True,unknown,unknown
+1203,서울특별시,은평구,연신내구역,,True,unknown,unknown
+1204,서울특별시,관악구,봉천제13구역,,True,unknown,unknown
+1205,서울특별시,동작구,흑석2구역,,True,unknown,unknown
+1206,서울특별시,강북구,강북5구역,,True,unknown,unknown
+1207,서울특별시,종로구,신문로2구역_12지구,,True,unknown,unknown
+1208,서울특별시,서대문구,홍은1구역,,True,unknown,unknown
+1209,서울특별시,서대문구,충정로1,서울특별시 서대문구 충정로3가 281-11,True,unknown,unknown
+1210,서울특별시,강동구,천호A1-1,서울특별시 강동구 천호동 467-61,True,unknown,unknown
+1211,서울특별시,송파구,거여새마을구역,,True,unknown,unknown
+1212,서울특별시,성북구,장위9구역,,True,unknown,unknown
+1213,서울특별시,성북구,장위8구역,,True,unknown,unknown
+1214,서울특별시,동대문구,전농9구역,,True,unknown,unknown
+1215,서울특별시,성북구,성북1구역,,True,unknown,unknown
+1216,서울특별시,서대문구,연희2,서울특별시 서대문구 연희동 721-6,True,unknown,unknown
+1217,서울특별시,노원구,상계3구역,,True,unknown,unknown
+1218,서울특별시,양천구,신월7동_2구역,,True,unknown,unknown
+1219,서울특별시,중랑구,중화5구역,서울특별시 중랑구 중화1동 122,True,unknown,unknown
+1220,서울특별시,동대문구,신설제1구역,,True,unknown,unknown
+1221,서울특별시,종로구,공평구역소단위공동개발지구,,True,unknown,unknown
+1222,서울특별시,서대문구,가재울9재정비촉진,,True,unknown,unknown
+1223,서울특별시,강남구,개포우성7차아파트,,True,unknown,unknown
+1224,서울특별시,서초구,신반포19차25차아파트,,True,unknown,unknown
+1225,서울특별시,강남구,개포우성6차아파트,,True,unknown,unknown
+1226,서울특별시,강남구,개포우성4차아파트,,True,unknown,unknown
+1227,서울특별시,종로구,창신1구역1-4지구,,True,unknown,unknown
+1228,서울특별시,종로구,창신1구역1-5지구,,True,unknown,unknown
+1229,서울특별시,강동구,강동역역세권활성화,,True,unknown,unknown
+1230,서울특별시,종로구,창신1구역1-6지구,,True,unknown,unknown
+1231,서울특별시,종로구,창신1구역1-7지구,,True,unknown,unknown
+1232,서울특별시,종로구,창신1구역1-8지구,,True,unknown,unknown
+1233,서울특별시,종로구,창신2구역2-1지구,,True,unknown,unknown
+1234,서울특별시,강동구,천호8촉진,,True,unknown,unknown
+1235,서울특별시,강동구,천호동397-419번지일대,,True,unknown,unknown
+1236,서울특별시,구로구,천왕2역세권공공임대주택,,True,unknown,unknown
+1237,서울특별시,영등포구,신길1,서울특별시 영등포구 신길동 147-80,True,unknown,unknown
+1238,서울특별시,종로구,창신2구역2-2지구,,True,unknown,unknown
+1239,서울특별시,영등포구,여의도진주아파트,서울특별시 영등포구 여의도동 54-4,True,unknown,unknown
+1240,서울특별시,종로구,창신3구역,,True,unknown,unknown
+1241,서울특별시,종로구,창신4구역4-1지구,,True,unknown,unknown
+1242,서울특별시,영등포구,여의도한양아파트,서울특별시 영등포구 여의도동 42,True,unknown,unknown
+1243,서울특별시,성동구,마장세림아파트,서울특별시 성동구 마장동 784,True,unknown,unknown
+1244,서울특별시,영등포구,여의도공작아파트,서울특별시 영등포구 여의도동 21-2,True,unknown,unknown
+1245,서울특별시,영등포구,문래동1가A구역5지구,,True,unknown,unknown
+1246,서울특별시,광진구,신향빌라,서울특별시 광진구 중곡4동 18-24,True,unknown,unknown
+1247,서울특별시,동대문구,용두1재정비촉진구역제4지구,,True,unknown,unknown
+1248,서울특별시,마포구,합정7,서울특별시 마포구 합정동 381-49,True,unknown,unknown
+1249,서울특별시,마포구,마포로1구역제58-2지구,,True,unknown,unknown
+1250,서울특별시,동대문구,용두1재정비촉진구역제6지구,,True,unknown,unknown
+1251,서울특별시,서대문구,마포로5구역제3-1지구,,True,unknown,unknown
+1252,서울특별시,동대문구,청량리1재정비촉진,,True,unknown,unknown
+1253,서울특별시,용산구,정비창전면제2-1,,True,unknown,unknown
+1254,서울특별시,용산구,정비창전면제2-3,,True,unknown,unknown
+1255,서울특별시,용산구,정비창전면제2-4,,True,unknown,unknown
+1256,서울특별시,용산구,남영동업무지구제2구역,,True,unknown,unknown
+1257,서울특별시,중구,서소문구역제10지구,,True,unknown,unknown
+1258,서울특별시,중구,남대문구역제7-1지구,,True,unknown,unknown
+1259,서울특별시,중구,무교·다동구역제16지구,,True,unknown,unknown
+1260,서울특별시,종로구,창신1구역1-1지구,,True,unknown,unknown
+1261,서울특별시,종로구,창신1구역1-2지구,,True,unknown,unknown
+1262,서울특별시,종로구,창신1구역1-3지구,,True,unknown,unknown
+1263,서울특별시,강서구,방화5재정비촉진구역,,True,unknown,unknown
+1264,서울특별시,금천구,시흥1,서울특별시 금천구 시흥동 810,True,unknown,unknown
+1265,서울특별시,금천구,독산시흥,서울특별시 금천구 시흥1동 871,True,unknown,unknown
+1266,서울특별시,영등포구,광장아파트38-1,,True,unknown,unknown
+1267,서울특별시,종로구,공평구역제18지구,,True,unknown,unknown
+1268,서울특별시,종로구,세종로4,,True,unknown,unknown
+1269,서울특별시,중구,마포로5구역10·11지구,,True,unknown,unknown
+1270,서울특별시,중구,서소문구역제11·12지구,,True,unknown,unknown
+1271,서울특별시,강서구,방화2재정비촉진,,True,unknown,unknown
+1272,서울특별시,강남구,압구정아파트지구특별계획구역⑥,서울특별시 강남구 압구정동 513,True,unknown,unknown
+1273,서울특별시,중랑구,중화우성타운,,True,unknown,unknown
+1274,서울특별시,구로구,고척동253번지일대,서울특별시 구로구 고척동 253,True,unknown,unknown
+1275,서울특별시,구로구,가리봉2구역,,True,unknown,unknown
+1276,서울특별시,구로구,가리봉1구역,서울특별시 구로구 가리봉동 115,True,unknown,unknown
+1277,서울특별시,구로구,천왕역세권공공임대주택,,True,unknown,unknown
+1278,서울특별시,도봉구,삼환도봉아파트,서울특별시 도봉구 도봉동 87,True,unknown,unknown
+1279,서울특별시,도봉구,방학신동아1단지,,True,unknown,unknown
+1280,서울특별시,도봉구,쌍문한양1차아파트,서울특별시 도봉구 쌍문동 388-33,True,unknown,unknown
+1281,서울특별시,도봉구,창동상아1차아파트,서울특별시 도봉구 창동 299,True,unknown,unknown
+1282,서울특별시,양천구,목동아파트1단지,,True,unknown,unknown
+1283,서울특별시,양천구,목동아파트2단지,,True,unknown,unknown
+1284,서울특별시,양천구,목동아파트3단지,,True,unknown,unknown
+1285,서울특별시,양천구,목동아파트4단지,,True,unknown,unknown
+1286,서울특별시,양천구,목동아파트5단지,,True,unknown,unknown
+1287,서울특별시,구로구,한효아파트,서울특별시 구로구 고척동 52-332,True,unknown,unknown
+1288,서울특별시,동대문구,휘경제5,서울특별시 동대문구 휘경동 43-8,True,unknown,unknown
+1289,서울특별시,강남구,도곡우성아파트,,True,unknown,unknown
+1290,서울특별시,동대문구,청량리미주아파트,서울특별시 동대문구 청량리동 235-1,True,unknown,unknown
+1291,서울특별시,성동구,금호제21,,True,unknown,unknown
+1292,서울특별시,강남구,논현동현아파트,,True,unknown,unknown
+1293,서울특별시,중랑구,면목7구역,서울특별시 중랑구 면목본동 69-14,True,unknown,unknown
+1294,서울특별시,중랑구,상봉10재정비촉진,,True,unknown,unknown
+1295,서울특별시,동대문구,신이문역세권,서울특별시 동대문구 이문동 168-1,True,unknown,unknown
+1296,서울특별시,중구,을지로3가1·2지구,,True,unknown,unknown
+1297,서울특별시,중구,무교다동-29,서울특별시 중구 을지로1가 16,True,unknown,unknown
+1298,서울특별시,중구,무교다동-31,서울특별시 중구 을지로1가 42,True,unknown,unknown
+1299,서울특별시,중구,명동-1,서울특별시 중구 을지로2가 185,True,unknown,unknown
+1300,서울특별시,중구,"세운6-4-22,23",서울특별시 중구 충무로4가 108-21,True,unknown,unknown
+1301,서울특별시,중구,"세운3-2,3",서울특별시 중구 입정동 175-1,True,unknown,unknown
+1302,서울특별시,중구,"세운3-8,9,10",서울특별시 중구 을지로3가 227,True,unknown,unknown
+1303,서울특별시,중구,"세운5-1,3",서울특별시 중구 산림동 190-3,True,unknown,unknown
+1304,서울특별시,강서구,공항시장정비사업,,True,unknown,unknown
+1305,서울특별시,도봉구,쌍문3구역,,True,unknown,unknown
+1306,서울특별시,강동구,천호A1-2,서울특별시 강동구 천호동 461-31,True,unknown,unknown
+1307,서울특별시,마포구,공덕7,서울특별시 마포구 공덕동 115-97,True,unknown,unknown
+1308,서울특별시,송파구,가락우성1차,서울특별시 송파구 가락동 96-1,True,unknown,unknown
+1309,서울특별시,서초구,반포미도1차,서울특별시 서초구 반포동 60-4,True,unknown,unknown
+1310,서울특별시,서대문구,충현2구역,서울특별시 서대문구 냉천동 171-1,True,unknown,unknown
+1311,서울특별시,중구,광희동1가303-1일원,,True,unknown,unknown
+1312,서울특별시,양천구,목동6단지,서울특별시 양천구 양천구목동 911,True,unknown,unknown
+1313,서울특별시,구로구,서울가든빌라,서울특별시 구로구 오류동 97-4,True,unknown,unknown
+1314,서울특별시,송파구,오금현대아파트,,True,unknown,unknown
+1315,서울특별시,종로구,숭인동56일대,서울특별시 종로구 숭인동 56-4,True,unknown,unknown
+1316,서울특별시,종로구,창신동23일대,서울특별시 종로구 창신동 23-2,True,unknown,unknown
+1317,서울특별시,서초구,방배임광3차,,True,unknown,unknown
+1318,서울특별시,성동구,왕십리역세권4,서울특별시 성동구 행당동 248,True,unknown,unknown
+1319,서울특별시,마포구,공덕8,서울특별시 마포구 공덕동 11-24,True,unknown,unknown
+1320,서울특별시,송파구,마천5재정비촉진,,True,unknown,unknown
+1321,서울특별시,구로구,우신빌라,서울특별시 구로구 궁동 213-21,True,unknown,unknown
+1322,서울특별시,마포구,성산시영아파트,서울특별시 마포구 성산동 446,True,unknown,unknown
+1323,서울특별시,중랑구,상봉13구역,서울특별시 중랑구 망우본동 461-12,True,unknown,unknown
+1324,서울특별시,동대문구,전농13구역,,True,unknown,unknown
+1325,서울특별시,양천구,목동8단지아파트,,True,unknown,unknown
+1326,서울특별시,구로구,구로우성아파트,서울특별시 구로구 구로동 23,True,unknown,unknown
+1327,서울특별시,양천구,목동12단지아파트,,True,unknown,unknown
+1328,서울특별시,양천구,목동13단지아파트,,True,unknown,unknown
+1329,서울특별시,양천구,목동14단지아파트,,True,unknown,unknown
+1330,서울특별시,양천구,신월7동1구역,,True,unknown,unknown
+1331,서울특별시,강남구,개포현대2차아파트,,True,unknown,unknown
+1332,서울특별시,성북구,석관4,서울특별시 성북구 석관동 62-1,True,unknown,unknown
+1333,서울특별시,구로구,천왕3역세권장기전세주택,,True,unknown,unknown
+1334,서울특별시,성북구,하월곡1,서울특별시 성북구 하월곡동 70-1,True,unknown,unknown
+1335,서울특별시,영등포구,당산1,,True,unknown,unknown
+1336,서울특별시,영등포구,영등포대선제분일대1구역제5지구,,True,unknown,unknown
+1337,서울특별시,서대문구,홍은15,서울특별시 서대문구 홍은동 8-400,True,unknown,unknown
+1338,서울특별시,성북구,종암8,서울특별시 성북구 종암동 3-10,True,unknown,unknown
+1339,서울특별시,성북구,종암9,서울특별시 성북구 종암동 125-35,True,unknown,unknown
+1340,서울특별시,광진구,자양4동A구역,,True,unknown,unknown
+1341,서울특별시,강북구,삼양사거리역세권장기전세주택,,True,unknown,unknown
+1342,서울특별시,노원구,상계동154-3일대,,True,unknown,unknown
+1343,서울특별시,용산구,서계통합구역,서울특별시 용산구 서계동 33,True,unknown,unknown
+1344,서울특별시,도봉구,방학제3구역,서울특별시 도봉구 방학동 685,True,unknown,unknown
+1345,서울특별시,동작구,상도14,서울특별시 동작구 상도동 244,True,unknown,unknown
+1346,서울특별시,동작구,상도15,서울특별시 동작구 상도동 279,True,unknown,unknown
+1347,서울특별시,종로구,관수동제3지구,,True,unknown,unknown
+1348,서울특별시,종로구,관수동제8지구,,True,unknown,unknown
+1349,서울특별시,종로구,관수동소단위,,True,unknown,unknown
+1350,서울특별시,종로구,공평구역제3지구,,True,unknown,unknown
+1351,서울특별시,종로구,서린345,,True,unknown,unknown
+1352,서울특별시,영등포구,대림1구역,서울특별시 영등포구 대림동 855-1,True,unknown,unknown
+1353,서울특별시,동대문구,청량리제9구역,,True,unknown,unknown
+1354,서울특별시,용산구,청파2,,True,unknown,unknown
+1355,서울특별시,관악구,신림7,서울특별시 관악구 신림동 675,True,unknown,unknown
+1356,서울특별시,송파구,마천2재정비촉진,,True,unknown,unknown
+1357,서울특별시,중구,남대문로5가구역1지구,,True,unknown,unknown
+1358,서울특별시,중구,양동구역제8-1·6지구,,True,unknown,unknown
+1359,서울특별시,영등포구,영진시장(아파트),,True,unknown,unknown
+1360,서울특별시,도봉구,방아골,,True,unknown,unknown
+1361,서울특별시,양천구,목동232번지일대,,True,unknown,unknown
+1362,서울특별시,양천구,신월5동77번지일대,서울특별시 양천구 신월5동 77-1,True,unknown,unknown
+1363,서울특별시,양천구,목동7단지아파트,,True,unknown,unknown
+1364,서울특별시,양천구,목동9단지아파트,,True,unknown,unknown
+1365,서울특별시,양천구,목동10단지아파트,,True,unknown,unknown
+1366,서울특별시,양천구,목동11단지아파트,,True,unknown,unknown
+1367,서울특별시,강북구,번동441-3번지일대,서울특별시 강북구 번동 441-3,True,unknown,unknown
+1368,서울특별시,관악구,미성동건영아파트,서울특별시 관악구 미성동 746-43,True,unknown,unknown
+1369,서울특별시,양천구,신월시영아파트,,True,unknown,unknown
+1370,서울특별시,은평구,응암동700번지일대,서울특별시 은평구 응암동 700,True,unknown,unknown
+1371,서울특별시,은평구,응암동755번지일대,,True,unknown,unknown
+1372,서울특별시,서대문구,홍제역역세권활성화사업,서울특별시 서대문구 홍제동 298-9,True,unknown,unknown
+1373,서울특별시,강동구,천호3-1,서울특별시 강동구 천호동 214-19,True,unknown,unknown
+1374,서울특별시,마포구,마포로1구역제58-1지구,,True,unknown,unknown
+1375,서울특별시,영등포구,"문래동1가A구역8,11지구",,True,unknown,unknown
+1376,서울특별시,영등포구,문래동1가A,,True,unknown,unknown
+1377,서울특별시,영등포구,문래동1가B,,True,unknown,unknown
+1378,서울특별시,영등포구,문래동2가A,,True,unknown,unknown
+1379,서울특별시,영등포구,문래동2가B,,True,unknown,unknown
+1380,서울특별시,영등포구,문래동2·3가B,,True,unknown,unknown
+1381,서울특별시,성동구,마장동382번지일대,서울특별시 성동구 마장동 382,True,unknown,unknown
+1382,서울특별시,은평구,독바위역세권,서울특별시 은평구 불광동 227-7,True,unknown,unknown
+1383,서울특별시,영등포구,문래동2가A4지구,,True,unknown,unknown
+1384,서울특별시,은평구,역촌역세권(대조동)장기전세주택,,True,unknown,unknown
+1385,서울특별시,중구,세운재정비촉진지구6-1-3구역,,True,unknown,unknown
+1386,서울특별시,영등포구,여의도은하아파트재건축정비구역,,True,unknown,unknown
+1387,서울특별시,영등포구,도림1,,True,unknown,unknown
+1388,서울특별시,중랑구,면목9구역,서울특별시 중랑구 면목7동 527,True,unknown,unknown
+1389,서울특별시,금천구,독산2구역,,True,unknown,unknown
+1390,서울특별시,강동구,고덕현대아파트재건축정비사업,,True,unknown,unknown
+1391,서울특별시,송파구,가락우창아파트재건축정비구역,,True,unknown,unknown
+1392,서울특별시,강동구,명일신동아아파트재건축정비사업,,True,unknown,unknown
+1393,서울특별시,종로구,창신동629번지일대,,True,unknown,unknown
+1394,서울특별시,종로구,창신동23-606번지일대,,True,unknown,unknown
+1395,서울특별시,중랑구,면목8,,True,unknown,unknown
+1396,서울특별시,서대문구,홍제4구역,,True,unknown,unknown
+1397,서울특별시,관악구,신림8,서울특별시 관악구 신림동 650,True,unknown,unknown
+1398,서울특별시,관악구,신림5,서울특별시 관악구 신림동 412,True,unknown,unknown
+1399,서울특별시,양천구,목동523번지(염창역),,True,unknown,unknown
+1400,서울특별시,동작구,사당동252-15일대 역세권활성화사업,,True,unknown,unknown
+1401,서울특별시,은평구,갈현제2구역,,True,unknown,unknown
+1402,서울특별시,동작구,사당12구역,,True,unknown,unknown
+1403,서울특별시,동작구,사당17구역,,True,unknown,unknown
+1404,서울특별시,동대문구,용두동39-361,,True,unknown,unknown
+1405,서울특별시,강남구,대치미도아파트,,True,unknown,unknown
+1406,세종특별자치시,세종특별자치시,신흥주공연립,,False,unknown,unknown
+1407,울산광역시,남구,남구B-04,,False,unknown,unknown
+1408,울산광역시,남구,남구B-01,,False,unknown,unknown
+1409,울산광역시,남구,남구B-07(동서오거리),,False,unknown,unknown
+1410,울산광역시,남구,남구B-08,,False,unknown,unknown
+1411,울산광역시,남구,남구C-03,,False,unknown,unknown
+1412,울산광역시,남구,남구B-14,,False,unknown,unknown
+1413,울산광역시,동구,동구A-01(일산진지구),,False,unknown,unknown
+1414,울산광역시,중구,중구B-04,,False,unknown,unknown
+1415,울산광역시,중구,중구B-15(유곡),,False,unknown,unknown
+1416,울산광역시,남구,남구A-01(상개지구),,False,unknown,unknown
+1417,울산광역시,북구,북구A-02,,False,unknown,unknown
+1418,울산광역시,울주군,울주A-11,,False,unknown,unknown
+1419,울산광역시,동구,동구D-01,,False,unknown,unknown
+1420,울산광역시,중구,중구우정1,,False,unknown,unknown
+1421,인천광역시,중구,경동,,False,unknown,unknown
+1422,인천광역시,중구,경동율목,,False,unknown,unknown
+1423,인천광역시,중구,인천여상주변,,False,unknown,unknown
+1424,인천광역시,중구,송월,,False,unknown,unknown
+1425,인천광역시,중구,송월아파트,,False,unknown,unknown
+1426,인천광역시,동구,금송,,False,unknown,unknown
+1427,인천광역시,동구,서림,,False,unknown,unknown
+1428,인천광역시,동구,"송림1,2",,False,unknown,unknown
+1429,인천광역시,동구,송림6,,False,unknown,unknown
+1430,인천광역시,동구,송림4,,False,unknown,unknown
+1431,인천광역시,동구,"송현1,2차",,False,unknown,unknown
+1432,인천광역시,동구,화수화평,,False,unknown,unknown
+1433,인천광역시,미추홀구,도화1,,False,unknown,unknown
+1434,인천광역시,미추홀구,도화4,,False,unknown,unknown
+1435,인천광역시,미추홀구,여의,,False,unknown,unknown
+1436,인천광역시,미추홀구,숭의3,,False,unknown,unknown
+1437,인천광역시,미추홀구,숭의5,,False,unknown,unknown
+1438,인천광역시,미추홀구,전도관,,False,unknown,unknown
+1439,인천광역시,미추홀구,용현4,,False,unknown,unknown
+1440,인천광역시,미추홀구,용마루,,False,unknown,unknown
+1441,인천광역시,미추홀구,남광로얄아파트,,False,unknown,unknown
+1442,인천광역시,미추홀구,학익3,,False,unknown,unknown
+1443,인천광역시,연수구,송도영남아파트,,False,unknown,unknown
+1444,인천광역시,남동구,간석성락아파트,,False,unknown,unknown
+1445,인천광역시,남동구,상인천초교주변,,False,unknown,unknown
+1446,인천광역시,부평구,산곡재원아파트,,False,unknown,unknown
+1447,인천광역시,부평구,삼산대보아파트,,False,unknown,unknown
+1448,인천광역시,부평구,청천대진아파트,,False,unknown,unknown
+1449,인천광역시,부평구,갈산1,,False,unknown,unknown
+1450,인천광역시,부평구,부개4,,False,unknown,unknown
+1451,인천광역시,부평구,부개5,,False,unknown,unknown
+1452,인천광역시,부평구,부평2구역,,False,unknown,unknown
+1453,인천광역시,부평구,부평4,,False,unknown,unknown
+1454,인천광역시,부평구,신촌,,False,unknown,unknown
+1455,인천광역시,부평구,산곡,,False,unknown,unknown
+1456,인천광역시,부평구,산곡3,,False,unknown,unknown
+1457,인천광역시,부평구,산곡7,,False,unknown,unknown
+1458,인천광역시,부평구,산곡6,,False,unknown,unknown
+1459,인천광역시,부평구,산곡5,,False,unknown,unknown
+1460,인천광역시,부평구,십정3,,False,unknown,unknown
+1461,인천광역시,부평구,십정5,,False,unknown,unknown
+1462,인천광역시,부평구,십정4,,False,unknown,unknown
+1463,인천광역시,계양구,작전현대,,False,unknown,unknown
+1464,인천광역시,계양구,작전우영아파트,,False,unknown,unknown
+1465,인천광역시,계양구,효성뉴서울아파트,,False,unknown,unknown
+1466,인천광역시,계양구,효성새사미아파트,,False,unknown,unknown
+1467,인천광역시,서구,가좌진주1차,,False,unknown,unknown
+1468,인천광역시,동구,송희마을,,False,unknown,unknown
+1469,인천광역시,미추홀구,용일사거리남동측(주환개선),,False,unknown,unknown
+1470,인천광역시,미추홀구,문학동메아리마을,,False,unknown,unknown
+1471,인천광역시,남동구,남촌동,,False,unknown,unknown
+1472,인천광역시,중구,전동웃터골,,False,unknown,unknown
+1473,인천광역시,미추홀구,미추1,,False,unknown,unknown
+1474,인천광역시,남동구,인수마을,,False,unknown,unknown
+1475,인천광역시,연수구,청학동,,False,unknown,unknown
+1476,인천광역시,서구,석남3동행복마을가꿈사업,,False,unknown,unknown
+1477,인천광역시,연수구,연수1동,,False,unknown,unknown
+1478,인천광역시,남동구,남촌동,,False,unknown,unknown
+1479,인천광역시,미추홀구,미추8,,False,unknown,unknown
+1480,인천광역시,부평구,한양아파트2단지,,False,unknown,unknown
+1481,인천광역시,남동구,구월3동주거환경개선사업,,False,unknown,unknown
+1482,인천광역시,서구,가좌동태화아파트,,False,unknown,unknown
+1483,인천광역시,미추홀구,주안11구역,,False,unknown,unknown
+1484,인천광역시,부평구,현대1단지,,False,unknown,unknown
+1485,인천광역시,부평구,현대3단지,,False,unknown,unknown
+1486,인천광역시,미추홀구,미추5,,False,unknown,unknown
+1487,인천광역시,미추홀구,미추6,,False,unknown,unknown
+1488,인천광역시,계양구,계산극동아파트,,False,unknown,unknown
+1489,전라남도,목포시,북항차관주택,,False,unknown,unknown
+1490,전라남도,목포시,서산온금재정비촉진1,,False,unknown,unknown
+1491,전라남도,목포시,용해3,,False,unknown,unknown
+1492,전라남도,목포시,용해2,,False,unknown,unknown
+1493,전라남도,목포시,구용해,,False,unknown,unknown
+1494,전라남도,여수시,덕충주공,,False,unknown,unknown
+1495,전라남도,순천시,조례주공1·2차,,False,unknown,unknown
+1496,전북특별자치도,군산시,나운주공3,,False,unknown,unknown
+1497,전북특별자치도,군산시,우진신남전,,False,unknown,unknown
+1498,전북특별자치도,익산시,세경1차,,False,unknown,unknown
+1499,전북특별자치도,익산시,신동청솔,,False,unknown,unknown
+1500,전북특별자치도,익산시,영등주공1단지,,False,unknown,unknown
+1501,전북특별자치도,익산시,평화지구,,False,unknown,unknown
+1502,전북특별자치도,전주완산구,세경,,False,unknown,unknown
+1503,전북특별자치도,전주덕진구,전라중교일원,,False,unknown,unknown
+1504,전북특별자치도,전주덕진구,하가,,False,unknown,unknown
+1505,전북특별자치도,전주덕진구,송천무지개,,False,unknown,unknown
+1506,전북특별자치도,전주덕진구,종광대2,,False,unknown,unknown
+1507,전북특별자치도,전주완산구,감나무골,,False,unknown,unknown
+1508,전북특별자치도,전주덕진구,동양아파트인근,,False,unknown,unknown
+1509,전북특별자치도,전주완산구,병무청인근,,False,unknown,unknown
+1510,전북특별자치도,전주완산구,개나리,,False,unknown,unknown
+1511,전북특별자치도,전주완산구,삼천주공3,,False,unknown,unknown
+1512,전북특별자치도,전주완산구,오성대우,,False,unknown,unknown
+1513,전북특별자치도,전주완산구,기자촌,,False,unknown,unknown
+1514,전북특별자치도,전주완산구,효자주공,,False,unknown,unknown
+1515,전북특별자치도,익산시,창인아파트,,False,unknown,unknown
+1516,전북특별자치도,익산시,남성아파트,,False,unknown,unknown
+1517,전북특별자치도,익산시,모현1,,False,unknown,unknown
+1518,전북특별자치도,군산시,산북주공,,False,unknown,unknown
+1519,제주특별자치도,서귀포시,하원지구,,False,unknown,unknown
+1520,제주특별자치도,제주시,제원아파트,,False,unknown,unknown
+1521,제주특별자치도,제주시,이도주공1단지아파트,,False,unknown,unknown
+1522,제주특별자치도,제주시,"이도주공2,3단지아파트",,False,unknown,unknown
+1523,제주특별자치도,서귀포시,도순지구,,False,unknown,unknown
+1524,제주특별자치도,제주시,신엄지구,,False,unknown,unknown
+1525,제주특별자치도,제주시,도두지구,,False,unknown,unknown
+1526,제주특별자치도,서귀포시,토평지구,,False,unknown,unknown
+1527,제주특별자치도,서귀포시,법환지구,,False,unknown,unknown
+1528,제주특별자치도,서귀포시,중문지구,,False,unknown,unknown
+1529,제주특별자치도,제주시,내도지구,,False,unknown,unknown
+1530,충청남도,서천군,군사1리지구,,False,unknown,unknown
+1531,충청남도,아산시,충무,,False,unknown,unknown
+1532,충청남도,아산시,온양7촉진구역,,False,unknown,unknown
+1533,충청남도,천안동남구,구성1,,False,unknown,unknown
+1534,충청남도,천안동남구,천안주공4단지,,False,unknown,unknown
+1535,충청남도,천안동남구,대흥4,,False,unknown,unknown
+1536,충청남도,천안동남구,문화3성황,,False,unknown,unknown
+1537,충청남도,천안동남구,문화,,False,unknown,unknown
+1538,충청남도,천안동남구,봉명3,,False,unknown,unknown
+1539,충청남도,천안동남구,부창,,False,unknown,unknown
+1540,충청남도,천안동남구,사직,,False,unknown,unknown
+1541,충청남도,천안동남구,성황·원성,,False,unknown,unknown
+1542,충청남도,천안동남구,신부3구역,,False,unknown,unknown
+1543,충청남도,천안동남구,원성동,,False,unknown,unknown
+1544,충청남도,천안서북구,성정B,,False,unknown,unknown
+1545,충청남도,천안서북구,신선,,False,unknown,unknown
+1546,충청남도,태안군,남문지구,,False,unknown,unknown
+1547,충청남도,홍성군,오관지구,,False,unknown,unknown
+1548,충청남도,천안동남구,성황A,,False,unknown,unknown
+1549,충청남도,천안동남구,영성A,,False,unknown,unknown
+1550,충청남도,천안동남구,문화2구역,,False,unknown,unknown
+1551,충청남도,아산시,용화주공1단지,,False,unknown,unknown
+1552,충청남도,천안서북구,목화아파트구역,,False,unknown,unknown
+1553,충청남도,서산시,서산읍내동,,False,unknown,unknown
+1554,충청북도,충주시,용산주공아파트,,False,unknown,unknown
+1555,충청북도,청주서원구,모충1,,False,unknown,unknown
+1556,충청북도,청주서원구,사모1,,False,unknown,unknown
+1557,충청북도,청주서원구,사모2,,False,unknown,unknown
+1558,충청북도,청주서원구,사직1,,False,unknown,unknown
+1559,충청북도,청주서원구,사직3,,False,unknown,unknown
+1560,충청북도,청주서원구,사직4,,False,unknown,unknown
+1561,충청북도,청주서원구,사창제2공구B블럭,,False,unknown,unknown
+1562,충청북도,청주흥덕구,운천주공,,False,unknown,unknown
+1563,충청북도,청주상당구,대성연립,,False,unknown,unknown
+1564,충청북도,청주서원구,사창제2공구A블럭,,False,unknown,unknown
+1565,충청북도,충주시,교현주공아파트,,False,unknown,unknown
+1566,충청북도,제천시,청전시영아파트,,False,unknown,unknown
+1567,충청북도,제천시,하소주공1단지,,False,unknown,unknown

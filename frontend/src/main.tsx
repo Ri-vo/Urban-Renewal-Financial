@@ -39,7 +39,7 @@ import type { ReviewNote } from './features/decision-brief/DecisionBrief';
 import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
-import { hideResult, reviewState } from './state';
+import { displayedReview, hideResult, reviewState } from './state';
 import '@fontsource-variable/noto-sans-kr';
 import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
@@ -448,8 +448,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
   const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
-  const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
-  const displayedSession = hideCurrent && session ? hideResult(session) : session;
+  const { hidden: hideCurrent, session: displayedSession } = displayedReview(session,
+    { draftBlocked, needsRefresh, busy, redevelopment: financeMode === 'redevelopment' });
   const displayedQuantities = quantityForPlan(displayedSession)?.values;
   const appliedUnits = displayedQuantities?.general_sale_units;
   const displayedFootprint = displayedQuantities?.building_footprint_m2 ?? appliedFootprint;

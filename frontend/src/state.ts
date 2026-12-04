@@ -46,6 +46,15 @@ interface ReviewInputs {
   sourceSnapshot?: string;
 }
 
+/** Results are shown as current only when the displayed inputs are settled (#244 E3-02). */
+export function displayedReview(session: Session | null, { draftBlocked, needsRefresh, busy, redevelopment }: {
+  draftBlocked: boolean; needsRefresh: boolean; busy: boolean; redevelopment: boolean;
+}) {
+  // needsRefresh means the server change (e.g. a market price adoption) is unconfirmed: never show the old result as current.
+  const hidden = draftBlocked || needsRefresh || (redevelopment && busy);
+  return { hidden, session: hidden && session ? hideResult(session) : session };
+}
+
 export function hideResult(session: Session): Session {
   const view = session.view;
   if (view.calculation_state === 'stale' && !view.result && !view.calculation_error) return session;

@@ -21,7 +21,7 @@ import { DevelopmentEditor } from './features/spatial-studio/DevelopmentEditor';
 import { HousingPrices } from './features/finance/HousingPrices';
 import { SpatialAnalysisPanel, type ParcelAreaReference } from './features/spatial-studio/SpatialAnalysisPanel';
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
-import { ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { DevelopmentPlanEvidence, ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
 import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
@@ -727,9 +727,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty || housingPricesDirty}
           onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />} />}
       {page === 'spatial' && <div className="cv-spatial-evidence" key={session?.session_id}>
-        {project && <details className="cv-spatial-disclosure"><summary>개발안 근거</summary>
-          <ProjectReviewEvidence project={project} page="spatial" session={session} />
-        </details>}
+        {project && session && <DevelopmentPlanEvidence project={project} session={session} siteName={reviewLabel}
+          loading={busy && needsRefresh}
+          canEditFootprint={!busy && !needsRefresh && !developmentDirty && !housingPricesDirty &&
+            !draft?.dirty && !scheduleDirty && !pricingDirty} />}
         {(spatialSelection || representativeParcel) && <details className="cv-spatial-disclosure">
           <summary>{spatialSelection ? `필지 분석 · ${spatialSelection.split(',').length}필지` : '필지 분석 · 지역 대표 필지'}</summary>
           {representativeParcel && spatialSelection !== representativeParcel && <button type="button" className="peak-button"

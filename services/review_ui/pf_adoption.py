@@ -246,7 +246,8 @@ def dispatch(handler, session_id, action):
             raise SessionError('invalid_pf_selection')
         result = store.command(session_id, {'operation': 'adopt_pf', 'operation_id': body['operation_id'],
             'revision': selection['revision'], 'selection': selection, 'confirmed': body['confirmed'],
-            'confirmation_token': body['confirmation_token']}, pf_resolver=apply_candidate)
+            'confirmation_token': body['confirmation_token']}, pf_resolver=apply_candidate,
+            wait_for=handler.wait_for_operation)
         return handler.respond(200, result)
     except SessionError as error:
         return handler.respond(error.status, {'error': error.code})

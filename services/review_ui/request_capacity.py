@@ -10,6 +10,7 @@ class RequestCapacity:
         self._condition = Condition()
         self._active = {}
         self._waiting = []
+        self._parked = {}
 
     def _next(self):
         if sum(self._active.values()) >= self.size:
@@ -57,4 +58,27 @@ class RequestCapacity:
                 del self._active[owner]
             else:
                 self._active[owner] = count - 1
+            self._condition.notify_all()
+
+    def park(self, owner):
+        """Bound duplicate-operation followers independently of executing work."""
+        with self._condition:
+            if not self._active.get(owner, 0):
+                raise ValueError('Cannot park an unowned execution slot')
+            if (sum(self._parked.values()) >= self.queued
+                    or self._parked.get(owner, 0) >= self.per_workspace_queued):
+                return False
+            self._parked[owner] = self._parked.get(owner, 0) + 1
+            self.release(owner)
+            return True
+
+    def unpark(self, owner):
+        with self._condition:
+            count = self._parked.get(owner, 0)
+            if not count:
+                raise ValueError('Duplicate waiter released without ownership')
+            if count == 1:
+                del self._parked[owner]
+            else:
+                self._parked[owner] = count - 1
             self._condition.notify_all()

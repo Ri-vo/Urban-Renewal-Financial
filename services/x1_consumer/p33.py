@@ -98,8 +98,9 @@ class ReverseOperations:
 
     @staticmethod
     def _compact(entries):
-        retained = [op for op in entries.values() if 'candidate' in op and 'application' not in op]
-        for op in retained[:-31]:
+        retained = [op for op in entries.values() if op.get('candidate') is not None
+                    and 'application' not in op and 'applying' not in op]
+        for op in retained[:-32]:
             # Keep the fingerprint receipt: a retired ID cannot be reused with
             # different inputs or apply the same alternative twice.
             op.pop('candidate', None)
@@ -128,13 +129,15 @@ class ReverseOperations:
                             construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
                             interest=raw['finance']['loan']['annual_rate_bps']))
 
-    def dispatch(self, session_id, action, body):
+    def dispatch(self, session_id, action, body, *, wait_for=None):
         if action == 'run':
             return self.run(session_id, body)
         required = {'baseline','operation_id'} | ({'candidate_hash','confirmed'} if action=='apply' else set())
         if set(body) != required:
             raise SessionError('p33_invalid_request')
         ref, key = self.identity(session_id, body)
+        if action == 'apply':
+            return self.apply(session_id, ref, key, body, wait_for=wait_for)
         with self.store._lock:
             view = self.store._check_risk_baseline(ref)['view']
             entries = self._entries(session_id, ref)
@@ -155,32 +158,64 @@ class ReverseOperations:
                 op['reply'] = {'status':'cancelled'}
             if action in ('result','cancel'):
                 return deepcopy(op['reply'])
-            if body['confirmed'] is not True or op['cancel'].is_set() or not op.get('candidate'):
-                raise SessionError('p33_application_not_available',409)
-            if body['candidate_hash'] != op['reply']['candidate_hash']:
-                raise SessionError('p33_candidate_changed',409)
-            if 'application' in op:
-                applied = self.store.get(op['application'])
-                if applied['event_version'] != 0:
-                    raise SessionError('p33_alternative_changed',409)
-                return applied
-            request = candidate_request(op['candidate'], view['request'])
-            service = self.store._get(session_id).screening_service
-            fork = Pipeline(view['source'], request, view['mapping'], service)
-            fork.attach_screening(fork.revision,view['screening_input'],view['rule_id'],view['screening_mapping'])
-            if not fork.accept(Pipeline.execute(fork.begin(),service)):
-                raise SessionError('p33_application_binding_failed',409)
-            applied = fork.view()['result']
-            verified = op['reply']['candidate']
-            actual = impact(applied) if applied['status']=='calculated' or applied.get('scoped_metrics') else None
-            if actual is None or any(actual[k]!=verified[k] for k in ('metrics','periods')):
-                raise SessionError('p33_candidate_replay_failed',409)
-            if any(abs(value)>2**53-1 for row in [applied['economics'] or applied.get('scoped_metrics', {}), *(applied['periods'] or [])]
-                   for value in row.values() if type(value) is int):
-                raise SessionError('p33_alternative_outside_exchange_integer_range',409)
-            reply = self.store.create(build=lambda:fork)
-            op['application'] = reply['session_id']
-            return reply
+
+    def apply(self, session_id, ref, key, body, *, wait_for=None):
+        while True:
+            with self.store._lock:
+                view = self.store._check_risk_baseline(ref)['view']
+                op = self._entries(session_id, ref).get(key)
+                if op is None:
+                    raise SessionError('p33_operation_not_found', 404)
+                if op['ref'] != ref:
+                    raise SessionError('risk_baseline_changed', 409)
+                if body['confirmed'] is not True or op['cancel'].is_set() or not op.get('candidate'):
+                    raise SessionError('p33_application_not_available', 409)
+                if body['candidate_hash'] != op['reply'].get('candidate_hash'):
+                    raise SessionError('p33_candidate_changed', 409)
+                if 'application' in op:
+                    applied = self.store.get(op['application'])
+                    if applied['event_version'] != 0:
+                        raise SessionError('p33_alternative_changed', 409)
+                    return applied
+                pending = op.get('applying')
+                if pending is None:
+                    event = op['applying'] = Event()
+                    candidate, verified = deepcopy((op['candidate'], op['reply']['candidate']))
+                    service = self.store._get(session_id).screening_service
+                    break
+            (wait_for or (lambda value: value.wait()))(pending)
+        try:
+            fork, prepared = self._build_application(view, candidate, verified, service)
+            with self.store._lock:
+                self.store._check_risk_baseline(ref)
+                if (self.operations.get(session_id, {}).get(key) is not op
+                        or op['cancel'].is_set() or op.get('applying') is not event
+                        or op['reply'].get('candidate_hash') != body['candidate_hash']):
+                    raise SessionError('p33_application_not_available', 409)
+                reply = self.store._insert(fork, prepared)
+                op['application'] = reply['session_id']
+                return reply
+        finally:
+            with self.store._lock:
+                if op.get('applying') is event:
+                    op.pop('applying', None)
+                event.set()
+
+    @staticmethod
+    def _build_application(view, candidate, verified, service):
+        request = candidate_request(candidate, view['request'])
+        fork = Pipeline(view['source'], request, view['mapping'], service)
+        fork.attach_screening(fork.revision,view['screening_input'],view['rule_id'],view['screening_mapping'])
+        if not fork.accept(Pipeline.execute(fork.begin(),service)):
+            raise SessionError('p33_application_binding_failed',409)
+        applied = fork.view()['result']
+        actual = impact(applied) if applied['status']=='calculated' or applied.get('scoped_metrics') else None
+        if actual is None or any(actual[k]!=verified[k] for k in ('metrics','periods')):
+            raise SessionError('p33_candidate_replay_failed',409)
+        if any(abs(value)>2**53-1 for row in [applied['economics'] or applied.get('scoped_metrics', {}), *(applied['periods'] or [])]
+               for value in row.values() if type(value) is int):
+            raise SessionError('p33_alternative_outside_exchange_integer_range',409)
+        return fork, fork.view()
 
     @staticmethod
     def identity(session_id, body):
@@ -211,7 +246,6 @@ class ReverseOperations:
                 raise SessionError('p33_session_busy',409)
             if len(entries)>=self.store.max_commands or len(view['request']['scenario']['periods'] or [])>120 or not self.slots.acquire(blocking=False):
                 raise SessionError('p33_evaluation_capacity',503)
-            self._compact(entries)
             op = entries[key] = dict(ref=deepcopy(ref),fingerprint=fingerprint,cancel=Event(),
                                      reply={'status':'running'})
         started = monotonic()
@@ -250,6 +284,8 @@ class ReverseOperations:
                 checkpoint()
                 self.store._check_risk_baseline(ref)
                 op.update(reply=result,candidate=alternative)
+                if alternative is not None:
+                    self._compact(entries)
                 return deepcopy(result)
         except SessionError as error:
             with self.store._lock:

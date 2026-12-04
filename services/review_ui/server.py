@@ -289,6 +289,21 @@ class Handler(ApiHandler):
             stores[owner] = (store, monotonic())
             return store
 
+    def wait_for_operation(self, event):
+        if not self._alpha_slot or event.is_set():
+            return super().wait_for_operation(event)
+        capacity, owner = self.server.alpha_request_slots, self.alpha_workspace
+        if not capacity.park(owner):
+            raise SessionError('request_capacity', 503)
+        self._alpha_slot = False
+        try:
+            event.wait()
+        finally:
+            capacity.unpark(owner)
+        if not capacity.acquire(owner):
+            raise SessionError('request_capacity', 503)
+        self._alpha_slot = True
+
     def management_service(self):
         service = getattr(self.server, 'management_service', None)
         if service is None or getattr(self.server, 'alpha_access', None) is None:
@@ -335,7 +350,7 @@ class Handler(ApiHandler):
             if urlsplit(self.path).query or read != (action == 'baseline'):
                 raise SessionError('p33_invalid_route', 404)
             reverse = self.store().reverse
-            result = reverse.baseline(sid) if read else reverse.dispatch(sid, action, self.read_body())
+            result = reverse.baseline(sid) if read else reverse.dispatch(sid, action, self.read_body(), wait_for=self.wait_for_operation)
             self.respond(200, result)
         except ConnectionError:
             return

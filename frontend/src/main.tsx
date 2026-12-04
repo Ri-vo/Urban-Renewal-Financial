@@ -109,7 +109,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     } catch { /* optional restoration */ } }
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
   const [storedReview] = useState(() => readReviewState(draftStorageKey));
-  const [saved, setSaved] = useState(() => storedReview.state === 'ok' ? storedReview.inputs : null);
+  const [saved, setSaved] = useState(() => storedReview.state === 'ok' || storedReview.state === 'version_mismatch' ? storedReview.inputs ?? null : null);
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
@@ -617,9 +617,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
-    {page !== 'atlas' && !saved && !session && (storedReview.state === 'version_mismatch' || storedReview.state === 'corrupt') && <section className="card" role="status">
+    {page !== 'atlas' && !session && (storedReview.state === 'version_mismatch' || (storedReview.state === 'corrupt' && !saved)) && <section className="card" role="status">
       {storedReview.state === 'version_mismatch' ? <><h2>보관한 검토의 저장 형식 판본이 다릅니다</h2>
-        <p>이 탭의 보관 자료는 저장 형식 판본 {storedReview.version}입니다. 이 화면이 읽는 형식과 달라 복원하지 않았습니다. 손상된 자료와는 다른 상태입니다.</p></>
+        <p>이 탭의 보관 자료는 저장 형식 판본 {storedReview.version}입니다. 손상된 자료와는 다른 상태입니다.</p>
+        <p>{storedReview.inputs ? '입력 형식이 맞아 위에서 복원할 수 있습니다. 복원하면 사업지·원천 판본과 저장 근거를 서버가 다시 확인합니다.'
+          : '입력 형식이 이 화면과 달라 복원하지 않았습니다.'}</p></>
         : <><h2>보관한 검토를 읽을 수 없습니다</h2><p>이 탭의 보관 자료가 손상되었거나 필요한 항목이 빠져 복원할 수 없습니다.</p></>}
       <p>새 검토를 시작하면 이 탭의 보관 자료를 새 입력으로 덮어씁니다.</p></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>

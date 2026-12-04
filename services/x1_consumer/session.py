@@ -283,7 +283,7 @@ class Session:
         claimed_latest = candidate.get('p32_price_adoption')
         pf_reasons, price_reasons = {}, {}
         while True:
-            # 실패한 대상의 note가 다른 대상의 시설 충돌 판정에 쓰이므로, 강등한 뒤 남은 대상을 다시 본다.
+            # 실패한 대상을 강등한 뒤 남은 대상을 최종 입력 기준으로 다시 확인한다(다른 대상의 note가 판정에 쓰인다).
             judged = verify(self._trial_view(candidate))
             failed = {target: reason for target, reason in judged['pf'].items() if reason}
             pf_reasons.update(judged['pf'])
@@ -292,6 +292,9 @@ class Session:
                 break
             for target in failed:
                 _demote_pf(candidate, target)
+        if candidate['scenario']['scenario_id'] != self.request['scenario']['scenario_id']:
+            # edit와 같은 무효화 규칙: scenario_id가 바뀌면 행별 시장 근거는 남기지 않는다.
+            price_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in price_reasons.items()}
         verified_rows = {row_id: record for row_id, record in claimed_prices.items()
                          if price_reasons.get(row_id) is None and row_id in price_reasons}
         candidate.pop('p32_price_adoption', None)

@@ -414,7 +414,7 @@ Adopted market-price provenance is kept per price row. `request.p32_price_adopti
 - 승인 시장가격(`p32_price_adoptions`와 단수 호환 키)은 행마다 현재 스냅샷의 판본, 승인 항목(표본 판본·승인 참조·방식·가격·주택형·전용면적), 현재 세션으로 다시 푼 사업지 연결, 대상 행과 그 가격이 저장 근거와 같을 때만 남긴다. 지도 기반 시장 관측 가정(`user_assumption_with_market_observation`)은 저장본에 조회 조건이 없어 다시 확인할 수 없으므로 근거를 빼고 미확인으로 보고한다. 남은 시장 가정 채택이 없으면 `general_sale.source_ref`의 `user-market-assumption`은 `edit`와 같이 `user-input-general-sale`로 돌아간다.
 - 응답 view의 `restore_verification`은 복원으로 연 세션에만 있다. `{revision, items:[{kind:'pf'|'market_price', target:'opening_debt'|'loan_limit'|'interest_rate'|'maturity'|'price_row', row_id, state:'verified'|'unverified', reason}]}`이며 복원 시점의 판정 기록이다. 이후 입력을 고쳐도 지우지 않는다. 근거가 없는 저장본은 `items: []`다.
 - 이미 입력을 고친 세션(이력이 있는 세션)에는 422 `restore_requires_new_session`을 반환한다.
-- 저장 형식(`version: review-ui-1`, 판본이 없는 이전 저장본 포함)은 바꾸지 않았다. 프런트는 다른 판본을 손상·없음과 구분해 '저장 형식 판본 불일치'로 표시한다(#303).
+- 저장 형식(`version: review-ui-1`)은 바꾸지 않았다. 판본이 없는 이전 저장본은 현재 판본으로 읽는다. 다른 판본 값은 기존 계약(c55a8ca)대로 입력 형식이 맞으면 복원할 수 있고, 프런트는 이를 손상·없음과 구분해 '저장 형식 판본 불일치'로 따로 알린다. 다른 판본이면서 입력 형식도 맞지 않으면 손상이 아니라 판본 불일치로 표시한다(#303).
 - 잔여: 근거 저장소에 일시적으로 연결하지 못해도 그 근거는 미확인으로 강등되고, 복원된 입력이 다시 탭에 보관되므로 근거를 다시 채택해야 한다.
 
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.

@@ -24,14 +24,21 @@ test('#303 보관 검토 읽기: 없음·정상·이전 무판본·판본 불일
   assert.equal(reviewState.readInputs(raw).state, 'ok');
   const legacy = JSON.parse(raw); delete legacy.version;
   assert.equal(reviewState.readInputs(JSON.stringify(legacy)).state, 'ok');
-  assert.deepEqual(reviewState.readInputs(JSON.stringify({ ...JSON.parse(raw), version: 'review-ui-2' })),
+  const ok = reviewState.readInputs(raw) as { inputs: unknown };
+  // 다른 판본: 입력 형식이 맞으면 복원 가능한 상태로, 맞지 않으면 손상과 구분되는 판본 불일치로 읽는다.
+  const foreign = JSON.stringify({ ...JSON.parse(raw), version: 'review-ui-2' });
+  assert.deepEqual(reviewState.readInputs(foreign), { state: 'version_mismatch', version: 'review-ui-2', inputs: ok.inputs });
+  assert.deepEqual(reviewState.readInputs(JSON.stringify({ ...JSON.parse(raw), version: 2 })),
+    { state: 'version_mismatch', version: '2', inputs: ok.inputs });
+  assert.deepEqual(reviewState.readInputs(JSON.stringify({ version: 'review-ui-2', case: 'synthetic' })),
     { state: 'version_mismatch', version: 'review-ui-2' });
-  assert.deepEqual(reviewState.readInputs(JSON.stringify({ ...JSON.parse(raw), version: 2 })), { state: 'corrupt' });
   assert.deepEqual(reviewState.readInputs('{"version":"review-ui-1"'), { state: 'corrupt' });
   assert.deepEqual(reviewState.readInputs(JSON.stringify({ version: 'review-ui-1', case: 'synthetic' })), { state: 'corrupt' });
-  // 기존 호출자 호환: 정상만 값을 돌려주고 나머지는 null.
-  assert.deepEqual(reviewState.restoreInputs(raw), (reviewState.readInputs(raw) as { inputs: unknown }).inputs);
-  assert.equal(reviewState.restoreInputs(JSON.stringify({ ...JSON.parse(raw), version: 'review-ui-2' })), null);
+  assert.deepEqual(reviewState.readInputs(JSON.stringify({ case: 'synthetic' })), { state: 'corrupt' });
+  // 기존 호출자 호환(c55a8ca): 입력 형식이 맞으면 판본과 관계없이 복원, 형식이 틀리면 null.
+  assert.deepEqual(reviewState.restoreInputs(raw), ok.inputs);
+  assert.deepEqual(reviewState.restoreInputs(foreign), ok.inputs);
+  assert.equal(reviewState.restoreInputs(JSON.stringify({ version: 'review-ui-2', case: 'synthetic' })), null);
 });
 
 const verification: RestoreVerification = { revision: 3, items: [

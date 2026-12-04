@@ -27,7 +27,7 @@ const PREVIOUS_DRAFT_KEY = 'urban-review-context';
 
 export function readReview(storageKey = KEY) {
   const read = readReviewState(storageKey);
-  return read.state === 'ok' ? read.inputs : null;
+  return read.state === 'ok' || read.state === 'version_mismatch' ? read.inputs ?? null : null;
 }
 
 /** 없음·정상·저장 형식 판본 불일치·손상을 구분해 읽는다(#303). */

@@ -1,5 +1,5 @@
 """Bounded in-memory command store for offline X1/B2 sessions."""
-from copy import copy, deepcopy
+from copy import deepcopy
 from threading import Event, RLock
 from uuid import uuid4
 from services.data_adapter.service import digest
@@ -378,10 +378,7 @@ class SessionStore:
             except (KeyError,TypeError,AttributeError):
                 raise SessionError('invalid_session_input',422) from None
             if calculation is not None:
-                detached = copy(pipeline)
-                detached.__dict__ = deepcopy({k: v for k, v in vars(pipeline).items()
-                                              if k != 'screening_service'})
-                detached.screening_service = pipeline.screening_service
+                detached = pipeline._execution_snapshot()
             else:
                 return self._record_command(session_id, key, fingerprint, extra)
 
@@ -391,7 +388,10 @@ class SessionStore:
         with self._lock:
             if self._get(session_id) is not pipeline or not pipeline.is_pending(calculation):
                 raise SessionError('outdated_job', 409)
-            pipeline.__dict__.update(vars(detached))
+            # Calculation owns these output fields, never the canonical inputs
+            # or the Undo history retained by the session.
+            for field in ('pending', 'current', 'flow_pending', 'screening_result', 'calculation_error'):
+                setattr(pipeline, field, getattr(detached, field))
             self._jobs[session_id].clear()
             return self._record_command(session_id, key, fingerprint, extra)
 

@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import type { SiteSource } from '../../contracts';
 import { matrixCandidates, matrixQuantitativeCell, matrixSelection } from './source-matrix';
+import { evidenceRightsRestricted } from '../evidence/evidence-reader';
+import { reasonLabel } from '../screening/evidence-copy';
+
+const assessmentRows = [
+  ['identity', '공식 사업 식별'], ['spatial', '공간 범위'], ['approval', '인가판본 근거'],
+  ['legal', '법적 검토 근거'], ['finance', '금융 입력 근거'], ['planning', '가정 시나리오의 개발 입력'],
+] as const;
+const assessmentLabels = {
+  verified: '출처 범위 확인', observed: '기록 있음', reference: '참고 자료',
+  queryable: '조회 가능', missing: '연결 자료 없음', unavailable: '자료 조회 불가',
+} as const;
 
 const factRows = [
   { field: 'district', label: '관할' },
@@ -18,9 +29,10 @@ type SiteSourceMatrixProps = {
   busy: boolean;
   inspectableIds: ReadonlySet<string>;
   onInspect: (id: string, opener: HTMLButtonElement) => void;
+  projectEvidence?: Readonly<Record<string, SiteSource>>;
 };
 
-export function SiteSourceMatrix({ source, busy, inspectableIds, onInspect }: SiteSourceMatrixProps) {
+export function SiteSourceMatrix({ source, busy, inspectableIds, onInspect, projectEvidence }: SiteSourceMatrixProps) {
   const [ids, setIds] = useState<string[]>([]);
   const choices = matrixCandidates(source);
   const rows = matrixSelection(source, ids);
@@ -33,16 +45,32 @@ export function SiteSourceMatrix({ source, busy, inspectableIds, onInspect }: Si
           ? [...previous, row.site_id] : previous.filter(id => id !== row.site_id))} />{name(row)}</label>)}
     </fieldset>}
     {!rows.length ? <p role="status">{choices.length < 2 ? '현재 원천에 서로 다른 후보가 2개 미만입니다. 비교 가능한 후보 자료를 추가 확보해야 합니다.' : '후보 2~3개를 선택하면 비교표를 표시합니다.'}</p> : <>
-      <p role="status">현재 정량 비교 가능한 항목 없음 · 공개 가능한 사실 검토와 필요한 자료 확인은 계속할 수 있습니다.</p>
-      <SiteSourceMatrixTable source={source} rows={rows} busy={busy} inspectableIds={inspectableIds} onInspect={onInspect} />
+      <SiteSourceMatrixTable source={source} rows={rows} busy={busy} inspectableIds={inspectableIds} onInspect={onInspect} projectEvidence={projectEvidence} />
       <p>이 표는 조회한 후보 목록을 비교합니다. 공식 사업 경계와 인가 내용은 사업별 원문에서 확인하세요.</p>
     </>}
   </section>;
 }
 
-export function SiteSourceMatrixTable({ source, rows, busy, inspectableIds, onInspect }: SiteSourceMatrixProps & {
+export function SiteSourceMatrixTable({ source, rows, busy, inspectableIds, onInspect, projectEvidence }: SiteSourceMatrixProps & {
   rows: NonNullable<SiteSource['records']>;
 }) {
+  const projects = rows.map(row => {
+    const candidate = projectEvidence?.[row.site_id];
+    const project = candidate?.project_review;
+    const binding = project?.assessment_binding;
+    const selected = candidate?.records?.length === 1 ? candidate.records[0] : undefined;
+    if (!candidate || !selected || !binding || !project || candidate.mode !== 'recorded' ||
+        !['ready', 'partial', 'missing_fields'].includes(candidate.state) ||
+        Object.values(candidate.freshness).includes('stale') ||
+        [row, selected, candidate, source].some(item => evidenceRightsRestricted(item.usage_rights)) ||
+        selected.site_id !== row.site_id || selected.version !== row.version ||
+        binding.site_id !== row.site_id || binding.site_version !== row.version ||
+        binding.catalog_id !== project.catalog_id || project.basic_information?.catalog_edition !== binding.catalog_edition ||
+        binding.source_snapshot !== candidate.snapshot_id || binding.source_version !== candidate.source_version) return null;
+    return project;
+  });
+  const edition = projects[0]?.basic_information?.catalog_edition;
+  const comparableSupply = !!edition && projects.every(project => project?.basic_information?.catalog_edition === edition);
   return <div style={{ overflowX: 'auto' }}><table><caption>서로 다른 사업지의 자료 준비도 · 투자 순위 없음</caption>
     <thead><tr><th scope="col">확인 항목</th>{rows.map(row => <th scope="col" key={row.site_id}>{name(row)}</th>)}</tr></thead>
     <tbody>
@@ -54,10 +82,18 @@ export function SiteSourceMatrixTable({ source, rows, busy, inspectableIds, onIn
           return <td key={row.site_id}>{text || '미확인'}</td>;
         })}
       </tr>)}
-      {['공식 사업 식별', '공간 범위', '적용 인가판본', '계산에 사용할 자료'].map(label => <tr key={label}><th scope="row">{label}</th>{rows.map(row => <td key={row.site_id}>미확인 · 개별 근거 확인 필요</td>)}</tr>)}
-      <tr><th scope="row">법적 적용성</th>{rows.map(row => <td key={row.site_id}>자동 법적 판정 꺼짐 · 법적 상한 미확인</td>)}</tr>
-      <tr><th scope="row">가정 시나리오</th>{rows.map(row => <td key={row.site_id}>이 표에서 계산하지 않음 · 별도 가정 검토</td>)}</tr>
-      <tr><th scope="row">정량 지표</th>{rows.map(row => { const cell = matrixQuantitativeCell(source, row.site_id); return <td key={row.site_id}>
+      {assessmentRows.map(([key, label]) => <tr key={key}><th scope="row">{label}</th>{rows.map((row, index) => {
+        const assessment = projects[index]?.assessment?.[key];
+        return <td key={row.site_id}>{assessment ? <>{assessmentLabels[assessment.status]} · {reasonLabel(assessment.reason)}</>
+          : '사업별 근거 미연결'}</td>;
+      })}</tr>)}
+      <tr><th scope="row">카탈로그 공급 예정 세대수</th>{rows.map((row, index) => {
+        const project = projects[index];
+        const value = project?.basic_information?.fields['공급 예정 세대수'];
+        if (comparableSupply) return <td key={row.site_id}>{value && /^\d+$/.test(value) && Number(value) > 0
+          ? `${Number(value).toLocaleString('ko-KR')}세대 · ${project?.catalog_date}`
+          : value && /^0+$/.test(value) ? '0 표기 · 실제 수량 미확인' : '미확인'}</td>;
+        const cell = matrixQuantitativeCell(source, row.site_id); return <td key={row.site_id}>
         <strong>비교불가</strong><p>{cell.reason}</p><p><strong>다음 확인:</strong> {cell.next}</p>
         <details><summary>{name(row)} 정량 셀 확인 조건</summary><p>제한된 값·원문·직접 주소는 제공하지 않습니다.</p></details>
       </td>; })}</tr>

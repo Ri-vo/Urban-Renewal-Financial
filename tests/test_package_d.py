@@ -132,6 +132,118 @@ def test_non_redevelopment_project_does_not_get_fixed_rule_type(monkeypatch):
     assert request['plan']['total_units'] is None
 
 
+def test_real_registry_identity_is_bound_independently_from_approval_and_scope(monkeypatch):
+    from services.review_ui.project_review import inspect_project, build_project
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    inspection, request = inspect_project(CATALOG_EDITION + ':1481')
+    source = inspection['response']
+    view = build_project(source, request).view()
+    claims = view['claim_boundary']
+    assert source['project_review']['registry_identity']['official_project_id'] == 'BARA_0000000000524'
+    assert claims['axes']['official_identity']['state'] == 'eligible'
+    assert claims['axes']['administrative_edition']['state'] == 'limited'
+    assert claims['axes']['spatial']['state'] != 'eligible'
+    assert claims['axes']['legal_applicability']['source']
+    assert claims['axes']['legal_applicability']['state'] == 'blocked'
+    assert claims['legal_rule_active'] is False
+    assert claims['legal_threshold'] is None
+    assert 'verified_site_identity' not in claims
+
+    source['project_review']['assessment_binding']['catalog_edition'] = 'another-edition'
+    invalid = build_project(source, request).view()['claim_boundary']
+    assert invalid['axes']['official_identity']['state'] == 'unknown'
+    assert invalid['axes']['legal_applicability']['source'] == []
+
+
+def test_catalog_quantity_is_a_partial_scenario_only_for_current_run(monkeypatch):
+    from services.review_ui.project_review import inspect_project, build_project
+    from services.x1_consumer.pipeline import Pipeline
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    inspection, request = inspect_project(CATALOG_EDITION + ':1566')
+    pipeline = build_project(inspection['response'], request)
+    assert pipeline.view()['claim_boundary']['axes']['scenario']['state'] == 'blocked'
+    pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+    view = pipeline.view()
+    assert int(view['result']['quantity']['values']['total_units']) == 1206
+    assert view['result']['quantity']['values']['general_sale_units'] is None
+    assert view['result']['periods'] is None
+    assert view['claim_boundary']['axes']['scenario']['reason'] == 'partial_scenario_available'
+    assert view['claim_boundary']['axes']['finance_input']['state'] == 'unknown'
+
+
+def test_catalog_zero_is_retained_and_initial_plan_has_no_quantity(monkeypatch):
+    from services.review_ui.project_review import inspect_project
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
+    inspection, request = inspect_project(CATALOG_EDITION + ':987')
+    project = inspection['response']['project_review']
+    assert project['basic_information']['fields']['공급 예정 세대수'] == '0'
+    assert project['assessment']['planning']['reason'] == 'catalog_supply_zero_unresolved'
+    assert request['plan']['total_units'] is None
+
+
+def test_authority_conflict_blocks_project_claims_and_seed_inputs(monkeypatch):
+    from services.review_ui.atlas_catalog import lookup
+    from services.review_ui.project_review import build_project, inspect_project
+    from services.data_adapter.service import digest
+    cid = CATALOG_EDITION + ':1481'
+    catalog = lookup(cid)
+    binding = dict(site_id='reviewed', official_project_id='another-id',
+                   official_authority='Incheon municipal project registry',
+                   catalog_raw_digest=digest(catalog['raw_fields']), evidence_snapshot='retained',
+                   identity_url='https://renewal.incheon.go.kr/')
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'postgres')
+    monkeypatch.setattr('services.review_ui.project_review.project_evidence', lambda _: (
+        catalog, dict(binding=binding, fields={}, observations=[], notices=[])))
+    inspection, request = inspect_project(cid)
+    view = build_project(inspection['response'], request).view()
+    claims = view['claim_boundary']
+    assert view['screening_input']['source_conflict'] is True
+    assert claims['axes']['official_identity']['reason'] == 'project_identity_conflict'
+    assert 'reviewed_project_binding' not in claims
+    assert 'verified_site_identity' not in claims
+    binding['official_authority'] = 'Another city'
+    inspection, request = inspect_project(cid)
+    claims = build_project(inspection['response'], request).view()['claim_boundary']
+    assert claims['axes']['official_identity']['state'] == 'eligible'
+    assert 'reviewed_project_binding' in claims
+
+
+def test_spatial_pointer_change_invalidates_cached_project_aggregation(monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'postgres')
+    monkeypatch.setenv('URF_SOURCE_GEO_POSTGRES_DSN', 'fixture')
+    monkeypatch.delenv('URF_IDENTIFICATION_SNAPSHOT_FILE', raising=False)
+    monkeypatch.setattr(identification, '_revision', lambda _: 1)
+    cid = CATALOG_EDITION + ':495'
+    active = ['parcel-before']
+
+    @contextmanager
+    def connect():
+        yield SimpleNamespace(execute=lambda *args: SimpleNamespace(
+            fetchall=lambda: [('parcel:11', active[0], 'observed')]))
+
+    loads = []
+    def load(edition):
+        loads.append(active[0])
+        return dict(catalog_editions=[edition], results=[], by_catalog={},
+                    dependency_key=(1, (('parcel:11', active[0], 'observed'),)),
+                    spatial_locations={cid: {'parcel_edition': active[0]}})
+
+    monkeypatch.setattr('services.review_ui.source_geo_postgres.connection', connect)
+    monkeypatch.setattr(identification, '_load', load)
+    identification._cache.clear()
+    try:
+        one = identification.project_relationships(cid)
+        assert identification.project_relationships(cid) == one
+        active[0] = 'parcel-after'
+        assert identification.project_relationships(cid)['location']['parcel_edition'] == 'parcel-after'
+        assert one['location']['parcel_edition'] == 'parcel-before'
+        assert loads == ['parcel-before', 'parcel-after']
+    finally:
+        identification._cache.clear()
+
+
 def test_detailed_research_projects_preserve_initial_inputs(monkeypatch):
     from services.review_ui.project_review import inspect_project, build_project
     from services.source_geo.redevelopment_seed import reviewed_seed

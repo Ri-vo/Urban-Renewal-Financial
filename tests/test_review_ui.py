@@ -101,9 +101,13 @@ class ReviewUiTests(unittest.TestCase):
         self.assertEqual(empty['project_review']['observations'], [])
         self.assertEqual(inspect_source(site_id=empty['records'][0]['site_id']), empty)
         catalog_session = self.api('/api/review/sessions', select(empty))
-        self.assertIsNone(catalog_session['view']['request']['plan']['total_units'])
+        catalog_plan = catalog_session['view']['request']['plan']
+        self.assertEqual(catalog_plan['total_units'], 315)
+        self.assertIsNone(catalog_plan['allocations']['general_sale'])
         self.assertIsNone(catalog_session['view']['request']['scenario']['price_rows'])
-        self.assertEqual(self.command(catalog_session, 'calculate')['view']['result']['status'], 'blocked_missing_inputs')
+        catalog_result = self.command(catalog_session, 'calculate')['view']
+        self.assertEqual(catalog_result['result']['status'], 'blocked_missing_inputs')
+        self.assertEqual(catalog_result['claim_boundary']['axes']['scenario']['reason'], 'partial_scenario_available')
         for unsupported_query in ({'catalog_id': f'{CATALOG_EDITION}:99999'}, {'site_id': 'seoul:OA-22856:1'}):
             with self.assertRaises(HTTPError) as unsupported:
                 inspect_source(**unsupported_query)
@@ -120,6 +124,15 @@ class ReviewUiTests(unittest.TestCase):
         first = self.api('/api/review/sessions', select(gocheok))
         second = self.api('/api/review/sessions', select(sindang))
         initial = first['view']['request']
+        first_screening = first['view']['screening_input']
+        self.assertEqual(first_screening['jurisdiction_code'], '11530')
+        self.assertEqual(first_screening['areas']['building_footprint_m2']['value'], '6820.3287')
+        self.assertTrue(first_screening['areas']['legal_site_area_m2']['legal_definition'].startswith('historical_notice:'))
+        self.assertEqual(first_screening['parcel_ids'], [])
+        second_screening = second['view']['screening_input']
+        self.assertEqual(second_screening['areas']['recorded_zone_area_m2']['value'], '63893.4')
+        self.assertNotIn('legal_site_area_m2', second_screening['areas'])
+        self.assertEqual(second_screening['parcel_ids'], [])
         self.assertEqual(initial['plan']['areas']['building_footprint_m2'], '6820.3287')
         self.assertEqual(initial['plan']['areas']['legal_site_area_m2'], '33672.80')
         self.assertEqual(initial['plan']['areas']['observed_total_gfa_m2'], '147240.4031')
@@ -138,8 +151,13 @@ class ReviewUiTests(unittest.TestCase):
             self.assertEqual(reply['result']['status'], 'blocked_missing_inputs')
             self.assertIsNone(reply['result']['periods'])
             self.assertEqual(reply['legal_status'], 'needs_expert')
-            self.assertIsNone(reply['claim_boundary']['legal_threshold'])
-            self.assertNotIn('verified_site_identity', reply['claim_boundary'])
+            claims = reply['claim_boundary']
+            self.assertIsNone(claims['legal_threshold'])
+            self.assertNotIn('verified_site_identity', claims)
+            self.assertEqual(claims['axes']['official_identity']['state'], 'eligible')
+            self.assertEqual(claims['axes']['administrative_edition']['state'], 'limited')
+            self.assertEqual(claims['axes']['legal_applicability']['state'], 'blocked')
+            self.assertEqual(claims['axes']['scenario']['state'], 'limited')
         plan = second['view']['request']['plan']
         self.assertEqual(plan['total_units'], 1426)
         self.assertEqual(plan['allocations'], dict(general_sale=None, member_including_reserved=None, rental=261))

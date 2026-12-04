@@ -11,19 +11,21 @@ const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value)
 
 const assessmentLabels: Record<string, string> = {
   catalog: '카탈로그', identity: '사업지 연결', spatial: '공간', planning: '개발 계획',
-  approval: '인가·고시', construction: '공사비·도급', finance: '금융', pf: 'PF 공시', market: '시장',
+  approval: '인가·고시', legal: '법적 검토 자료', construction: '공사비·도급', finance: '금융', pf: 'PF 공시', market: '시장',
 };
-const assessmentStatus = { observed: '기록 있음', reference: '참고 자료 있음',
+const assessmentStatus = { verified: '출처 범위에서 확인', observed: '기록 있음', reference: '참고 자료 있음',
   queryable: '지역 기준 조회 가능', missing: '연결 자료 없음', unavailable: '조회 불가' };
 const assessmentCoverage: Record<string, string> = {
   partial: '일부 자료 조회 실패', catalog_row: '카탈로그 해당 행', record_scope: '문서 기록 범위', reviewed_project: '검토된 사업 연결',
   candidate_records: '후보 범위', reference_records: '참고 기록 범위', linked_records: '연결 자료 범위',
   coverage_checked_on_query: '시장 자료 범위는 분석 시 확인', unchecked: '범위 미조회',
+  source_scoped_identity: '선택한 목록 행과 기관 사업 기록의 연결',
 };
 
-export function ProjectEvidenceStatus({ project }: { project: ProjectReview }) {
+export function ProjectEvidenceStatus({ project, axes }: { project: ProjectReview; axes?: string[] }) {
   if (!project.assessment) return null;
-  return <dl className="cv-project-facts">{Object.entries(project.assessment).map(([key, row]) => {
+  const assessments = Object.entries(project.assessment).filter(([key]) => !axes || axes.includes(key));
+  return <dl className="cv-project-facts">{assessments.map(([key, row]) => {
     const dates = [...new Set(row.sources.map(source => source.reference_date).filter(Boolean))].sort();
     return <div key={key}><dt>{assessmentLabels[key] ?? key}</dt>
       <dd><strong>{assessmentStatus[row.status]}</strong> · {reasonLabel(row.reason)}
@@ -45,10 +47,11 @@ export function ProjectEvidenceStatus({ project }: { project: ProjectReview }) {
 export function ProjectReviewEvidence({ project, page, session }: {
   project: ProjectReview; page: 'screening' | 'spatial' | 'finance'; session?: Session | null;
 }) {
-  const identityUrl = evidenceUrl(project.identity_url);
+  const identityUrl = !project.identity_conflict && evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
   if (page === 'screening') return <section className="cv-surface peak-stack" aria-label="사업지 검토 자료">
     <h3 className="cv-h2">사업지 검토 자료</h3>
-    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a> : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
+    <p>{identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업지 기록</a>
+      : project.identity_conflict ? '공식 사업 식별 자료 충돌' : '공식 사업지 기록 미확인'} · 전국 카탈로그 기준일 {project.catalog_date}</p>
     <p>공식 필지 소속, 현재 인가 내용과 금융 약정은 별도 확인이 필요합니다.</p>
     <ProjectEvidenceStatus project={project} />
   </section>;
@@ -62,6 +65,8 @@ export function ProjectReviewEvidence({ project, page, session }: {
       <p>카탈로그 공급 예정 {project.basic_information.fields['공급 예정 세대수']}세대 · {project.catalog_date}
         {evidenceUrl(project.basic_information.source_url) && <> · <a href={project.basic_information.source_url}
           target="_blank" rel="noopener noreferrer">카탈로그 원천</a></>}</p>}
+    {page === 'spatial' && project.vicinity && <p>카탈로그 지번 참고 · {project.vicinity}</p>}
+    <ProjectEvidenceStatus project={project} axes={page === 'spatial' ? ['spatial', 'planning'] : ['finance', 'construction', 'pf']} />
     {rows.length === 0 && <p>연결된 상세 문서 수치가 없습니다.</p>}
     <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
       <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>

@@ -25,6 +25,18 @@ def _revision(db):
     return db.execute('SELECT revision FROM evidence.identification_revision WHERE singleton').fetchone()[0]
 
 
+def _database_dependency(db):
+    revision = _revision(db)
+    if revision is None:
+        return None, ()
+    rows = db.execute("""SELECT a.scope,a.snapshot_id,s.status
+        FROM geo.planning_active_edition a
+        JOIN evidence.source_snapshots s USING(snapshot_id)
+        WHERE a.scope='catalog' OR a.scope LIKE 'parcel:%%'
+        ORDER BY a.scope""").fetchall()
+    return revision, tuple(rows)
+
+
 def _dependency(path):
     if path:
         try:
@@ -37,7 +49,7 @@ def _dependency(path):
         from .atlas_parcels import InventoryUnavailable
         try:
             with connection() as db:
-                return _revision(db)
+                return _database_dependency(db)
         except InventoryUnavailable:
             return 'unavailable'
     return None
@@ -53,8 +65,10 @@ def _load(edition):
         with connection() as db:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
             historical = edition == legacy_edition()[0]
-            result = load_and_identify(db, scope=CatalogScope((edition,)), include_r6=historical, include_r8=historical)
-            result['dependency_revision'] = _revision(db)
+            result = load_and_identify(db, scope=CatalogScope((edition,)), include_r6=historical,
+                                       include_r8=historical, include_locations=True)
+            result['dependency_key'] = _database_dependency(db)
+            result['dependency_revision'] = result['dependency_key'][0]
     else:
         return None
     if edition not in result['catalog_editions']:
@@ -78,7 +92,7 @@ def project_relationships(catalog_id):
                 meta = {'snapshot_sha256': sha256(raw).hexdigest() if value else None,
                         'loaded_at': datetime.now(timezone.utc).isoformat(), 'refresh_seconds': _TTL,
                         'dependency_revision': value.get('dependency_revision') if value else None}
-                version = value.get('dependency_revision', dependency) if value and not path else dependency
+                version = value.get('dependency_key', value.get('dependency_revision', dependency)) if value and not path else dependency
                 entry = (now, value, 'ready' if value is not None else 'unavailable', meta, version)
             except Exception as error:
                 category = ('missing' if isinstance(error, FileNotFoundError) else
@@ -101,4 +115,6 @@ def project_relationships(catalog_id):
         entry['candidate_count'] = len(row['candidates'])
         entry['candidate_evidence'] = [match for match in row['candidates'] if match['catalog_id'] == catalog_id]
         relationships.append(entry)
-    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': relationships}
+    location = (result.get('spatial_locations') or {}).get(catalog_id)
+    return {'state': state, 'catalog_edition': edition, **meta, 'relationships': relationships,
+            **({'location': location} if location else {})}

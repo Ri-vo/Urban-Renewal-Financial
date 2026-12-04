@@ -124,7 +124,7 @@ def identify(catalog, observations, resolutions=(), *, zone_actors=None):
     return {'results': results, 'duplicate_observations': duplicates}
 
 
-def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_root=None):
+def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_locations=False, research_root=None):
     """Read R6, PF observations and contractor disclosures in bounded batch queries.
 
     Scope explicitly selects catalog editions; observed source snapshots are retained.
@@ -195,12 +195,16 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
             observation={'project_name': name}, provenance={'snapshot_id': edition}))
     t = perf_counter()
     workbook = {}
+    catalog_location_source = None
+    locations = {}
     if include_r6:
         from services.review_ui.evidence_packets import r6_packets
         from services.review_ui.atlas_catalog import R6
         manifest, registry, source_hashes = r6_packets(db)
         r6_edition = 'molit:15160169:' + registry['snapshot_sha256']
         if r6_edition in scope.editions:
+            if include_locations:
+                catalog_location_source = next(item for item in manifest if item['file'] == 'molit.csv')
             if include_r8:
                 workbook = workbook_refs(manifest, source_hashes, r6_edition)
             records = [{'source_row': number, 'raw': attrs}
@@ -215,6 +219,7 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
                     record_id=str(ordinal), names=(), catalog_ref=cid,
                     prior_candidates=[{'catalog_id': f'{r6_edition}:{peer}'}] if peer is not None else [],
                     source_status=review['status'], provenance=review, observation=review))
+    repository = None
     if include_r8:
         from services.review_ui.evidence_packets import packet_batch
         from services.review_ui.r8_membership import REPORTS, PROJECTION_SHA, R8, PROJECTION, _recorded_repository
@@ -270,6 +275,36 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
                 record_id=f'{site}:{parcel_edition}:{pnu}', names=names, source_status=status,
                 prior_candidates=prior, provenance={'snapshot_id': edition, 'site_key': site,
                 'parcel_edition': parcel_edition, 'boundary_snapshots': [r[0] for r in refs_for_case]}, observation=attrs))
+    if include_locations:
+        from psycopg import Error as DatabaseError
+        from services.review_ui.atlas_parcels import InventoryUnavailable
+        from services.review_ui.atlas_projects import ADDRESS_SOURCE, project_locations
+        from services.review_ui.source_geo_postgres import catalog_snapshot, parcel_refs
+        from services.source_geo.edition_refs import Exact, EditionError
+        for selected in scope.editions:
+            try:
+                with db.transaction():
+                    historical = catalog_location_source and selected == r6_edition
+                    if historical:
+                        source = catalog_location_source
+                        workbook_source = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+                    else:
+                        _, source, _, _ = catalog_snapshot(db, selection=Exact(selected))
+                        workbook_source = None
+                    refs = parcel_refs(db)
+                    editions = {ref.edition_id: ref for ref in refs.values()}
+                    points, _, _ = project_locations(
+                        db, [(number, raw) for edition, number, _, _, _, raw in rows if edition == selected],
+                        source, workbook_source, selected, repository if historical else None, editions=refs)
+                    for number, (point, location) in points.items():
+                        ref = editions[location['parcel_edition']]
+                        locations[f'{selected}:{number}'] = dict(
+                            location, coordinates=json.loads(point)['coordinates'],
+                            parcel_source_snapshot=ref.source_snapshot_id, parcel_sha256=ref.sha256,
+                        )
+            except (InventoryUnavailable, DatabaseError, EditionError):
+                # Optional vicinity reads roll back to a savepoint without hiding other evidence.
+                continue
     timings['evidence_query_validation_seconds'] = round(perf_counter()-t, 4)
     refs = list(dict.fromkeys(o['official_ref'] for o in observations if o.get('official_ref')))
     t = perf_counter()
@@ -283,6 +318,8 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, research_r
                   counts=[{'dataset': d, 'status': st, 'count': n} for (d, st), n in
                           sorted(Counter((r['dataset'], r['status']) for r in result['results']).items())])
     result['by_catalog'] = {}
+    if include_locations:
+        result['spatial_locations'] = locations
     result['by_official'] = {}
     for i, row in enumerate(result['results']):
         for candidate in row['candidates']:

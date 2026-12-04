@@ -93,6 +93,7 @@ def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel
             address, _, sheet, workbook_row = projection[ordinal]
             source = dict(source_edition=f"r6:source:seoul.xlsx:{workbook['sha256']}",
                           source_url=workbook['url'], reference_date=workbook['reference_date'],
+                          source_sha256=workbook['sha256'], retrieved_at=workbook.get('retrieved_at'),
                           source_record=f'{sheet}:{workbook_row}', address=address,
                           basis='seoul_workbook_address')
         else:
@@ -101,6 +102,7 @@ def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel
                 continue
             source = dict(source_edition=snapshot, source_url=catalog_source['url'],
                           reference_date=catalog_source['reference_date'], source_record=str(ordinal),
+                          source_sha256=catalog_source['sha256'], retrieved_at=catalog_source.get('retrieved_at'),
                           address=address, basis='catalog_lot_expression')
         key, kind = address_key(address)
         result[ordinal] = (parcel_regions[region], key[::-1], kind, source)
@@ -136,10 +138,11 @@ def boundaries(db, snapshot, location_bindings):
             for source_id, edition, key in records if source_id.rsplit(':', 1)[1] in cases]
 
 
-def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
+def project_locations(db, rows, catalog_source, workbook, snapshot, membership, *, editions=None):
     if membership is not None and membership.mode != 'recorded':
         membership = None
-    parcel_regions = {region: ref.edition_id for region, ref in parcel_refs(db).items()}
+    editions = parcel_refs(db) if editions is None else editions
+    parcel_regions = {region: ref.edition_id for region, ref in editions.items()}
     projection = address_projection(catalog_source, workbook) if workbook else {}
     signals = address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions)
     bindings = unique_bindings(reviewed_bindings(db, snapshot))
@@ -165,8 +168,13 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership):
                  for row in membership.evidence()}
         for ordinal, edition, pnu, point in db.execute(PARCEL_SQL, params).fetchall():
             fact = facts[ordinal, pnu]
+            reference = next((item for item in fact.provenance if item.kind in (
+                'recorded_parcel_response', 'recorded_reference_response') and item.url), None)
+            retrieved = reference.version if reference and 'T' in reference.version else None
             points[ordinal] = (point, dict(kind='reference', basis='recorded_parcel', pnu=pnu, parcel_edition=edition,
                 source_edition=fact.source_version, source_url=next((item.url for item in fact.provenance if item.url), None),
+                source_document_url=reference.url if reference else None,
+                source_sha256=reference.sha256 if reference else None, retrieved_at=retrieved,
                 reference_date=None, source_record=fact.site_id, address=None))
     return points, bindings, linked
 

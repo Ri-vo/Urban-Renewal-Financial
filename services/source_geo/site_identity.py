@@ -5,9 +5,34 @@ Candidate name signals are retrieval hints and never establish identity.
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Literal
+from urllib.parse import parse_qs, urlsplit
 
 from domain.korean_identifiers import jurisdiction_key, project_name_keys
 from services.data_adapter.service import digest
+
+
+def project_authority(evidence):
+    """Canonical registry namespace, including the retained Seoul crosswalk."""
+    authority = evidence.get('official_authority') or evidence.get('authority')
+    if authority:
+        key = authority.strip().casefold()
+        return 'seoul' if key in ('seoul', 'seoul_cleanup', 'seoul-cleanup', 'seoul cleanup municipal project registry') else key
+    url = urlsplit(evidence.get('identity_url') or '')
+    official = evidence.get('official_project_id')
+    if (official and url.scheme == 'https' and url.hostname == 'cleanup.seoul.go.kr'
+            and parse_qs(url.query).get('cafeId') == [official]):
+        return 'seoul'
+    return None
+
+
+def project_identifiers_conflict(*evidence):
+    identifiers = defaultdict(set)
+    for item in evidence:
+        authority = project_authority(item)
+        identifier = item.get('official_project_id')
+        if authority and identifier:
+            identifiers[authority].add(identifier)
+    return any(len(values) > 1 for values in identifiers.values())
 
 
 # Common province abbreviations retain the administrative hierarchy.
@@ -108,10 +133,10 @@ def resolve_sites(db, refs, *, scope):
             links = by_site.get(ref.value, ())
         else:
             links = [link for link in by_official.get(ref.value, ())
-                     if link['evidence'].get('official_authority') in (None, ref.authority)]
+                     if project_authority(link['evidence']) in (None, ref.authority)]
         verified = [link for link in links if link['relation_status'] == 'reviewed_project_identity']
         authority_unknown = ref.namespace == 'official' and any(
-            not link['evidence'].get('official_authority') for link in verified)
+            not project_authority(link['evidence']) for link in verified)
         if any(link['catalog_raw'] is None or not link['evidence'].get('catalog_raw_digest') or
                digest(link['catalog_raw']) != link['evidence']['catalog_raw_digest'] for link in verified):
             raise ValueError('identity_integrity_mismatch')
@@ -216,7 +241,11 @@ def pf_site_ids(db, identifier):
 
 def pf_official_links(db, sites):
     rows = db.execute("""SELECT l.site_key,l.attributes->>'official_project_id',l.source_key,
-            l.attributes->>'evidence_snapshot',l.attributes->>'catalog_raw_digest',p.attributes
+            l.attributes->>'evidence_snapshot',l.attributes->>'catalog_raw_digest',p.attributes,l.attributes,
+            ARRAY(SELECT other.attributes FROM catalog.site_identity_links other
+                  WHERE other.snapshot_id=l.snapshot_id AND other.site_key<>l.site_key
+                    AND other.relation_status='reviewed_project_identity'
+                    AND other.attributes->>'official_project_id'=l.attributes->>'official_project_id')
         FROM catalog.site_identity_links l JOIN catalog.redevelopment_projects p
           ON p.snapshot_id=l.snapshot_id AND l.source_key=p.snapshot_id || ':' || p.source_row::text
         JOIN evidence.source_snapshots s ON s.snapshot_id=l.snapshot_id
@@ -228,8 +257,13 @@ def pf_official_links(db, sites):
               AND other.relation_status='reviewed_project_identity' AND other.site_key<>l.site_key
           )
         ORDER BY l.site_key,l.source_key""", (sites,)).fetchall()
-    return [(site, official, catalog, snapshot, raw_digest) for site, official, catalog, snapshot, raw_digest, raw in rows
-            if raw_digest and digest(raw) == raw_digest]
+    result = []
+    for site, official, catalog, snapshot, raw_digest, raw, attrs, peers in rows:
+        authority = project_authority(attrs)
+        if raw_digest and digest(raw) == raw_digest and not any(
+                project_authority(peer) == authority for peer in peers):
+            result.append((site, official, catalog, snapshot, raw_digest))
+    return result
 
 
 def pf_official_sites(db, official):

@@ -194,15 +194,26 @@ const retainedApproval = z.object({
   })).optional(),
 });
 const projectAssessment = z.object({
-  status: z.enum(['observed', 'reference', 'queryable', 'missing', 'unavailable']),
+  status: z.enum(['verified', 'observed', 'reference', 'queryable', 'missing', 'unavailable']),
   reason: id, coverage: id, use: id, count: counter.nullable(),
   sources: z.array(z.object({
     source_url: z.string().optional(), source_version: id.optional(), reference_date: z.string().optional(),
     source_record_id: id.optional(), source_id: id.optional(), relationship: z.string().optional(),
+    source_sha256: snapshot.optional(), parcel_edition: id.optional(),
   })),
 });
 const projectReview = z.object({
   assessment: z.record(z.string(), projectAssessment).optional(),
+  identity_conflict: z.boolean().optional(),
+  assessment_binding: z.object({
+    catalog_id: id, catalog_edition: id, site_id: id, site_version: id,
+    source_version: id, source_snapshot: snapshot, assessment_digest: snapshot,
+  }).optional(),
+  registry_identity: z.object({
+    official_project_id: id, authority: id, scope: id, reference_date: evidenceDate,
+    source_url: officialUrl, source_sha256: snapshot, source_event: id, edition: id,
+  }).optional(),
+  vicinity: z.string().optional(),
   catalog_id: id, key: id, official_project_id: id.nullable(),
   identity_url: officialUrl.nullable(), catalog_date: evidenceDate, status: z.enum(['partial', 'catalog_only']),
   spatial: z.array(projectObservation), finance: z.array(projectObservation),
@@ -295,6 +306,10 @@ export const claimSchema = z.looseObject({
   legal_threshold: z.null(),
   source_state: sourceState,
   mode, usage_rights: id,
+  analytical_capabilities: z.object({
+    supply_quantity: z.boolean(), sale_allocation: z.boolean(), revenue: z.boolean(),
+    partial_financial_analysis: z.boolean(), cash_flow: z.boolean(),
+  }).optional(),
   axes: z.object({
     catalog: claimAxis, official_identity: claimAxis, spatial: claimAxis,
     administrative_edition: claimAxis, legal_applicability: claimAxis,

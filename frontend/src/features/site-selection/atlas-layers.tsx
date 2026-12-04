@@ -353,10 +353,46 @@ export function useAtlasReferenceTiles(active: boolean) {
   return active && enabled;
 }
 
-export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string, version = '') {
+const layerGroups = [
+  { id: 'land', name: '토지 이용', description: '용도지역 · 지구단위계획 · 필지',
+    parcels: true, buildings: false, administrative: false, projects: false, planning: ['LT_C_UQ111', 'LT_C_UPISUQ161'] },
+  { id: 'constraints', name: '개발 제약', description: '고도·경관지구 · 지구단위계획 · 용도지역',
+    parcels: false, buildings: false, administrative: false, projects: false, planning: ['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161'] },
+  { id: 'redevelopment', name: '정비사업', description: '사업지 위치 · 행정경계 · 필지',
+    parcels: true, buildings: false, administrative: true, projects: true, planning: [] },
+  { id: 'inventory', name: '공간 현황', description: '필지 · 건물 윤곽 · 행정경계',
+    parcels: true, buildings: true, administrative: true, projects: false, planning: [] },
+] as const;
+
+function LayerThumbnail({ group }: { group: typeof layerGroups[number]['id'] }) {
+  return <svg className="atlas-layer-thumbnail" viewBox="0 0 100 45" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="100" height="45" fill="#ebe9e1" />
+    <path d="M0 7 21 15 45 12 66 21 100 10M17 45 31 27 43 21 59 0M81 45 67 31 60 21"
+      fill="none" stroke="#fcfbf8" strokeWidth="4" />
+    {(group === 'land' || group === 'constraints') && <>
+      <path d="M0 0H46L39 12 22 14 0 6Z" fill="#c8cda0" />
+      <path d="m32 28 13-6 16 3 14 19H20Z" fill="#eac399" />
+      <path d="m53 10 9-10h38v9L66 19Z" fill="#ddbaae" />
+      <path d="m54 12 12 7 21-8 3 17-23 8-12-11Z" fill="none" stroke="#805d83" strokeDasharray="3 2" />
+    </>}
+    {(group === 'land' || group === 'inventory' || group === 'redevelopment') &&
+      <path d="m0 22 19 7 7-11 11-3M3 10 0 23M12 13 7 25M23 16 18 27M38 30l9 15m-1-21 11 21m-26-2 30-12m24-12 15 8m-22-5 5 15m11-22 6 5m-16 13 16-8m-17 12 17 4"
+        fill="none" stroke="#a99a89" strokeWidth=".65" />}
+    {group === 'constraints' && <path d="m9 17 16 4 19-5 16 9 14 19H46L5 31Z" fill="#9a6d91" fillOpacity=".48" stroke="#805d83" />}
+    {(group === 'inventory' || group === 'redevelopment') &&
+      <path d="M9 0 28 20 53 27 71 24 96 45" fill="none" stroke="#746f61" strokeDasharray="3 2" />}
+    {group === 'inventory' && <path d="m18 30 7 2-3 5-8-2Zm25 2 8-4 3 5-8 4Zm34-26 12-3 1 4-12 4Zm8 16 11-4 2 5-12 4Z" fill="#766d63" />}
+    {group === 'redevelopment' && <g fill="#805035" stroke="#fff8f2" strokeWidth="1.6">
+      <circle cx="23" cy="12" r="4" /><circle cx="49" cy="29" r="5" /><circle cx="79" cy="15" r="4" />
+    </g>}
+  </svg>;
+}
+
+export function useAtlasLayers(active: boolean, currentViewport: Viewport | null, _siteId?: string, version = '', projectsEnabled = true) {
   const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(true);
   const [showAdministrative, setShowAdministrative] = useState(true);
+  const [showProjects, setShowProjects] = useState(true);
   const [showParcels, setShowParcels] = useState(true);
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer[]>(['LT_C_UQ111']);
   const viewport = useMemo(() => active && currentViewport ? currentViewport : null,
@@ -389,14 +425,25 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
   })), [displayedAdministrative]);
   return {
     frame,
-    controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
-      <h3 id="atlas-layer-title">레이어</h3>
-      <div role="group" aria-label="지도 표시 방식">
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(true); setSelectedPlanning(['LT_C_UQ111']); }}>기본 지도</button>
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(false); setSelectedPlanning(Object.keys(planningLayers) as PlanningLayer[]); }}>도시계획</button>
-        <button type="button" className="peak-button" onClick={() => { setShowAdministrative(true); setShowParcels(true); setShowBuildings(true); setSelectedPlanning([]); }}>필지 분석</button>
+    controls: <section className="atlas-layer-controls" aria-label="지도 레이어">
+      <div className="atlas-layer-groups" role="group" aria-label="목적별 지도 레이어">
+        {layerGroups.filter(group => projectsEnabled || !group.projects).map(group => {
+          const selected = group.administrative === showAdministrative && group.parcels === showParcels &&
+            group.buildings === showBuildings && (!projectsEnabled || group.projects === showProjects) &&
+            group.planning.length === selectedPlanning.length && group.planning.every(layer => selectedPlanning.includes(layer));
+          return <button type="button" key={group.id} title={group.description} aria-pressed={selected}
+            onClick={() => {
+              setShowAdministrative(group.administrative); setShowParcels(group.parcels);
+              setShowBuildings(group.buildings); setShowProjects(group.projects); setSelectedPlanning([...group.planning]);
+            }}><LayerThumbnail group={group.id} /><span>{group.name}</span><span className="peak-sr-only"> · {group.description}</span></button>;
+        })}
       </div>
+      <details className="atlas-layer-advanced">
+        <summary>개별 레이어 · 조회 상태</summary>
+        <div className="cv-layer-panel">
       <ul>
+        {projectsEnabled && <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showProjects}
+          onChange={event => setShowProjects(event.currentTarget.checked)} /> 정비사업 위치</label></li>}
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
           onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
           {showAdministrative && <p className="cv-tech" role="status">{!viewport ? '지도 범위 없음' :
@@ -421,6 +468,19 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
         <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showParcels}
           onChange={event => setShowParcels(event.currentTarget.checked)} /> 일반 필지 {showParcels && viewport && viewport.zoom < 15 ? '· 확대하면 표시' : ''}</label></li>
       </ul>
+        </div>
+      </details>
+      {viewport && <div className="atlas-layer-health" aria-label="지도 자료 상태">
+        {showAdministrative && (administrative === null || administrative?.state === 'partial' || administrative?.state === 'outside') &&
+          <span>행정경계 · {administrative === null ? '실패' : administrative.state === 'partial' ? '일부' : '지원 범위 밖'}</span>}
+        {([[showBuildings && eligible('buildings'), '건물', building],
+          ...keys.map((key, i) => [selectedPlanning.includes(key) && eligible(key), planningLayers[key], requests[i].data] as const)] as const)
+          .map(([enabled, label, data]) => {
+            if (!enabled) return null;
+            const badge = layerBadge(viewport, data);
+            return badge.label === '조회 완료' ? null : <span key={label} className={'cv-tone-' + badge.tone}>{label} · {badge.label}</span>;
+          })}
+      </div>}
       {showAdministrative && (administrative === null || (administrative?.state === 'unavailable' || administrative?.state === 'query_failed')) &&
         <button type="button" className="peak-button" onClick={administrativeRequest.retry}>행정경계 다시 조회</button>}
       {showBuildings && (building === null || ['unavailable', 'query_failed'].includes(building?.state ?? '')) && <button type="button" className="peak-button" onClick={buildingRequest.retry}>건물 다시 조회</button>}
@@ -441,6 +501,7 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
       {keys.map((key, i) => <span key={key}>{layerStatus(planningLayers[key], selectedPlanning.includes(key), viewport, requests[i].data)}</span>)}
     </>,
     showParcels,
+    showProjects,
     administrative: displayedAdministrative?.geometry,
     administrativeLabels,
     buildings: displayedBuilding?.geometry,

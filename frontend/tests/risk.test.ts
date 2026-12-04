@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { riskRunRequest, salePriceScope } from '../src/features/risk/risk-contract';
+import { baselineRiskValue, riskRunRequest, riskUnit, salePriceScope } from '../src/features/risk/risk-contract';
 import type { Session } from '../src/contracts';
 import { percentageFraction, percentageText } from '../src/features/risk/ReverseUnderwriting';
 import { riskChange, riskValues } from '../src/features/risk/risk-input';
@@ -125,4 +125,20 @@ test('footprint assumptions stay separate from the comparison baseline and undo 
   assert.equal(original.plan.evidence_status, 'observed');
   assert.equal((b2.plan.areas as {other: string}).other, 'kept');
   assert.equal(planFootprint(original), '100'); // an undo restores the original snapshot, not the comparison baseline
+});
+
+test('#302 an explicit construction total varies the whole-KRW total, never the absent rate', () => {
+  const view = (request: Record<string, unknown>) => ({ view: { request: { scenario: {}, finance: {}, ...request } } }) as unknown as Session;
+  const total = view({ scenario: { construction_rate_krw_m2: null },
+    p33_construction_total: { value: 580, unit: 'KRW', status: 'assumed', as_of: '2026-11-05', note: 'n' } });
+  const rate = view({ scenario: { construction_rate_krw_m2: '0.02' } });
+  assert.equal(riskUnit(total, 'construction_cost'), 'KRW');
+  assert.equal(baselineRiskValue(total, 'construction_cost'), 580);
+  assert.equal(riskUnit(rate, 'construction_cost'), 'KRW/m2');
+  assert.equal(baselineRiskValue(rate, 'construction_cost'), '0.02');
+  // +10% of 580 KRW = 638 KRW; 0% keeps 580. Rate basis: 0.02 x 1.1 = 0.022 KRW/m2.
+  assert.deepEqual(riskValues('10, 0', 'construction_cost', 'percent', 580, 'KRW'), [638, 580]);
+  assert.deepEqual(riskValues('10', 'construction_cost', 'percent', '0.02', 'KRW/m2'), ['0.022']);
+  // 591 x 1.05 = 620.55 is not a whole won: refused instead of rounded.
+  assert.equal(riskValues('5', 'construction_cost', 'percent', 591, 'KRW'), null);
 });

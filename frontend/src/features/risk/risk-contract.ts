@@ -75,6 +75,12 @@ export type RiskVariable = z.infer<typeof axes>;
 
 export const riskUnits = { sale_price: 'KRW/unit', construction_cost: 'KRW/m2', interest_rate: 'bps_per_year', loan_limit: 'KRW' } as const;
 
+const constructionTotal = z.object({ p33_construction_total: z.object({ value: counter }) });
+/** Construction cost varies the baseline's own pricing basis: an explicit KRW total or the KRW/m2 rate. */
+export function riskUnit(session: Session, variable: RiskVariable) {
+  return variable === 'construction_cost' && session.view.request.p33_construction_total != null ? 'KRW' : riskUnits[variable];
+}
+
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -142,7 +148,7 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
   const runIds = new Set([baseline.run_id]);
   const fixedBinding = comparisonBindingFields.filter(key => !['quantity_hash', 'scenario_hash', 'input_hash'].includes(key));
   return group.points.length === request.values.length && group.points.every((point, index) => {
-    if (point.value !== request.values[index] || point.unit !== riskUnits[request.variable] ||
+    if (point.value !== request.values[index] || point.unit !== riskUnit(session, request.variable) ||
         (point.baseline_value !== null && point.baseline_value !== original)) return false;
     if (point.run_id !== null) {
       if (runIds.has(point.run_id)) return false;
@@ -196,7 +202,9 @@ export function baselineRiskValue(session: Session, variable: RiskVariable) {
   const { scenario, finance } = session.view.request;
   switch (variable) {
     case 'sale_price': return saleInput.safeParse(scenario).data?.price_rows[0].price_krw ?? null;
-    case 'construction_cost': return costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
+    case 'construction_cost': return riskUnit(session, variable) === 'KRW'
+      ? constructionTotal.safeParse(session.view.request).data?.p33_construction_total.value ?? null
+      : costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
     case 'interest_rate': return rateInput.safeParse(finance).data?.loan.annual_rate_bps.value ?? null;
     case 'loan_limit': return z.object({loan:z.object({limit:z.object({value:counter})})}).safeParse(finance).data?.loan.limit.value ?? null;
   }

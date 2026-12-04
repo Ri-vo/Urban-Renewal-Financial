@@ -17,11 +17,20 @@ AXES = {
     'loan_limit': (('finance', 'loan', 'limit', 'value'), 'KRW'),
 }
 GOALS = {'project_profit', 'maximum_cash_deficit'}
+# A baseline priced by an explicit document total varies that total, as P33 and Fixed Stress do.
+CONSTRUCTION_TOTAL = (('p33_construction_total', 'value'), 'KRW')
 
 
-def point_value(variable, value):
+def axis(variable, request):
+    """Input path and unit of one axis in this baseline's own construction pricing basis."""
+    if variable == 'construction_cost' and request.get('p33_construction_total') is not None:
+        return CONSTRUCTION_TOTAL
+    return AXES[variable]
+
+
+def point_value(variable, value, unit=None):
     """Canonicalize only for ordering and duplicate detection."""
-    if variable != 'construction_cost':
+    if variable != 'construction_cost' or unit == 'KRW':
         if type(value) is not int or value < 0:
             raise ValueError('invalid_point_value')
         return value
@@ -69,17 +78,17 @@ def _replace_path(container, path, value):
 def run_point(baseline, screening_service, variable, value, run_id, *, baseline_context):
     """Evaluate a point using a baseline validated by the session store."""
     baseline_basis, baseline_values, baseline_shortfall = baseline_context
-    path, unit = AXES[variable]
+    request = baseline['request']
+    path, unit = axis(variable, request)
     point = dict(run_id=run_id, value=value, baseline_value=None, unit=unit,
                  state='not_calculable', reason=None, run=None, metrics=None, monthly_deficits=None)
-    request = baseline['request']
     try:
         container = request
         for key in path[:-1]:
             container = container[key]
-        original = point_value(variable, container[path[-1]])
+        original = point_value(variable, container[path[-1]], unit)
         point['baseline_value'] = container[path[-1]]
-        adjusted = point_value(variable, value)
+        adjusted = point_value(variable, value, unit)
     except (KeyError, IndexError, TypeError, ValueError):
         return dict(point, reason='invalid_or_missing_point_input')
     from services.review_ui.pf_adoption import validate_bound
@@ -100,6 +109,11 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             evidence.pop('source_ref', None)
             evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
             request = _replace_path(request, ('finance', 'loan', key), evidence)
+        if path == CONSTRUCTION_TOTAL[0]:
+            evidence = dict(request['p33_construction_total'])
+            evidence.pop('source_ref', None)
+            evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
+            request = _replace_path(request, ('p33_construction_total',), evidence)
         if variable == 'sale_price':
             # The baseline notice remains the evidence for the *original* unit price.
             # The changed price and resulting receipts are a scenario assumption,
@@ -143,8 +157,9 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             }
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
-        elif original != adjusted and variable in ('interest_rate', 'loan_limit'):
-            prefix = 'finance.loan.' + ('annual_rate_bps' if variable == 'interest_rate' else 'limit')
+        elif original != adjusted and (variable in ('interest_rate', 'loan_limit') or path == CONSTRUCTION_TOTAL[0]):
+            prefix = ('p33_construction_total' if path == CONSTRUCTION_TOTAL[0] else
+                      'finance.loan.' + ('annual_rate_bps' if variable == 'interest_rate' else 'limit'))
             allowed = expected | {prefix + '.status', prefix + '.note', prefix + '.source_ref'}
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')

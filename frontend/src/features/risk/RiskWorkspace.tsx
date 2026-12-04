@@ -5,7 +5,7 @@ import { comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { Session } from '../../contracts';
 import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
 import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
-import { baselineRiskValue, riskRunRequest, salePriceScope } from './risk-contract';
+import { baselineRiskValue, riskRunRequest, riskUnit, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
 import { riskChange, riskValues } from './risk-input';
 import type { InputMode } from './risk-input';
@@ -17,6 +17,10 @@ const axes = {
   interest_rate: { label: '연 대출 금리', unit: 'bp/년' },
   loan_limit: { label: '대출 한도', unit: '원' },
 };
+// Explicit-total baselines vary the total itself (same input as P33 and Fixed Stress).
+const constructionTotalAxis = { label: '직접 공사비 총액', unit: '원' };
+const axisCopy = (variable: RiskVariable, unit: string) =>
+  variable === 'construction_cost' && unit === 'KRW' ? constructionTotalAxis : axes[variable];
 const goalLabels = { project_profit: '사업이익 이상', maximum_cash_deficit: '최대 부족액 이하' };
 const reasonLabels: Record<string, string> = {
   partial_coverage: '부분 비용 범위',
@@ -95,7 +99,7 @@ function Bars({ group, metric, label }: { group: Finished; metric: MetricName; l
 }
 
 function Results({ group, attempt, saleScope }: { group: Finished; attempt: Attempt; saleScope: string }) {
-  const { label, unit } = axes[group.variable];
+  const { label, unit } = axisCopy(group.variable, group.points[0]?.unit ?? '');
   const conditions = attempt.raw.split(/[,\n]/);
   const { goal } = group;
   const boundary = boundaryText(group);
@@ -185,8 +189,9 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
 
   const coverage = baseline.run.comparison_basis.coverage;
   const original = baselineRiskValue(session, variable);
-  const { unit } = axes[variable];
-  const values = original === null ? null : riskValues(raw, variable, mode, original);
+  const serverUnit = riskUnit(session, variable);
+  const { unit } = axisCopy(variable, serverUnit);
+  const values = original === null ? null : riskValues(raw, variable, mode, original, serverUnit);
   const goal = goalMetric ? { metric: goalMetric, target: /^-?\d+$/.test(goalTarget.trim()) ? Number(goalTarget) : NaN } : null;
   const form = values && riskRunRequest.safeParse({ operation_id: 'preview', variable, values, goal });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
@@ -244,7 +249,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         <div className="fields">
           <label><span id="risk-variable-label">변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
             setVariable(event.target.value as RiskVariable); setMode('absolute'); setRaw('');
-          }}>{Object.entries(axes).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          }}>{(Object.keys(axes) as RiskVariable[]).map(value => <option key={value} value={value}>{axisCopy(value, riskUnit(session, value)).label}</option>)}</select></label>
           <label><span id="risk-mode-label">입력 방식</span><select aria-labelledby="risk-mode-label" value={mode} onChange={event => { setMode(event.target.value as InputMode); setRaw(''); }}>
             <option value="absolute">절대값 ({unit})</option>
             {variable === 'interest_rate' ? <option value="basis_points">기준 대비 증감 (bp)</option> :

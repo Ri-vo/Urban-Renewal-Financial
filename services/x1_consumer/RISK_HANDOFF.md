@@ -28,7 +28,7 @@ Call with the baseline reference returned for the active session and keep the co
 | Axis | Exact replacement | Unit |
 | --- | --- | --- |
 | `sale_price` | Integer `scenario.price_rows[0].price_krw` | KRW per unit |
-| `construction_cost` | DEV1/C1 decimal text or integer `scenario.construction_rate_krw_m2` | KRW/m² |
+| `construction_cost` | DEV1/C1 decimal text or integer `scenario.construction_rate_krw_m2`; when the baseline is priced by an explicit total, integer `p33_construction_total.value` instead (same input as P33 and Fixed Stress; the rate stays null and the changed total is marked `assumed`) | KRW/m², or KRW for the total |
 | `interest_rate` | Integer `finance.loan.annual_rate_bps.value` | bp per year |
 
 Each group varies one axis. The values list is the explicit set of analysis conditions and the result preserves its order. Point values are absolute. The baseline value and unit accompany each point where known. The existing scenario supplies provenance and account definitions, and the tested values are hypothetical (`scenario_only`). A zero-change point has an independent Run ID and preserves the input hash. Its metrics match the baseline.

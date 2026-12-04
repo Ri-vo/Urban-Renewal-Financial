@@ -61,7 +61,8 @@ function priceAssumption(request: ReviewRequest | undefined) {
   if (price.kind === 'weighted') return ['세대수 가중 평균 분양가', price.price, '원/세대', '가정', undefined] as const;
   if (price.kind === 'single') return ['분양가', price.price, '원/세대', '가정', undefined] as const;
   if (price.kind === 'multiple') return ['분양가', null, '원/세대', '가정', `복수 가격 · 평균 미산정 (${price.rows}행, ${
-    price.min == null ? '가격 미입력' : displayWon(price.min) + '~' + displayWon(price.max)})`] as const;
+    price.min == null ? '가격 미입력' : price.min === price.max ? displayWon(price.min)
+      : displayWon(price.min) + '~' + displayWon(price.max)})`] as const;
   return ['분양가', null, '원/세대', '미확인', price.kind === 'invalid' ? '가격 행 형식 확인 필요' : undefined] as const;
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/features/deal-pipeline/pipeline';
+import { addDeal, draftKey, emptyPipeline, readPipeline, reviewSwitchDecision, savePipeline, siteReferences, updateDeal } from '../src/features/deal-pipeline/pipeline';
 import type { DealCase, SiteIdentity } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
@@ -84,4 +84,12 @@ test('separate proposal editions share a verified project without losing edition
   const second = addDeal(first, deal(1, { ...identity, edition: 'next-edition' }));
   assert.equal(siteReferences(second).size, 1);
   assert.deepEqual(second.cases.map(item => item.identity?.edition), ['test-edition', 'next-edition']);
+});
+
+test('#240 switch guard asks only when a Review remount would drop unapplied edits', () => {
+  assert.equal(reviewSwitchDecision(ids[0], ids[1], true), 'confirm');
+  assert.equal(reviewSwitchDecision(ids[0], 'independent-review', true), 'confirm');
+  assert.equal(reviewSwitchDecision(ids[0], ids[0], true), 'proceed');
+  assert.equal(reviewSwitchDecision('legacy-review', 'legacy-review', true), 'proceed');
+  assert.equal(reviewSwitchDecision(ids[0], ids[1], false), 'proceed');
 });

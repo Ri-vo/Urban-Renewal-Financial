@@ -201,6 +201,57 @@ def test_search_filters_are_parameterized_and_deterministically_paginated():
         search({'unknown': 'x'}, connect=connect)
 
 
+def test_empty_pages_distinguish_no_evidence_no_match_and_exhausted_page():
+    """#305: legacy status stays no_disclosure_evidence; empty_reason explains why the page is empty."""
+    from contextlib import contextmanager
+    from services.review_ui.pf_evidence import query, search
+
+    class DB:
+        def __init__(self, any_observation):
+            self.any_observation, self.calls, self.last = any_observation, [], None
+        def execute(self, sql, params=()):
+            self.calls.append(sql)
+            self.last = sql
+            return self
+        def fetchall(self):
+            return []
+        def fetchone(self):
+            assert 'EXISTS (SELECT 1 FROM pf.observations)' in self.last
+            return (self.any_observation,)
+
+    def run(db, **kwargs):
+        @contextmanager
+        def connect():
+            yield db
+        return search({'borrower': '조합'}, connect=connect, **kwargs)[1]
+
+    empty_store, populated = DB(False), DB(True)
+    assert run(empty_store)['empty_reason'] == 'no_evidence'
+    assert run(populated)['empty_reason'] == 'no_match'
+    exhausted = DB(True)
+    response = run(exhausted, offset=30, limit=30)
+    assert response['empty_reason'] == 'page_exhausted' and response['next_offset'] is None
+    assert not any('EXISTS (SELECT 1 FROM pf.observations)' in sql for sql in exhausted.calls)
+    for response in (run(empty_store), run(populated), response):
+        assert response['status'] == 'no_disclosure_evidence' and response['absence_implies_no_debt'] is False
+
+    class Disclosure:
+        """Scoped lookup: the disclosure exists, its observation pages are empty, no existence query runs."""
+        def execute(self, sql, params=()):
+            assert 'EXISTS (SELECT 1 FROM pf.observations)' not in sql
+            return self
+        def fetchone(self):
+            return ({'receipt_no': 'x'},)
+        def fetchall(self):
+            return []
+
+    @contextmanager
+    def disclosure():
+        yield Disclosure()
+    assert query('disclosures', 'x', connect=disclosure)[1]['empty_reason'] == 'no_evidence'
+    assert query('disclosures', 'x', offset=30, connect=disclosure)[1]['empty_reason'] == 'page_exhausted'
+
+
 def test_catalog_candidates_use_package_e_exact_observation_editions(monkeypatch):
     from contextlib import contextmanager
     from services.review_ui import pf_evidence

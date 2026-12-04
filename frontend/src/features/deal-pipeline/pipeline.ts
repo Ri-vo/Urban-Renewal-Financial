@@ -146,27 +146,59 @@ export function identityFromSession(session: Session): { identity: SiteIdentity 
   return { identity, identityReason: '공식 사업 식별·인가판본 검증됨' };
 }
 
+/** #240: a Review key change remounts it and drops unapplied edits, so ask only when that would happen. */
+export function reviewSwitchDecision(currentReviewId: string, nextReviewId: string, unapplied: boolean): 'proceed' | 'confirm' {
+  return unapplied && currentReviewId !== nextReviewId ? 'confirm' : 'proceed';
+}
+
 const proposalRunSchema = z.object({
   inputHash: z.string(), sourceSnapshot: z.string(), planVersion: z.number(),
   scenarioVersion: z.number(), metrics: z.record(z.string(), z.union([z.number(), z.boolean(), z.null()])).optional(),
   scope: z.string().optional(), financingConstraints: z.object({ state: z.string(), violations: z.array(z.string()) }).optional(), sourceVersion: z.string().optional(), missingInputs: z.array(z.string()).optional(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
 });
 const proposalRunsSchema = z.array(proposalRunSchema).max(50);
-export function readProposalRuns(storage: Pick<Storage, 'getItem'>, proposalId: string) {
+export type ProposalRun = z.infer<typeof proposalRunSchema>;
+/** #293: an absent key is a normal empty history; access failure and a damaged record are not. */
+export type ProposalRunHistory = { state: 'empty' | 'saved'; runs: ProposalRun[] } | { state: 'unavailable' | 'invalid'; runs: [] };
+export function readProposalRuns(storage: Pick<Storage, 'getItem'>, proposalId: string): ProposalRunHistory {
+  let raw: string | null;
+  try { raw = storage.getItem(draftKey(proposalId) + ':runs'); }
+  catch { return { state: 'unavailable', runs: [] }; }
+  if (raw === null) return { state: 'empty', runs: [] };
   try {
-    return proposalRunsSchema.parse(JSON.parse(storage.getItem(draftKey(proposalId) + ':runs') ?? '[]'));
-  } catch {
-    return [];
-  }
+    const parsed = proposalRunsSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? { state: 'saved', runs: parsed.data } : { state: 'invalid', runs: [] };
+  } catch { return { state: 'invalid', runs: [] }; }
 }
-export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>, proposalId: string, session: Session) {
-  const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
-  if (!result) return;
+export type ProposalRunRecord = 'recorded' | 'skipped' | 'invalid_history' | 'unavailable';
+/** Message for a run that was not recorded; empty when nothing needs attention. */
+export function proposalRunNotice(record: ProposalRunRecord) {
+  return record === 'invalid_history' ? '계산 이력 저장 형식 불일치 · 기존 이력 보존, 새 계산은 이력에 기록하지 않음 · 입력·판단·메모는 별도 보관 · 업무 홈 제안 상세에서 손상 이력을 따로 보관하면 다시 기록'
+    : record === 'unavailable' ? '계산 이력 저장 실패 · 입력과 현재 결과는 유지, 다시 계산하면 이력 기록을 재시도'
+      : '';
+}
+/** #293 recovery: keep the damaged history under a separate key (never deleted) so new runs can be recorded again. */
+export function setAsideProposalRuns(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, proposalId: string): boolean {
   try {
     const key = draftKey(proposalId) + ':runs';
-    const runs = proposalRunsSchema.parse(JSON.parse(storage.getItem(key) ?? '[]'));
-    if (runs.at(-1)?.inputHash === result.binding.input_hash && runs.at(-1)?.sourceSnapshot === session.view.snapshot_id && runs.at(-1)?.metrics) return;
-    storage.setItem(key, JSON.stringify([...runs, {
+    const raw = storage.getItem(key);
+    if (raw === null) return true;
+    storage.setItem(key + ':damaged:' + new Date().toISOString(), raw);
+    storage.removeItem(key);
+    return true;
+  } catch { return false; }
+}
+export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>, proposalId: string, session: Session): ProposalRunRecord {
+  const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
+  if (!result) return 'skipped';
+  const history = readProposalRuns(storage, proposalId);
+  // Same rule as readPipeline: keep a damaged record untouched and block the new write.
+  if (history.state === 'invalid') return 'invalid_history';
+  if (history.state === 'unavailable') return 'unavailable';
+  const runs = history.runs;
+  if (runs.at(-1)?.inputHash === result.binding.input_hash && runs.at(-1)?.sourceSnapshot === session.view.snapshot_id && runs.at(-1)?.metrics) return 'skipped';
+  try {
+    storage.setItem(draftKey(proposalId) + ':runs', JSON.stringify([...runs, {
       inputHash: result.binding.input_hash, sourceSnapshot: session.view.snapshot_id,
       planVersion: result.binding.plan_version, scenarioVersion: result.binding.scenario_version,
       metrics: result.status === 'calculated' ? {
@@ -188,7 +220,9 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
         ? result.missing_inputs.filter((value): value is string => typeof value === 'string') : [],
       state: result.status, recordedAt: new Date().toISOString(),
     }].slice(-50)));
+    return 'recorded';
   } catch {
     // Existing proposal inputs are still usable when history storage is unavailable.
+    return 'unavailable';
   }
 }

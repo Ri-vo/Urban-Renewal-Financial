@@ -58,6 +58,20 @@ def page_rows(db, sql, where, params, order_by, offset, limit):
     return [row[0] for row in result[:limit]], offset + limit if len(result) > limit else None
 
 
+def empty_reason(offset, items, exists=None):
+    """Explain an empty page without changing the legacy ``status`` value.
+
+    ``page_exhausted``: a later page (offset > 0) returned nothing; earlier pages stay valid.
+    ``no_evidence``: the requested scope holds no observation (for search: no PF observation at all).
+    ``no_match``: observations exist but none matches the search conditions.
+    """
+    if items:
+        return None
+    if offset:
+        return 'page_exhausted'
+    return 'no_match' if exists and exists() else 'no_evidence'
+
+
 def _present(item):
     item['validation'] = assess(item)
     if item.get('conflicting'):
@@ -157,6 +171,8 @@ def query(kind, identifier, resource=None, *, offset=0, limit=100, connect=conne
                 ORDER BY 1 LIMIT 200""", (identifier,)).fetchall()]
             sql, where, params, order_by = OBSERVATIONS, 'o.receipt_no=%s', (identifier,), 'o.observation_id'
         items, next_offset = page_rows(db, sql, where, params, order_by, offset, limit)
+        # Scoped lookups have no user condition beyond their scope, so no extra query is needed.
+        result['empty_reason'] = empty_reason(offset, items)
         if not items:
             result['status'] = ('unresolved_site_identity' if result.get('unresolved_observations')
                                 else 'no_disclosure_evidence')
@@ -232,8 +248,11 @@ def search(filters, *, offset=0, limit=100, connect=connection):
                                       'o.as_of_date DESC NULLS LAST, o.observation_id', offset, limit)
         for item in items:
             _present(item)
+        # Only a first empty page checks whether any PF observation exists at all.
+        reason = empty_reason(offset, items, lambda: db.execute(
+            'SELECT EXISTS (SELECT 1 FROM pf.observations)').fetchone()[0])
         return 200, {'status': 'evidence_available' if items else 'no_disclosure_evidence',
-                     'scope': 'reference', 'absence_implies_no_debt': False,
+                     'scope': 'reference', 'absence_implies_no_debt': False, 'empty_reason': reason,
                      'items': items, 'next_offset': next_offset}
 
 def dispatch(handler, parsed):

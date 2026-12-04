@@ -1,3 +1,4 @@
+import { groupNumber, rawNumber, numericValid } from '../src/features/finance/GroupedNumberInput';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
@@ -218,4 +219,19 @@ test('#295 a completed run records every scoped metric a partial run had, with t
     maximum_cash_deficit: 0, scoped_margin_before_finance: 20, peak_debt_before_repayment: 80,
     terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
   });
+});
+
+test('finance numeric grouping preserves decimals, missing and zero without changing model values', () => {
+  assert.equal(groupNumber('1000000000'),'1,000,000,000');
+  assert.equal(groupNumber('2450000.125'),'2,450,000.125');
+  assert.equal(rawNumber('1,050,000,000'),'1050000000');
+  assert.equal(groupNumber(''),'');
+  assert.equal(groupNumber('0'),'0');
+  assert.equal(numericValid('1,200'),true);
+  assert.equal(numericValid('1,200.001',{decimals:3}),true);
+  assert.equal(numericValid('1,200.0001',{decimals:3}),false);
+  assert.equal(numericValid('',{required:true}),false);
+  assert.equal(numericValid(''),true);
+  assert.equal(numericValid('9007199254740992'),false);
+  assert.equal(numericValid('1e9'),false);
 });

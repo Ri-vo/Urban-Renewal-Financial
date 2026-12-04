@@ -495,6 +495,20 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       onOpenIndependent?.();
     }
   }
+  function startIllustrative() {
+    if (session && !window.confirm('현재 분석 입력을 예시 데이터로 대체합니다. 계속할까요?')) return;
+    void task(async () => {
+      setFinanceTab('summary');
+      setMessage('예시 데이터 불러오는 중 · 최초 산정 중');
+      let ready = false;
+      await replace('illustrative', async () => {
+        const next = await api.create('illustrative');
+        try { const result = await calculateRun(next, next.view); ready = !!reviewState.currentResult(result); return result; }
+        catch (error) { await release(next); throw error; }
+      }, 'assumed');
+      setMessage(ready ? '예시 데이터로 산정했습니다. 실제 사업지 자료가 아닌 가상 조건입니다.' : '예시 데이터는 열었지만 전체 월별 수지는 미산정입니다. 결과 영역의 확인 항목을 확인하세요.');
+    }, '예시 데이터 산정에 실패했습니다. 다시 시도하거나 직접 입력하세요.');
+  }
   const switchDraftBlocked = draftBlocked || timingDraft;
   const switchBlocked = busy || switchDraftBlocked || needsRefresh;
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
@@ -665,7 +679,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>
       {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
-    {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
+    {!session && !saved && page !== 'atlas' && !financeActive && <EmptyReview busy={busy} onStart={startAssumed} />}
     <div hidden={page !== 'spatial'}>
       <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
         onArea={(reference, selection) => setSelectedParcelArea(reference === null ? undefined : { reference, selection })} />
@@ -686,16 +700,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
     </div>
     <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
-      {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><span><strong>{reviewLabel} / 개발안 v{planVersion}</strong><span className="pf-action-divider"> · </span>{draftBlocked ? '입력 변경 · 재산정 필요' : currentResult ? '산정 완료' : '미산정'}</span><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{activeFinanceTab === 'summary' && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || accountDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>재산정</button>}</div></div>}
+      {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><span><strong>{reviewLabel} / 개발안 v{planVersion}</strong><span className="pf-action-divider"> · </span>{draftBlocked ? '입력 변경 · 재산정 필요' : currentResult ? '산정 완료' : '미산정'}</span><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{activeFinanceTab === 'summary' && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || accountDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>{lastRun || currentResult ? "재산정" : "산정"}</button>}</div></div>}
       <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
       {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교 및 계약·수납 시차</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"현재 기준·대안 계산 결속 확인":"비교 실행 전 · 미산정"}</span><small>대안 입력값</small><button className="pf-inline-action" type="button" onClick={()=>selectFinanceTab("summary")}>사업성 분석에서 편집 →</button></div>}</div>}
-      <div className="pf-summary-controls" hidden={activeFinanceTab !== 'summary'}>
+      <div className="pf-summary-controls" hidden={activeFinanceTab !== 'summary' && !!session}>
+      {!session && <p className="pf-entry-note">실제 사업지를 선택하거나 직접 조건을 입력하세요. 예시 데이터는 한 번의 클릭으로 산정까지 실행합니다.</p>}
       <div className="cv-finance-toolbar">
         <div className="cv-finance-modes" role="group" aria-label="분석 모드">
-          <button type="button" aria-pressed={entryMode === 'candidate'} disabled={switchBlocked || (entryMode === 'candidate' && !!session)}
+          <button type="button" aria-pressed={!!session && entryMode === 'candidate'} disabled={switchBlocked || (entryMode === 'candidate' && !!session)}
             onClick={independent && session ? () => navigate('atlas') : onOpenCandidate}>사업지 기반 분석</button>
-          <button type="button" aria-pressed={entryMode === 'assumed'} disabled={switchBlocked || (entryMode === 'assumed' && !!session)}
-            onClick={independent ? startAssumed : onOpenIndependent}>가상 시나리오 분석</button>
+          <button type="button" aria-pressed={!!session && entryMode === 'assumed' && caseName !== 'illustrative'} disabled={switchBlocked || (entryMode === 'assumed' && !!session)}
+            onClick={independent ? startAssumed : onOpenIndependent}>직접 조건 입력</button>
+          {!saved && (!session || (entryMode === 'assumed' && caseName === 'manual')) && <button type="button" className="pf-example-start" disabled={switchBlocked} onClick={startIllustrative}>예시 데이터 불러오기</button>}
         </div>
         {session && entryMode === 'candidate' && <a className="peak-button" href="#/atlas">검토 대상 변경</a>}
         <button type="button" data-testid="market-open-finance" onClick={event =>
@@ -709,13 +725,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
         }}>현재 조건을 기준 시나리오로 지정</button>}
       </div>
-      {!saved && (!session || (entryMode === 'assumed' && caseName === 'manual')) && <details className="peak-inset"><summary>고급 · 가상 시뮬레이션</summary>
-        <p>실제 사업지와 연결되지 않은 가상의 개발·금융 조건입니다. 관측 자료나 시장 전망이 아니며 입력을 수정할 수 있습니다.</p>
-        <button type="button" disabled={busy || switchBlocked} onClick={() => {
-          if (session && !window.confirm('현재 독립 분석을 가상 시나리오로 바꿉니다. 현재 입력이 대체됩니다. 계속할까요?')) return;
-          void task(() => replace('illustrative', () => api.create('illustrative'), 'assumed'));
-        }}>가상 시나리오로 시작</button>
-      </details>}
+      {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>예시 데이터는 별도 입력 없이 그래프가 표시됩니다. 실제 분석은 사업지 선택 또는 직접 조건 입력으로 시작하세요.</span></div>}
+      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비·금리를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·차입 일정을 확인한 뒤 산정하세요.</p>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 분석 모드를 전환할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}

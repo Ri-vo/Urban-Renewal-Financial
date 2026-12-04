@@ -78,11 +78,11 @@ def run(page, directory, use_postgres):
     expect(page.get_by_text('건축면적 · 사용자가 수정한 가정')).to_be_visible()
     screenshot('spatial')
     stage('사업수지·자금')
-    rate = page.get_by_role('spinbutton', name='연 금리 (bps)', exact=True)
+    rate = page.get_by_role('textbox', name='연 금리 (bps)', exact=True)
     expect(rate).to_have_value('')
     rate.fill('525')
     with page.expect_response(lambda r: r.url.endswith('/commands') and 'calculate' in (r.request.post_data or '')) as calc:
-        page.get_by_role('button', name='재산정', exact=True).click()
+        page.locator('.pf-primary').click()
     reply = calc.value.json()['view']
     assert reply['result']['status'] == 'blocked_missing_inputs'
     assert reply['request']['finance']['loan']['annual_rate_bps']['value'] == 525
@@ -115,9 +115,9 @@ def run(page, directory, use_postgres):
     screenshot('decision-gocheok')
     stage('사업수지·자금')
     page.get_by_role('button', name='사업성 분석', exact=True).click()
-    page.get_by_role('button', name='가상 시나리오 분석', exact=True).click()
+    page.get_by_role('button', name='직접 조건 입력', exact=True).click()
     expect(context).to_contain_text('독립 가정 분석')
-    page.get_by_role('button', name='재산정', exact=True).click()
+    page.locator('.pf-primary').click()
     page.get_by_role('button', name='자금수지', exact=True).click()
     ledger = page.get_by_role('table', name='월별 원장 (원)', exact=True)
     expect(ledger).to_be_visible()
@@ -131,7 +131,7 @@ def run(page, directory, use_postgres):
     page.get_by_text('계약 속도·중도금 수납 시차 비교', exact=True).click()
     expect(page.get_by_role('region', name='계약·수납 시차 비교 결과')).to_be_visible()
     page.get_by_role('button', name='사업성 분석', exact=True).click()
-    page.get_by_role('button', name='가상 시나리오 분석', exact=True).click()
+    page.get_by_role('button', name='직접 조건 입력', exact=True).click()
     page.get_by_role('button', name='자금수지', exact=True).click()
     expect(ledger).to_have_text(independent)
     page.get_by_role('button', name='사업성 분석', exact=True).click()

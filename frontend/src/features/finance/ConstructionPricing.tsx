@@ -1,3 +1,4 @@
+import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../../contracts';
 import { ConstructionObservation } from './RetainedConstructionEvidence';
@@ -80,8 +81,8 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       <legend>시나리오 공사비</legend><div className="p33-form">
         <label>산정 기준<select value={mode} onChange={e=>{setMode(e.target.value);setValue('');}}>
           <option value="rate">면적 × 단가</option><option value="total">공사비 총액 가정</option></select></label>
-        <label>{mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'}<input inputMode="decimal"
-          value={value} onChange={e=>setValue(e.target.value)}/></label>
+        <label>{mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'}<GroupedNumberInput decimals={mode==='total'?0:6}
+          value={value} onRawChange={setValue}/></label>
         {mode==='total' && <label>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
         <button type="button" disabled={!canSave} onClick={()=>{
           const next = structuredClone(request);

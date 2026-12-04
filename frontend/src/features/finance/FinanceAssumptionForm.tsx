@@ -2,19 +2,20 @@ import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
+import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
 
-const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 3 });
+const formatBaseline = (value: number | string | null | undefined) => value == null ? '미설정' : groupNumber(value);
 function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value));
   const valid = draft !== '' && baseline != null && Number.isFinite(Number(draft)) && Number.isFinite(Number(baseline));
   const change = valid ? Number(draft) - Number(baseline) : null;
   const delta = change == null ? '—' : change === 0 ? '—' : rate ? `${change > 0 ? '+' : ''}${formatBaseline(change)}bp` : Number(baseline) === 0 ? `${change > 0 ? '+' : ''}${formatBaseline(change)}` : `${change > 0 ? '+' : ''}${(change / Number(baseline) * 100).toFixed(1)}%`;
   const match= /^(.*?)\s*\(([^)]+)\)$/.exec(label);
-  return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(input.value); }}>
+  return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(rawNumber(input.value)); }}>
     <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
     <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
-    <div className="pf-condition-edit">{children}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{rate && draft!=='' && /^\d+$/.test(draft) && <small className="pf-input-unit">연 {Number(draft)/100}%</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
 const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준</span><span>대안</span><span>증감</span></div>;
@@ -63,10 +64,10 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   function read(form: HTMLFormElement) {
     const cost = form.elements.namedItem('cost') as HTMLInputElement;
     const rate = form.elements.namedItem('rate') as HTMLInputElement;
-    const values = { cost: cost.value || null, rate: rate.value ? rate.valueAsNumber : null };
-    return { values, valid: cost.validity.valid && rate.validity.valid &&
+    const values = { cost: rawNumber(cost.value) || null, rate: rate.value ? Number(rawNumber(rate.value)) : null };
+    return { values, valid: numericValid(cost.value,{decimals:3}) && numericValid(rate.value) && cost.validity.valid && rate.validity.valid &&
       (values.rate === null || Number.isSafeInteger(values.rate)) &&
-      (values.cost === null || Number.isFinite(cost.valueAsNumber)),
+      (values.cost === null || Number.isFinite(Number(rawNumber(cost.value)))),
       dirty: (values.cost === null) !== (appliedCost === null) ||
         Number(values.cost) !== Number(appliedCost) || values.rate !== appliedRate };
   }
@@ -91,8 +92,8 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
       <p>공사비 기준면적, 사업비, 월별 수납·지출과 차입·상환 조건을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
       <div className="pf-condition-grid">
         <ConditionHead/>
-        <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><input aria-label="공사비 단가 (원/㎡)" name="cost" type="number" min="0" step="0.001" disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
-        <ConditionRow label="연 금리 (bps)" baseline={base?.finance.loan.annual_rate_bps.value} value={appliedRate} rate><input aria-label="연 금리 (bps)" name="rate" type="number" min="0" step="1" defaultValue={appliedRate ?? ''}/></ConditionRow>
+        <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
+        <ConditionRow label="연 금리 (bps)" baseline={base?.finance.loan.annual_rate_bps.value} value={appliedRate} rate><GroupedNumberInput aria-label="연 금리 (bps)" name="rate" min={0} defaultValue={appliedRate ?? ''}/></ConditionRow>
       </div>
       {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
       {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
@@ -159,12 +160,12 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (recalculateDisabled && submitter?.hasAttribute('data-recalculate')) return;
     const form = new FormData(event.currentTarget);
-    const price = String(form.get('price') ?? '');
-    const cost = String(form.get('cost') ?? '');
-    const rate = String(form.get('rate') ?? '');
-    const footprint = String(form.get('footprint') ?? '');
-    if (!validFootprint(footprint) || ![price, cost, rate].every(value => value && Number.isFinite(Number(value)) && Number(value) >= 0) ||
-        !Number.isSafeInteger(Number(price)) || !Number.isSafeInteger(Number(rate))) {
+    const price = rawNumber(String(form.get('price') ?? ''));
+    const cost = rawNumber(String(form.get('cost') ?? ''));
+    const rate = rawNumber(String(form.get('rate') ?? ''));
+    const footprint = rawNumber(String(form.get('footprint') ?? ''));
+    if (!validFootprint(footprint) || !numericValid(footprint,{required:true,min:0.1,decimals:1}) ||
+        !numericValid(price,{required:true}) || !numericValid(cost,{required:true,decimals:3}) || !numericValid(rate,{required:true})) {
       const priceInput = event.currentTarget.elements.namedItem('price');
       if (priceInput instanceof HTMLInputElement) {
         priceInput.setCustomValidity('유효한 입력이 필요합니다.');
@@ -193,13 +194,13 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
     const [price, , rate] = controls;
     price.input.setCustomValidity('');
     onDraftChange?.({
-      valid: controls.every(({ input }) => input.validity.valid),
+      valid: controls.every(({ input,name }) => input.validity.valid && numericValid(input.value,{required:true,decimals:name==='cost'?3:0})),
       dirty: controls.some(({ input, name }) => {
         const applied = values[name];
         if (applied == null) return input.value !== '' || input.validity.badInput;
-        return input.value === '' || input.valueAsNumber !== Number(applied);
+        return input.value === '' || Number(rawNumber(input.value)) !== Number(applied);
       }),
-      rate: rate.input.valueAsNumber,
+      rate: rate.input.value ? Number(rawNumber(rate.input.value)) : NaN,
     });
   }}>
     <fieldset disabled={busy}>
@@ -210,9 +211,9 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
         : '아래 단가와 금리는 검토용 가정입니다. 사업지의 관측 가격이나 대출 약정은 별도로 확인하세요.'}
         {current.scenario.price_rows.length > 1 && ' 이 화면에서는 첫 일반분양 가격 항목을 편집합니다.'}</p>
       <div className="pf-condition-grid"><ConditionHead/>{fields.map(({name,label,step}) => <ConditionRow key={name} label={label} baseline={baseValues[name]} value={name==='footprint'?footprint:values[name]} rate={name==='rate'}>
-        {name === 'footprint' ? <input aria-label={label} name={name} type="number" min="0.1" step={step} required value={footprint}
-            onChange={event => onFootprint(event.target.value)} aria-invalid={invalidFootprint || undefined} aria-describedby={invalidFootprint ? errorId : undefined} />
-          : <input aria-label={label} name={name} type="number" min="0" step={step} required defaultValue={values[name] ?? ''}/>}
+        {name === 'footprint' ? <GroupedNumberInput aria-label={label} name={name} min={0.1} decimals={1} required value={footprint}
+            onRawChange={onFootprint} aria-invalid={invalidFootprint || undefined} aria-describedby={invalidFootprint ? errorId : undefined} />
+          : <GroupedNumberInput aria-label={label} name={name} min={0} decimals={name==='cost'?3:0} required defaultValue={values[name] ?? ''}/>}
       </ConditionRow>)}</div>
       {invalidFootprint && <p id={errorId} className="bad field-error" role="alert">건축면적을 0㎡보다 크게 입력하세요.</p>}
       <div className="actions">

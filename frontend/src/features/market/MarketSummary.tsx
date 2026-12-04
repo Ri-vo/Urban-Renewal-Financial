@@ -3,7 +3,7 @@ import { obj, state, value } from './MarketEvidenceSections';
 import type { MarketEvidence } from './market-contract';
 
 /** Displays only values returned by the current analysis, never preview figures. */
-export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence; currentPerM2: number | null }) {
+export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence; currentPerM2?: number | null }) {
   const analysis = result.analysis;
   const summary = obj(analysis?.summary);
   const distribution = obj(summary.complex_weighted_krw_per_exclusive_m2);
@@ -15,8 +15,10 @@ export function MarketSummary({ result, currentPerM2 }: { result: MarketEvidence
     ['중앙값 · 원/전용㎡', displayWon(distribution.median, '미확인'), '단지 가중', exactWon(distribution.median)],
     ['중간 50% 범위', range, '단지 가중 · 원/전용㎡', exactWon(distribution.q1) + '–' + exactWon(distribution.q3)],
     ['비교 단지 · 거래', count, '현재 선택 표본'],
-    ['현재 가정 환산', displayWon(currentPerM2, '미확인'), '원/전용㎡ · 대상 확인 후', exactWon(currentPerM2)],
   ];
+  if (currentPerM2 !== undefined) {
+    metrics.push(['현재 가정 환산', displayWon(currentPerM2, '미확인'), '원/전용㎡ · 대상 확인 후', exactWon(currentPerM2)]);
+  }
   return <section className="p32-design-summary" data-testid="market-summary">
     <h3>시장 요약</h3>
     <p>{result.site.names.join(' / ')} · {state(analysis?.state ?? result.indicators.resale_market.state)}</p>

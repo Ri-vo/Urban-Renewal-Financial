@@ -248,7 +248,7 @@ export function MarketDialog(props: Props) {
       {mode === 'context' && filtersUnavailable && <button type="button" onClick={() => switchContext('geographic')}>지역 자료로 분석하기</button>}
     </div>}
     {context && (mode === 'context' || result) && <div className={mode === 'reference' ? 'p32-reference-overview' : result ? 'p32-design-overview' : 'p32-design-overview p32-design-overview-single'}>
-      {result && <MarketSummary result={result} currentPerM2={currentPerM2} />}
+      {result && <MarketSummary result={result} currentPerM2={mode === 'reference' ? undefined : currentPerM2} />}
     {mode === 'reference' ? <div className="p32-reference-use">
       <p><strong>비교·검토용</strong> · 참고 사업지의 자료를 열람해도 현재 사업수지 입력은 유지됩니다.</p>
       <details><summary>사업수지 적용 조건 보기</summary>

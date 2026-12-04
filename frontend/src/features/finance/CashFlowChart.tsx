@@ -17,7 +17,7 @@ function ticks(min: number, max: number) {
 }
 
 /** 월별 누적 잔액 막대 · 값은 현재 API 계산(월말 현금·부족액·차입잔액)에서만 온다. */
-export function CashFlowChart({ periods }: { periods: Periods }) {
+export function CashFlowChart({ periods, selectedMonth, onSelect }: { periods: Periods; selectedMonth?: string | null; onSelect?: (month: string) => void }) {
   if (!periods.length) return <p className="muted">월별 잔액 표시 보류 · 계산 기간 없음</p>;
   const values = periods.map(row => row.cash_deficit > 0 ? -row.cash_deficit : row.closing_cash);
   const max = Math.max(0, ...values), min = Math.min(0, ...values);
@@ -39,7 +39,7 @@ export function CashFlowChart({ periods }: { periods: Periods }) {
   return <figure className="cv-surface cv-chart peak-cashflow-chart">
     <div className="cv-chart-head"><figcaption className="cv-h2">월별 누적 잔액</figcaption>
       <div className="cv-chart-legend"><span><i style={{ background: '#D9D7CF' }} />월말 현금</span><span><i style={{ background: '#D0794A' }} />부족액</span><span><i style={{ background: '#543E35' }} />상환 전 최대 차입 월</span></div></div>
-    <svg className="cv-bar-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    <svg className="cv-bar-chart" viewBox={`0 0 ${W} ${H}`} role={onSelect ? "group" : "img"} aria-label={label}>
       {grid.map(v => <g key={v}>
         <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#26251E' : '#E6E5E0'} strokeWidth={v === 0 ? 1.2 : 1} vectorEffect="non-scaling-stroke" />
         <text x={PAD_L - 10} y={y(v) + 4} textAnchor="end" className="cv-bar-tick">{v === 0 ? '0' : compactWon(v)}</text>
@@ -48,7 +48,8 @@ export function CashFlowChart({ periods }: { periods: Periods }) {
         const x = PAD_L + slot * i + (slot - barW) / 2;
         const top = y(Math.max(0, v)), bottom = y(Math.min(0, v));
         const fill = i === peak ? '#543E35' : v < 0 ? '#D0794A' : '#D9D7CF';
-        return <g key={periods[i].month}>
+        return <g key={periods[i].month} role={onSelect ? "button" : undefined} tabIndex={onSelect ? 0 : undefined} aria-label={periods[i].month} aria-pressed={onSelect ? selectedMonth === periods[i].month : undefined} onClick={() => onSelect?.(periods[i].month)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect?.(periods[i].month); } }}>
+          {onSelect && <rect x={PAD_L + slot * i} y={PAD_T} width={slot} height={H-PAD_T-PAD_B} fill={selectedMonth === periods[i].month ? '#e2e8f0' : 'transparent'} /> }
           <rect x={x} y={top} width={barW} height={Math.max(v === 0 ? 0 : 1.5, bottom - top)} rx={Math.min(4, barW / 4)} fill={fill}><title>{`${periods[i].month} · ${v < 0 ? `부족 ${fullWon(-v)}` : `월말 현금 ${fullWon(v)}`}`}</title></rect>
           {i % every === 0 && <text x={x + barW / 2} y={H - 12} textAnchor="middle" className="cv-bar-tick">{periods[i].month}</text>}
         </g>;

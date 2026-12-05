@@ -18,7 +18,7 @@ type Load = (url: string, context: unknown, next: (url: string, context: unknown
 // maplibre 작업자 번들은 import 시점에 전역 self를 읽는다. 지도는 그리지 않으므로 전역 객체로 대신한다.
 if (!('self' in globalThis)) Object.assign(globalThis, { self: globalThis });
 const { CandidateSummary } = await import('../src/features/screening/ScreeningSummary');
-const { CandidateEvidenceDetails } = await import('../src/features/site-selection/CandidateSelection');
+const { CandidateEvidenceDetails, registeredCandidateEvidence } = await import('../src/features/site-selection/CandidateSelection');
 const { GatedFinanceEvidence } = await import('../src/features/finance/GatedFinanceEvidence');
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -335,4 +335,38 @@ test('#240 ② 금융 화면 근거: 이용 제한·stale·원천 실패·결속
     assert.ok(markup.includes(reasonLabel('dated_pf_evidence')), `${label}: 항목별 상태 사유 유지`);
     assert.match(markup, /사업지 금융 근거/);
   }
+});
+
+// #240 ③ Atlas 등록 후보 상세: 카탈로그 원천·행 이용 제한과 원천 stale·실패면 사실 목록·등록 기록 출처의 값·링크·기준일을 닫는다.
+const atlasLeaks = ['777', '관리처분', '게이트 사업지', url.field, '2026-03-03'];
+const atlas = (change: (value: Raw) => void = () => {}) => {
+  const source = session(change).view.source;
+  const { facts, provenance } = registeredCandidateEvidence(source, source.records?.[0] ?? session().view.source.records![0]);
+  return renderToStaticMarkup(<>{facts}{provenance}</>);
+};
+
+test('#240 ③ Atlas 후보 상세: 원천·행 이용 제한, 원천 stale·실패면 값·출처 링크·기준일을 닫고 상태별 사유를 보인다', () => {
+  const open = atlas();
+  for (const value of atlasLeaks) assert.ok(open.includes(value), `대조군: 정상 카탈로그에서 ${value} 표시`);
+  const cases = [
+    ['source', restricted.source, '이용 제한으로 원문을 표시할 수 없습니다'] as const,
+    ['row', restricted.row, '이용 제한으로 원문을 표시할 수 없습니다'] as const,
+    ['freshness', freshnessStale, sourceProblem('stale')] as const,
+    ...failures.filter(state => state !== 'empty').map(state => [state, sourceState(state), sourceProblem(state)] as const),
+  ];
+  for (const [label, change, notice] of cases) {
+    const markup = atlas(change);
+    for (const leak of atlasLeaks) assert.equal(markup.includes(leak), false, `atlas ${label}: ${leak} 노출`);
+    assert.ok(markup.includes(notice), `${label}: 상태별 안내 ${notice}`);
+  }
+});
+
+test('#240 ③ Atlas 후보 사실 목록: 필드 이용 제한 값은 숨기고 제한으로 표시한다', () => {
+  const current = session(value => { value.view.source.records![0].fields.project_stage.evidence.usage_rights = 'restricted'; });
+  const { facts, provenance } = registeredCandidateEvidence(current.view.source, current.view.source.records![0]);
+  const factMarkup = renderToStaticMarkup(<>{facts}</>);
+  assert.equal(factMarkup.includes('관리처분'), false, '필드 제한 값이 사실 목록에 노출');
+  assert.match(factMarkup, /이용 제한/);
+  assert.equal(renderToStaticMarkup(<>{provenance}</>).includes('관리처분'), false);
+  assert.match(renderToStaticMarkup(<>{provenance}</>), /게이트 사업지/, '제한 없는 필드는 유지');
 });

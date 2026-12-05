@@ -9,9 +9,9 @@ import { atlasProjectsSchema, type AtlasProject, type AtlasProjects } from './ca
 import type { createApiClient } from '../../api';
 import { selectable } from '../../contracts';
 import type { SourceSelection } from '../../contracts';
-import { sourceProblem } from './candidate-copy';
+import { evidenceProblem, sourceProblem } from './candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
-import { candidateEvidenceContext, evidenceRightsRestricted, evidenceUrl } from '../evidence/evidence-reader';
+import { candidateEvidenceContext, evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl } from '../evidence/evidence-reader';
 import type { MarketLocation } from '../market/geographic-contract';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
@@ -53,8 +53,12 @@ function candidateFacts(site: Candidate) {
 }
 
 export function CandidateFacts({ site }: { site: NonNullable<Source['records']>[number] }) {
-  return <dl className="d4-candidate-facts">{candidateFacts(site).map(({ label, value }) =>
-    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+  // 이용 제한 필드의 값은 열지 않고 '이용 제한'으로 남긴다(미확인과 구분).
+  return <dl className="d4-candidate-facts">{candidateFactRows.map(([label, keys]) => {
+    const open = keys.filter(key => !evidenceRightsRestricted(site.fields[key]?.evidence.usage_rights));
+    const value = candidateFact(site, open) ?? (open.length < keys.length ? '이용 제한' : '미확인');
+    return <div key={label}><dt>{label}</dt><dd>{value}</dd></div>;
+  })}</dl>;
 }
 
 export function siteName(site: NonNullable<Source['records']>[number]) {
@@ -87,6 +91,21 @@ export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
       </dd>
     </div>;
   })}</dl>;
+}
+
+/**
+ * Atlas 등록 후보 상세의 사실 목록과 등록 기록 출처(#240 ③).
+ * 근거 열람(projectCandidateEvidence)과 같은 순서로 원천 상태·stale, 원천·행 이용 제한을 본다.
+ * 닫히면 값·출처 링크·기준일 대신 상태별 사유만 보인다. 필드 단위 제한은 각 컴포넌트가 거른다.
+ */
+export function registeredCandidateEvidence(source: SiteSource, site: Candidate): { facts: ReactNode; provenance: ReactNode } {
+  const issue = evidenceSourceIssue(source.state, source.freshness);
+  const restricted = evidenceRightsRestricted(source.usage_rights) || evidenceRightsRestricted(site.usage_rights);
+  if (issue || restricted) {
+    const notice = <p role="status">{evidenceProblem(issue ? 'source_unavailable' : 'rights_restricted', issue)}</p>;
+    return { facts: notice, provenance: notice };
+  }
+  return { facts: <CandidateFacts site={site} />, provenance: <CandidateEvidenceDetails site={site} /> };
 }
 
 
@@ -368,8 +387,8 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             record={catalogSelection?.record} busy={busy} atlasProjects={visibleProjects} onLocate={locateProject}
             registered={source && selectedSite ? {
               siteId: selectedSite.site_id, version: selectedSite.version, name: siteName(selectedSite),
-              facts: catalogSelection?.record ? undefined : <CandidateFacts site={selectedSite} />,
-              provenance: <CandidateEvidenceDetails site={selectedSite} />,
+              facts: catalogSelection?.record ? undefined : registeredCandidateEvidence(source, selectedSite).facts,
+              provenance: registeredCandidateEvidence(source, selectedSite).provenance,
               market: onMarket ? opener => onMarket(opener, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite)) : undefined,
               onEligibility: catalogSelection?.record ? undefined : updateEligibility,
             } : undefined}

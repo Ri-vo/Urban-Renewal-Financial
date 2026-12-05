@@ -231,7 +231,7 @@ export function EvidenceReader(props: ReaderProps) {
     {/* The dialog stays mounted when the Inspector and its opener disappear. */}
     {'openerContainer' in props
       ? props.openerContainer && createPortal(trigger, props.openerContainer)
-      : <>{trigger}{!fields.length && <p className="muted">{sourceIssue ? sourceProblem(sourceIssue) : '선택 사업지의 연결된 근거가 없습니다.'}</p>}</>}
+      : <>{trigger}{!fields.length && <p className="muted">{sourceIssue ? sourceProblem(sourceIssue) : evidenceProblem('selected_site_unavailable', null)}</p>}</>}
     <dialog ref={dialog} className={`product-evidence-reader peak-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
       <div className="peak-reader-head">

@@ -221,7 +221,12 @@ test('#240 N2·T5-d Screening 요약: 제한·stale·실패면 열람 자료·�
     absent(markup, `summary ${label}`);
     assert.match(markup, /법적 적용 상태/);
     assert.match(markup, /추가 확인 필요/);
+    assert.ok(markup.includes(reasonLabel('verified_registry_identity')), `${label}: 항목별 상태 사유 유지`);
   }
+  // 정상 원천에서 선택 행이 없으면 '없음'으로 남고 조회 실패처럼 보이지 않는다.
+  const unbound = summary(session(value => { value.view.source.records![0].site_id = 'other'; }));
+  assert.match(unbound, /선택 사업지의 연결된 근거가 없습니다/);
+  assert.equal(unbound.includes('불러올 수 없습니다'), false);
   const field = summary(session(value => { value.view.source.records![0].fields.project_stage.evidence.usage_rights = 'restricted'; }));
   assert.equal(field.includes('관리처분'), false, '필드 제한 값이 후보 사실 목록에 노출');
 });

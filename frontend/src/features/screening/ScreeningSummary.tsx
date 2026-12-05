@@ -68,6 +68,9 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       <details className="cv-screening-record">
         <summary>사업지 기록 및 사용 자료</summary>
         {!permitted && <p>{notice}</p>}
+        {/* 게이트가 닫혀도 항목별 상태·사유는 남기고 출처·판본·기준일만 뺀다. */}
+        {!permitted && project?.assessment && <ProjectEvidenceStatus project={{ ...project, assessment: Object.fromEntries(
+          Object.entries(project.assessment).map(([key, row]) => [key, { ...row, sources: [] }])) }} />}
         {permitted && project && (() => {
           const identityUrl = !project.identity_conflict && evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
           return <>

@@ -15,6 +15,7 @@ export function sourceProblem(state: string): string {
 /** 근거 게이트가 닫혔을 때의 안내. 이용 제한과 원천 상태(0건·인증·시간초과·장애·stale·판본·제공 범위)를 나눠 쓴다. */
 export function evidenceProblem(reason: string, sourceIssue: string | null): string {
   if (reason === 'rights_restricted') return '이용 제한으로 원문을 표시할 수 없습니다';
+  if (reason === 'selected_site_unavailable') return '선택 사업지의 연결된 근거가 없습니다.';
   return sourceIssue ? sourceProblem(sourceIssue) : '현재 사업지의 자료를 불러올 수 없습니다. 검토 화면에서 자료 상태를 확인하세요.';
 }
 

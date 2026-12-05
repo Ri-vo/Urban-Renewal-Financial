@@ -29,7 +29,8 @@ def test_query_reports_repair_incomplete_and_truncation_without_provider(monkeyp
                 return Result([])
             if 'planning_active_edition' in sql:
                 return Result([('edition-1', None, 'admin-1')])
-            if 'ST_Covers(public.ST_Union' in sql:
+            if 'SELECT public.ST_Union(b.geom)' in sql:
+                assert 'b.geom && q.geom' in sql
                 return Result([(True,)])
             if 'SELECT EXISTS' in sql:
                 return Result([(True,)])

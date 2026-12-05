@@ -1,0 +1,166 @@
+"""Regressions for project-to-Screening evidence scope and source failures."""
+from contextlib import contextmanager
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from services.review_ui import project_regulatory as regulatory
+from services.review_ui.atlas_parcels import InventoryUnavailable
+from services.review_ui.project_screening import notice_observations, project_screening
+
+PNU = '1153010600101480001'
+EDITION = 'molit:15160169:' + 'a' * 64
+SOURCE = 'https://example.org/retained'
+PLAN = {'site_id': 'record:regional', 'version': 2, 'reference_date': '2026-12-01'}
+
+
+def project():
+    return {
+        'catalog_id': EDITION + ':5',
+        'basic_information': dict(fields={'시도': '서울특별시', '시군구': '구로구'},
+                                  reference_date='2026-12-01', source_url=SOURCE, catalog_edition=EDITION),
+        'identification': dict(state='ready', relationships=[]),
+        'catalog_date': '2026-12-01',
+    }
+
+
+def notice(key, day, sha='a', **values):
+    return dict(document_id=key, edition=key, reference_date=day, source_url=SOURCE,
+                source_sha256=sha * 64, status='original_obtained', observations=values)
+
+
+def screening(item):
+    source = dict(records=[dict(site_id=PLAN['site_id'], version='v1')], project_review=item)
+    return project_screening(source, PLAN)
+
+
+def test_recorded_ratios_and_areas_keep_notice_edition():
+    item = project()
+    item['notices'] = [
+        notice('old', '2020-03-11', site_area_m2='10', far_counted_gfa_m2='30'),
+        notice('new', '2021-03-11', 'b', site_area_m2='11', gross_floor_area_m2='22',
+               floor_area_ratio_pct='200', building_coverage_ratio_pct='40'),
+        notice('candidate', '2022-03-11', 'c', site_area_m2='100') | {'relationship': 'candidate'},
+        notice('newer-unavailable', '2023-01-01', 'd') | {'status': 'contents_unavailable'},
+    ]
+    history = notice_observations(item)
+    assert history['status'] == 'partial'
+    assert history['selected_area_edition'] == ['new', 'b' * 64]
+    recorded = history['editions'][1]['recorded_values']
+    assert recorded['floor_area_ratio_pct']['values'] == ['200']
+    assert recorded['building_coverage_ratio_pct']['values'] == ['40']
+    assert history['editions'][2]['recorded_values'] == {}
+    payload, service = screening(item)
+    assert set(payload['areas']) == {'legal_site_area_m2', 'recorded_gross_floor_area_m2'}
+    assert payload['areas']['legal_site_area_m2']['legal_definition'] == 'historical_notice:new'
+    assert payload['areas']['legal_site_area_m2']['evidence_id'] == 'new:' + 'b' * 64
+    result = service.evaluate(payload, 'SC-03')
+    assert result['rule_scope']['active_real_rules'] == 0
+    assert result['result']['threshold'] is None
+    assert result['hold']['legal_approval'] is False
+
+
+def test_conflicting_values_and_editions_fail_closed():
+    item = project()
+    item['notices'] = [notice('same-day', '2025-01-01', site_area_m2='100'),
+                       notice('same-day', '2025-01-01', 'b', site_area_m2='200')]
+    payload, _ = screening(item)
+    assert payload['source_conflict']
+    assert payload['areas'] == {}
+    item['notices'].pop()
+    item['observations'] = [dict(field='development_plan', label='획지 합계', unit='㎡', value=value,
+                                 document_id='same-day', source_sha256='a' * 64, kind='approved_plan')
+                            for value in ('100', '200')]
+    payload, _ = screening(item)
+    assert payload['source_conflict']
+    assert 'recorded_total_lot_area_m2' not in payload['areas']
+    assert payload['areas']['legal_site_area_m2']['value'] == '100'
+
+
+def test_atlas_and_buildinghub_references_do_not_supply_business_extent():
+    item = project()
+    item['identification']['location'] = dict(
+        pnu=PNU, parcel_edition='parcel-edition', parcel_sha256='b' * 64, coordinates=[126.85, 37.5],
+        source_edition=EDITION, source_record='5', source_sha256='a' * 64, source_url=SOURCE,
+        reference_date='2026-12-01')
+    item['identification']['relationships'] = [
+        dict(dataset='r8:membership', status='supported', edition='schedule-edition', record_id='lot',
+             provenance=dict(pnu=PNU, official_schedule={'status': 'success'}))]
+    from services.review_ui.buildinghub_acquisition import hub
+    layer = dict(layer='LT_C_UQ111', state='partial', coverage='partial', dataset_edition='planning-edition',
+                 matches=[dict(label='제2종일반주거지역', relation='overlap')])
+    registry_row = dict(pnu=PNU, snapshot_id='register-edition', operation='building_permit',
+                        page_response_sha256='d' * 64, retrieved_at='2025-12-01T00:00:00+00:00',
+                        record=dict(pnu=PNU, record_id='permit-1', values={'bcRat': '60'}))
+
+    class BoundaryRows:
+        def execute(self, sql, args=()):
+            return self
+
+        def fetchall(self):
+            return [('11070', '구로구', 'admin-edition', SOURCE, date(2025, 6, 30), 'c' * 64,
+                     'administrative', True)]
+
+    @contextmanager
+    def connection():
+        yield BoundaryRows()
+
+    with (patch.object(regulatory, 'database_mode', return_value=True),
+          patch.object(regulatory, 'resolve_planning_edition', return_value=SimpleNamespace(boundary_edition='admin-edition')),
+          patch.object(regulatory, 'connection', connection),
+          patch('services.review_ui.atlas_planning.parcel_intersections', return_value=[layer]) as atlas,
+          patch('services.review_ui.buildinghub_acquisition.recorded', return_value=([registry_row], 'available'))):
+        regulatory_evidence = regulatory.spatial_regulatory_evidence(item)
+    assert atlas.call_args.args[1:] == (PNU, 'parcel-edition')
+    assert regulatory_evidence['jurisdiction']['code'] == '11070'
+    assert regulatory_evidence['jurisdiction']['legal_code'] == '11530'
+    assert [row['status'] for row in regulatory_evidence['parcels']] == ['spatial_reference', 'partial']
+    assert regulatory_evidence['planning'][0]['status'] == 'partial'
+    retained = regulatory_evidence['building_registry']['records'][0]
+    assert retained['record']['values']['bcRat'] == '60'
+    assert retained['record']['provenance']['endpoint'] == hub.BASE + hub.OPS['building_permit'][0]
+    assert retained['record']['provenance']['response_sha256'] == 'd' * 64
+    item['regulatory_evidence'] = regulatory_evidence
+    payload, _ = screening(item)
+    assert payload['jurisdiction_code'] == '11530'
+    assert payload['parcel_ids'] == payload['zoning'] == []
+    assert payload['areas'] == {}
+
+
+def test_regional_representative_coordinates_remain_point_scoped():
+    item = project()
+    item['regional_evidence'] = {
+        'catalog_id': item['catalog_id'], 'source': dict(edition='regional-edition', source_record='1',
+            source_url=SOURCE, source_sha256='e' * 64, reference_date='2026-12-01'),
+        'address': {'location': {'location': {'pnu': PNU, 'point': [126.85, 37.5]}}},
+    }
+    location, parcels = regulatory._parcel_references(item)
+    with patch('services.review_ui.atlas_planning.parcel_intersections',
+               return_value=[dict(layer='LT_C_UPISUQ161', state='ok', matches=[{'label': '지구단위계획'}])]) as atlas:
+        result = regulatory._project_planning(location, parcels, 'ready')
+    assert atlas.call_args.args == ({'type': 'Point', 'coordinates': [126.85, 37.5]},)
+    assert parcels[0]['status'] == 'spatial_reference'
+    assert result[0]['scope'] == 'reference_point'
+    assert result[0]['status'] == 'spatial_reference'
+    item['regulatory_evidence'] = {'parcels': parcels}
+    payload, _ = screening(item)
+    assert payload['evidence'][0]['state'] == 'derived'
+    assert payload['evidence'][0]['locator'].startswith('Regional catalog vicinity only')
+    assert payload['parcel_ids'] == payload['zoning'] == []
+
+
+def test_missing_spatial_coverage_and_source_failure_are_separate():
+    assert {row['status'] for row in regulatory._planning({})} == {'missing'}
+    with patch('services.review_ui.atlas_planning.parcel_intersections',
+               side_effect=InventoryUnavailable('planning_edition_unavailable')):
+        result = regulatory._planning({'coordinates': [126.85, 37.5]})
+    assert {row['status'] for row in result} == {'unavailable'}
+    assert {row['reason'] for row in result} == {'planning_edition_unavailable'}
+    item = project()
+    item['identity_conflict'] = True
+    with patch.object(regulatory, 'connection') as db:
+        assert regulatory.spatial_regulatory_evidence(item)['status'] == 'conflicting'
+        db.assert_not_called()
+    payload, _ = screening(item)
+    assert payload['source_conflict']
+    assert payload['evidence'] == []

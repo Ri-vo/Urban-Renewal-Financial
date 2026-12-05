@@ -125,7 +125,11 @@ class ReviewUiTests(unittest.TestCase):
         second = self.api('/api/review/sessions', select(sindang))
         initial = first['view']['request']
         first_screening = first['view']['screening_input']
-        self.assertEqual(first_screening['jurisdiction_code'], '11530')
+        regulatory = g['regulatory_evidence']
+        self.assertEqual(regulatory['binding']['catalog_id'], g['catalog_id'])
+        self.assertEqual(regulatory['binding']['source_snapshot'], gocheok['snapshot_id'])
+        self.assertEqual(regulatory['binding']['official_project_id'], g['official_project_id'])
+        self.assertEqual(first_screening['jurisdiction_code'], regulatory['jurisdiction']['legal_code'])
         self.assertEqual(first_screening['areas']['building_footprint_m2']['value'], '6820.3287')
         self.assertTrue(first_screening['areas']['legal_site_area_m2']['legal_definition'].startswith('historical_notice:'))
         self.assertEqual(first_screening['parcel_ids'], [])

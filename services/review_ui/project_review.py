@@ -259,6 +259,17 @@ def inspect_project(catalog_id):
         'source_version': source['source_version'], 'source_snapshot': source['snapshot_id'],
         'assessment_digest': digest(assessment),
     }
+    from .project_regulatory import spatial_regulatory_evidence
+    from .project_screening import notice_observations
+    regulatory = {
+        **spatial_regulatory_evidence(project),
+        'administrative_notices': notice_observations(project),
+    }
+    project['regulatory_evidence'] = regulatory | {'binding': {
+        **{key: value for key, value in project['assessment_binding'].items() if key != 'assessment_digest'},
+        'official_project_id': official if not project.get('identity_conflict') else None,
+        'evidence_digest': digest(regulatory),
+    }}
     if binding.get('evidence_snapshot') and official and not project.get('identity_conflict'):
         project['reviewed_binding'] = {
             'catalog_id': catalog_id, 'site_id': site['site_id'],

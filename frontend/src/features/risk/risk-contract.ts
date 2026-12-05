@@ -197,7 +197,7 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
 
 const priceRowInput = z.object({
   row_id: z.string().optional(), type_id: z.string().nullish(), floor: z.string().nullish(),
-  units: z.int().nullable(), price_krw: counter.nullable(),
+  units: z.int().nullish(), price_krw: counter.nullish(),
 });
 const priceSchedule = z.object({ price_rows: z.array(z.unknown()) });
 
@@ -213,7 +213,7 @@ function rowText(row: { type_id?: string | null; floor?: string | null }) {
 /** #299: rows a sale-price Risk run can target, labelled by type, floor and units. */
 export function priceRowOptions(session: Session) {
   return (priceRows(session) ?? []).flatMap(row => row?.row_id ? [{
-    row_id: row.row_id, label: [rowText(row), row.units === null ? '세대수 미확정' : `${row.units}세대`].filter(Boolean).join(' · '),
+    row_id: row.row_id, label: [rowText(row), row.units == null ? '세대수 미확정' : `${row.units}세대`].filter(Boolean).join(' · '),
   }] : []);
 }
 
@@ -228,7 +228,7 @@ export function salePriceScope(session: Session, rowId?: string | null): string 
   const index = targetIndex(session, rowId);
   const row = rows?.[index];
   const which = index === 0 || rowId == null ? '첫 번째 가격 행' : '선택한 가격 행';
-  if (!rows || !row || row.units === null || row.units <= 0) {
+  if (!rows || !row || row.units == null || row.units <= 0) {
     return `${which}에만 적용됩니다. 대상 행의 세대수가 확정되지 않으면 계산하지 않습니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.`;
   }
   const label = [row.row_id, rowText(row)].filter(Boolean).join(' · ');

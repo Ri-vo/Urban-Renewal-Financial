@@ -58,3 +58,7 @@ test('#299 a group is accepted only for the row that was requested', () => {
   // An unresolved target carries no row and no numbers.
   assert.ok(riskTargetMatches(group('missing', null), two, { ...request, row_id: 'missing' }));
 });
+
+test('#299 a first row without a unit count still supplies its price as before', () => {
+  assert.equal(baselineRiskValue(session([{ row_id: 'S01-1', price_krw: 9 }]), 'sale_price'), 9);
+});

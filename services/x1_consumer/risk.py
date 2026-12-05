@@ -160,11 +160,13 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             # not a second observation from that notice.
             row = request['scenario']['price_rows'][path[2]]
             evidence = {**request['budget']['base_evidence']['general_sale'], 'status': 'assumed'}
-            label = 'first price row' if row_id is None else 'selected price row'
+            # Without a named row the note stays byte-identical to the earlier first-row note.
+            label, detail = ('first price row', '') if row_id is None else (
+                'selected price row',
+                f" (type {row.get('type_id') or 'unspecified'}, floor {row.get('floor') or 'unspecified'})")
             evidence['note'] = (
                 f'scenario_only Risk assumption: {label} '
-                f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit "
-                f"(type {row.get('type_id') or 'unspecified'}, floor {row.get('floor') or 'unspecified'}); "
+                f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit{detail}; "
                 'the source_ref and as_of identify baseline evidence only, '
                 'not an observed price for this alternative; other rows are unchanged.'
             )

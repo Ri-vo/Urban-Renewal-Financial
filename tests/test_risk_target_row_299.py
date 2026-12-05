@@ -152,3 +152,21 @@ def test_http_row_id_is_optional_on_run_and_refused_elsewhere(server):
                                            row_id='synthetic-S60'), status=400) == 'invalid_risk_request'
     assert call(server, path + 'result', dict(baseline=baseline, operation_id='row', row_id='x'),
                 status=400) == 'invalid_risk_request'
+
+
+def test_default_note_is_byte_identical_to_the_earlier_first_row_note():
+    store, sid = two_row_store()
+    baseline = store.risk_baseline(sid)
+    notes = []
+    execute = Pipeline.execute
+
+    def capture(ticket, service):
+        notes.append(ticket['finance']['request']['budget']['base_evidence']['general_sale']['note'])
+        return execute(ticket, service)
+
+    with patch.object(Pipeline, 'execute', side_effect=capture):
+        store.run_risk(baseline, 'legacy-note', 'sale_price', [900])
+    assert notes[0] == (
+        'scenario_only Risk assumption: first price row S60-1F changed from 1000 to 900 KRW/unit; '
+        'the source_ref and as_of identify baseline evidence only, '
+        'not an observed price for this alternative; other rows are unchanged.')

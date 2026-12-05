@@ -46,7 +46,14 @@ def building_prefix(conn,index,edition,region,start,cursor):
 
 def validate_proof(index,archive,proof_path):
     proof=json.loads(Path(proof_path).read_text(encoding='utf8'))
-    if proof.get('partial') or (proof.get('source_rows'),proof.get('accepted'),proof.get('invalid'),proof.get('deleted'))!=(2993936,2993871,65,0):raise ValueError('building replay proof incomplete')
+    shards = proof.get('shards') or []
+    counts = {'source_rows': 'source', 'accepted': 'accepted', 'invalid': 'invalid', 'deleted': 'deleted'}
+    if (proof.get('partial') is not False or not shards or not proof.get('accepted')
+            or len({row['shard'] for row in shards}) != len(shards)
+            or any(type(row[field]) is not int or row[field] < 0 for row in shards for field in counts.values())
+            or any(row['source'] != row['accepted'] + row['invalid'] + row['deleted'] for row in shards)
+            or any(proof.get(total) != sum(row[field] for row in shards) for total, field in counts.items())):
+        raise ValueError('building replay proof incomplete')
     if file_hash(index)!=proof.get('index_sha256'):raise ValueError('building index hash differs from proof')
     archives={x['name']:x['sha256'] for x in proof['archives']}
     if file_hash(archive)!=archives.get(Path(archive).name):raise ValueError('building archive hash differs from proof')
@@ -106,7 +113,8 @@ def main():
             if cur.fetchone()[0]!='source_geo':raise ValueError('refusing connection outside source_geo')
             table='parcel_editions' if a.kind=='parcels' else 'building_editions'
             cur.execute(f'SELECT source_sha256 FROM geo.{table} WHERE edition=%s',(edition,));r=cur.fetchone()
-            if not r or r[0]!=archive_hash:raise ValueError('deployed edition archive mismatch')
+            if (r and r[0] != archive_hash) or (not r and cursor != 0):
+                raise ValueError('deployed edition archive mismatch')
         if a.kind=='parcels':checks=parcel_prefix(conn,a.index,edition,cursor)
         else:checks=building_prefix(conn,a.index,edition,a.region,a.start_id,cursor)
         print(json.dumps({'event':'prefix_verified','cursor':cursor,'checksums':checks}),flush=True)

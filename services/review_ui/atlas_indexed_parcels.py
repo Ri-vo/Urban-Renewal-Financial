@@ -3,13 +3,14 @@ from contextlib import closing, contextmanager
 from functools import lru_cache
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 from pyproj import Transformer
 import shapely
 from shapely.geometry import box, mapping
 
-from .atlas_parcels import InventoryUnavailable
+from .atlas_parcels import InventoryUnavailable, has_province_prefix
 
 
 @lru_cache(maxsize=1)
@@ -29,10 +30,11 @@ class IndexedParcelInventory:
         folder = Path(folder)
         self.files = {}
         try:
-            for region in ('11', '41'):
-                path = folder / f'parcels-{region}.sqlite'
-                if not path.is_file():
+            for path in sorted(folder.glob('parcels-*.sqlite')):
+                match = re.fullmatch(r'parcels-([0-9]{2})\.sqlite', path.name)
+                if not match or not path.is_file():
                     continue
+                region = match[1]
                 with closing(connect_file(path)) as db:
                     schema, = db.execute('PRAGMA user_version').fetchone()
                     actual_region, edition, digest, report = db.execute('SELECT * FROM edition').fetchone()
@@ -126,7 +128,7 @@ class IndexedParcelInventory:
                 )):
                     break
                 for address in ([lot] if lot else related):
-                    if address.startswith(('서울특별시 ', '경기도 ')):
+                    if has_province_prefix(address):
                         rows = db.execute(f'SELECT {columns} FROM parcel WHERE address=? LIMIT ?', (address, limit))
                     else:
                         prefix = address[::-1].replace('!', '!!').replace('%', '!%').replace('_', '!_')

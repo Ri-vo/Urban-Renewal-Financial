@@ -84,9 +84,12 @@ def catalog_address(raw):
 
 
 def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions):
+    from services.source_geo.site_identity import JURISDICTION_ALIASES, LEGAL_PROVINCE_CODES
+
     result = {}
     for ordinal, raw in rows:
-        region = {'서울특별시': '11', '경기도': '41'}.get(canonical_text(raw['시도']))
+        province = canonical_text(raw['시도'])
+        region = LEGAL_PROVINCE_CODES.get(JURISDICTION_ALIASES.get(province, province))
         if region not in parcel_regions:
             continue
         if ordinal in projection:

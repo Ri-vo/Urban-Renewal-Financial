@@ -36,25 +36,39 @@ def query(query_string):
             source = {'edition': edition, 'classification': classification, 'name': name,
                       'url': url, 'reference_date': date.isoformat(), 'synthetic': synthetic, 'license': license_name}
             result['source'] = source
-            rows = db.execute("""SELECT code,name,
-                public.ST_AsGeoJSON(public.ST_Transform(public.ST_SimplifyPreserveTopology(boundary.geom,%s),4326)),
+            rows = db.execute("""WITH settings AS (
+                    SELECT %s AS tolerance, %s AS edition, %s AS level,
+                        public.ST_MakeEnvelope(%s,%s,%s,%s,5186) AS viewport
+                )
+                SELECT code,name,
+                CASE WHEN octet_length(display.geojson) > %s THEN
+                    public.ST_AsGeoJSON(public.ST_Transform(public.ST_CollectionExtract(public.ST_MakeValid(
+                        public.ST_ClipByBox2D(display.geom,
+                            public.ST_Expand(settings.viewport,2*settings.tolerance)::public.box2d)),3),4326),7)
+                    ELSE display.geojson END,
                 public.ST_AsGeoJSON(public.ST_Transform(public.ST_PointOnSurface(label_part.geom),4326))
-                FROM geo.administrative_boundaries AS boundary
+                FROM geo.administrative_boundaries AS boundary CROSS JOIN settings
+                CROSS JOIN LATERAL (
+                    SELECT public.ST_SimplifyPreserveTopology(boundary.geom,settings.tolerance) AS geom
+                ) AS simplified
+                CROSS JOIN LATERAL (
+                    SELECT simplified.geom,public.ST_AsGeoJSON(public.ST_Transform(simplified.geom,4326),7) AS geojson
+                ) AS display
                 CROSS JOIN LATERAL (
                     SELECT part.geom FROM public.ST_Dump(boundary.geom) AS part
                     ORDER BY public.ST_Area(part.geom) DESC, part.path LIMIT 1
                 ) AS label_part
-                WHERE edition=%s AND level=%s AND boundary.geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
-                AND public.ST_Intersects(boundary.geom,public.ST_MakeEnvelope(%s,%s,%s,%s,5186))
+                WHERE boundary.edition=settings.edition AND boundary.level=settings.level
+                AND boundary.geom && settings.viewport AND public.ST_Intersects(boundary.geom,settings.viewport)
                 ORDER BY code LIMIT %s""", (tolerance, edition, level, x1, y1, x2, y2,
-                                            x1, y1, x2, y2, MAX_FEATURES + 1)).fetchall()
+                                            MAX_BYTES // 2, MAX_FEATURES + 1)).fetchall()
         partial = len(rows) > MAX_FEATURES
         for code, name, geometry, label in rows[:MAX_FEATURES]:
             feature = {'type': 'Feature', 'geometry': json.loads(geometry),
                        'properties': {'code': code, 'label': name, 'label_position': json.loads(label)['coordinates']}}
             if len(json.dumps({**result, 'features': [*result['features'], feature]}, ensure_ascii=False).encode('utf8')) > MAX_BYTES - 100:
                 partial = True
-                break
+                continue
             result['features'].append(feature)
         result['state'] = 'partial' if partial else 'ok' if result['features'] else 'empty'
         return result

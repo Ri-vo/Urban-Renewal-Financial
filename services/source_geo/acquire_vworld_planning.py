@@ -194,11 +194,14 @@ def write_partition(conn, key, payload, features, requests):
     return payload
 
 
-def run(conn, worker, limit):
+def run(conn, worker, limit, regions=(), layers=()):
     done=0
     while limit is None or done<limit:
         row=conn.execute("""SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s
-            AND status='planning_partition' AND payload->>'state'='pending' ORDER BY record_key LIMIT 1""",(SID,)).fetchone()
+            AND status='planning_partition' AND payload->>'state'='pending'
+            AND (NOT %s OR payload->>'region'=ANY(%s))
+            AND (NOT %s OR payload->>'layer'=ANY(%s))
+            ORDER BY record_key LIMIT 1""", (SID, bool(regions), list(regions), bool(layers), list(layers))).fetchone()
         if not row: break
         key,payload=row
         try:
@@ -261,9 +264,14 @@ def reconcile_geometry(conn):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--limit',type=int)
+    parser.add_argument('--region', action='append', default=[], help='Limit this run to a SGIS province code')
+    parser.add_argument('--layer', action='append', choices=sorted(LAYERS), default=[], help='Limit this run to a planning layer')
+    parser.add_argument('--limit-per-region', type=int, help='Bound acquisition independently for each selected province')
     parser.add_argument('--retry-failed',action='store_true')
     parser.add_argument('--recover-invalid-evidence',action='store_true')
     args=parser.parse_args()
+    if args.limit_per_region is not None and (args.limit_per_region < 1 or not args.region or args.limit is not None):
+        parser.error('--limit-per-region requires --region and cannot be combined with --limit')
     dsn=os.environ['SOURCE_GEO_POSTGRES_DSN']
     worker_port=int(os.environ['VWORLD_WORKER_PORT'])
     with psycopg.connect(dsn,autocommit=True) as conn:
@@ -283,8 +291,12 @@ def main():
                     stdout=stream
                 if args.recover_invalid_evidence:
                     recover_invalid_evidence(conn,Worker())
+                elif args.limit_per_region is not None:
+                    for region in dict.fromkeys(args.region):
+                        for layer in dict.fromkeys(args.layer or [None]):
+                            run(conn, Worker(), args.limit_per_region, [region], [layer] if layer else ())
                 else:
-                    run(conn,Worker(),args.limit)
+                    run(conn, Worker(), args.limit, args.region, args.layer)
         if not args.recover_invalid_evidence:
             reconcile_geometry(conn)
 

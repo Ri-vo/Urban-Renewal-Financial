@@ -102,7 +102,8 @@ SELECT a.snapshot_id,'repair-assessment:'||a.variant_hash,a.id,'planning_repair_
  'linework_type',public.GeometryType(a.l),'structure_type',public.GeometryType(a.s),
  'neighbors_intersecting',(SELECT count(*) FROM geo.planning_zones z WHERE z.snapshot_id=a.snapshot_id
    AND z.source_key<>a.id AND z.geom && a.lm AND public.ST_Intersects(z.geom,a.lm)))
-FROM recovery_assessment a ON CONFLICT (snapshot_id,record_key) DO UPDATE SET payload=EXCLUDED.payload;
+FROM recovery_assessment a ON CONFLICT (snapshot_id,record_key) DO UPDATE SET payload=EXCLUDED.payload
+WHERE evidence.source_records.payload IS DISTINCT FROM EXCLUDED.payload;
 
 INSERT INTO evidence.source_records(snapshot_id,record_key,source_identifier,status,payload)
 SELECT p.snapshot_id,'resolution:'||p.record_key,p.source_identifier,'planning_partition_resolution',
@@ -122,7 +123,8 @@ SELECT p.snapshot_id,'resolution:'||p.record_key,p.source_identifier,'planning_p
        AND a.decision='accepted')) THEN 'partial_unresolved_geometry'
   ELSE 'complete_with_derived_geometry' END)
 FROM evidence.source_records p WHERE p.snapshot_id = current_setting('urf.planning_snapshot') AND p.status='planning_partition' AND p.payload->>'state'<>'split'
-ON CONFLICT (snapshot_id,record_key) DO UPDATE SET payload=EXCLUDED.payload;
+ON CONFLICT (snapshot_id,record_key) DO UPDATE SET payload=EXCLUDED.payload
+WHERE evidence.source_records.payload IS DISTINCT FROM EXCLUDED.payload;
 
 SELECT split_part(original_reason,'[',1) AS reason,decision,count(*) FROM recovery_assessment GROUP BY 1,2 ORDER BY 1,2;
 SELECT payload->>'resolution',count(*) FROM evidence.source_records WHERE status='planning_partition_resolution' AND snapshot_id = current_setting('urf.planning_snapshot') GROUP BY 1 ORDER BY 1;

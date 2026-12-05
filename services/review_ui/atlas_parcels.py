@@ -169,7 +169,7 @@ class PostgisInventory:
                     rows[row[0]] = row
             for address in ([lot] if lot else related):
                 address, kind = address_key(address)
-                if address.startswith(('서울특별시 ', '경기도 ')):
+                if has_province_prefix(address):
                     clause, params = 'p.address = %s', (address,)
                 else:
                     escaped = address[::-1].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')

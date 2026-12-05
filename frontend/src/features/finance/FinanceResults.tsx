@@ -163,6 +163,12 @@ export function ScopedFinanceResults({ session, visual = false }: { session: Ses
     {!!lines.length && <table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
       <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{line.id}</th>
         <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table>}
+    {!!result.project_cash_flow?.length && <details><summary>금융 전 월별 사업 현금흐름 (참고용 · PF/자금 여력 미반영)</summary>
+      <p className="cv-tech">일반분양 수납과 직접공사비 지급만의 월별 차액과 누적액입니다. 기초 현금, 차입, 이자 및 실제 지급 여력은 포함하지 않습니다.</p>
+      <table><thead><tr><th>월</th><th>일반분양 수납</th><th>직접공사비 지급</th><th>월별 사업현금흐름</th><th>누적 사업현금흐름</th></tr></thead>
+        <tbody>{result.project_cash_flow.map(row => <tr key={row.month}><th scope="row">{row.month}</th>
+          <td>{exactWon(row.receipts)}</td><td>{exactWon(row.payments)}</td><td>{exactWon(row.project_cf)}</td><td>{exactWon(row.cumulative_project_cf)}</td></tr>)}</tbody></table>
+    </details>}
   </section>;
 }
 

@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.source = DataService(now='2026-11-05T10:00:00+00:00').query('sites',mode='mock')
-        self.request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
-        from .finance_input import fixture_scope
+        from .finance_input import convert_legacy_request, fixture_scope
+        self.request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
         self.request['semantic_scope']=fixture_scope(self.request)
         self.fixture = json.loads((ROOT/'services/screening_adapter/fixtures/synthetic.json').read_text())
         self.service = ScreeningService(synthetic_rules=[self.fixture['rule']])
@@ -41,8 +41,8 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(self.pipeline.accept(self.run_current()))
         v=self.pipeline.view()
         self.assertEqual(v['screening_state'],'precheck_pass')
-        self.assertEqual(v['result']['economics']['project_profit'],562)
-        self.assertEqual(v['result']['closing_cash'],192)
+        self.assertEqual(v['result']['economics']['scoped_margin_after_finance'],412)
+        self.assertEqual(v['result']['closing_cash'],522)
         self.assertEqual(Decimal(v['screening']['result']['observed_value']),Decimal('29.99'))
         self.assertTrue(v['screening']['hold']['active'])
         self.assertFalse(v['mapping_verified'])
@@ -73,7 +73,9 @@ class PipelineTests(unittest.TestCase):
 
     def test_claim_missing_finance_and_source_zero_error_stay_distinct(self):
         from .claims import claim_boundary
-        request=json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
+        from .finance_input import convert_legacy_request
+        request=convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text()))
+        request['scenario']['construction_rate_krw_m2']=None
         self.pipeline.edit(self.pipeline.revision, request); self.attach()
         self.assertTrue(self.pipeline.accept(self.run_current()))
         self.assertEqual(self.pipeline.view()['claim_boundary']['axes']['finance_input']['reason'], 'scoped_metrics_available')
@@ -136,7 +138,7 @@ class PipelineTests(unittest.TestCase):
         v=self.pipeline.view()
         self.assertEqual(v['screening_state'],'unknown')
         self.assertIsNone(v['screening']['result']['observed_value'])
-        self.assertEqual(v['result']['closing_cash'],192)
+        self.assertEqual(v['result']['closing_cash'],522)
 
     def test_actual_gocheok_rule_stays_held_through_pipeline(self):
         cases=json.loads((ROOT/'services/screening_adapter/fixtures/gocheok4.json').read_text(encoding='utf-8'))
@@ -169,7 +171,9 @@ class PipelineTests(unittest.TestCase):
         self.assertIsNone(self.pipeline.view()['screening'])
 
     def test_finance_missing_cost_stays_blocked_even_with_synthetic_screening_pass(self):
-        request=json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
+        from .finance_input import convert_legacy_request
+        request=convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text()))
+        request['scenario']['construction_rate_krw_m2']=None
         self.pipeline.edit(self.pipeline.revision,request)
         self.attach()
         self.assertTrue(self.pipeline.accept(self.run_current()))

@@ -105,7 +105,7 @@ class PostgresIntegrationTest(unittest.TestCase):
                                     "snapshot": {"finance_input": request}})
         result = service.calculate(finance_id, {
             "baseline_version": 1, "forecast_version": 2,
-            "model": "dev1-monthly-1.0", "input": request,
+            "model": "dev1-monthly-2.0", "input": request,
         })
         self.assertEqual(
             ManagementService(reopened).calculation(finance_id, result["id"]), result

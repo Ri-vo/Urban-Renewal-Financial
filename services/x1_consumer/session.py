@@ -69,7 +69,7 @@ def calculate(request,expected):
                     result['limitations'].append(note)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
-        for k in ('scoped_metrics','financing_constraints','priced_sale_rows','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
+        for k in ('scoped_metrics','financing_constraints','priced_sale_rows','project_cash_flow','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
             result.pop(k,None)
         return result
     code=semantic_reason(request)
@@ -91,9 +91,12 @@ def calculate(request,expected):
         # that way so no comparison, Risk/P33 baseline or registration gate newly opens (#296).
         result.pop('scoped_metrics', None)
         result.pop('priced_sale_rows', None)
+        result.pop('project_cash_flow', None)
         return result
-    for key in unsupported_totals(request) if result.get('scoped_metrics') else ():
-        result['scoped_metrics'].pop(key, None)
+    if unsupported := (unsupported_totals(request) if result.get('scoped_metrics') else set()):
+        for key in unsupported:
+            result['scoped_metrics'].pop(key, None)
+        result.pop('project_cash_flow', None)
     return result
 
 def display_only_metrics(request, result):

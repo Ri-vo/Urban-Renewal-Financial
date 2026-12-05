@@ -96,7 +96,10 @@ def fixture_scope(request):
 
 def convert_legacy_request(request):
     """Convert a pre-#371 request into the simplified single calculation contract."""
+    from domain.finance.dev1_model import CONTRACT, MODEL
     converted = deepcopy(request)
+    converted['contract_version'] = CONTRACT
+    converted['model_version'] = MODEL
     budget = converted.get('budget')
     if isinstance(budget, dict):
         budget['coverage'] = 'partial'

@@ -13,8 +13,8 @@ from .c1_finance_bridge import c1
 from .quantity_finance_adapter import allocate
 from .c1_finance_bridge import quantity_valuation
 
-CONTRACT = 'dev1-financial-1.0'
-MODEL = 'dev1-monthly-1.0'
+CONTRACT = 'dev1-financial-2.0'
+MODEL = 'dev1-monthly-2.0'
 REVENUES = ()
 COSTS = ()
 FLOWS = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid', 'interest_paid')
@@ -56,15 +56,32 @@ def _independent(scenario, lines, periods):
                   scoped_margin_before_finance=revenue - cost if revenue is not None and cost is not None else None,
                   construction_cost_coverage_ratio=_ratio(revenue, cost),
                   duration=len(periods) if periods else None)
-    return scoped, priced_sale_rows
+    gs_line = next((row for row in lines if row['id'] == 'general_sale'), None)
+    con_line = next((row for row in lines if row['id'] == 'construction'), None)
+    project_cash_flow = None
+    if periods and gs_line and con_line and gs_line['allocations'] is not None and con_line['allocations'] is not None:
+        cumulative = 0
+        project_cash_flow = []
+        for period_month, receipt, payment in zip(periods, gs_line['allocations'], con_line['allocations']):
+            net = receipt - payment
+            cumulative += net
+            project_cash_flow.append(dict(
+                month=period_month,
+                receipts=receipt,
+                payments=payment,
+                project_cf=net,
+                cumulative_project_cf=cumulative,
+            ))
+    return scoped, priced_sale_rows, project_cash_flow
 
 
 def _loan_terms_error(code, scenario, lines, periods):
     """Raise as before for direct callers; X1 alone reads the carried finance-independent totals (#296)."""
     error = ContractError(code)
-    scoped, priced_sale_rows = _independent(scenario, lines, periods)
+    scoped, priced_sale_rows, project_cash_flow = _independent(scenario, lines, periods)
     error.independent = dict(scoped_metrics={key: value for key, value in scoped.items() if value is not None},
-                             priced_sale_rows=priced_sale_rows)
+                             priced_sale_rows=priced_sale_rows,
+                             **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}))
     return error
 
 
@@ -349,7 +366,7 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         raise ContractError('invalid_debt_inputs')
 
     if missing or violations or debt_error:
-        scoped, priced_sale_rows = _independent(s, lines, periods)
+        scoped, priced_sale_rows, project_cash_flow = _independent(s, lines, periods)
         if debt_rows:
             finance_cost = (sum(row['interest_paid'] + row['fees_paid'] for row in parsed)
                             if all(row.get(field) is not None for row in parsed for field in ('interest_paid', 'fees_paid'))
@@ -370,6 +387,7 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
                     scoped_metrics={key: value for key, value in scoped.items() if value is not None},
                     priced_sale_rows=priced_sale_rows,
+                    **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}),
                     financing_constraints={'state': 'violated' if violations or debt_error else 'undetermined', 'violations': violations + ([debt_error] if debt_error else [])},
                     **({'reason': debt_error or violations[0]} if debt_error or violations else {}), economics=None, periods=None)
     rows = []

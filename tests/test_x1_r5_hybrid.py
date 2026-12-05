@@ -79,7 +79,8 @@ def test_r5_rejects_changed_finance_even_with_regenerated_binding(monkeypatch, t
     input_path = tmp_path / 'baseline_input.json'
     binding_path = tmp_path / 'baseline_binding.json'
     input_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    binding_path.write_text(json.dumps(binding(request)), encoding='utf-8')
+    from services.x1_consumer.finance_input import convert_legacy_request
+    binding_path.write_text(json.dumps(binding(convert_legacy_request(request))), encoding='utf-8')
     monkeypatch.setattr(r5_hybrid, 'R5_INPUT', input_path)
     monkeypatch.setattr(r5_hybrid, 'R5_BINDING', binding_path)
 

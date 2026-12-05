@@ -1,4 +1,4 @@
-export const MANAGEMENT_MODEL = 'dev1-monthly-1.0';
+export const MANAGEMENT_MODEL = 'dev1-monthly-2.0';
 
 type RecordValue = Record<string, unknown>;
 export function asRecord(value: unknown): RecordValue | null {

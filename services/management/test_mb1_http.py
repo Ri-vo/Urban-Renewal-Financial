@@ -108,7 +108,7 @@ def test_mb1_contract_and_atomicity(http, monkeypatch):
     path = f"{BASE}/{project['id']}"
     decision = verify(exchange, 'GET', path + '/registration-decision')
     assert decision['snapshot']['note'] == 'Review funding'
-    calc_request = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-1.0', input=body['baseline']['finance_input'])
+    calc_request = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-2.0', input=body['baseline']['finance_input'])
     calculation = verify(exchange, 'POST', path + '/calculations', body=calc_request)
     calc_path = path + '/calculations/' + calculation['id']
     actual = dict(expected_version=1, month='2026-11', values={'receipts': {'status':'confirmed','value':0}},
@@ -175,7 +175,7 @@ def test_mb1_workflow(http):
     path = f"{BASE}/{project['id']}"
     original = verify(exchange, 'GET', path + '/registration-decision')
     assert original['status'] == 'captured'
-    calc = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-1.0', input=request)
+    calc = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-2.0', input=request)
     verify(exchange, 'POST', path + '/calculations', body=calc)
     verify(exchange, 'POST', path + '/actuals', body=dict(
         expected_version=1, month='2026-11', values={'receipts': dict(status='confirmed', value=0)},

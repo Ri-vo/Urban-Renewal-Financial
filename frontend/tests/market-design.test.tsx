@@ -69,3 +69,20 @@ test('current price identification is independent of eligibility but rejects amb
   assert.equal(currentAssumptionRow([product], [row], undefined, 'S60'), null);
   assert.equal(currentAssumptionRow([{...product, allocation: 'member'}], [row], '60', 'S60'), null);
 });
+
+test('current-project range plots the weighted median at its actual position and shows applied filters', () => {
+  const evidence = result({ complex_weighted_krw_per_exclusive_m2: { q1: 8_800_000, median: 9_713_000, q3: 11_300_000 } });
+  Object.assign(evidence.analysis!.filters, { months: 24, radius_m: 1000, area_min: '59', area_max: '85', age_max: 25 });
+  const html = renderToStaticMarkup(<MarketSummary result={evidence} showCurrentRange />);
+  assert.match(html, /left:36\.52(?:\d*)?%/);
+  assert.match(html, /최근 24개월 · 반경 1,000m · 전용 59~85㎡ · 건축연령 25년 이하/);
+  assert.doesNotMatch(renderToStaticMarkup(<MarketSummary result={evidence} />), /p32-price-track/);
+});
+
+test('missing, flat and inconsistent price distributions do not create range markers', () => {
+  for (const distribution of [{ q1: 10, q3: 30 }, { q1: 20, median: 20, q3: 20 }, { q1: 10, median: 40, q3: 30 }]) {
+    const evidence = result({ complex_weighted_krw_per_exclusive_m2: distribution });
+    const html = renderToStaticMarkup(<MarketSummary result={evidence} showCurrentRange />);
+    assert.doesNotMatch(html, /p32-price-track/);
+  }
+});

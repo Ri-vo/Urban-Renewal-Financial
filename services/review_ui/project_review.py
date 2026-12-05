@@ -70,7 +70,7 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
 
-def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id):
+def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id, *, regional=False):
     """Historic pre-#371 catalog_only_request shape used solely to keep saved source snapshots stable."""
     def unknown(unit='KRW'):
         return dict(value=None, status='unknown', unit=unit, note='No model input supplied.', as_of=catalog_date)
@@ -89,9 +89,10 @@ def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id):
         note='No model input supplied.', vat_basis='not_applicable')
     snapshot['budget']['revenues'] = {k: account() for k in legacy_revenues}
     snapshot['budget']['costs'] = {k: account() for k in legacy_costs}
-    snapshot['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
-    snapshot['finance']['loan']['available_from'] = catalog_date[:7]
-    snapshot['finance']['loan']['maturity'] = catalog_date[:7]
+    if not regional:
+        snapshot['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
+        snapshot['finance']['loan']['available_from'] = catalog_date[:7]
+        snapshot['finance']['loan']['maturity'] = catalog_date[:7]
     return snapshot
 
 
@@ -197,10 +198,9 @@ def inspect_project(catalog_id):
         request = catalog_only_request(site['site_id'], plan_date, catalog_id)
         for value in (request['plan'], request['scenario']):
             value['site_id'] = site['site_id']
-        # Keep the historic source snapshot stable for already saved drafts.
-        snapshot_request = (
-            _legacy_catalog_snapshot_request(site['site_id'], plan_date, catalog_id)
-            if not regional else deepcopy(request)
+        # Keep the historic source snapshot stable for already saved drafts (both regional and non-regional).
+        snapshot_request = _legacy_catalog_snapshot_request(
+            site['site_id'], plan_date, catalog_id, regional=bool(regional)
         )
     # Retained research packets may contain dates explicitly marked as structural
     # placeholders; they are not project or loan dates and must stay unknown.

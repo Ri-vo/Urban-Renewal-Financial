@@ -31,9 +31,9 @@ COST_TOTALS=('cost_before_finance','scoped_margin_before_finance','scoped_margin
 
 
 def unsupported_totals(request):
-    """Scoped totals invalidated by the semantic declaration; finance-path totals are independent."""
+    """Scoped totals invalidated by the semantic declaration; general-sale revenue is independent of construction semantics."""
     if _scope_reason(request):
-        return set(REVENUE_TOTALS+COST_TOTALS)
+        return set(COST_TOTALS)
     return ({*REVENUE_TOTALS} if _revenue_reason(request) else set()) | (
         {*COST_TOTALS} if _cost_reason(request) else set())
 

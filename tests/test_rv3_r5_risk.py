@@ -495,6 +495,7 @@ def test_real_07_missing_is_not_zero(mode, reason):
             assert cost['metrics']['finance_cost'] == absent
         if mode == 'opening_debt':
             assert cost['metrics']['peak_debt_before_repayment'] == rate['metrics']['peak_debt_before_repayment'] == absent
+            assert rate['metrics']['finance_cost'] == absent
         if mode == 'loan_rate':
             assert cost['metrics']['peak_debt_before_repayment']['baseline'] == base['peak_principal']
             assert rate['state'] == 'not_calculable' and rate['reason'] == 'invalid_or_missing_point_input'

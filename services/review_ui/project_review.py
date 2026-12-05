@@ -191,8 +191,10 @@ def inspect_project(catalog_id):
     # Supplemental identification is not an approved financial input and does not
     # alter the historically pinned review source snapshot or existing sessions.
     from .identification import project_relationships
-    project['identification'] = (dict(state='ready', catalog_edition=catalog_id.rpartition(':')[0], relationships=[])
-                                 if regional else project_relationships(catalog_id))
+    project['identification'] = (
+        project_relationships(catalog_id) if (not regional or database_mode())
+        else dict(state='ready', catalog_edition=catalog_id.rpartition(':')[0], relationships=[])
+    )
     from .atlas_catalog import R6
     links = project['identification']['relationships']
     from .disclosure_comparison import retained_project_contracts

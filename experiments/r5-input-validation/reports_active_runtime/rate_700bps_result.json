@@ -1,0 +1,5014 @@
+{
+  "binding": {
+    "contract_version": "dev1-financial-1.0",
+    "model_version": "dev1-monthly-1.0",
+    "quantity_model_version": "c1-proposal-1",
+    "site_id": "gocheok4",
+    "plan_id": "R5-notice-subset-assumed-cost",
+    "plan_version": 1,
+    "source_version": "r5-gocheok4-1",
+    "scenario_id": "R5-hybrid-700",
+    "scenario_version": 1,
+    "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+    "scenario_hash": "4a761d1ba131110145800f4f64d740db8550f3a0a9e9c9977127a2298acef130",
+    "input_hash": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7"
+  },
+  "currency": "KRW",
+  "period_unit": "month",
+  "actual_project_verified": false,
+  "product_contract_approved": false,
+  "limitations": [
+    "Scenario budget profit, not accounting or realized profit; no IRR.",
+    "Month-end liquidity only; no automatic borrowing or distribution waterfall.",
+    "One facility; no tranches, covenants, refinancing, tax or rights inference.",
+    "Aggregate equity cash flow is not any individual participant entitlement.",
+    "Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.",
+    "X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates."
+  ],
+  "quantity": {
+    "site_id": "gocheok4",
+    "plan_id": "R5-notice-subset-assumed-cost",
+    "plan_version": 1,
+    "source_version": "r5-gocheok4-1",
+    "reference_date": "2025-05-08",
+    "model_version": "c1-proposal-1",
+    "input_snapshot_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+    "area_unit": "m2",
+    "evidence_status": "assumed",
+    "evidence_ids": [
+      "S01-p6:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+      "R5-assumptions-v1"
+    ],
+    "legal_status": "needs_expert",
+    "products": [
+      {
+        "type_id": "59A",
+        "permit_type_id": "59A",
+        "units": "25",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "59B",
+        "permit_type_id": "59B",
+        "units": "335",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "59C",
+        "permit_type_id": "59C",
+        "units": "88",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "59D",
+        "permit_type_id": "59D",
+        "units": "4",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "84A",
+        "permit_type_id": "84A",
+        "units": "110",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "84B",
+        "permit_type_id": "84B-1",
+        "units": "10",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      },
+      {
+        "type_id": "84C",
+        "permit_type_id": "84B-2",
+        "units": "4",
+        "private_m2": null,
+        "common_m2": null,
+        "supply_m2": null,
+        "other_common_m2": null,
+        "contract_m2": null
+      }
+    ],
+    "values": {
+      "private_m2": null,
+      "common_m2": null,
+      "supply_m2": null,
+      "other_common_m2": null,
+      "contract_m2": null,
+      "general_sale_units": "576",
+      "member_units": "259",
+      "rental_units": "148",
+      "legal_site_area_m2": null,
+      "building_footprint_m2": null,
+      "other_residential_far_m2": null,
+      "commercial_far_m2": "0",
+      "above_grade_excluded_m2": null,
+      "below_grade_gfa_m2": null,
+      "observed_total_gfa_m2": null,
+      "total_units": "983",
+      "far_counted_gfa_m2": null,
+      "total_gfa_m2": null,
+      "bcr_percent": null,
+      "mathematical_far_percent": null,
+      "construction_basis_area_m2": "100000"
+    },
+    "issues": {
+      "private_m2": "unknown input, incomplete classification, or unselected basis",
+      "common_m2": "unknown input, incomplete classification, or unselected basis",
+      "supply_m2": "unknown input, incomplete classification, or unselected basis",
+      "other_common_m2": "unknown input, incomplete classification, or unselected basis",
+      "contract_m2": "unknown input, incomplete classification, or unselected basis",
+      "legal_site_area_m2": "unknown input, incomplete classification, or unselected basis",
+      "building_footprint_m2": "unknown input, incomplete classification, or unselected basis",
+      "other_residential_far_m2": "unknown input, incomplete classification, or unselected basis",
+      "above_grade_excluded_m2": "unknown input, incomplete classification, or unselected basis",
+      "below_grade_gfa_m2": "unknown input, incomplete classification, or unselected basis",
+      "observed_total_gfa_m2": "unknown input, incomplete classification, or unselected basis",
+      "far_counted_gfa_m2": "unknown input, incomplete classification, or unselected basis",
+      "total_gfa_m2": "unknown input, incomplete classification, or unselected basis",
+      "bcr_percent": "unknown input, incomplete classification, or unselected basis",
+      "mathematical_far_percent": "unknown input, incomplete classification, or unselected basis"
+    }
+  },
+  "lines": [
+    {
+      "id": "general_sale",
+      "side": "revenue",
+      "economic_total": 584993500000,
+      "cash_total": 584993500000,
+      "allocations": [
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        58499350000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        175498050000
+      ],
+      "provenance": {
+        "status": "derived",
+        "source_ref": "S01:p6:sha256:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+        "as_of": "2025-05-08",
+        "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+        "vat_basis": "included",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "gocheok4",
+          "plan_id": "R5-notice-subset-assumed-cost",
+          "plan_version": 1,
+          "source_version": "r5-gocheok4-1",
+          "scenario_id": "R5-hybrid-700",
+          "scenario_version": 1,
+          "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+          "scenario_hash": "4a761d1ba131110145800f4f64d740db8550f3a0a9e9c9977127a2298acef130",
+          "input_hash": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7"
+        }
+      }
+    },
+    {
+      "id": "commercial",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "status": "assumed",
+        "source_ref": "",
+        "as_of": "2026-11-05",
+        "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+        "vat_basis": "not_applicable",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "gocheok4",
+          "plan_id": "R5-notice-subset-assumed-cost",
+          "plan_version": 1,
+          "source_version": "r5-gocheok4-1",
+          "scenario_id": "R5-hybrid-700",
+          "scenario_version": 1,
+          "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+          "scenario_hash": "4a761d1ba131110145800f4f64d740db8550f3a0a9e9c9977127a2298acef130",
+          "input_hash": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7"
+        }
+      }
+    },
+    {
+      "id": "construction",
+      "side": "cost",
+      "economic_total": 300000000000,
+      "cash_total": 300000000000,
+      "allocations": [
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000,
+        7500000000
+      ],
+      "provenance": {
+        "status": "assumed",
+        "source_ref": "",
+        "as_of": "2026-11-05",
+        "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+        "vat_basis": "excluded",
+        "c1_binding": {
+          "contract_version": "dev1-financial-1.0",
+          "model_version": "dev1-monthly-1.0",
+          "quantity_model_version": "c1-proposal-1",
+          "site_id": "gocheok4",
+          "plan_id": "R5-notice-subset-assumed-cost",
+          "plan_version": 1,
+          "source_version": "r5-gocheok4-1",
+          "scenario_id": "R5-hybrid-700",
+          "scenario_version": 1,
+          "quantity_hash": "6ba67853a2a51fc9cd461048177c3dbad688c5cc438f071e99188c32a6532db3",
+          "scenario_hash": "4a761d1ba131110145800f4f64d740db8550f3a0a9e9c9977127a2298acef130",
+          "input_hash": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7"
+        }
+      }
+    },
+    {
+      "id": "revenue.member",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "revenue.rental",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "revenue.other",
+      "side": "revenue",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.land_rights",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.relocation",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.indirect",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.tax",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.contingency",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    },
+    {
+      "id": "cost.other",
+      "side": "cost",
+      "economic_total": 0,
+      "cash_total": 0,
+      "allocations": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "provenance": {
+        "economic_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "cash_total": {
+          "value": 0,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "weights": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+        "vat_basis": "not_applicable"
+      }
+    }
+  ],
+  "input_snapshot": {
+    "contract_version": "dev1-financial-1.0",
+    "model_version": "dev1-monthly-1.0",
+    "plan": {
+      "site_id": "gocheok4",
+      "plan_id": "R5-notice-subset-assumed-cost",
+      "version": 1,
+      "source_version": "r5-gocheok4-1",
+      "reference_date": "2025-05-08",
+      "area_unit": "m2",
+      "evidence_status": "assumed",
+      "evidence_ids": [
+        "S01-p6:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+        "R5-assumptions-v1"
+      ],
+      "scope": "general_sale_notice",
+      "products": [
+        {
+          "type_id": "59A",
+          "permit_type_id": "59A",
+          "units": 25,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "59B",
+          "permit_type_id": "59B",
+          "units": 335,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "59C",
+          "permit_type_id": "59C",
+          "units": 88,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "59D",
+          "permit_type_id": "59D",
+          "units": 4,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "84A",
+          "permit_type_id": "84A",
+          "units": 110,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "84B",
+          "permit_type_id": "84B-1",
+          "units": 10,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        },
+        {
+          "type_id": "84C",
+          "permit_type_id": "84B-2",
+          "units": 4,
+          "private_m2": null,
+          "common_m2": null,
+          "supply_m2": null,
+          "other_common_m2": null,
+          "contract_m2": null,
+          "allocation": "general_sale"
+        }
+      ],
+      "total_units": 983,
+      "allocations": {
+        "general_sale": 576,
+        "member_including_reserved": 259,
+        "rental": 148
+      },
+      "areas": {
+        "legal_site_area_m2": null,
+        "building_footprint_m2": null,
+        "other_residential_far_m2": null,
+        "commercial_far_m2": "0",
+        "above_grade_excluded_m2": null,
+        "below_grade_gfa_m2": null
+      },
+      "area_partition": "unknown",
+      "construction_basis": "explicit",
+      "construction_basis_area_m2": "100000"
+    },
+    "scenario": {
+      "site_id": "gocheok4",
+      "plan_id": "R5-notice-subset-assumed-cost",
+      "plan_version": 1,
+      "scenario_id": "R5-hybrid-700",
+      "version": 1,
+      "currency": "KRW",
+      "price_rows": [
+        {
+          "row_id": "S01-1",
+          "type_id": "59A",
+          "floor": "2",
+          "units": 1,
+          "price_krw": 957700000
+        },
+        {
+          "row_id": "S01-2",
+          "type_id": "59A",
+          "floor": "3",
+          "units": 1,
+          "price_krw": 967800000
+        },
+        {
+          "row_id": "S01-3",
+          "type_id": "59A",
+          "floor": "4",
+          "units": 1,
+          "price_krw": 977800000
+        },
+        {
+          "row_id": "S01-4",
+          "type_id": "59A",
+          "floor": "5-10",
+          "units": 18,
+          "price_krw": 987900000
+        },
+        {
+          "row_id": "S01-5",
+          "type_id": "59A",
+          "floor": "11-20",
+          "units": 4,
+          "price_krw": 998000000
+        },
+        {
+          "row_id": "S01-6",
+          "type_id": "59B",
+          "floor": "2",
+          "units": 13,
+          "price_krw": 922500000
+        },
+        {
+          "row_id": "S01-7",
+          "type_id": "59B",
+          "floor": "3",
+          "units": 15,
+          "price_krw": 932200000
+        },
+        {
+          "row_id": "S01-8",
+          "type_id": "59B",
+          "floor": "4",
+          "units": 16,
+          "price_krw": 942000000
+        },
+        {
+          "row_id": "S01-9",
+          "type_id": "59B",
+          "floor": "5-10",
+          "units": 96,
+          "price_krw": 951700000
+        },
+        {
+          "row_id": "S01-10",
+          "type_id": "59B",
+          "floor": "11-20",
+          "units": 160,
+          "price_krw": 961400000
+        },
+        {
+          "row_id": "S01-11",
+          "type_id": "59B",
+          "floor": "21+",
+          "units": 33,
+          "price_krw": 971100000
+        },
+        {
+          "row_id": "S01-12",
+          "type_id": "59B",
+          "floor": "2(107동4호)",
+          "units": 1,
+          "price_krw": 908700000
+        },
+        {
+          "row_id": "S01-13",
+          "type_id": "59B",
+          "floor": "3(107동4호)",
+          "units": 1,
+          "price_krw": 918300000
+        },
+        {
+          "row_id": "S01-14",
+          "type_id": "59C",
+          "floor": "2",
+          "units": 4,
+          "price_krw": 920200000
+        },
+        {
+          "row_id": "S01-15",
+          "type_id": "59C",
+          "floor": "3",
+          "units": 4,
+          "price_krw": 929900000
+        },
+        {
+          "row_id": "S01-16",
+          "type_id": "59C",
+          "floor": "4",
+          "units": 4,
+          "price_krw": 939600000
+        },
+        {
+          "row_id": "S01-17",
+          "type_id": "59C",
+          "floor": "5-10",
+          "units": 24,
+          "price_krw": 949300000
+        },
+        {
+          "row_id": "S01-18",
+          "type_id": "59C",
+          "floor": "11-20",
+          "units": 40,
+          "price_krw": 958900000
+        },
+        {
+          "row_id": "S01-19",
+          "type_id": "59C",
+          "floor": "21+",
+          "units": 12,
+          "price_krw": 968600000
+        },
+        {
+          "row_id": "S01-20",
+          "type_id": "59D",
+          "floor": "2",
+          "units": 1,
+          "price_krw": 971800000
+        },
+        {
+          "row_id": "S01-21",
+          "type_id": "59D",
+          "floor": "3",
+          "units": 1,
+          "price_krw": 982000000
+        },
+        {
+          "row_id": "S01-22",
+          "type_id": "59D",
+          "floor": "4",
+          "units": 1,
+          "price_krw": 992200000
+        },
+        {
+          "row_id": "S01-23",
+          "type_id": "59D",
+          "floor": "5-10",
+          "units": 1,
+          "price_krw": 1002400000
+        },
+        {
+          "row_id": "S01-24",
+          "type_id": "84A",
+          "floor": "2",
+          "units": 12,
+          "price_krw": 1202600000
+        },
+        {
+          "row_id": "S01-25",
+          "type_id": "84A",
+          "floor": "3",
+          "units": 13,
+          "price_krw": 1215200000
+        },
+        {
+          "row_id": "S01-26",
+          "type_id": "84A",
+          "floor": "4",
+          "units": 13,
+          "price_krw": 1227900000
+        },
+        {
+          "row_id": "S01-27",
+          "type_id": "84A",
+          "floor": "5-10",
+          "units": 72,
+          "price_krw": 1240600000
+        },
+        {
+          "row_id": "S01-28",
+          "type_id": "84B",
+          "floor": "2",
+          "units": 1,
+          "price_krw": 1165500000
+        },
+        {
+          "row_id": "S01-29",
+          "type_id": "84B",
+          "floor": "3",
+          "units": 1,
+          "price_krw": 1177800000
+        },
+        {
+          "row_id": "S01-30",
+          "type_id": "84B",
+          "floor": "4",
+          "units": 1,
+          "price_krw": 1190000000
+        },
+        {
+          "row_id": "S01-31",
+          "type_id": "84B",
+          "floor": "5-10",
+          "units": 2,
+          "price_krw": 1202300000
+        },
+        {
+          "row_id": "S01-32",
+          "type_id": "84B",
+          "floor": "11-20",
+          "units": 5,
+          "price_krw": 1214600000
+        },
+        {
+          "row_id": "S01-33",
+          "type_id": "84C",
+          "floor": "5-10",
+          "units": 4,
+          "price_krw": 1203200000
+        }
+      ],
+      "commercial_price_krw_m2": "0",
+      "construction_rate_krw_m2": "3000000",
+      "periods": [
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+        "2027-01",
+        "2027-02",
+        "2027-03",
+        "2027-04",
+        "2027-05",
+        "2027-06",
+        "2027-07",
+        "2027-08",
+        "2027-09",
+        "2027-10",
+        "2027-11",
+        "2027-12",
+        "2028-01",
+        "2028-02",
+        "2028-03",
+        "2028-04",
+        "2028-05",
+        "2028-06",
+        "2028-07",
+        "2028-08"
+      ],
+      "receipt_weights": [
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0.3"
+      ],
+      "payment_weights": [
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025",
+        "0.025"
+      ],
+      "opening_cash_krw": 0
+    },
+    "budget": {
+      "scope_note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+      "coverage": "partial",
+      "base_evidence": {
+        "general_sale": {
+          "status": "derived",
+          "source_ref": "S01:p6:sha256:69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6",
+          "as_of": "2025-05-08",
+          "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+          "vat_basis": "included"
+        },
+        "commercial": {
+          "status": "assumed",
+          "source_ref": "",
+          "as_of": "2026-11-05",
+          "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+          "vat_basis": "not_applicable"
+        },
+        "construction": {
+          "status": "assumed",
+          "source_ref": "",
+          "as_of": "2026-11-05",
+          "note": "scenario_only: initial advertised 576-unit general-sale consideration, 100% original-price contracting/collection assumed; hypothetical 300bn KRW direct construction budget (100000 assumed m2 x 3000000 KRW/m2), not a measured project area or observed contract cost. All other revenue/cost/fees/equity categories explicitly excluded at assumed zero; actual amounts remain unknown. No entire-project profit or confirmed financing/repayment conclusion.",
+          "vat_basis": "excluded"
+        }
+      },
+      "revenues": {
+        "member": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "rental": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "other": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        }
+      },
+      "costs": {
+        "land_rights": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "relocation": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "indirect": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "tax": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "contingency": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        },
+        "other": {
+          "economic_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "cash_total": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "weights": [
+            "1",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "basis_note": "Explicit exclusion at assumed zero in this partial scenario; actual unknown, not zero.",
+          "vat_basis": "not_applicable"
+        }
+      }
+    },
+    "finance": {
+      "opening_cash": {
+        "value": 0,
+        "unit": "KRW",
+        "status": "assumed",
+        "as_of": "2026-11-05",
+        "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+      },
+      "opening_debt": {
+        "value": 0,
+        "unit": "KRW",
+        "status": "assumed",
+        "as_of": "2026-11-05",
+        "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+      },
+      "opening_balance_date": "2025-05-01",
+      "loan": {
+        "facility_id": "R5-hypothetical-loan",
+        "borrower_id": "R5-hypothetical-project-account",
+        "purpose": "partial_scenario_only",
+        "limit": {
+          "value": 30000000000,
+          "unit": "KRW",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "annual_rate_bps": {
+          "value": 700,
+          "unit": "bps_per_year",
+          "status": "assumed",
+          "as_of": "2026-11-05",
+          "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+        },
+        "available_from": "2025-05",
+        "maturity": "2028-08",
+        "revolving": false,
+        "interest_mode": "opening_balance_rate",
+        "terms_note": "Hypothetical fixed first-month draw, terminal repayment; not tender or signed PF terms."
+      },
+      "schedule": [
+        {
+          "month": "2025-05",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 30000000000,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-06",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-07",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-08",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-09",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-10",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-11",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2025-12",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-01",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-02",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-03",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-04",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-05",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-06",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-07",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-08",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-09",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-10",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-11",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2026-12",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-01",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-02",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-03",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-04",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-05",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-06",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-07",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-08",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-09",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-10",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-11",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2027-12",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-01",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-02",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-03",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-04",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-05",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-06",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-07",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        },
+        {
+          "month": "2028-08",
+          "equity_injection": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "debt_draw": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "principal_repayment": {
+            "value": 30000000000,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "fees_paid": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "equity_distribution": {
+            "value": 0,
+            "unit": "KRW",
+            "status": "assumed",
+            "as_of": "2026-11-05",
+            "note": "R5 counterfactual assumption/exclusion; actual amount unknown. See assumptions.json."
+          },
+          "interest_paid": null
+        }
+      ]
+    }
+  },
+  "status": "calculated",
+  "missing_inputs": [],
+  "economics": {
+    "scope": "partial",
+    "revenue": 584993500000,
+    "cost_before_finance": 300000000000,
+    "finance_cost": 6825000000,
+    "scoped_margin_before_finance": 284993500000,
+    "scoped_margin_after_finance": 278168500000,
+    "project_profit": null,
+    "profit_basis": "Caller-declared scenario budget for modeled horizon; not realized accounting profit"
+  },
+  "periods": [
+    {
+      "month": "2025-05",
+      "opening_cash": 0,
+      "opening_debt": 0,
+      "equity_injection": 0,
+      "debt_draw": 30000000000,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 0,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": 30000000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 22500000000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-06",
+      "opening_cash": 22500000000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 73324350000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-07",
+      "opening_cash": 73324350000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 65649350000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-08",
+      "opening_cash": 65649350000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 57974350000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-09",
+      "opening_cash": 57974350000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 50299350000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-10",
+      "opening_cash": 50299350000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 42624350000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-11",
+      "opening_cash": 42624350000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 93448700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2025-12",
+      "opening_cash": 93448700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 85773700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-01",
+      "opening_cash": 85773700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 78098700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-02",
+      "opening_cash": 78098700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 70423700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-03",
+      "opening_cash": 70423700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 62748700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-04",
+      "opening_cash": 62748700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 55073700000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-05",
+      "opening_cash": 55073700000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 105898050000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-06",
+      "opening_cash": 105898050000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 98223050000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-07",
+      "opening_cash": 98223050000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 90548050000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-08",
+      "opening_cash": 90548050000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 82873050000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-09",
+      "opening_cash": 82873050000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 75198050000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-10",
+      "opening_cash": 75198050000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 126022400000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-11",
+      "opening_cash": 126022400000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 118347400000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2026-12",
+      "opening_cash": 118347400000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 110672400000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-01",
+      "opening_cash": 110672400000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 102997400000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-02",
+      "opening_cash": 102997400000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 95322400000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-03",
+      "opening_cash": 95322400000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 146146750000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-04",
+      "opening_cash": 146146750000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 138471750000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-05",
+      "opening_cash": 138471750000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 130796750000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-06",
+      "opening_cash": 130796750000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 123121750000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-07",
+      "opening_cash": 123121750000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 115446750000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-08",
+      "opening_cash": 115446750000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 166271100000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-09",
+      "opening_cash": 166271100000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 158596100000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-10",
+      "opening_cash": 158596100000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 150921100000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-11",
+      "opening_cash": 150921100000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 143246100000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2027-12",
+      "opening_cash": 143246100000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 135571100000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-01",
+      "opening_cash": 135571100000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 58499350000,
+      "payments": 7500000000,
+      "project_cf": 50999350000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 186395450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-02",
+      "opening_cash": 186395450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 178720450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-03",
+      "opening_cash": 178720450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 171045450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-04",
+      "opening_cash": 171045450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 163370450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-05",
+      "opening_cash": 163370450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 155695450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-06",
+      "opening_cash": 155695450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 148020450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-07",
+      "opening_cash": 148020450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 0,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 0,
+      "payments": 7500000000,
+      "project_cf": -7500000000,
+      "financing_cf": -175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 140345450000,
+      "closing_debt": 30000000000,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    },
+    {
+      "month": "2028-08",
+      "opening_cash": 140345450000,
+      "opening_debt": 30000000000,
+      "equity_injection": 0,
+      "debt_draw": 0,
+      "principal_repayment": 30000000000,
+      "fees_paid": 0,
+      "equity_distribution": 0,
+      "interest_paid": 175000000,
+      "receipts": 175498050000,
+      "payments": 7500000000,
+      "project_cf": 167998050000,
+      "financing_cf": -30175000000,
+      "equity_cf": 0,
+      "investor_cf": 0,
+      "closing_cash": 278168500000,
+      "closing_debt": 0,
+      "cash_deficit": 0,
+      "maturity_unpaid": false,
+      "interest_provenance": {
+        "mode": "opening_balance_rate",
+        "source_ref": "1d38525c1037b488acb212dc58d4b95524e445da9781e2030739fd9fd0eb0bd7:finance.loan"
+      }
+    }
+  ],
+  "closing_cash": 278168500000,
+  "closing_debt": 0,
+  "maximum_cash_deficit": 0,
+  "financing_sufficient": true,
+  "terminal_debt_unpaid": false
+}

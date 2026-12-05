@@ -1,5 +1,6 @@
 """Independent expected money/schedule checks for one bounded R5 transformation."""
 from copy import deepcopy
+import json
 from decimal import Decimal
 from pathlib import Path
 import sys
@@ -110,6 +111,34 @@ class R5Tests(unittest.TestCase):
         request['scenario']['price_rows'].append(deepcopy(request['scenario']['price_rows'][0]))
         with self.assertRaises(ValueError):
             v.binding(request)
+
+    def test_active_runtime_edition_only_adds_unit_split_to_original_evidence(self):
+        """reports/ stays the original evidence; the active-runtime edition adds two quantities (#354)."""
+        original, edition = v.HERE / 'reports', v.HERE / v.ACTIVE_EDITION
+        names = {p.name for p in edition.iterdir()}
+        # official_pdf_check.json needs the authorized PDF and is not part of the offline replay.
+        self.assertEqual(names, {p.name for p in original.iterdir()} - {'official_pdf_check.json'})
+        added = v.active_lock()['added_quantity_values']
+        self.assertEqual(added, ['member_units', 'rental_units'])
+        for name in sorted(names):
+            with self.subTest(name=name):
+                old, new = (original / name).read_bytes(), (edition / name).read_bytes()
+                self.assertNotIn(b'\r', new)
+                if not name.endswith('.json'):
+                    self.assertEqual(new, old)
+                    continue
+                old, new = json.loads(old), json.loads(new)
+                if name in ('baseline_result.json', 'rate_700bps_result.json', 'unknown_result.json'):
+                    values = new['quantity']['values']
+                    # Independent expectation: the Gocheok 4 dataset's recorded unit split.
+                    units = v.read(v.DATA_FILE)['site']
+                    self.assertEqual({key: values.pop(key) for key in added},
+                                     {'member_units': str(units['member_units_including_reserved']),
+                                      'rental_units': str(units['rental_units'])})
+                elif name == 'validation.json':
+                    self.assertEqual(new.pop('active_runtime'), v.active_lock())
+                    self.assertFalse(new['engine_files_changed'])
+                self.assertEqual(new, old)
 
 
 if __name__ == '__main__':

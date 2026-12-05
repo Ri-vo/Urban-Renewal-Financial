@@ -20,3 +20,7 @@
 /experiments/p33-data-acquisition/field_evidence_matrix.csv text eol=lf
 /experiments/p33-data-acquisition/site_crosswalk*.json text eol=lf
 /experiments/p33-data-acquisition/fixtures/*.partial.v*.json text eol=lf
+
+# R5 active-runtime edition is compared byte-for-byte with an ubuntu replay (#354).
+/experiments/r5-input-validation/reports/** text eol=lf
+/experiments/r5-input-validation/reports_active_runtime/** text eol=lf

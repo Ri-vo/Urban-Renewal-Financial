@@ -15,7 +15,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
-VERSION = 'd11-disclosure-3'
+VERSION = 'd12-disclosure-4'
 BASE = 'https://opendart.fss.or.kr/api/'
 PUBLIC_DISCLOSURE = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='
 MAX_BYTES = 8_000_000
@@ -23,12 +23,27 @@ MAX_BYTES = 8_000_000
 VAT = re.compile(r'(?:VAT|부가가치세|부가세)\s*[가는은이을를]?\s*(제외|별도|포함)', re.I)
 VAT_NEGATION = re.compile(r'^\s*(?:되지|하지|아니|않|안)|금액\s*(?:이\s*)?(?:아님|아니)')
 VAT_UNCERTAINTY = re.compile(r'여부|불명|미정|예정|추정|가능성|미확인|확인\s*(?:중|필요|불가|되지)|수\s*(?:있|없)')
-NOTE_BREAK = re.compile(r'\s+(?:-\s+|\d{1,2}\)\s+)|(?<=[.!?])\s+')
-AMOUNT_NOTE = r'상기\s*(?:2\s*(?:항의|의|\.)\s*)?계약금액은'
-SHARE = r'당사\s*(?:분|지분)\s*(?:\(?(?P<pct>\d{1,3}(?:\.\d+)?)%\)?)?\s*에\s*해당'
-DIRECT_SHARE = re.compile(AMOUNT_NOTE + r'\s*(?:(?:전체 계약금액 중|총 계약금액[^.!?]{0,40}? 중|'
-                          r'총도급액 [\d,]+원에서)\s*)?' + SHARE +
-                          r'(?:하는|되는)\s+(?:부가세 제외 )?금액(?:을 원화로 환산한 금액)?(?:임|입니다|이며)')
+NOTE_BREAK = re.compile(r'\s+(?:-\s+|\d{1,2}\)\s+)|(?<![0-9])(?<=[.!?])\s+')
+AMOUNT_NOTE = r'상기\s*(?:2\s*(?:항의|의|\.)\s*)?(?:계약내역의\s*)?계약금액은'
+SHARE = r'당사\s*(?:분|지분|지분율)\s*(?:은|는|:)?\s*(?:\(?(?P<pct>\d{1,3}(?:\.\d+)?)%?\)?)?\s*(?:에\s*해당|입니다|임|이며)'
+DIRECT_SHARE = re.compile(
+    AMOUNT_NOTE + r'\s*(?:(?:전체\s*(?:계약금액|도급액)?(?:\([^)]*\))?\s*중|총\s*(?:계약금액|도급액)?[^.!?]{0,40}?중|'
+    r'총도급액\s*[\d,]+원에서)\s*)?' + SHARE +
+    r'(?:(?:하는|되는)\s+(?:부가세\s*제외\s*)?금액(?:을\s*원화로\s*환산한\s*금액)?(?:임|입니다|이며))?'
+)
+TOTAL_AND_SHARE = re.compile(
+    r'총\s*(?:계약|공사)금액\s*(?:은|는|:)?\s*[\d,.\s]+(?:억|백만|만)?원(?:이며|이고|,|\s)+'
+    r'(?:당사\s*(?:분|지분|지분율)\s*(?:은|는|:)?\s*(?P<pct>\d{1,3}(?:\.\d+)?)%|'
+    r'본\s*공사의\s*[^\s]{1,20}\s*계약지분은\s*(?P<pct2>\d{1,3}(?:\.\d+)?)%)'
+)
+OWN_SHARE_ONLY = re.compile(
+    r'본\s*공사의\s*[^\s]{1,20}\s*계약지분은\s*(?P<pct>\d{1,3}(?:\.\d+)?)%'
+)
+DURATION_MONTHS = re.compile(
+    r'(?:실\s*착공\s*(?:일|후)|착공\s*(?:예정)?일|공사\s*착수일|착공신고필증\s*교부일|실\s*착공\s*처리일|'
+    r'본\s*공사\s*착공일|공사장\s*인도일|공사\s*기간)\s*(?:은|는|:)?\s*[^.!?\n]{0,40}?(?P<months>\d{1,3})\s*개월'
+)
+DURATION_UNCERTAINTY = re.compile(r'미정|확인\s*(?:중|필요|불가)|아님|아니')
 FOREIGN_SHARE = re.compile(r'본 건의 총 계약금액은 USD [\d,]+이며\s+' + SHARE + r'함\s+-\s+' +
                            AMOUNT_NOTE + r'\s*[\d.]+\s+매매기준율 [\d,.]+원/USD를 적용하여 환산한 금액임')
 COMPONENT = r'[^·:]{1,25}:\s*전체 [\d,]+억원 중 당사분\(\d+(?:\.\d+)?%\)\s*:?\s*[\d,]+억원'
@@ -91,19 +106,67 @@ class _Rows(HTMLParser):
 
 
 def _share_evidence(notes):
-    matches = [match for note in notes for pattern in (DIRECT_SHARE, FOREIGN_SHARE)
-               for match in pattern.finditer(note)]
+    clauses = [clause for row in notes for clause in NOTE_BREAK.split(row)]
+    matches = []
+    for note in clauses:
+        for pattern in (DIRECT_SHARE, FOREIGN_SHARE, TOTAL_AND_SHARE, OWN_SHARE_ONLY):
+            for match in pattern.finditer(note):
+                tail = note[match.end():]
+                if not VAT_NEGATION.search(tail) and not re.search(r'아님|아니', match[0]):
+                    matches.append(match)
     components = [match for note in notes for match in COMPONENT_SHARES.finditer(note)]
-    if len(matches) + len(components) != 1:
-        return None, None
-    if components:
+    if components and not matches and len(components) == 1:
         return None, components[0][0]
+    if components or not matches:
+        return None, None
+    pcts = {m.groupdict().get('pct') or m.groupdict().get('pct2') for m in matches}
+    if len(pcts) != 1:
+        return None, None
     match = matches[0]
-    percentage = match['pct']
+    percentage = next(iter(pcts))
     if percentage is None:
         return None, match[0]
     ratio = Decimal(percentage).scaleb(-2)
     return (format(ratio.normalize(), 'f'), match[0]) if 0 < ratio <= 1 else (None, None)
+
+
+def _duration_months(notes):
+    matches = []
+    for clause in (c for row in notes for c in NOTE_BREAK.split(row)):
+        for match in DURATION_MONTHS.finditer(clause):
+            if not DURATION_UNCERTAINTY.search(clause[match.start():]):
+                months = int(match.group('months'))
+                if 1 <= months <= 240:
+                    matches.append((months, match[0]))
+    unique_months = {m for m, _ in matches}
+    if len(unique_months) == 1:
+        return matches[0]
+    return None, None
+
+
+def _contract_dates(body_rows):
+    start_date, end_date = None, None
+    for r in body_rows:
+        if len(r) < 2:
+            continue
+        labels = r[:-1]
+        val = r[-1].strip()
+        m = re.fullmatch(r'(\d{4}-\d{2}-\d{2})', val)
+        if not m:
+            continue
+        if any(c.strip() == '시작일' or c.strip().endswith('시작일') for c in labels):
+            start_date = m.group(1)
+        elif any(c.strip() == '종료일' or c.strip().endswith('종료일') for c in labels):
+            end_date = m.group(1)
+    return start_date, end_date
+
+
+def _project_location(notes):
+    for row in notes:
+        m = re.search(r'(?:사업개요|공사개요|판매ㆍ공급지역)\s*[:：]?\s*([가-힣]+(?:특별시|광역시|특별자치시|특별자치도|도)\s+[가-힣]+(?:시|군|구)[^.\n]{0,40})', row)
+        if m:
+            return m.group(1).strip()
+    return None
 
 
 def _vat_basis(notes):
@@ -198,23 +261,36 @@ def parse_disclosure(metadata, raw, retrieved_at=None):
     def find(label):
         candidates = [r[-1] for r in rows if len(r) >= 2 and any(label in c for c in r[:-1])]
         return candidates[-1] if len(candidates) == 1 else None
-    name = find('체결계약명') or find('세부내용')
+    name = (find('체결계약명') or find('세부내용') or find('판매ㆍ공급계약 내용')
+            or find('계약명') or find('공사명'))
     amount_rows = [i for i, r in enumerate(rows) if len(r) >= 2 and '계약금액(원)' in r[:-1]]
+    if not amount_rows:
+        amount_rows = [i for i, r in enumerate(rows) if len(r) >= 2 and '계약금액 총액(원)' in r[:-1]]
     amounts = [rows[i][-1] for i in amount_rows]
     amount = amounts[0] if len(set(amounts)) == 1 else None
     if not name or not amount or not re.fullmatch(r'(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)', amount):
         raise DartError('unsupported_document')
-    amount_tables = {parser.row_tables[i] for i in amount_rows}
-    body = [row for row, table in zip(rows[amount_rows[0] + 1:], parser.row_tables[amount_rows[0] + 1:])
-            if len(amount_tables) == 1 and table in amount_tables]
+    body = [row for row in rows[amount_rows[-1] + 1:] if not (row and '정정 전' in row[0])]
     dates = [r[-1] for r in body if len(r) >= 2 and any(
         re.fullmatch(r'(?:\d+\.\s*)?계약\(수주\)일자?', c) for c in r[:-1])]
     notes = [' '.join(r) for r in body]
     vat = _vat_basis(notes)
     ratio, share_evidence = _share_evidence(notes)
+    start_date, end_date = _contract_dates(body)
+    dur_months, dur_evidence = _duration_months(notes)
+    dur_basis = ('both' if (start_date and end_date and dur_months is not None)
+                 else 'calendar_dates' if (start_date and end_date)
+                 else 'relative_months' if dur_months is not None
+                 else None)
+    location = _project_location(notes)
     amount = amount.replace(',', '')
+    total_amount = amount if ratio == '1' else None
+    derived_total = (str(int((Decimal(amount) / Decimal(ratio)).quantize(Decimal('1'))))
+                     if ratio and ratio != '1' and Decimal(ratio) > 0 else None)
     corrected_date = find('정정관련 공시서류제출일') if kind == 'corrected' else None
-    reasons = ['scope_unverified', 'signed_contract_missing', 'site_binding_unverified', 'total_amount_unverified']
+    reasons = ['signed_contract_missing', 'site_binding_unverified']
+    if ratio != '1':
+        reasons.extend(['scope_unverified', 'total_amount_unverified'])
     if share_evidence is None:
         reasons.append('amount_classification_unknown')
     if ratio is None:
@@ -228,9 +304,14 @@ def parse_disclosure(metadata, raw, retrieved_at=None):
         'classification': kind, 'project_name': name,
         'contracting_party': find('계약상대'), 'contract_date': dates[0] if len(dates) == 1 else None,
         'disclosed_amount_krw': amount,
-        'total_amount_krw': None, 'attributable_amount_krw': amount if share_evidence else None,
+        'total_amount_krw': total_amount,
+        'derived_total_amount_krw': derived_total,
+        'attributable_amount_krw': amount if share_evidence else None,
         'participation_ratio': ratio, 'contractor_share_evidence': share_evidence,
-        'vat_basis': vat, 'contract_scope': None,
+        'vat_basis': vat, 'contract_scope': 'disclosed_whole_contract' if ratio == '1' else None,
+        'contract_start_date': start_date, 'contract_end_date': end_date,
+        'construction_duration_months': dur_months, 'construction_duration_evidence': dur_evidence,
+        'duration_basis': dur_basis, 'project_location': location,
         'amendment_original_date': corrected_date, 'amendment_receipt_no': None,
         'document_status': 'disclosure_available',
         'public_disclosure_url': PUBLIC_DISCLOSURE + receipt,

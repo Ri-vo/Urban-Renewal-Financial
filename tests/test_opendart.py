@@ -208,6 +208,33 @@ class Tests(unittest.TestCase):
         result, truncated = p.search('00000001', '20250101', '20250131')
         self.assertEqual(len(result), 2); self.assertFalse(truncated)
 
+    def test_kosdaq_format_duration_and_whole_vs_jv_share(self):
+        kosdaq_html = '''<html><body><table>
+        <tr><td>1. 판매ㆍ공급계약 내용</td><td>가상2구역 재개발정비사업</td></tr>
+        <tr><td>계약금액 총액(원)</td><td>500,000,000</td></tr>
+        <tr><td>3. 계약상대방</td><td>가상2구역재개발정비사업조합</td></tr>
+        <tr><td>5. 계약기간</td><td>시작일</td><td>2026-03-01</td></tr>
+        <tr><td>종료일</td><td>2029-02-28</td></tr>
+        <tr><td>7. 계약(수주)일자</td><td>2026-02-15</td></tr>
+        <tr><td>9. 기타</td><td>- 사업개요 : 서울특별시 구로구 고척동 100번지 일대 - 상기 2항의 계약금액은 총 계약금액 10억원 중 당사분 50%에 해당하는 금액이며 부가세 별도임 - 공사기간은 실착공일로부터 36개월임.</td></tr>
+        </table></body></html>'''
+        buf = BytesIO()
+        with ZipFile(buf, 'w') as z:
+            z.writestr('document.xml', kosdaq_html)
+        rec = parse_disclosure(META, buf.getvalue())
+        self.assertEqual(rec['project_name'], '가상2구역 재개발정비사업')
+        self.assertEqual(rec['disclosed_amount_krw'], '500000000')
+        self.assertEqual(rec['participation_ratio'], '0.5')
+        self.assertIsNone(rec['total_amount_krw'])
+        self.assertEqual(rec['derived_total_amount_krw'], '1000000000')
+        self.assertEqual(rec['contract_start_date'], '2026-03-01')
+        self.assertEqual(rec['contract_end_date'], '2029-02-28')
+        self.assertEqual(rec['construction_duration_months'], 36)
+        self.assertEqual(rec['duration_basis'], 'both')
+        self.assertEqual(rec['vat_basis'], 'excluded')
+        self.assertIn('서울특별시 구로구', rec['project_location'])
+
+
 class HttpTests(unittest.TestCase):
     def test_read_only_http_response_and_server_access_policy(self):
         from http.server import ThreadingHTTPServer

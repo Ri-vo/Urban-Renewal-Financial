@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { ReviewRequest } from '../src/contracts';
 import { applyManagementFinance } from '../src/features/project-management/ManagementEditors';
 import { compositionInputs } from '../src/features/finance/FinanceAssumptionForm';
-import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks } from '../src/features/finance/FinanceScheduleEditor';
+import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks, addMonthsToYearMonth, retainedDurations } from '../src/features/finance/FinanceScheduleEditor';
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
   r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{member:'nonrefundable',rental:'nonrefundable',other:'nonrefundable'},
@@ -112,4 +112,38 @@ test('management finance fields preserve untouched snapshot and validate numeric
   assert.deepEqual((changed as Record<string, unknown>).other, before.other);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, rate: '-1' }), /유효한/);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, price: '9007199254740992' }), /유효한/);
+});
+
+test('retainedDurations and addMonthsToYearMonth extract calendar and relative durations independently', () => {
+  assert.equal(addMonthsToYearMonth('2026-03', 35), '2029-02');
+  const durations = retainedDurations({
+    external_evidence: {
+      contracts: [
+        {
+          edition: 'opendart:test', record_id: '20261204800252', receipt_no: '20261204800252',
+          source_id: 'opendart:contract-disclosures', source_sha256: 'a'.repeat(64),
+          status: 'disclosure_available', issuer: '현대건설', project_name: '압구정3구역',
+          publication_date: '2026-12-04', relationship: 'candidate',
+          observation: { contract_start_date: '2026-03-01', contract_end_date: '2029-02-28', construction_duration_months: 36 },
+        },
+        {
+          edition: 'opendart:test', record_id: '20261130800436', receipt_no: '20261130800436',
+          source_id: 'opendart:contract-disclosures', source_sha256: 'b'.repeat(64),
+          status: 'disclosure_available', issuer: 'GS건설', project_name: '송파한양2차',
+          publication_date: '2026-11-30', relationship: 'candidate',
+          observation: { contract_start_date: null, contract_end_date: null, construction_duration_months: 49 },
+        },
+      ],
+      approvals: [], contract_state: 'available', approval_state: 'missing',
+    },
+  } as never);
+  assert.equal(durations.length, 2);
+  assert.deepEqual(durations[0], {
+    id: 'opendart:test:20261204800252', issuer: '현대건설', projectName: '압구정3구역',
+    relationship: 'candidate', startMonth: '2026-03', endMonth: '2029-02', durationMonths: 36,
+  });
+  assert.deepEqual(durations[1], {
+    id: 'opendart:test:20261130800436', issuer: 'GS건설', projectName: '송파한양2차',
+    relationship: 'candidate', startMonth: null, endMonth: null, durationMonths: 49,
+  });
 });

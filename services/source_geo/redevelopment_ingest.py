@@ -330,3 +330,35 @@ def ingest(conn):
                            initial_disclosures(matrix, targeted[key], crosswalk['sindang_disclosure']))
             result[key] = store_project(conn, row, site['site_id'], binding, fields, observations, notices, disclosures)
     return result
+
+
+def ingest_opendart_disclosures(conn, artifact_path):
+    """Store parsed OpenDART contract disclosures with provenance, scope, and correction history."""
+    from pathlib import Path
+    from .ingest import snapshot
+
+    path = Path(artifact_path)
+    payload = json.loads(path.read_text(encoding='utf8'))
+    records = payload.get('records')
+    if not isinstance(records, list) or not records:
+        raise ValueError('invalid_opendart_artifact')
+    with conn.transaction(), conn.cursor() as cur:
+        sid, digest_hex = snapshot(cur, 'opendart:contract-disclosures', path,
+                                   metadata={'record_count': len(records)})
+        batch = []
+        for rec in records:
+            rno = rec['receipt_no']
+            pub = rec.get('disclosure_date')
+            if isinstance(pub, str) and re.fullmatch(r'\d{8}', pub):
+                pub = f'{pub[:4]}-{pub[4:6]}-{pub[6:8]}'
+            batch.append((
+                sid, rno, rno, rec.get('company'), rec.get('project_name'),
+                pub, rec.get('document_status', 'disclosure_available'), Jsonb(rec),
+            ))
+        cur.executemany(
+            """INSERT INTO evidence.contract_disclosures
+               (snapshot_id, record_key, receipt_no, issuer, project_name, publication_date, status, attributes)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            batch,
+        )
+        return {'snapshot_id': sid, 'sha256': digest_hex, 'records': len(batch), 'inserted': cur.rowcount}

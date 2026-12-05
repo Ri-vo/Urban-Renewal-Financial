@@ -8,8 +8,12 @@ type Contract = Awaited<ReturnType<Search>>['items'][number];
 
 const fields: Record<string, string> = {
   disclosed_amount_krw: '공시액', attributable_amount_krw: '시공사 귀속액',
+  derived_total_amount_krw: '역산 전체 계약액(참조)',
   basic_contract_krw: '수주상황 기본도급액', completed_construction_amount_krw: '수주상황 완성공사액',
   remaining_contract_krw: '수주상황 계약잔액', contract_date: '계약일', reference_date: '관측일',
+  contract_start_date: '공시 착공일', contract_end_date: '공시 종료일',
+  construction_duration_months: '공시 공사기간(개월)', duration_basis: '공사기간 기준',
+  project_location: '사업지 위치',
   amendment_original_date: '정정 전 공시일', amendment_receipt_no: '정정 전 접수번호',
   participation_ratio: '참여 비율', contracting_party: '계약 상대방', vat_basis: 'VAT',
   contract_scope: '계약 범위', classification: '공시 유형',

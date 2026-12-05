@@ -13,7 +13,7 @@ function retainedTotals(project: ProjectReview | undefined): RedevelopmentObserv
       ? row.contract_date : contract.publication_date;
     if (!['verified', 'supported'].includes(contract.relationship ?? '') ||
         !['disclosure_available', 'observed'].includes(contract.status) ||
-        !['initial', 'amendment'].includes(String(row.classification)) ||
+        !['initial', 'corrected', 'amendment'].includes(String(row.classification)) ||
         (typeof value !== 'string' && typeof value !== 'number') ||
         !url || !reference || (row.vat_basis !== 'included' && row.vat_basis !== 'excluded')) return [];
     return [{

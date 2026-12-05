@@ -218,3 +218,14 @@ test('HousingPrices: 빈 세대수는 0이 아닌 미확정으로 두고, 서버
   await submit(invalid);
   assert.match(texts(invalid.toJSON()), /세대수를 0 이상 정수로 입력하세요/);
 });
+
+test('HousingPrices: 세대수만 입력해도 미적용 입력으로 알려 전환 보호가 걸린다', async () => {
+  const dirty: boolean[] = [];
+  const r = await render(React.createElement(HousingPrices, { request: multifloor(), locked: false,
+    onDirty: (value: boolean) => { dirty.push(value); }, onApply: async () => {} }));
+  assert.equal(dirty.at(-1), false);
+  await setUnits(r, ['10']);
+  assert.equal(dirty.at(-1), true);
+  await setUnits(r, ['']);
+  assert.equal(dirty.at(-1), false);
+});

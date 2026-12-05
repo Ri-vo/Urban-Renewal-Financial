@@ -204,6 +204,179 @@ const projectAssessment = z.object({
     source_sha256: snapshot.optional(), parcel_edition: id.optional(),
   })),
 });
+const regulatoryBindingExpected = z.object({
+  catalog_id: z.string(),
+  catalog_edition: z.string(),
+  site_id: id,
+  site_version: id,
+  source_version: z.string().nullable(),
+  source_snapshot: z.string().nullable(),
+  official_project_id: z.string().nullable(),
+});
+const regulatoryBinding = z.object({
+  status: id,
+  expected: regulatoryBindingExpected,
+  evidence_digest: snapshot.nullable(),
+  reviewed_history_status: id,
+  reviewed_history_digest: snapshot.nullable(),
+});
+const spatialEvalStatus = z.enum([
+  'confirmed_observation', 'verified_absence', 'partial_coverage',
+  'missing_evidence', 'source_failure', 'binding_conflict',
+]);
+const spatialQueryMatch = z.looseObject({
+  label: z.string().nullish(),
+  code: z.string().nullish(),
+  relation: z.string().nullish(),
+  provider_id: z.string().nullish(),
+  dataset_edition: z.string().nullish(),
+  geometry_quality: z.string().nullish(),
+  notice_id: z.string().nullish(),
+  notice_year: z.string().nullish(),
+  notice_number: z.string().nullish(),
+  notice: z.looseObject({ label: z.string().nullish(), url: z.string().nullish() }).nullish(),
+  plan_notices: z.looseObject({
+    snapshot_date: z.string().nullish(),
+    boundary_status: z.string().nullish(),
+    related: z.array(z.looseObject({
+      label: z.string().nullish(), url: z.string().nullish(), note: z.string().nullish(),
+      missing_from_snapshot: z.boolean().optional(),
+    })).optional(),
+  }).nullish(),
+});
+const spatialQueryRef = z.looseObject({
+  scope: z.string().nullish(),
+  basis: z.string().nullish(),
+  status: z.string().nullish(),
+  pnu: z.string().nullish(),
+  source_edition: z.string().nullish(),
+  source_record: z.string().nullish(),
+  source_url: z.string().nullish(),
+  source_document_url: z.string().nullish(),
+  reference_date: z.string().nullish(),
+  parcel_edition: z.string().nullish(),
+});
+const spatialQuery = z.looseObject({
+  layer: z.enum(['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161']),
+  status: spatialEvalStatus,
+  evidence_status: id,
+  reasons: z.array(id),
+  coverage: z.enum(['full', 'partial', 'unknown']),
+  project_coverage: z.enum(['partial', 'unknown']),
+  scope: z.string().nullable().optional(),
+  pnu: z.string().nullable().optional(),
+  parcel_edition: z.string().nullable().optional(),
+  dataset_edition: z.string().nullable().optional(),
+  source: z.string().nullable().optional(),
+  source_url: z.string().nullable().optional(),
+  observed_at: z.string().nullable().optional(),
+  reference_date: z.string().nullable().optional(),
+  partial_reasons: z.array(z.string()).optional(),
+  truncated: z.boolean().optional(),
+  omitted_features: counter.optional(),
+  matches: z.array(spatialQueryMatch),
+  references: z.array(spatialQueryRef),
+});
+const spatialLayerEvaluation = z.object({
+  status: spatialEvalStatus,
+  reasons: z.array(id),
+  project_coverage: z.enum(['partial', 'unknown']),
+  queries: z.array(spatialQuery),
+});
+const noticeReference = z.looseObject({
+  document_id: id,
+  edition: id,
+  reference_date: z.string().nullable(),
+  source_url: z.string().nullable(),
+  source_sha256: snapshot.nullable().optional(),
+  scope: z.string().nullable().optional(),
+  locator: z.union([z.string(), z.record(z.string(), z.unknown())]).nullable().optional(),
+  relationship: z.string().nullable().optional(),
+});
+const ratioEvalStatus = z.enum([
+  'observed', 'evidence_conflict', 'binding_conflict', 'source_failure', 'missing_evidence',
+]);
+const ratioObservation = z.object({
+  evidence: noticeReference,
+  published_percent: ratioNumber,
+  definition: id,
+  arithmetic: z.looseObject({
+    calculated_percent: ratioNumber.nullable(),
+    arithmetic_status: z.enum(['matches_published', 'differs_from_published', 'unresolved']),
+    reason: id.nullable(),
+    legal_site_area: ratioNumber.nullable().optional(),
+    building_footprint: ratioNumber.nullable().optional(),
+    far_floor_area: ratioNumber.nullable().optional(),
+    gross_floor_area: ratioNumber.nullable().optional(),
+    exact_fraction: z.string().optional(),
+  }),
+  limit_comparison: z.looseObject({
+    state: z.enum(['comparable', 'non_comparable']),
+    reason: id.nullable(),
+    delta: signedDecimal,
+    relation: z.enum(['above_limit', 'below_limit', 'at_limit']).optional(),
+    evidence: noticeReference.nullable().optional(),
+  }),
+});
+const registryObservation = z.looseObject({
+  published_percent: ratioNumber,
+  scope: id,
+  edition: id,
+  operation: id,
+  pnu: id,
+  record_id: id,
+  dates: z.record(z.string(), z.unknown()).optional(),
+  provenance: z.looseObject({
+    endpoint: z.string().optional(),
+    response_sha256: z.string().optional(),
+    retrieved_at: z.string().optional(),
+    source_url: z.string().optional(),
+  }).optional(),
+});
+const historicalRatioChange = z.union([
+  z.object({ state: z.literal('non_comparable'), delta: z.null(), reason: id }),
+  z.object({
+    state: z.enum(['comparable', 'non_comparable']),
+    delta: signedDecimal,
+    reason: id.nullable(),
+    before: noticeReference,
+    after: noticeReference,
+  }),
+]);
+const ratioConflict = z.looseObject({
+  evidence: noticeReference,
+  fields: z.array(id),
+  reason: id.optional(),
+});
+const ratioEvaluation = z.object({
+  status: ratioEvalStatus,
+  reasons: z.array(id),
+  observations: z.array(ratioObservation),
+  registry_observations: z.array(registryObservation),
+  historical_changes: z.array(historicalRatioChange),
+  conflicts: z.array(ratioConflict),
+});
+export const regulatoryEvaluationsSchema = z.object({
+  binding: regulatoryBinding,
+  spatial: z.object({
+    LT_C_UQ111: spatialLayerEvaluation,
+    LT_C_UQ121: spatialLayerEvaluation,
+    LT_C_UQ123: spatialLayerEvaluation,
+    LT_C_UPISUQ161: spatialLayerEvaluation,
+  }),
+  ratios: z.object({
+    BCR: ratioEvaluation,
+    FAR: ratioEvaluation,
+  }),
+  legal_status: legalStatus,
+  legal_approval: z.literal(false),
+});
+export type RegulatoryEvaluations = z.infer<typeof regulatoryEvaluationsSchema>;
+export type SpatialLayerKey = keyof RegulatoryEvaluations['spatial'];
+export type SpatialLayerEvaluation = RegulatoryEvaluations['spatial'][SpatialLayerKey];
+export type SpatialQueryEvaluation = SpatialLayerEvaluation['queries'][number];
+export type RatioMetricKey = keyof RegulatoryEvaluations['ratios'];
+export type RatioEvaluation = RegulatoryEvaluations['ratios'][RatioMetricKey];
 const projectReview = z.object({
   assessment: z.record(z.string(), projectAssessment).optional(),
   identity_conflict: z.boolean().optional(),
@@ -211,6 +384,15 @@ const projectReview = z.object({
     catalog_id: id, catalog_edition: id, site_id: id, site_version: id,
     source_version: id, source_snapshot: snapshot, assessment_digest: snapshot,
   }).optional(),
+  regulatory_evidence: z.looseObject({
+    binding: z.looseObject({
+      catalog_id: z.string().optional(), catalog_edition: z.string().optional(),
+      site_id: z.string().optional(), site_version: z.string().optional(),
+      source_version: z.string().nullable().optional(), source_snapshot: z.string().nullable().optional(),
+      official_project_id: z.string().nullable().optional(), evidence_digest: z.string().optional(),
+    }).optional(),
+  }).optional(),
+  regulatory_evaluations: regulatoryEvaluationsSchema.optional(),
   registry_identity: z.object({
     official_project_id: id, authority: id, scope: id, reference_date: evidenceDate,
     source_url: officialUrl, source_sha256: snapshot, source_event: id, edition: id,

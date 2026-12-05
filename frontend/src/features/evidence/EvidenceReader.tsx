@@ -1,11 +1,18 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Session, SiteSource } from '../../contracts';
-import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel, sourceName } from '../screening/evidence-copy';
+import type { RegulatoryEvaluations, Session, SiteSource } from '../../contracts';
+import {
+  arithmeticStatusLabels, limitRelationLabels, modeLabel, observationLabel, plainText,
+  projectCoverageLabels, queryCoverageLabels, queryScopeLabels, ratioDefinitionLabels,
+  ratioEvalStatusLabels, ratioEvalTones, ratioFieldLabels, ratioMetricLabels,
+  reasonLabel, regulatoryReasonLabel, rightsLabel, sourceName,
+  spatialEvalStatusLabels, spatialEvalTones, spatialLayerLabels, spatialRelationLabels,
+} from '../screening/evidence-copy';
 import { evidenceProblem, sourceProblem } from '../site-selection/candidate-copy';
 import {
   candidateEvidenceContext, evidenceContext, evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl,
-  projectCandidateEvidence, projectEvidence, selectedEvidenceRow, sessionEvidence,
+  projectCandidateEvidence, projectCandidateRegulatoryEvaluations, projectEvidence,
+  projectRegulatoryEvaluations, selectedEvidenceRow, sessionEvidence,
   type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
 import { RegionalEvidence } from './RegionalEvidence';
@@ -17,6 +24,238 @@ const fieldLabels: Record<string, string> = {
   jurisdiction: '관할 지역', district: '관할 지역', sigungu: '시군구', project_type: '사업 유형',
   business_type: '사업 유형', project_stage: '추진 단계', stage: '추진 단계', housing_total: '기록 총세대', lot_address: '기록 주소',
 };
+
+const SPATIAL_KEYS = ['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161'] as const;
+const RATIO_KEYS = ['BCR', 'FAR'] as const;
+
+function formatNoticeLocator(locator: string | Record<string, unknown> | null | undefined): string | null {
+  if (!locator) return null;
+  if (typeof locator === 'string') return locator;
+  const parts = [
+    locator.pdf_page != null ? `PDF p. ${locator.pdf_page}` : null,
+    locator.section != null ? `§${locator.section}` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+export function RegulatoryEvaluationDetails({
+  evaluations,
+  bindingState = 'bound',
+  bindingReason,
+  permitted = true,
+  notice,
+  detailed = false,
+}: {
+  evaluations: RegulatoryEvaluations;
+  bindingState?: 'bound' | 'binding_conflict';
+  bindingReason?: string;
+  permitted?: boolean;
+  notice?: string | null;
+  detailed?: boolean;
+}) {
+  const conflict = bindingState === 'binding_conflict' ||
+    (evaluations.binding.status !== 'verified' && evaluations.binding.status !== 'missing');
+  const conflictReason = bindingReason ?? evaluations.binding.status;
+
+  if (!permitted) {
+    return <div className="cv-regulatory-panel">
+      <p role="status">{notice ?? '근거 열람 조건을 충족하지 못해 상세 내용을 표시하지 않습니다.'}</p>
+      <ul className="cv-regulatory-gated-list">
+        {SPATIAL_KEYS.map(key => <li key={key}><span>{spatialLayerLabels[key]}</span><span className="cv-axis-status" data-tone="neutral">표시 제한</span></li>)}
+        {RATIO_KEYS.map(key => <li key={key}><span>{ratioMetricLabels[key]}</span><span className="cv-axis-status" data-tone="neutral">표시 제한</span></li>)}
+      </ul>
+    </div>;
+  }
+
+  return <div className="cv-regulatory-panel">
+    {conflict && <p className="peak-notice peak-error" role="status">
+      규제 근거 결속 충돌 ({regulatoryReasonLabel(conflictReason)}) — 현재 사업지·스냅샷과 일치하지 않아 평가 결과를 표시하지 않습니다.
+    </p>}
+
+    {detailed && <dl className="peak-reader-provenance">
+      <div><dt>R1 근거 결속</dt><dd>{evaluations.binding.status === 'verified' ? '검증됨' : regulatoryReasonLabel(evaluations.binding.status)}</dd></div>
+      <div><dt>검토 고시 이력 결속</dt><dd>{evaluations.binding.reviewed_history_status === 'verified' ? '검증됨'
+        : evaluations.binding.reviewed_history_status === 'missing' ? '연결 없음'
+        : regulatoryReasonLabel(evaluations.binding.reviewed_history_status)}</dd></div>
+      <div><dt>대상 카탈로그</dt><dd>{evaluations.binding.expected.catalog_id || '미확인'}</dd></div>
+      {evaluations.binding.evidence_digest && <div><dt>규제 근거 해시</dt><dd>{evaluations.binding.evidence_digest.slice(0, 16)}…</dd></div>}
+    </dl>}
+
+    <div className="cv-regulatory-group">
+      <h4>공간 규제 항목별 평가</h4>
+      <div className="cv-regulatory-grid">
+        {SPATIAL_KEYS.map(key => {
+          const layer = evaluations.spatial[key];
+          const observedMatches = layer.queries.flatMap(query =>
+            query.matches.map(match => ({ query, match })));
+          const statusLabel = conflict ? spatialEvalStatusLabels.binding_conflict : spatialEvalStatusLabels[layer.status];
+          const tone = conflict ? spatialEvalTones.binding_conflict : spatialEvalTones[layer.status];
+          const scopeSummary = conflict ? `결속 불일치 (${regulatoryReasonLabel(conflictReason)})`
+            : layer.status === 'confirmed_observation' ? '조회 도형 범위 내 교차 관측 · 사업 전역 및 법적 적합성 미확정'
+            : layer.status === 'verified_absence' ? '조회 도형 범위 내 교차 없음 · 사업 전역 부재 및 법적 적합성 미확정'
+            : layer.status === 'partial_coverage'
+              ? (observedMatches.length > 0
+                ? '부분 커버리지 · 관측된 교차 도형을 보존합니다 (미교차를 부재로 보지 않음)'
+                : '부분 커버리지 · 빈 조회 결과를 부재로 보지 않습니다')
+            : layer.status === 'source_failure' ? '원천 계획·필지 자료 조회 실패 (부재로 보지 않음)'
+            : layer.status === 'binding_conflict' ? '사업지·판본·스냅샷 결속 불일치'
+            : '위치·필지·계획 근거 누락';
+
+          return <article key={key} className="cv-surface cv-regulatory-item" data-layer={key}>
+            <div className="cv-regulatory-item-head">
+              <strong>{spatialLayerLabels[key]}</strong>
+              <span className="cv-axis-status" data-tone={tone}>{statusLabel}</span>
+            </div>
+            <p className="cv-regulatory-scope">{scopeSummary} · {projectCoverageLabels[layer.project_coverage]}</p>
+            {!conflict && observedMatches.length > 0 && <ul className="cv-regulatory-matches">
+              {observedMatches.map(({ query, match }, idx) => {
+                const noticeUrl = evidenceUrl(match.notice?.url);
+                const partialTag = (layer.status === 'partial_coverage' || query.status === 'partial_coverage') ? ' · 부분 범위 관측' : '';
+                return <li key={idx}>
+                  <strong>{match.label || spatialLayerLabels[key]}</strong>
+                  {match.code && <span> ({match.code})</span>}
+                  {match.relation && <span> · {spatialRelationLabels[match.relation] ?? match.relation}</span>}
+                  {partialTag && <span>{partialTag}</span>}
+                  {match.notice?.label && <span> · {noticeUrl ? <a href={noticeUrl} target="_blank" rel="noopener noreferrer">{match.notice.label}</a> : match.notice.label}</span>}
+                  {match.plan_notices?.related?.map((rel, rIdx) => {
+                    const relUrl = evidenceUrl(rel.url);
+                    return <span key={rIdx}> · {relUrl ? <a href={relUrl} target="_blank" rel="noopener noreferrer">{rel.label ?? '관련 고시'}</a> : rel.label}</span>;
+                  })}
+                </li>;
+              })}
+            </ul>}
+            {!conflict && layer.reasons.length > 0 && <p className="cv-regulatory-reasons">
+              사유: {layer.reasons.map(regulatoryReasonLabel).join(' · ')}
+            </p>}
+            {!conflict && layer.queries.length > 0 && <details open={detailed} className="cv-regulatory-details">
+              <summary>조회 범위·판본·출처 ({layer.queries.length}건)</summary>
+              <ul>{layer.queries.map((query, qIdx) => {
+                const qUrl = evidenceUrl(query.source_url);
+                return <li key={qIdx}>
+                  <span>{query.scope ? (queryScopeLabels[query.scope] ?? query.scope) : '범위 미지정'} · {queryCoverageLabels[query.coverage]} · {spatialEvalStatusLabels[query.status]}</span>
+                  {query.pnu && <span> · PNU {query.pnu}</span>}
+                  {query.parcel_edition && <span> · 필지 판본 {query.parcel_edition}</span>}
+                  {query.dataset_edition && <span> · 계획 판본 {query.dataset_edition}</span>}
+                  {query.source && <span> · {qUrl ? <a href={qUrl} target="_blank" rel="noopener noreferrer">{query.source}</a> : query.source}</span>}
+                  {query.reasons.length > 0 && <span> · {query.reasons.map(regulatoryReasonLabel).join(', ')}</span>}
+                  {query.references.length > 0 && <ul className="cv-regulatory-refs">
+                    {query.references.map((ref, rIdx) => {
+                      const rUrl = evidenceUrl(ref.source_document_url ?? ref.source_url);
+                      return <li key={rIdx}>
+                        {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
+                        {ref.source_edition && <> · {ref.source_edition}</>}
+                        {ref.source_record && <> · 기록 {ref.source_record}</>}
+                        {ref.reference_date && <> · {ref.reference_date}</>}
+                        {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
+                      </li>;
+                    })}
+                  </ul>}
+                </li>;
+              })}</ul>
+            </details>}
+          </article>;
+        })}
+      </div>
+    </div>
+
+    <div className="cv-regulatory-group">
+      <h4>건폐율·용적률 비율 진단</h4>
+      <div className="cv-regulatory-grid cv-regulatory-ratios">
+        {RATIO_KEYS.map(metric => {
+          const ratio = evaluations.ratios[metric];
+          const isConflict = conflict || ratio.status === 'evidence_conflict' || ratio.conflicts.length > 0;
+          const statusLabel = conflict ? ratioEvalStatusLabels.binding_conflict
+            : isConflict ? ratioEvalStatusLabels.evidence_conflict
+            : ratio.status === 'observed'
+              ? (ratio.observations.length > 0 ? '고시 관측 확인' : '보존 기록 관측')
+              : ratioEvalStatusLabels[ratio.status];
+          const tone = conflict ? 'review' : isConflict ? 'review' : ratioEvalTones[ratio.status];
+          const visibleObservations = isConflict ? [] : ratio.observations;
+
+          return <article key={metric} className="cv-surface cv-regulatory-item" data-metric={metric}>
+            <div className="cv-regulatory-item-head">
+              <strong>{ratioMetricLabels[metric]} ({metric})</strong>
+              <span className="cv-axis-status" data-tone={tone}>{statusLabel}</span>
+            </div>
+
+            {isConflict && !conflict && <div className="cv-regulatory-conflict" role="status">
+              <p>고시 판본·수치 충돌이 확인되어 해당 고시 이력을 단일 관측값으로 채택하지 않습니다.</p>
+              {ratio.conflicts.length > 0 && <ul>{ratio.conflicts.map((entry, idx) => {
+                const url = evidenceUrl(entry.evidence.source_url);
+                return <li key={idx}>
+                  {url ? <a href={url} target="_blank" rel="noopener noreferrer">{entry.evidence.document_id}</a> : entry.evidence.document_id}
+                  {' · '}{entry.evidence.reference_date ?? '기준일 미확인'}
+                  {' · 충돌: '}{entry.fields.map(field => ratioFieldLabels[field] ?? field).join(', ')}
+                </li>;
+              })}</ul>}
+            </div>}
+
+            {!conflict && visibleObservations.length > 0 && <ul className="cv-regulatory-observations">
+              {visibleObservations.map((obs, idx) => {
+                const url = evidenceUrl(obs.evidence.source_url);
+                const limitUrl = evidenceUrl(obs.limit_comparison.evidence?.source_url);
+                const locator = formatNoticeLocator(obs.evidence.locator);
+                const numeratorLabel = metric === 'BCR' ? '건축면적' : '용적률 산정 연면적';
+                const numeratorVal = metric === 'BCR' ? obs.arithmetic.building_footprint : obs.arithmetic.far_floor_area;
+                return <li key={idx}>
+                  <div>
+                    <strong>{obs.published_percent}%</strong>
+                    <span> · {obs.evidence.document_id} ({obs.evidence.reference_date ?? '기준일 미확인'})</span>
+                    {locator && <span> · {locator}</span>}
+                    {url && <> · <a href={url} target="_blank" rel="noopener noreferrer">고시 원문 ↗</a></>}
+                  </div>
+                  <div className="cv-regulatory-sub">
+                    <span>산식: {arithmeticStatusLabels[obs.arithmetic.arithmetic_status]}</span>
+                    {obs.arithmetic.calculated_percent && <span> (계산 {obs.arithmetic.calculated_percent}%</span>}
+                    {obs.arithmetic.calculated_percent && obs.arithmetic.legal_site_area && numeratorVal &&
+                      <span> = {numeratorLabel} {numeratorVal}㎡ / 대지 {obs.arithmetic.legal_site_area}㎡</span>}
+                    {obs.arithmetic.calculated_percent && <span>)</span>}
+                    {obs.arithmetic.reason && <span> · {regulatoryReasonLabel(obs.arithmetic.reason)}</span>}
+                    <span> · {ratioDefinitionLabels[obs.definition] ?? obs.definition}</span>
+                  </div>
+                  <div className="cv-regulatory-sub">
+                    {obs.limit_comparison.state === 'comparable'
+                      ? <span>상한 비교: <strong>{limitRelationLabels[obs.limit_comparison.relation!]}</strong> (차이 {obs.limit_comparison.delta}%p
+                        {obs.limit_comparison.evidence && <> · 기준 {limitUrl ? <a href={limitUrl} target="_blank" rel="noopener noreferrer">{obs.limit_comparison.evidence.document_id}</a> : obs.limit_comparison.evidence.document_id}</>}
+                        · 법적 준수 판정 아님)</span>
+                      : <span>상한 비교 보류: {regulatoryReasonLabel(obs.limit_comparison.reason)}</span>}
+                  </div>
+                </li>;
+              })}
+            </ul>}
+
+            {!conflict && ratio.historical_changes.length > 0 && <div className="cv-regulatory-history">
+              {ratio.historical_changes.map((change, idx) => <p key={idx} className="cv-regulatory-sub">
+                {'before' in change
+                  ? (change.state === 'comparable'
+                    ? `역사 비교: ${change.before.edition} (${change.before.reference_date ?? '미확인'}) → ${change.after.edition} (${change.after.reference_date ?? '미확인'}) · 변화 ${change.delta}%p`
+                    : `역사 비교 불가 (${change.before.edition} → ${change.after.edition}): ${regulatoryReasonLabel(change.reason)}`)
+                  : `역사 비교 불가: ${regulatoryReasonLabel(change.reason)}`}
+              </p>)}
+            </div>}
+
+            {!conflict && ratio.registry_observations.length > 0 && <div className="cv-regulatory-registry">
+              <p className="cv-regulatory-sub"><strong>BuildingHUB 보존 기록</strong> (개별 필지 기록 범위 · 사업 전역 인가판본과 별개)</p>
+              <ul>{ratio.registry_observations.map((reg, idx) => {
+                const regUrl = evidenceUrl(reg.provenance?.source_url ?? reg.provenance?.endpoint);
+                return <li key={idx}>
+                  <strong>{reg.published_percent}%</strong> · {reg.operation} · PNU {reg.pnu} · 기록 {reg.record_id} · 판본 {reg.edition}
+                  {regUrl && <> · <a href={regUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
+                </li>;
+              })}</ul>
+            </div>}
+
+            {!conflict && ratio.reasons.length > 0 && <p className="cv-regulatory-reasons">
+              사유: {ratio.reasons.map(regulatoryReasonLabel).join(' · ')}
+            </p>}
+          </article>;
+        })}
+      </div>
+    </div>
+
+    <p className="cv-tech">공간 교차·부재 및 비율 수치 비교는 조회 범위의 근거 기록이며 법적 적합성·승인을 의미하지 않습니다. 최종 법적 적용은 전문가 검토 상태(미판정)입니다.</p>
+  </div>;
+}
 
 const originalAccess = {
   attachment_unavailable: ['첨부파일 열람 불가', '공고 본문에서 대체 게시 위치를 확인하거나 발행 기관에 첨부파일을 요청하세요.'],
@@ -191,6 +430,9 @@ export function EvidenceReader(props: ReaderProps) {
   const project = (key: string) => !context || invalidated ? null : 'sessionId' in context
     ? ('session' in props ? projectEvidence(props.session, context, key) : null)
     : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, key) : null);
+  const regulatoryProjection = !context || invalidated ? null : 'sessionId' in context
+    ? ('session' in props ? projectRegulatoryEvaluations(props.session, context) : null)
+    : ('source' in props ? projectCandidateRegulatoryEvaluations(props.source, props.candidate, context) : null);
   const projection = project(field);
   const site = field === 'site_name' ? projection : project('site_name');
   const siteName = site?.state === 'available' && typeof site.observation.value === 'string'
@@ -198,9 +440,12 @@ export function EvidenceReader(props: ReaderProps) {
   const overview = site?.state === 'available' ? site : projection?.state === 'available' ? projection : null;
   const notices = overview?.notices;
   // 원천 0건·실패·stale·제공 범위 밖은 상태별 문구로, 그 밖의 결속 불일치는 일반 문구로 둔다.
-  const invalidation = projection?.state === 'stale' ? staleNotice
+  const invalidation = (projection?.state === 'stale' || regulatoryProjection?.state === 'stale') ? staleNotice
     : projection?.state === 'unavailable' && projection.reason !== 'field_unavailable' && projection.reason !== 'rights_restricted'
-      ? evidenceProblem(projection.reason, projection.reason === 'source_unavailable' ? sourceIssue : null) : null;
+      ? evidenceProblem(projection.reason, projection.reason === 'source_unavailable' ? sourceIssue : null)
+    : regulatoryProjection?.state === 'unavailable' && regulatoryProjection.reason !== 'regulatory_evaluations_missing' && regulatoryProjection.reason !== 'rights_restricted'
+      ? evidenceProblem(regulatoryProjection.reason, regulatoryProjection.reason === 'source_unavailable' ? sourceIssue : null)
+    : null;
   const notice = invalidated ?? invalidation;
   useLayoutEffect(() => {
     if (invalidation && !invalidated) setInvalidated(invalidation);
@@ -223,15 +468,16 @@ export function EvidenceReader(props: ReaderProps) {
     else if ('focusFallback' in props) props.focusFallback()?.focus();
   }
 
-  const trigger = <button type="button" className="secondary" ref={opener} disabled={!fields.length}
-    onClick={() => { setField(fields[0]); setContext(current); }}>
+  const canOpen = fields.length > 0 || !!(row && source?.project_review?.regulatory_evaluations);
+  const trigger = <button type="button" className="secondary" ref={opener} disabled={!canOpen}
+    onClick={() => { setField(fields[0] ?? 'site_name'); setContext(current); }}>
     {entry === 'screening' ? '근거·판본 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
   </button>;
   return <>
     {/* The dialog stays mounted when the Inspector and its opener disappear. */}
     {'openerContainer' in props
       ? props.openerContainer && createPortal(trigger, props.openerContainer)
-      : <>{trigger}{!fields.length && <p className="muted">{sourceIssue ? sourceProblem(sourceIssue) : evidenceProblem('selected_site_unavailable', null)}</p>}</>}
+      : <>{trigger}{!canOpen && <p className="muted">{sourceIssue ? sourceProblem(sourceIssue) : evidenceProblem('selected_site_unavailable', null)}</p>}</>}
     <dialog ref={dialog} className={`product-evidence-reader peak-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
       <div className="peak-reader-head">
@@ -260,6 +506,16 @@ export function EvidenceReader(props: ReaderProps) {
             </section>}
           {regionalPermitted && source?.project_review?.regional_evidence &&
             <RegionalEvidence project={source.project_review} session={'session' in props ? props.session : undefined} />}
+          {regulatoryProjection?.state === 'available' && <section className="peak-reader-regulatory" aria-label="규제 근거·판본 및 조회 범위">
+            <h3>규제 근거·판본 및 조회 범위</h3>
+            <RegulatoryEvaluationDetails
+              evaluations={regulatoryProjection.evaluations}
+              bindingState={regulatoryProjection.bindingState}
+              bindingReason={regulatoryProjection.bindingReason}
+              permitted={true}
+              detailed={true}
+            />
+          </section>}
           {notices && <p className="peak-reader-muted">법정 대지·필지 범위와 예외 조건도 함께 확인하세요.</p>}
           {overview?.applicability.nextAction && <p className="peak-reader-muted">{plainText(overview.applicability.nextAction)}</p>}
           {!!overview?.original.conflicts.length &&

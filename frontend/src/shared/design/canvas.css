@@ -847,8 +847,29 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-screening-footer { display:flex; gap:12px; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; }
 .peak-app .cv-screening-footer .cv-review-capture { max-inline-size:100%; }
 @media (max-width:700px) {
-  .peak-app :is(.cv-screening-materials,.cv-screening-options) { grid-template-columns:minmax(0,1fr); }
+  .peak-app :is(.cv-screening-materials,.cv-screening-options,.cv-regulatory-grid,.cv-regulatory-ratios) { grid-template-columns:minmax(0,1fr); }
 }
+
+.peak-app .cv-regulatory-section { display:grid; gap:12px; }
+.peak-app .cv-regulatory-panel { display:grid; gap:12px; font-size:14px; }
+.peak-app .cv-regulatory-group { display:grid; gap:8px; }
+.peak-app .cv-regulatory-group h4 { margin:0; font-size:16px; }
+.peak-app .cv-regulatory-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+.peak-app .cv-regulatory-item { display:grid; gap:6px; padding:12px 14px; align-content:start; overflow-wrap:anywhere; }
+.peak-app .cv-regulatory-item-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .cv-regulatory-scope,
+.peak-app .cv-regulatory-reasons,
+.peak-app .cv-regulatory-sub { margin:0; font-size:13px; color:var(--muted); }
+.peak-app :is(.cv-regulatory-matches,.cv-regulatory-observations,.cv-regulatory-refs,.cv-regulatory-gated-list,.cv-regulatory-conflict ul,.cv-regulatory-registry ul,.cv-regulatory-details ul) {
+  margin:0; padding-left:18px; display:grid; gap:4px; font-size:13px;
+}
+.peak-app .cv-regulatory-gated-list { list-style:none; padding-left:0; }
+.peak-app .cv-regulatory-gated-list li { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-top:1px solid var(--line); }
+.peak-app .cv-regulatory-conflict { padding:8px 10px; border-radius:8px; background:var(--warning-bg); color:var(--ink); display:grid; gap:4px; }
+.peak-app .cv-regulatory-conflict p { margin:0; font-weight:600; color:var(--warning); font-size:13px; }
+.peak-app .cv-regulatory-details summary { cursor:pointer; font-weight:600; font-size:13px; }
+.peak-app .peak-reader-regulatory { display:grid; gap:8px; }
+.peak-app .peak-reader-regulatory h3 { margin:0; font-size:18px; }
 
 /* 확인 항목 점검 · 시장 근거 탭 (P32 A) */
 .peak-app .cv-screen-tabs { display:inline-flex; gap:4px; padding:4px; border-radius:12px; background:#EBEAE5; align-self:flex-start; }

@@ -1,6 +1,9 @@
 import { z } from 'zod';
-import { claimSchema, comparisonBindingFields, financeSafetySchema, requestSchema, selectionSchema } from './contracts';
-import type { Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
+import {
+  claimSchema, comparisonBindingFields, financeSafetySchema, regulatoryEvaluationsSchema,
+  requestSchema, selectionSchema,
+} from './contracts';
+import type { Comparison, RegulatoryEvaluations, ReviewRequest, Session, SiteSource, SourceSelection } from './contracts';
 
 type Comparable = Extract<Comparison['comparison'], { state: 'comparable' }>;
 const STORAGE_VERSION = 'review-ui-1';
@@ -11,6 +14,7 @@ const judgmentEvidenceSchema = z.object({
   sourceVersion: z.string(),
   snapshot: z.string().regex(/^[a-f0-9]{64}$/),
   noticeVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  regulatoryDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   references: z.array(z.object({
     sourceId: z.string().nullable(),
     version: z.string().nullable(),
@@ -212,4 +216,145 @@ function keepsStoredVersion(stored: StoredReviewRead, hasSession: boolean, mount
     mounted.every((value, index) => Object.is(value, current[index]));
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs, keepsStoredVersion };
+export type BoundRegulatoryEvaluations =
+  | { state: 'bound'; evaluations: RegulatoryEvaluations }
+  | { state: 'binding_conflict'; reason: string; evaluations: RegulatoryEvaluations };
+
+function failClosedEvaluations(
+  evals: RegulatoryEvaluations,
+  status: 'binding_conflict' | 'missing_evidence',
+  reason: string,
+): RegulatoryEvaluations {
+  const spatial = { status, reasons: [reason], project_coverage: 'unknown' as const, queries: [] };
+  const ratio = {
+    status, reasons: [reason], observations: [], registry_observations: [],
+    historical_changes: [], conflicts: [],
+  };
+  return {
+    binding: evals.binding,
+    spatial: {
+      LT_C_UQ111: { ...spatial }, LT_C_UQ121: { ...spatial },
+      LT_C_UQ123: { ...spatial }, LT_C_UPISUQ161: { ...spatial },
+    },
+    ratios: { BCR: { ...ratio }, FAR: { ...ratio } },
+    legal_status: 'needs_expert',
+    legal_approval: false,
+  };
+}
+
+export function matchesRegulatorySourceBinding(source: SiteSource): boolean {
+  const project = source.project_review;
+  const rawEvals = project?.regulatory_evaluations;
+  if (!project || !rawEvals) return true;
+  const parsed = regulatoryEvaluationsSchema.safeParse(rawEvals);
+  if (!parsed.success) return false;
+  const evals = parsed.data;
+  const rows = source.records ?? [];
+  if (rows.length !== 1) return false;
+  const site = rows[0];
+  const expected = evals.binding.expected;
+  const lastColon = project.catalog_id.lastIndexOf(':');
+  const catalogEdition = lastColon >= 0 ? project.catalog_id.slice(0, lastColon) : '';
+  const officialId = project.identity_conflict ? null : project.official_project_id;
+  if (expected.catalog_id !== project.catalog_id ||
+      expected.catalog_edition !== catalogEdition ||
+      expected.site_id !== site.site_id ||
+      expected.site_version !== site.version ||
+      expected.source_version !== source.source_version ||
+      expected.source_snapshot !== source.snapshot_id ||
+      expected.official_project_id !== officialId) {
+    return false;
+  }
+  if (project.identity_conflict && evals.binding.status === 'verified') return false;
+  if (evals.binding.status === 'verified' && project.regulatory_evidence?.binding &&
+      evals.binding.evidence_digest !== project.regulatory_evidence.binding.evidence_digest) {
+    return false;
+  }
+  if (evals.binding.reviewed_history_status === 'verified') {
+    const legal = source.legal_notice_evidence;
+    if (!legal || evals.binding.reviewed_history_digest !== legal.version ||
+        legal.site_id !== site.site_id || legal.site_version !== site.version ||
+        legal.source_version !== source.source_version || legal.source_snapshot !== source.snapshot_id) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function boundRegulatoryEvaluations(source: SiteSource): BoundRegulatoryEvaluations | null {
+  const project = source.project_review;
+  if (!project?.regulatory_evaluations) return null;
+  const parsed = regulatoryEvaluationsSchema.safeParse(project.regulatory_evaluations);
+  if (!parsed.success) return null;
+  const evals = parsed.data;
+  if (!matchesRegulatorySourceBinding(source)) {
+    return {
+      state: 'binding_conflict',
+      reason: 'regulatory_binding_mismatch',
+      evaluations: failClosedEvaluations(evals, 'binding_conflict', 'regulatory_binding_mismatch'),
+    };
+  }
+  if (project.identity_conflict) {
+    return {
+      state: 'binding_conflict',
+      reason: 'project_identity_conflict',
+      evaluations: failClosedEvaluations(evals, 'binding_conflict', 'project_identity_conflict'),
+    };
+  }
+  if (evals.binding.status === 'missing') {
+    return {
+      state: 'bound',
+      evaluations: failClosedEvaluations(evals, 'missing_evidence', 'regulatory_evidence_missing'),
+    };
+  }
+  if (evals.binding.status !== 'verified') {
+    return {
+      state: 'binding_conflict',
+      reason: evals.binding.status,
+      evaluations: failClosedEvaluations(evals, 'binding_conflict', evals.binding.status),
+    };
+  }
+  // Conflicting notice histories must never render as unqualified observations.
+  const sanitizeRatio = (ratio: RegulatoryEvaluations['ratios']['BCR']) => {
+    if (ratio.status === 'evidence_conflict' || ratio.conflicts.length > 0) {
+      return { ...ratio, status: 'evidence_conflict' as const };
+    }
+    return ratio;
+  };
+  return {
+    state: 'bound',
+    evaluations: {
+      ...evals,
+      ratios: {
+        BCR: sanitizeRatio(evals.ratios.BCR),
+        FAR: sanitizeRatio(evals.ratios.FAR),
+      },
+    },
+  };
+}
+
+function regulatoryEvaluations(session: Session | null): BoundRegulatoryEvaluations | null {
+  if (!session) return null;
+  const { view } = session;
+  const project = view.source.project_review;
+  if (!project?.regulatory_evaluations) return null;
+  const parsed = regulatoryEvaluationsSchema.safeParse(project.regulatory_evaluations);
+  if (!parsed.success) return null;
+  const evals = parsed.data;
+  const rows = view.source.records?.filter(
+    row => row.site_id === view.mapping.site_id && row.version === view.mapping.site_version,
+  ) ?? [];
+  if (view.snapshot_id !== view.source.snapshot_id ||
+      view.mapping.snapshot_id !== view.snapshot_id ||
+      view.mapping.plan_site_id !== view.request.plan.site_id ||
+      rows.length !== 1) {
+    return {
+      state: 'binding_conflict',
+      reason: 'regulatory_binding_mismatch',
+      evaluations: failClosedEvaluations(evals, 'binding_conflict', 'regulatory_binding_mismatch'),
+    };
+  }
+  return boundRegulatoryEvaluations(view.source);
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

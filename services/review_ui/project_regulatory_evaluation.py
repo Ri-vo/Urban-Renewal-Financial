@@ -166,16 +166,169 @@ def _observation(item, ref, limit_ref):
                 arithmetic=arithmetic(item), limit_comparison=dict(comparison, evidence=limit_ref))
 
 
+def _collect_notice_conflicts(notice_history, ratio_field, numerator):
+    relevant = (ratio_field, 'legal_site_area_m2', numerator, 'recorded_gross_floor_area_m2')
+    editions = notice_history.get('editions', ())
+    conflicted_captures = set()
+    conflicted_editions = set()
+    conflicted_dates = set()
+    conflicted_docs = set()
+    field_conflicts = set()
+    conflict_reasons = set()
+    sources = {}
+
+    def record_source(ref, fields, reason=None):
+        key = (_document_capture(ref), ref.get('document_id'), ref.get('edition'))
+        entry = sources.setdefault(key, dict(evidence=ref, fields=set()))
+        entry['fields'].update(fields)
+        if reason:
+            entry['reason'] = reason
+
+    original_rows = []
+    for row in editions:
+        ref = _notice_reference(row)
+        if row.get('relationship') == 'conflicting':
+            conflicted_captures.add(_document_capture(ref))
+            if row.get('edition'):
+                conflicted_editions.add(row['edition'])
+            if row.get('reference_date'):
+                conflicted_dates.add(row['reference_date'])
+            if row.get('document_id'):
+                conflicted_docs.add(row['document_id'])
+            conflict_reasons.add('conflicting_notice_edition')
+            record_source(ref, ['relationship'], 'conflicting_notice_edition')
+            continue
+        if (not row.get('edition') or not _document_source(row)
+                or row.get('status') != 'original_obtained'):
+            continue
+        values = row.get('recorded_values') or {}
+        if not any(values.get(field) for field in relevant):
+            continue
+        original_rows.append((row, ref, values))
+        row_conflicts = [field for field in relevant if values.get(field, {}).get('status') == 'conflicting']
+        if row_conflicts:
+            field_conflicts.update(row_conflicts)
+            conflicted_captures.add(_document_capture(ref))
+            conflicted_editions.add(row['edition'])
+            if row.get('reference_date'):
+                conflicted_dates.add(row['reference_date'])
+            if row.get('document_id'):
+                conflicted_docs.add(row['document_id'])
+            record_source(ref, row_conflicts, 'conflicting_notice_field')
+
+    for selector in (
+        lambda item: ('capture', _document_capture(item[1])),
+        lambda item: ('date', item[0].get('reference_date')),
+        lambda item: ('edition', item[0].get('edition')),
+        lambda item: ('doc', item[0].get('document_id')),
+    ):
+        groups = defaultdict(list)
+        for item in original_rows:
+            kind, value = selector(item)
+            if value and all(value):
+                groups[(kind, value)].append(item)
+            elif kind != 'capture' and value:
+                groups[(kind, value)].append(item)
+        for group in groups.values():
+            if len(group) < 2:
+                continue
+            first_row, first_ref, first_values = group[0]
+            first_key = (first_row.get('document_id'), first_row.get('source_sha256'))
+            differing_fields = set()
+            key_differs = False
+            for row, ref, values in group[1:]:
+                if ((row.get('document_id'), row.get('source_sha256')) != first_key
+                        or row.get('reference_date') != first_row.get('reference_date')
+                        or row.get('source_url') != first_row.get('source_url')):
+                    key_differs = True
+                for field in relevant:
+                    if values.get(field) != first_values.get(field):
+                        differing_fields.add(field)
+            if not key_differs and not differing_fields:
+                continue
+            field_conflicts.update(differing_fields)
+            conflict_reasons.add('conflicting_notice_edition')
+            fields_for_entry = sorted(differing_fields) or ['edition']
+            for row, ref, _ in group:
+                conflicted_captures.add(_document_capture(ref))
+                if row.get('edition'):
+                    conflicted_editions.add(row['edition'])
+                if row.get('reference_date'):
+                    conflicted_dates.add(row['reference_date'])
+                if row.get('document_id'):
+                    conflicted_docs.add(row['document_id'])
+                record_source(ref, fields_for_entry, 'conflicting_notice_edition')
+
+    if notice_history.get('status') == 'conflicting':
+        conflict_reasons.add('conflicting_notice_history')
+        if not sources:
+            for row, ref, values in original_rows:
+                record_source(ref, sorted(values) or ['edition'], 'conflicting_notice_history')
+
+    ordered = [dict(evidence=entry['evidence'], fields=sorted(entry['fields']),
+                    **({'reason': entry['reason']} if entry.get('reason') else {}))
+               for entry in sources.values()]
+    return dict(
+        history_conflicting=notice_history.get('status') == 'conflicting',
+        captures=conflicted_captures,
+        editions=conflicted_editions,
+        dates=conflicted_dates,
+        docs=conflicted_docs,
+        fields=field_conflicts,
+        reasons=conflict_reasons,
+        sources=ordered,
+    )
+
+
 def _ratio(metric, site, regulatory, history, history_binding):
     ratio_field, definition, registry_field = METRICS[metric]
+    numerator = 'building_footprint_m2' if metric == 'BCR' else 'far_counted_gfa_m2'
     notice_history = regulatory.get('administrative_notices') or {}
     reviewed = list(_reviewed_ratios(history, site, metric))
     recorded = list(_notice_ratios(notice_history, site, metric, ratio_field, definition))
+    edition_conflicts = _collect_notice_conflicts(notice_history, ratio_field, numerator)
     by_document = defaultdict(list)
     for item, ref, fields in recorded:
         by_document[_document_capture(ref)].append((item, fields))
-    conflicts = {field for _, _, fields in recorded for field in fields}
-    conflicts_by_source = []
+    conflicts = set(edition_conflicts['fields'])
+    conflict_reasons = set(edition_conflicts['reasons'])
+    conflicts_by_source = list(edition_conflicts['sources'])
+    seen_conflict_keys = {(_document_capture(entry['evidence']), entry['evidence'].get('document_id'),
+                           entry['evidence'].get('edition')) for entry in conflicts_by_source}
+
+    def add_conflict_source(ref, fields, reason=None):
+        key = (_document_capture(ref), ref.get('document_id'), ref.get('edition'))
+        if key in seen_conflict_keys:
+            return
+        seen_conflict_keys.add(key)
+        entry = dict(evidence=ref, fields=sorted(set(fields)))
+        if reason:
+            entry['reason'] = reason
+        conflicts_by_source.append(entry)
+
+    reviewed_by_edition = defaultdict(list)
+    for item, ref, _ in reviewed:
+        reviewed_by_edition[item.edition].append((item, ref))
+    reviewed_conflicted = set()
+    for edition, items in reviewed_by_edition.items():
+        if len(items) > 1:
+            base = items[0][0]
+            for other, ref in items[1:]:
+                if any(getattr(base, attr) != getattr(other, attr) for attr in (
+                        'approved_value', 'legal_site_area', 'building_footprint', 'far_floor_area', 'reference_date')):
+                    reviewed_conflicted.add(edition)
+                    conflict_reasons.add('conflicting_notice_edition')
+                    add_conflict_source(ref, [ratio_field], 'conflicting_notice_edition')
+
+    def is_conflicted_ref(ref, edition=None):
+        ed = edition or ref.get('edition')
+        return (edition_conflicts['history_conflicting']
+                or _document_capture(ref) in edition_conflicts['captures']
+                or (ed and ed in edition_conflicts['editions'])
+                or (ed and ed in reviewed_conflicted)
+                or (ref.get('reference_date') and ref.get('reference_date') in edition_conflicts['dates'])
+                or (ref.get('document_id') and ref.get('document_id') in edition_conflicts['docs']))
+
     trusted = []
     used = set()
     for item, ref, limit_ref in reviewed:
@@ -189,17 +342,33 @@ def _ratio(metric, site, regulatory, history, history_binding):
                                             for other, _ in counterparts):
                 disagreements.add(field)
         used.add(key)
-        if disagreements:
+        if disagreements or is_conflicted_ref(ref, item.edition):
             conflicts.update(disagreements)
-            conflicts_by_source.append(dict(evidence=ref, fields=sorted(disagreements)))
+            if is_conflicted_ref(ref, item.edition) and not disagreements:
+                conflict_reasons.add('conflicting_notice_history' if edition_conflicts['history_conflicting']
+                                     else 'conflicting_notice_edition')
+            add_conflict_source(ref, sorted(disagreements) or [ratio_field],
+                                'conflicting_notice_edition' if not disagreements else None)
             continue
         trusted.append((item, ref, limit_ref))
 
-    observations = [_observation(item, ref, limit_ref) for item, ref, limit_ref in trusted]
+    observations = [] if edition_conflicts['history_conflicting'] else [
+        _observation(item, ref, limit_ref) for item, ref, limit_ref in trusted
+    ]
+    seen_recorded = set()
     for item, ref, fields in recorded:
+        key = _document_capture(ref)
         if fields:
-            conflicts_by_source.append(dict(evidence=ref, fields=fields))
-        if item.approved_value is not None and _document_capture(ref) not in used:
+            conflicts.update(fields)
+            add_conflict_source(ref, fields)
+            continue
+        if is_conflicted_ref(ref, item.edition):
+            add_conflict_source(ref, [ratio_field], 'conflicting_notice_edition')
+            continue
+        if edition_conflicts['history_conflicting']:
+            continue
+        if item.approved_value is not None and key not in used and key not in seen_recorded:
+            seen_recorded.add(key)
             observations.append(_observation(item, ref, None))
 
     registry = regulatory.get('building_registry') or {}
@@ -212,10 +381,10 @@ def _ratio(metric, site, regulatory, history, history_binding):
                 edition=row['snapshot_id'], operation=row['operation'], pnu=row['pnu'], record_id=record['record_id'],
                 dates=record['dates'], provenance=record['provenance']))
 
-    changes = _historical_changes(trusted, history)
-    reasons = []
+    changes = _historical_changes([] if edition_conflicts['history_conflicting'] else trusted, history)
+    reasons = list(sorted(conflict_reasons))
     if conflicts:
-        reasons.extend('conflicting_notice_field:' + field for field in conflicts)
+        reasons.extend('conflicting_notice_field:' + field for field in sorted(conflicts))
     if history_binding not in ('verified', 'missing'):
         reasons.append(history_binding)
     if registry.get('status') == 'unavailable':
@@ -229,7 +398,7 @@ def _ratio(metric, site, regulatory, history, history_binding):
     if not any(row['limit_comparison']['state'] == 'comparable' for row in observations):
         reasons.append('applicable_limit_unverified')
 
-    if conflicts:
+    if conflicts or conflict_reasons or conflicts_by_source:
         status = 'evidence_conflict'
     elif observations or registry_observations:
         status = 'observed'

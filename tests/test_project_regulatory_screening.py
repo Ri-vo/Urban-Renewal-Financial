@@ -351,3 +351,70 @@ def test_limit_comparison_requires_bound_scope_edition_definition_and_document(c
     assert blocked['binding']['reviewed_history_status'] == 'reviewed_history_binding_invalid'
     assert blocked['ratios']['BCR']['status'] == 'binding_conflict'
     assert not blocked['ratios']['BCR']['observations']
+
+
+def test_conflicting_notice_histories_never_emit_unqualified_observations():
+    from dataclasses import asdict
+    from services.review_ui.legal_notices import bind_notice_evidence
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+    from services.screening_adapter.ratio_evidence import RatioEvidence
+
+    # 1. Same-day conflicting area/ratio editions fail closed on regulatory_evaluations.
+    item = project()
+    item['notices'] = [
+        notice('same-day', '2025-01-01', site_area_m2='100', floor_area_ratio_pct='200'),
+        notice('same-day', '2025-01-01', 'b', site_area_m2='200'),
+    ]
+    bind(item, {'administrative_notices': notice_observations(item)})
+    result = evaluate_project_regulations(selected_source(item))
+    assert result['ratios']['FAR']['status'] == 'evidence_conflict'
+    assert result['ratios']['FAR']['observations'] == []
+    assert len(result['ratios']['FAR']['conflicts']) == 2
+    assert 'conflicting_notice_history' in result['ratios']['FAR']['reasons']
+
+    # 2. A single notice with a conflicting area/ratio field cannot emit an observation.
+    single = project()
+    single['notices'] = [notice('plan', '2025-01-01', site_area_m2='100', floor_area_ratio_pct='200')]
+    single['observations'] = [
+        dict(field='development_plan', label='용적률 산정용 연면적', unit='㎡', value=value,
+             document_id='plan', source_sha256='a' * 64, kind='approved_plan')
+        for value in ('200', '250')
+    ]
+    bind(single, {'administrative_notices': notice_observations(single)})
+    single_eval = evaluate_project_regulations(selected_source(single))
+    assert single_eval['ratios']['FAR']['status'] == 'evidence_conflict'
+    assert single_eval['ratios']['FAR']['observations'] == []
+    assert single_eval['ratios']['FAR']['conflicts'][0]['fields'] == ['far_counted_gfa_m2']
+
+    # 3. Earlier-date ratio-only conflict cannot leak into observations even when latest edition is clean.
+    earlier = project()
+    earlier['notices'] = [
+        notice('old-a', '2020-01-01', 'a', floor_area_ratio_pct='200'),
+        notice('old-b', '2020-01-01', 'b', floor_area_ratio_pct='250'),
+        notice('latest', '2025-01-01', 'c', site_area_m2='100'),
+    ]
+    history = notice_observations(earlier)
+    assert history['status'] == 'partial'
+    bind(earlier, {'administrative_notices': history})
+    earlier_eval = evaluate_project_regulations(selected_source(earlier))
+    assert earlier_eval['ratios']['FAR']['status'] == 'evidence_conflict'
+    assert earlier_eval['ratios']['FAR']['observations'] == []
+    assert len(earlier_eval['ratios']['FAR']['conflicts']) == 2
+
+    # 4. Bound reviewed history is also suppressed when administrative_notices is conflicting.
+    reviewed_item = project()
+    reviewed_item['notices'] = [
+        notice('same-day', '2025-01-01', 'a', site_area_m2='100', building_coverage_ratio_pct='20'),
+        notice('same-day', '2025-01-01', 'b', site_area_m2='200'),
+    ]
+    bind(reviewed_item, {'administrative_notices': notice_observations(reviewed_item)})
+    source = selected_source(reviewed_item)
+    observed = RatioEvidence(site_id=PLAN['site_id'], scope='documented', definition='footprint_over_site_area',
+                             edition='same-day', reference_date='2025-01-01', source=SOURCE, metric='BCR',
+                             approved_value='20', source_verified=True)
+    refs = [dict(edition='same-day', publication_date='2025-01-01', official_url=SOURCE, sha256='a' * 64,
+                 document_status='original_obtained')]
+    bind_notice_evidence(source, source['records'][0], {'history': dict(notices=refs, ratios=[asdict(observed)])})
+    reviewed_eval = evaluate_project_regulations(source)
+    assert reviewed_eval['ratios']['BCR']['status'] == 'evidence_conflict'
+    assert reviewed_eval['ratios']['BCR']['observations'] == []

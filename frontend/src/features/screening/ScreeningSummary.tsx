@@ -1,7 +1,8 @@
 import type { Session } from '../../contracts';
+import { reviewState } from '../../state';
 import { CandidateFacts, sourceLabel, CandidateEvidenceDetails } from '../site-selection/CandidateSelection';
 import { ProjectEvidenceStatus } from '../site-selection/ProjectReviewEvidence';
-import { EvidenceReader } from '../evidence/EvidenceReader';
+import { EvidenceReader, RegulatoryEvaluationDetails } from '../evidence/EvidenceReader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
 import { evidenceRightsRestricted, evidenceUrl } from '../evidence/evidence-reader';
 import { ClaimBoundary, evidenceGate } from './ClaimBoundary';
@@ -11,6 +12,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
   const { view, source_selection: selection } = session;
   const selected = view.source.records?.find(site => site.site_id === view.mapping.site_id && site.version === view.mapping.site_version);
   const project = view.source.project_review;
+  const regulatory = reviewState.regulatoryEvaluations(session);
   // 열람 자료·사업지 기록·후보 값은 근거 열람과 같은 게이트를 통과할 때만 연다. 상태 문구는 남긴다.
   const { permitted, notice } = evidenceGate(session);
   // 이용 제한 필드는 후보 사실 목록에서 빼고, 상세에서 제한 사유를 보인다.
@@ -62,6 +64,19 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       <strong className="cv-screening-verdict">미판정</strong>
       <p><strong>우선 확인</strong> 사업지·대지 범위, 현재 적용할 인가판본, 법적 적용 근거</p>
     </section>
+    {regulatory && <section className="cv-surface cv-screening-card cv-regulatory-section" aria-labelledby="screening-regulatory">
+      <div className="cv-screening-legal-head">
+        <h3 id="screening-regulatory">개별 규제 근거 평가</h3>
+        <span>{regulatory.state === 'binding_conflict' ? '결속 충돌' : '근거 기반 평가 · 법적 적합성 별도'}</span>
+      </div>
+      <RegulatoryEvaluationDetails
+        evaluations={regulatory.evaluations}
+        bindingState={regulatory.state === 'binding_conflict' ? 'binding_conflict' : 'bound'}
+        bindingReason={regulatory.state === 'binding_conflict' ? regulatory.reason : undefined}
+        permitted={permitted}
+        notice={notice}
+      />
+    </section>}
     <details className="peak-inset cv-screening-details">
       <summary>상세 확인 상태 및 자료 출처</summary>
       <ClaimBoundary session={session} />

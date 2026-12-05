@@ -229,7 +229,10 @@ export function salePriceScope(session: Session, rowId?: string | null): string 
   const row = rows?.[index];
   const which = index === 0 || rowId == null ? '첫 번째 가격 행' : '선택한 가격 행';
   if (!rows || !row || row.units == null || row.units <= 0) {
-    return `${which}에만 적용됩니다. 대상 행의 세대수가 확정되지 않으면 계산하지 않습니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.`;
+    // 행을 지정한 요청만 서버가 세대수를 검사해 거절한다. 지정하지 않은 첫 행 요청은 이전처럼 계산된다(#299).
+    return rowId == null
+      ? `${which}에만 적용됩니다. 대상 행의 세대수가 확정되지 않아 변경되는 세대 범위를 표시할 수 없습니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.`
+      : `${which}에만 적용됩니다. 대상 행의 세대수가 확정되지 않으면 계산하지 않습니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.`;
   }
   const label = [row.row_id, rowText(row)].filter(Boolean).join(' · ');
   return `${which}${label ? ` (${label})` : ''} · ${row.units}세대만 변경합니다. 나머지 ${rows.length - 1}개 가격 행은 유지됩니다(같은 유형의 다른 층 포함). 전체 가격표 일괄 변경은 미지원입니다.`;

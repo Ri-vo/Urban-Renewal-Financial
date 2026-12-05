@@ -1,8 +1,9 @@
-"""Targeted tests for bounded DART/KIND cost & duration integration."""
+"""Targeted tests for nationwide DART/KIND cost & duration integration and latest-valid filtering."""
 import json
 import unittest
 from pathlib import Path
 
+from services.review_ui.disclosure_comparison import RETAINED_CONTRACTS
 from services.source_geo.batch_identification import identify
 from services.source_geo.redevelopment_ingest import ingest_opendart_disclosures
 
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = ROOT / 'experiments' / 'dart-cost-duration-integration'
 
 
-class DartCostDurationIntegrationTests(unittest.TestCase):
+class NationwideDartIntegrationTests(unittest.TestCase):
     def test_identify_matches_opendart_disclosure_via_association_and_zone(self):
         catalog = [{
             'snapshot_id': 'urf:regional-catalog:test',
@@ -40,21 +41,27 @@ class DartCostDurationIntegrationTests(unittest.TestCase):
         self.assertEqual(res[0]['candidates'][0]['catalog_id'], 'urf:regional-catalog:test:42')
         self.assertEqual(res[0]['candidates'][0]['method'], 'association_project_label')
 
-    def test_artifact_integrity_and_coverage_metrics(self):
+    def test_retained_contracts_sql_excludes_superseded_and_terminated(self):
+        self.assertIn("COALESCE(d.attributes->>'classification', '') <> 'termination'", RETAINED_CONTRACTS)
+        self.assertIn("COALESCE((d.attributes->>'is_latest_valid')::boolean, true)", RETAINED_CONTRACTS)
+
+    def test_nationwide_artifact_integrity_and_coverage_metrics(self):
         disclosures = json.loads((ARTIFACT_DIR / 'disclosures.json').read_text(encoding='utf8'))
         report = json.loads((ARTIFACT_DIR / 'coverage_report.json').read_text(encoding='utf8'))
-        self.assertEqual(len(disclosures['records']), 89)
-        self.assertEqual(report['ur_disclosures_clean'], 89)
-        self.assertEqual(report['unique_projects'], 81)
-        self.assertEqual(report['parsing_accuracy_over_89']['parsed_ok'], 89)
-        self.assertEqual(report['matching_molit_1566']['in_scope_53']['matched'], 34)
-        self.assertEqual(report['matching_urf_regional_catalog_1689']['in_scope_53']['matched'], 27)
+        records = disclosures['records']
+        self.assertEqual(len(records), 405)
+        self.assertEqual(report['ur_disclosures_parsed'], 405)
+        self.assertEqual(sum(1 for r in records if r['is_latest_valid']), report['latest_valid_disclosures'])
+        self.assertEqual(report['latest_valid_disclosures'], 321)
+        self.assertEqual(report['historical_superseded_disclosures'], 84)
+        self.assertEqual(report['molit_1566_coverage']['unique_catalog_projects_matched'], 112)
+        self.assertEqual(report['urf_regional_1689_coverage']['unique_catalog_projects_matched'], 90)
 
-    def test_ingest_opendart_disclosures_writes_snapshot_and_rows(self):
+    def test_ingest_opendart_disclosures_supersedes_prior_snapshots_and_preserves_rows(self):
         executed = []
 
         class FakeCursor:
-            rowcount = 89
+            rowcount = 405
 
             def __enter__(self):
                 return self
@@ -84,9 +91,9 @@ class DartCostDurationIntegrationTests(unittest.TestCase):
 
         result = ingest_opendart_disclosures(FakeConn(), ARTIFACT_DIR / 'disclosures.json')
         self.assertTrue(result['snapshot_id'].startswith('opendart:contract-disclosures:'))
-        self.assertEqual(result['records'], 89)
-        self.assertEqual(result['inserted'], 89)
-        self.assertEqual(len(executed[1][2]), 89)
+        self.assertEqual(result['records'], 405)
+        self.assertEqual(result['inserted'], 405)
+        self.assertTrue(any("SET status='superseded'" in sql for kind, sql, _ in executed if kind == 'execute'))
 
 
 if __name__ == '__main__':

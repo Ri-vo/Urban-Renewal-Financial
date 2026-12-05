@@ -182,6 +182,40 @@ def test_real_01_invalid_joins_and_binding():
     assert calculate(wrong, report('baseline_binding'))['status'] == 'stale'
 
 
+def _flat(value, path=''):
+    if isinstance(value, dict):
+        return {k: v for key, item in value.items() for k, v in _flat(item, f'{path}.{key}').items()}
+    if isinstance(value, list):
+        return {k: v for index, item in enumerate(value) for k, v in _flat(item, f'{path}[{index}]').items()}
+    return {path: value}
+
+
+def test_real_01_active_c1_preserves_historical_quantities(tmp_path):
+    """The active C1 runtime (pinned in active_runtime_sha256) keeps every 0442c66 output value (#354)."""
+    import subprocess
+    from domain.quantity import c1_engine
+    blob = subprocess.run(['git', '-C', str(ROOT), 'show',
+                           '0442c66851233c1e8ffe16c9a95d77825525616d:experiments/c1-quantity-validation/quantity.py'],
+                          stdout=subprocess.PIPE, check=True).stdout
+    (tmp_path / 'historical_c1.py').write_bytes(blob)
+    spec = importlib.util.spec_from_file_location('historical_c1', tmp_path / 'historical_c1.py')
+    historical = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(historical)
+    fixtures = ROOT / 'tools/c1_validation/fixtures'
+    r5 = report('baseline_input')
+    plans = [('gocheok_notice', read(fixtures / 'gocheok_notice.json')['plan']), ('r5_baseline', r5['plan']),
+             ('gocheok_permit', read(fixtures / 'gocheok_permit.json')['plan']),
+             ('synthetic_a', read(fixtures / 'synthetic_a.json')['plan'])]
+    for name, plan in plans:
+        before, after = _flat(historical.calculate(deepcopy(plan))), _flat(c1_engine.calculate(deepcopy(plan)))
+        assert {key: after.get(key, 'missing') for key in before} == before, name
+        assert set(after) - set(before) <= {'.values.member_units', '.values.rental_units'}, name
+    synthetic = read(fixtures / 'synthetic_a.json')
+    for plan, scenario in ((r5['plan'], r5['scenario']), (synthetic['plan'], synthetic['scenario'])):
+        assert historical.mock_finance(historical.calculate(deepcopy(plan)), deepcopy(scenario)) == \
+            c1_engine.mock_finance(c1_engine.calculate(deepcopy(plan)), deepcopy(scenario))
+
+
 @pytest.mark.parametrize('name,bps,interest,cash', [
     ('baseline', 500, 4_875_000_000, 280_118_500_000),
     ('rate_700bps', 700, 6_825_000_000, 278_168_500_000),
@@ -281,6 +315,12 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
             assert actual_evidence['status'] == 'assumed'
             assert 'baseline evidence only' in actual_evidence['note']
             expected_evidence.update(status='assumed', note=actual_evidence['note'])
+        if axis == 'interest_rate' and value != 500:
+            # Since ecdb3da a changed rate is labelled as the Risk scenario value; the
+            # baseline evidence reference is dropped from that field (#354). The 500 control stays byte-identical.
+            rate = updated['finance']['loan']['annual_rate_bps']
+            rate.pop('source_ref', None)
+            rate.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
         assert result['input_snapshot'] == updated
         assert point['monthly_deficits'] == [{k: r[k] for k in ('month', 'cash_deficit')} for r in rows]
         assert point['metrics']['maximum_cash_deficit'] == dict(
@@ -426,8 +466,39 @@ def test_real_07_missing_is_not_zero(mode, reason):
         assert result['missing_inputs'] == report('unknown_result')['missing_inputs'] == ['opening_debt']
     assert session['view']['legal_status'] == 'needs_expert'
     assert result['actual_project_verified'] is False
-    with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
-        store.risk_baseline(session['session_id'])
+    if mode == 'unsupported':
+        with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
+            store.risk_baseline(session['session_id'])
+    else:
+        # Since aa2821f a missing-input Run with scoped metrics is a Risk baseline (as in
+        # test_rs1_risk 'unknown' and test_fixed_stress). Missing values must still never
+        # become zero: every metric that depends on them stays null with a reason (#354).
+        absent = dict(baseline=None, alternative=None, delta=None, reason='missing_or_invalid_numeric_value')
+        base, high = totals(ledger(SALE, COST, 500)), totals(ledger(SALE, COST, 700))
+        baseline = store.risk_baseline(session['session_id'])
+        cost, = store.run_risk(baseline, 'cost', 'construction_cost', ['3300000'])['points']
+        rate, = store.run_risk(baseline, 'rate', 'interest_rate', [700])['points']
+        for point in (cost, rate) if mode != 'loan_rate' else (cost,):
+            assert point['state'] == 'calculated', point['reason']
+            assert point['monthly_deficits'] == []
+            assert point['metrics']['maximum_cash_deficit'] == absent
+            assert point['metrics']['project_profit']['alternative'] is None
+            assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=None)
+            assert point['metrics']['revenue'] == dict(baseline=SALE, alternative=SALE, delta=0, reason=None)
+        if mode == 'cost':
+            assert cost['metrics']['cost_before_finance'] == rate['metrics']['cost_before_finance'] == absent
+            assert rate['metrics']['finance_cost'] == dict(baseline=base['interest'], alternative=high['interest'],
+                                                            delta=high['interest'] - base['interest'], reason=None)
+        else:
+            assert cost['metrics']['cost_before_finance'] == dict(
+                baseline=COST, alternative=COST + 30_000_000_000, delta=30_000_000_000, reason=None)
+            assert cost['metrics']['finance_cost'] == absent
+        if mode == 'opening_debt':
+            assert cost['metrics']['peak_debt_before_repayment'] == rate['metrics']['peak_debt_before_repayment'] == absent
+        if mode == 'loan_rate':
+            assert cost['metrics']['peak_debt_before_repayment']['baseline'] == base['peak_principal']
+            assert rate['state'] == 'not_calculable' and rate['reason'] == 'invalid_or_missing_point_input'
+            assert rate['metrics'] is rate['monthly_deficits'] is None
     save('missing_' + mode, {k: result[k] for k in (
         'status', 'missing_inputs', 'economics', 'periods', 'actual_project_verified')} | {'reason': reason})
 
@@ -488,6 +559,10 @@ def test_real_08_standard_selection_has_no_r5_import(server):
     assert view['mode'] == 'recorded' and view['mapping_verified'] is False
     price_rows = view['request']['scenario']['price_rows']
     evidence = view['request']['budget']['base_evidence']['general_sale']
-    assert len(price_rows) == 1 and evidence['status'] == 'assumed'
+    # Since a145f6c a standard selection starts from unknown inputs instead of a synthetic
+    # single-row assumption: no R5 rows and no assumed price are imported (#354).
+    assert price_rows is None
+    assert (evidence['status'], evidence['source_ref'], evidence['note']) == (
+        'unknown', 'catalog-only', 'No model input supplied.')
     save('standard_selection', dict(price_rows=price_rows, general_sale_evidence=evidence,
                                     source_snapshot=view['snapshot_id'], source_mode=view['mode']))

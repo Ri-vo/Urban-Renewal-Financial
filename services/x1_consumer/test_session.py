@@ -148,6 +148,74 @@ class X1Tests(unittest.TestCase):
         self.assertEqual({k: out['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')},
                          {'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570})
 
+    def test_invalid_loan_terms_keep_only_finance_independent_totals(self):
+        """#296: a malformed loan window or interest mode blocks finance results, not sale revenue or cost."""
+        from .api import build_pipeline
+        from .session import binding, calculate
+        base = build_pipeline(calculate=False).request
+        # Revenue 100 units x 10 + 0.05 x 2000 + member 200 + rental 50 + other 0 = 1350.
+        # Cost 0.02 x 29000 + 100 + 20 + 30 + 40 + 10 + 0 = 780; margin 1350 - 780 = 570; 3 months.
+        independent = {'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570, 'duration': 3}
+        cases = (
+            ('interest_mode', 'bad', 'unsupported_interest_mode'),
+            ('available_from', '2030-12', 'invalid_loan_window_or_revolving'),  # After maturity 2027-01.
+            ('revolving', 'yes', 'invalid_loan_window_or_revolving'),
+        )
+        for field, value, code in cases:
+            with self.subTest(field=field):
+                request = deepcopy(base)
+                request['finance']['loan'][field] = value
+                out = calculate(request, binding(request))
+                self.assertEqual(out['status'], 'blocked_missing_inputs')
+                self.assertEqual(out['reason'], code)
+                self.assertEqual(out['missing_inputs'], [])
+                self.assertNotIn('semantic_reason', out)
+                self.assertEqual(out['financing_constraints'], {'state': 'violated', 'violations': [code]})
+                self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
+                # Exactly the finance-independent totals: no finance cost, debt path, cash or profit.
+                self.assertEqual(out['scoped_metrics'], independent)
+                self.assertEqual(out['priced_sale_rows'], [dict(row_id='synthetic-S60', type_id='S60', units=100,
+                                                                price_krw=10, amount_krw=1000)])
+                for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient'):
+                    self.assertNotIn(key, out)
+
+    def test_invalid_loan_terms_with_semantic_error_keep_no_totals(self):
+        """#296: a loan-term error with a semantic error on top stays as before (no totals), so no gate newly opens."""
+        from .api import build_pipeline
+        from .session import binding, calculate
+        base = build_pipeline(calculate=False).request
+        base['finance']['loan']['interest_mode'] = 'bad'
+        cases = (
+            ('cost', 'finance_inclusive_cost_unsupported'),
+            ('revenue', 'refundable_amount_unsupported'),
+            ('scope', 'semantic_scope_unverified'),
+        )
+        for side, code in cases:
+            with self.subTest(side=side):
+                request = deepcopy(base)
+                if side == 'cost':
+                    request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
+                elif side == 'revenue':
+                    request['semantic_scope']['revenue_kinds']['member'] = 'refundable'
+                else:
+                    request['semantic_scope']['source_ref'] = ' '
+                out = calculate(request, binding(request))
+                self.assertEqual(out['status'], 'blocked_missing_inputs')
+                self.assertEqual(out['reason'], 'unsupported_interest_mode')
+                self.assertEqual(out['semantic_reason'], code)
+                self.assertNotIn('scoped_metrics', out)
+                self.assertNotIn('priced_sale_rows', out)
+                self.assertIsNone(out['economics'])
+
+    def test_direct_dev1_callers_still_receive_the_loan_term_error(self):
+        """#296: only X1 reads the carried totals; direct DEV1 callers keep the same exception."""
+        from domain.finance.dev1_model import ContractError, binding, calculate
+        request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
+        request['finance']['loan']['available_from'] = '2030-12'
+        with self.assertRaises(ContractError) as raised:
+            calculate(request, binding(request))
+        self.assertEqual(str(raised.exception), 'invalid_loan_window_or_revolving')
+
     def test_semantic_blocked_pipeline_never_produces_comparison_delta(self):
         from .api import build_pipeline
         from .comparison import compare

@@ -170,7 +170,7 @@ export function RegulatoryEvaluationDetails({
               ? (ratio.observations.length > 0 ? '고시 관측 확인' : '보존 기록 관측')
               : ratioEvalStatusLabels[ratio.status];
           const tone = conflict ? 'review' : isConflict ? 'review' : ratioEvalTones[ratio.status];
-          const visibleObservations = isConflict ? [] : ratio.observations;
+          const visibleObservations = conflict ? [] : ratio.observations;
 
           return <article key={metric} className="cv-surface cv-regulatory-item" data-metric={metric}>
             <div className="cv-regulatory-item-head">
@@ -179,7 +179,9 @@ export function RegulatoryEvaluationDetails({
             </div>
 
             {isConflict && !conflict && <div className="cv-regulatory-conflict" role="status">
-              <p>고시 판본·수치 충돌이 확인되어 해당 고시 이력을 단일 관측값으로 채택하지 않습니다.</p>
+              <p>{visibleObservations.length > 0
+                ? '일부 고시 판본·수치 충돌이 확인되었습니다. 상충 이력은 제외하고 독립적으로 검증된 관측만 표시합니다.'
+                : '고시 판본·수치 충돌이 확인되어 해당 고시 이력을 단일 관측값으로 채택하지 않습니다.'}</p>
               {ratio.conflicts.length > 0 && <ul>{ratio.conflicts.map((entry, idx) => {
                 const url = evidenceUrl(entry.evidence.source_url);
                 return <li key={idx}>

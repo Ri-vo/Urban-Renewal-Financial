@@ -401,20 +401,44 @@ def test_conflicting_notice_histories_never_emit_unqualified_observations():
     assert earlier_eval['ratios']['FAR']['observations'] == []
     assert len(earlier_eval['ratios']['FAR']['conflicts']) == 2
 
-    # 4. Bound reviewed history is also suppressed when administrative_notices is conflicting.
+    # 4. Bound reviewed history suppresses only conflicting editions and preserves independently verified ones.
     reviewed_item = project()
     reviewed_item['notices'] = [
+        notice('ed-2020', '2020-01-01', 'c', site_area_m2='100', building_coverage_ratio_pct='18'),
+        notice('ed-2022', '2022-01-01', 'd', site_area_m2='100', building_coverage_ratio_pct='19'),
         notice('same-day', '2025-01-01', 'a', site_area_m2='100', building_coverage_ratio_pct='20'),
         notice('same-day', '2025-01-01', 'b', site_area_m2='200'),
     ]
     bind(reviewed_item, {'administrative_notices': notice_observations(reviewed_item)})
     source = selected_source(reviewed_item)
-    observed = RatioEvidence(site_id=PLAN['site_id'], scope='documented', definition='footprint_over_site_area',
+    obs_2020 = RatioEvidence(site_id=PLAN['site_id'], scope='documented', definition='footprint_over_site_area',
+                             edition='ed-2020', reference_date='2020-01-01', source=SOURCE, metric='BCR',
+                             approved_value='18', source_verified=True)
+    obs_2022 = RatioEvidence(site_id=PLAN['site_id'], scope='documented', definition='footprint_over_site_area',
+                             edition='ed-2022', reference_date='2022-01-01', source=SOURCE, metric='BCR',
+                             approved_value='19', source_verified=True)
+    obs_2025 = RatioEvidence(site_id=PLAN['site_id'], scope='documented', definition='footprint_over_site_area',
                              edition='same-day', reference_date='2025-01-01', source=SOURCE, metric='BCR',
                              approved_value='20', source_verified=True)
-    refs = [dict(edition='same-day', publication_date='2025-01-01', official_url=SOURCE, sha256='a' * 64,
-                 document_status='original_obtained')]
-    bind_notice_evidence(source, source['records'][0], {'history': dict(notices=refs, ratios=[asdict(observed)])})
+    refs = [
+        dict(edition='ed-2020', publication_date='2020-01-01', official_url=SOURCE, sha256='c' * 64,
+             document_status='original_obtained'),
+        dict(edition='ed-2022', publication_date='2022-01-01', official_url=SOURCE, sha256='d' * 64,
+             document_status='original_obtained'),
+        dict(edition='same-day', publication_date='2025-01-01', official_url=SOURCE, sha256='a' * 64,
+             document_status='original_obtained'),
+    ]
+    bind_notice_evidence(source, source['records'][0], {'history': dict(
+        notices=refs,
+        ratios=[asdict(obs_2020), asdict(obs_2022), asdict(obs_2025)],
+        edition_comparisons=[dict(before='ed-2020', after='ed-2022'), dict(before='ed-2022', after='same-day')],
+    )})
     reviewed_eval = evaluate_project_regulations(source)
-    assert reviewed_eval['ratios']['BCR']['status'] == 'evidence_conflict'
-    assert reviewed_eval['ratios']['BCR']['observations'] == []
+    bcr = reviewed_eval['ratios']['BCR']
+    assert bcr['status'] == 'evidence_conflict'
+    assert [row['evidence']['edition'] for row in bcr['observations']] == ['ed-2020', 'ed-2022']
+    assert len(bcr['historical_changes']) == 1
+    assert bcr['historical_changes'][0]['before']['edition'] == 'ed-2020'
+    assert bcr['historical_changes'][0]['after']['edition'] == 'ed-2022'
+    assert bcr['historical_changes'][0]['delta'] == '1'
+    assert any(c['evidence']['document_id'] == 'same-day' for c in bcr['conflicts'])

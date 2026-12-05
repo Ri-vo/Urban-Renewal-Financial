@@ -259,9 +259,33 @@ def _collect_notice_conflicts(notice_history, ratio_field, numerator):
                     conflicted_docs.add(row['document_id'])
                 record_source(ref, fields_for_entry, 'conflicting_notice_edition')
 
+    history_conflicting_unresolved = False
     if notice_history.get('status') == 'conflicting':
         conflict_reasons.add('conflicting_notice_history')
-        if not sources:
+        area_editions = [
+            (row, _notice_reference(row), row.get('recorded_values') or {})
+            for row in editions
+            if row.get('edition') and _document_source(row) and row.get('status') == 'original_obtained'
+            and (set(row.get('recorded_values') or {}) - {'building_coverage_ratio_pct', 'floor_area_ratio_pct'})
+        ]
+        latest = max((row.get('reference_date') or '' for row, _, _ in area_editions), default='')
+        latest_area = [(row, ref, values) for row, ref, values in area_editions if row.get('reference_date') == latest]
+        if len(latest_area) > 1 or any(
+            entry.get('status') == 'conflicting'
+            for _, _, values in latest_area for entry in values.values()
+        ):
+            for row, ref, values in latest_area:
+                conflicted_captures.add(_document_capture(ref))
+                if row.get('edition'):
+                    conflicted_editions.add(row['edition'])
+                if row.get('reference_date'):
+                    conflicted_dates.add(row['reference_date'])
+                if row.get('document_id'):
+                    conflicted_docs.add(row['document_id'])
+                bad_fields = [k for k, v in values.items() if v.get('status') == 'conflicting']
+                record_source(ref, bad_fields or sorted(values) or ['edition'], 'conflicting_notice_history')
+        elif not sources:
+            history_conflicting_unresolved = True
             for row, ref, values in original_rows:
                 record_source(ref, sorted(values) or ['edition'], 'conflicting_notice_history')
 
@@ -269,7 +293,7 @@ def _collect_notice_conflicts(notice_history, ratio_field, numerator):
                     **({'reason': entry['reason']} if entry.get('reason') else {}))
                for entry in sources.values()]
     return dict(
-        history_conflicting=notice_history.get('status') == 'conflicting',
+        history_conflicting=history_conflicting_unresolved,
         captures=conflicted_captures,
         editions=conflicted_editions,
         dates=conflicted_dates,

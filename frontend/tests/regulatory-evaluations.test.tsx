@@ -485,9 +485,10 @@ test('Screening UI displays independent spatial layers, partial intersections, r
   assert.match(claimMarkup, /고시 관측/);
 });
 
-test('Screening UI suppresses conflicting notice observations and respects evidence gates', () => {
+test('Screening UI suppresses conflicting notice observations, preserves verified ones, and respects evidence gates', () => {
   const conflicted = makeRawSession(raw => {
     raw.view.source.project_review.regulatory_evaluations.ratios.BCR.status = 'evidence_conflict';
+    raw.view.source.project_review.regulatory_evaluations.ratios.BCR.observations = [];
     raw.view.source.project_review.regulatory_evaluations.ratios.BCR.conflicts = [{
       evidence: { document_id: 'same-day', edition: 'same-day', reference_date: '2025-01-01', source_url: SOURCE_URL },
       fields: ['legal_site_area_m2'],
@@ -498,15 +499,36 @@ test('Screening UI suppresses conflicting notice observations and respects evide
   assert.match(conflictMarkup, /고시 판본·수치 충돌이 확인되어 해당 고시 이력을 단일 관측값으로 채택하지 않습니다/);
   assert.equal(conflictMarkup.includes('20.25%'), false, 'conflicting BCR observation must not appear as unqualified');
 
-  // Restricted rights or source failure hides source URLs, match labels, PNUs, and values.
-  const restricted = makeRawSession(raw => {
-    raw.view.claim_boundary.usage_rights = 'restricted';
+  // Independently verified observation survives alongside unrelated conflict record.
+  const partialConflict = makeRawSession(raw => {
+    raw.view.source.project_review.regulatory_evaluations.ratios.BCR.status = 'evidence_conflict';
+    raw.view.source.project_review.regulatory_evaluations.ratios.BCR.conflicts = [{
+      evidence: { document_id: 'same-day', edition: 'same-day', reference_date: '2025-01-01', source_url: SOURCE_URL },
+      fields: ['legal_site_area_m2'],
+    }];
   });
-  const gatedMarkup = renderToStaticMarkup(<CandidateSummary session={restricted} />);
-  assert.match(gatedMarkup, /이용 제한으로 원문을 표시할 수 없습니다/);
-  assert.equal(gatedMarkup.includes('제2종일반주거지역'), false);
-  assert.equal(gatedMarkup.includes('20.25%'), false);
-  assert.equal(gatedMarkup.includes('1153010600101480001'), false);
+  const partialConflictMarkup = renderToStaticMarkup(<CandidateSummary session={partialConflict} />);
+  assert.match(partialConflictMarkup, /건폐율 \(BCR\).*고시 판본 충돌/);
+  assert.match(partialConflictMarkup, /same-day/);
+  assert.match(partialConflictMarkup, /20\.25%/);
+
+  // Restricted rights or stale freshness hides source URLs, match labels, PNUs, values, and ClaimBoundary summary badges.
+  for (const mutateGate of [
+    (raw: Record<string, any>) => { raw.view.claim_boundary.usage_rights = 'restricted'; },
+    (raw: Record<string, any>) => { raw.view.freshness.reference = 'stale'; raw.view.source.freshness.reference = 'stale'; },
+    (raw: Record<string, any>) => { raw.view.source_state = 'timeout'; raw.view.source.state = 'timeout'; raw.view.claim_boundary.source_state = 'timeout'; },
+  ]) {
+    const gated = makeRawSession(mutateGate);
+    const gatedMarkup = renderToStaticMarkup(<CandidateSummary session={gated} />);
+    assert.equal(gatedMarkup.includes('제2종일반주거지역'), false);
+    assert.equal(gatedMarkup.includes('20.25%'), false);
+    assert.equal(gatedMarkup.includes('1153010600101480001'), false);
+
+    const claimGated = renderToStaticMarkup(<ClaimBoundary session={gated} />);
+    assert.equal(claimGated.includes('범위 내 관측'), false, 'gated ClaimBoundary must not show 범위 내 관측');
+    assert.equal(claimGated.includes('고시 관측'), false, 'gated ClaimBoundary must not show 고시 관측');
+    assert.match(claimGated, /표시 제한/);
+  }
 });
 
 test('EvidenceReader exposes regulatory provenance and invalidates immediately on project, snapshot, or binding changes', async () => {

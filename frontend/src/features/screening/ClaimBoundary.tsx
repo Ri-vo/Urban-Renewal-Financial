@@ -64,6 +64,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const regulatory = reviewState.regulatoryEvaluations(session);
   const spatialSummary = (() => {
     if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
     if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
     const layers = Object.values(regulatory.evaluations.spatial);
     const states = new Set(layers.map(item => item.status));
@@ -80,6 +81,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   })();
   const ratioSummary = (() => {
     if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
     if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
     const ratios = Object.values(regulatory.evaluations.ratios);
     if (ratios.some(item => item.status === 'binding_conflict')) return { label: '결속 충돌', tone: 'review' as const };

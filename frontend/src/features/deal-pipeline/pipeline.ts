@@ -154,7 +154,9 @@ export function reviewSwitchDecision(currentReviewId: string, nextReviewId: stri
 const proposalRunSchema = z.object({
   inputHash: z.string(), sourceSnapshot: z.string(), planVersion: z.number(),
   scenarioVersion: z.number(), metrics: z.record(z.string(), z.union([z.number(), z.boolean(), z.null()])).optional(),
-  scope: z.string().optional(), financingConstraints: z.object({ state: z.string(), violations: z.array(z.string()) }).optional(), sourceVersion: z.string().optional(), missingInputs: z.array(z.string()).optional(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
+  scope: z.string().optional(), financingConstraints: z.object({ state: z.string(), violations: z.array(z.string()) }).optional(), sourceVersion: z.string().optional(), missingInputs: z.array(z.string()).optional(),
+  // #295: X1 semantic error kept beside the partial metrics; older records simply lack it.
+  semanticReason: z.string().optional(), state: z.enum(['calculated', 'blocked_missing_inputs']), recordedAt: z.string(),
 });
 const proposalRunsSchema = z.array(proposalRunSchema).max(50);
 export type ProposalRun = z.infer<typeof proposalRunSchema>;
@@ -214,6 +216,7 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
           ? result.periods.some(row => row.maturity_unpaid === true) : null,
       } : result.scoped_metrics ?? {},
       ...(result.status === 'blocked_missing_inputs' && result.financing_constraints ? { financingConstraints: result.financing_constraints } : {}),
+      ...(result.status === 'blocked_missing_inputs' && result.semantic_reason ? { semanticReason: result.semantic_reason } : {}),
       scope: String(session.view.request.budget.coverage ?? 'unknown'),
       sourceVersion: session.view.source.source_version,
       missingInputs: result.status === 'blocked_missing_inputs' && Array.isArray(result.missing_inputs)

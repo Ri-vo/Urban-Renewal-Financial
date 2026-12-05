@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Comparison, Session } from '../../contracts';
 import { CashFlowChart } from '../finance/CashFlowChart';
-import { fundingSummary } from '../finance/FinanceResults';
+import { fundingSummary, semanticReasonText } from '../finance/FinanceResults';
 
 export type ComparisonView = Comparison['comparison'];
 
@@ -96,9 +96,12 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
   return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 기준안과 수정안의 사업수지 (원)' : '기준안과 수정안 비교 (원)'}</caption>
     <thead><tr>{['지표', '기준안', '수정안', '차이 (수정안 − 기준안)'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{keys.map(key => {
-      const metric = key === 'interest_paid' ? null : comparison?.metrics[key];
-      const baseline = metric ? metric.baseline : summaryAmount(a, key);
-      const alternative = metric ? metric.alternative : summaryAmount(b, key);
+      const serverKey = key === 'interest_paid' ? null : key;
+      const metric = serverKey ? comparison?.metrics[serverKey] : null;
+      // #295: a suppressed delta keeps each run's own value from the server; the delta stays 미산정.
+      const own = serverKey && metric?.reason ? comparison?.independent_values : null;
+      const baseline = metric ? metric.baseline ?? (serverKey && own?.baseline[serverKey]) ?? null : summaryAmount(a, key);
+      const alternative = metric ? metric.alternative ?? (serverKey && own?.alternative[serverKey]) ?? null : summaryAmount(b, key);
       const delta = key === 'interest_paid' && comparison && baseline !== null && alternative !== null
         ? alternative - baseline : metric?.delta ?? null;
       return <tr key={key}><th scope="row">{labels[key]}</th>
@@ -111,7 +114,8 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 }
 
 function runStatus(session: Session | null, previousRun?: Session | null) {
-  if (reviewState.currentScopedResult(session)) return '현재 입력으로 범위 지표 산출';
+  const scoped = reviewState.currentScopedResult(session);
+  if (scoped) return '현재 입력으로 범위 지표 산출' + (scoped.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '');
   const result = reviewState.currentResult(session);
   if (result) return result.economics.project_profit === null ? '현재 계산 완료 · 일부 비용 범위' : '현재 조건으로 계산 완료';
   if (!session) return '실행 전';
@@ -148,7 +152,10 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
 }) {
   const a = reviewState.currentResult(baseline);
   const b = reviewState.currentResult(alternative);
-  const comparable = a && b && comparison?.state === 'comparable' ? comparison : null;
+  // #295: a current partial run (scoped metrics) can be compared; stale/error runs still cannot.
+  const hasA = !!(a || reviewState.currentScopedResult(baseline));
+  const hasB = !!(b || reviewState.currentScopedResult(alternative));
+  const comparable = hasA && hasB && comparison?.state === 'comparable' ? comparison : null;
   const blocked = comparison?.state === 'not_comparable' ? comparison.reason : null;
   const basisA = basisDefinition(baseline);
   const basisB = basisDefinition(alternative);
@@ -176,7 +183,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       {blockedReasons[blocked] ?? '현재 자료로 두 안을 비교할 수 없습니다.'}
     </p>}
     {!rateChanged && !comparison && <p className="muted">
-      {a && b ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 산정 결과가 필요합니다.'}
+      {hasA && hasB ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 산정 결과가 필요합니다.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}

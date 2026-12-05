@@ -271,15 +271,15 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(rec['cost']['classification'], 'supported_benchmark')
         self.assertEqual(rec['duration']['classification'], 'supported_benchmark')
 
-        # 3. Adopt cost benchmark (clears p33_construction_total, sets total_gfa_m2 & vat excluded)
+        # 3. Adopt cost benchmark via server-owned command (clears p33_construction_total, sets total_gfa_m2 & vat excluded)
         cost_req = build_cost_adoption_request(pipeline.view()['request'], rec, percentile='p50')
         self.assertNotIn('p33_construction_total', cost_req)
         self.assertEqual(cost_req['scenario']['construction_rate_krw_m2'], '2667401')
         self.assertEqual(cost_req['plan']['construction_basis'], 'total_gfa_m2')
         self.assertEqual(cost_req['budget']['base_evidence']['construction']['vat_basis'], 'excluded')
-        pipeline.edit(pipeline.revision, cost_req)
+        pipeline.adopt_construction_benchmark(pipeline.revision, cost_req)
 
-        # 4. Adopt duration benchmark -> preserves existing weights & keeps new months unknown (never auto-zero!)
+        # 4. Adopt duration benchmark via server-owned command -> preserves existing weights & keeps new months unknown
         old_periods = list(cost_req['scenario']['periods'])
         old_payment_weights = list(cost_req['scenario']['payment_weights'])
         dur_req = build_duration_adoption_request(
@@ -295,27 +295,42 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         added_row = dur_req['finance']['schedule'][-1]
         self.assertEqual(added_row['debt_draw']['status'], 'unknown')
         self.assertIsNone(added_row['debt_draw']['value'])
-        pipeline.edit(pipeline.revision, dur_req)
+        pipeline.adopt_construction_benchmark(pipeline.revision, dur_req)
 
-        # 5. Undo duration adoption -> restores cost-only request cleanly, then recalculate
-        pipeline.undo(pipeline.revision)
-        restored = pipeline.view()['request']
-        self.assertEqual(restored['scenario']['periods'], old_periods)
-        self.assertEqual(restored['scenario']['payment_weights'], old_payment_weights)
-        self.assertEqual(restored['scenario']['construction_rate_krw_m2'], '2667401')
+        # 5. Explicitly complete unknown monthly inputs (without undoing duration adoption) & recalculate
+        completed_req = deepcopy(pipeline.view()['request'])
+        extra_months = len(new_periods) - len(old_periods)
+        for m_idx in range(len(old_periods), len(new_periods)):
+            row = completed_req['finance']['schedule'][m_idx]
+            for flow_key in ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid', 'equity_distribution'):
+                row[flow_key] = {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-12-05', 'note': '사용자 명시 입력'}
+            completed_req['scenario']['payment_weights'][m_idx] = '0'
+            completed_req['scenario']['receipt_weights'][m_idx] = '0'
+            for side in ('revenues', 'costs'):
+                for item in completed_req['budget'][side].values():
+                    item['weights'][m_idx] = '0'
+        completed_req['finance']['loan']['maturity'] = new_periods[-1]
+        pipeline.edit(pipeline.revision, completed_req)
 
-        token = session_binding(restored)
-        calc_result = session_calculate(restored, token)
+        # Both cost and duration benchmark provenance remain intact after completing unknown months
+        after_complete = pipeline.view()['request']
+        self.assertIn('cost', after_complete['construction_benchmark'])
+        self.assertIn('duration', after_complete['construction_benchmark'])
+
+        token = session_binding(after_complete)
+        calc_result = session_calculate(after_complete, token)
         self.assertEqual(calc_result['status'], 'calculated')
+        self.assertEqual(len(calc_result['periods']), len(new_periods))
         construction_line = next(line for line in calc_result['lines'] if line['id'] == 'construction')
         gfa = Decimal(str(calc_result['quantity']['values']['total_gfa_m2']))
         expected_cost = int((gfa * Decimal('2667401')).quantize(Decimal('1')))
         self.assertEqual(construction_line['economic_total'], expected_cost)
         self.assertEqual(sum(construction_line['allocations']), expected_cost)
+        self.assertEqual(len(construction_line['allocations']), len(new_periods))
         self.assertTrue(BENCHMARK_VERSION in str(construction_line['provenance'].get('note')))
 
-        # 6. Export preserves provenance & limitations
-        export_view = _make_view(restored)
+        # 6. Export with BOTH cost & duration benchmarks adopted preserves provenance & limitations
+        export_view = _make_view(after_complete)
         export_view['result'] = calc_result
         export_meta = {
             'export_id': 'exp-1',
@@ -335,7 +350,7 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
                 'event_version': 2,
                 'revision': pipeline.revision,
                 'request_sequence': 1,
-                'site_id': restored['plan']['site_id'],
+                'site_id': after_complete['plan']['site_id'],
                 'site_version': '1',
                 'catalog_version': 'test-v1',
                 'source_snapshot': 'snap-1',
@@ -345,8 +360,40 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         tables = project_export_tables(export_view, export_meta, None, None, None, calc_result['limitations'])
         assumption_rows = tables['sheets']['assumptions'][0]['rows']
         self.assertTrue(any('공사비 벤치마크' in str(r[0]) and BENCHMARK_VERSION in str(r[2]) for r in assumption_rows))
+        self.assertTrue(any('공사기간 벤치마크' in str(r[0]) and f'{len(new_periods)}개월' not in str(r[0]) and BENCHMARK_VERSION in str(r[6]) for r in assumption_rows))
         xlsx_bytes = render_xlsx(tables, export_meta, threading.Event())
         self.assertGreater(len(xlsx_bytes), 5000)
+
+        # 7. Provenance invalidation on manual edits & Undo restoration
+        # 7a. Manual construction_rate edit invalidates cost provenance while preserving duration provenance
+        manual_cost = deepcopy(pipeline.view()['request'])
+        manual_cost['scenario']['construction_rate_krw_m2'] = '2500000'
+        pipeline.edit(pipeline.revision, manual_cost)
+        after_manual_cost = pipeline.view()['request']
+        self.assertNotIn('cost', after_manual_cost.get('construction_benchmark') or {})
+        self.assertIn('duration', after_manual_cost.get('construction_benchmark') or {})
+        self.assertEqual(after_manual_cost['budget']['base_evidence']['construction']['source_ref'], 'user-input-construction')
+
+        # Undo restores cost provenance & rate
+        pipeline.undo(pipeline.revision)
+        undone_cost = pipeline.view()['request']
+        self.assertEqual(undone_cost['scenario']['construction_rate_krw_m2'], '2667401')
+        self.assertIn('cost', undone_cost['construction_benchmark'])
+        self.assertTrue(undone_cost['budget']['base_evidence']['construction']['source_ref'].startswith(BENCHMARK_VERSION))
+
+        # 7b. Manual construction_end edit invalidates duration provenance while preserving cost provenance
+        manual_dur = deepcopy(pipeline.view()['request'])
+        manual_dur['project_schedule']['construction_end'] = new_periods[-2]
+        pipeline.edit(pipeline.revision, manual_dur)
+        after_manual_dur = pipeline.view()['request']
+        self.assertIn('cost', after_manual_dur.get('construction_benchmark') or {})
+        self.assertNotIn('duration', after_manual_dur.get('construction_benchmark') or {})
+
+        # Undo restores duration provenance & construction_end
+        pipeline.undo(pipeline.revision)
+        undone_dur = pipeline.view()['request']
+        self.assertIn('duration', undone_dur['construction_benchmark'])
+        self.assertEqual(undone_dur['project_schedule']['construction_end'], dur_req['project_schedule']['construction_end'])
 
 
 if __name__ == '__main__':

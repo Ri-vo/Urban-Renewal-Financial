@@ -402,31 +402,46 @@ def dispatch(handler, session_id: str, action: str):
         if type(revision) is not int or not isinstance(operation_id, str) or not operation_id.strip():
             raise SessionError('invalid_benchmark_request')
 
-        current_request = envelope['view']['request']
-        if action == 'apply-cost':
-            next_request = build_cost_adoption_request(
-                current_request,
-                recommendation,
-                percentile=body.get('percentile', 'p50'),
-            )
-        elif action == 'apply-duration':
-            next_request = build_duration_adoption_request(
-                current_request,
-                recommendation,
-                construction_start=body.get('construction_start', ''),
-                duration_source=body.get('duration_source', 'p50'),
-            )
-        else:
+        def _resolve_benchmark(current_envelope, cmd_body):
+            cmd_view = current_envelope['view']
+            cmd_regime = (cmd_body.get('params') or {}).get('contract_regime', 'new_2024_2026')
+            cmd_rec = recommend_for_session(cmd_view, contract_regime=cmd_regime)
+            cmd_req = cmd_view['request']
+            cmd_action = cmd_body['action']
+            cmd_params = cmd_body.get('params') or {}
+            if cmd_action == 'apply-cost':
+                return build_cost_adoption_request(
+                    cmd_req,
+                    cmd_rec,
+                    percentile=cmd_params.get('percentile', 'p50'),
+                )
+            if cmd_action == 'apply-duration':
+                return build_duration_adoption_request(
+                    cmd_req,
+                    cmd_rec,
+                    construction_start=cmd_params.get('construction_start', ''),
+                    duration_source=cmd_params.get('duration_source', 'p50'),
+                )
+            raise SessionError('invalid_benchmark_request', 404)
+
+        if action not in ('apply-cost', 'apply-duration'):
             raise SessionError('invalid_benchmark_request', 404)
 
         updated = store.command(
             session_id,
             {
-                'operation': 'edit',
+                'operation': 'adopt_construction_benchmark',
                 'operation_id': operation_id,
                 'revision': revision,
-                'request': next_request,
+                'action': action,
+                'params': {
+                    'contract_regime': regime,
+                    'percentile': body.get('percentile', 'p50'),
+                    'construction_start': body.get('construction_start', ''),
+                    'duration_source': body.get('duration_source', 'p50'),
+                },
             },
+            benchmark_resolver=_resolve_benchmark,
             wait_for=handler.wait_for_operation,
         )
         return handler.respond(200, updated)

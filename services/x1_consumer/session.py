@@ -1,5 +1,6 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
 from copy import copy, deepcopy
+from datetime import date
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
@@ -292,6 +293,49 @@ class Session:
             general_sale = replacement['budget']['base_evidence']['general_sale']
             if general_sale.get('source_ref') == 'user-market-assumption':
                 general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        # 공사비·공사기간 벤치마크 근거는 서버의 채택 명령만 만들 수 있다.
+        replacement.pop('construction_benchmark', None)
+        previous_benchmark = self.request.get('construction_benchmark')
+        if isinstance(previous_benchmark, dict):
+            kept_benchmark = {}
+            prev_cost = previous_benchmark.get('cost')
+            if isinstance(prev_cost, dict):
+                prev_construction_ev = self.request['budget']['base_evidence']['construction']
+                new_construction_ev = replacement['budget']['base_evidence']['construction']
+                cost_intact = (
+                    replacement.get('p33_construction_total') is None
+                    and replacement['scenario'].get('construction_rate_krw_m2') == self.request['scenario'].get('construction_rate_krw_m2')
+                    and replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
+                    and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    and new_construction_ev.get('vat_basis') == prev_cost.get('vat_basis')
+                    and new_construction_ev.get('source_ref') == prev_construction_ev.get('source_ref')
+                )
+                if cost_intact:
+                    kept_benchmark['cost'] = deepcopy(prev_cost)
+                elif str(new_construction_ev.get('source_ref', '')).startswith('urf-r3-consolidated-lookup-rules-v1:'):
+                    new_construction_ev.update(
+                        status='assumed',
+                        source_ref='user-input-construction',
+                        as_of=date.today().isoformat(),
+                        note='사용자가 공사비 또는 산정 기준을 수정해 기존 벤치마크 근거가 무효화되었습니다.',
+                    )
+            prev_dur = previous_benchmark.get('duration')
+            if isinstance(prev_dur, dict):
+                sched = replacement.get('project_schedule') or {}
+                periods = replacement['scenario'].get('periods') or []
+                dur_intact = (
+                    sched.get('construction_start') == prev_dur.get('construction_start')
+                    and sched.get('construction_end') == prev_dur.get('construction_end')
+                    and prev_dur.get('construction_start') in periods
+                    and prev_dur.get('construction_end') in periods
+                )
+                if dur_intact:
+                    kept_benchmark['duration'] = deepcopy(prev_dur)
+            if kept_benchmark:
+                replacement['construction_benchmark'] = {
+                    'benchmark_version': previous_benchmark.get('benchmark_version'),
+                    **kept_benchmark,
+                }
         return replacement
 
     def restore(self, expected_revision, saved, *, verify):
@@ -393,6 +437,12 @@ class Session:
         replacement['p32_price_adoptions'] = adoptions
         replacement['p32_price_adoption'] = deepcopy(candidate)
         self._record_edit(replacement, scenario_only=True)
+
+    def adopt_construction_benchmark(self, expected_revision, replacement):
+        """Apply a server-resolved R1-R3 cost or duration benchmark adoption."""
+        self._check(expected_revision)
+        replacement = deepcopy(replacement)
+        self._record_edit(replacement, scenario_only=False)
 
     def _invalidate_calculation(self):
         self.revision += 1

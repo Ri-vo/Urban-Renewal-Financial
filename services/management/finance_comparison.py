@@ -47,6 +47,10 @@ def projection(calculation, status, reason):
             output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
             if metrics := calculation['result'].get('scoped_metrics'):
                 output['scoped_metrics'] = metrics
+                # #295: the X1 scoped value has the same definition; booleans are not amounts.
+                peak = metrics.get('peak_debt_before_repayment')
+                if type(peak) is int:
+                    output['peak_debt_before_repayment'] = metric('peak_debt_before_repayment', 'confirmed', peak)
         return output
 
     result = calculation['result']

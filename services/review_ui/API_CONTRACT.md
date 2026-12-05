@@ -190,7 +190,8 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 
 - X1 비교(`POST /api/x1/compare`)의 comparable 응답에 `independent_values.{baseline,alternative}`가 있다. 각 Run 자신의 요약 값(정수 또는 null)이다. 한쪽만 산출된 지표도 산출된 쪽 값을 유지한다. 부분 범위(`coverage=partial`)면 `project_profit`은 양쪽 모두 null이다. `metrics.*`는 지금처럼 reason이 있으면 baseline·alternative·delta가 모두 null이다. 스키마는 `GET /api/x1/comparison-schema`를 따른다.
 - X1 결과의 의미 오류는 `semantic_reason`으로 표시한다. 누락 입력(`missing_inputs`), 금융 제약 위반(`financing_constraints.state='violated'`)과 구분된다. `status`는 계속 `blocked_missing_inputs`다. 부분 산출에서는 실패한 쪽 합계만 제외한다. 수입 쪽 선언 오류는 `revenue`와 마진을, 비용 쪽 선언 오류는 `cost_before_finance`와 마진을 뺀다. 선언 자체가 없거나 검증되지 않으면 셋 다 뺀다. 차입한도·인출기간 위반은 수입·금융 전 비용을 지우지 않는다. 완전 입력의 의미 오류는 기존처럼 수치 없이 차단한다. 따라서 비교·Risk 기준·등록 관문도 열리지 않는다. 기준안 자격(Risk·P33·P35·Fixed Stress)은 변경 전과 같다. 부분 산출 의미 오류 Run에서도 오류 쪽 합계와 마진·이익은 null이다. 오류가 없는 쪽 독립 값(예: 비용 쪽 오류일 때 `revenue`)과 금융비용·차입 경로 값만 나온다. 잔여: 이런 Run을 네 기능에서 일괄 차단할지는 열린 질문이다.
-- Management 금융 투영에 `peak_debt_before_repayment`(각 월 `opening_debt + debt_draw`의 최댓값)가 추가된다. 기존 `peak_borrowing_balance`는 월말 `closing_debt`의 최댓값 그대로다. 두 값은 정의가 달라 같은 이름으로 표시하거나 비교하지 않는다. 세부는 [MB1 계약](../management/MB1_CONTRACT.md)을 따른다.
+- Management 금융 투영에 `peak_debt_before_repayment`(각 월 `opening_debt + debt_draw`의 최댓값)가 추가된다. 기존 `peak_borrowing_balance`는 월말 `closing_debt`의 최댓값 그대로다. 두 값은 정의가 달라 같은 이름으로 표시하거나 비교하지 않는다. 부분 산출(`not_calculated`)이라도 `scoped_metrics.peak_debt_before_repayment`가 정수면 이 셀은 `confirmed`로 같은 값을 갖는다. 세부는 [MB1 계약](../management/MB1_CONTRACT.md)을 따른다.
+- 화면 소비(#295): 비교 응답이 comparable이면 계산 완료 Run뿐 아니라 현재 부분 산출 Run(`scoped_metrics`)도 비교 요약 표를 보인다. `metrics.*`에 reason이 있으면 각 Run 값은 `independent_values`에서 읽고 차이는 미산정으로 둔다. `independent_values`가 없으면 지금처럼 미산정이다. 월별 차이와 자금수지 그림은 두 Run이 모두 계산 완료일 때만 나온다. stale·오류 Run은 지금처럼 비교 표를 열지 않는다. 계산 이력 레코드는 `semantic_reason`이 있으면 `semanticReason`으로 함께 저장한다(선택 필드).
 
 ### Fixed Gocheok 4 R5 example
 

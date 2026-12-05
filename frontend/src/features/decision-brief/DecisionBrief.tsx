@@ -19,7 +19,7 @@ import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { reviewInterestRate } from '../finance/FinanceAssumptionForm';
 import { priceSummary } from '../finance/price-rows';
-import { FinanceSafetyDisclosure, fundingSummary } from '../finance/FinanceResults';
+import { FinanceSafetyDisclosure, fundingSummary, semanticReasonText } from '../finance/FinanceResults';
 import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
 import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 
@@ -112,7 +112,15 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const noteEditing = useRef(false);
   const result = reviewState.currentResult(session);
   const a = reviewState.currentResult(baseline);
-  const currentPair = a && result && comparison?.state === 'comparable' ? comparison : null;
+  const scoped = result ? null : reviewState.currentScopedResult(session);
+  // #295: same gate as ScenarioComparison: current partial runs are comparable, stale/error runs are not.
+  const currentPair = (a || reviewState.currentScopedResult(baseline)) && (result || scoped) &&
+    comparison?.state === 'comparable' ? comparison : null;
+  // Partial run: show only X1 scoped values with the same definition (no finance_cost→paid interest mapping).
+  const scopedAmount = (key: 'revenue' | 'peak_debt_before_repayment') => {
+    const value = scoped?.scoped_metrics?.[key];
+    return typeof value === 'number' ? value : null;
+  };
   const { historical: recordedEvidence, current: currentEvidence, recheck } =
     briefEvidenceState(review.judgmentEvidence, evidencePending ? null : session);
   const needsRecheck = historicalDecision || recheck !== null;
@@ -154,8 +162,8 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       Number(row.value) === Number(footprint)) ? '기록' : '가정'],
   ];
   const baselineResults = [
-    ['가정 매출', amount(result?.economics.revenue), exactWon(result?.economics.revenue)], ['범위 내 사업이익', amount(result?.economics.project_profit), exactWon(result?.economics.project_profit)],
-    ['상환 전 최대 차입잔액', amount(funding?.peakDebt), exactWon(funding?.peakDebt)], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
+    ['가정 매출', amount(result ? result.economics.revenue : scopedAmount('revenue')), exactWon(result ? result.economics.revenue : scopedAmount('revenue'))], ['범위 내 사업이익', amount(result?.economics.project_profit), exactWon(result?.economics.project_profit)],
+    ['상환 전 최대 차입잔액', amount(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment')), exactWon(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment'))], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit), exactWon(result?.maximum_cash_deficit)],
     ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
@@ -239,7 +247,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>
         <section aria-labelledby="dc-result" className="cv-stack">
-          <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : '현재 입력의 결과 미산정'}</span></div>
+          <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : scoped ? '현재 입력으로 산출 가능한 지표만 · 부분 범위' + (scoped.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '') : '현재 입력의 결과 미산정'}</span></div>
           {!hasStress && <div className="cv-surface" style={{ padding: 8, overflowX: 'auto' }}>
             <table className="cv-table cv-decision-result"><caption>현재 기준 결과</caption>
               <thead><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>

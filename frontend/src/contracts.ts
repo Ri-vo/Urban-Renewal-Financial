@@ -449,6 +449,12 @@ export const metricSchema = z.union([
   z.object({ baseline: z.int(), alternative: z.int(), delta: z.int(), reason: z.null() }),
   z.object({ baseline: z.null(), alternative: z.null(), delta: z.null(), reason: id }),
 ]);
+// #295: 각 Run 자신의 요약 값. 한쪽만 산출돼도 산출된 쪽 값을 유지한다(서버 comparison.schema.json summary_values).
+const independentSide = z.object({
+  revenue: z.int().nullable(), cost_before_finance: z.int().nullable(), finance_cost: z.int().nullable(),
+  project_profit: z.int().nullable(), closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
+  peak_debt_before_repayment: z.int().nullable(),
+});
 const comparisonScope = {
   contract_version: z.literal('x1-comparison-candidate-1'),
   scope: z.literal('scenario_only'), legal_status: legalStatus,
@@ -475,6 +481,8 @@ const comparison = z.discriminatedUnion('state', [
     })),
     changed_input_paths: z.array(z.string()),
     identities: z.tuple([comparisonIdentity(), comparisonIdentity()]),
+    // 서버 스키마에서 선택 필드: 없으면 화면은 지금처럼 metrics만 쓴다.
+    independent_values: z.object({ baseline: independentSide, alternative: independentSide }).optional(),
   }),
 ]);
 function comparisonIdentity() {

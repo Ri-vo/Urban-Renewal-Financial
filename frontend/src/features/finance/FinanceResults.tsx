@@ -22,6 +22,11 @@ const reasons: Record<string, string> = {
   distribution_during_funding_shortfall: '자금 부족 또는 만기 미상환 중 분배금 지급 입력',
 };
 
+/** X1 `semantic_reason` 문구. Finance·비교·Brief가 같은 문구를 쓴다(#295). */
+export function semanticReasonText(code: string) {
+  return '금융 의미 확인 필요 · ' + (reasons[code] ?? '분류·포함범위 확인 필요');
+}
+
 const periodFields = [
   ['receipts', '수납'], ['payments', '지급'], ['debt_draw', '신규 차입'],
   ['principal_repayment', '원금 상환액'], ['interest_paid', '이자'],
@@ -119,7 +124,7 @@ export function ScopedFinanceResults({ session, visual = false }: { session: Ses
     <h3>산출 가능한 범위</h3>
     {visual && chartRows.length>0 && <figure className="cv-surface pf-scoped-chart"><figcaption>현재 산출 가능 금액 · 부분 범위</figcaption><p>월별 자금수지가 아닌 현재 확인된 항목별 금액입니다.</p><dl>{chartRows.map(row=><div key={row.key}><dt>{row.label}</dt><dd><span className="pf-scoped-track"><i style={{width:`${Math.abs(row.value)/chartMax*100}%`,background:row.value<0?"#bd6c40":"#543e35"}}/></span><strong title={exactWon(row.value)}>{displayWon(row.value)}</strong></dd></div>)}</dl></figure>}
     {result.financing_constraints?.state === 'violated' && <p role="alert">금융 조건 위반 · {result.financing_constraints.violations.join(', ')} · 조건을 수정하세요.</p>}
-    {result.semantic_reason && <p className="bad">금융 의미 확인 필요 · {reasons[result.semantic_reason] ?? '분류·포함범위 확인 필요'} · 이 확인에 의존하는 합계는 표시하지 않습니다.</p>}
+    {result.semantic_reason && <p className="bad">{semanticReasonText(result.semantic_reason)} · 이 확인에 의존하는 합계는 표시하지 않습니다.</p>}
     <dl>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
       <dd>{typeof value === 'number' && key === 'duration' ? `${value}개월` : typeof value === 'number' ? exactWon(value) : '미산정'}</dd></div>)}</dl>
     {!!result.priced_sale_rows?.length && <details><summary>가격과 세대수가 확인된 분양 행</summary>

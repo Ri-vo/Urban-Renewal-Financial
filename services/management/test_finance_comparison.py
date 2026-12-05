@@ -127,4 +127,12 @@ def test_loan_limit_violation_keeps_scoped_revenue_and_cost(finance_project):
     # Revenue 1350, cost before finance 780, margin 570 (see the baseline test arithmetic).
     assert {k: current['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')} == {
         'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570}
-    assert current['peak_debt_before_repayment']['status'] == 'not_calculated'
+    # #295: the scoped pre-repayment peak fills its own cell (same definition), not 미산정.
+    # Schedule draws 300 in the first month: max(0+300, 300+0, 200+0) = 300, above the 200 limit.
+    assert current['scoped_metrics']['peak_debt_before_repayment'] == 300
+    assert current['peak_debt_before_repayment'] == dict(
+        status='confirmed', value=300, reason=None, unit='KRW',
+        definition='maximum_opening_debt_plus_draw_before_repayment')
+    # The month-end peak and the other cells stay not calculated.
+    for name in ('peak_borrowing_balance', 'first_shortfall_amount', 'periods'):
+        assert current[name]['status'] == 'not_calculated' and current[name]['value'] is None

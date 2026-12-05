@@ -66,6 +66,47 @@ async function run() {
       console.error('Catalog startup:', errors, (await page.locator('body').innerText()).slice(-1600));
       throw error;
     }
+    const catalogRows = catalog.locator('tbody tr');
+    assert.equal(await catalogRows.count(), 5);
+    await page.screenshot({ path: resolve(output, 'atlas-compact-1440.png'), fullPage: true });
+    const compare = page.locator('.cv-atlas-comparison');
+    assert.equal(await compare.getAttribute('open'), null);
+    const compareSummary = compare.locator(':scope > summary');
+    await compareSummary.click();
+    await compare.getByRole('region', { name: '사업지 간 자료 준비도 비교' }).waitFor();
+    const compareChoices = compare.getByRole('checkbox');
+    if (await compareChoices.count() >= 2) {
+      await compareChoices.nth(0).check();
+      await compareChoices.nth(1).check();
+      await compare.getByRole('table').waitFor();
+      assert.equal(await compare.getByText('비교불가', { exact: true }).count(), 2);
+    } else {
+      await compare.getByText('비교 가능한 후보가 부족합니다.', { exact: false }).waitFor();
+    }
+    await compare.screenshot({ path: resolve(output, 'atlas-comparison.png') });
+    await compareSummary.click();
+    for (const width of [1280, 640, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert(overflow <= 0, `Atlas overflows by ${overflow}px at ${width}px`);
+      if (width !== 640) await page.screenshot({ path: resolve(output, `atlas-compact-${width}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const more = catalog.getByRole('button', { name: '전체 목록 보기' });
+    await more.click();
+    assert.equal(await catalogRows.count(), 20);
+    await catalog.screenshot({ path: resolve(output, 'catalog-expanded.png') });
+    const nextPage = catalog.getByRole('button', { name: '다음', exact: true });
+    const [next] = await Promise.all([
+      page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/atlas/catalog' && url.searchParams.get('page') === '2';
+      }),
+      nextPage.click(),
+    ]);
+    assert.equal((await next.json()).page, 2);
+    await catalog.getByRole('button', { name: '목록 접기' }).click();
+    assert.equal(await catalogRows.count(), 5);
     const choices = control => control.locator('option').evaluateAll(options =>
       options.map(option => option.value).filter(Boolean));
     const provinces = await choices(province);
@@ -137,10 +178,18 @@ async function run() {
       return;
     }
     const section = page.locator('section[aria-labelledby="parcel-map-title"]');
-    // Atlas B안 · 레이어는 왼쪽 레이어 카드(지도 밖)에서 켜고, 상태도 카드 안에 표시한다
+    const layerTrigger = section.getByRole('button', { name: '레이어 설정' });
     const layerPanel = page.getByRole('region', { name: '레이어', exact: true });
     const building = layerPanel.getByRole('checkbox', { name: '건물 윤곽' });
-    const planning = layerPanel.getByRole('combobox');
+    const planningNames = {
+      LT_C_UQ111: '도시지역', LT_C_UQ121: '경관지구',
+      LT_C_UQ123: '고도지구', LT_C_UPISUQ161: '지구단위계획',
+    };
+    const selectPlanning = async selected => {
+      for (const [id, label] of Object.entries(planningNames)) {
+        await layerPanel.getByRole('checkbox', { name: label }).setChecked(id === selected);
+      }
+    };
     const buildingStatus = layerPanel.locator('[data-atlas-layer-status="건물"]');
     const planningStatus = layerPanel.locator('[data-atlas-layer-status]:not([data-atlas-layer-status="건물"])');
     const picker = section.getByRole('combobox', { name: '표시 필지 선택 또는 해제' });
@@ -156,11 +205,36 @@ async function run() {
       console.error('Fixture startup:', errors, (await page.locator('body').innerText()).slice(-4000));
       throw error;
     }
-    await building.click();
-    await planning.selectOption(planningLayer);
+    await layerTrigger.scrollIntoViewIfNeeded();
+    const mapGeometry = await canvas.boundingBox();
+    await layerTrigger.click();
+    assert.deepEqual(await canvas.boundingBox(), mapGeometry);
+    await page.screenshot({ path: resolve(output, 'atlas-layer-overlay-1440.png') });
+    await page.keyboard.press('Escape');
+    assert.equal(await layerTrigger.getAttribute('aria-expanded'), 'false');
+    assert(await layerTrigger.evaluate(element => document.activeElement === element));
+    const modes = [
+      ['도시계획', 'planning', 6], ['필지 분석', 'parcel', 3], ['기본 지도', 'base', 4],
+    ];
+    for (const [label, filename, count] of modes) {
+      const mode = section.getByRole('button', { name: label, exact: true });
+      await mode.click();
+      assert.equal(await mode.getAttribute('aria-pressed'), 'true');
+      await layerTrigger.click();
+      assert.equal(await layerPanel.locator('input:checked').count(), count);
+      await page.screenshot({ path: resolve(output, `atlas-mode-${filename}.png`) });
+      await section.getByRole('heading', { name: '지도에서 필지 찾기' }).click();
+      assert.equal(await layerTrigger.getAttribute('aria-expanded'), 'false');
+    }
+    await zoomIn.click();
+    await layerTrigger.click();
+    assert.equal(await layerPanel.getByRole('checkbox').count(), 7);
+    await building.check();
+    await selectPlanning(planningLayer);
     await containing(buildingStatus, '표시 1건');
     await containing(planningStatus, '제공처 도형 누락 1건');
     await containing(planningStatus, '표시 1건');
+    await layerTrigger.click();
     await section.getByRole('button', { name: '후보 위치', exact: true }).click();
     const rect = await canvas.boundingBox();
     await canvas.click({ position: { x: rect.width / 2, y: rect.height / 2 } });
@@ -180,11 +254,13 @@ async function run() {
     const firstBbox = lastBuilding().params.bbox;
     const firstZoom = Number(lastBuilding().params.zoom);
     assert.ok(firstZoom >= 16);
-    await planning.selectOption('LT_C_UQ121');
+    await zoomIn.click();
+    await layerTrigger.click();
+    await selectPlanning('LT_C_UQ121');
     await containing(planningStatus, '조회 결과 0건');
     await containing(planningStatus, '표시 0건');
-    await planning.selectOption('LT_C_UQ123');
-    await containing(planningStatus, '미설정 또는 제공처 응답 불가');
+    await selectPlanning('LT_C_UQ123');
+    await containing(planningStatus, '제공처 응답 실패');
     await section.getByText('1필지', { exact: true }).waitFor();
     await building.click();
     await buildingStatus.waitFor({ state: 'detached' });
@@ -194,39 +270,47 @@ async function run() {
     missingIndex = false;
 
     delay = true;
-    await planning.selectOption(planningLayer);
+    await selectPlanning(planningLayer);
     await containing(planningStatus, '조회 중');
     for (let i = 0; i < 40 && !release; i++) await new Promise(resolve => setTimeout(resolve, 50));
     assert.ok(release);
     delay = false;
-    await planning.selectOption('LT_C_UQ121');
+    await selectPlanning('LT_C_UQ121');
     await containing(planningStatus, '조회 결과 0건');
     release();
     await page.waitForTimeout(150);
     await containing(planningStatus, '표시 0건');
 
     async function search(value) {
-      await section.getByRole('textbox', { name: '지번 또는 도로명주소' }).fill(value);
-      await section.getByRole('button', { name: '주소 검색', exact: true }).click();
+      const address = page.getByRole('region', { name: '필지 주소 검색' });
+      await address.getByRole('textbox', { name: '지번 또는 도로명주소' }).fill(value);
+      await address.getByRole('button', { name: '주소 검색', exact: true }).click();
+      await containing(address.getByRole('status'), '지적 조회 기준');
     }
     await search('경기도 광명시 하안동 123-4');
     await option(gyeonggi).waitFor({ state: 'attached' });
+    await zoomIn.click();
+    await layerTrigger.click();
     await containing(buildingStatus, '표시 1건');
     assert.notEqual(lastBuilding().params.bbox, firstBbox);
     await page.setViewportSize({ width: 640, height: 1000 });
     await search('4121010200102220001');
-    await containing(buildingStatus, '축척 또는 범위 제한');
-    await containing(buildingStatus, '표시 0건');
+    await layerTrigger.click();
+    await layerPanel.getByRole('checkbox', { name: '건물 윤곽 · 확대하면 표시' }).waitFor();
+    await building.uncheck();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.locator('.cv-atlas-list button').nth(1).click();
     await option(gyeonggi).waitFor({ state: 'attached' });
+    await zoomIn.click();
+    await layerTrigger.click();
     assert.equal(await building.isChecked(), false);
     await building.click();
     await containing(buildingStatus, '표시 1건');
     const moved = lastBuilding();
     assert.notEqual(moved.params.bbox, firstBbox);
-    assert.ok(Number(moved.params.bbox.split(',')[0]) > 126.868);
-    assert.ok(Number(moved.params.bbox.split(',')[0]) < 126.870);
+    const [west, south, east, north] = moved.params.bbox.split(',').map(Number);
+    assert.ok(west < 126.8695 && 126.8695 < east && south < 37.4732 && 37.4732 < north,
+      `The building request should contain the Gyeonggi fixture parcel: ${moved.params.bbox}`);
     assert.deepEqual(errors, []);
     assert.ok(requests.every(row => row.status === 200));
     await writeFile(resolve(output, 'requests.json'), JSON.stringify(requests, null, 2) + '\n');

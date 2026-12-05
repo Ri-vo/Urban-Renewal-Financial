@@ -201,7 +201,6 @@
 .peak-app .cv-atlas-map-extent { border: 1px dashed #817363; }
 .peak-app .cv-atlas-map-selection { background: #f4a983; border: 1px solid #9a4523; }
 .peak-app .cv-atlas-map-key select { width: auto; max-width: 100%; margin: 0 0 0 auto; }
-.peak-app .cv-atlas-map-canvas .cv-map-full-open[hidden] { display: none; }
 
 .peak-app .cv-atlas-map-canvas .cv-atlas-map-fallback {
   display: grid;

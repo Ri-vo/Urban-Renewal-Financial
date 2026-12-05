@@ -51,6 +51,30 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   staleRef.current = stale;
   const [query, setQuery] = useState('');
   const [mapFull, setMapFull] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const layerPanel = useRef<HTMLDivElement>(null);
+  const layerTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!active || mapFull) setLayersOpen(false); }, [active, mapFull]);
+  useEffect(() => {
+    if (!layersOpen) return;
+    function closeOutside(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !layerPanel.current?.contains(target) && !layerTrigger.current?.contains(target)) {
+        setLayersOpen(false);
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setLayersOpen(false);
+      layerTrigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [layersOpen]);
   const dialog = useRef<HTMLDialogElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -425,8 +449,17 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       <button type="button" className="cv-link-button" onClick={() => {
         cancelSearch(''); setQuery(''); setRevision(value => value + 1);
       }}>지도 초기화</button>
+      <button ref={expandButton} type="button" className="peak-button"
+        hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
     </div>
-    {layers.controls}
+    <div className="cv-layer-tools">
+      {layers.presets}
+      <button className="peak-button" ref={layerTrigger} type="button" aria-expanded={layersOpen}
+        aria-controls="atlas-layer-settings" onClick={() => setLayersOpen(value => !value)}>
+        <span className="cv-layer-icon" aria-hidden="true" /> 레이어 설정 <span aria-hidden="true">{layersOpen ? '▴' : '▾'}</span>
+      </button>
+      <div id="atlas-layer-settings" className="cv-layer-popover" ref={layerPanel} hidden={!layersOpen}>{layers.controls}</div>
+    </div>
     {locationWarning && <p className="cv-note-sand" role="status">{projectReply?.state === 'partial' && !projectFailed
       ? '정비사업 위치 근거 일부 미확인' : '정비사업 위치 자료 조회 실패'}{' '}
       <button type="button" className="cv-link-button" onClick={onProjectRetry}>위치 자료 다시 조회</button>
@@ -462,8 +495,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
                 <p>등록 후보 목록과 상세를 열 수 있습니다.</p>
               </StateBlock>} />
             {layers.legend}
-            <button ref={expandButton} type="button" className="peak-button cv-map-full-open"
-              hidden={mapFull} onClick={() => setMapFull(true)}>지도 확대</button>
           </div>
           {!!parcels.length && <div className="cv-atlas-map-key">
             {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}

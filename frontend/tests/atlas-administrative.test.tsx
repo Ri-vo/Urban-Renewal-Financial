@@ -27,7 +27,7 @@ test('administrative layer rejects stale viewport results and can recover indepe
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
     await act(async () => {
-      for (const index of [0, 2]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
+      for (const index of [0, 3]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
     });
     await act(wait);
     assert.equal(requests.length, 0);

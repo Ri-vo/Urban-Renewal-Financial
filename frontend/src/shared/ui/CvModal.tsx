@@ -2,8 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 /** 흰 배경 팝업 · 뒤 화면은 어둡게, 우측 상단 X로 닫고 연 버튼으로 포커스를 돌려준다. */
-export function CvModal({ open, onClose, title, children, wide = false }: {
-  open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean;
+export function CvModal({ open, onClose, title, children, wide = false, className }: {
+  open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
@@ -15,10 +15,10 @@ export function CvModal({ open, onClose, title, children, wide = false }: {
     if (!open && node.open) {
       node.close();
       const back = opener.current;
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
+      if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
     }
   }, [open]);
-  return <dialog ref={dialog} className={`cv-modal${wide ? ' is-wide' : ''}`} aria-labelledby={titleId}
+  return <dialog ref={dialog} className={`cv-modal${wide ? ' is-wide' : ''}${className ? ' ' + className : ''}`} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === dialog.current) onClose(); }}>
     {open && <div className="cv-modal-body">

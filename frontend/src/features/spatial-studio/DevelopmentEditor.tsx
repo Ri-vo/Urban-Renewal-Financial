@@ -34,7 +34,7 @@ export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedP
       setError(reason instanceof Error ? reason.message : '입력을 확인하세요.');
     }
   }
-  return <details className="cv-panel" open={dirty || undefined}><summary>개발 면적과 주택형 편집</summary>
+  return <details className="cv-spatial-disclosure cv-development-editor" open={dirty || undefined}><summary>면적·주택형 상세 편집</summary>
     <form className="cv-stack" onSubmit={event => { event.preventDefault(); if (!locked && dirty) void apply(); }}>
       <fieldset disabled={locked}>
         <legend>개발 면적 가정</legend>

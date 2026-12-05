@@ -19,6 +19,7 @@ type Load = (url: string, context: unknown, next: (url: string, context: unknown
 if (!('self' in globalThis)) Object.assign(globalThis, { self: globalThis });
 const { CandidateSummary } = await import('../src/features/screening/ScreeningSummary');
 const { CandidateEvidenceDetails } = await import('../src/features/site-selection/CandidateSelection');
+const { GatedFinanceEvidence } = await import('../src/features/finance/GatedFinanceEvidence');
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -297,5 +298,41 @@ test('#240 T4 ClaimBoundary session && !claim: 계약을 통과한 세션에서�
     const value = raw();
     change(value);
     assert.equal(sessionSchema.safeParse(value).success, false);
+  }
+});
+
+// #240 ② 금융 화면(main.tsx의 사업지 금융 근거): 게이트가 닫히면 출처·판본·기준일·문서 수치·URL과 공고 가격표를 닫는다.
+const financeUrl = { row: 'https://example.org/gate/finance-row', pf: 'https://example.org/gate/finance-pf' };
+const financeLeaks = ['FIN-ROW-V', '2026-08-08', 'PF-REC', 'PF-SRC-V', '2026-09-09', '424,242', '9,876,543', 'REG-REC',
+  url.regional, '2026-07-07', ...Object.values(financeUrl)];
+function withFinance(value: Raw) {
+  const project = value.view.source.project_review as Record<string, unknown> & { assessment: Record<string, unknown> };
+  project.finance = [{ label: '일반분양 공고가', value: 424242, unit: '원', version: 'FIN-ROW-V', date: '2026-08-08',
+    url: financeUrl.row, sha256: null, applied: true, status: 'observed' }];
+  project.assessment.pf = { status: 'reference', reason: 'dated_pf_evidence', coverage: 'reference_records', use: 'finance',
+    count: 2, sources: [{ source_url: financeUrl.pf, source_record_id: 'PF-REC', source_version: 'PF-SRC-V', reference_date: '2026-09-09' }] };
+  (value.view.request.scenario as Record<string, unknown>).price_rows = [
+    { row_id: 'r1', type_id: '84A', floor: '10', units: 3, price_krw: 9876543 }];
+}
+const finance = (current: Session) => renderToStaticMarkup(<GatedFinanceEvidence project={current.view.source.project_review!} session={current} />);
+function financeAbsent(markup: string, label: string) {
+  for (const leak of financeLeaks) assert.equal(markup.includes(leak), false, `${label}: ${leak} 노출`);
+}
+
+test('#240 ② 금융 화면 근거: 이용 제한·stale·원천 실패·결속 불일치면 출처·기준일·문서 수치·가격표를 닫고 상태·사유는 남긴다', () => {
+  const open = finance(session(withFinance));
+  for (const value of financeLeaks) assert.ok(open.includes(value), `대조군: 정상 세션에서 ${value} 표시`);
+  const cases = [
+    ...Object.entries(restricted).map(([level, change]) => [level, change, '이용 제한으로 원문을 표시할 수 없습니다'] as const),
+    ['freshness', freshnessStale, sourceProblem('stale')] as const,
+    ...failures.map(state => [state, sourceState(state), sourceProblem(state)] as const),
+    ['unbound', (value: Raw) => { value.view.source.records![0].site_id = 'other'; }, '선택 사업지의 연결된 근거가 없습니다'] as const,
+  ];
+  for (const [label, change, notice] of cases) {
+    const markup = finance(session(value => { withFinance(value); change(value); }));
+    financeAbsent(markup, `finance ${label}`);
+    assert.ok(markup.includes(notice), `${label}: 상태별 안내 ${notice}`);
+    assert.ok(markup.includes(reasonLabel('dated_pf_evidence')), `${label}: 항목별 상태 사유 유지`);
+    assert.match(markup, /사업지 금융 근거/);
   }
 });

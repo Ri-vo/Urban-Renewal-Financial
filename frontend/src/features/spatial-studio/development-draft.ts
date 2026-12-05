@@ -44,6 +44,9 @@ export function developmentDraft(request: ReviewRequest) {
     far: input(areas.assumed_far_percent ?? areas.assumed_far_gfa_m2),
     basis: input(plan.construction_basis),
     partition: input(plan.area_partition),
+    scopeType: input(plan.project_scope_type),
+    aboveFloors: input(plan.max_above_ground_floors),
+    belowFloors: input(plan.max_underground_floors),
     member: input(allocation?.member_including_reserved),
     rental: input(allocation?.rental),
     products: products.map(row => ({ id: input(row.type_id), ...Object.fromEntries(productFields.map(key => [key, input(row[key])])) }) as typeof blankProduct),
@@ -89,6 +92,18 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
   plan.areas = areas;
   if (base.partition !== draft.partition) plan.area_partition = draft.partition;
   if (base.basis !== draft.basis) plan.construction_basis = draft.basis || null;
+  if (base.scopeType !== draft.scopeType) plan.project_scope_type = draft.scopeType || null;
+  if (base.aboveFloors !== draft.aboveFloors) {
+    if (!draft.aboveFloors) plan.max_above_ground_floors = null;
+    else {
+      const parsed = count(draft.aboveFloors);
+      if (parsed < 1) throw Error('최고 지상층수는 1 이상의 정수로 입력하세요.');
+      plan.max_above_ground_floors = parsed;
+    }
+  }
+  if (base.belowFloors !== draft.belowFloors) {
+    plan.max_underground_floors = draft.belowFloors ? count(draft.belowFloors) : null;
+  }
   const previous = (request.plan.products as Product[] | null) ?? [];
   let prices = request.scenario.price_rows as Price[] | null;
   if (productChanged) {

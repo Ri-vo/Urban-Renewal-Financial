@@ -2,6 +2,11 @@ import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
+import {
+  classificationLabels,
+  formatBenchmarkWarning,
+  type BenchmarkRecommendation,
+} from './construction-benchmark-contract';
 
 const month = z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/);
 const paymentKinds = ['deposit', 'installment', 'balance'] as const;
@@ -215,23 +220,32 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project }: {
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onApplyDurationBenchmark }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+  benchmark?: BenchmarkRecommendation | null;
+  onApplyDurationBenchmark?: (params: {
+    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
+  }) => void;
 }) {
   const context = scheduleContext(session.view.request);
   return <details><summary>기간·월별 차입·상환 가정 수정</summary>
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} onApplyDurationBenchmark={onApplyDurationBenchmark} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </details>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project }: {
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, onApplyDurationBenchmark }: {
   context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+  benchmark?: BenchmarkRecommendation | null;
+  onApplyDurationBenchmark?: (params: {
+    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
+  }) => void;
 }) {
   const [initialDraft] = useState(() => scheduleDraft(context));
   const [draft, setDraft] = useState(initialDraft);
   const [start, setStart] = useState(draft.months[0] ?? ''); const [end, setEnd] = useState(draft.months.at(-1) ?? '');
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
+  const [durationSource, setDurationSource] = useState<'p50' | 'p75' | 'recent_p50' | 'recent_p75'>('p50');
   const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
     draft.months.join() !== initialDraft.months.join() ||
     JSON.stringify(draft.payments) !== JSON.stringify(initialDraft.payments) ||
@@ -272,6 +286,32 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project }
           setNotice(`착공 월(${cs}) 기준 ${item.durationMonths}개월(포함 월 기준)로 공사 완료 월(${ce})을 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
         }}>공시 {item.durationMonths}개월로 완료 월 채우기</button></>}
       </p>)}
+      {benchmark?.duration && <section aria-label="R2-R3 공사기간 벤치마크">
+        <p><strong>R2–R3 공사기간 벤치마크 (물리적 착공~사용승인, 이주·철거 제외)</strong> · <span>{classificationLabels[benchmark.duration.classification]}</span></p>
+        {benchmark.duration.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 약정 공사기간이 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
+        {benchmark.duration.classification === 'insufficient_data' && <p className="bad">공사기간 벤치마크 적용 차단: {benchmark.duration.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
+        {(benchmark.duration.classification === 'supported_benchmark' || benchmark.duration.classification === 'reference_only') && <>
+          <p>규칙: {benchmark.duration.rule_id} ({benchmark.duration.cell_key}) · 표본 n={benchmark.duration.sample_n ?? '—'} · P50: <strong>{benchmark.duration.base_months_p50 ?? '—'}개월</strong> (반올림 {benchmark.duration.base_months_rounded ?? '—'}개월) · P25–P75: {benchmark.duration.p25_months ?? '—'}–{benchmark.duration.p75_months ?? '—'}개월 · P90: {benchmark.duration.p90_months ?? '—'}개월</p>
+          {benchmark.duration.recent_2020_2026_p50_months != null && <p>최근 코호트(2020–2026, n={benchmark.duration.recent_2020_2026_n ?? '—'}) 민감도: P50 {benchmark.duration.recent_2020_2026_p50_months}개월 · P75 {benchmark.duration.recent_2020_2026_p75_months ?? '—'}개월</p>}
+          {onApplyDurationBenchmark && <div className="fields">
+            <label>적용 기준 분위 <select value={durationSource} onChange={e => setDurationSource(e.target.value as typeof durationSource)}>
+              <option value="p50">주 기준 P50 ({benchmark.duration.base_months_rounded ?? '—'}개월)</option>
+              {benchmark.duration.p75_months != null && <option value="p75">보수적 P75 ({Math.round(benchmark.duration.p75_months)}개월)</option>}
+              {benchmark.duration.recent_2020_2026_p50_months != null && <option value="recent_p50">최근 2020–2026 P50 ({Math.round(benchmark.duration.recent_2020_2026_p50_months)}개월)</option>}
+              {benchmark.duration.recent_2020_2026_p75_months != null && <option value="recent_p75">최근 2020–2026 P75 ({Math.round(benchmark.duration.recent_2020_2026_p75_months)}개월)</option>}
+            </select></label>
+            <button type="button" className="secondary" disabled={busy || dirty} onClick={() => {
+              const cs = draft.values.construction_start ?? '';
+              if (!month.safeParse(cs).success) { setError('벤치마크 공사기간을 적용하려면 먼저 착공 월(YYYY-MM)을 입력하세요.'); return; }
+              const refWarn = benchmark.duration.classification === 'reference_only' ? ' [참고용: 표본/지역 제한 경고 확인 필수]' : '';
+              if (!window.confirm(`착공 월(${cs}) 기준으로 선택한 R2–R3 공사기간 벤치마크를 적용할까요? 기존 지급 비중과 추가된 월의 미입력 상태는 그대로 유지됩니다.${refWarn}`)) return;
+              setError('');
+              onApplyDurationBenchmark({ construction_start: cs, duration_source: durationSource });
+            }}>벤치마크 공사기간 적용</button>
+          </div>}
+        </>}
+        {benchmark.duration.warnings.length > 0 && <ul>{benchmark.duration.warnings.map(w => <li className={benchmark.duration.classification === 'reference_only' || benchmark.duration.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
+      </section>}
       <button type="button" className="secondary" onClick={() => { try { setDraft(d => ({ ...d, months: periodRange(start,end) })); setError(''); } catch(e) { setError((e as Error).message); } }}>월별 입력란 갱신</button>
       <details open={draft.payments !== undefined || undefined}><summary>일반분양 납부 조건</summary>
         <label>일반분양 수납 배분 방식<select value={draft.payments === undefined ? 'monthly' : 'installments'} onChange={e => {

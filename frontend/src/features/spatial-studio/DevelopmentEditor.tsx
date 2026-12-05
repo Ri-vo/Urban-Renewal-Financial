@@ -87,6 +87,18 @@ export function DevelopmentEditor({ request, locked, onDirty, onApply, selectedP
         <label>공사비 기준면적 <select value={draft.basis} onChange={e => patch({ basis: e.target.value })}>
           <option value="">미지정</option><option value="total_gfa_m2">총연면적</option><option value="explicit">별도 공사비 기준면적</option>
         </select></label>
+        <label>사업유형 범위 (벤치마크 판정) <select value={draft.scopeType} onChange={e => patch({ scopeType: e.target.value })}>
+          <option value="">카탈로그/미지정</option>
+          <option value="redevelopment">재개발 (주거)</option>
+          <option value="reconstruction">재건축 (주거)</option>
+          <option value="small_scale">소규모정비·가로주택</option>
+          <option value="urban_env_residential">도시정비형 (주거 30세대 이상)</option>
+          <option value="urban_env_non_residential">도시정비형 (비주거/복합 미확인)</option>
+          <option value="residential_improvement">주거환경개선</option>
+          <option value="non_residential">비주거</option>
+        </select></label>
+        <label>최고 지상층수 (층) <input inputMode="numeric" value={draft.aboveFloors} onChange={e => patch({ aboveFloors: e.target.value })} /></label>
+        <label>최고 지하층수 (층) <input inputMode="numeric" value={draft.belowFloors} onChange={e => patch({ belowFloors: e.target.value })} /></label>
       </fieldset>
       <fieldset disabled={locked}>
         <legend>주택 공급과 배분</legend>

@@ -41,6 +41,7 @@ P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
+CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
@@ -561,6 +562,9 @@ class Handler(ApiHandler):
             return dispatch(self, 'POST')
         if match := SALES_TIMING_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.sales_timing_request(match[1])
+        if match := CONSTRUCTION_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
+            from .construction_benchmarks import dispatch
+            return dispatch(self, *match.groups())
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.risk_request(match)
         if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()

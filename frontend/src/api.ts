@@ -18,6 +18,7 @@ import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSch
 import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
 import { timingReplySchema } from './features/scenario-comparison/sales-timing-contract';
 import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
+import { benchmarkRecommendationSchema } from './features/finance/construction-benchmark-contract';
 import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
 import type { ReverseQuery } from './features/risk/reverse-contract';
 import { managementFetch, projectSchema, read as readManagement, type Project } from './features/project-management/live';
@@ -131,6 +132,23 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     pfPreview(session: Session, selection: PfSelection) { return request(pfPreviewSchema, sessionPath(session) + '/pf-evidence/preview', undefined, 'POST', { selection }); },
     async pfApply(session: Session, selection: PfSelection, confirmation_token: string) {
       const reply = await request(sessionSchema, sessionPath(session) + '/pf-evidence/apply', undefined, 'POST', { selection, confirmation_token, confirmed: true, operation_id: crypto.randomUUID() });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
+    recommendConstructionBenchmarks(session: Session, contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026', signal?: AbortSignal) {
+      return request(benchmarkRecommendationSchema, sessionPath(session) + '/construction-benchmarks/recommend', signal, 'POST', { contract_regime: contractRegime });
+    },
+    async applyConstructionCostBenchmark(session: Session, percentile: 'p50' | 'p75', contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026') {
+      const reply = await request(sessionSchema, sessionPath(session) + '/construction-benchmarks/apply-cost', undefined, 'POST', {
+        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, percentile, contract_regime: contractRegime,
+      });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
+    async applyConstructionDurationBenchmark(session: Session, params: {
+      construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
+    }) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/construction-benchmarks/apply-duration', undefined, 'POST', {
+        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, ...params,
+      });
       checkBinding(sameSession(session, reply)); return reply;
     },
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,

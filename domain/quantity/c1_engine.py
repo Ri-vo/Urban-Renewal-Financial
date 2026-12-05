@@ -77,8 +77,20 @@ def _calculate(plan):
     shape(plan, ('site_id', 'plan_id', 'version', 'source_version', 'reference_date',
                  'area_unit', 'evidence_status', 'evidence_ids', 'scope', 'products',
                  'total_units', 'allocations', 'areas', 'area_partition',
-                 'construction_basis', 'construction_basis_area_m2'), 'DevelopmentPlan')
+                 'construction_basis', 'construction_basis_area_m2',
+                 'project_scope_type', 'max_above_ground_floors', 'max_underground_floors'), 'DevelopmentPlan')
     shape(plan.get('areas', {}), AREA_FIELDS, 'areas')
+    scope_type = plan.get('project_scope_type')
+    if scope_type is not None:
+        if not isinstance(scope_type, str) or scope_type not in (
+            'redevelopment', 'reconstruction', 'small_scale', 'urban_env_residential',
+            'urban_env_non_residential', 'residential_improvement', 'non_residential', 'unknown',
+        ):
+            raise ContractError('project_scope_type: unsupported value')
+    above_floors = count(plan.get('max_above_ground_floors'), 'max_above_ground_floors')
+    if above_floors is not None and above_floors < 1:
+        raise ContractError('max_above_ground_floors: positive integer required')
+    count(plan.get('max_underground_floors'), 'max_underground_floors')
     identity(plan, ("site_id", "plan_id", "source_version", "reference_date"))
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", plan["reference_date"]):
         raise ContractError("reference_date: ISO date required")

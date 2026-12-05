@@ -31,6 +31,8 @@ STATUS = {
     'comparable': '비교 가능', 'general_sale': '일반분양',
     'total_gfa_m2': '건축연면적 기준', 'explicit': '별도 지정 면적 기준',
     'opening_balance_rate': '월초 차입잔액에 약정 금리 적용', 'explicit_schedule': '월별 명시 가정',
+    'supported_benchmark': '지원 벤치마크(가정)', 'reference_only': '참고용(경고 확인 필요)',
+    'direct_contract_evidence': '직접 계약 공시',
 }
 REASONS = {
     'partial_coverage': '부분 비용 범위에서는 사업이익을 산정할 수 없습니다.',
@@ -310,6 +312,21 @@ def _assumptions(request, result, loan_rows):
     ]
     general.append(('공사비', '공사비 산정 면적 기준', '총액 직접 입력' if explicit else label(plan['construction_basis']),
                     '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '선택한 직접공사비 산정 방식'))
+    benchmark = request.get('construction_benchmark') or {}
+    if isinstance(benchmark.get('cost'), dict):
+        bc = benchmark['cost']
+        general.append(('공사비 벤치마크', '벤치마크 판본·구분', f"{bc.get('benchmark_version', '')} · {bc.get('selected_key', '')}", '',
+                        label(bc.get('classification', 'assumed')), day(bc.get('as_of')),
+                        f"표본 n={bc.get('sample_n', '—')} · P25–P75 {bc.get('p25_krw_m2', '—')}–{bc.get('p75_krw_m2', '—')}원/㎡ · 기준 {bc.get('reference_month', '')} (KICT {bc.get('reference_index_value', '')}) · VAT {label(bc.get('vat_basis'))}"))
+        for w in bc.get('warnings') or []:
+            general.append(('공사비 벤치마크', '벤치마크 경고', str(w), '', label(bc.get('classification', 'assumed')), None, '추정 제한 및 주의사항'))
+    if isinstance(benchmark.get('duration'), dict):
+        bd = benchmark['duration']
+        general.append(('공사기간 벤치마크', '적용 공사기간·규칙', f"{bd.get('adopted_months', '—')}개월 ({bd.get('construction_start', '')}~{bd.get('construction_end', '')})", '개월',
+                        label(bd.get('classification', 'assumed')), day(bd.get('as_of')),
+                        f"판본 {bd.get('benchmark_version', '')} · {bd.get('rule_id', '')} ({bd.get('cell_key', '')}) · n={bd.get('sample_n', '—')} · P25–P75 {bd.get('p25_months', '—')}–{bd.get('p75_months', '—')}개월"))
+        for w in bd.get('warnings') or []:
+            general.append(('공사기간 벤치마크', '벤치마크 경고', str(w), '', label(bd.get('classification', 'assumed')), None, '추정 제한 및 주의사항'))
     monthly = []
     monthly_provenance = []
     budget_totals, budget_weights = [], []
@@ -546,6 +563,11 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     scope = '부분 비용 범위' if result['economics']['scope'] == 'partial' else label(result['economics']['scope'])
     if scope == '부분 비용 범위':
         limitations = [*limitations, '부분 비용 범위이므로 범위 내 손익만 비교할 수 있으며 사업이익은 산정하지 않았습니다.']
+    benchmark = request.get('construction_benchmark') or {}
+    for section in ('cost', 'duration'):
+        for note in (benchmark.get(section) or {}).get('limitations') or []:
+            if isinstance(note, str) and note not in limitations:
+                limitations = [*limitations, note]
     date_ref = month(rows[0]['month']) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
     site_field = record['fields'].get('site_name')
     site = '사업지 미연결 · 가정 검토' if plan['site_id'] in ('synthetic', 'independent-manual', 'illustrative-scenario') else '선택 후보 · 공식 식별은 근거 상태 참조'

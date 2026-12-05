@@ -308,6 +308,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     if (active && !inspection) inspect();
   }, [active]);
 
+  const registeredEvidence = source && selectedSite ? registeredCandidateEvidence(source, selectedSite) : undefined;
   return <section className="atlas-workspace" aria-label="Atlas">
     <div className="atlas-workspace-toolbar">
       {!managementProjectId && <div className="atlas-segment" role="group" aria-label="Atlas 화면">
@@ -387,8 +388,8 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             record={catalogSelection?.record} busy={busy} atlasProjects={visibleProjects} onLocate={locateProject}
             registered={source && selectedSite ? {
               siteId: selectedSite.site_id, version: selectedSite.version, name: siteName(selectedSite),
-              facts: catalogSelection?.record ? undefined : registeredCandidateEvidence(source, selectedSite).facts,
-              provenance: registeredCandidateEvidence(source, selectedSite).provenance,
+              facts: catalogSelection?.record ? undefined : registeredEvidence?.facts,
+              provenance: registeredEvidence?.provenance,
               market: onMarket ? opener => onMarket(opener, selectedSite.site_id, selectedSite.version, source.snapshot_id, siteName(selectedSite)) : undefined,
               onEligibility: catalogSelection?.record ? undefined : updateEligibility,
             } : undefined}

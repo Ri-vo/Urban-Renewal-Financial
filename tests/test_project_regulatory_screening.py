@@ -4,6 +4,10 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
+from services.data_adapter.service import digest
+from services.source_geo.edition_refs import EditionRef
 from services.review_ui import project_regulatory as regulatory
 from services.review_ui.atlas_parcels import InventoryUnavailable
 from services.review_ui.project_screening import notice_observations, project_screening
@@ -29,9 +33,19 @@ def notice(key, day, sha='a', **values):
                 source_sha256=sha * 64, status='original_obtained', observations=values)
 
 
+def selected_source(item):
+    return dict(records=[dict(site_id=PLAN['site_id'], version='v1')], project_review=item,
+                source_version='source-v1', snapshot_id='c' * 64)
+
+
+def bind(item, evidence):
+    item['regulatory_evidence'] = evidence | {'binding': {
+        **regulatory.regulatory_binding(selected_source(item)), 'evidence_digest': digest(evidence),
+    }}
+
+
 def screening(item):
-    source = dict(records=[dict(site_id=PLAN['site_id'], version='v1')], project_review=item)
-    return project_screening(source, PLAN)
+    return project_screening(selected_source(item), PLAN)
 
 
 def test_recorded_ratios_and_areas_keep_notice_edition():
@@ -108,19 +122,24 @@ def test_atlas_and_buildinghub_references_do_not_supply_business_extent():
     with (patch.object(regulatory, 'database_mode', return_value=True),
           patch.object(regulatory, 'resolve_planning_edition', return_value=SimpleNamespace(boundary_edition='admin-edition')),
           patch.object(regulatory, 'connection', connection),
+          patch.object(regulatory, 'parcel_refs', return_value={'11': EditionRef('parcel', '11', 'parcel-edition')}),
           patch('services.review_ui.atlas_planning.parcel_intersections', return_value=[layer]) as atlas,
           patch('services.review_ui.buildinghub_acquisition.recorded', return_value=([registry_row], 'available'))):
         regulatory_evidence = regulatory.spatial_regulatory_evidence(item)
     assert atlas.call_args.args[1:] == (PNU, 'parcel-edition')
+    assert atlas.call_count == 1
     assert regulatory_evidence['jurisdiction']['code'] == '11070'
     assert regulatory_evidence['jurisdiction']['legal_code'] == '11530'
     assert [row['status'] for row in regulatory_evidence['parcels']] == ['spatial_reference', 'partial']
     assert regulatory_evidence['planning'][0]['status'] == 'partial'
+    assert [r['scope'] for r in regulatory_evidence['planning'][0]['references']] == [
+        'reference_parcel', 'partial_schedule_parcel']
+    assert regulatory_evidence['planning'][0]['project_coverage'] == 'partial'
     retained = regulatory_evidence['building_registry']['records'][0]
     assert retained['record']['values']['bcRat'] == '60'
     assert retained['record']['provenance']['endpoint'] == hub.BASE + hub.OPS['building_permit'][0]
     assert retained['record']['provenance']['response_sha256'] == 'd' * 64
-    item['regulatory_evidence'] = regulatory_evidence
+    bind(item, regulatory_evidence)
     payload, _ = screening(item)
     assert payload['jurisdiction_code'] == '11530'
     assert payload['parcel_ids'] == payload['zoning'] == []
@@ -142,7 +161,7 @@ def test_regional_representative_coordinates_remain_point_scoped():
     assert parcels[0]['status'] == 'spatial_reference'
     assert result[0]['scope'] == 'reference_point'
     assert result[0]['status'] == 'spatial_reference'
-    item['regulatory_evidence'] = {'parcels': parcels}
+    bind(item, {'parcels': parcels})
     payload, _ = screening(item)
     assert payload['evidence'][0]['state'] == 'derived'
     assert payload['evidence'][0]['locator'].startswith('Regional catalog vicinity only')
@@ -164,3 +183,60 @@ def test_missing_spatial_coverage_and_source_failure_are_separate():
     payload, _ = screening(item)
     assert payload['source_conflict']
     assert payload['evidence'] == []
+
+
+@pytest.mark.parametrize('field', ['catalog_id', 'catalog_edition', 'site_id', 'site_version',
+                                  'source_version', 'source_snapshot', 'official_project_id', 'evidence_digest'])
+def test_screening_withholds_misbound_regulatory_evidence(field):
+    item = project()
+    item['notices'] = [notice('plan', '2025-01-01', site_area_m2='100')]
+    bind(item, {'administrative_notices': notice_observations(item)})
+    assert screening(item)[0]['areas']['legal_site_area_m2']['value'] == '100'
+    item['regulatory_evidence']['binding'][field] = 'incorrect'
+    assert regulatory.checked_regulatory_evidence(selected_source(item))[1] == field + '_mismatch'
+    payload, _ = screening(item)
+    assert not payload['evidence'] and not payload['areas']
+    assert not payload['source_conflict']
+
+
+def test_screening_withholds_modified_or_unbound_packet():
+    item = project()
+    bind(item, {'administrative_notices': notice_observations(item)})
+    item['regulatory_evidence']['administrative_notices']['status'] = 'invalid'
+    assert regulatory.checked_regulatory_evidence(selected_source(item))[1] == 'evidence_digest_mismatch'
+    assert screening(item)[0]['evidence'] == []
+    item['regulatory_evidence'].pop('binding')
+    assert regulatory.checked_regulatory_evidence(selected_source(item))[1] == 'binding_missing'
+    assert screening(item)[0]['evidence'] == []
+
+
+def test_representative_and_schedule_queries_preserve_distinct_geometry_and_failures():
+    item = project()
+    item['identification']['location'] = dict(pnu=PNU, source_edition='address-source', coordinates=[126.85, 37.5])
+    supported = dict(dataset='r8:membership', status='supported', edition='schedule-edition', record_id='lot',
+                     provenance=dict(pnu=PNU, official_schedule={'status': 'success'}))
+    item['identification']['relationships'] = [supported, supported, supported | {'record_id': 'revision'},
+         supported | {'record_id': 'outside-inventory',
+                      'provenance': dict(supported['provenance'], pnu='2629011100100450000')}]
+    location, parcels = regulatory._parcel_references(item)
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    layer = dict(layer='LT_C_UQ111', state='ok', coverage='full', matches=[{'provider_id': 'zone-1'}])
+    with (patch.object(regulatory, 'connection', connection),
+          patch.object(regulatory, 'parcel_refs', return_value={
+              '11': EditionRef('parcel', '11', 'new-edition', sha256='a' * 64)}),
+          patch('services.review_ui.atlas_planning.parcel_intersections', side_effect=[
+              [layer], InventoryUnavailable('parcel_selection_stale')]) as atlas):
+        result = regulatory._project_planning(location, parcels, 'ready')
+    assert atlas.call_count == 2
+    assert atlas.call_args_list[1].args[1:] == (PNU, 'new-edition')
+    zoning = [r for r in result if r['layer'] == 'LT_C_UQ111']
+    assert [r['scope'] for r in zoning] == ['reference_point', 'partial_schedule_parcel', 'partial_schedule_parcel']
+    assert zoning[0]['coverage'] == 'full' and zoning[0]['project_coverage'] == 'partial'
+    assert [r['reason'] for r in zoning[1:]] == ['schedule_parcel_geometry_missing'] * 2
+    assert [r['source_record'] for r in zoning[1]['references']] == ['lot', 'revision']
+    assert zoning[1]['references'][0]['parcel_sha256'] == 'a' * 64
+    assert zoning[2]['references'][0]['source_record'] == 'outside-inventory'

@@ -3,11 +3,43 @@ from datetime import date
 from os import environ
 
 from domain.korean_identifiers import canonical_text, validate_pnu
+from services.data_adapter.service import digest
 from services.source_geo.edition_refs import Active, EditionError, resolve_planning_edition
 from services.source_geo.site_identity import JURISDICTION_ALIASES, LEGAL_PROVINCE_CODES
 
 from .atlas_parcels import InventoryUnavailable
 from .source_geo_postgres import connection, database_mode, parcel_refs
+
+
+def regulatory_binding(source):
+    project = source['project_review']
+    site, = source['records']
+    catalog_id = project.get('catalog_id') or ''
+    return {
+        'catalog_id': catalog_id, 'catalog_edition': catalog_id.rpartition(':')[0],
+        'site_id': site['site_id'], 'site_version': site['version'],
+        'source_version': source.get('source_version'), 'source_snapshot': source.get('snapshot_id'),
+        'official_project_id': None if project.get('identity_conflict') else project.get('official_project_id'),
+    }
+
+
+def checked_regulatory_evidence(source):
+    """Return verified supplemental content and a diagnostic for the selected B1 source."""
+    project = source.get('project_review') or {}
+    if 'regulatory_evidence' not in project:
+        return {}, 'missing'
+    packet = project['regulatory_evidence']
+    binding = packet.get('binding') if isinstance(packet, dict) else None
+    if not isinstance(binding, dict):
+        return {}, 'binding_missing'
+    expected = regulatory_binding(source)
+    for key, value in expected.items():
+        if key not in binding or binding[key] != value or (key != 'official_project_id' and not value):
+            return {}, key + '_mismatch'
+    evidence = {key: value for key, value in packet.items() if key != 'binding'}
+    if binding.get('evidence_digest') != digest(evidence):
+        return {}, 'evidence_digest_mismatch'
+    return evidence, 'verified'
 
 
 def _jurisdiction(project, location, parcels):
@@ -86,45 +118,74 @@ def _parcel_references(project):
         if row['dataset'] != 'r8:membership' or row['status'] not in ('verified', 'supported'):
             continue
         trace = row['provenance'] or {}
-        if validate_pnu(trace.get('pnu')) and trace.get('official_schedule', {}).get('status') == 'success':
+        if validate_pnu(trace.get('pnu')) and (trace.get('official_schedule') or {}).get('status') == 'success':
             parcels.append(dict(pnu=trace['pnu'], status='partial', basis='official_schedule_entry',
                                 source_edition=row['edition'], source_record=row['record_id'], provenance=trace))
     return location, parcels
 
 
-def _planning(location, status='missing', reason='location_missing'):
+def _planning(location, status='missing', reason='location_missing', *, references=()):
     from .atlas_planning import LAYERS, parcel_intersections
 
-    if not (location.get('coordinates') or (location.get('pnu') and location.get('parcel_edition'))):
-        return [dict(layer=layer, status=status, reason=reason, matches=[]) for layer in LAYERS]
-    try:
-        pnu, edition = location.get('pnu'), location.get('parcel_edition')
-        geometry = {'type': 'Point', 'coordinates': location.get('coordinates')}
-        results = parcel_intersections(geometry, pnu, edition) if pnu and edition else parcel_intersections(geometry)
-    except InventoryUnavailable as error:
-        return [dict(layer=layer, status='unavailable', reason=str(error), matches=[]) for layer in LAYERS]
+    pnu, edition = location.get('pnu'), location.get('parcel_edition')
+    scope = location.get('scope') or ('reference_parcel' if pnu and edition else 'reference_point')
+    results = []
+    if location.get('coordinates') or (pnu and edition):
+        try:
+            geometry = {'type': 'Point', 'coordinates': location.get('coordinates')}
+            results = parcel_intersections(geometry, pnu, edition) if pnu and edition else parcel_intersections(geometry)
+        except InventoryUnavailable as error:
+            reason = str(error)
+            status = 'unavailable'
+            if reason == 'parcel_selection_stale':
+                status = 'missing' if scope == 'partial_schedule_parcel' else 'edition_mismatch'
+                if status == 'missing':
+                    reason = 'schedule_parcel_geometry_missing'
+    if not results:
+        results = [dict(layer=layer, status=status, reason=reason, coverage='unknown', matches=[]) for layer in LAYERS]
     for row in results:
-        row['status'] = {'partial': 'partial', 'ok': 'spatial_reference', 'no_result': 'no_match'}[row['state']]
-        row['scope'] = location.get('scope') or ('reference_parcel' if pnu and edition else 'reference_point')
-        row['pnu'] = pnu
-        row['parcel_edition'] = edition
+        if 'state' in row:
+            row['status'] = {'partial': 'partial', 'ok': 'spatial_reference', 'no_result': 'no_match'}[row['state']]
+        row.update(scope=scope if references else None, pnu=pnu, parcel_edition=edition,
+                   references=list(references), project_coverage='partial' if references else 'unknown')
     return results
 
 
 def _project_planning(location, parcels, identification_state):
+    queries = {}
+    scheduled = {}
+    pnu, edition = location.get('pnu'), location.get('parcel_edition')
     if location:
-        return _planning(location)
-    scheduled = sorted({row['pnu'] for row in parcels if row['basis'] == 'official_schedule_entry'})
+        scope = 'reference_parcel' if pnu and edition else 'reference_point'
+        selector = (pnu, edition) if pnu and edition else ('point', tuple(location.get('coordinates') or ()))
+        queries[selector] = (location | {'scope': scope}, [location | {'scope': scope}])
+    for row in parcels:
+        if row.get('basis') == 'official_schedule_entry':
+            refs = scheduled.setdefault(row['pnu'], [])
+            reference = row | {'scope': 'partial_schedule_parcel'}
+            if reference not in refs:
+                refs.append(reference)
+    unresolved = []
     if scheduled:
         try:
             with connection() as db:
                 editions = parcel_refs(db)
         except InventoryUnavailable:
-            return _planning({}, 'unavailable', 'parcel_inventory_unavailable')
-        results = [layer for pnu in scheduled if pnu[:2] in editions
-                   for layer in _planning(dict(pnu=pnu, parcel_edition=editions[pnu[:2]].edition_id,
-                                               scope='partial_schedule_parcel'))]
-        return results or _planning({}, 'missing', 'schedule_parcel_geometry_missing')
+            editions = None
+        for pnu, references in sorted(scheduled.items()):
+            scope = {'scope': 'partial_schedule_parcel', 'pnu': pnu}
+            ref = editions.get(pnu[:2]) if editions is not None else None
+            if ref is None:
+                status, reason = (('unavailable', 'parcel_inventory_unavailable') if editions is None else
+                                  ('missing', 'schedule_parcel_geometry_missing'))
+                unresolved.extend(_planning(scope, status, reason, references=references))
+                continue
+            spatial_ref = scope | {'parcel_edition': ref.edition_id, 'parcel_source_snapshot': ref.source_snapshot_id,
+                                   'parcel_sha256': ref.sha256}
+            _, refs = queries.setdefault((pnu, ref.edition_id), (spatial_ref, []))
+            refs.extend(reference | spatial_ref for reference in references)
+    if queries or unresolved:
+        return [row for geometry, refs in queries.values() for row in _planning(geometry, references=refs)] + unresolved
     if identification_state != 'ready':
         return _planning({}, 'unavailable', 'project_identification_unavailable')
     return _planning({})

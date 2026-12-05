@@ -8,6 +8,8 @@ from services.data_adapter.service import digest
 from services.screening_adapter import ScreeningService
 from services.screening_adapter.ratio_evidence import quantity
 
+from .project_regulatory import checked_regulatory_evidence
+
 
 AREA_FIELDS = {
     'site_area_m2': 'legal_site_area_m2',
@@ -132,6 +134,9 @@ def project_screening(source, plan):
                    source_conflict=bool(project.get('identity_conflict')))
     if payload['source_conflict']:
         return payload, ScreeningService()
+    regulatory, binding_status = checked_regulatory_evidence(source)
+    if binding_status not in ('verified', 'missing'):
+        return payload, ScreeningService()
     docs = {}
     approvals = project.get('external_evidence', {}).get('approvals', ())
     for item in (*project.get('notices', ()), *approvals):
@@ -173,7 +178,6 @@ def project_screening(source, plan):
         if ref:
             docs[ref['evidence_id']] = ref | {
                 'locator': f"Vicinity only, PNU {location['pnu']}, parcel edition {location['parcel_edition']}"}
-    regulatory = project.get('regulatory_evidence') or {}
     for parcel in regulatory.get('parcels', ()):
         if parcel.get('basis') != 'regional_representative_parcel':
             continue

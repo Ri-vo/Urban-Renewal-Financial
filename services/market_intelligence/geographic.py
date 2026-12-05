@@ -7,6 +7,7 @@ import json
 import re
 from urllib.parse import parse_qs
 
+from domain.gwangju_jeonnam import active_lookup_pnu, alternate_address, alternate_district, alternate_pnu
 from domain.korean_identifiers import canonical_text, validate_pnu
 from services.data_adapter.service import digest
 from services.review_ui.atlas_parcels import InventoryUnavailable, address_key
@@ -156,14 +157,16 @@ def pinned_sources(db, selection=None):
 
 
 def parcel_params(pnus, parcel_regions):
-    supported = [(pnu, parcel_regions[pnu[:2]]) for pnu in sorted(set(pnus)) if pnu[:2] in parcel_regions]
+    resolved = {active_lookup_pnu(pnu, parcel_regions) for pnu in pnus}
+    supported = [(pnu, parcel_regions[pnu[:2]]) for pnu in sorted(resolved) if pnu[:2] in parcel_regions]
     return tuple(map(list, zip(*supported))) if supported else ([], [])
 
 
 def spatial_scope(db, context, radius, parcel_regions, district_names):
     regions = {context['region']} if 'region' in context else set()
+    districts_by_name = regions | {alias for region in regions if (alias := alternate_address(region))}
     districts = {code for code, name in district_names.items()
-                 if any(name == r or name.startswith(r + ' ') for r in regions)}
+                 if any(name == r or name.startswith(r + ' ') for r in districts_by_name)}
     if not ('pnus' in context or 'point' in context):
         return '', (), sorted(districts), sorted(regions), []
     if 'pnus' in context:
@@ -171,7 +174,8 @@ def spatial_scope(db, context, radius, parcel_regions, district_names):
         anchors = db.execute("""SELECT pnu,address FROM geo.parcels
             JOIN unnest(%s::text[],%s::text[]) AS input(pnu,edition) USING(pnu,edition)
             WHERE NOT public.ST_IsEmpty(geom)""", args).fetchall()
-        missing = sorted(set(context['pnus']) - {pnu for pnu, _ in anchors})
+        found = {pnu for pnu, _ in anchors}
+        missing = sorted(pnu for pnu in context['pnus'] if active_lookup_pnu(pnu, parcel_regions) not in found)
         scope = SCOPE
         parts = PARCEL_GEOMETRIES
     else:
@@ -188,6 +192,7 @@ def spatial_scope(db, context, radius, parcel_regions, district_names):
         nearby = db.execute('WITH scope AS (' + parts + ') SELECT DISTINCT left(pnu,5) FROM (' + PARCEL_SCOPE + ') lots',
                             (*args, radius, list(parcel_regions), list(parcel_regions.values()))).fetchall()
         districts = {code for code, in nearby}
+    districts |= {alias for code in districts if (alias := alternate_district(code)) in district_names}
     return scope, args, sorted(districts), sorted(regions), missing
 
 
@@ -205,7 +210,8 @@ def coverage_for(db, edition, districts):
 def complex_metadata(db, edition, pnus):
     if not edition or not pnus:
         return candidate_index([]), {}
-    keys = sorted(set(pnus) | {pnu[:15] + '0000' for pnu in pnus})
+    linked = set(pnus) | {alias for pnu in pnus if (alias := alternate_pnu(pnu))}
+    keys = sorted(linked | {pnu[:15] + '0000' for pnu in linked})
     rows = db.execute("""SELECT complex_id,complex_name,pnu,attributes FROM market.apartment_complexes
         WHERE snapshot_id=%s AND provider='REB' AND status='observed' AND pnu=ANY(%s)
           AND attributes->'raw'->>'단지종류'='1'""", (edition, keys)).fetchall()
@@ -214,10 +220,12 @@ def complex_metadata(db, edition, pnus):
         raw = attrs['raw']
         resolved = attrs.get('address_adjusted_pnu_candidate') or source_pnu
         year = (raw.get('사용승인일') or '')[:4]
-        candidates.append(dict(pnu=resolved, reb_id=identifier,
-                               names={canonical_name(raw.get('단지명_' + field)) for field in ('공시가격','건축물대장','도로명주소')} - {''},
-                               roads=[(raw.get('도로명주소') or '').strip()],
-                               approval_year=int(year) if year.isascii() and year.isdecimal() else None))
+        for lookup in dict.fromkeys((resolved, alternate_pnu(resolved))):
+            if lookup:
+                candidates.append(dict(pnu=lookup, reb_id=identifier,
+                                       names={canonical_name(raw.get('단지명_' + field)) for field in ('공시가격','건축물대장','도로명주소')} - {''},
+                                       roads=[(raw.get('도로명주소') or '').strip()],
+                                       approval_year=int(year) if year.isascii() and year.isdecimal() else None))
         meta[identifier] = dict(name=name, households=units(raw.get('세대수')), building_count=units(raw.get('동수')))
     return candidate_index(candidates), meta
 
@@ -262,17 +270,21 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
     available, unlocated = [], 0
     for key, ordinal, apt, when, area, price, district, year, raw in rows:
         pnu = lot_pnu(raw)
-        location = distances.get(pnu)
+        location_pnu = active_lookup_pnu(pnu, parcel_regions)
+        location = distances.get(location_pnu)
         if radius is not None and location is None:
             unlocated += 1
             continue
         if radius is not None and location[0] > radius:
             continue
-        available.append(dict(id=f'{key}:{ordinal}', transaction_complex_id=apt, date=when.isoformat(),
+        row = dict(id=f'{key}:{ordinal}', transaction_complex_id=apt, date=when.isoformat(),
                               price_krw=int(price), exclusive_m2=str(area), price_per_m2=price / area,
                               district=district, build_year=year, pnu=pnu, name=raw.get('aptNm'),
                               road=road_name(raw), day=when, distance_m=round(location[0]) if location else None,
-                              parcel_edition=location[1] if location else None))
+                              parcel_edition=location[1] if location else None)
+        if location and location_pnu != pnu:
+            row['location_pnu'] = location_pnu
+        available.append(row)
     complex_edition = sources.get('complexes', {}).get('edition_id')
     candidates, meta = complex_metadata(db, complex_edition, {r['pnu'] for r in available if r['pnu']})
     for row in available:
@@ -328,6 +340,8 @@ def region_patterns(regions):
         for label in labels:
             patterns.add(' '.join(filter(None, (label, locality))) + ' %')
             patterns.add(' '.join(filter(None, (label, locality))))
+        if alias := alternate_address(region):
+            patterns.update((alias, alias + ' %'))
     return sorted(patterns)
 
 

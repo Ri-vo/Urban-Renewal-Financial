@@ -6,11 +6,12 @@ from urllib.parse import parse_qs, urlencode
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from domain.gwangju_jeonnam import EFFECTIVE_DATE, alternate_address, alternate_pnu
 from domain.korean_identifiers import legacy_address_normalize, legacy_lot_address, build_pnu
 
 from .atlas_parcels import InventoryUnavailable, collection
 
-PNU = re.compile(r'(?:11|41)[0-9]{8}[12][0-9]{8}')
+PNU = re.compile(r'[0-9]{10}[12][0-9]{8}')
 LOT = re.compile(r'(.+[동읍면리]) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?')
 ROAD = re.compile(r'(?:.+ )?(\S+(?:대로|로|길)) ?[0-9]+(?:-[0-9]+)?')
 LIMIT = 20
@@ -36,7 +37,7 @@ def parse_search(query):
 
 def primary_pnu(row):
     code, mountain, main, sub = (str(row.get(key, '')) for key in ('admCd', 'mtYn', 'lnbrMnnm', 'lnbrSlno'))
-    if (not re.fullmatch(r'(?:11|41)[0-9]{8}', code) or mountain not in {'0', '1'}
+    if (not re.fullmatch(r'[0-9]{10}', code) or mountain not in {'0', '1'}
             or not re.fullmatch(r'[0-9]{1,4}', main) or not int(main)
             or not re.fullmatch(r'[0-9]{1,4}', sub)):
         return None
@@ -63,7 +64,17 @@ def matches_road(keyword, row):
 
 
 def resolve_parcel(inventory, pnu):
-    return parcel_response(inventory, pnus=[pnu])
+    status, result = parcel_response(inventory, pnus=[pnu])
+    alternate = alternate_pnu(pnu) if result['state'] == 'unmatched' else None
+    if not alternate:
+        return status, result
+    status, result = parcel_response(inventory, pnus=[alternate])
+    if result['state'] == 'matched':
+        result['administrative_lookup'] = {
+            'requested_pnu': pnu, 'matched_pnu': alternate, 'effective_date': EFFECTIVE_DATE,
+            'basis': 'legal_dong_code_change',
+        }
+    return status, result
 
 
 def parcel_response(inventory, **lookup):
@@ -82,7 +93,9 @@ def parcel_response(inventory, **lookup):
 def search_response(inventory, keyword, provider=official_address_search):
     lot = lot_address(keyword)
     if lot is not None:
-        return parcel_response(inventory, lot=lot)
+        status, result = parcel_response(inventory, lot=lot)
+        alternate = alternate_address(lot) if result['state'] == 'unmatched' else None
+        return parcel_response(inventory, lot=alternate) if alternate else (status, result)
     keyword = keyword.split(' (', 1)[0]
     road = ROAD.fullmatch(keyword)
     if road is None:

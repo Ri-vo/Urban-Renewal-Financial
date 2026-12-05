@@ -21,18 +21,6 @@ function PriceRange({ lower, median, upper }: { lower: number; median: number; u
   </figure>;
 }
 
-function appliedConditions(filters: Record<string, unknown>) {
-  const { months, scope, radius_m: radius, area_min: minArea, area_max: maxArea, age_min: minAge, age_max: maxAge } = filters;
-  return [
-    typeof months === 'number' && `최근 ${months}개월`,
-    scope === 'district' ? '행정구' : typeof radius === 'number' && `반경 ${value(radius)}m`,
-    typeof minArea === 'string' && typeof maxArea === 'string' && `전용 ${minArea}~${maxArea}㎡`,
-    typeof minAge === 'number' && typeof maxAge === 'number' ? `건축연령 ${minAge}~${maxAge}년`
-      : typeof minAge === 'number' ? `건축연령 ${minAge}년 이상`
-      : typeof maxAge === 'number' && `건축연령 ${maxAge}년 이하`,
-  ].filter(Boolean).join(' · ');
-}
-
 /** Displays only values returned by the current analysis, never preview figures. */
 export function MarketSummary({ result, currentPerM2, showCurrentRange = false }: { result: MarketEvidence; currentPerM2?: number | null; showCurrentRange?: boolean }) {
   const analysis = result.analysis;
@@ -49,7 +37,6 @@ export function MarketSummary({ result, currentPerM2, showCurrentRange = false }
     ['중간 50% 범위', range, '단지 가중 · 원/전용㎡', exactWon(distribution.q1) + '–' + exactWon(distribution.q3)],
     ['비교 단지 · 거래', count, '현재 선택 표본'],
   ];
-  const conditions = showCurrentRange && appliedConditions(obj(analysis?.filters));
   const { q1: lower, median, q3: upper } = distribution;
   const rangeChart = showCurrentRange && isPrice(lower) && isPrice(median) && isPrice(upper) &&
     lower < upper && lower <= median && median <= upper
@@ -68,7 +55,6 @@ export function MarketSummary({ result, currentPerM2, showCurrentRange = false }
       {rangeChart}
     </div>
     <details><summary>정확한 금액 보기</summary><dl>{metrics.filter(([, , , exact]) => exact).map(([label, , , exact]) => <div key={label}><dt>{label}</dt><dd>{exact}</dd></div>)}</dl></details></>}
-    {conditions && <p className="p32-applied-conditions"><strong>적용된 조사 조건</strong> · {conditions}</p>}
     {typeof coverageState === 'string' && coverageState !== evidenceState && <p>수집 범위 {state(coverageState)}</p>}
   </section>;
 }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Sources } from '../src/features/market/MarketEvidenceSections';
+import { appliedConditions } from '../src/features/market/MarketFilters';
 import { MarketSummary } from '../src/features/market/MarketSummary';
 import { currentAssumptionRow } from '../src/features/market/current-assumption-row';
 import { marketEvidenceSchema } from '../src/features/market/market-contract';
@@ -75,7 +76,7 @@ test('current-project range plots the weighted median at its actual position and
   Object.assign(evidence.analysis!.filters, { months: 24, radius_m: 1000, area_min: '59', area_max: '85', age_max: 25 });
   const html = renderToStaticMarkup(<MarketSummary result={evidence} showCurrentRange />);
   assert.match(html, /left:36\.52(?:\d*)?%/);
-  assert.match(html, /최근 24개월 · 반경 1,000m · 전용 59~85㎡ · 건축연령 25년 이하/);
+  assert.match(appliedConditions(evidence.analysis!.filters), /최근 24개월 · 반경 1,000m · 전용 59~85㎡ · 건축연령 25년 이하/);
   assert.doesNotMatch(renderToStaticMarkup(<MarketSummary result={evidence} />), /p32-price-track/);
 });
 

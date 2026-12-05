@@ -107,6 +107,10 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const data = current?.reply;
   const market = data?.analysis;
   const pending = !!active && !current;
+  const draftQuery = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
+  for (const [key, date] of Object.entries(dates)) if (date) draftQuery.set(key, date);
+  const appliedQuery = new URLSearchParams(active);
+  for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
   const observation = market?.observations.find(row => row.id === selected);
   const rows = Array.isArray(session?.view.request.scenario.price_rows)
     ? session.view.request.scenario.price_rows.map(obj) : [];
@@ -178,14 +182,13 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
           onChange={e => setDates({ ...dates, [key]: e.target.value })} /></label>)}
       </div>
     </details>
-    <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic
+    <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
+      changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();
         if (!useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
         if (useLocation && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
-        const next = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
-        for (const [key, selectedDate] of Object.entries(dates)) if (selectedDate) next.set(key, selectedDate);
-        start(next);
+        start(draftQuery);
       }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setDates({ announced_from: '', announced_to: '', move_from: '', move_to: '' }); }} />
     {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
     {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}

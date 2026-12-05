@@ -104,6 +104,17 @@ function currentScopedResult(session: Session | null) {
   return result?.status === 'blocked_missing_inputs' && (result.scoped_metrics || result.lines) ? result : null;
 }
 
+/**
+ * #296: a calculated Run blocked only by its semantic declaration, with the totals that
+ * declaration does not touch. Display only: it is not `currentScopedResult`, so no comparison,
+ * Risk, P33, P35, Decision Brief, calculation history or registration path reads it.
+ */
+function semanticDisplayResult(session: Session | null) {
+  const result = session && claim(session) ? boundRun(session) : null;
+  return result?.status === 'blocked_missing_inputs' && result.semantic_reason && result.display_only_metrics &&
+    !result.scoped_metrics && !result.lines ? result : null;
+}
+
 export function matchesComparison(comparison: Comparable, baseline: Session, alternative: Session) {
   const a = baseline.view;
   const b = alternative.view;
@@ -357,4 +368,4 @@ function regulatoryEvaluations(session: Session | null): BoundRegulatoryEvaluati
   return boundRegulatoryEvaluations(view.source);
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, semanticDisplayResult, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

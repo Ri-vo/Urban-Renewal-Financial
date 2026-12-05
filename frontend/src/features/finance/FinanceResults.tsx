@@ -111,6 +111,21 @@ export const scopedMetricLabels: Record<string, string> = {
   closing_debt: '종료 차입잔액', peak_debt_before_repayment: '상환 전 최대 차입잔액', duration: '입력 기간',
 };
 
+/** #296: totals a semantic error does not touch, shown for reference and never used for a decision. */
+export function SemanticDisplayResults({ session }: { session: Session | null }) {
+  const result = reviewState.semanticDisplayResult(session);
+  if (!result) return null;
+  const metrics = Object.entries(result.display_only_metrics ?? {}).filter(([key]) => scopedMetricLabels[key]);
+  if (!metrics.length) return null;
+  return <section aria-label="의미 확인 전 참고 값">
+    <h3>의미 확인 전 참고 값</h3>
+    <p className="bad">{semanticReasonText(result.semantic_reason!)} · 이 확인에 의존하는 합계와 차액은 표시하지 않습니다.</p>
+    <p role="note">표시 전용 · 비교·Risk·역산·심사 기준·Decision Brief·등록에 쓰지 않습니다.</p>
+    <dl>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
+      <dd>{key === 'duration' ? `${value}개월` : exactWon(value)}</dd></div>)}</dl>
+  </section>;
+}
+
 export function ScopedFinanceResults({ session, visual = false }: { session: Session | null; visual?: boolean }) {
   const result = reviewState.currentScopedResult(session);
   if (!result) return null;
@@ -191,6 +206,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   }
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
+    <SemanticDisplayResults session={session} />
     <FinanceSafetyDisclosure session={session} current={false} />
     <p className="peak-notice" role="status">{session?.view.calculation_error
       ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'

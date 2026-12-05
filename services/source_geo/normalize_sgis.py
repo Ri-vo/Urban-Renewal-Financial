@@ -18,7 +18,7 @@ LAYERS = {
 }
 
 
-def normalize(archive, output, regions=('11', '31')):
+def normalize(archive, output, regions=()):
     archive = Path(archive)
     digest = hashlib.sha256()
     with archive.open('rb') as stream:
@@ -46,7 +46,7 @@ def normalize(archive, output, regions=('11', '31')):
             for item in reader.iterShapeRecords():
                 row = item.record.as_dict()
                 code = str(row[code_field]).strip()
-                if not any(code.startswith(region) for region in regions):
+                if regions and code[:2] not in regions:
                     continue
                 if row['BASE_DATE'] != '20250630':
                     raise ValueError('sgis_reference_date_mismatch')
@@ -70,7 +70,8 @@ def normalize(archive, output, regions=('11', '31')):
         raise ValueError('sgis_no_matching_regions')
     payload = {'type': 'FeatureCollection', 'synthetic': False, 'crs': 'EPSG:5179',
                'provenance': {'dataset_id': '15129688', 'reference_date': '2025-06-30',
-                              'archive_sha256': digest.hexdigest(), 'regions': list(regions),
+                              'archive_sha256': digest.hexdigest(),
+                              'regions': list(regions) or sorted(code for level, code in seen if level == 'sido'),
                               'classification': 'administrative', 'counts': dict(counts),
                               'invalid': 0, 'duplicates': 0},
                'features': features}
@@ -82,6 +83,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive')
     parser.add_argument('output')
-    parser.add_argument('--regions', nargs='+', default=['11', '31'])
+    parser.add_argument('--regions', nargs='+', default=[])
     args = parser.parse_args()
     print(json.dumps(normalize(args.archive, args.output, tuple(args.regions)), ensure_ascii=False))

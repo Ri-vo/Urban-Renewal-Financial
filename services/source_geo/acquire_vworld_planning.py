@@ -18,12 +18,15 @@ from shapely.geometry import box, shape
 
 from services.review_ui.atlas_planning import LAYERS, parse_page
 
-EDITION = 'sgis-2025q2-11-31'
+EDITION = os.environ.get('PLANNING_BOUNDARY_EDITION', 'sgis-2025q2-11-31')
+BASE_SNAPSHOT = os.environ.get('PLANNING_BASE_SNAPSHOT')
 DATASET = os.environ.get('PLANNING_DATASET', 'vworld:planning:20261201')
 if not re.fullmatch(r'vworld:planning:[A-Za-z0-9_-]{1,64}', DATASET):
     raise ValueError('invalid_planning_dataset')
 CONFIG = {'dataset': DATASET, 'boundary_edition': EDITION, 'grid_degrees': 0.03,
           'layers': sorted(LAYERS), 'page_size': 100, 'worker_concurrency': 1}
+if BASE_SNAPSHOT:
+    CONFIG['base_snapshot'] = BASE_SNAPSHOT
 DIGEST = hashlib.sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdigest()
 SID = DATASET + ':' + DIGEST
 
@@ -45,17 +48,50 @@ def tiles(bounds, geometry):
                 yield i,j,b
 
 
+def boundary_grid(db, edition):
+    expected = db.execute("""SELECT provenance->'source'->'counts'->>'sigungu'
+        FROM geo.administrative_editions WHERE edition=%s AND NOT synthetic""", (edition,)).fetchone()
+    rows = db.execute("""SELECT code,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
+        FROM geo.administrative_boundaries WHERE edition=%s AND level='sigungu' ORDER BY code""", (edition,)).fetchall()
+    if not expected or not expected[0] or not rows or len(rows) != int(expected[0]):
+        raise ValueError('planning_boundary_edition_incomplete')
+    return rows
+
+
+def seed_from_base(cur, snapshot, base, edition):
+    metadata = cur.execute("""SELECT s.metadata FROM evidence.source_snapshots s
+        JOIN geo.planning_validated_editions v ON v.snapshot_id=s.snapshot_id
+        WHERE s.snapshot_id=%s AND v.scope='planning' AND s.status='observed'""", (base,)).fetchone()
+    if not metadata or metadata[0]['grid_degrees'] != CONFIG['grid_degrees'] or metadata[0]['layers'] != CONFIG['layers']:
+        raise ValueError('planning_base_snapshot_incompatible')
+    old_edition = metadata[0]['boundary_edition']
+    if cur.execute("""SELECT 1 FROM geo.administrative_boundaries old
+        LEFT JOIN geo.administrative_boundaries new ON new.edition=%s AND new.level=old.level AND new.code=old.code
+        WHERE old.edition=%s AND old.level='sigungu'
+          AND (new.code IS NULL OR NOT public.ST_Equals(old.geom,new.geom)) LIMIT 1""",
+        (edition, old_edition)).fetchone():
+        raise ValueError('planning_base_grid_changed')
+    cur.execute("""INSERT INTO evidence.source_records
+        SELECT %s,record_key,source_identifier,status,payload
+        FROM evidence.source_records WHERE snapshot_id=%s""", (snapshot, base))
+    cur.execute("""INSERT INTO geo.planning_zones
+        SELECT %s,source_key,zone_code,zone_name,status,attributes,geom
+        FROM geo.planning_zones WHERE snapshot_id=%s""", (snapshot, base))
+
+
 def initialise(conn):
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("""INSERT INTO evidence.source_snapshots(snapshot_id,source_id,sha256,acquired_at,status,metadata)
             VALUES (%s,%s,%s,now(),'acquiring',%s) ON CONFLICT DO NOTHING""", (SID,DATASET,DIGEST,Jsonb(CONFIG)))
+        created = cur.rowcount == 1
         row = cur.execute('SELECT source_id,sha256,metadata FROM evidence.source_snapshots WHERE snapshot_id=%s',(SID,)).fetchone()
         if row != (DATASET,DIGEST,CONFIG):
             raise ValueError('acquisition configuration conflict')
-        boundaries = cur.execute("""SELECT code, public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
-            FROM geo.administrative_boundaries WHERE edition=%s AND level='sigungu' ORDER BY code""",(EDITION,)).fetchall()
-        if len(boundaries) != 69:
-            raise ValueError('unexpected administrative boundary edition')
+        boundaries = boundary_grid(cur, EDITION)
+        if created and BASE_SNAPSHOT:
+            seed_from_base(cur, SID, BASE_SNAPSHOT, EDITION)
+        existing = {key: payload for key, payload in cur.execute("""SELECT record_key,payload
+            FROM evidence.source_records WHERE snapshot_id=%s AND status='planning_partition'""", (SID,))}
         rows=[]
         for code, data in boundaries:
             geom=shape(json.loads(data))
@@ -63,7 +99,10 @@ def initialise(conn):
                 for layer in LAYERS:
                     key=f'{layer}:{code}:{i}:{j}'
                     payload={'layer':layer,'region':code[:2], 'admin_code':code,'bounds':b,'depth':0,'state':'pending'}
-                    rows.append((SID,key,code,Jsonb(payload)))
+                    if key in existing and existing[key]['bounds'] != list(b):
+                        raise ValueError('planning_existing_grid_changed')
+                    if key not in existing:
+                        rows.append((SID,key,code,Jsonb(payload)))
         with cur.connection.cursor() as batch:
             batch.executemany("""INSERT INTO evidence.source_records(snapshot_id,record_key,source_identifier,status,payload)
                 VALUES (%s,%s,%s,'planning_partition',%s) ON CONFLICT DO NOTHING""",rows)

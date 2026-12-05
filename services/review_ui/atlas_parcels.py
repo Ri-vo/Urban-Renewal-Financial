@@ -115,6 +115,12 @@ def address_key(address):
     return address, '1'
 
 
+def has_province_prefix(address):
+    from services.source_geo.site_identity import JURISDICTION_ALIASES
+
+    return address.partition(' ')[0] in JURISDICTION_ALIASES.values()
+
+
 def display_address(pnu, address):
     if address and pnu[10] == '2':
         locality, _, lot = address.rpartition(' ')

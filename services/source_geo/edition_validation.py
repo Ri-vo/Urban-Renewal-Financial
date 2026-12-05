@@ -70,8 +70,14 @@ def _market(db, artifact):
     for kind, (provider, table) in MARKET_MEMBERS.items():
         row = db.execute("""SELECT source_id,sha256,status FROM evidence.source_snapshots
             WHERE snapshot_id=%s""", (members[kind],)).fetchone()
+        if kind == 'supply' and row:
+            from . import market_supply
+            if row[0] == market_supply.SOURCE:
+                provider = market_supply.SOURCE
         if not row or row[0] != provider or row[2] != 'observed' or members[kind] != f'{provider}:{row[1]}':
             raise ValueError('market_member_invalid')
+        if kind == 'supply' and provider == market_supply.SOURCE:
+            market_supply.validate(db, members[kind], row[1])
         rows, = db.execute(f'SELECT count(*) FROM market.{table} WHERE snapshot_id=%s', (members[kind],)).fetchone()
         if type(manifest['counts'][kind]) is not int or rows <= 0 or rows != manifest['counts'][kind]:
             raise ValueError('market_member_incomplete')

@@ -80,7 +80,7 @@ def load_checkpoint(path,identity,initial):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--kind',choices=('parcels','buildings'),required=True)
-    p.add_argument('--region',choices=('11','41'),required=True);p.add_argument('--index',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
+    p.add_argument('--region',required=True);p.add_argument('--index',type=Path,required=True);p.add_argument('--archive',type=Path,required=True)
     p.add_argument('--after-id',type=int,required=True);p.add_argument('--end-id',type=int,required=True);p.add_argument('--start-id',type=int,default=0)
     p.add_argument('--proof',type=Path);p.add_argument('--index-sha256');p.add_argument('--batch-size',type=int,default=100000);p.add_argument('--max-batches',type=int,default=0)
     p.add_argument('--checkpoint',type=Path,required=True);p.add_argument('--disk-probe-argv-json',required=True);p.add_argument('--minimum-free-bytes',type=int,default=4000000000)
@@ -93,6 +93,8 @@ def main():
         if not a.proof:p.error('buildings require complete archive/index proof')
         validate_proof(a.index,a.archive,a.proof)
     edition=a.archive.stem;archive_hash=file_hash(a.archive)
+    if len(edition.split('_')) != 4 or edition.split('_')[2] != a.region or len(a.region) != 2 or not a.region.isascii() or not a.region.isdigit():
+        p.error('region must match the archive region code')
     identity={'kind':a.kind,'region':a.region,'edition':edition,'archive_sha256':archive_hash,
               'index_sha256':a.index_sha256 if a.kind=='parcels' else json.loads(a.proof.read_text(encoding='utf8'))['index_sha256'],
               'start_id':a.start_id,'end_id':a.end_id}

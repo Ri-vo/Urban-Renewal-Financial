@@ -21,14 +21,11 @@ def validate(db, snapshot):
             raise ValueError('invalid_planning_snapshot')
         # Serialize with the collector and recovery on the dataset's own lock.
         db.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', (row[0],))
-        from .acquire_vworld_planning import tiles
+        from .acquire_vworld_planning import boundary_grid, tiles
         boundary_edition = row[1].get('boundary_edition')
         if row[1].get('grid_degrees') != 0.03 or not boundary_edition:
             raise ValueError('unsupported_planning_grid')
-        boundaries = db.execute("""SELECT code,public.ST_AsGeoJSON(public.ST_Transform(geom,4326))
-          FROM geo.administrative_boundaries WHERE edition=%s AND level='sigungu'""", (boundary_edition,)).fetchall()
-        if len(boundaries) != 69:
-            raise ValueError('planning_boundary_edition_incomplete')
+        boundaries = boundary_grid(db, boundary_edition)
         records = db.execute("""SELECT record_key,payload FROM evidence.source_records
           WHERE snapshot_id=%s AND status='planning_partition'""", (snapshot,)).fetchall()
         indexed = dict(records)
@@ -78,7 +75,13 @@ def validate(db, snapshot):
           ON r.snapshot_id=p.snapshot_id AND r.record_key='resolution:'||p.record_key
           WHERE p.snapshot_id=%s AND p.status='planning_partition' AND r.status='planning_partition_resolution'
           AND r.payload->>'resolution'='partial_unresolved_geometry'
-          AND (p.payload->>'layer'<>'LT_C_UPISUQ161' OR left(p.payload->>'admin_code',2)<>'31')""", (snapshot,)).fetchone()[0]
+          AND NOT (%s AND p.payload->>'layer'='LT_C_UPISUQ161' AND left(p.payload->>'admin_code',2)='31')
+          AND NOT EXISTS (SELECT 1 FROM evidence.source_records prior
+              JOIN geo.planning_validated_editions v ON v.snapshot_id=prior.snapshot_id AND v.scope='planning'
+              WHERE prior.snapshot_id=%s AND prior.record_key=r.record_key
+                AND prior.status=r.status AND prior.payload=r.payload)""",
+          (snapshot, boundary_edition == 'sgis-2025q2-11-31' and not row[1].get('base_snapshot'),
+           row[1].get('base_snapshot'))).fetchone()[0]
         if unsupported:
             raise ValueError('planning_unaccepted_coverage_scope')
         bad = db.execute("""SELECT count(*) FROM geo.planning_zones WHERE snapshot_id=%s

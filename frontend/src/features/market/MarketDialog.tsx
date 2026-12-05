@@ -281,7 +281,7 @@ export function MarketDialog(props: Props) {
       <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).complex_weighted_krw_per_exclusive_m2)}</p>
     </details>}
     {context && !filtersUnavailable && <FilterForm draft={draft} setDraft={setDraft} loading={pending || adoptionRunning}
-      applied={analysis?.filters} changed={!!result && !pending && filterQuery(draft, {}).toString() !== filterQuery(filters, {}).toString()}
+      applied={analysis?.filters} submitted={filters} changed={!!result && !pending && filterQuery(draft, {}).toString() !== filterQuery(filters, {}).toString()}
       submit={e => { e.preventDefault(); if (draft !== filters) setDecisions({}); setFilters(draft); }} reset={() => {
         setDraft(defaultFilters); setFilters(defaultFilters); setDecisions({});
       }} />}

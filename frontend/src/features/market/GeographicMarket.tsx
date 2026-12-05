@@ -183,6 +183,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
       </div>
     </details>
     <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
+      appliedDistrict={data?.regions.join(' · ')} submitted={Object.fromEntries(appliedQuery)}
       changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();

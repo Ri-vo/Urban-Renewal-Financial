@@ -6,11 +6,11 @@ export const defaultFilters = {
 };
 export type Filters = typeof defaultFilters;
 
-export function appliedConditions(filters: Record<string, unknown>) {
+export function appliedConditions(filters: Record<string, unknown>, districtLabel?: string) {
   const { months, scope, radius_m: radius, area_min: minArea, area_max: maxArea, age_min: minAge, age_max: maxAge } = filters;
   return [
+    scope === 'district' ? districtLabel || '행정구' : typeof radius === 'number' && `반경 ${radius.toLocaleString('ko-KR')}m`,
     typeof months === 'number' && `최근 ${months}개월`,
-    scope === 'district' ? '행정구' : typeof radius === 'number' && `반경 ${radius.toLocaleString('ko-KR')}m`,
     typeof minArea === 'string' && typeof maxArea === 'string' && `전용 ${minArea}~${maxArea}㎡`,
     typeof minAge === 'number' && typeof maxAge === 'number' ? `건축연령 ${minAge}~${maxAge}년`
       : typeof minAge === 'number' ? `건축연령 ${minAge}년 이상`
@@ -18,8 +18,8 @@ export function appliedConditions(filters: Record<string, unknown>) {
   ].filter(Boolean).join(' · ');
 }
 
-export function FilterForm({ draft, setDraft, submit, reset, loading, applied, changed = false, districtOnly = false, geographic = false }: {
-  draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean; applied?: Record<string, unknown>; changed?: boolean; districtOnly?: boolean; geographic?: boolean;
+export function FilterForm({ draft, setDraft, submit, reset, loading, applied, appliedDistrict, submitted, changed = false, districtOnly = false, geographic = false }: {
+  draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean; applied?: Record<string, unknown>; appliedDistrict?: string; submitted?: Partial<Filters>; changed?: boolean; districtOnly?: boolean; geographic?: boolean;
 }) {
   const range = (keys: ['area_min', 'area_max'] | ['age_min', 'age_max'], title: string, unit: string, min: number, step: number, hints?: [string, string]) =>
     <div className="p32-range" role="group" aria-label={`${title} (${unit})`}>
@@ -31,13 +31,14 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, c
             {index === 1 && <span aria-hidden="true">~</span>}
             <label><span className="peak-sr-only">{bound} {title} ({unit})</span>
               <input type="number" min={min} step={step} value={draft[key]} placeholder={hints?.[index] ?? bound}
+                className={changed && submitted && draft[key] !== (submitted[key] ?? '') ? 'p32-edit-pending' : undefined}
                 onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
             </label>
           </div>;
         })}
       </div>
     </div>;
-  const conditions = applied && appliedConditions(applied);
+  const conditions = applied && appliedConditions(applied, appliedDistrict);
   return <form className="p32-filter-form" onSubmit={submit}>
     <fieldset className={draft.scope === 'district' ? 'p32-filter p32-filter-district' : 'p32-filter'} disabled={loading}>
       <legend className="peak-sr-only">시장가격 조회 조건</legend>
@@ -47,7 +48,7 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, c
           <option value="district">행정구</option>
         </select></label>
         {draft.scope !== 'district' && <label>반경 (m)<input type="number" min={1} step={1} value={draft.radius_m}
-          placeholder={draft.scope === 'relaxed' ? '1500' : '1000'}
+          placeholder={draft.scope === 'relaxed' ? '기본 1,500' : '기본 1,000'}
           onChange={e => setDraft({ ...draft, radius_m: e.target.value })} /></label>}
         <label>거래 기간<select value={draft.months} onChange={e => setDraft({ ...draft, months: e.target.value })}>
           <option value="6">6개월</option><option value="12">12개월</option><option value="24">24개월</option>
@@ -59,7 +60,7 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, c
       </div>
       <div className="p32-filter-secondary">
         <div className="p32-filter-ranges">
-          {range(['area_min', 'area_max'], '전용면적', '㎡', 0.0001, 0.0001, ['59', '85'])}
+          {range(['area_min', 'area_max'], '전용면적', '㎡', 0.0001, 0.0001, ['기본 59', '기본 85'])}
           {range(['age_min', 'age_max'], '건축연령', '년', 0, 1)}
         </div>
         <div className="p32-filter-actions">
@@ -68,14 +69,14 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, c
         </div>
       </div>
       {!geographic && <details className="p32-filter-extra">
-        <summary>추가 조건{draft.area_m2 && ` · 환산 면적 ${draft.area_m2}㎡`}</summary>
+        <summary>{draft.area_m2 ? `가격 환산 면적 ${draft.area_m2}㎡` : '가격 환산 면적 설정'}</summary>
         <label>가격 환산 면적 (㎡, 선택)<input type="number" min={10} max={500} step={0.0001}
           value={draft.area_m2} placeholder="예: 84.9"
           onInvalid={e => { const details = e.currentTarget.closest('details'); if (details) details.open = true; }}
           onChange={e => setDraft({ ...draft, area_m2: e.target.value })} /></label>
       </details>}
     </fieldset>
-    {conditions && <p className="p32-applied-conditions"><strong>적용된 조사 조건</strong> · {conditions}</p>}
-    {changed && <p className="p32-filter-pending" role="status">변경한 조건을 적용하려면 시장가격 조회를 눌러 주세요.</p>}
+    {conditions && <p className="p32-applied-conditions"><strong>현재 결과 기준</strong> · {conditions}</p>}
+    {changed && <p className="p32-filter-pending" role="status">변경한 조건은 아직 적용되지 않았습니다.</p>}
   </form>;
 }

@@ -70,7 +70,10 @@ const breachValues: Values = { revenue: 1350, cost_before_finance: 780, finance_
   closing_cash: null, maximum_cash_deficit: null, peak_debt_before_repayment: 300 };
 
 /** Same shape as services/x1_consumer/comparison.py: a one-sided metric has null values and a reason. */
-function reply(a: Values, b: Values, { independent = true } = {}) {
+function reply(a: Values, b: Values, options: { independent?: boolean } = {}) {
+  return fullReply(a, b, options).comparison;
+}
+function fullReply(a: Values, b: Values, { independent = true } = {}) {
   const metrics = Object.fromEntries(keys.map(key => {
     const left = a[key], right = b[key];
     return [key, left !== null && right !== null
@@ -85,7 +88,7 @@ function reply(a: Values, b: Values, { independent = true } = {}) {
       ...(independent ? { independent_values: { baseline: a, alternative: b } } : {}),
       scope: 'scenario_only', legal_status: 'needs_expert' },
     baseline: { session_id: 'base', event_version: 0 }, alternative: { session_id: 'alt', event_version: 0 },
-  }).comparison;
+  });
 }
 
 const row = (html: string, label: string) => html.match(new RegExp(`<th scope="row">${label}</th>((?:<td[^>]*>.*?</td>){3})`))?.[1]
@@ -208,4 +211,13 @@ test('#295 run history keeps semantic_reason; a metric-less semantic run is stil
   const old = readProposalRuns({ getItem: key => legacy.get(key) ?? null }, id);
   assert.equal(old.state, 'saved');
   assert.equal(old.runs[0].semanticReason, undefined);
+});
+
+test('#295 the app path accepts a calculated + partial pair and still rejects an errored run', () => {
+  const base = session('base', calculated);
+  const alt = session('alt', limitBreach);
+  const kept = reviewState.currentComparison(fullReply(baselineValues, breachValues), base, alt);
+  assert.equal(kept?.state, 'comparable');
+  alt.view.calculation_state = 'error';
+  assert.equal(reviewState.currentComparison(fullReply(baselineValues, breachValues), base, alt), null);
 });

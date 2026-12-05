@@ -202,4 +202,14 @@ function restoreInputs(raw: string | null) {
   return read.state === 'ok' || read.state === 'version_mismatch' ? read.inputs ?? null : null;
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs };
+/**
+ * 탭 저장본을 지금 다시 쓰지 않고 그대로 둘지(#317 후속).
+ * 다른 판본 저장본은 세션이 없고 편집 값(메모·판단·사례·진입 방식·판단 근거)이 마운트 때와 같으면 다시 쓰지 않는다.
+ * 그래야 새로고침해도 판본 불일치 안내와 원래 판본 문자열이 남는다. 복원·새로 시작·편집하면 현재 판본으로 저장한다.
+ */
+function keepsStoredVersion(stored: StoredReviewRead, hasSession: boolean, mounted: readonly unknown[], current: readonly unknown[]) {
+  return !hasSession && stored.state === 'version_mismatch' && mounted.length === current.length &&
+    mounted.every((value, index) => Object.is(value, current[index]));
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

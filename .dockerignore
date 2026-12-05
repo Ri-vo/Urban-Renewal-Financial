@@ -34,6 +34,7 @@
 !experiments/r8-api-transfer/reports/official_case_resolution.json
 !experiments/r8-api-transfer/reports/official_partial_parcel_crosscheck.json
 !experiments/r8-api-transfer/reports/official_resolution_sources.json
+!experiments/r8-legal-api/buildinghub.py
 !experiments/r8-legal-api/fixtures/administrative_context.json
 !experiments/r8-legal-api/fixtures/real_site_packet.json
 !experiments/r8-legal-api/reports/buildinghub_evidence.json

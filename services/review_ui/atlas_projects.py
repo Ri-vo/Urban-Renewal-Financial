@@ -84,14 +84,13 @@ def catalog_address(raw):
 
 
 def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel_regions):
+    from domain.gwangju_jeonnam import alternate_address
     from services.source_geo.site_identity import JURISDICTION_ALIASES, LEGAL_PROVINCE_CODES
 
     result = {}
     for ordinal, raw in rows:
         province = canonical_text(raw['시도'])
         region = LEGAL_PROVINCE_CODES.get(JURISDICTION_ALIASES.get(province, province))
-        if region not in parcel_regions:
-            continue
         if ordinal in projection:
             address, _, sheet, workbook_row = projection[ordinal]
             source = dict(source_edition=f"r6:source:seoul.xlsx:{workbook['sha256']}",
@@ -107,6 +106,14 @@ def address_signals(rows, projection, workbook, catalog_source, snapshot, parcel
                           reference_date=catalog_source['reference_date'], source_record=str(ordinal),
                           source_sha256=catalog_source['sha256'], retrieved_at=catalog_source.get('retrieved_at'),
                           address=address, basis='catalog_lot_expression')
+        if region not in parcel_regions:
+            alternate = alternate_address(address)
+            if not alternate:
+                continue
+            region = LEGAL_PROVINCE_CODES.get(alternate.split(' ', 1)[0])
+            if region not in parcel_regions:
+                continue
+            address = alternate
         key, kind = address_key(address)
         result[ordinal] = (parcel_regions[region], key[::-1], kind, source)
     return result

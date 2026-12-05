@@ -193,3 +193,26 @@ def test_single_row_type_keeps_the_units_rule_and_other_types_are_excluded():
     with pytest.raises(SessionError) as error:
         geo_preview(mismatch, 'S85-1')
     assert error.value.code == 'finance_target_row_unverified'
+
+
+def test_floor_units_edit_uses_existing_edit_and_keeps_other_row_provenance():
+    # #300 잔여: 미확정 층 행 세대수를 기존 edit 명령으로 채운다. product 세대수는 그대로.
+    template = build_pipeline(calculate=False)
+    request = multifloor_request(template, (None, None))
+    pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+    pipeline.adopt_market_price(pipeline.revision, geo_preview(pipeline.request, 'S85-1', 1500, pipeline.revision)['candidate'])
+    with pytest.raises(SessionError):
+        geo_preview(pipeline.request, 'S60-2F', revision=pipeline.revision)
+    mismatch = deepcopy(pipeline.request)
+    mismatch['scenario']['price_rows'][0]['units'], mismatch['scenario']['price_rows'][1]['units'] = 10, 20
+    with pytest.raises(ValueError, match='units mismatch'):
+        pipeline.edit(pipeline.revision, mismatch)
+    filled = deepcopy(pipeline.request)
+    filled['scenario']['price_rows'][0]['units'], filled['scenario']['price_rows'][1]['units'] = 10, 30
+    pipeline.edit(pipeline.revision, filled)
+    assert pipeline.request['plan']['products'] == request['plan']['products']
+    assert set(pipeline.request['p32_price_adoptions']) == {'S85-1'}
+    assert sale_total(pipeline.request) == 10 * 1000 + 30 * 1100 + 50 * 1500 == 118_000
+    assert geo_preview(pipeline.request, 'S60-2F', revision=pipeline.revision)['state'] == 'eligible'
+    pipeline.undo(pipeline.revision)
+    assert [row['units'] for row in pipeline.request['scenario']['price_rows']] == [None, None, 50]

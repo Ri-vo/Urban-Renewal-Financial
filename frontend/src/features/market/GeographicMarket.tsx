@@ -228,7 +228,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
           onChange={e => { setRowId(e.target.value); setPreview(undefined); }}>
           <option value="">선택</option>
           {rows.map(row => <option value={String(row.row_id)} key={String(row.row_id)}>
-            {value(row.type_id)} · 전용 {value(products.find(p => p.type_id === row.type_id)?.private_m2)}㎡ · 현재 {won(row.price_krw)}
+            {value(row.type_id)}{row.floor != null && ` · ${value(row.floor)} · ${value(row.units)}세대`} · 전용 {value(products.find(p => p.type_id === row.type_id)?.private_m2)}㎡ · 현재 {won(row.price_krw)}
           </option>)}
         </select></label>
         <label>가정 가격 (원/세대)<input inputMode="numeric" value={price} disabled={running}

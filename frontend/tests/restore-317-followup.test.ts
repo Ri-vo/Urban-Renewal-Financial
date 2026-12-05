@@ -61,7 +61,8 @@ const fixtures = Object.fromEntries(Object.entries(raw).map(([key, value]) => [k
   changed: value.changed && parse(value.changed), unsupported: value.unsupported && parse(value.unsupported),
 }])) as Record<'rate' | 'maturity' | 'market', Case>;
 const rate = (request: ReviewRequest) => (request.finance as { loan: { annual_rate_bps: Record<string, unknown> } }).loan.annual_rate_bps;
-const persisted = (original: ReviewRequest, session: Session) => persistedRestoreRequest(session, restoreCarry(original, session));
+// 원래 근거 보관(carry)은 복원 응답으로 만들고, 그 뒤 같은 세션의 현재 상태(편집 포함)에 적용한다.
+const persisted = (original: ReviewRequest, reply: Session, now: Session = reply) => persistedRestoreRequest(now, restoreCarry(original, reply));
 const roundTrip = (request: ReviewRequest) => {
   const read = reviewState.readInputs(reviewState.saveInputs({ case: 'synthetic', restoreA: request, restoreB: request, decision: 'hold', note: '' }));
   assert.equal(read.state, 'ok');
@@ -87,7 +88,7 @@ test('#317 후속 PF 일시 장애 뒤 사용자가 그 값을 고치면 원래 
   const { original, transient } = fixtures.rate;
   const edited = structuredClone(transient);
   rate(edited.view.request).value = 2600;
-  assert.deepEqual(persisted(original, edited), edited.view.request);
+  assert.deepEqual(persisted(original, transient, edited), edited.view.request);
   // 다른 세션(새로 시작)에는 붙이지 않는다.
   const carry = restoreCarry(original, transient);
   assert.deepEqual(persistedRestoreRequest({ ...transient, session_id: 'other' }, carry), transient.view.request);
@@ -109,7 +110,7 @@ test('#317 후속 PF 만기 일시 장애: 만기 값이 그대로면 만기 근
   assert.deepEqual(roundTrip(persisted(original, transient)).pf_maturity_adoption, original.pf_maturity_adoption);
   const edited = structuredClone(transient);
   (edited.view.request.finance as { loan: { maturity: unknown } }).loan.maturity = '2027-06-30';
-  assert.equal(persisted(original, edited).pf_maturity_adoption, undefined);
+  assert.equal(persisted(original, transient, edited).pf_maturity_adoption, undefined);
 });
 
 test('#317 후속 시장 스냅샷 일시 장애: 행·주택형이 그대로면 행별 근거를 남기고, 행을 고치면 남기지 않는다', () => {
@@ -119,10 +120,13 @@ test('#317 후속 시장 스냅샷 일시 장애: 행·주택형이 그대로면
   const stored = roundTrip(persisted(original, transient));
   assert.deepEqual(stored.p32_price_adoptions, original.p32_price_adoptions);
   assert.deepEqual(stored.p32_price_adoption, original.p32_price_adoption);
+  // 단수 키만 있는 이전 저장본(서버 _price_adoptions가 한 행짜리 매핑으로 읽는 형태)도 같은 근거를 남긴다.
+  const legacy = structuredClone(original); delete legacy.p32_price_adoptions;
+  assert.deepEqual(persisted(legacy, transient).p32_price_adoptions, original.p32_price_adoptions);
   const edited = structuredClone(transient);
   const rows = edited.view.request.scenario.price_rows as Array<Record<string, unknown>>;
   rows[0] = { ...rows[0], price_krw: 123 };
-  assert.equal(persisted(original, edited).p32_price_adoptions, undefined);
+  assert.equal(persisted(original, transient, edited).p32_price_adoptions, undefined);
 });
 
 test('#317 후속 판본 불일치 저장본은 세션이 없고 사용자가 바꾸지 않으면 다시 쓰지 않는다', () => {

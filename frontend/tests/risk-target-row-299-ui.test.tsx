@@ -22,7 +22,7 @@ const metric = (base: number, alternative: number) => ({ baseline: base, alterna
 
 test('#299 several price rows: the chosen row is sent, disclosed, and a new choice hides the old result', async () => {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { project_profit: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
   const sent: any[] = [];
   const api = new Proxy({
     riskBaseline: async () => baseline,
@@ -34,7 +34,7 @@ test('#299 several price rows: the chosen row is sent, disclosed, and a new choi
         state: 'finished', boundary_candidate: null,
         // 손계산: 2층만 1,100 → 990. 10×1,000 + 30×990 = 39,700 (기준 43,000).
         points: [{ value: 990, baseline_value: 1100, unit: 'KRW/unit', state: 'calculated', reason: null, run_id: 'r', run: {},
-          metrics: { project_profit: metric(43_000, 39_700), maximum_cash_deficit: metric(0, 0),
+          metrics: { scoped_margin_after_finance: metric(43_000, 39_700), maximum_cash_deficit: metric(0, 0),
             first_shortfall_month: { baseline: null, alternative: null } }, monthly_deficits: [] }],
       };
     },
@@ -66,7 +66,7 @@ test('#299 several price rows: the chosen row is sent, disclosed, and a new choi
 
 test('#299 a single price row keeps the previous form without a row selector or row_id', async () => {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { project_profit: 0 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 0 }, maximum_cash_deficit: 0, closing_debt: 0 });
   const single = { ...session, view: { ...session.view, request: { ...session.view.request, scenario: { price_rows: [rows[0]] } } } };
   const api = new Proxy({ riskBaseline: async () => baseline }, { get: (target: any, key) => target[key] ?? (async () => ({ items: [], total: 0 })) });
   try {

@@ -3,16 +3,13 @@ import type { Session } from '../../contracts';
 import { formatMoney, reasonText, type CalculatedStress, type StressTerms } from './contract';
 import type { StressState } from './useFixedStress';
 
-type Stream = 'general_sale' | 'commercial';
+type Stream = 'general_sale';
 const labels: Record<string, string> = {
-  general_sale: '일반분양', commercial: '상가', construction: '직접 공사비',
-  'revenue.member': '조합원 수입', 'revenue.rental': '임대 수입', 'revenue.other': '기타 수입',
-  'cost.land_rights': '토지·권리 비용', 'cost.relocation': '이주 비용', 'cost.indirect': '간접비',
-  'cost.tax': '세금', 'cost.contingency': '예비비', 'cost.other': '기타 비용',
+  general_sale: '일반분양', construction: '직접 공사비',
 };
 const metrics = [
   ['direct_construction', '직접 공사비'], ['cost_before_finance', '금융 전 비용'],
-  ['revenue', '가정 매출'], ['project_profit', '범위 내 사업이익'],
+  ['revenue', '일반분양 수입'], ['scoped_margin_after_finance', '금융 후 부분 수지'],
   ['finance_cost', '금융비용'], ['interest_paid', '지급 이자'],
   ['first_shortfall_month', '첫 월말 부족월'], ['first_shortfall_amount', '첫 월말 부족액'],
   ['maximum_cash_deficit', '최대 월말 부족액'], ['peak_debt_before_repayment', '상환 전 최대 차입'],
@@ -49,7 +46,7 @@ export function StressResult({ value }: { value: StressState }) {
           <td>{key === 'first_shortfall_month' ? '—' : formatMoney(result.delta[key])}</td></tr>)}</tbody>
       </table>
     </div>
-    {result.metric_reasons.project_profit && <p>부분 회계 범위로 전체 사업이익은 미산정입니다.</p>}
+    {result.metric_reasons?.project_profit && <p>부분 회계 범위로 전체 사업이익은 미산정입니다.</p>}
     <p>실제 PF 적격성·승인 한도·트랜치 미산정 · 단일 시설의 입력된 조달 일정 기준. 자동 차입과 수납 연동 상환은 계산하지 않습니다.</p>
     <details><summary>월별 원장과 수납 배분</summary><Ledger result={result} /></details>
   </div>;
@@ -81,7 +78,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null;
 }) {
   const [selected, setSelected] = useState<Stream[]>([]);
-  const [starts, setStarts] = useState<Record<Stream, string>>({ general_sale: '', commercial: '' });
+  const [starts, setStarts] = useState<Record<Stream, string>>({ general_sale: '' });
   const [other, setOther] = useState(false);
   const [financing, setFinancing] = useState(false);
   const ready = enabled && selected.length > 0 && selected.every(stream => starts[stream]) && other && financing;
@@ -99,7 +96,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   return <div className="cv-stack">
     <p>가정 조건 · 직접 공사비 10% 증가 및 확인한 판매 수납 3개월 지연</p>
     <fieldset disabled={!enabled || value.state === 'calculating'}><legend>어떤 판매 수입이 늦어지는지 선택하세요</legend>
-      {(['general_sale', 'commercial'] as Stream[]).map(stream => <div key={stream}>
+      {(['general_sale'] as Stream[]).map(stream => <div key={stream}>
         <label><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
           setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]}</label>
         {selected.includes(stream) && <label> 기존 시작월 <input type="month" value={starts[stream]}

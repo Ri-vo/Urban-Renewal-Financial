@@ -62,9 +62,11 @@ REASONS = {
     'scenario_only': '입력 가정과 설정된 기간의 모형 결과입니다.',
 }
 MONEY = {
-    'revenue': '가정 매출', 'cost_before_finance': '금융비용 제외 사업비', 'finance_cost': '금융비용',
-    'project_profit': '범위 내 사업이익', 'scoped_margin_before_finance': '산정 범위 내 금융비용 차감 전 손익',
-    'scoped_margin_after_finance': '산정 범위 내 금융비용 차감 후 손익',
+    'revenue': '일반분양 수입(R)', 'cost_before_finance': '직접공사비(C)', 'finance_cost': '금융비용(F)',
+    'scoped_margin_before_finance': '금융비용 전 부분 수지(R−C)',
+    'scoped_margin_after_finance': '금융비용 후 부분 수지(R−C−F)',
+    'additional_funding_required': '범위 내 추가 조달 필요액',
+    'remaining_funds': '범위 내 잔여 자금',
     'peak_debt_before_repayment': '상환 전 최대 차입잔액', 'maximum_cash_deficit': '최대 월말 자금 부족액',
     'closing_cash': '분석 종료 시 현금잔액', 'closing_debt': '분석 종료 시 차입잔액',
     'interest_paid': '누적 지급 이자',
@@ -73,7 +75,7 @@ CASHFLOW = {
     'month': '기준 월', 'opening_cash': '월초 현금잔액', 'receipts': '수납액', 'payments': '지급액',
     'project_cf': '순사업 현금흐름', 'debt_draw': '신규 차입액', 'principal_repayment': '원금 상환액',
     'interest_paid': '지급 이자', 'fees_paid': '지급 금융수수료', 'financing_cf': '순금융 현금흐름',
-    'equity_injection': '자기자본 투입액', 'equity_distribution': '자기자본 분배액',
+    'equity_injection': '자기자본 투입액',
     'equity_cf': '순자기자본 현금흐름', 'investor_cf': '투자자 관점 현금흐름', 'closing_cash': '월말 현금잔액',
     'cash_deficit': '월말 자금 부족액', 'opening_debt': '월초 차입잔액', 'closing_debt': '월말 차입잔액',
     'maturity_unpaid': '만기 미상환 여부',
@@ -86,13 +88,10 @@ AREAS = {
     'below_grade_gfa_m2': '지하 연면적', 'observed_total_gfa_m2': '자료상 건축연면적',
 }
 LINES = {
-    'general_sale': '일반분양 수입', 'commercial': '상가 수입', 'revenue.member': '조합원 관련 수입',
-    'revenue.rental': '임대 수입', 'revenue.other': '기타 수입', 'construction': '직접공사비',
-    'cost.land_rights': '토지·권리 비용', 'cost.relocation': '이주 비용', 'cost.indirect': '간접비',
-    'cost.tax': '세금', 'cost.contingency': '예비비', 'cost.other': '기타 비용',
+    'general_sale': '일반분양 수입', 'construction': '직접공사비',
 }
 INPUTS = {
-    'commercial_price_krw_m2': '상가 분양 단가', 'construction_rate_krw_m2': '직접공사비 단가',
+    'construction_rate_krw_m2': '직접공사비 단가',
     'construction_total': '직접공사비 총액(가정)', 'opening_cash': '분석 시작 시 현금잔액',
     'opening_debt': '분석 시작 시 차입잔액', 'annual_rate_bps': '연 대출 금리', 'limit': '가정 대출 한도',
     'available_from': '차입 가능 시작 월', 'maturity': '가정 대출 만기', 'revolving': '상환액 재차입 가능 여부',
@@ -287,9 +286,7 @@ def _assumptions(request, result, loan_rows):
     plan, scenario, finance, budget = (request[k] for k in ('plan', 'scenario', 'finance', 'budget'))
     scope = '부분 비용 범위' if budget['coverage'] == 'partial' else label(budget['coverage'])
     general = [
-        ('사업비', '사업비 산정 범위', scope, '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '입력자가 지정한 비용 포함 범위'),
-        ('분양', INPUTS['commercial_price_krw_m2'], amount(scenario['commercial_price_krw_m2']), '원/㎡',
-         label(budget['base_evidence']['commercial']['status']), day(budget['base_evidence']['commercial']['as_of']), '상가 면적 기준'),
+        ('사업비', '사업비 산정 범위', scope, '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '일반분양 수입·직접공사비·금융비용 범위'),
     ]
     general.extend(('사업비', '사업비 범위 설명', part, '', '가정', None, None)
                    for part in note_parts(budget['scope_note'], 20))
@@ -343,7 +340,7 @@ def _assumptions(request, result, loan_rows):
                                   day(cash['as_of']), definition))
             budget_weights.extend((month(period), name, amount(value))
                                   for period, value in zip(scenario['periods'], item['weights']))
-    schedule_keys = ('debt_draw', 'principal_repayment', 'equity_injection', 'equity_distribution', 'interest_paid', 'fees_paid')
+    schedule_keys = ('debt_draw', 'principal_repayment', 'equity_injection', 'interest_paid', 'fees_paid')
     for i, row in enumerate(finance['schedule']):
         monthly.append((month(row['month']), amount(scenario['receipt_weights'][i]), amount(scenario['payment_weights'][i]),
                         *(row[key]['value'] if row[key] else None for key in schedule_keys)))
@@ -367,13 +364,9 @@ def _assumptions(request, result, loan_rows):
         ]),
         table('직접공사비', ['산정 방식', '적용 면적(㎡)', '단가(원/㎡)', '총액(원)', '근거'], construction),
         table('월별 금융 가정', ['월', INPUTS['receipt_weights'], INPUTS['payment_weights'], '차입(원)', '상환(원)',
-                               '자기자본 투입(원)', '분배(원)', '이자(원)', '수수료(원)'], monthly,
+                               '자기자본 투입(원)', '이자(원)', '수수료(원)'], monthly,
               formats={'month': [0], 'percent': [1, 2]}),
         table('월별 가정의 근거', ['월', '항목', '상태', '기준일', '근거'], monthly_provenance, formats={'month': [0]}),
-        table('추가 수입·비용 입력 (원)', ['항목', '경제 인식액', '현금액', '부가가치세', '인식액 상태',
-                                      '인식액 기준일', '현금액 상태', '현금액 기준일', '산정 근거'], budget_totals),
-        table('추가 수입·비용 배분 비중', ['월', '항목', '배분 비중'], budget_weights,
-              formats={'month': [0], 'percent': [2]}),
     ]
 
 
@@ -395,7 +388,7 @@ def _economics(result, metrics, scope):
                            for row, value in zip(result['periods'], line['allocations']))
     return [
         table('사업수지 지표 (원)', ['지표', '금액', '상태', '산정 범위'],
-              [(name, value, state, scope if value is not None else note) for name, value, unit, state, note in metrics[:6]]),
+              [(name, value, state, scope if value is not None else note) for name, value, unit, state, note in metrics[:7]]),
         table('수입·비용 항목 (원)', ['구분', '항목', '산정 총액', '기간 내 현금액', '부가가치세', '근거 상태',
                                    '기준일', '출처', '비고'], rows),
         table('현금액 입력의 근거', ['항목', '상태', '기준일', '산정 근거'], details),
@@ -437,7 +430,7 @@ def _debt(rows, loan_rows, metrics, interest_basis):
     return [
         table('대출 가정', ['항목', '값', '단위', '상태', '근거'], loan_rows, formats={'unit': 2}),
         table('차입·상환 주요 지표', ['지표', '금액(원)', '상태', '발생 월·비고'],
-              [(metrics[i][0], metrics[i][1], metrics[i][3], metrics[i][4]) for i in (6, 9, 10)],
+              [(metrics[i][0], metrics[i][1], metrics[i][3], metrics[i][4]) for i in (7, 10, 11)],
               formats={'month': [3]}),
         table('월별 차입 원장 (원)', ['월', '월초 차입잔액', '신규 차입액', '상환 전 잔액', '원금 상환액',
                                   '지급 이자', '금융수수료', '월말 차입잔액', '만기 미상환', '산정 근거'],
@@ -450,7 +443,7 @@ def _debt(rows, loan_rows, metrics, interest_basis):
 def _comparison_inputs(request):
     plan, scenario, finance, budget = (request[k] for k in ('plan', 'scenario', 'finance', 'budget'))
     fields = {}
-    for key, unit in (('commercial_price_krw_m2', '원/㎡'), ('construction_rate_krw_m2', '원/㎡')):
+    for key, unit in (('construction_rate_krw_m2', '원/㎡'),):
         fields[INPUTS[key], unit] = amount(scenario[key])
     explicit = request.get('p33_construction_total')
     fields[INPUTS['construction_total'], '원'] = explicit['value'] if explicit else None
@@ -524,8 +517,6 @@ def _risk(view, result):
              '대출 만기 이후 차입잔액이 남은 월입니다.'),
             ('분석 종료 시 차입금 잔존', result['closing_debt'], '원', occurrence(result['terminal_debt_unpaid']),
              '마지막 분석 월의 월말 차입잔액입니다.'),
-            ('자금 부족 또는 만기 미상환 중 자기자본 분배', None, '', occurrence('distribution_during_funding_shortfall' in warnings),
-             '해당 조건에서 배분 입력이 적용됐는지 확인합니다.'),
         ]),
         table('근거와 법적 제약', ['검토 항목', '확인 상태', '근거', '분석 범위', '다음 확인 사항'], [
             (name, label(view['claim_boundary']['axes'][key]['state']),

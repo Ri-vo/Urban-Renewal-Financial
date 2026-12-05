@@ -40,21 +40,25 @@ function session(profit: number | null = 0) {
         plan_id: 'p', plan_version: 1, source_version: 'test-source', scenario_id: 's', scenario_version: 1,
         model_version: 'test-model', quantity_hash: hash, scenario_hash: hash, input_hash: hash },
       actual_project_verified: false, product_contract_approved: false, currency: 'KRW', period_unit: 'month',
-      economics: { revenue: 100, cost_before_finance: 80, finance_cost: 20, project_profit: profit },
+      economics: { revenue: 100, cost_before_finance: 80, finance_cost: 20,
+        scoped_margin_before_finance: 20, scoped_margin_after_finance: profit ?? 0,
+        construction_cost_coverage_ratio: { numerator: 5, denominator: 4 },
+        construction_and_financing_cost_coverage_ratio: { numerator: 1, denominator: 1 },
+        additional_funding_required: 0, remaining_funds: Math.max(0, profit ?? 0) },
       periods: [{ month: '2026-01', receipts: 100, payments: 80, debt_draw: 0, principal_repayment: 0,
         interest_paid: 20, closing_cash: 0, closing_debt: 0, cash_deficit: 0 }],
       closing_cash: 0, closing_debt: 0, maximum_cash_deficit: 0 } } });
 }
 test('summary displays provider amounts, valid zero and supported period without inventing ratios', () => {
   const html = renderToStaticMarkup(createElement(Finance, { session: session() }));
-  assert.match(html, /가정 매출/);
-  assert.match(html, /범위 내 사업이익/);
+  assert.match(html, /일반분양 수입/);
+  assert.match(html, /금융비용 후 부분 수지/);
   assert.match(html, /<dd title="0원">0<\/dd>/);
   assert.match(html, /2026-01/);
-  assert.ok(html.indexOf('현재 가정 경제성 요약') < html.indexOf('월별 원장 (원)'));
+  assert.ok(html.indexOf('현재 가정 부분 수지 요약') < html.indexOf('월별 원장 (원)'));
   assert.match(html, /<polyline[^>]+points=/);
   const partial = renderToStaticMarkup(createElement(Finance, { session: session(null) }));
-  assert.match(partial, /미산정 · 부분 범위\/미지원/);
+  assert.match(partial, /전체 사업이익 아님/);
 });
 test('ledger and chart mark pre-repayment peak rather than the largest closing balance', () => {
   const s = session();
@@ -215,8 +219,10 @@ test('#295 a completed run records every scoped metric a partial run had, with t
   recordProposalRun(storage, id, s);
   // Margin 100 - 80 = 20; peak before repayment 50 + 30 = 80 although month-end debt is 0.
   assert.deepEqual(readProposalRuns(storage, id).runs[0].metrics, {
-    revenue: 100, cost_before_finance: 80, finance_cost: 20, project_profit: 20, closing_cash: 0, closing_debt: 0,
-    maximum_cash_deficit: 0, scoped_margin_before_finance: 20, peak_debt_before_repayment: 80,
+    revenue: 100, cost_before_finance: 80, finance_cost: 20,
+    scoped_margin_before_finance: 20, scoped_margin_after_finance: 20,
+    closing_cash: 0, closing_debt: 0,
+    maximum_cash_deficit: 0, peak_debt_before_repayment: 80,
     terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
   });
 });

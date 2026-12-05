@@ -64,9 +64,9 @@ def run(plan, scenario, funding, config, expected):
     if any(type(identity[k]) is not type(expected[k]) or identity[k] != expected[k] for k in identity):
         return dict(**common, status='stale', reason='current_identity_mismatch', cashflow=None)
     scope = config.get('receipt_scope')
-    if scope not in ('general_sale_only', 'general_sale_and_commercial'):
+    if scope != 'general_sale_only':
         raise ValueError('explicit_receipt_scope_required')
-    revenue = mock['general_sale_revenue_krw'] if scope == 'general_sale_only' else mock['gross_sales_krw']
+    revenue = mock['general_sale_revenue_krw']
     basis = config.get('construction_pricing')
     if basis == 'c1_selected_area_times_rate':
         cost = mock['direct_construction_cost_krw']

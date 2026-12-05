@@ -5,7 +5,8 @@ import { riskBaselineSchema } from '../risk/risk-contract';
 const money = z.string().regex(/^-?(0|[1-9]\d*)$/);
 const month = z.string().regex(/^\d{4}-\d{2}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
-const streams = z.array(z.enum(['general_sale', 'commercial'])).max(2);
+const streams = z.array(z.enum(['general_sale'])).max(1);
+const ratio = z.object({ numerator: z.int(), denominator: z.int() }).nullable();
 export const termsSchema = z.strictObject({
   version: z.literal('fixed-stress-1'),
   sales_start: z.record(z.string(), month),
@@ -15,7 +16,11 @@ export const termsSchema = z.strictObject({
 });
 const metricFields = {
   revenue: money, direct_construction: money, cost_before_finance: money,
-  project_profit: money.nullable(), finance_cost: money, interest_paid: money,
+  scoped_margin_before_finance: money, scoped_margin_after_finance: money,
+  construction_cost_coverage_ratio: ratio,
+  construction_and_financing_cost_coverage_ratio: ratio,
+  additional_funding_required: money, remaining_funds: money,
+  finance_cost: money, interest_paid: money,
   first_shortfall_month: month.nullable(), first_shortfall_amount: money,
   maximum_cash_deficit: money, peak_debt_before_repayment: money,
   closing_cash: money, closing_debt: money, maturity_unpaid_months: z.array(month),
@@ -23,7 +28,11 @@ const metricFields = {
 const metrics = z.strictObject(metricFields);
 const delta = z.strictObject({
   revenue: money, direct_construction: money, cost_before_finance: money,
-  project_profit: money.nullable(), finance_cost: money, interest_paid: money,
+  scoped_margin_before_finance: money, scoped_margin_after_finance: money,
+  construction_cost_coverage_ratio: z.null(),
+  construction_and_financing_cost_coverage_ratio: z.null(),
+  additional_funding_required: money, remaining_funds: money,
+  finance_cost: money, interest_paid: money,
   first_shortfall_month: z.null(), first_shortfall_amount: money,
   maximum_cash_deficit: money, peak_debt_before_repayment: money,
   closing_cash: money, closing_debt: money, maturity_unpaid_months: z.null(),
@@ -33,7 +42,7 @@ const row = z.strictObject({
   project_cf: money, financing_cf: money, equity_cf: money, investor_cf: money,
   closing_cash: money, closing_debt: money, cash_deficit: money, interest_paid: money,
   fees_paid: money, debt_draw: money, principal_repayment: money, equity_injection: money,
-  equity_distribution: money, maturity_unpaid: z.boolean(),
+  maturity_unpaid: z.boolean(),
 });
 const line = z.strictObject({
   side: z.enum(['revenue', 'cost']), economic_total: money, cash_total: money, allocations: z.array(money),
@@ -44,7 +53,7 @@ const calculated = z.strictObject({
   baseline: metrics, stress: metrics, delta,
   monthly: z.strictObject({ baseline: z.array(row), stress: z.array(row) }),
   streams: z.strictObject({ baseline: z.record(z.string(), line), stress: z.record(z.string(), line) }),
-  metric_reasons: z.strictObject({ project_profit: z.string().nullable() }),
+  metric_reasons: z.record(z.string(), z.string().nullable()),
   assumption_provenance: z.strictObject({
     version: z.literal('fixed-stress-1'), status: z.literal('assumed'), source: z.literal('user_confirmation'), actor: z.literal('session_user'), created_at: z.iso.datetime({ offset: true }),
     baseline_input_hash: hash, shifted_sales_start: z.record(z.string(), month),

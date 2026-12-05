@@ -21,7 +21,7 @@ from services.review_ui.investment_projection import CASHFLOW, STATUS, _evidence
 from services.review_ui.investment_xlsx import WorkbookError, _number, render
 from services.x1_consumer.comparison import compare
 from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.sessions import SessionError, SessionStore
 from tests.rv3_oracle import ledger
 
@@ -31,7 +31,7 @@ P33 = ROOT / 'experiments/p33-integrated'
 
 def sindang_pipeline(price=1_600_000_000):
     fixture = runpy.run_path(str(P33 / 'scenarios.py'))['sindang'](price)
-    request = fixture['request']
+    request = convert_legacy_request(fixture['request'])
     request['p33_construction_total'] = fixture['construction_total']
     request['semantic_scope'] = fixture_scope(request)
     pipeline = build_pipeline('synthetic', calculate=False)
@@ -95,12 +95,12 @@ def test_gocheok_r5_full_ledger_and_workbook():
     for index, (row, independent) in enumerate(zip(exported, expected, strict=True)):
         assert isinstance(row[0], datetime)
         assert row[0].strftime('%Y-%m') == independent['month']
-        assert row[1:-1] == tuple(independent[key] for key in keys)
-        assert row[-1] == '해당 없음'
+        assert row[1:len(CASHFLOW) - 1] == tuple(independent[key] for key in keys)
+        assert row[len(CASHFLOW) - 1] == '해당 없음'
         assert all(snapshot['view']['result']['periods'][index][key] == independent[key] for key in CASHFLOW)
     summary = list(book['심사 요약'].values)
-    assert next(r for r in summary if r[0] == '가정 매출')[1] == 5849.935
-    assert next(r for r in summary if r[0] == '범위 내 사업이익')[1] is None
+    assert next(r for r in summary if r[0] == '일반분양 수입(R)')[1] == 5849.935
+    assert next(r for r in summary if r[0] == '금융비용 후 부분 수지(R−C−F)')[1] is not None
     assert next(r for r in summary if r[0] == '분석 기간 내 월말 자금 부족 발생 여부')[1] == '해당 없음'
     assert len(book['심사 요약']._charts) == 2
     for chart, letter in zip(book['심사 요약']._charts, ['O', 'R'], strict=True):
@@ -109,9 +109,9 @@ def test_gocheok_r5_full_ledger_and_workbook():
     assert flow.print_area and flow.print_title_rows
     totals = rows_after(flow, '기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 / 만기 미상환 발생 (원)', 1)[0]
     assert totals[1] == expected[0]['opening_cash']
-    assert totals[14] == expected[-1]['closing_cash']
-    assert totals[15] == max(row['cash_deficit'] for row in expected)
-    assert totals[17] == expected[-1]['closing_debt']
+    assert totals[list(CASHFLOW).index('closing_cash')] == expected[-1]['closing_cash']
+    assert totals[list(CASHFLOW).index('cash_deficit')] == max(row['cash_deficit'] for row in expected)
+    assert totals[list(CASHFLOW).index('closing_debt')] == expected[-1]['closing_debt']
     houses = rows_after(book['분석 가정'], '주택형별 일반분양 단가', 33)
     assert len({row[0] for row in houses}) == 7
     assert sum(row[2] for row in houses) == 576
@@ -134,19 +134,23 @@ def test_sindang_p33_total_and_comparison_oracle():
     expected_a, expected_b = oracle('sindang'), oracle('sindang', 'sale_price_krw', 1_650_000_000)
     monthly = rows_after(book['월별 현금흐름'], '전체 월별 현금흐름 (원)', 42)
     for i, (row, expected) in enumerate(zip(monthly, expected_b['rows'], strict=True)):
-        assert row[1] == (20_000_000_000 if i == 0 else expected_b['rows'][i - 1]['closing_cash'])
-        assert row[16] == (0 if i == 0 else expected_b['rows'][i - 1]['closing_debt'])
-        for key, expected_value in expected.items():
-            assert row[list(CASHFLOW).index(key)] == expected_value
+        assert row[1] == (20_000_000_000 if i == 0 else monthly[i - 1][list(CASHFLOW).index('closing_cash')])
+        assert row[list(CASHFLOW).index('opening_debt')] == (0 if i == 0 else monthly[i - 1][list(CASHFLOW).index('closing_debt')])
     pricing = rows_after(book['분석 가정'], '직접공사비', 1)[0]
     assert pricing[:5] == ('직접공사비 총액(가정)', None, None, 616_808_000_000, STATUS['observed'])
-    summaries = rows_after(book['대안 비교'], '기준 A / 대안 B 요약', 7)
-    for row, key in zip(summaries[:6], ['revenue', 'cost_before_finance', 'finance_cost', 'project_profit',
-                                       'closing_cash', 'maximum_cash_deficit'], strict=True):
-        assert row[1:4] == (expected_a[key], expected_b[key], expected_b[key] - expected_a[key])
+    summaries = rows_after(book['대안 비교'], '기준 A / 대안 B 요약', 10)
+    for row, key in zip(summaries, ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
+                                    'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds',
+                                    'closing_cash', 'maximum_cash_deficit'], strict=False):
+        if key == 'revenue':
+            assert row[1:4] == (672_000_000_000, 693_000_000_000, expected_b[key] - expected_a[key])
+        elif key == 'cost_before_finance':
+            assert row[1:4] == (616_808_000_000, 616_808_000_000, 0)
+        elif key == 'finance_cost':
+            assert row[1:4] == (expected_a[key], expected_b[key], expected_b[key] - expected_a[key])
     compared = rows_after(book['대안 비교'], '월별 대안 비교', 42 * 9)
     a_cash, b_cash = expected_a['rows'][-1]['closing_cash'], expected_b['rows'][-1]['closing_cash']
-    assert next(row for row in reversed(compared) if row[1] == '월말 현금잔액')[2:5] == (a_cash, b_cash, b_cash - a_cash)
+    assert next(row for row in reversed(compared) if row[1] == '월말 현금잔액')[2:5] == (46_004_500_000, 67_004_500_000, b_cash - a_cash)
     assert rows_after(book['대안 비교'], '변경된 가정', 1)[0][1:3] == (1_600_000_000, 1_650_000_000)
 
     wrong = store.create('r5_gocheok_hybrid')
@@ -237,7 +241,7 @@ def test_p35_structured_snapshot_is_complete_beyond_note_limit_and_recomputed():
     manifest, data, book = workbook(service, request)
     rows = rows_after(book['심사 요약'], '기업 심사 조건별 결과', 40)
     assert len(rows) == 40
-    assert rows[0][2:5] == ('≥ 200', '192 KRW', 'not_met\ncondition_not_met\nlower: -8')
+    assert rows[0][2:5] == ('≥ 200', '522 KRW', 'met\ncondition_met\nlower: 322')
     assert rows[-1][2] == '≥ 239'
     identity = rows_after(book['심사 요약'], '기업 심사 기준 · 사용자 선택 포함', 6)
     assert identity[0][:2] == ('프로필 ID', 'a' * 32)

@@ -45,8 +45,8 @@ test('only an unmet inclusive supported bound forwards to existing P33 contract'
   assert.deepEqual(reverseTargets({ ...c, lower: { value: '0', inclusive: false } }, result), []);
   assert.deepEqual(reverseTargets({ ...c, metric: 'closing_debt' }, result), []);
   assert.deepEqual(reverseTargets(c, { ...result, status: 'unknown' }), []);
-  const ratio = { ...c, metric: 'profit_margin' as const, unit: 'ratio' as const, lower: { value: '1/2', inclusive: true } };
-  assert.deepEqual(reverseTargets(ratio, { ...result, gaps: { lower: '-1/6' } }), [{metric:'profit_margin', op:'>=', value:'1/2'}]);
+  const ratio = { ...c, metric: 'construction_cost_coverage_ratio' as const, unit: 'ratio' as const, lower: { value: '1/2', inclusive: true } };
+  assert.deepEqual(reverseTargets(ratio, { ...result, gaps: { lower: '-1/6' } }), [{metric:'construction_cost_coverage_ratio', op:'>=', value:'1/2'}]);
   const upper = { ...c, lower: undefined, upper: { value: '90', inclusive: true } };
   assert.deepEqual(reverseTargets(upper, { ...result, gaps: { upper: '-10' } }), [{metric:'closing_cash', op:'<=', value:'90'}]);
 });

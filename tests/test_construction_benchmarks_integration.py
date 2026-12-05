@@ -22,7 +22,7 @@ from services.review_ui.construction_benchmarks import (
 )
 from services.review_ui.investment_projection import AXES as EXPORT_AXES, project as project_export_tables
 from services.review_ui.investment_xlsx import render as render_xlsx
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import binding as session_binding, calculate as session_calculate
 from services.x1_consumer.sessions import SessionError
@@ -32,7 +32,7 @@ FIXTURE_PATH = Path(__file__).resolve().parents[1] / 'services' / 'x1_consumer' 
 
 
 def _base_request():
-    req = json.loads(FIXTURE_PATH.read_text(encoding='utf-8'))
+    req = convert_legacy_request(json.loads(FIXTURE_PATH.read_text(encoding='utf-8')))
     req['semantic_scope'] = fixture_scope(req)
     return req
 
@@ -314,7 +314,7 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         extra_months = len(new_periods) - len(old_periods)
         for m_idx in range(len(old_periods), len(new_periods)):
             row = completed_req['finance']['schedule'][m_idx]
-            for flow_key in ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid', 'equity_distribution'):
+            for flow_key in ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid'):
                 row[flow_key] = {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-12-05', 'note': '사용자 명시 입력'}
             completed_req['scenario']['payment_weights'][m_idx] = '0'
             completed_req['scenario']['receipt_weights'][m_idx] = '0'

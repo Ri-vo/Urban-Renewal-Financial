@@ -63,9 +63,9 @@ test('#296 Finance shows the unaffected totals with the reason and a display-onl
   assert.match(html, /의미 확인 전 참고 값/);
   assert.match(html, /금융 의미 확인 필요/);
   assert.match(html, /표시 전용 · 비교·Risk·역산·심사 기준·Decision Brief·등록에 쓰지 않습니다/);
-  assert.match(html, /금융비용 제외 사업비 합계<\/dt><dd>780/);
+  assert.match(html, /직접공사비\(C\)<\/dt><dd>780/);
   assert.match(html, /입력 기간<\/dt><dd>3개월/);
-  assert.doesNotMatch(html, /사업수입 합계|가정 범위 금융 전 차액/);
+  assert.doesNotMatch(html, /일반분양 수입\(R\)|금융비용 전 부분 수지/);
 });
 
 test('#296 Decision Brief and calculation history do not use display-only totals', () => {

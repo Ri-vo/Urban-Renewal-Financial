@@ -16,10 +16,11 @@ def test_fixed_r5_request_has_only_explicit_semantic_classification():
     raw = json.loads(R5_INPUT.read_text(encoding='utf-8'))
     request = classified_r5_request()
     assert 'semantic_scope' not in raw
-    assert {key: value for key, value in request.items() if key != 'semantic_scope'} == raw
-    assert request['semantic_scope']['revenue_kinds'] == {
-        key: 'unknown' for key in raw['budget']['revenues']
-    }
+    assert set(request['budget']['base_evidence']) == {'general_sale', 'construction'}
+    assert request['budget']['revenues'] == {}
+    assert request['budget']['costs'] == {}
+    assert request['semantic_scope']['revenue_kinds'] == {}
+    assert list(request['semantic_scope']['cost_finance']) == ['construction']
     assert all(value['includes_finance'] is False
                for value in request['semantic_scope']['cost_finance'].values())
     assert request['budget']['coverage'] == 'partial'
@@ -38,7 +39,8 @@ def test_r5_explicit_offline_entry_runs_without_promoting_site_or_finance():
     assert view['result']['status'] == 'calculated'
     assert view['result']['closing_cash'] == 280_118_500_000
     assert view['result']['economics']['scope'] == 'partial'
-    assert view['result']['economics']['project_profit'] is None
+    assert 'project_profit' not in view['result']['economics']
+    assert view['result']['economics']['scoped_margin_after_finance'] == 584_993_500_000 - view['result']['economics']['cost_before_finance'] - view['result']['economics']['finance_cost']
 
     store = SessionStore(lambda case: build_pipeline(case, calculate=False))
     created = store.create('r5_gocheok_hybrid')
@@ -53,7 +55,7 @@ def test_r5_explicit_offline_entry_runs_without_promoting_site_or_finance():
     assert [point['state'] for point in group['points']] == ['calculated', 'calculated']
     delta = group['points'][1]['metrics']['maximum_cash_deficit']
     assert delta['alternative'] == 0
-    assert group['points'][1]['metrics']['project_profit']['reason'] == 'partial_coverage'
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] is None
 
 
 def test_r5_classification_rejects_a_modified_fixed_fixture(monkeypatch, tmp_path):
@@ -113,7 +115,7 @@ def test_r5_first_row_alternative_provenance_is_assumed_not_original_notice():
         point, = store.run_risk(baseline, 'r5-first-row', 'sale_price', [1_053_470_000])['points']
     assert point['state'] == 'calculated'
     assert point['metrics']['maximum_cash_deficit']['alternative'] == 0
-    assert point['metrics']['project_profit']['alternative'] is None
+    assert point['metrics']['scoped_margin_after_finance']['reason'] is None
     line = next(item for item in capture[0]['lines'] if item['id'] == 'general_sale')
     assert line['economic_total'] == 585_089_270_000
     assert line['provenance']['status'] == 'assumed'

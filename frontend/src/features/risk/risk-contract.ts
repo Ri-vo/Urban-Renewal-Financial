@@ -10,7 +10,7 @@ const counter = z.int().nonnegative();
 const axes = z.enum(['sale_price', 'construction_cost', 'interest_rate', 'loan_limit']);
 const value = z.union([counter, z.string().min(1).max(32)]);
 const goal = z.discriminatedUnion('metric', [
-  z.strictObject({ metric: z.literal('project_profit'), target: z.int() }),
+  z.strictObject({ metric: z.literal('scoped_margin_after_finance'), target: z.int() }),
   z.strictObject({ metric: z.literal('maximum_cash_deficit'), target: counter }),
 ]);
 const operation = z.string().trim().min(1).max(128);
@@ -44,7 +44,7 @@ export const riskBaselineSchema = z.strictObject({
 const shortfallStatus = z.enum(['shortfall', 'no_shortfall', 'not_calculated']);
 export type ShortfallStatus = z.infer<typeof shortfallStatus>;
 export const riskMetricsSchema = z.strictObject({
-  project_profit: metricSchema, maximum_cash_deficit: metricSchema,
+  scoped_margin_after_finance: metricSchema, maximum_cash_deficit: metricSchema,
   revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
   finance_cost: metricSchema.optional(), peak_debt_before_repayment: metricSchema.optional(),
   first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
@@ -189,12 +189,10 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
     }
     if (point.state !== 'calculated') return true;
     const { run, metrics, monthly_deficits } = point;
-    const { project_profit, maximum_cash_deficit, first_shortfall_month, first_shortfall_status } = metrics;
+    const { scoped_margin_after_finance, maximum_cash_deficit, first_shortfall_month, first_shortfall_status } = metrics;
     const statusValid = shortfallStatusMatches(first_shortfall_month, first_shortfall_status,
       { baseline: result.periods !== null, alternative: monthly_deficits.length > 0 });
-    const partial = baseline.run.comparison_basis.coverage === 'partial';
-    const profitValid = partial ? project_profit.reason === 'partial_coverage' :
-      validDelta(project_profit, result.economics?.project_profit ?? null);
+    const profitValid = validDelta(scoped_margin_after_finance, result.economics?.scoped_margin_after_finance ?? null);
     return point.baseline_value !== null && statusValid &&
       fixedBinding.every(key => run.binding[key] === baseline.run.binding[key]) &&
       same(run.mapping, baseline.run.mapping) && run.source_mode === baseline.run.source_mode &&

@@ -7,8 +7,13 @@ import { compositionInputs } from '../src/features/finance/FinanceAssumptionForm
 import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks, addMonthsToYearMonth, retainedDurations } from '../src/features/finance/FinanceScheduleEditor';
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
-  r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{member:'nonrefundable',rental:'nonrefundable',other:'nonrefundable'},
-    cost_finance:Object.fromEntries(['construction',...Object.keys(r.budget.costs)].map(k=>[k,{periods:r.scenario.periods,includes_finance:false,evidence_ref:'test',vat_basis:'included'}]))};
+  r.budget.coverage = 'partial';
+  r.budget.base_evidence = { general_sale: r.budget.base_evidence.general_sale, construction: r.budget.base_evidence.construction };
+  r.budget.revenues = {}; r.budget.costs = {};
+  r.scenario.commercial_price_krw_m2 = null;
+  for (const row of r.finance.schedule) delete row.equity_distribution;
+  r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{},
+    cost_finance:{construction:{periods:r.scenario.periods,includes_finance:false,evidence_ref:'test',vat_basis:'included'}}};
   return r;
 }
 test('month expansion preserves existing amounts and independent allocations; new months stay missing',()=>{
@@ -31,7 +36,6 @@ test('extended period explicitly updates all allocations, matching schedule, ope
   assert.equal(after.finance.opening_cash.value,1000000000);
   assert.equal(after.scenario.opening_cash_krw,1000000000);
   assert.equal(after.finance.opening_balance_date,'2026-11-01');
-  assert.deepEqual(after.budget.revenues.member.weights,['0','0.5','0.5','0']);
   for(const entry of Object.values(after.semantic_scope.cost_finance)) assert.deepEqual(entry.periods,d.months);
   assert.equal(c.finance.loan.limit.value,500);
   assert.throws(()=>applySchedule(r,d,false),/확인/);

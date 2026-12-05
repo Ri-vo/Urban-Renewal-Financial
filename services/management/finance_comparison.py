@@ -6,7 +6,7 @@ from .comparison import cell, valid_amount
 
 PERIOD_FIELDS = (
     'month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
-    'equity_injection', 'equity_distribution', 'debt_draw', 'principal_repayment',
+    'equity_injection', 'debt_draw', 'principal_repayment',
     'interest_paid', 'fees_paid', 'closing_cash', 'closing_debt', 'cash_deficit',
 )
 UNSUPPORTED = {
@@ -20,7 +20,7 @@ UNSUPPORTED = {
     'actual_lender_approval': 'lender_approval_not_assessed',
 }
 METRICS = {
-    'project_profit': ('KRW', 'dev1_economics_project_profit'),
+    'scoped_margin_after_finance': ('KRW', 'dev1_economics_scoped_margin_after_finance'),
     'first_shortfall_month': ('month', 'first_positive_month_end_cash_deficit'),
     'first_shortfall_amount': ('KRW', 'cash_deficit_at_first_shortfall_month'),
     'peak_borrowing_balance': ('KRW', 'maximum_month_end_closing_debt'),
@@ -56,11 +56,11 @@ def projection(calculation, status, reason):
     result = calculation['result']
     rows = result['periods']
     first = next((row for row in rows if row['cash_deficit'] > 0), None)
-    profit = result['economics']['project_profit']
+    margin = result['economics']['scoped_margin_after_finance']
     output.update(
-        project_profit=(
-            metric('project_profit', 'confirmed', profit) if profit is not None else
-            metric('project_profit', 'not_calculated', reason='incomplete_profit_scope')
+        scoped_margin_after_finance=(
+            metric('scoped_margin_after_finance', 'confirmed', margin) if margin is not None else
+            metric('scoped_margin_after_finance', 'not_calculated', reason='incomplete_scope')
         ),
         first_shortfall_month=(
             metric('first_shortfall_month', 'confirmed', first['month']) if first else
@@ -118,7 +118,7 @@ def saved_results(project, snapshot, canonical_json, *, current):
 
 
 def profit_delta(baseline, current, base_view, current_view):
-    meta = dict(unit='KRW', definition='current_project_profit_minus_baseline_project_profit')
+    meta = dict(unit='KRW', definition='current_scoped_margin_after_finance_minus_baseline_scoped_margin_after_finance')
     if not baseline or not current:
         status = 'stale' if current_view['status'] == 'stale' else 'not_calculated'
         return dict(cell(status, reason='comparable_finance_calculations_required'), **meta)
@@ -132,10 +132,10 @@ def profit_delta(baseline, current, base_view, current_view):
         or left['economics']['profit_basis'] != right['economics']['profit_basis']
     ):
         return dict(cell('not_calculated', reason='finance_comparison_basis_mismatch'), **meta)
-    lhs = base_view['project_profit']['value']
-    rhs = current_view['project_profit']['value']
+    lhs = base_view['scoped_margin_after_finance']['value']
+    rhs = current_view['scoped_margin_after_finance']['value']
     if lhs is None or rhs is None:
-        return dict(cell('not_calculated', reason='incomplete_profit_scope'), **meta)
+        return dict(cell('not_calculated', reason='incomplete_scope'), **meta)
     amount = rhs - lhs
     if not valid_amount(amount):
         return dict(cell('unsupported', reason='amount_out_of_range'), **meta)

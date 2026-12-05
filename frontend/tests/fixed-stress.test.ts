@@ -12,14 +12,14 @@ import { contextKey } from '../src/features/fixed-stress/useFixedStress';
 const py = `
 import json, importlib
 from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.sessions import SessionStore
 from services.x1_consumer.api import decimal_json
 cases=importlib.import_module('experiments.finance-combined-stress.cases')
 def factory(_):
  t=build_pipeline()
- r=cases.synthetic()
+ r=convert_legacy_request(cases.synthetic())
  r['semantic_scope']=fixture_scope(r)
  p=Pipeline(t.response,r,t.mapping,t.screening_service)
  p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
@@ -28,7 +28,7 @@ def factory(_):
 store=SessionStore(factory)
 session=store.create()
 baseline=store.risk_baseline(session['session_id'])
-terms=dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11','commercial':'2026-11'},streams=['general_sale','commercial'],other_revenues_unaffected=True,financing_fixed=True)
+terms=dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11'},streams=['general_sale'],other_revenues_unaffected=True,financing_fixed=True)
 reply=store.run_fixed_stress(baseline,'test',terms)
 r=reply['result']
 for group in ('baseline','stress','delta'):
@@ -49,9 +49,9 @@ const session = sessionSchema.parse(fixture.session);
 
 test('backend DTO preserves exact money and produces one shared result presentation', async () => {
   const reply = structuredClone(fixture.reply);
-  reply.result.stress.project_profit = '900719925474099312345';
-  reply.result.delta.project_profit = '900719925474099311783';
-  assert.equal(formatMoney(reply.result.stress.project_profit), '900,719,925,474,099,312,345원');
+  reply.result.stress.scoped_margin_after_finance = '900719925474099312345';
+  reply.result.delta.scoped_margin_after_finance = '900719925474099311933';
+  assert.equal(formatMoney(reply.result.stress.scoped_margin_after_finance), '900,719,925,474,099,312,345원');
   const api = createApiClient({ fetch: async (_path, init) => {
     assert.equal(JSON.parse(String(init?.body)).operation_id, 'test');
     return Response.json(reply);
@@ -195,9 +195,9 @@ test('unsupported and partial states have distinct explanations', () => {
     assert.match(html, expected);
   }
   const partial = structuredClone(fixture.reply);
-  partial.result.baseline.project_profit = null;
-  partial.result.stress.project_profit = null;
-  partial.result.delta.project_profit = null;
+  partial.result.baseline.scoped_margin_after_finance = '0';
+  partial.result.stress.scoped_margin_after_finance = '0';
+  partial.result.delta.scoped_margin_after_finance = '0';
   partial.result.metric_reasons.project_profit = 'partial_coverage';
   const html = renderToStaticMarkup(createElement(StressResult, {
     value: { state: 'calculated', reply: replySchema.parse(partial) },
@@ -217,9 +217,9 @@ test('Finance and Decision render the same bound stress Run and values', async (
   }));
   assert.doesNotMatch(finance, new RegExp(fixture.reply.result.run_id));
   assert.doesNotMatch(decision, new RegExp(fixture.reply.result.run_id));
-  assert.match(finance, /직접 공사비 \+10% · 일반분양·상가 수납 3개월 지연/);
-  assert.match(finance, /966원/);
-  assert.match(decision, /966원/);
+  assert.match(finance, /직접 공사비 \+10% · 일반분양 수납 3개월 지연/);
+  assert.match(finance, /536원/);
+  assert.match(decision, /536원/);
   assert.match(decision, /기준과 복합 스트레스 비교/);
   assert.doesNotMatch(decision, /현재 기준 결과/);
 });
@@ -232,13 +232,13 @@ import json, importlib
 from http.server import ThreadingHTTPServer
 from services.review_ui.server import Handler
 from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.sessions import SessionStore
 from services.x1_consumer.api import decimal_json
 cases=importlib.import_module('experiments.finance-combined-stress.cases')
 def factory(_):
- t=build_pipeline(); r=cases.synthetic(); r['semantic_scope']=fixture_scope(r)
+ t=build_pipeline(); r=convert_legacy_request(cases.synthetic()); r['semantic_scope']=fixture_scope(r)
  p=Pipeline(t.response,r,t.mapping,t.screening_service)
  p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
  assert p.accept(Pipeline.execute(p.begin(),p.screening_service))
@@ -263,7 +263,7 @@ server.serve_forever()
     const baseline = await api.riskBaseline(actualSession);
     const reply = await api.fixedStress(actualSession, baseline, 'loopback', fixture.terms);
     assert.equal(reply.result.state, 'calculated');
-    if (reply.result.state === 'calculated') assert.equal(reply.result.stress.maximum_cash_deficit, '966');
+    if (reply.result.state === 'calculated') assert.equal(reply.result.stress.maximum_cash_deficit, '536');
   } finally {
     lines.close();
     child.kill();

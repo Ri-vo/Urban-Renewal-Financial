@@ -7,7 +7,7 @@ from domain.finance.dev1_model import binding as model_binding, calculate_fresh 
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
-from .finance_input import model_request, reason as semantic_reason, unsupported_totals
+from .finance_input import convert_legacy_request, model_request, reason as semantic_reason, unsupported_totals
 from .project_schedule import general_sale_weights
 
 FINANCING_INPUT_ERRORS = frozenset({
@@ -368,7 +368,7 @@ class Session:
         self._check(expected_revision)
         if self.history:
             raise ValueError('restore_requires_new_session')
-        candidate = deepcopy(saved)
+        candidate = convert_legacy_request(saved)
         if any(candidate['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
             raise ValueError('plan_identity_not_editable')
         clear_regional_parcel_area(self.response, candidate)

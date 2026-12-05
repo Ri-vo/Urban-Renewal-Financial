@@ -22,7 +22,7 @@ const axes = {
 const constructionTotalAxis = { label: '직접 공사비 총액', unit: '원' };
 const axisCopy = (variable: RiskVariable, unit: string) =>
   variable === 'construction_cost' && unit === 'KRW' ? constructionTotalAxis : axes[variable];
-const goalLabels = { project_profit: '사업이익 이상', maximum_cash_deficit: '최대 부족액 이하' };
+const goalLabels = { scoped_margin_after_finance: '금융 후 부분 수지 이상', maximum_cash_deficit: '최대 부족액 이하' };
 const reasonLabels: Record<string, string> = {
   partial_coverage: '부분 비용 범위',
   loan_limit_below_scheduled_borrowing: '한도가 예정된 차입잔액보다 작습니다. 인출·상환 일정을 함께 조정해야 합니다.',
@@ -61,7 +61,7 @@ function shownShortfall(month: string | null, status: ShortfallStatus | undefine
 }
 
 function meetsGoal(amount: number | null, goal: NonNullable<RiskRequest['goal']>) {
-  return amount === null ? null : goal.metric === 'project_profit' ? amount >= goal.target : amount <= goal.target;
+  return amount === null ? null : goal.metric === 'scoped_margin_after_finance' ? amount >= goal.target : amount <= goal.target;
 }
 
 function boundaryText(group: Finished) {
@@ -128,7 +128,7 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
             <td>{point.baseline_value ?? '미산정'} → {point.value} {unit}<br />Δ {change ?? '미산정'}</td>
             <td>{point.state === 'calculated' ? '계산 완료' : '결과 확인 필요'}
               {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
-            <td>{metricText(metrics?.project_profit)}</td>
+            <td>{metricText(metrics?.scoped_margin_after_finance)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
             <td>{metrics?.first_shortfall_status
               ? (['baseline', 'alternative'] as const).map(side => shownShortfall(metrics.first_shortfall_month[side], metrics.first_shortfall_status?.[side])).join(' / ')
@@ -144,7 +144,7 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
     </div>
     {boundary && <p>{boundary}</p>}
     <div className="risk-charts">
-      <Bars group={group} metric="project_profit" label="사업이익" />
+      <Bars group={group} metric="scoped_margin_after_finance" label="금융 후 부분 수지" />
       <Bars group={group} metric="maximum_cash_deficit" label="최대 부족액" />
     </div>
   </section>;
@@ -250,8 +250,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       {pfError && <p role="alert">{pfError}</p>}
     </details>
     <dl aria-label="민감도 기준 지표">
-      <div><dt>기준 사업이익 (원)</dt><dd>{coverage === 'partial' ?
-        '미산정 · partial_coverage' : comparisonAmount(result.economics?.project_profit ?? null)}</dd></div>
+      <div><dt>기준 금융 후 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_after_finance ?? null)}</dd></div>
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
       <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>

@@ -35,9 +35,6 @@ def finance_safety(view):
             reasons.append('cash_deficit')
         if any(p['maturity_unpaid'] for p in result['periods']):
             reasons.append('maturity_unpaid')
-        if any(p['equity_distribution'] > 0 and (p['cash_deficit'] > 0 or p['maturity_unpaid'])
-               for p in result['periods']):
-            reasons.append('distribution_during_funding_shortfall')
     # Free descriptions do not establish refundability, account identity or covenant
     # compliance. Same amounts alone are not evidence of a duplicate economic fee.
     reason = ('scenario_only_declared_scope' if calculated else

@@ -144,10 +144,10 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       checkBinding(sameSession(session, reply)); return reply;
     },
     async applyConstructionDurationBenchmark(session: Session, params: {
-      construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75'; payment_template: 'uniform' | 's_curve';
+      construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
     }) {
       const reply = await request(sessionSchema, sessionPath(session) + '/construction-benchmarks/apply-duration', undefined, 'POST', {
-        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, fill_new_months_zero: true, ...params,
+        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, ...params,
       });
       checkBinding(sameSession(session, reply)); return reply;
     },

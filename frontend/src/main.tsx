@@ -836,7 +836,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onApplyDurationBenchmark={params => void task(async () => {
             const reply = await api.applyConstructionDurationBenchmark(session, params);
             publish(reply, session);
-            setMessage('R2–R3 공사기간 벤치마크와 기성지급 비중을 적용했습니다. 재계산하면 반영됩니다.');
+            setMessage('R2–R3 공사기간 벤치마크를 적용했습니다. 추가된 월의 자금 일정·배분 비중을 아래 편집기에서 확인하세요.');
           })}
           busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}

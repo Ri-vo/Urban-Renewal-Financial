@@ -10,7 +10,6 @@ import unittest
 
 from domain.finance.construction_benchmarks import (
     BENCHMARK_VERSION,
-    build_construction_payment_weights,
     resolve_combined_assumptions,
     resolve_cost_assumption,
     resolve_duration_assumption,
@@ -24,6 +23,7 @@ from services.review_ui.construction_benchmarks import (
 from services.review_ui.investment_projection import AXES as EXPORT_AXES, project as project_export_tables
 from services.review_ui.investment_xlsx import render as render_xlsx
 from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import binding as session_binding, calculate as session_calculate
 from services.x1_consumer.sessions import SessionError
 
@@ -52,12 +52,16 @@ def _make_view(request, *, province='서울특별시 강남구', project_type='�
             }
         },
         'source': {
+            'contract_version': 'b1-data-v1',
+            'source': 'sites',
             'mode': 'recorded',
             'state': 'partial',
+            'freshness': {'retrieval': 'recorded', 'reference': 'unverified'},
             'source_version': 'test-v1',
             'snapshot_id': 'snap-1',
             'records': [{
                 'site_id': site_id,
+                'version': '1',
                 'fields': {
                     'site_name': {'value': '테스트 구역', 'evidence': {'status': 'unverified', 'reference_date': '2026-10-31', 'source_url': 'https://example.com'}},
                     'district': {'value': province, 'evidence': {'status': 'unverified', 'reference_date': '2026-10-31', 'source_url': 'https://example.com'}},
@@ -97,15 +101,15 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         with self.assertRaises(c1.ContractError):
             c1.calculate(bad_floors)
 
-    def test_direct_contract_precedence_and_verification_gates(self):
+    def test_direct_contract_precedence_distinguishes_verified_from_candidate_and_missing_validity(self):
         req = _base_request()
         req['plan']['project_scope_type'] = 'redevelopment'
         req['plan']['max_above_ground_floors'] = 36
         req['plan']['max_underground_floors'] = 4
 
-        # Valid consortium-derived total contract + contract duration takes precedence over benchmarks.
-        contracts = [{
-            'record_id': 'c-1',
+        # Unconfirmed 'candidate' must NOT receive verified direct-contract precedence.
+        candidate_contracts = [{
+            'record_id': 'c-cand',
             'receipt_no': '20260101000123',
             'relationship': 'candidate',
             'status': 'disclosure_available',
@@ -123,7 +127,22 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
                 'construction_duration_months': 42,
             },
         }]
-        rec = recommend_for_session(_make_view(req, contracts=contracts))
+        rec_cand = recommend_for_session(_make_view(req, contracts=candidate_contracts))
+        self.assertEqual(rec_cand['cost']['classification'], 'supported_benchmark')
+        self.assertEqual(rec_cand['duration']['classification'], 'supported_benchmark')
+        self.assertEqual(len(rec_cand['unconfirmed_contract_candidates']), 1)
+
+        # Missing is_latest_valid (None) must NOT be accepted even when relationship == 'verified'.
+        missing_validity = deepcopy(candidate_contracts)
+        missing_validity[0]['relationship'] = 'verified'
+        del missing_validity[0]['observation']['is_latest_valid']
+        rec_missing_val = recommend_for_session(_make_view(req, contracts=missing_validity))
+        self.assertEqual(rec_missing_val['cost']['classification'], 'supported_benchmark')
+
+        # Verified contract with explicit is_latest_valid=True takes precedence and blocks override.
+        verified_contracts = deepcopy(candidate_contracts)
+        verified_contracts[0]['relationship'] = 'verified'
+        rec = recommend_for_session(_make_view(req, contracts=verified_contracts))
         self.assertEqual(rec['combined_classification'], 'direct_contract_evidence')
         self.assertEqual(rec['cost']['classification'], 'direct_contract_evidence')
         self.assertEqual(rec['cost']['total_construction_cost_krw'], 320_000_000_000)
@@ -139,16 +158,15 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
             build_duration_adoption_request(req, rec, construction_start='2026-06')
         self.assertEqual(ctx_dur.exception.code, 'direct_contract_evidence_takes_precedence')
 
-        # Unverified VAT basis ('unknown') or ambiguous relationship must NOT count as direct contract evidence.
-        bad_contracts = deepcopy(contracts)
-        bad_contracts[0]['observation']['vat_basis'] = 'unknown'
-        bad_contracts[0]['observation']['construction_duration_months'] = None
-        rec_fallback = recommend_for_session(_make_view(req, contracts=bad_contracts))
+        # Unverified VAT basis ('unknown') must NOT count as direct contract evidence.
+        bad_vat = deepcopy(verified_contracts)
+        bad_vat[0]['observation']['vat_basis'] = 'unknown'
+        bad_vat[0]['observation']['construction_duration_months'] = None
+        rec_fallback = recommend_for_session(_make_view(req, contracts=bad_vat))
         self.assertEqual(rec_fallback['cost']['classification'], 'supported_benchmark')
         self.assertEqual(rec_fallback['duration']['classification'], 'supported_benchmark')
 
     def test_scope_validation_and_missing_or_invalid_inputs_fail_closed(self):
-        # Non-residential and residential_improvement must be blocked without fabricated fallback.
         for bad_scope in ('비주거', '주거환경개선', 'non_residential', 'residential_improvement', '도시정비형'):
             res = resolve_cost_assumption(province='서울특별시', project_type=bad_scope, households=None, total_gfa_m2=50000)
             self.assertEqual(res['classification'], 'insufficient_data')
@@ -156,12 +174,10 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
             self.assertIsNone(res['unit_rate_p50_krw_m2'])
             self.assertIsNone(res['total_construction_cost_krw'])
 
-        # Urban_env with >= 30 households is allowed.
         ok_urban = resolve_cost_assumption(province='서울특별시', project_type='도시정비형', households=120, total_gfa_m2=20000)
         self.assertEqual(ok_urban['classification'], 'supported_benchmark')
         self.assertEqual(ok_urban['unit_rate_p50_krw_m2'], 2667401)
 
-        # Invalid negative/zero inputs are rejected cleanly.
         invalid = resolve_cost_assumption(province='서울특별시', project_type='redevelopment', total_gfa_m2=-100)
         self.assertEqual(invalid['classification'], 'insufficient_data')
         self.assertIn('invalid_input:total_gfa_m2', invalid['reason'])
@@ -169,7 +185,6 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         invalid_dur = resolve_duration_assumption(province='서울특별시', above_floors=0)
         self.assertEqual(invalid_dur['classification'], 'insufficient_data')
 
-        # Missing total_gfa_m2 keeps total_construction_cost_krw = None (never substitutes far_counted_gfa_m2).
         req = _base_request()
         req['plan']['areas'] = {k: None for k in req['plan']['areas']}
         req['plan']['areas']['legal_site_area_m2'] = '10000'
@@ -179,8 +194,35 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertIsNone(rec['cost']['total_construction_cost_krw'])
         self.assertIn('total_gfa_m2_required_for_direct_construction_cost_krw', rec['cost']['warnings'])
 
+    def test_spatial_reuse_and_latest_committed_plan_over_stale_result(self):
+        req = _base_request()
+        req['plan']['project_scope_type'] = 'redevelopment'
+        # Update committed DevelopmentPlan GFA while leaving stale result with an old GFA.
+        req['plan']['areas']['below_grade_gfa_m2'] = '5000'
+        view = _make_view(req, province='서울특별시 송파구', project_type='재개발')
+        view['source']['project_review']['regional_evidence'] = {
+            'assumptions': {'total_units': {'value': 450}},
+        }
+        view['source']['project_review']['basic_information']['fields'].update({
+            '지상층수': '38',
+            '지하층수': '5',
+        })
+        view['result'] = {
+            'quantity': {'values': {'total_gfa_m2': '1.0', 'total_units': 10}},
+        }
+
+        rec = recommend_for_session(view)
+        # Must use committed DevelopmentPlan total_gfa_m2 (not stale result '1.0'),
+        # and reuse catalog/basic_information floor counts -> Rule 0 (36F+).
+        expected_gfa = c1.calculate(req['plan'])['values']['total_gfa_m2']
+        self.assertEqual(Decimal(rec['inputs_used']['total_gfa_m2']), expected_gfa)
+        self.assertEqual(rec['inputs_used']['above_floors'], 38)
+        self.assertEqual(rec['inputs_used']['below_floors'], 5)
+        self.assertEqual(rec['duration']['rule_id'], 'rule_0_highrise_override')
+        self.assertIn('high_rise_ge_35f_consider_p75_stress', rec['cost']['warnings'])
+        self.assertIn('deep_basement_ge_5f_consider_p75_stress', rec['cost']['warnings'])
+
     def test_reference_only_benchmarks_and_highrise_stress_warnings(self):
-        # Non-Seoul cost + outside Seoul/Gyeonggi duration -> reference_only with explicit warnings.
         combined = resolve_combined_assumptions(
             province='부산광역시 해운대구',
             project_type='재개발',
@@ -199,58 +241,81 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(combined['duration']['rule_id'], 'rule_0_highrise_override')
         self.assertIn('outside_seoul_gyeonggi_unvalidated_region', combined['duration']['warnings'])
 
-    def test_payment_weights_exact_sum_and_end_to_end_finance_calculation_and_export(self):
-        for template in ('uniform', 's_curve'):
-            weights = build_construction_payment_weights(37, template=template)
-            self.assertEqual(len(weights), 37)
-            self.assertEqual(sum(Decimal(w) for w in weights), Decimal('1'))
-
+    def test_spatial_recommend_adopt_recalculate_undo_and_export_flow(self):
         req = _base_request()
-        # Simulate prior p33_construction_total to verify adoption removes it without double-counting.
+        req['scenario']['construction_rate_krw_m2'] = None
         req['p33_construction_total'] = {
             'unit': 'KRW', 'status': 'assumed', 'value': 999999999,
             'as_of': '2026-01-01', 'note': 'old total',
         }
-        req['plan']['project_scope_type'] = 'redevelopment'
-        req['plan']['max_above_ground_floors'] = 28
-        req['plan']['max_underground_floors'] = 3
-
         view = _make_view(req, province='서울특별시 송파구', project_type='재개발')
-        rec = recommend_for_session(view)
+        source = view['source']
+        mapping = {
+            'site_id': req['plan']['site_id'],
+            'site_version': '1',
+            'snapshot_id': source['snapshot_id'],
+            'plan_site_id': req['plan']['site_id'],
+            'basis': 'test-mapping',
+        }
+        pipeline = Pipeline(source, req, mapping, None)
+
+        # 1. Spatial edit on DevelopmentPlan
+        spatial_req = deepcopy(pipeline.view()['request'])
+        spatial_req['plan']['project_scope_type'] = 'redevelopment'
+        spatial_req['plan']['max_above_ground_floors'] = 28
+        spatial_req['plan']['max_underground_floors'] = 3
+        pipeline.edit(pipeline.revision, spatial_req)
+
+        # 2. Recommend from latest committed DevelopmentPlan
+        rec = recommend_for_session(pipeline.view())
         self.assertEqual(rec['cost']['classification'], 'supported_benchmark')
         self.assertEqual(rec['duration']['classification'], 'supported_benchmark')
 
-        req_cost = build_cost_adoption_request(req, rec, percentile='p50')
-        self.assertNotIn('p33_construction_total', req_cost)
-        self.assertEqual(req_cost['scenario']['construction_rate_krw_m2'], '2667401')
-        self.assertEqual(req_cost['plan']['construction_basis'], 'total_gfa_m2')
-        self.assertEqual(req_cost['budget']['base_evidence']['construction']['vat_basis'], 'excluded')
+        # 3. Adopt cost benchmark (clears p33_construction_total, sets total_gfa_m2 & vat excluded)
+        cost_req = build_cost_adoption_request(pipeline.view()['request'], rec, percentile='p50')
+        self.assertNotIn('p33_construction_total', cost_req)
+        self.assertEqual(cost_req['scenario']['construction_rate_krw_m2'], '2667401')
+        self.assertEqual(cost_req['plan']['construction_basis'], 'total_gfa_m2')
+        self.assertEqual(cost_req['budget']['base_evidence']['construction']['vat_basis'], 'excluded')
+        pipeline.edit(pipeline.revision, cost_req)
 
-        req_both = build_duration_adoption_request(
-            req_cost,
+        # 4. Adopt duration benchmark -> preserves existing weights & keeps new months unknown (never auto-zero!)
+        old_periods = list(cost_req['scenario']['periods'])
+        old_payment_weights = list(cost_req['scenario']['payment_weights'])
+        dur_req = build_duration_adoption_request(
+            pipeline.view()['request'],
             rec,
-            construction_start=req_cost['scenario']['periods'][0],
-            duration_source='p50',
-            payment_template='s_curve',
-            fill_new_months_zero=True,
+            construction_start=old_periods[6],
+            duration_source='p75',
         )
-        # Ensure receipt_weights and budget weights stay valid (sum == 1) after period expansion.
-        new_len = len(req_both['scenario']['periods'])
-        self.assertEqual(sum(Decimal(w) for w in req_both['scenario']['payment_weights']), Decimal('1'))
-        self.assertEqual(len(req_both['scenario']['receipt_weights']), new_len)
+        new_periods = dur_req['scenario']['periods']
+        self.assertGreater(len(new_periods), len(old_periods))
+        self.assertEqual(dur_req['scenario']['payment_weights'][:len(old_periods)], old_payment_weights)
+        self.assertTrue(all(w is None for w in dur_req['scenario']['payment_weights'][len(old_periods):]))
+        added_row = dur_req['finance']['schedule'][-1]
+        self.assertEqual(added_row['debt_draw']['status'], 'unknown')
+        self.assertIsNone(added_row['debt_draw']['value'])
+        pipeline.edit(pipeline.revision, dur_req)
 
-        token = session_binding(req_both)
-        calc_result = session_calculate(req_both, token)
+        # 5. Undo duration adoption -> restores cost-only request cleanly, then recalculate
+        pipeline.undo(pipeline.revision)
+        restored = pipeline.view()['request']
+        self.assertEqual(restored['scenario']['periods'], old_periods)
+        self.assertEqual(restored['scenario']['payment_weights'], old_payment_weights)
+        self.assertEqual(restored['scenario']['construction_rate_krw_m2'], '2667401')
+
+        token = session_binding(restored)
+        calc_result = session_calculate(restored, token)
         self.assertEqual(calc_result['status'], 'calculated')
         construction_line = next(line for line in calc_result['lines'] if line['id'] == 'construction')
         gfa = Decimal(str(calc_result['quantity']['values']['total_gfa_m2']))
         expected_cost = int((gfa * Decimal('2667401')).quantize(Decimal('1')))
         self.assertEqual(construction_line['economic_total'], expected_cost)
         self.assertEqual(sum(construction_line['allocations']), expected_cost)
-        self.assertTrue(any(BENCHMARK_VERSION in str(construction_line['provenance'].get('note')) for _ in [1]))
+        self.assertTrue(BENCHMARK_VERSION in str(construction_line['provenance'].get('note')))
 
-        # Verify investment projection & XLSX export preserve provenance and limitations.
-        export_view = _make_view(req_both)
+        # 6. Export preserves provenance & limitations
+        export_view = _make_view(restored)
         export_view['result'] = calc_result
         export_meta = {
             'export_id': 'exp-1',
@@ -268,9 +333,9 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
             'target': {
                 'session_id': 's-1',
                 'event_version': 2,
-                'revision': 2,
+                'revision': pipeline.revision,
                 'request_sequence': 1,
-                'site_id': req_both['plan']['site_id'],
+                'site_id': restored['plan']['site_id'],
                 'site_version': '1',
                 'catalog_version': 'test-v1',
                 'source_snapshot': 'snap-1',
@@ -280,7 +345,6 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         tables = project_export_tables(export_view, export_meta, None, None, None, calc_result['limitations'])
         assumption_rows = tables['sheets']['assumptions'][0]['rows']
         self.assertTrue(any('공사비 벤치마크' in str(r[0]) and BENCHMARK_VERSION in str(r[2]) for r in assumption_rows))
-        self.assertTrue(any('공사기간 벤치마크' in str(r[0]) for r in assumption_rows))
         xlsx_bytes = render_xlsx(tables, export_meta, threading.Event())
         self.assertGreater(len(xlsx_bytes), 5000)
 

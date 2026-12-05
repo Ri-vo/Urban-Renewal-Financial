@@ -224,7 +224,7 @@ export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, pr
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   onApplyDurationBenchmark?: (params: {
-    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75'; payment_template: 'uniform' | 's_curve';
+    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
 }) {
   const context = scheduleContext(session.view.request);
@@ -237,7 +237,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   onApplyDurationBenchmark?: (params: {
-    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75'; payment_template: 'uniform' | 's_curve';
+    construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
 }) {
   const [initialDraft] = useState(() => scheduleDraft(context));
@@ -246,7 +246,6 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
   const [durationSource, setDurationSource] = useState<'p50' | 'p75' | 'recent_p50' | 'recent_p75'>('p50');
-  const [paymentTemplate, setPaymentTemplate] = useState<'uniform' | 's_curve'>('uniform');
   const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
     draft.months.join() !== initialDraft.months.join() ||
     JSON.stringify(draft.payments) !== JSON.stringify(initialDraft.payments) ||
@@ -301,18 +300,14 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
               {benchmark.duration.recent_2020_2026_p50_months != null && <option value="recent_p50">최근 2020–2026 P50 ({Math.round(benchmark.duration.recent_2020_2026_p50_months)}개월)</option>}
               {benchmark.duration.recent_2020_2026_p75_months != null && <option value="recent_p75">최근 2020–2026 P75 ({Math.round(benchmark.duration.recent_2020_2026_p75_months)}개월)</option>}
             </select></label>
-            <label>기성지급 비중 가정 <select value={paymentTemplate} onChange={e => setPaymentTemplate(e.target.value as typeof paymentTemplate)}>
-              <option value="uniform">균등 배분 (Uniform)</option>
-              <option value="s_curve">S-curve 배분 (중반 집중)</option>
-            </select></label>
             <button type="button" className="secondary" disabled={busy || dirty} onClick={() => {
               const cs = draft.values.construction_start ?? '';
               if (!month.safeParse(cs).success) { setError('벤치마크 공사기간을 적용하려면 먼저 착공 월(YYYY-MM)을 입력하세요.'); return; }
               const refWarn = benchmark.duration.classification === 'reference_only' ? ' [참고용: 표본/지역 제한 경고 확인 필수]' : '';
-              if (!window.confirm(`착공 월(${cs}) 기준으로 선택한 R2–R3 공사기간 벤치마크와 기성지급 비중(${paymentTemplate})을 계산 기간·지급 비중에 적용할까요?${refWarn}`)) return;
+              if (!window.confirm(`착공 월(${cs}) 기준으로 선택한 R2–R3 공사기간 벤치마크를 적용할까요? 기존 지급 비중과 추가된 월의 미입력 상태는 그대로 유지됩니다.${refWarn}`)) return;
               setError('');
-              onApplyDurationBenchmark({ construction_start: cs, duration_source: durationSource, payment_template: paymentTemplate });
-            }}>벤치마크 공사기간·지급일정 적용</button>
+              onApplyDurationBenchmark({ construction_start: cs, duration_source: durationSource });
+            }}>벤치마크 공사기간 적용</button>
           </div>}
         </>}
         {benchmark.duration.warnings.length > 0 && <ul>{benchmark.duration.warnings.map(w => <li className={benchmark.duration.classification === 'reference_only' || benchmark.duration.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}

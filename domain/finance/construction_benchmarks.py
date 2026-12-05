@@ -35,6 +35,8 @@ UNSUPPORTED_SCOPE_TYPES = frozenset({
     'unknown',
 })
 
+VERIFIED_RELATIONSHIPS = frozenset({'verified'})
+CANDIDATE_RELATIONSHIPS = frozenset({'supported', 'candidate'})
 RELATIONSHIP_RANK = {'verified': 3, 'supported': 2, 'candidate': 1}
 CLASSIFICATION_RANK = {
     'direct_contract_evidence': 3,
@@ -224,16 +226,17 @@ def _valid_iso_date(value: object) -> bool:
         return False
 
 
-def assess_direct_contract_cost(direct_contract: dict | None) -> dict | None:
-    """Validate direct contract cost evidence; returns normalized dict or None if ineligible."""
+def assess_direct_contract_cost(direct_contract: dict | None, *, allow_candidate: bool = False) -> dict | None:
+    """Validate direct contract cost evidence; only verified contracts get direct-contract precedence."""
     if not isinstance(direct_contract, dict):
         return None
-    if direct_contract.get('is_latest_valid') is False:
+    if direct_contract.get('is_latest_valid') is not True:
         return None
     if direct_contract.get('classification') == 'termination':
         return None
     relationship = direct_contract.get('relationship')
-    if direct_contract.get('verified') is not True and relationship not in RELATIONSHIP_RANK:
+    is_verified = direct_contract.get('verified') is True or relationship in VERIFIED_RELATIONSHIPS
+    if not is_verified and not (allow_candidate and relationship in CANDIDATE_RELATIONSHIPS):
         return None
     if direct_contract.get('status') not in (None, 'disclosure_available', 'observed'):
         return None
@@ -289,16 +292,17 @@ def assess_direct_contract_cost(direct_contract: dict | None) -> dict | None:
     }
 
 
-def assess_direct_contract_duration(direct_contract: dict | None) -> dict | None:
-    """Validate direct contract duration evidence; returns normalized dict or None if ineligible."""
+def assess_direct_contract_duration(direct_contract: dict | None, *, allow_candidate: bool = False) -> dict | None:
+    """Validate direct contract duration evidence; only verified contracts get direct-contract precedence."""
     if not isinstance(direct_contract, dict):
         return None
-    if direct_contract.get('is_latest_valid') is False:
+    if direct_contract.get('is_latest_valid') is not True:
         return None
     if direct_contract.get('classification') == 'termination':
         return None
     relationship = direct_contract.get('relationship')
-    if direct_contract.get('verified') is not True and relationship not in RELATIONSHIP_RANK:
+    is_verified = direct_contract.get('verified') is True or relationship in VERIFIED_RELATIONSHIPS
+    if not is_verified and not (allow_candidate and relationship in CANDIDATE_RELATIONSHIPS):
         return None
 
     months = direct_contract.get('duration_months') or direct_contract.get('construction_duration_months')
@@ -333,13 +337,14 @@ def assess_direct_contract_duration(direct_contract: dict | None) -> dict | None
     }
 
 
-def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | None, dict | None]:
-    """Extract highest-priority eligible direct cost and duration contracts from a ProjectReview dict."""
+def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | None, dict | None, list[dict]]:
+    """Extract verified direct contracts (precedence) and unconfirmed candidates separately."""
     if not isinstance(project, dict) or project.get('identity_conflict'):
-        return None, None
+        return None, None, []
 
     cost_candidates: list[tuple[tuple, dict]] = []
     duration_candidates: list[tuple[tuple, dict]] = []
+    unconfirmed_candidates: list[dict] = []
 
     for contract in (project.get('external_evidence') or {}).get('contracts') or []:
         row = contract.get('observation') or {}
@@ -348,7 +353,7 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
             continue
         if contract.get('status') not in ('disclosure_available', 'observed'):
             continue
-        if row.get('is_latest_valid') is False:
+        if row.get('is_latest_valid') is not True:
             continue
         if row.get('classification') not in ('initial', 'corrected', 'amendment'):
             continue
@@ -357,7 +362,7 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
         candidate = {
             'relationship': rel,
             'status': contract.get('status'),
-            'is_latest_valid': row.get('is_latest_valid', True),
+            'is_latest_valid': row.get('is_latest_valid'),
             'classification': row.get('classification'),
             'total_amount_krw': row.get('total_amount_krw'),
             'derived_total_amount_krw': row.get('derived_total_amount_krw'),
@@ -372,17 +377,30 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
             'contract_end_date': row.get('contract_end_date'),
         }
 
-        assessed_cost = assess_direct_contract_cost(candidate)
-        if assessed_cost is not None:
-            whole_rank = 1 if assessed_cost['pricing_mode'] == 'explicit_document_total' else 0
-            cost_candidates.append(((RELATIONSHIP_RANK[rel], whole_rank, ref_date or ''), assessed_cost))
+        if rel in VERIFIED_RELATIONSHIPS:
+            assessed_cost = assess_direct_contract_cost(candidate)
+            if assessed_cost is not None:
+                whole_rank = 1 if assessed_cost['pricing_mode'] == 'explicit_document_total' else 0
+                cost_candidates.append(((RELATIONSHIP_RANK[rel], whole_rank, ref_date or ''), assessed_cost))
 
-        assessed_dur = assess_direct_contract_duration(candidate)
-        if assessed_dur is not None:
-            duration_candidates.append(((RELATIONSHIP_RANK[rel], ref_date or ''), assessed_dur))
+            assessed_dur = assess_direct_contract_duration(candidate)
+            if assessed_dur is not None:
+                duration_candidates.append(((RELATIONSHIP_RANK[rel], ref_date or ''), assessed_dur))
+        else:
+            cand_cost = assess_direct_contract_cost(candidate, allow_candidate=True)
+            cand_dur = assess_direct_contract_duration(candidate, allow_candidate=True)
+            if cand_cost is not None or cand_dur is not None:
+                unconfirmed_candidates.append({
+                    'relationship': rel,
+                    'document_id': candidate['document_id'],
+                    'cost': cand_cost,
+                    'duration': cand_dur,
+                })
 
     for obs in project.get('observations') or []:
         if obs.get('field') not in ('construction_contract', 'construction_cost_amendment'):
+            continue
+        if obs.get('verification') != 'reviewed':
             continue
         whole_contract = obs.get('classification') == 'disclosed_whole_contract' or (
             obs.get('kind') == 'derived' and obs.get('classification') == 'initial_consortium_total'
@@ -392,6 +410,7 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
         candidate = {
             'verified': True,
             'relationship': 'verified',
+            'is_latest_valid': True,
             'classification': 'initial',
             'total_amount_krw': obs.get('value'),
             'vat_basis': obs.get('vat_basis'),
@@ -405,7 +424,7 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
 
     best_cost = max(cost_candidates, key=lambda item: item[0])[1] if cost_candidates else None
     best_duration = max(duration_candidates, key=lambda item: item[0])[1] if duration_candidates else None
-    return best_cost, best_duration
+    return best_cost, best_duration, unconfirmed_candidates
 
 
 def resolve_cost_assumption(
@@ -736,29 +755,3 @@ def resolve_combined_assumptions(**kwargs) -> dict:
         'cost': cost,
         'duration': duration,
     }
-
-
-def build_construction_payment_weights(duration_months: int, template: str = 'uniform') -> list[str]:
-    """Generate deterministic 6-decimal payment weights summing to exact 1.000000."""
-    if type(duration_months) is not int or duration_months < 1 or duration_months > 120:
-        raise ValueError('invalid_duration_months')
-    if template not in ('uniform', 's_curve'):
-        raise ValueError('unsupported_payment_weight_template')
-
-    scale = 1_000_000
-    if template == 'uniform':
-        raw_weights = [1] * duration_months
-    else:
-        # Smooth triangular S-curve weighting peaking in mid-construction.
-        raw_weights = [min(i + 1, duration_months - i) for i in range(duration_months)]
-
-    total_raw = sum(raw_weights)
-    scaled = [(w * scale) // total_raw for w in raw_weights]
-    remainder = scale - sum(scaled)
-    # Distribute remainder symmetrically from the middle outward so sum == 1_000_000.
-    mid = duration_months // 2
-    order = sorted(range(duration_months), key=lambda idx: abs(idx - mid))
-    for idx in order[:remainder]:
-        scaled[idx] += 1
-
-    return [f'{val // scale}.{val % scale:06d}' for val in scaled]

@@ -10,7 +10,6 @@ from urllib.parse import urlsplit
 
 from domain.finance.construction_benchmarks import (
     BENCHMARK_VERSION,
-    build_construction_payment_weights,
     resolve_combined_assumptions,
     select_direct_contracts_from_project,
 )
@@ -43,6 +42,11 @@ def _extract_province(source: dict, project_review: dict | None) -> str | None:
             val = basic.get(key)
             if isinstance(val, str) and val.strip():
                 return val.strip()
+        reg_addr = (project_review.get('regional_evidence') or {}).get('address') or {}
+        for key in ('sido', 'sigungu', 'address'):
+            val = reg_addr.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
         vicinity = (project_review.get('vicinity') or {}).get('address')
         if isinstance(vicinity, str) and vicinity.strip():
             return vicinity.strip()
@@ -61,6 +65,10 @@ def _extract_project_type(plan: dict, source: dict, project_review: dict | None)
         cat_type = (project_review.get('catalog_context') or {}).get('project_type')
         if isinstance(cat_type, str) and cat_type.strip():
             return cat_type.strip()
+        reg_fields = (project_review.get('regional_evidence') or {}).get('fields') or {}
+        reg_type = (reg_fields.get('project_type') or {}).get('value')
+        if isinstance(reg_type, str) and reg_type.strip():
+            return reg_type.strip()
     records = source.get('records') or []
     if records and isinstance(records[0], dict):
         ptype = ((records[0].get('fields') or {}).get('project_type') or {}).get('value')
@@ -69,59 +77,91 @@ def _extract_project_type(plan: dict, source: dict, project_review: dict | None)
     return None
 
 
-def _extract_households(plan: dict, result: dict | None, project_review: dict | None) -> int | None:
-    if isinstance(plan.get('total_units'), int):
-        return plan['total_units']
-    q_units = ((result or {}).get('quantity') or {}).get('values', {}).get('total_units')
-    if isinstance(q_units, int):
-        return q_units
-    if isinstance(project_review, dict):
-        basic = (project_review.get('basic_information') or {}).get('fields') or {}
-        for key in ('계획세대수', '총세대수', '세대수'):
-            raw = basic.get(key)
-            if isinstance(raw, int):
-                return raw
-            if isinstance(raw, str):
-                cleaned = re.sub(r'[^\d]', '', raw)
-                if cleaned:
-                    return int(cleaned)
+def _compute_plan_quantities(plan: dict) -> dict:
+    try:
+        return c1.calculate(plan).get('values') or {}
+    except (c1.ContractError, TypeError, ValueError):
+        return {}
+
+
+def _parse_positive_int(raw) -> int | None:
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str):
+        cleaned = re.sub(r'[^\d]', '', raw)
+        if cleaned:
+            return int(cleaned)
     return None
 
 
-def _extract_total_gfa_m2(plan: dict, result: dict | None) -> str | float | int | None:
-    # Strictly use total_gfa_m2 (never substitute far_counted_gfa_m2).
-    q_values = ((result or {}).get('quantity') or {}).get('values') or {}
-    if q_values.get('total_gfa_m2') is not None:
-        return q_values['total_gfa_m2']
-    try:
-        computed = c1.calculate(plan).get('values', {}).get('total_gfa_m2')
-        if computed is not None:
-            return str(computed)
-    except (c1.ContractError, TypeError, ValueError):
-        pass
+def _extract_households(plan: dict, plan_values: dict, project_review: dict | None) -> int | None:
+    if isinstance(plan.get('total_units'), int):
+        return plan['total_units']
+    if isinstance(plan_values.get('total_units'), int):
+        return plan_values['total_units']
+    if isinstance(project_review, dict):
+        reg_units = (((project_review.get('regional_evidence') or {}).get('assumptions') or {}).get('total_units') or {}).get('value')
+        if isinstance(reg_units, int):
+            return reg_units
+        basic = (project_review.get('basic_information') or {}).get('fields') or {}
+        for key in ('공급 예정 세대수', '계획세대수', '총세대수', '세대수'):
+            parsed = _parse_positive_int(basic.get(key))
+            if parsed is not None:
+                return parsed
+    return None
+
+
+def _extract_total_gfa_m2(plan: dict, plan_values: dict, project_review: dict | None) -> str | float | int | None:
+    # Always use the latest committed DevelopmentPlan (never stale calculation results),
+    # and strictly use total_gfa_m2 (never substitute far_counted_gfa_m2).
+    if plan_values.get('total_gfa_m2') is not None:
+        return str(plan_values['total_gfa_m2'])
     areas = plan.get('areas') or {}
     for key in ('observed_total_gfa_m2', 'assumed_total_gfa_m2'):
         if areas.get(key) is not None:
             return areas[key]
+    if isinstance(project_review, dict):
+        for obs in project_review.get('observations') or []:
+            if obs.get('kind') == 'approved_plan' and obs.get('verification') == 'reviewed' and obs.get('label') == '총연면적' and obs.get('value') is not None:
+                return str(obs['value'])
     return None
 
 
+def _extract_floors(plan: dict, project_review: dict | None) -> tuple[int | None, int | None]:
+    above = plan.get('max_above_ground_floors')
+    below = plan.get('max_underground_floors')
+    if isinstance(project_review, dict):
+        basic = (project_review.get('basic_information') or {}).get('fields') or {}
+        if above is None:
+            for key in ('최고 지상층수', '지상층수'):
+                parsed = _parse_positive_int(basic.get(key))
+                if parsed is not None and parsed >= 1:
+                    above = parsed
+                    break
+        if below is None:
+            for key in ('최고 지하층수', '지하층수'):
+                parsed = _parse_positive_int(basic.get(key))
+                if parsed is not None:
+                    below = parsed
+                    break
+    return above, below
+
+
 def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026') -> dict:
-    """Compute R1-R3 cost and duration benchmark recommendations from current session state."""
+    """Compute R1-R3 cost and duration benchmark recommendations from latest committed session state."""
     source = view.get('source') or {}
     request = view.get('request') or {}
-    result = view.get('result')
     plan = request.get('plan') or {}
     project_review = source.get('project_review')
+    plan_values = _compute_plan_quantities(plan)
 
     province = _extract_province(source, project_review)
-    households = _extract_households(plan, result, project_review)
+    households = _extract_households(plan, plan_values, project_review)
     project_type = _extract_project_type(plan, source, project_review)
-    total_gfa_m2 = _extract_total_gfa_m2(plan, result)
-    above_floors = plan.get('max_above_ground_floors')
-    below_floors = plan.get('max_underground_floors')
+    total_gfa_m2 = _extract_total_gfa_m2(plan, plan_values, project_review)
+    above_floors, below_floors = _extract_floors(plan, project_review)
 
-    direct_cost, direct_duration = select_direct_contracts_from_project(project_review)
+    direct_cost, direct_duration, unconfirmed_candidates = select_direct_contracts_from_project(project_review)
     resolved = resolve_combined_assumptions(
         province=province,
         project_type=project_type,
@@ -133,6 +173,7 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
         direct_cost_contract=direct_cost,
         direct_duration_contract=direct_duration,
     )
+    resolved['unconfirmed_contract_candidates'] = unconfirmed_candidates
     resolved['inputs_used'] = {
         'province': province,
         'project_type': project_type,
@@ -215,32 +256,18 @@ def build_cost_adoption_request(
     return next_req
 
 
-def _zero_evidence(today: str) -> dict:
-    return {
-        'value': 0,
-        'status': 'assumed',
-        'unit': 'KRW',
-        'as_of': today,
-        'note': '공사기간 벤치마크 적용으로 추가된 월의 초기 0원 가정입니다.',
-    }
-
-
 def build_duration_adoption_request(
     request: dict,
     recommendation: dict,
     *,
     construction_start: str,
     duration_source: str = 'p50',
-    payment_template: str = 'uniform',
-    fill_new_months_zero: bool = True,
 ) -> dict:
-    """Apply a user-confirmed benchmark duration + start month into periods and payment_weights."""
+    """Apply user-confirmed benchmark duration into project_schedule & periods while preserving existing weights and unknown months."""
     if not isinstance(construction_start, str) or not MONTH_RE.fullmatch(construction_start):
         raise SessionError('invalid_construction_start_month', 422)
     if duration_source not in ('p50', 'p75', 'recent_p50', 'recent_p75'):
         raise SessionError('invalid_duration_source', 422)
-    if payment_template not in ('uniform', 's_curve'):
-        raise SessionError('invalid_payment_template', 422)
 
     dur = recommendation['duration']
     if dur['classification'] == 'direct_contract_evidence':
@@ -268,32 +295,22 @@ def build_duration_adoption_request(
     else:
         new_start, new_end = construction_start, construction_end
     new_periods = _month_range(new_start, new_end)
-
-    construction_months = _month_range(construction_start, construction_end)
-    template_weights = build_construction_payment_weights(months, template=payment_template)
-    construction_weight_map = dict(zip(construction_months, template_weights))
     scenario['periods'] = new_periods
-    scenario['payment_weights'] = [construction_weight_map.get(m, '0.000000') for m in new_periods]
 
     old_index = {m: i for i, m in enumerate(old_periods)}
-    old_receipt = list(scenario.get('receipt_weights') or [])
-    if old_receipt and len(old_receipt) == len(old_periods):
-        scenario['receipt_weights'] = [
-            old_receipt[old_index[m]] if m in old_index else ('0' if fill_new_months_zero else None)
-            for m in new_periods
-        ]
-    else:
-        scenario['receipt_weights'] = [None] * len(new_periods)
+    for weight_key in ('payment_weights', 'receipt_weights'):
+        old_w = list(scenario.get(weight_key) or [])
+        if old_w and len(old_w) == len(old_periods):
+            scenario[weight_key] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
+        else:
+            scenario[weight_key] = [None] * len(new_periods)
 
     budget = next_req['budget']
     for side in ('revenues', 'costs'):
         for item in budget[side].values():
             old_w = item.get('weights')
             if isinstance(old_w, list) and len(old_w) == len(old_periods):
-                item['weights'] = [
-                    old_w[old_index[m]] if m in old_index else ('0' if fill_new_months_zero else None)
-                    for m in new_periods
-                ]
+                item['weights'] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
             else:
                 item['weights'] = [None] * len(new_periods)
 
@@ -308,18 +325,12 @@ def build_duration_adoption_request(
         else:
             row = {'month': m, 'interest_paid': None}
             for k in flow_keys:
-                row[k] = _zero_evidence(today) if fill_new_months_zero else {
-                    'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': today, 'note': '미입력 월입니다.',
+                row[k] = {
+                    'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': today,
+                    'note': '공사기간 벤치마크 적용으로 추가된 미입력 월입니다.',
                 }
             new_schedule.append(row)
     finance['schedule'] = new_schedule
-    if not finance.get('opening_balance_date'):
-        finance['opening_balance_date'] = f'{new_periods[0]}-01'
-    loan = finance['loan']
-    if not loan.get('available_from'):
-        loan['available_from'] = new_periods[0]
-    if not loan.get('maturity'):
-        loan['maturity'] = new_periods[-1]
 
     scope = next_req.get('semantic_scope')
     if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
@@ -346,7 +357,6 @@ def build_duration_adoption_request(
         'adopted_months': months,
         'construction_start': construction_start,
         'construction_end': construction_end,
-        'payment_weight_template': payment_template,
         'primary_cohort': dur['primary_cohort'],
         'recent_sensitivity_cohort': dur['recent_sensitivity_cohort'],
         'duration_semantics': dur['duration_semantics'],
@@ -405,8 +415,6 @@ def dispatch(handler, session_id: str, action: str):
                 recommendation,
                 construction_start=body.get('construction_start', ''),
                 duration_source=body.get('duration_source', 'p50'),
-                payment_template=body.get('payment_template', 'uniform'),
-                fill_new_months_zero=bool(body.get('fill_new_months_zero', True)),
             )
         else:
             raise SessionError('invalid_benchmark_request', 404)

@@ -17,7 +17,7 @@
     "urban-renewal-data/data/financing_notice.json": "d8c9fde83b17af687c899705b1f95caafd8aaed58a81f4974f46716f0a9f71ff"
   },
   "active_runtime_sha256": {
-    "domain/quantity/c1_engine.py": "1418eeca7e8a3f3341be8e881cfc1d6188df78b3e89be2d88e5a2c601c3aad1b"
+    "domain/quantity/c1_engine.py": "c322b69675e4a988fa8cced54655fa53670c9edc80d3f4d822ae137580afc8bd"
   },
-  "active_runtime_basis": "The historical quantity.py hash above still pins the 0442c66 blob. The active C1 runtime is pinned separately since 80803a3 (assumed-plan area inputs, #354). test_real_01_active_c1_preserves_historical_quantities checks that every historical output value is unchanged for the Gocheok notice, R5 baseline, Gocheok permit and synthetic_a plans; only values.member_units and values.rental_units are added, and R5 mock_finance is identical."
+  "active_runtime_basis": "The historical quantity.py hash above still pins the 0442c66 blob. The active C1 runtime is pinned separately since 80803a3 (assumed-plan area inputs, #354) and was re-pinned after a00da06 (optional project_scope_type and floor-count plan fields, #366). test_real_01_active_c1_preserves_historical_quantities checks that every historical output value is unchanged for the Gocheok notice, R5 baseline, Gocheok permit and synthetic_a plans; only values.member_units and values.rental_units are added, and R5 mock_finance is identical."
 }

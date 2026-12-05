@@ -1,0 +1,10 @@
+{
+  "sha256": {
+    "domain/quantity/c1_engine.py": "c322b69675e4a988fa8cced54655fa53670c9edc80d3f4d822ae137580afc8bd"
+  },
+  "normalization": "UTF-8 file bytes, CRLF converted to LF",
+  "historical_lock": "source_lock.json keeps the 0442c66 quantity.py hash unchanged; reports/ is the original evidence produced with it.",
+  "edition": "reports_active_runtime",
+  "added_quantity_values": ["member_units", "rental_units"],
+  "basis": "The active C1 runtime changed in 80803a3 (assumed-plan area inputs) and a00da06 (optional project_scope_type and floor-count plan fields). Replaying R5 with it adds quantity.values.member_units and quantity.values.rental_units to the three result reports; every other value is unchanged (tests/test_r5.py compares the edition with reports/). engine_files_changed in validation.json still means R5 itself changed no engine file."
+}

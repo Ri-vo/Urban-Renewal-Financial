@@ -25,10 +25,13 @@ jobs:
       - run: python -m pip install -r urban-renewal-data/requirements-dev1.txt
       - run: python -m unittest discover -s experiments/r5-input-validation/tests -v
       - run: python experiments/r5-input-validation/validate.py --output /tmp/r5-replay
-      - name: Compare saved research evidence with independent offline replay
+      - name: Compare the active-runtime edition with independent offline replay
+        # reports/ is the original evidence and is never rewritten; test_r5 checks that the
+        # edition differs from it only by the added member_units/rental_units (#354).
         run: |
+          git diff --exit-code -- experiments/r5-input-validation/reports
           for f in /tmp/r5-replay/*; do
-            cmp "$f" "experiments/r5-input-validation/reports/$(basename "$f")"
+            cmp "$f" "experiments/r5-input-validation/reports_active_runtime/$(basename "$f")"
           done
       - uses: actions/upload-artifact@v4
         with:

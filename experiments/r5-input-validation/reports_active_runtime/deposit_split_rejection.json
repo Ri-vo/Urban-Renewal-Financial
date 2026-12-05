@@ -1,0 +1,13 @@
+{
+  "status": "rejected",
+  "error": "receipt_weights: unsupported precision",
+  "first_deposit_krw": 5760000000,
+  "second_deposit_krw": 52739350000,
+  "total_notice_krw": 584993500000,
+  "rejected_weights": [
+    "0.009846263249078835918689694843",
+    "0.09015373675092116408131030516"
+  ],
+  "reason": "C1 number precision cannot represent this exact monthly split; no silently rounded observed cash.",
+  "chosen_assumption": "Both deposits paid June 2025, within one month of June contract; combined weight 0.1."
+}

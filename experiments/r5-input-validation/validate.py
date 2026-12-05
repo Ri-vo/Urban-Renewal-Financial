@@ -30,6 +30,10 @@ C1_HISTORICAL_INPUTS = {
 }
 DATA_FILE = 'urban-renewal-data/data/gocheok4_dataset.json'
 R3_FILE = 'experiments/r3-public-data-validation/data/processed/r3_alpha_handoff.json'
+ACTIVE_LOCK = 'experiments/r5-input-validation/active_runtime_lock.json'
+# Original research evidence stays in reports/. A replay with the active runtime
+# writes a separate edition so the original files are never overwritten (#354).
+ACTIVE_EDITION = 'reports_active_runtime'
 PDF_SHA = '69d97db6c404946891fceb54b2bcd5f1cc04bebcb2652ccce365bf3b974ff9a6'
 
 
@@ -39,12 +43,18 @@ def read(path):
 
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8')
+    # LF on every OS so a replay is byte-comparable with the committed edition (#354).
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8',
+                    newline='\n')
 
 
 def file_hash(path):
     # Git text snapshots are normalized to LF, preserving cross-platform replay.
     return hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
+def active_lock():
+    return read(ACTIVE_LOCK)
 
 
 def check_sources():
@@ -61,7 +71,9 @@ def check_sources():
             if historical_hash != expected:
                 raise ValueError('source_snapshot_changed:' + path)
             active_path = C1_HISTORICAL_INPUTS[path]
-            if file_hash(ROOT / active_path) != expected:
+            # A migrated runtime may differ from the historical blob only when it is
+            # pinned in the active-runtime lock (#354); the original lock is unchanged.
+            if file_hash(ROOT / active_path) != active_lock()['sha256'].get(active_path, expected):
                 raise ValueError('source_snapshot_changed:' + active_path)
         elif file_hash(ROOT / path) != expected:
             raise ValueError('source_snapshot_changed:' + path)
@@ -307,7 +319,7 @@ def conservation(result):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output', type=Path, default=HERE/'reports')
+    parser.add_argument('--output', type=Path, default=HERE/ACTIVE_EDITION)
     parser.add_argument('--pdf', type=Path)
     args = parser.parse_args()
     lock = check_sources()
@@ -369,7 +381,8 @@ def main():
     report = dict(compatibility='eligible_S01_partial_derived_hybrid', actual_project='not_calculable',
                   cases=summaries, sensitivity_interest_delta_krw=summaries[1]['interest_krw']-summaries[0]['interest_krw'],
                   blocked_missing_inputs=blocked['missing_inputs'], stale=stale['status'], rejected_joins=rejected,
-                  sources=lock, public_data_api_calls=0, engine_files_changed=False)
+                  sources=lock, public_data_api_calls=0, engine_files_changed=False,
+                  active_runtime=active_lock())
     write(args.output/'validation.json', report)
     print(json.dumps({k: report[k] for k in ('compatibility', 'sensitivity_interest_delta_krw', 'blocked_missing_inputs')}, ensure_ascii=False))
 

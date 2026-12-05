@@ -17,14 +17,17 @@ def run():
             origin = f'http://127.0.0.1:{server.server_port}'
             page.goto(f'{origin}/#/atlas')
             navigation = page.get_by_role('navigation', name='peak 작업 흐름')
-            page.get_by_role('button', name='전체 카탈로그', exact=True).click()
-            results = page.locator('.atlas-results-pane')
-            results.get_by_role('searchbox').fill('단구동14통')
-            results.get_by_role('button', name='검색', exact=True).click()
-            results.get_by_role('button', name='단구동14통', exact=True).click()
-            detail = page.get_by_role('region', name='사업지 상세')
-            detail.get_by_role('checkbox', name='기록된 사업지와 검토 자료의 범위를 확인했습니다.').check()
-            detail.get_by_role('button', name='이 사업지 검토 시작', exact=True).click()
+            def start_review(query='단구동14통', name='단구동14통', action='이 사업지 검토 시작'):
+                page.get_by_role('button', name='전체 카탈로그', exact=True).click()
+                results = page.locator('.atlas-results-pane')
+                results.get_by_role('searchbox').fill(query)
+                results.get_by_role('button', name='검색', exact=True).click()
+                results.get_by_role('button', name=name, exact=True).click()
+                detail = page.get_by_role('region', name='사업지 상세')
+                detail.get_by_role('checkbox', name='기록된 사업지와 검토 자료의 범위를 확인했습니다.').check()
+                detail.get_by_role('button', name=action, exact=True).click()
+
+            start_review()
             expect(page).to_have_url(f'{origin}/#/screening')
 
             def spatial():
@@ -41,11 +44,25 @@ def run():
             capture = page.get_by_role('button', name='이 검토를 Pipeline에 보관', exact=True)
             expect(notice).to_be_visible()
             expect(target).to_be_disabled()
+            # The capture button sits inside a collapsed <details>; open it before querying by role.
+            summary = page.locator('summary', has_text='현재 검토 보관')
+            if summary.count():
+                summary.click()
             capture_count = capture.count()
             if capture_count:
                 expect(capture).to_be_disabled()
 
             # Moving between Review pages keeps the unapplied value; nothing is applied or dropped silently.
+            expect(spatial()).to_have_value('123.45')
+
+            # Starting a candidate review from Atlas asks first; cancelling keeps the review and its unapplied value.
+            page.once('dialog', lambda dialog: dialog.dismiss())
+            page.goto(f'{origin}/#/atlas')
+            with page.expect_event('dialog') as asked:
+                start_review('목동14', '목동14단지아파트', '이 사업지로 검토 변경')
+            assert '적용하지 않은' in asked.value.message, asked.value.message
+            page.goto(f'{origin}/#/finance')
+            expect(page.get_by_role('region', name='현재 검토 대상')).to_contain_text('단구동14통')
             expect(spatial()).to_have_value('123.45')
 
             page.goto(f'{origin}/#/finance')

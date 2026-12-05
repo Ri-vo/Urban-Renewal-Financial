@@ -31,9 +31,14 @@ def retained(path, expected):
     return raw.decode('utf8')
 
 
-def observation(label, value, unit, version, date, url, sha, *, applied=False, status='observed'):
-    return dict(label=label, value=value, unit=unit, version=version, date=date, url=url, sha256=sha,
-                applied=applied, status=status)
+def observation(label, value, unit, version, date, url, sha, *, applied=False, status='observed', field=None):
+    # field: 표시 문구와 별개인 안정 업무 키(#294). 소비자가 고르는 행에만 붙인다.
+    # project_review의 snapshot 해시에서는 빠진다(기존 저장본 호환, project_review.snapshot_source).
+    row = dict(label=label, value=value, unit=unit, version=version, date=date, url=url, sha256=sha,
+               applied=applied, status=status)
+    if field is not None:
+        row['field'] = field
+    return row
 
 
 def matrix_rows():
@@ -61,7 +66,7 @@ def gocheok_inputs(source, request):
         recorded = permit['observations']
         def approved(label, field, unit, applied):
             return observation(label, recorded[field], unit, permit['number'], permit['publication_date'],
-                               permit['official_url'], permit['sha256'], applied=applied)
+                               permit['official_url'], permit['sha256'], applied=applied, field=field)
         plan['areas'].update(legal_site_area_m2=recorded['site_area_m2'],
                              building_footprint_m2=recorded['building_footprint_m2'],
                              observed_total_gfa_m2=recorded['gross_floor_area_m2'])
@@ -96,12 +101,14 @@ def gocheok_inputs(source, request):
     base.update(status='observed', source_ref=sale['source_url'], as_of=sale['notice_date'],
                 note='Published initial general-sale prices by type and floor; realized contracts and collections unknown.',
                 vat_basis='included')
-    def published(label, value, unit, *, status='observed', applied=True):
+    def published(label, value, unit, *, status='observed', applied=True, field=None):
         return observation(label, value, unit, '2025-05-08 최초 입주자모집공고', sale['notice_date'],
-                           sale['source_url'], sale['sha256'], applied=applied, status=status)
-    spatial.extend(published(label, value, '세대') for label, value in (
-        ('총세대수', housing['total_units']), ('일반분양', housing['general_sale_units']),
-        ('임대', housing['rental_units']), ('조합원·보류지', housing['member_units_including_reserved']),
+                           sale['source_url'], sale['sha256'], applied=applied, status=status, field=field)
+    spatial.extend(published(label, value, '세대', field=field) for label, value, field in (
+        ('총세대수', housing['total_units'], 'total_units'),
+        ('일반분양', housing['general_sale_units'], 'general_sale_units'),
+        ('임대', housing['rental_units'], 'rental_units'),
+        ('조합원·보류지', housing['member_units_including_reserved'], 'member_units_including_reserved'),
     ))
     finance = [published('최초 공고 분양대금 합계', sale['nominal_krw'], '원', status='derived'),
                published('공고상 입주 예정', housing['expected_occupancy_month'], '', applied=False)]
@@ -125,6 +132,8 @@ def sindang_inputs(request):
     for key in ('총세대수', '임대'):
         quantities[key]['applied'] = True
     quantities['분양']['label'] = '분양 지정 (조합원 포함)'
+    quantities['획지 합계']['field'] = 'lot_area_total'
+    quantities['획지1']['field'] = 'lot_area_1'
     crosswalk = json.loads(retained(RESEARCH + 'site_crosswalk_p0.json',
                                    '5e2142958345e44c3a3d86c4e72c01111099948f2fa5f89f55d1471174141417'))
     contract = crosswalk['sindang10']['original_contract']
@@ -134,7 +143,7 @@ def sindang_inputs(request):
         observation('컨소시엄 공사계약액 · 부가세 별도', contract['total_ex_vat'], '원',
                     'GS 51% 및 HDC 49% 최초 공시 합계', contract['date'], dart, None, status='derived'),
         observation('공시상 공사기간 · 실제 착공일 기준', contract['months_from_commencement'], '개월',
-                    'HDC 최초 계약 공시', contract['date'], counterpart, None),
+                    'HDC 최초 계약 공시', contract['date'], counterpart, None, field='construction_period_months'),
     ]
     return list(quantities.values()), finance
 

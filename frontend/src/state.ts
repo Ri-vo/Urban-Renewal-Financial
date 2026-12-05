@@ -165,16 +165,41 @@ function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, no
   });
 }
 
-function restoreInputs(raw: string | null) {
-  if (!raw) return null;
+export type StoredReview = ReviewInputs & { case: z.infer<typeof reviewDraft>['case']; sourceSelection: SourceSelection | null };
+/**
+ * 보관 검토 읽기 결과(#303): 없음·정상·다른 저장 형식 판본·손상을 구분한다.
+ * 다른 판본이라도 입력 형식이 맞으면 지금처럼 복원할 수 있게 inputs를 함께 준다(c55a8ca의 이전 저장본 계약).
+ */
+export type StoredReviewRead =
+  | { state: 'none' }
+  | { state: 'ok'; inputs: StoredReview }
+  | { state: 'version_mismatch'; version: string; inputs?: StoredReview }
+  | { state: 'corrupt' };
+
+function readInputs(raw: string | null): StoredReviewRead {
+  if (!raw) return { state: 'none' };
+  let value: unknown;
   try {
-    const parsed = reviewDraft.safeParse(JSON.parse(raw));
-    if (!parsed.success) return null;
-    const { baseline, alternative, sourceSelection, ...context } = parsed.data;
-    return { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+    value = JSON.parse(raw);
   } catch {
-    return null;
+    return { state: 'corrupt' };
   }
+  // 판본 값은 스키마가 지우기 전에 원문에서 본다. 판본이 없는 이전 저장본은 현재 판본과 같이 다룬다.
+  const version = value && typeof value === 'object' && !Array.isArray(value) && 'version' in value
+    ? (value as { version: unknown }).version : undefined;
+  const foreign = version !== undefined && version !== STORAGE_VERSION
+    ? typeof version === 'string' ? version : JSON.stringify(version) : null;
+  const parsed = reviewDraft.safeParse(value);
+  if (!parsed.success) return foreign === null ? { state: 'corrupt' } : { state: 'version_mismatch', version: foreign };
+  const { baseline, alternative, sourceSelection, ...context } = parsed.data;
+  const inputs = { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+  return foreign === null ? { state: 'ok', inputs } : { state: 'version_mismatch', version: foreign, inputs };
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs };
+/** 기존 호출자 호환: 입력 형식이 맞으면 판본과 관계없이 돌려준다. */
+function restoreInputs(raw: string | null) {
+  const read = readInputs(raw);
+  return read.state === 'ok' || read.state === 'version_mismatch' ? read.inputs ?? null : null;
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs };

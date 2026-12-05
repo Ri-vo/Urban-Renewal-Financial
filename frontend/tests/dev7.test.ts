@@ -10,7 +10,7 @@ import { ClaimBoundary } from '../src/features/screening/ClaimBoundary';
 import { sourceName } from '../src/features/screening/evidence-copy';
 import { BudgetBreakdown, CashFlowHelp, FinanceAssumptionNotice, financeContext } from '../src/features/finance/finance-disclosure';
 import { hideResult, reviewState } from '../src/state';
-import { readProposalRuns, recordProposalRun } from '../src/features/deal-pipeline/pipeline';
+import { proposalRunNotice, readProposalRuns, recordProposalRun } from '../src/features/deal-pipeline/pipeline';
 
 const hash = 'a'.repeat(64);
 const request = { contract_version: 'test', model_version: 'test-model',
@@ -214,11 +214,37 @@ test('#295 a completed run records every scoped metric a partial run had, with t
   const id = '00000000-0000-4000-8000-000000000001';
   recordProposalRun(storage, id, s);
   // Margin 100 - 80 = 20; peak before repayment 50 + 30 = 80 although month-end debt is 0.
-  assert.deepEqual(readProposalRuns(storage, id)[0].metrics, {
+  assert.deepEqual(readProposalRuns(storage, id).runs[0].metrics, {
     revenue: 100, cost_before_finance: 80, finance_cost: 20, project_profit: 20, closing_cash: 0, closing_debt: 0,
     maximum_cash_deficit: 0, scoped_margin_before_finance: 20, peak_debt_before_repayment: 80,
     terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
   });
+});
+
+test('#293 run history separates normal empty, access failure and damaged records, and never overwrites damage', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const key = 'urban-deal-review-v1:' + id + ':runs';
+  const map = new Map<string, string>();
+  const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); } };
+  assert.deepEqual(readProposalRuns(storage, id), { state: 'empty', runs: [] });
+  assert.equal(recordProposalRun(storage, id, session(20)), 'recorded');
+  assert.equal(readProposalRuns(storage, id).state, 'saved');
+  assert.equal(recordProposalRun(storage, id, session(20)), 'skipped');
+  const denied = { getItem: () => { throw Error('SecurityError'); }, setItem: () => { throw Error('SecurityError'); } };
+  assert.deepEqual(readProposalRuns(denied, id), { state: 'unavailable', runs: [] });
+  assert.equal(recordProposalRun(denied, id, session(20)), 'unavailable');
+  const full = { getItem: storage.getItem, setItem: () => { throw Error('QuotaExceededError'); } };
+  map.delete(key);
+  assert.equal(recordProposalRun(full, id, session(20)), 'unavailable');
+  assert.equal(proposalRunNotice('unavailable').includes('재시도'), true);
+  for (const damaged of ['{bad', '{"version":2}', '[{"inputHash":1}]']) {
+    map.set(key, damaged);
+    assert.deepEqual(readProposalRuns(storage, id), { state: 'invalid', runs: [] });
+    assert.equal(recordProposalRun(storage, id, session(20)), 'invalid_history');
+    assert.equal(map.get(key), damaged, 'damaged history is preserved, not replaced');
+  }
+  assert.doesNotMatch(proposalRunNotice('invalid_history'), /재시도/);
+  assert.equal(proposalRunNotice('recorded') + proposalRunNotice('skipped'), '');
 });
 
 test('finance numeric grouping preserves decimals, missing and zero without changing model values', () => {

@@ -236,3 +236,61 @@ def test_reviewed_catalog_binding_opens_retained_market_for_reference_only(contr
     entry['site']['official_ref'][1] = 'another-project'
     with pytest.raises(SessionError, match='market_site_binding_unverified'):
         resolve_product_site({'sample': entry}, envelope, contract.body['scenario_id'], allow_reference=True)
+
+
+def test_saved_market_adoption_is_reverified_on_restore_not_lost_or_trusted(contract):
+    # #317: 저장본을 새 세션에 복원할 때 시장 근거를 버리지도, 그대로 믿지도 않는다.
+    c = contract
+    status, preview = c.post('/market-price/preview', c.body)
+    status, applied = c.post('/market-price/apply', dict(c.body, operation_id='p32-saved', confirmed=True,
+                                                         confirmation_token=preview['confirmation_token']))
+    assert status == 200, applied
+    saved = applied['view']['request']
+    row_id = saved['p32_price_adoption']['row_id']
+
+    def fresh():
+        pipeline, _ = approved_fixture()
+        return c.store.create(build=lambda: pipeline)
+
+    # 재현: 기존 복원 경로(edit)는 근거 키를 모두 버려 시장 출처가 사라진다.
+    edited = fresh()
+    edit = c.store.command(edited['session_id'], {'operation': 'edit', 'operation_id': 'edit',
+                                                  'revision': edited['view']['revision'], 'request': saved})['view']
+    assert 'p32_price_adoptions' not in edit['request'] and edit['request']['scenario']['price_rows'][0]['price_krw'] == 1200
+
+    restored = fresh()
+    view = c.store.command(restored['session_id'], {'operation': 'restore', 'operation_id': 'restore',
+                                                    'revision': restored['view']['revision'], 'request': saved})['view']
+    assert view['request']['p32_price_adoptions'] == saved['p32_price_adoptions']
+    assert view['request']['p32_price_adoption'] == saved['p32_price_adoption']
+    assert view['restore_verification']['items'] == [
+        {'kind': 'market_price', 'target': 'price_row', 'row_id': row_id, 'state': 'verified', 'reason': None}]
+
+    c.entry['_approved_adoption']['approval_ref'] = 'a-different-approval'
+    c.publish()
+    changed = fresh()
+    view = c.store.command(changed['session_id'], {'operation': 'restore', 'operation_id': 'restore',
+                                                   'revision': changed['view']['revision'], 'request': saved})['view']
+    assert 'p32_price_adoptions' not in view['request'] and 'p32_price_adoption' not in view['request']
+    assert view['request']['scenario']['price_rows'][0]['price_krw'] == 1200
+    assert view['restore_verification']['items'][0]['reason'] == 'market_approval_changed'
+
+    forged = deepcopy(saved)
+    forged['scenario']['price_rows'][0]['price_krw'] = 1300
+    c.entry['_approved_adoption']['approval_ref'] = 'synthetic-approval-for-test-only'
+    c.publish()
+    tampered = fresh()
+    view = c.store.command(tampered['session_id'], {'operation': 'restore', 'operation_id': 'restore',
+                                                    'revision': tampered['view']['revision'], 'request': forged})['view']
+    assert view['restore_verification']['items'][0]['reason'] == 'finance_target_row_unverified'
+    for field, value, reason in (('complex_count', 99, 'market_sample_changed'),
+                                 ('contract_window', ['2020-01-01', '2020-12-31'], 'market_sample_changed'),
+                                 ('unexpected', True, 'market_adoption_fields_unverified')):
+        altered = deepcopy(saved)
+        for record in (altered['p32_price_adoption'], altered['p32_price_adoptions'][row_id]):
+            record[field] = value
+        target = fresh()
+        view = c.store.command(target['session_id'], {'operation': 'restore', 'operation_id': 'restore',
+                                                      'revision': target['view']['revision'], 'request': altered})['view']
+        assert view['restore_verification']['items'][0]['reason'] == reason, field
+        assert 'p32_price_adoptions' not in view['request']

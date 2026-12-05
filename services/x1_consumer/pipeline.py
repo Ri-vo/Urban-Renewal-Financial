@@ -9,6 +9,49 @@ class ScreeningSnapshotChanged(ValueError):
     pass
 
 
+GEOGRAPHIC_METHOD = 'user_assumption_with_market_observation'
+
+
+def verify_saved_evidence(view, *, pf_loader=None, market_snapshot=None):
+    """저장본 복원(#317)의 대상별 근거 판정. 통과는 None, 실패는 사유 코드.
+
+    PF는 계산 전 재검증(validate_bound)과 같은 대상 판정을, 승인 시장가격은 적용된 근거 확인
+    (`verify_applied`)을 쓴다. 지도 기반 시장 관측 가정은 저장본에 조회 조건(market_query)이
+    없어 다시 확인할 수 없으므로 미확인으로 둔다.
+    """
+    from services.review_ui import pf_adoption
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    from services.market_intelligence.adoption import verify_applied
+    from .session import _price_adoptions
+    from .sessions import SessionError
+    pf = {}
+    for target, value in pf_adoption.bound_values(view):
+        try:
+            pf_adoption.validate_bound_target(view, target, value, loader=pf_loader or pf_adoption.lookup)
+            pf[target] = None
+        except SessionError as error:
+            pf[target] = error.code
+        except InventoryUnavailable:
+            pf[target] = 'pf_evidence_database_unavailable'
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pf[target] = 'pf_evidence_changed'
+    prices = {}
+    envelope = {'session_id': 'restore', 'event_version': 0, 'view': view}
+    for row_id, record in _price_adoptions(view['request']).items():
+        if not isinstance(record, dict) or record.get('row_id') != row_id:
+            prices[row_id] = 'market_adoption_row_mismatch'
+        elif record.get('method') == GEOGRAPHIC_METHOD:
+            prices[row_id] = 'market_observation_reverification_unsupported'
+        else:
+            try:
+                prices[row_id] = verify_applied(envelope, record, snapshot=market_snapshot)
+            except InventoryUnavailable:
+                prices[row_id] = 'market_snapshot_unavailable'
+            except (KeyError, TypeError, ValueError, ArithmeticError):
+                prices[row_id] = 'market_evidence_changed'
+    return {'pf': pf, 'prices': prices}
+
+
 class Pipeline(Session):
     """Server-owned B2 service plus one explicitly mapped, copied screening snapshot."""
     def __init__(self, response, request, mapping, screening_service, *, trusted_pf=False):
@@ -44,6 +87,10 @@ class Pipeline(Session):
 
     def edit(self, expected_revision, replacement):
         super().edit(expected_revision, replacement)
+        self._clear_screening()
+
+    def restore(self, expected_revision, saved, *, verify=None):
+        super().restore(expected_revision, saved, verify=verify or verify_saved_evidence)
         self._clear_screening()
 
     def adopt_pf(self, expected_revision, candidate):

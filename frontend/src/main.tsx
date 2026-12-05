@@ -34,7 +34,8 @@ import { RetainedConstructionEvidence } from './features/finance/RetainedConstru
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
-import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
+import { DecisionBrief, readReviewState, saveReview } from './features/decision-brief/DecisionBrief';
+import { RestoreVerificationNotice, restoreMessage, unverifiedRestoreItems } from './features/finance/RestoreVerification';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
 import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
@@ -46,7 +47,7 @@ import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/canvas.css';
 import './features/finance/workspace.css';
-import { recordProposalRun } from './features/deal-pipeline/pipeline';
+import { proposalRunNotice, recordProposalRun } from './features/deal-pipeline/pipeline';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
@@ -75,7 +76,7 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, onUnappliedChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
   liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
   const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
@@ -107,7 +108,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const id = sessionStorage.getItem(key + ':active'); if (id && /^[a-f0-9]{32}$/.test(id)) location.hash = '#/decision/policy/' + id;
     } catch { /* optional restoration */ } }
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
-  const [saved, setSaved] = useState(() => readReview(draftStorageKey));
+  const [storedReview] = useState(() => readReviewState(draftStorageKey));
+  const [saved, setSaved] = useState(() => storedReview.state === 'ok' || storedReview.state === 'version_mismatch' ? storedReview.inputs ?? null : null);
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
   const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
@@ -125,6 +127,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const [runHistoryNotice, setRunHistoryNotice] = useState('');
   const [calculating, setCalculating] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
   const [draftReset, resetDraft] = useState(0);
@@ -292,14 +295,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
-      const reply = await api.command(next, { operation: 'edit', request: restoredB });
+      const reply = await api.command(next, { operation: 'restore', request: restoredB });
       screeningTemplate.current = next.view;
       setScreeningTab('status');
       baseline.current = restoredA;
       baselinePlan.current = capturePlan(next, restoredA);
       publish(hideResult(reply), next);
       setSaved(null);
-      setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
+      setMessage(restoreMessage(reply.view.restore_verification));
     } catch (error) {
       await release(next);
       throw error;
@@ -329,10 +332,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           !sameInputContext(request, base.view.request)) {
         throw new ApiError('binding_mismatch');
       }
-      const current = retained ?? await calculateRun(await api.command(base, { operation: 'edit', request }), base.view);
+      const current = retained ?? await calculateRun(await api.command(base, { operation: 'restore', request }), base.view);
       const reply = await api.compare(current, alternative);
       setPair({ reply, baseline: current });
-      setMessage('기준안과 대안의 비교 결과를 확인하세요.');
+      const unverified = unverifiedRestoreItems(current.view.restore_verification).length;
+      setMessage('기준안과 대안의 비교 결과를 확인하세요.' + (unverified ? ` 기준안의 저장 근거 ${unverified}건은 다시 확인하지 못해 미확인 가정으로 계산했습니다.` : ''));
       return reply.comparison.state === 'comparable';
     } catch (error) {
       if (retained) setPair(null);
@@ -351,7 +355,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setFootprintDraft(null);
     if (reviewState.currentResult(reply) || reviewState.currentScopedResult(reply)) {
       setLastRun(reply);
-      if (proposalId) recordProposalRun(sessionStorage, proposalId, reply);
+      if (proposalId) setRunHistoryNotice(proposalRunNotice(recordProposalRun(sessionStorage, proposalId, reply)));
     }
   }
 
@@ -529,6 +533,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
   const switchDraftBlocked = draftBlocked || timingDraft;
   const switchBlocked = busy || switchDraftBlocked || needsRefresh;
+  useEffect(() => { onUnappliedChange?.(switchDraftBlocked); }, [switchDraftBlocked, onUnappliedChange]);
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
   const financeActive = page === 'finance' || page === 'reverse';
   const activeFinanceTab = page === 'reverse' ? 'scenario' : financeTab;
@@ -606,10 +611,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }}
       onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+    <RestoreVerificationNotice verification={session?.view.restore_verification} />
+    {runHistoryNotice && <p className="peak-notice peak-error" role="status">{runHistoryNotice}</p>}
     {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
         '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
+    {page !== 'atlas' && !session && (storedReview.state === 'version_mismatch' || (storedReview.state === 'corrupt' && !saved)) && <section className="card" role="status">
+      {storedReview.state === 'version_mismatch' ? <><h2>보관한 검토의 저장 형식 판본이 다릅니다</h2>
+        <p>이 탭의 보관 자료는 저장 형식 판본 {storedReview.version}입니다. 손상된 자료와는 다른 상태입니다.</p>
+        <p>{storedReview.inputs ? '입력 형식이 맞아 위에서 복원할 수 있습니다. 복원하면 사업지·원천 판본과 저장 근거를 서버가 다시 확인합니다.'
+          : '입력 형식이 이 화면과 달라 복원하지 않았습니다.'}</p></>
+        : <><h2>보관한 검토를 읽을 수 없습니다</h2><p>이 탭의 보관 자료가 손상되었거나 필요한 항목이 빠져 복원할 수 없습니다.</p></>}
+      <p>새 검토를 시작하면 이 탭의 보관 자료를 새 입력으로 덮어씁니다.</p></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}

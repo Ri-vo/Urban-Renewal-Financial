@@ -63,3 +63,31 @@ export function priceRowsState(request: ReviewRequest): PriceRowsState {
   if (!problems.length) return { kind: 'rows', rows };
   return { kind: 'invalid', problems };
 }
+
+export type PriceSummary =
+  | { kind: 'none' }
+  | { kind: 'invalid' }
+  | { kind: 'single'; price: number | null }
+  | { kind: 'weighted'; price: number; rows: number; units: number }
+  | { kind: 'multiple'; rows: number; min: number | null; max: number | null };
+
+/**
+ * 요약 화면용 분양가(#294). 한 행이면 그 행 가격, 여러 행이고 모든 행에 가격·세대수가 있으면
+ * 세대수 가중 평균 Σ(가격×세대수)/Σ세대수, 그렇지 않으면 평균을 만들지 않고 행 수·최저~최고만 준다.
+ * 가중 평균은 BigInt로 정확히 나눈 뒤 원 단위로 반올림한다(0.5원 이상 올림, 값은 모두 0 이상).
+ */
+export function priceSummary(request: ReviewRequest): PriceSummary {
+  const state = priceRowsState(request);
+  if (state.kind === 'empty') return { kind: 'none' };
+  if (state.kind === 'invalid') return { kind: 'invalid' };
+  const { rows } = state;
+  if (rows.length === 1) return { kind: 'single', price: rows[0].price_krw };
+  const prices = rows.flatMap(row => row.price_krw == null ? [] : [row.price_krw]);
+  const units = rows.reduce((sum, row) => sum + BigInt(row.units ?? 0), 0n);
+  if (prices.length === rows.length && rows.every(row => row.units != null) && units > 0n) {
+    const total = rows.reduce((sum, row) => sum + BigInt(row.price_krw!) * BigInt(row.units!), 0n);
+    return { kind: 'weighted', price: Number((total * 2n + units) / (units * 2n)), rows: rows.length, units: Number(units) };
+  }
+  return { kind: 'multiple', rows: rows.length,
+    min: prices.length ? Math.min(...prices) : null, max: prices.length ? Math.max(...prices) : null };
+}

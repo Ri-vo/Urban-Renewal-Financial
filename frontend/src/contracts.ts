@@ -157,6 +157,8 @@ const legalNoticeEvidence = z.object({
   }),
 });
 const projectObservation = z.object({
+  // 안정 업무 키(#294). 키 도입 전에 적재된 기록에는 없다.
+  field: id.optional(),
   label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
@@ -400,6 +402,15 @@ const screening = z.looseObject({
   result: z.looseObject({ threshold: z.string().nullable() }).nullable(),
 }).refine(s => s.result === null || (s.rule_scope.activation !== undefined &&
   (s.rule_scope.activation === 'synthetic' || s.result.threshold === null)));
+export const restoreVerificationSchema = z.object({
+  revision: version,
+  items: z.array(z.object({
+    kind: z.enum(['pf', 'market_price']),
+    target: z.enum(['opening_debt', 'loan_limit', 'interest_rate', 'maturity', 'price_row']),
+    row_id: z.string().nullable(), state: z.enum(['verified', 'unverified']), reason: z.string().nullable(),
+  })),
+});
+export type RestoreVerification = z.infer<typeof restoreVerificationSchema>;
 export const viewSchema = z.looseObject({
   contract_version: z.literal('x1-session-candidate-1'),
   revision: version, request_sequence: counter, snapshot_id: snapshot,
@@ -415,6 +426,7 @@ export const viewSchema = z.looseObject({
   actual_project_verified: z.literal(false),
   claim_boundary: claimSchema,
   finance_safety: financeSafetySchema,
+  restore_verification: restoreVerificationSchema.optional(),
 }).refine(view => (
   view.snapshot_id === view.source.snapshot_id && view.snapshot_id === view.mapping.snapshot_id &&
   view.source_state === view.source.state && view.mode === view.source.mode &&
@@ -481,6 +493,8 @@ export type Session = z.infer<typeof sessionSchema>;
 export type Comparison = z.infer<typeof comparisonSchema>;
 export type Command =
   | { operation: 'edit'; request: ReviewRequest }
+  // 저장본 복원(#317): edit와 같되 서버가 저장된 PF·시장 근거를 대상별로 다시 확인한다.
+  | { operation: 'restore'; request: ReviewRequest }
   | { operation: 'attach_screening'; input: Record<string, unknown>; rule_id: string; mapping: Record<string, unknown> }
   | { operation: 'undo' | 'begin' | 'calculate' }
   | { operation: 'complete' | 'cancel'; job_id: string };

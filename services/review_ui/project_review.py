@@ -82,6 +82,22 @@ def regional_project_evidence(selected, catalog_id):
                 assumptions={} if linked else regional_assumptions(record))
 
 
+def snapshot_source(source):
+    """snapshot 해시용 사본. 관측 행의 안정 업무 키 `field`(#294)는 해시 도입 뒤에 붙은 식별자라 뺀다.
+
+    키를 넣은 채 해시하면 같은 기록의 snapshot_id가 바뀌어 기존 저장본 복원이
+    `source_snapshot_changed`로 깨진다. 행의 값·출처·판본은 그대로 해시에 남는다.
+    """
+    project = source.get('project_review') or {}
+    if not any('field' in row for group in ('spatial', 'finance') for row in project.get(group) or []):
+        return source
+    copied = deepcopy(source)
+    for group in ('spatial', 'finance'):
+        copied['project_review'][group] = [{key: value for key, value in row.items() if key != 'field'}
+                                           for row in copied['project_review'][group]]
+    return copied
+
+
 def inspect_project(catalog_id):
     if not isinstance(catalog_id, str) or not CATALOG_ID.fullmatch(catalog_id):
         raise SessionError('invalid_project_review_query')
@@ -171,7 +187,7 @@ def inspect_project(catalog_id):
                   project_review=project, limitations=[
                       'Dated project records; current approval, parcel membership and financing terms are unverified.'])
     legal = fields.get('legal_notice_evidence')
-    source['snapshot_id'] = digest(dict(source=source, legal_evidence=legal, request=snapshot_request))
+    source['snapshot_id'] = digest(dict(source=snapshot_source(source), legal_evidence=legal, request=snapshot_request))
     # Supplemental identification is not an approved financial input and does not
     # alter the historically pinned review source snapshot or existing sessions.
     from .identification import project_relationships

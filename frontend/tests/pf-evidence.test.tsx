@@ -61,3 +61,25 @@ test('PF schedule indicator sends explicit dates to the shared MB1-backed endpoi
  assert.equal((await api.pfScheduleRisk('2026-06-30','2026-07-01')).status,'review_required');
  assert.match(called,/schedule-risk\?/);assert.match(called,/bridge_maturity=2026-06-30/);
 });
+
+test('#305 empty PF pages explain no evidence, no match and page exhaustion without clearing received rows',async()=>{
+ Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true}); let renderer:ReactTestRenderer;
+ const second={...row,observation_id:'b'.repeat(64)};
+ const pages:any[]=[{...result,items:[]},{...result,status:'no_disclosure_evidence',items:[],empty_reason:'no_evidence'},
+  {...result,status:'no_disclosure_evidence',items:[],empty_reason:'no_match'},{...result,items:[row,second],next_offset:30},
+  {...result,status:'no_disclosure_evidence',items:[],next_offset:null,empty_reason:'page_exhausted'}];
+ const api={pfSite:async()=>pages.shift(),pfEvents:async()=>pages.shift(),pfSearch:async()=>pages.shift(),pfDisclosure:async()=>result,pfFacility:async()=>result} as any;
+ await act(async()=>{renderer=create(<PfEvidenceSearch api={api} siteId="site" readOnly disabled={false}/>);});
+ const click=async(text:string)=>act(async()=>{await renderer!.root.findAllByType('button').find(x=>x.children.includes(text))!.props.onClick();});
+ const status=()=>renderer!.root.findAll(x=>x.type==='p'&&x.props.role==='status')[0].children.join('');
+ await click('연결 근거 조회'); assert.equal(status(),'해당 범위에서 공시 관측을 찾지 못했습니다.');
+ await click('연결 근거 조회'); assert.match(status(),/적재된 PF 공시 관측이 없습니다/);
+ await click('연결 근거 조회'); assert.match(status(),/조건에 맞는 공시 관측을 찾지 못했습니다/);
+ const rows=()=>renderer!.root.findAllByType('button').filter(x=>x.children.includes('공시의 다른 조건')).length;
+ await click('연결 근거 조회'); assert.equal(rows(),2);
+ await click('더 보기');
+ assert.match(status(),/더 불러올 공시 관측이 없습니다/);
+ assert.equal(rows(),2);
+ assert.equal(renderer!.root.findAllByType('button').some(x=>x.children.includes('더 보기')),false);
+ await act(async()=>renderer!.unmount());
+});

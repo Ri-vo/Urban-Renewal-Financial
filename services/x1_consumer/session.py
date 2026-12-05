@@ -442,7 +442,16 @@ class Session:
         """Apply a server-resolved R1-R3 cost or duration benchmark adoption."""
         self._check(expected_revision)
         replacement = deepcopy(replacement)
-        self._record_edit(replacement, scenario_only=False)
+        if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
+            raise ValueError('plan_identity_not_editable')
+        plan_changed = replacement['plan'] != self.request['plan']
+        if plan_changed:
+            replacement['plan']['version'] = self.request['plan']['version'] + 1
+        else:
+            replacement['plan']['version'] = self.request['plan']['version']
+        replacement['scenario']['plan_version'] = replacement['plan']['version']
+        replacement['scenario']['version'] = self.request['scenario']['version'] + 1
+        self._record_edit(replacement, scenario_only=not plan_changed)
 
     def _invalidate_calculation(self):
         self.revision += 1

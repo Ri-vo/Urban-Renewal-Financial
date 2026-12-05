@@ -272,16 +272,24 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(rec['duration']['classification'], 'supported_benchmark')
 
         # 3. Adopt cost benchmark via server-owned command (clears p33_construction_total, sets total_gfa_m2 & vat excluded)
+        pre_cost_plan_ver = pipeline.view()['request']['plan']['version']
+        pre_cost_scen_ver = pipeline.view()['request']['scenario']['version']
         cost_req = build_cost_adoption_request(pipeline.view()['request'], rec, percentile='p50')
         self.assertNotIn('p33_construction_total', cost_req)
         self.assertEqual(cost_req['scenario']['construction_rate_krw_m2'], '2667401')
         self.assertEqual(cost_req['plan']['construction_basis'], 'total_gfa_m2')
         self.assertEqual(cost_req['budget']['base_evidence']['construction']['vat_basis'], 'excluded')
         pipeline.adopt_construction_benchmark(pipeline.revision, cost_req)
+        after_cost = pipeline.view()['request']
+        self.assertEqual(after_cost['scenario']['version'], pre_cost_scen_ver + 1)
+        self.assertEqual(after_cost['scenario']['plan_version'], after_cost['plan']['version'])
+        # If construction_basis changed, plan.version increments; if already total_gfa_m2, plan.version stays unchanged.
+        expected_plan_ver = pre_cost_plan_ver + (1 if cost_req['plan'] != pipeline.history[-1][0]['plan'] else 0)
+        self.assertEqual(after_cost['plan']['version'], expected_plan_ver)
 
         # 4. Adopt duration benchmark via server-owned command -> preserves existing weights & keeps new months unknown
-        old_periods = list(cost_req['scenario']['periods'])
-        old_payment_weights = list(cost_req['scenario']['payment_weights'])
+        old_periods = list(after_cost['scenario']['periods'])
+        old_payment_weights = list(after_cost['scenario']['payment_weights'])
         dur_req = build_duration_adoption_request(
             pipeline.view()['request'],
             rec,
@@ -296,6 +304,10 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(added_row['debt_draw']['status'], 'unknown')
         self.assertIsNone(added_row['debt_draw']['value'])
         pipeline.adopt_construction_benchmark(pipeline.revision, dur_req)
+        after_dur = pipeline.view()['request']
+        self.assertEqual(after_dur['plan']['version'], after_cost['plan']['version'])
+        self.assertEqual(after_dur['scenario']['version'], after_cost['scenario']['version'] + 1)
+        self.assertEqual(after_dur['scenario']['plan_version'], after_dur['plan']['version'])
 
         # 5. Explicitly complete unknown monthly inputs (without undoing duration adoption) & recalculate
         completed_req = deepcopy(pipeline.view()['request'])
@@ -389,11 +401,31 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertIn('cost', after_manual_dur.get('construction_benchmark') or {})
         self.assertNotIn('duration', after_manual_dur.get('construction_benchmark') or {})
 
-        # Undo restores duration provenance & construction_end
+        # Undo restores duration provenance & construction_end with consistent versions
         pipeline.undo(pipeline.revision)
         undone_dur = pipeline.view()['request']
         self.assertIn('duration', undone_dur['construction_benchmark'])
         self.assertEqual(undone_dur['project_schedule']['construction_end'], dur_req['project_schedule']['construction_end'])
+        self.assertEqual(undone_dur['scenario']['plan_version'], undone_dur['plan']['version'])
+
+        # 8. Cost adoption when plan.construction_basis changes increments plan.version & scenario.version, and Undo restores
+        basis_req = deepcopy(pipeline.view()['request'])
+        basis_req['plan']['construction_basis'] = 'explicit'
+        basis_req['plan']['construction_basis_area_m2'] = '10000'
+        pipeline.edit(pipeline.revision, basis_req)
+        pre_p_ver = pipeline.view()['request']['plan']['version']
+        pre_s_ver = pipeline.view()['request']['scenario']['version']
+        re_cost_req = build_cost_adoption_request(pipeline.view()['request'], rec, percentile='p50')
+        pipeline.adopt_construction_benchmark(pipeline.revision, re_cost_req)
+        adopted_with_plan_change = pipeline.view()['request']
+        self.assertEqual(adopted_with_plan_change['plan']['version'], pre_p_ver + 1)
+        self.assertEqual(adopted_with_plan_change['scenario']['plan_version'], pre_p_ver + 1)
+        self.assertEqual(adopted_with_plan_change['scenario']['version'], pre_s_ver + 1)
+        pipeline.undo(pipeline.revision)
+        undone_plan_change = pipeline.view()['request']
+        self.assertEqual(undone_plan_change['plan']['construction_basis'], 'explicit')
+        self.assertEqual(undone_plan_change['plan']['version'], pre_p_ver + 2)
+        self.assertEqual(undone_plan_change['scenario']['plan_version'], undone_plan_change['plan']['version'])
 
 
 if __name__ == '__main__':

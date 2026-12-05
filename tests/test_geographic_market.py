@@ -9,6 +9,7 @@ from services.market_intelligence import geographic
 from services.x1_consumer.comparison import compare
 from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.sessions import SessionStore
+from services.x1_consumer.sessions import SessionError
 from tests.test_p32_adoption import post
 
 
@@ -101,3 +102,94 @@ def test_user_assumption_without_official_identity_preserves_scope_and_undo(monk
     undone = store.command(sid, dict(operation='undo', revision=applied['view']['revision'], operation_id='undo-geo'))
     assert undone['view']['request']['scenario']['price_rows'] == view['request']['scenario']['price_rows']
     assert 'p32_price_adoption' not in undone['view']['request']
+
+
+# ---- #299: 다층 유형의 지정 행 채택 ------------------------------------------------------
+# 손계산 기준: S60 40세대 = 1층 10세대(1,000원) + 2층 30세대(1,100원), S85 50세대(1,200원) 한 행.
+# 2층 행만 시장 가정 1,350원 채택 → S60 일반분양 = 10×1,000 + 30×1,350 = 50,500
+# (채택 전 10×1,000 + 30×1,100 = 43,000), S85는 50×1,200 = 60,000 그대로.
+from services.market_intelligence.geographic_adoption import evaluate
+from services.x1_consumer.pipeline import Pipeline
+from services.x1_consumer.session import calculate, binding
+
+GEO_VERSION = 'c' * 64
+GEO_OBSERVATION = dict(id='11530:202610:1:9', price_krw=900, exclusive_m2='60', date='2026-10-20')
+GEO_PACKET = dict(analysis=dict(sample_version=GEO_VERSION, observations=[GEO_OBSERVATION],
+                                period=['2025-11-01', '2026-10-31']),
+                  filters={'scope': 'district'}, context={'region': '서울특별시 구로구'}, districts=['11530'],
+                  sources={'transactions': {'edition_id': geographic.SOURCES['transactions']}}, parcel_editions={})
+
+
+def multifloor_request(template, floor_units=(10, 30), s60_units=40):
+    request = deepcopy(template.request)
+    a = dict(request['plan']['products'][0], units=s60_units)
+    b = dict(a, type_id='S85', units=50, private_m2='85', common_m2='40', supply_m2='125', contract_m2='125')
+    request['plan']['products'] = [a, b]
+    request['scenario']['price_rows'] = [
+        dict(row_id='S60-1F', type_id='S60', floor='1층', units=floor_units[0], price_krw=1000),
+        dict(row_id='S60-2F', type_id='S60', floor='2층', units=floor_units[1], price_krw=1100),
+        dict(row_id='S85-1', type_id='S85', floor='전체', units=50, price_krw=1200)]
+    return request
+
+
+def geo_preview(request, row_id, price=1350, revision=0):
+    envelope = {'session_id': 'geo-multifloor', 'event_version': 0, 'view': {'revision': revision, 'request': request}}
+    values = dict(market_query='region=서울+구로구', observation_id=GEO_OBSERVATION['id'], sample_version=GEO_VERSION,
+                  row_id=row_id, price_krw=price, scenario_id=request['scenario']['scenario_id'],
+                  event_version=0, revision=revision)
+    return evaluate(envelope, values, deepcopy(GEO_PACKET))
+
+
+def sale_total(request):
+    result = calculate(request, binding(request))
+    return next(line['economic_total'] for line in result['lines'] if line['id'] == 'general_sale')
+
+
+def test_multifloor_type_adopts_only_the_selected_floor_row():
+    template = build_pipeline(calculate=False)
+    request = multifloor_request(template)
+    pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+    before = deepcopy(pipeline.request)
+    assert sale_total(before) == 10 * 1000 + 30 * 1100 + 50 * 1200 == 103_000
+    preview = geo_preview(pipeline.request, 'S60-2F', revision=pipeline.revision)
+    assert preview['state'] == 'eligible'
+    candidate = preview['candidate']
+    assert candidate['row_id'] == 'S60-2F' and candidate['previous_price_krw'] == 1100
+    pipeline.adopt_market_price(pipeline.revision, candidate)
+    after = pipeline.request
+    rows = {row['row_id']: row for row in after['scenario']['price_rows']}
+    assert rows['S60-2F']['price_krw'] == 1350
+    # 같은 유형의 다른 층 행과 다른 유형 행은 가격·세대수·라벨이 그대로다(자동 전파 없음).
+    assert rows['S60-1F'] == before['scenario']['price_rows'][0]
+    assert rows['S85-1'] == before['scenario']['price_rows'][2]
+    assert set(after['p32_price_adoptions']) == {'S60-2F'}
+    assert after['plan'] == before['plan']
+    assert sale_total(after) == 10 * 1000 + 30 * 1350 + 50 * 1200 == 110_500
+    # 1층 행을 이어서 채택해도 2층 행의 근거는 남는다.
+    pipeline.adopt_market_price(pipeline.revision, geo_preview(pipeline.request, 'S60-1F', 1250, pipeline.revision)['candidate'])
+    assert set(pipeline.request['p32_price_adoptions']) == {'S60-1F', 'S60-2F'}
+    assert sale_total(pipeline.request) == 10 * 1250 + 30 * 1350 + 50 * 1200 == 113_000
+    pipeline.undo(pipeline.revision)
+    assert set(pipeline.request['p32_price_adoptions']) == {'S60-2F'}
+
+
+@pytest.mark.parametrize('floor_units', [(10, 20), (10, None), (0, 40), (10, True)])
+def test_multifloor_type_rejects_unverified_floor_split(floor_units):
+    # 10+20≠40, 미확정(null), 대상이 아닌 행 0세대 + 대상 40, bool은 세대수가 아니다.
+    request = multifloor_request(build_pipeline(calculate=False), floor_units)
+    target = 'S60-2F' if floor_units != (0, 40) else 'S60-1F'
+    with pytest.raises(SessionError) as error:
+        geo_preview(request, target)
+    assert error.value.code == 'finance_target_row_unverified'
+
+
+def test_single_row_type_keeps_the_units_rule_and_other_types_are_excluded():
+    template = build_pipeline(calculate=False)
+    request = multifloor_request(template)
+    # S85는 한 행 50세대 = product 50 → 채택 가능. S60 행들(40)은 S85 합에 들어가지 않는다.
+    assert geo_preview(request, 'S85-1')['candidate']['row_id'] == 'S85-1'
+    mismatch = deepcopy(request)
+    mismatch['plan']['products'][1]['units'] = 60
+    with pytest.raises(SessionError) as error:
+        geo_preview(mismatch, 'S85-1')
+    assert error.value.code == 'finance_target_row_unverified'

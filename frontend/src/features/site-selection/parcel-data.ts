@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { parcelProjection } from './parcel-projection';
 
-const pnu = z.string().regex(/^(?:11|41)\d{8}[12]\d{8}$/);
+const pnu = z.string().regex(/^\d{10}[12]\d{8}$/);
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const rings = z.array(z.array(point).min(4)).min(1);
 const geometry = z.discriminatedUnion('type', [
@@ -37,6 +37,8 @@ const search = collection.extend({
     'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
   candidates: z.array(z.object({ road_address: z.string(), lot_address: z.string().default(''),
     pnu: pnu.nullable().catch(null), different_road: z.boolean() })).default([]),
+  administrative_lookup: z.object({ requested_pnu: pnu, matched_pnu: pnu, effective_date: z.string(),
+    basis: z.literal('legal_dong_code_change') }).optional(),
 });
 const candidate = collection.extend({
   state: z.literal('ok'), queried_site_id: z.string(), membership,
@@ -107,7 +109,9 @@ export async function searchParcels(q: string, signal: AbortSignal) {
 export async function resolvePnu(id: string, signal: AbortSignal) {
   pnu.parse(id);
   const resolved = await get('address-search', { pnu: id }, search, signal);
-  if (resolved.features.some(feature => feature.properties.pnu !== id)) throw Error('atlas_address_identity_mismatch');
+  const change = resolved.administrative_lookup;
+  const expected = change?.requested_pnu === id ? change.matched_pnu : id;
+  if (resolved.features.some(feature => feature.properties.pnu !== expected)) throw Error('atlas_address_identity_mismatch');
   return resolved;
 }
 

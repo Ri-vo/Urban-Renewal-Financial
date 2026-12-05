@@ -327,6 +327,9 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
             baseline=0, alternative=totals(rows)['maximum_cash_deficit'],
             delta=totals(rows)['maximum_cash_deficit'], reason=None)
         assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=totals(rows)['first_shortfall'])
+        assert point['metrics']['first_shortfall_status'] == dict(
+            baseline='no_shortfall',
+            alternative='no_shortfall' if totals(rows)['first_shortfall'] is None else 'shortfall')
         assert point['metrics']['project_profit'] == dict(
             baseline=None, alternative=None, delta=None, reason='partial_coverage')
     assert store.get(sid) == session
@@ -484,6 +487,9 @@ def test_real_07_missing_is_not_zero(mode, reason):
             assert point['metrics']['maximum_cash_deficit'] == absent
             assert point['metrics']['project_profit']['alternative'] is None
             assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=None)
+            # #354: the same nulls mean "not calculated", which the status field states explicitly.
+            assert point['metrics']['first_shortfall_status'] == dict(
+                baseline='not_calculated', alternative='not_calculated')
             assert point['metrics']['revenue'] == dict(baseline=SALE, alternative=SALE, delta=0, reason=None)
         if mode == 'cost':
             assert cost['metrics']['cost_before_finance'] == rate['metrics']['cost_before_finance'] == absent

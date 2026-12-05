@@ -66,6 +66,9 @@ def test_one_field_per_independent_run(axis, value, control, profit, maximum, fi
     assert point['metrics']['project_profit']['alternative'] == profit
     assert point['metrics']['maximum_cash_deficit']['alternative'] == maximum
     assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': first}
+    # #354: a null month is a calculated series without a shortage here, not an uncalculated one.
+    assert point['metrics']['first_shortfall_status'] == {
+        'baseline': 'no_shortfall', 'alternative': 'no_shortfall' if first is None else 'shortfall'}
     assert store.get(sid) == a
     with pytest.raises(SessionError, match='no_undo_history'):
         command(store, sid, 'undo')
@@ -104,6 +107,7 @@ def test_construction_cost_plus_ten_percent_uses_the_baseline_pricing_basis(basi
     # Month-end cash 10+110-(200+319)+300-3+100 = -2, then 125, 134 -> largest deficit 2 in 2026-11.
     assert point['metrics']['maximum_cash_deficit'] == dict(baseline=0, alternative=2, delta=2, reason=None)
     assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': '2026-11'}
+    assert point['metrics']['first_shortfall_status'] == {'baseline': 'no_shortfall', 'alternative': 'shortfall'}
     assert point['monthly_deficits'] == [{'month': '2026-11', 'cash_deficit': 2},
                                          {'month': '2026-12', 'cash_deficit': 0},
                                          {'month': '2027-01', 'cash_deficit': 0}]
@@ -191,6 +195,9 @@ def test_existing_coverage_and_semantic_suppression(mode):
         assert point['metrics']['revenue']['alternative'] is not None
         assert point['metrics']['maximum_cash_deficit']['alternative'] is None
         assert point['monthly_deficits'] == []
+        assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': None}
+        assert point['metrics']['first_shortfall_status'] == {'baseline': 'not_calculated',
+                                                              'alternative': 'not_calculated'}
         assert group['boundary_candidate'] is None
         return
     assert point['metrics']['project_profit'] == dict(baseline=None, alternative=None, delta=None,

@@ -41,18 +41,23 @@ const run = z.strictObject({
 export const riskBaselineSchema = z.strictObject({
   session_id: id, event_version: counter, run_id: hash, run,
 });
+const shortfallStatus = z.enum(['shortfall', 'no_shortfall', 'not_calculated']);
+export type ShortfallStatus = z.infer<typeof shortfallStatus>;
+export const riskMetricsSchema = z.strictObject({
+  project_profit: metricSchema, maximum_cash_deficit: metricSchema,
+  revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
+  finance_cost: metricSchema.optional(), peak_debt_before_repayment: metricSchema.optional(),
+  first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
+  // #354: optional so responses from servers without it still parse.
+  first_shortfall_status: z.strictObject({ baseline: shortfallStatus, alternative: shortfallStatus }).optional(),
+});
 const pointInput = {
   value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year', 'KRW']),
 };
 const point = z.discriminatedUnion('state', [
   z.strictObject({
     ...pointInput, state: z.literal('calculated'), reason: z.null(), run_id: hash, run,
-    metrics: z.strictObject({
-      project_profit: metricSchema, maximum_cash_deficit: metricSchema,
-      revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
-      finance_cost: metricSchema.optional(), peak_debt_before_repayment: metricSchema.optional(),
-      first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
-    }),
+    metrics: riskMetricsSchema,
     monthly_deficits: z.array(z.strictObject({ month, cash_deficit: counter })),
   }),
   z.strictObject({
@@ -156,6 +161,15 @@ export function riskTargetMatches(group: Pick<RiskGroup, 'row_id' | 'target_row'
   return expected !== undefined && group.target_row.row_id === expected;
 }
 
+type Sides<T> = { baseline: T; alternative: T };
+
+/** #354: an optional status must agree with its month and with whether that series was calculated. */
+export function shortfallStatusMatches(months: Sides<string | null>, status: Sides<ShortfallStatus> | undefined,
+  calculated: Sides<boolean>) {
+  return !status || (['baseline', 'alternative'] as const).every(side => status[side] ===
+    (!calculated[side] ? 'not_calculated' : months[side] === null ? 'no_shortfall' : 'shortfall'));
+}
+
 export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, session: Session, request: RiskRequest) {
   if (!matchesRiskBaseline(baseline, session) || !same(group.baseline, baseline) ||
       group.operation_id !== request.operation_id || group.variable !== request.variable || !same(group.goal, request.goal) ||
@@ -175,11 +189,13 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
     }
     if (point.state !== 'calculated') return true;
     const { run, metrics, monthly_deficits } = point;
-    const { project_profit, maximum_cash_deficit, first_shortfall_month } = metrics;
+    const { project_profit, maximum_cash_deficit, first_shortfall_month, first_shortfall_status } = metrics;
+    const statusValid = shortfallStatusMatches(first_shortfall_month, first_shortfall_status,
+      { baseline: result.periods !== null, alternative: monthly_deficits.length > 0 });
     const partial = baseline.run.comparison_basis.coverage === 'partial';
     const profitValid = partial ? project_profit.reason === 'partial_coverage' :
       validDelta(project_profit, result.economics?.project_profit ?? null);
-    return point.baseline_value !== null &&
+    return point.baseline_value !== null && statusValid &&
       fixedBinding.every(key => run.binding[key] === baseline.run.binding[key]) &&
       same(run.mapping, baseline.run.mapping) && run.source_mode === baseline.run.source_mode &&
       run.source_snapshot === baseline.run.source_snapshot && same(run.comparison_basis, baseline.run.comparison_basis) &&

@@ -193,6 +193,16 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 
 `sale_price` varies one price row: the one named by `row_id`, or the first row when it is omitted (earlier clients keep that behavior). Other rows, including other floors of the same type, stay unchanged. An absent or duplicated row, or one without a positive integer unit count, yields `not_calculable` points with `risk_target_row_unavailable` and no numbers. The group echoes `row_id` (null when omitted) and `target_row` (`row_id`, `type_id`, `floor`, `units`, or null). The baseline reference and `comparison_basis` do not carry the row, since they are shared with P33 and Fixed Stress and gate A/B. The client offers a row choice (type, floor, units) when there are two or more rows, rejects a group whose row differs from the request, and drops the shown result when the choice changes.
 
+**Partial baselines.** Since aa2821f, a Run with `status='blocked_missing_inputs'` is accepted as a Risk baseline when its `scoped_metrics` is not empty (`comparison._view_blocker`). Its calculated points carry whichever of `revenue`, `cost_before_finance`, `finance_cost` and `peak_debt_before_repayment` can be computed. `monthly_deficits` is `[]`. `maximum_cash_deficit` and `project_profit` are null and carry a reason. A missing input is never treated as zero. A point for which none of those four values can be computed is `not_calculable` with `missing_financial_inputs`. A Run without `scoped_metrics`, such as one with unsupported inputs or with a semantic error in complete inputs, is still rejected with `risk_baseline_not_calculable`. Whether partial Runs with a semantic error should be blocked across Risk, P33, P35 and Fixed Stress is an open question (#296).
+
+**First shortfall status (#354).** A month of null in `metrics.first_shortfall_month` can mean either "calculated, with no shortfall" or "not calculated". A calculated point therefore also carries `metrics.first_shortfall_status` with `baseline` and `alternative`. Each takes one of three values:
+
+- `shortfall`: the month is set.
+- `no_shortfall`: the monthly series was calculated and no month has `cash_deficit > 0`.
+- `not_calculated`: that Run is `blocked_missing_inputs`, so no monthly series exists.
+
+`first_shortfall_month` keeps its shape and values, so consumers that read only it are unaffected. The new field is additive, and the bundled client accepts replies with or without it. When present, the client checks it against the month and against whether each series was calculated (`shortfallStatusMatches`), and shows "미산정" (not calculated) for `not_calculated` instead of "부족 없음" (no shortfall). Fixed Stress and sales timing compute only on fully calculated Runs, so a null `first_shortfall_month` there always means no shortfall.
+
 `construction_cost` follows the baseline's own pricing basis. With an explicit `p33_construction_total` the point unit is `KRW` and values are whole-KRW totals; otherwise it remains the `KRW/m2` rate. The two bases are never combined in one request.
 
 ### Finance 지표의 독립 보존과 차단 원인 (#295·#296·#298·#302, 추가 필드)
@@ -207,7 +217,7 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 
 ### Fixed Gocheok 4 R5 example
 
-Create an offline session with `POST /api/x1/sessions` and `{"case":"r5_gocheok_hybrid"}`, then calculate with the normal session command before requesting a Risk baseline. This opt-in example uses the pinned R5 input and a production semantic declaration for the partial scenario. Standard Recorded selection uses the existing single-row assumption model.
+Create an offline session with `POST /api/x1/sessions` and `{"case":"r5_gocheok_hybrid"}`, then calculate with the normal session command before requesting a Risk baseline. This opt-in example uses the pinned R5 input and a production semantic declaration for the partial scenario. Standard Recorded selection no longer fills in synthetic assumptions (see Analysis initialization B-1). It starts from unconfirmed values: `scenario.price_rows` is null, and `budget.base_evidence.general_sale` has status `unknown`, `source_ref` `catalog-only` and the note `No model input supplied.`. The user must enter inputs before a Risk baseline exists, and no R5 values are imported (#354).
 
 The fixed example returns HTTP 400 with `r5_fixed_source_or_scope_changed` if the input or archived binding differs from the pinned case, or `r5_fixed_source_unavailable` if the required fixture cannot be read. The fixed example retains partial coverage, null project profit and unverified Site identity.
 

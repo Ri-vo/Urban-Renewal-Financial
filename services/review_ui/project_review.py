@@ -302,6 +302,8 @@ def inspect_project(catalog_id):
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)
+    from .project_regulatory_evaluation import evaluate_project_regulations
+    project['regulatory_evaluations'] = evaluate_project_regulations(source)
     return dict(contract_version='review-source-1', fixture_case='recorded', simulated=False,
                 response=source, view=source_view(source), financial_mapping_verified=False), request
 

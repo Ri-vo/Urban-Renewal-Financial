@@ -126,6 +126,14 @@ class ReviewUiTests(unittest.TestCase):
         initial = first['view']['request']
         first_screening = first['view']['screening_input']
         regulatory = g['regulatory_evidence']
+        evaluations = g['regulatory_evaluations']
+        self.assertEqual(first['view']['source']['project_review']['regulatory_evaluations'], evaluations)
+        self.assertEqual(evaluations['binding']['evidence_digest'], regulatory['binding']['evidence_digest'])
+        self.assertEqual(evaluations['binding']['status'], 'verified')
+        self.assertEqual(evaluations['legal_status'], 'needs_expert')
+        self.assertTrue(any(row['arithmetic']['arithmetic_status'] == 'matches_published'
+                            for row in evaluations['ratios']['BCR']['observations']))
+        self.assertEqual(s['regulatory_evaluations']['ratios']['FAR']['status'], 'observed')
         self.assertEqual(regulatory['binding']['catalog_id'], g['catalog_id'])
         self.assertEqual(regulatory['binding']['source_snapshot'], gocheok['snapshot_id'])
         self.assertEqual(regulatory['binding']['official_project_id'], g['official_project_id'])

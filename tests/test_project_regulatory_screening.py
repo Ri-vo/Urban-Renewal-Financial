@@ -240,3 +240,114 @@ def test_representative_and_schedule_queries_preserve_distinct_geometry_and_fail
     assert [r['source_record'] for r in zoning[1]['references']] == ['lot', 'revision']
     assert zoning[1]['references'][0]['parcel_sha256'] == 'a' * 64
     assert zoning[2]['references'][0]['source_record'] == 'outside-inventory'
+
+
+def test_regulatory_layers_derive_independent_states_and_keep_query_evidence():
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+
+    item = project()
+    query = dict(coverage='full', dataset_edition='published-edition', source_url=SOURCE,
+                 project_coverage='partial', scope='reference_point', references=[{'scope': 'reference_point'}])
+    bind(item, {'planning': [
+        query | dict(layer='LT_C_UQ111', status='spatial_reference', matches=[{'provider_id': 'zone'}]),
+        query | dict(layer='LT_C_UQ121', status='no_match', matches=[]),
+        query | dict(layer='LT_C_UQ123', status='partial', matches=[], coverage='partial',
+                     partial_reasons=['outside_dataset_footprint']),
+        query | dict(layer='LT_C_UPISUQ161', status='unavailable', matches=[], coverage='unknown',
+                     reason='planning_edition_unavailable'),
+    ]})
+    result = evaluate_project_regulations(selected_source(item))
+    spatial = result['spatial']
+    assert {key: layer['status'] for key, layer in spatial.items()} == {
+        'LT_C_UQ111': 'confirmed_observation', 'LT_C_UQ121': 'verified_absence',
+        'LT_C_UQ123': 'partial_coverage', 'LT_C_UPISUQ161': 'source_failure',
+    }
+    assert spatial['LT_C_UQ121']['project_coverage'] == 'partial'
+    assert spatial['LT_C_UQ121']['queries'][0]['dataset_edition'] == 'published-edition'
+    assert spatial['LT_C_UQ123']['reasons'] == ['outside_dataset_footprint', 'project_extent_unverified']
+    assert result['ratios']['BCR']['status'] == 'missing_evidence'
+
+
+def test_spatial_partial_and_binding_failure_do_not_erase_independent_diagnostics():
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+
+    item = project()
+    full = dict(layer='LT_C_UQ111', status='no_match', matches=[], coverage='full', dataset_edition='plan',
+                scope='reference_parcel', references=[{'scope': 'reference_parcel'}], project_coverage='partial')
+    missing = full | dict(status='missing', coverage='unknown', reason='schedule_parcel_geometry_missing')
+    bind(item, {'planning': [full, missing, missing | dict(layer='LT_C_UQ123', status='edition_mismatch',
+                                                           reason='parcel_selection_stale')]})
+    result = evaluate_project_regulations(selected_source(item))
+    assert result['spatial']['LT_C_UQ111']['status'] == 'partial_coverage'
+    assert [q['status'] for q in result['spatial']['LT_C_UQ111']['queries']] == [
+        'verified_absence', 'missing_evidence']
+    assert result['spatial']['LT_C_UQ123']['status'] == 'binding_conflict'
+    item['regulatory_evidence']['binding']['source_snapshot'] = 'other-snapshot'
+    result = evaluate_project_regulations(selected_source(item))
+    assert result['binding']['status'] == 'source_snapshot_mismatch'
+    assert all(row['status'] == 'binding_conflict' and row['queries'] == []
+               for row in result['spatial'].values())
+    del item['regulatory_evidence']
+    assert evaluate_project_regulations(selected_source(item))['binding']['status'] == 'missing'
+
+
+def test_notice_diagnostic_uses_same_edition_legal_areas_only():
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+
+    item = project()
+    item['notices'] = [notice('older', '2020-01-01', 'c', site_area_m2='100', far_counted_gfa_m2='800'),
+                       notice('later', '2025-01-01', site_area_m2='100', building_footprint_m2='20',
+                              gross_floor_area_m2='800', building_coverage_ratio_pct='20.00',
+                              floor_area_ratio_pct='300.00')]
+    bind(item, {'administrative_notices': notice_observations(item)})
+    result = evaluate_project_regulations(selected_source(item))
+    bcr, far = (result['ratios'][key]['observations'][0] for key in ('BCR', 'FAR'))
+    assert bcr['arithmetic']['arithmetic_status'] == 'matches_published'
+    assert far['arithmetic']['reason'] == 'far_floor_area_missing'
+    assert far['arithmetic']['calculated_percent'] is None
+    assert far['limit_comparison']['state'] == 'non_comparable'
+    assert far['evidence']['document_id'] == 'later'
+    assert result['legal_status'] == 'needs_expert' and not result['legal_approval']
+
+
+@pytest.mark.parametrize(('change', 'relation', 'reason'), [
+    ({}, 'above_limit', None),
+    ({'limit_scope': 'another-scope'}, None, 'incompatible_scope'),
+    ({'limit_applies_to_edition': 'old'}, None, 'incompatible_edition'),
+    ({'limit_definition': 'other'}, None, 'incompatible_limit_definition'),
+    ({'limit_source': 'https://example.org/unretrieved'}, None, 'applicable_limit_unverified'),
+])
+def test_limit_comparison_requires_bound_scope_edition_definition_and_document(change, relation, reason):
+    from dataclasses import asdict
+    from services.review_ui.legal_notices import bind_notice_evidence
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+    from services.screening_adapter.ratio_evidence import RatioEvidence
+
+    item = project()
+    bind(item, {})
+    source = selected_source(item)
+    definition = 'footprint_over_site_area'
+    observed = RatioEvidence(site_id=PLAN['site_id'], scope='documented-site-scope',
+        definition=definition, edition='new', reference_date='2025-01-01', source=SOURCE, metric='BCR',
+        approved_value='24', plan_limit='23', limit_source=SOURCE, limit_kind='plan_limit', limit_edition='limit',
+        limit_applies_to_edition='new', limit_date='2024-01-01', limit_scope='documented-site-scope',
+        limit_definition=definition, source_verified=True, limit_source_verified=True)
+    previous = asdict(observed) | dict(edition='old', reference_date='2022-01-01', approved_value='21')
+    refs = [dict(edition=key, publication_date=day, official_url=SOURCE, sha256=sha * 64,
+                 document_status='original_obtained')
+            for key, day, sha in [('old', '2022-01-01', 'b'), ('limit', '2024-01-01', 'c'), ('new', '2025-01-01', 'd')]]
+    bind_notice_evidence(source, source['records'][0], {'history': dict(notices=refs,
+        ratios=[previous, asdict(observed) | change], edition_comparisons=[dict(before='old', after='new')])})
+    result = evaluate_project_regulations(source)
+    bcr = result['ratios']['BCR']
+    assert bcr['historical_changes'][0]['delta'] == '3'
+    comparison = bcr['observations'][1]['limit_comparison']
+    assert comparison['reason'] == reason
+    assert comparison.get('relation') == relation
+    assert comparison['delta'] == ('1' if relation else None)
+    assert result['legal_status'] == 'needs_expert'
+    source['legal_notice_evidence']['source_snapshot'] = 'wrong'
+    blocked = evaluate_project_regulations(source)
+    assert blocked['binding']['reviewed_history_status'] == 'reviewed_history_binding_invalid'
+    assert blocked['ratios']['BCR']['status'] == 'binding_conflict'
+    assert not blocked['ratios']['BCR']['observations']

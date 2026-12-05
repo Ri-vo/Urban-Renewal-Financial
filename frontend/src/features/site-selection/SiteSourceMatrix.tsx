@@ -36,7 +36,14 @@ export function SiteSourceMatrix({ source, busy, inspectableIds, onInspect, proj
   const [ids, setIds] = useState<string[]>([]);
   const choices = matrixCandidates(source);
   const rows = matrixSelection(source, ids);
-  return <section className="source-matrix" aria-label="사업지 간 자료 준비도 비교">
+  return <details className="peak-inset cv-atlas-comparison">
+    <summary>
+      <strong>사업지 간 비교</strong>
+      <span>{choices.length < 2 ? '비교 가능한 후보가 부족합니다. 서로 다른 사업지 2개 이상이 필요합니다.'
+        : `비교 가능 후보 ${choices.length}개 · 선택 ${ids.length}개`}</span>
+      <span className="cv-comparison-action">비교 설정</span>
+    </summary>
+    <section className="source-matrix" aria-label="사업지 간 자료 준비도 비교">
     <h3>사업지 간 비교 · 사실·자료 준비도</h3>
     <p>서로 다른 후보 2~3개를 선택하세요. 같은 사업지의 금융 기준안과 수정안 비교는 별도입니다. 현재 조회된 자료 범위 안에서만 선택합니다.</p>
     {choices.length >= 2 && <fieldset disabled={busy}><legend>비교할 후보 선택</legend>
@@ -48,7 +55,8 @@ export function SiteSourceMatrix({ source, busy, inspectableIds, onInspect, proj
       <SiteSourceMatrixTable source={source} rows={rows} busy={busy} inspectableIds={inspectableIds} onInspect={onInspect} projectEvidence={projectEvidence} />
       <p>이 표는 조회한 후보 목록을 비교합니다. 공식 사업 경계와 인가 내용은 사업별 원문에서 확인하세요.</p>
     </>}
-  </section>;
+    </section>
+  </details>;
 }
 
 export function SiteSourceMatrixTable({ source, rows, busy, inspectableIds, onInspect, projectEvidence }: SiteSourceMatrixProps & {

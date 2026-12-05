@@ -45,8 +45,16 @@ def run(page, directory, use_postgres):
     registered = page.get_by_role('complementary', name='열람 중인 사업지 상세')
     expect(registered).to_contain_text('부분 자료로 검토 가능')
     expect(page.get_by_role('region', name='지도에서 필지 찾기')).to_be_visible()
+    layer_settings = page.get_by_role('button', name='레이어 설정')
+    layer_settings.click()
     expect(page.get_by_role('checkbox', name='건물 윤곽')).to_be_visible()
-    expect(page.get_by_role('combobox', name='도시계획')).to_be_visible()
+    expect(page.get_by_role('checkbox', name='도시지역')).to_be_visible()
+    layer_settings.click()
+    expect(catalog.locator('tbody tr')).to_have_count(5)
+    catalog.get_by_role('button', name='전체 목록 보기').click()
+    expect(catalog.locator('tbody tr')).to_have_count(20)
+    catalog.get_by_role('button', name='목록 접기').click()
+    expect(catalog.locator('tbody tr')).to_have_count(5)
     removed = ['합성 예시 및 상태 시험', '자료 조회 및 원천 설정', '행정구 참고 지도',
                '문의용 자료 번호', '문의용 계산 설정 보기', '독립 검토에 사업지를 연결하는 방법',
                '공식 사업 식별 미확인', '3D 미표시', '데이터·권리 미확인']

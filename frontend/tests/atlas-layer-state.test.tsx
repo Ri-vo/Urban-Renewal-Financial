@@ -64,7 +64,7 @@ test('planning remains visible across overlapping scale transitions', async () =
     await act(wait);
     assert.equal(latest!.planning.features.length, 1);
     assert.equal(calls[3].url.searchParams.get('zoom'), '7');
-    assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
+    assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
     await act(async () => { resolveZoning(3); await Promise.resolve(); });
     await act(async () => { renderer!.update(<Harness view={{ ...wide, zoom: 6 }} site="b" />); });
     assert.equal(latest!.planning.features.length, 0);
@@ -169,15 +169,15 @@ test('planning layers can overlap and preferences survive site changes', async (
       for (const input of renderer!.root.findAllByType('input').slice(0, 2)) input.props.onChange({ currentTarget: { checked: false } });
     });
     await act(wait);
-    const landscape = renderer!.root.findAllByType('input')[3];
+    const landscape = renderer!.root.findAllByType('input')[4];
     await act(async () => { landscape.props.onChange({ currentTarget: { checked: true } }); });
     await act(wait);
     assert.deepEqual(calls, ['LT_C_UQ111', 'LT_C_UQ121']);
     assert.deepEqual(latest!.planning.features.map(f => f.properties?.layer), ['LT_C_UQ111', 'LT_C_UQ121']);
     await act(async () => { renderer!.update(<Harness site="two" />); });
     await act(wait);
-    assert.equal(renderer!.root.findAllByType('input')[2].props.checked, true);
     assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
+    assert.equal(renderer!.root.findAllByType('input')[4].props.checked, true);
     assert.equal(calls.length, 2);
     await act(async () => { renderer!.unmount(); });
   } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, {window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false}); }

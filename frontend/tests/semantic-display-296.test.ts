@@ -54,6 +54,8 @@ test('#296 display-only totals parse and reach only the display selector', () =>
   // A semantic Run that already carries scoped metrics keeps the existing partial path instead.
   assert.equal(reviewState.semanticDisplayResult(session('s', { ...semantic, scoped_metrics: { duration: 3 } })), null);
   assert.equal(reviewState.semanticDisplayResult(session('s', { ...semantic, display_only_metrics: undefined })), null);
+  // A result bound to another scenario version (an older Run) is never shown.
+  assert.equal(reviewState.semanticDisplayResult(session('s', { ...semantic, binding: { ...binding, scenario_version: 2 } })), null);
 });
 
 test('#296 Finance shows the unaffected totals with the reason and a display-only notice', () => {

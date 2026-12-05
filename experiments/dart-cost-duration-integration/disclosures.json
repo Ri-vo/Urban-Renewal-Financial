@@ -49,12 +49,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:847",
+      "name": "성당우방",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:425",
+      "name": "성당우방(9)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -104,24 +116,12 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "candidate",
-    "candidates": [
-     {
-      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1477",
-      "name": "광안A",
-      "method": "association_project_label"
-     }
-    ]
+    "status": "missing",
+    "candidates": []
    },
    "molit_catalog_match": {
-    "status": "candidate",
-    "candidates": [
-     {
-      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:655",
-      "name": "광안A",
-      "method": "association_project_label"
-     }
-    ]
+    "status": "missing",
+    "candidates": []
    }
   },
   {
@@ -677,12 +677,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:493",
+      "name": "여의도한양아파트",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1242",
+      "name": "여의도한양아파트",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    }
   },
   {
@@ -738,8 +750,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:74",
+      "name": "고잔연립5",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -813,10 +831,10 @@
    "contract_date": "2023-10-25",
    "disclosed_amount_krw": "597585597931",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "995975996552",
+   "attributable_amount_krw": "597585597931",
+   "participation_ratio": "0.6",
+   "contractor_share_evidence": "총 9,959.8억원 중 당사분 60%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -838,8 +856,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "GS건설",
@@ -1032,8 +1048,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:26",
+      "name": "영통2구역(매탄주공4,5단지)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -1146,8 +1168,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:279",
+      "name": "상남1(상남동대우아파트)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -1219,13 +1247,13 @@
    "contracting_party": "신영제1구역 주택재개발정비사업조합",
    "contract_date": "2026-10-29",
    "disclosed_amount_krw": "91644699607",
-   "total_amount_krw": null,
+   "total_amount_krw": "91644699607",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "91644699607",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 91,644,699,607원 중 당사 지분(100%) 해당 금액",
    "vat_basis": null,
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 37,
@@ -1242,11 +1270,7 @@
    "source_sha256": "d089cf37193afa98b05f0d6753266850fe325e4ce0825ddca104781bb5f3df8f",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -1354,7 +1378,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -1411,7 +1435,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2026-06-10",
    "contract_end_date": "2029-05-31",
@@ -1537,7 +1561,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2026-06-10",
    "contract_end_date": "2029-05-31",
@@ -1595,7 +1619,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2026-06-10",
    "contract_end_date": "2029-05-31",
@@ -1653,7 +1677,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2026-06-10",
    "contract_end_date": "2029-05-31",
@@ -1744,12 +1768,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1350",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:106",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -1806,8 +1842,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:290",
+      "name": "대야",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -1823,10 +1865,10 @@
    "contract_date": "2020-12-11",
    "disclosed_amount_krw": "274057849992",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "685144624980",
+   "attributable_amount_krw": "274057849992",
+   "participation_ratio": "0.4",
+   "contractor_share_evidence": "상기 2항의 계약금액은 총 도급액 6,556억 중 당사분(40%) ",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2025-06-09",
@@ -1848,8 +1890,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "GS건설",
@@ -1864,8 +1904,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:290",
+      "name": "대야",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -2014,13 +2060,13 @@
    "contracting_party": "위탁자 : 로얄아파트 가로주택정비사업 위원회 도급인 : 주식회사 무궁화신탁",
    "contract_date": "2022-10-25",
    "disclosed_amount_krw": "58847000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "58847000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "58847000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "계약금액(원)'은 총 계약금액(당사 지분 100%)",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": null,
@@ -2038,10 +2084,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "남광토건",
@@ -2073,10 +2115,10 @@
    "contract_date": "2026-09-17",
    "disclosed_amount_krw": "290849500000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "581699000000",
+   "attributable_amount_krw": "290849500000",
+   "participation_ratio": "0.5",
+   "contractor_share_evidence": "상기 2의 계약금액은 부가세 제외 금액이며, 당사분 50%에 해당하는 금액임",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -2097,9 +2139,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "대우건설",
    "province": "서울특별시",
@@ -2135,13 +2175,13 @@
    "contracting_party": "고척동 241-2번지 일대 가로주택정비사업조합",
    "contract_date": "2026-09-16",
    "disclosed_amount_krw": "103295900000",
-   "total_amount_krw": null,
+   "total_amount_krw": "103295900000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "103295900000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 103,295,900,000원 중 당사 지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 36,
@@ -2158,11 +2198,7 @@
    "source_sha256": "f3ac395416d67fd1d7087e241ffafc2f7eceef26f1ee982846eabeecbecb2d49",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -2494,8 +2530,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:172",
+      "name": "수지1(수지삼성4차)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -2711,10 +2753,10 @@
    "contract_date": "2026-09-08",
    "disclosed_amount_krw": "275618093612",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "689045234030",
+   "attributable_amount_krw": "275618093612",
+   "participation_ratio": "0.4",
+   "contractor_share_evidence": "상기 2. 계약금액은 VAT 별도 금액으로 전체 공사비 6,890억원 중 당사분 40%에 해당하는 금액입니다",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -2735,9 +2777,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "동부건설",
    "province": "서울특별시",
@@ -2851,7 +2891,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -3388,7 +3428,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2020-07-28",
    "contract_end_date": null,
@@ -3425,8 +3465,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1511",
+      "name": "삼천주공3",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -3446,7 +3492,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -3482,8 +3528,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:83",
+      "name": "현대1차아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -3709,13 +3761,13 @@
    "contracting_party": "봉산동 주택재개발 정비사업 조합",
    "contract_date": "2026-05-26",
    "disclosed_amount_krw": "166595672700",
-   "total_amount_krw": null,
+   "total_amount_krw": "166595672700",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "166595672700",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사건은 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2026-05-26",
    "contract_end_date": "2029-09-25",
    "construction_duration_months": 40,
@@ -3733,10 +3785,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "서한",
@@ -3747,8 +3795,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:690",
+      "name": "봉산동(중구70)",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "missing",
@@ -3831,13 +3885,13 @@
    "contracting_party": "양정산호아파트 소규모재건축정비사업조합",
    "contract_date": "2026-07-28",
    "disclosed_amount_krw": "170593241712",
-   "total_amount_krw": null,
+   "total_amount_krw": "170593241712",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "170593241712",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 170,593,241,712원 중 당사 지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 44,
@@ -3854,11 +3908,7 @@
    "source_sha256": "5b0f00649e6d5e8b3d111e79346994277aac6a246f7b117e528802acb2bcb3aa",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "부산광역시",
@@ -4603,10 +4653,10 @@
    "contract_date": "2021-12-30",
    "disclosed_amount_krw": "585632145296",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "858320599877",
+   "attributable_amount_krw": "585632145296",
+   "participation_ratio": "0.6823",
+   "contractor_share_evidence": "이중 당사 지분은 68.23%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -4628,8 +4678,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "효성중공업",
@@ -4741,7 +4789,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -4850,13 +4898,13 @@
    "contracting_party": "봉산동 주택재개발 정비사업 조합",
    "contract_date": "2026-05-26",
    "disclosed_amount_krw": "155433439950",
-   "total_amount_krw": null,
+   "total_amount_krw": "155433439950",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "155433439950",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사건은 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2026-05-26",
    "contract_end_date": "2029-09-25",
    "construction_duration_months": 40,
@@ -4873,11 +4921,7 @@
    "source_sha256": "73f993874707723efbc57d516193453d1201c2cd8447bcb8ed9c3b5fc8883245",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "서한",
    "province": "대구광역시",
@@ -4887,8 +4931,14 @@
    "is_latest_valid": false,
    "superseded_by": "20260730900543",
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:690",
+      "name": "봉산동(중구70)",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "missing",
@@ -4912,7 +4962,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -5038,7 +5088,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -5347,7 +5397,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -5456,13 +5506,13 @@
    "contracting_party": "대현청실 외 2 가로주택정비사업조합",
    "contract_date": "2026-04-24",
    "disclosed_amount_krw": "74052498817",
-   "total_amount_krw": null,
+   "total_amount_krw": "74052498817",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "74052498817",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 74,052,498,817원 중 당사지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 30,
@@ -5479,11 +5529,7 @@
    "source_sha256": "43b84c1dbd4034784ed5c50285d95788544a17e7e2be2c8ba06f0e69ff2a9123",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "경기도",
@@ -5623,8 +5669,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:52",
+      "name": "신흥3",
+      "method": "jurisdiction_zone_label"
+     }
+    ]
    }
   },
   {
@@ -6061,12 +6113,24 @@
    "is_latest_valid": false,
    "superseded_by": "20261002900878",
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1350",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:106",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -6082,10 +6146,10 @@
    "contract_date": "2026-03-25",
    "disclosed_amount_krw": "1964810120000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "2806871600000",
+   "attributable_amount_krw": "1964810120000",
+   "participation_ratio": "0.7",
+   "contractor_share_evidence": "상기 2. 계약금액은 전체 도급금액 약 2조 8,069억원 중 당사분(70%)에 해당하는 금액입니다",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -6106,9 +6170,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "현대건설",
    "province": "경기도",
@@ -6118,8 +6180,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1397",
+      "name": "수택동 재개발",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -6144,13 +6212,13 @@
    "contracting_party": "삼신8차아파트 가로주택정비사업조합",
    "contract_date": "2022-12-29",
    "disclosed_amount_krw": "108439178064",
-   "total_amount_krw": null,
+   "total_amount_krw": "108439178064",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "108439178064",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기2의 계약금액은 VAT 미포함 금액이며, 당사의 시공지분율은 100% 입니다",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 39,
@@ -6168,10 +6236,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "동부건설",
@@ -6202,13 +6266,13 @@
    "contracting_party": "역곡현대 가로주택정비사업조합",
    "contract_date": "2026-03-03",
    "disclosed_amount_krw": "88158618186",
-   "total_amount_krw": null,
+   "total_amount_krw": "88158618186",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "88158618186",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 88,158,618,186원 중 당사지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 28,
@@ -6225,11 +6289,7 @@
    "source_sha256": "cd463133d36a40a5662b379355f6b543b4a67312d456cdef3da553273113a15a",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "경기도",
@@ -6394,13 +6454,13 @@
    "contracting_party": "고척동 241-23번지 일원 가로주택정비사업조합",
    "contract_date": "2026-02-25",
    "disclosed_amount_krw": "129197709000",
-   "total_amount_krw": null,
+   "total_amount_krw": "129197709000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "129197709000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 129,197,709,000원 중 당사지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 36,
@@ -6417,11 +6477,7 @@
    "source_sha256": "66d7b76b5920dad8942f7bbf349a81c4e162773e66cfd9ef3b0fa88e910d0a43",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -6452,11 +6508,11 @@
    "contract_date": "2021-04-07",
    "disclosed_amount_krw": "159596399200",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
+   "derived_total_amount_krw": "797981996000",
+   "attributable_amount_krw": "159596399200",
+   "participation_ratio": "0.2",
+   "contractor_share_evidence": "상기 2. 계약금액은 부가세가 포함되지 않은 금액이며, 당사지분 20% ",
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2021-04-07",
    "contract_end_date": null,
@@ -6477,8 +6533,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -6699,8 +6753,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:273",
+      "name": "회원2",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -6905,13 +6965,13 @@
    "contracting_party": "동선제2구역 주택재개발정비사업조합",
    "contract_date": "2023-10-24",
    "disclosed_amount_krw": "114322095844",
-   "total_amount_krw": null,
+   "total_amount_krw": "114322095844",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "114322095844",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 114,322,095,844원 중 당사지분(100%) 해당금액",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 42,
@@ -6929,10 +6989,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "계룡건설산업",
@@ -7104,10 +7160,10 @@
    "contract_date": "2026-01-06",
    "disclosed_amount_krw": "210672767027",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "601922191506",
+   "attributable_amount_krw": "210672767027",
+   "participation_ratio": "0.35",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 601,922,191,507원 중 당사지분(35%) 해당금액",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -7128,9 +7184,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "대전광역시",
@@ -7209,8 +7263,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:102",
+      "name": "효성새사미A",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -7292,13 +7352,13 @@
    "contracting_party": "덕소4구역재개발정비사업조합",
    "contract_date": "2025-12-30",
    "disclosed_amount_krw": "184804561000",
-   "total_amount_krw": null,
+   "total_amount_krw": "184804561000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "184804561000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 184,804,561,000원 중 당사지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 40,
@@ -7315,11 +7375,7 @@
    "source_sha256": "6c8622dcfd8cdd48543b1c9db5311dcf508018090da4724d24f02efe926c2357",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "경기도",
@@ -7403,8 +7459,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:271",
+      "name": "자산",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -7532,10 +7594,10 @@
    "contract_date": "2025-12-24",
    "disclosed_amount_krw": "460518977200",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "1151297443000",
+   "attributable_amount_krw": "460518977200",
+   "participation_ratio": "0.4",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 1,151,297,443,000원 중 당사 지분(40%) 해당 금액",
    "vat_basis": null,
    "contract_scope": null,
    "contract_start_date": "2025-12-24",
@@ -7556,9 +7618,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "대전광역시",
@@ -8037,8 +8097,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:64",
+      "name": "소사3",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -8054,10 +8120,10 @@
    "contract_date": "2024-01-31",
    "disclosed_amount_krw": "122936928400",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "614684642000",
+   "attributable_amount_krw": "122936928400",
+   "participation_ratio": "0.2",
+   "contractor_share_evidence": "상기 2. 계약금액은 부가세가 포함된 금액으로, 총 당사지분 20% ",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2021-12-23",
@@ -8079,8 +8145,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -8641,10 +8705,10 @@
    "contract_date": "2025-11-27",
    "disclosed_amount_krw": "222597220000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "967814000000",
+   "attributable_amount_krw": "222597220000",
+   "participation_ratio": "0.23",
+   "contractor_share_evidence": "상기 2.주요내용의 계약금액은 총 도급금액 967,814,000,000원의 당사 지분 23%에 해당하는 금액이며",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -8665,9 +8729,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "동부건설",
    "province": "경기도",
@@ -8779,13 +8841,13 @@
    "contracting_party": "한국토지주택공사",
    "contract_date": "2025-11-26",
    "disclosed_amount_krw": "66847213351",
-   "total_amount_krw": null,
+   "total_amount_krw": "66847213351",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "66847213351",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "총계약금액 66,847,213,351원(VAT 제외) 중 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 45,
@@ -8802,11 +8864,7 @@
    "source_sha256": "5751fbab9a05e90e9eddb13c90f8c10c034f561d0ab759df5931f54b3f5a7b9c",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "서울특별시",
@@ -8842,13 +8900,13 @@
    "contracting_party": "한국토지주택공사(LH)",
    "contract_date": "2025-11-26",
    "disclosed_amount_krw": "89173863574",
-   "total_amount_krw": null,
+   "total_amount_krw": "89173863574",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "89173863574",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 89,173,863,574원 중 당사 지분(100%) 해당 금액",
    "vat_basis": null,
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 48,
@@ -8865,11 +8923,7 @@
    "source_sha256": "4655779f11970879ba2ccfa31de5e7eb3ac49e547a9f3e6fa6154ec3b88d9f84",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -9212,8 +9266,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:35",
+      "name": "원당2",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -9355,10 +9415,10 @@
    "contract_date": "2025-10-31",
    "disclosed_amount_krw": "345000877982",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "1045457206006",
+   "attributable_amount_krw": "345000877982",
+   "participation_ratio": "0.33",
+   "contractor_share_evidence": "상기 2항의 계약금액은 10,455억원 중 당사분 33%에 해당되는 금액이며",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -9379,9 +9439,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "GS건설",
    "province": "경기도",
@@ -9492,13 +9550,13 @@
    "contracting_party": "금광동 4232번지 일대 가로주택정비사업조합",
    "contract_date": "2025-10-16",
    "disclosed_amount_krw": "89675000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "89675000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "89675000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "총계약금액 89,675,000,000원(VAT 제외) 중 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 42,
@@ -9515,11 +9573,7 @@
    "source_sha256": "6c44e5261fa1889a1289a66de6a40486776d26be8d9b0a277ba3cd281122610f",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "경기도",
@@ -9549,13 +9603,13 @@
    "contracting_party": "금광동 4246번지 일대 가로주택정비사업조합",
    "contract_date": "2025-10-16",
    "disclosed_amount_krw": "59627000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "59627000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "59627000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "총계약금액 59,627,000,000원(VAT 제외) 중 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 42,
@@ -9572,11 +9626,7 @@
    "source_sha256": "94504f3a2451da2a467c9ea0b6ee68af4c55d65183c1875813672282b1505183",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "경기도",
@@ -9606,13 +9656,13 @@
    "contracting_party": "금광동 3936-1번지 일대 가로주택정비사업조합",
    "contract_date": "2025-10-16",
    "disclosed_amount_krw": "55382000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "55382000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "55382000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "총계약금액 55,382,000,000원(VAT 제외) 중 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 42,
@@ -9629,11 +9679,7 @@
    "source_sha256": "d8ad882749a0558f2950d2211f748bf72883c2afb18567af095ea66320d948a7",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "경기도",
@@ -9779,10 +9825,10 @@
    "contract_date": "2024-01-31",
    "disclosed_amount_krw": "122482940800",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "612414704000",
+   "attributable_amount_krw": "122482940800",
+   "participation_ratio": "0.2",
+   "contractor_share_evidence": "상기 2. 계약금액은 부가세가 포함된 금액으로, 총 당사지분 20% ",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2021-12-23",
@@ -9804,8 +9850,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -10020,7 +10064,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2018-08-31",
    "contract_end_date": "2025-08-04",
@@ -10142,13 +10186,13 @@
    "contracting_party": "대구대명 LH참여형 가로주택정비사업조합, 한국토지주택공사 대구경북지역본부",
    "contract_date": "2025-04-24",
    "disclosed_amount_krw": "84786884268",
-   "total_amount_krw": null,
+   "total_amount_krw": "84786884268",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "84786884268",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사건은 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2025-07-30",
    "contract_end_date": "2028-02-17",
    "construction_duration_months": 31,
@@ -10166,10 +10210,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "서한",
@@ -10238,12 +10278,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:566",
+      "name": "방배삼익",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:884",
+      "name": "방배삼익",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -10362,12 +10414,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:601",
+      "name": "개포주공6,7단지",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:763",
+      "name": "개포주공6,7단지",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    }
   },
   {
@@ -10822,11 +10886,11 @@
    "contract_date": "2011-12-05",
    "disclosed_amount_krw": "210317382600",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
+   "derived_total_amount_krw": "701057942000",
+   "attributable_amount_krw": "210317382600",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "상기 2. 계약내역 중 계약금액은 부가세가 포함되지 않은 금액이며, 총 당사 지분 30% ",
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2024-02-01",
    "contract_end_date": "2026-07-31",
@@ -10847,8 +10911,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -10863,8 +10925,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:28",
+      "name": "113-6",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -10884,7 +10952,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -10941,7 +11009,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -10999,7 +11067,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -11056,7 +11124,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -11235,10 +11303,10 @@
    "contract_date": "2018-05-15",
    "disclosed_amount_krw": "542724952000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "1233465800000",
+   "attributable_amount_krw": "542724952000",
+   "participation_ratio": "0.44",
+   "contractor_share_evidence": "상기 2항의 계약금액은 1조 2,335억원 중 당사분 44%에 해당되는 금액이며",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2021-10-25",
@@ -11260,8 +11328,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "GS건설",
@@ -11276,8 +11342,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:825",
+      "name": "이문3재정비촉진(3-1지구,3-2지구)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -11297,7 +11369,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -11530,9 +11602,9 @@
    "disclosed_amount_krw": "380245510000",
    "total_amount_krw": null,
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
+   "attributable_amount_krw": "380245510000",
    "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "contractor_share_evidence": "'계약금액'은 전체 공사계약금액 약 7,605억 중 당사 지분",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -11554,7 +11626,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
     "participation_unknown"
    ],
    "contractor_label": "태영건설",
@@ -11627,8 +11698,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:111",
+      "name": "뉴타운맨션삼호아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -11717,7 +11794,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -11769,13 +11846,13 @@
    "contracting_party": "동부시장 정비사업 조합",
    "contract_date": "2021-08-19",
    "disclosed_amount_krw": "68043800000",
-   "total_amount_krw": null,
+   "total_amount_krw": "68043800000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "68043800000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사계약은 당사 지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2025-05-21",
    "contract_end_date": "2028-05-20",
    "construction_duration_months": 36,
@@ -11793,10 +11870,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "서한",
@@ -11922,8 +11995,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:571",
+      "name": "서초신동아",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -11949,10 +12028,10 @@
    "contract_date": "2025-05-12",
    "disclosed_amount_krw": "368280000000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "613800000000",
+   "attributable_amount_krw": "368280000000",
+   "participation_ratio": "0.6",
+   "contractor_share_evidence": "상기 2항의 계약금액은 6,138억원 중 당사분 60%에 해당되는 금액이며",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -11973,9 +12052,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "GS건설",
    "province": "서울특별시",
@@ -12199,7 +12276,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -12311,8 +12388,14 @@
     ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:408",
+      "name": "중동희망지구(수성구19)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -12364,8 +12447,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:524",
+      "name": "도곡개포한신",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -12390,13 +12479,13 @@
    "contracting_party": "대구대명 LH참여형 가로주택정비사업조합, 한국토지주택공사 대구경북지역본부",
    "contract_date": "2025-04-24",
    "disclosed_amount_krw": "88200000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "88200000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "88200000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사건은 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2025-07-30",
    "contract_end_date": "2028-02-17",
    "construction_duration_months": 31,
@@ -12413,11 +12502,7 @@
    "source_sha256": "8c24f7f566ae2d696a861a568650e06862e775f282a3773719a3f34fe026ec90",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "서한",
    "province": "대구광역시",
@@ -12623,8 +12708,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:529",
+      "name": "삼환가락",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -12839,13 +12930,13 @@
    "contracting_party": "칠성24지구 주택재건축정비사업조합",
    "contract_date": "2025-04-03",
    "disclosed_amount_krw": "275788500000",
-   "total_amount_krw": null,
+   "total_amount_krw": "275788500000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "275788500000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사건은 당사지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2027-03-31",
    "contract_end_date": "2031-01-31",
    "construction_duration_months": 46,
@@ -12862,11 +12953,7 @@
    "source_sha256": "fec14251482227def1f4322ffae9de33f22a6a79cc696aa852192e0b9c4f231b",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "서한",
    "province": "대구광역시",
@@ -12913,7 +13000,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -13024,13 +13111,13 @@
    "contracting_party": "중화역2의5구역 가로주택정비사업 조합",
    "contract_date": "2025-03-21",
    "disclosed_amount_krw": "171638871438",
-   "total_amount_krw": null,
+   "total_amount_krw": "171638871438",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "171638871438",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 171,638,871,438 중 당사지분(100%) 해당금액",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 37,
@@ -13047,11 +13134,7 @@
    "source_sha256": "fb2935ae75f4463ce1f8aa4499411e921cfc607e3bd99d9e1dc582664dcc8335",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -13255,8 +13338,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1561",
+      "name": "사창제2공구B블럭",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -13365,8 +13454,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:622",
+      "name": "잠실우성4차",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -13428,12 +13523,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:244",
+      "name": "개포주공5단지",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:762",
+      "name": "개포주공5단지",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -13485,8 +13592,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:320",
+      "name": "신길음",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "missing",
@@ -13614,8 +13727,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1558",
+      "name": "사직1",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -13670,8 +13789,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1558",
+      "name": "사직1",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -13932,8 +14057,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:301",
+      "name": "형곡3주공아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -13948,13 +14079,13 @@
    "contracting_party": "영등포1의2 재정비촉진구역 도시환경정비사업조합",
    "contract_date": "2021-11-18",
    "disclosed_amount_krw": "120725720767",
-   "total_amount_krw": null,
+   "total_amount_krw": "120725720767",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "120725720767",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 120,725,720,767원 중 당사지분(100%) 해당금액",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 44,
@@ -13972,10 +14103,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "계룡건설산업",
@@ -14055,8 +14182,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:54",
+      "name": "간석성락A",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -14139,10 +14272,10 @@
    "contract_date": "2018-05-04",
    "disclosed_amount_krw": "65613197482",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "172484746272",
+   "attributable_amount_krw": "65613197482",
+   "participation_ratio": "0.3804",
+   "contractor_share_evidence": "이중 당사 지분은 38.04%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -14164,8 +14297,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "진흥기업",
@@ -14209,10 +14340,10 @@
    "contract_date": "2025-01-10",
    "disclosed_amount_krw": "107890908203",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "174129935770",
+   "attributable_amount_krw": "107890908203",
+   "participation_ratio": "0.6196",
+   "contractor_share_evidence": "이중 당사 지분은 61.96%",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": null,
@@ -14233,9 +14364,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "효성중공업",
    "province": "대구광역시",
@@ -14324,8 +14453,14 @@
     ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:404",
+      "name": "만촌3동(수성32구역)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -14437,8 +14572,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:38",
+      "name": "능곡2",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -14515,7 +14656,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
    "contract_end_date": null,
@@ -14627,10 +14768,10 @@
    "contract_date": "2024-01-31",
    "disclosed_amount_krw": "121162862400",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "605814312000",
+   "attributable_amount_krw": "121162862400",
+   "participation_ratio": "0.2",
+   "contractor_share_evidence": "상기 2. 계약금액은 부가세가 포함된 금액으로, 총 당사지분 20% ",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2021-12-23",
@@ -14652,8 +14793,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -14842,8 +14981,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:51",
+      "name": "송도영남A",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -14905,8 +15050,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1427",
+      "name": "지금,도농3",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -14994,7 +15145,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2022-09-23",
    "contract_end_date": null,
@@ -15115,7 +15266,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2022-09-30",
    "contract_end_date": "2027-01-31",
@@ -15404,10 +15555,10 @@
    "contract_date": "2021-12-30",
    "disclosed_amount_krw": "577044655296",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "849719710346",
+   "attributable_amount_krw": "577044655296",
+   "participation_ratio": "0.6791",
+   "contractor_share_evidence": "이중 당사 지분은 67.91%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -15429,8 +15580,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "효성중공업",
@@ -15604,13 +15753,13 @@
    "contracting_party": "삼천주공3 재건축 정비사업조합",
    "contract_date": "2020-07-28",
    "disclosed_amount_krw": "161992457000",
-   "total_amount_krw": null,
+   "total_amount_krw": "161992457000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "161992457000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2020-07-28",
    "contract_end_date": null,
    "construction_duration_months": 34,
@@ -15628,10 +15777,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -15646,8 +15791,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1511",
+      "name": "삼천주공3",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -15704,8 +15855,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:113",
+      "name": "호계온천주변지구",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -15837,10 +15994,10 @@
    "contract_date": "2024-10-14",
    "disclosed_amount_krw": "192084362000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "480210905000",
+   "attributable_amount_krw": "192084362000",
+   "participation_ratio": "0.4",
+   "contractor_share_evidence": "이중 당사지분은 40%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -15861,9 +16018,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "진흥기업",
    "province": "대전광역시",
@@ -16028,10 +16183,10 @@
    "contract_date": "2018-10-24",
    "disclosed_amount_krw": "223918221090",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "746394070300",
+   "attributable_amount_krw": "223918221090",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "총 계약금액 746,394,070,300원 중 당사지분율 30%",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2018-10-24",
@@ -16053,8 +16208,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "계룡건설산업",
@@ -16153,10 +16306,10 @@
    "contract_date": "2024-09-30",
    "disclosed_amount_krw": "382003770000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "749027000000",
+   "attributable_amount_krw": "382003770000",
+   "participation_ratio": "0.51",
+   "contractor_share_evidence": "상기 2항의 계약금액은 VAT 별도금액이며 지분율 51%에 해당하는 금액입니다",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -16177,9 +16330,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "GS건설",
    "province": "경기도",
@@ -16345,13 +16496,13 @@
    "contracting_party": "새연산아파트 소규모 재건축정비사업조합",
    "contract_date": "2018-08-31",
    "disclosed_amount_krw": "129459584000",
-   "total_amount_krw": null,
+   "total_amount_krw": "129459584000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "129459584000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-08-31",
    "contract_end_date": "2025-08-04",
    "construction_duration_months": 34,
@@ -16369,10 +16520,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -16403,13 +16550,13 @@
    "contracting_party": "신암1 재정비촉진구역 주택재개발정비사업조합",
    "contract_date": "2018-05-31",
    "disclosed_amount_krw": "469210000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "469210000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "469210000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사 지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-05-31",
    "contract_end_date": null,
    "construction_duration_months": 35,
@@ -16427,10 +16574,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -16521,8 +16664,14 @@
     ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:428",
+      "name": "송현주공3단지",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -16600,7 +16749,7 @@
    "attributable_amount_krw": null,
    "participation_ratio": null,
    "contractor_share_evidence": null,
-   "vat_basis": null,
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2022-11-10",
    "contract_end_date": "2027-03-31",
@@ -16655,9 +16804,9 @@
    "disclosed_amount_krw": "116134154060",
    "total_amount_krw": null,
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
+   "attributable_amount_krw": "116134154060",
    "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "contractor_share_evidence": "상기 2. 계약금액은 부가세가 포함된 금액이며 당사분 ",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2019-08-08",
@@ -16679,7 +16828,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
     "participation_unknown"
    ],
    "contractor_label": "코오롱글로벌",
@@ -16768,11 +16916,11 @@
    "contract_date": "2011-12-05",
    "disclosed_amount_krw": "197293007400",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
+   "derived_total_amount_krw": "657643358000",
+   "attributable_amount_krw": "197293007400",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "상기 2. 계약내역 중 계약금액은 부가세가 포함되지 않은 금액이며, 총 당사 지분 30% ",
+   "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2024-02-01",
    "contract_end_date": "2026-07-31",
@@ -16793,8 +16941,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -16809,8 +16955,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:28",
+      "name": "113-6",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -16867,8 +17019,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:111",
+      "name": "뉴타운맨션삼호아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -16925,8 +17083,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:290",
+      "name": "대야",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -16981,8 +17145,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:290",
+      "name": "대야",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -16997,13 +17167,13 @@
    "contracting_party": "(주)케이티에스테이트",
    "contract_date": "2024-07-18",
    "disclosed_amount_krw": "265559077700",
-   "total_amount_krw": null,
+   "total_amount_krw": "265559077700",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "265559077700",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 265,559,077,700원 중 당사지분(100%) 해당금액",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2024-07-18",
    "contract_end_date": "2027-09-30",
    "construction_duration_months": null,
@@ -17020,11 +17190,7 @@
    "source_sha256": "dd3934a5b6d94979a46bad4bc2f3bc8c0a21b84e64557b7c44bd578f6903b9f2",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "대전광역시",
@@ -17055,10 +17221,10 @@
    "contract_date": "2024-07-11",
    "disclosed_amount_krw": "136425458214",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "248046287662",
+   "attributable_amount_krw": "136425458214",
+   "participation_ratio": "0.55",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 248,046,287,661원 중 당사지분(55%) 해당금액",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": null,
@@ -17079,9 +17245,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "대전광역시",
@@ -17377,8 +17541,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:113",
+      "name": "호계온천주변지구",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -17393,13 +17563,13 @@
    "contracting_party": "오산수청주공 GH참여형 가로주택정비사업조합",
    "contract_date": "2024-06-27",
    "disclosed_amount_krw": "117667000000",
-   "total_amount_krw": null,
+   "total_amount_krw": "117667000000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "117667000000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "계약금액(원)'은 총 계약금액(당사 지분 100%)",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 34,
@@ -17416,11 +17586,7 @@
    "source_sha256": "bf4dbcedb889bf315a5a689e4db43f2cb85297e2035c2dfefe384d71debf6057",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "경기도",
@@ -17758,13 +17924,13 @@
    "contracting_party": "산곡재원아파트 재건축정비사업조합",
    "contract_date": "2024-06-12",
    "disclosed_amount_krw": "82176310000",
-   "total_amount_krw": null,
+   "total_amount_krw": "82176310000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "82176310000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "계약금액(원)'은 총 계약금액(당사 지분 100%)",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 40,
@@ -17781,11 +17947,7 @@
    "source_sha256": "91447f1ae30a22716681d3edc28c247c276badec22711eb5e38faf06ca86ccda",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "인천광역시",
@@ -17795,8 +17957,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:82",
+      "name": "산곡재원A",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -17955,10 +18123,10 @@
    "contract_date": "2018-11-07",
    "disclosed_amount_krw": "158471494000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "409592902559",
+   "attributable_amount_krw": "158471494000",
+   "participation_ratio": "0.3869",
+   "contractor_share_evidence": "이중 당사 지분은 38.69%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -17980,8 +18148,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "진흥기업",
@@ -18020,9 +18186,9 @@
    "disclosed_amount_krw": "251107241101",
    "total_amount_krw": null,
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
+   "attributable_amount_krw": "251107241101",
    "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "contractor_share_evidence": "계약금액은 409,578,735,101원이며, 이중 당사분에 해당",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -18044,7 +18210,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
     "participation_unknown",
     "amendment_predecessor_unverified"
    ],
@@ -18082,13 +18247,13 @@
    "contracting_party": "동의대역세권 가로주택정비사업조합",
    "contract_date": "2024-06-03",
    "disclosed_amount_krw": "77301971974",
-   "total_amount_krw": null,
+   "total_amount_krw": "77301971974",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "77301971974",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 77,301,971,974원 중 당사지분(100%) 해당금액",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 35,
@@ -18105,11 +18270,7 @@
    "source_sha256": "13c8362de07f77db3ac8041a4726e766de513921af3eb11b968d39509e33d291",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "부산광역시",
@@ -18202,13 +18363,13 @@
    "contracting_party": "하단1구역 재건축정비사업조합",
    "contract_date": "2024-05-31",
    "disclosed_amount_krw": "116787990000",
-   "total_amount_krw": null,
+   "total_amount_krw": "116787990000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "116787990000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 33,
@@ -18225,11 +18386,7 @@
    "source_sha256": "499cc76568001bd923c0bac8b3b5172a01b13e7e7a7d09a493b9e03114cbb283",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "부산광역시",
@@ -18431,8 +18588,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:825",
+      "name": "이문3재정비촉진(3-1지구,3-2지구)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -18542,8 +18705,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:627",
+      "name": "가락프라자",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -18568,13 +18737,13 @@
    "contracting_party": "위탁자 : 대명아파트 소규모재건축정비사업위원회 도급인 : 주식회사 무궁화신탁",
    "contract_date": "2022-10-06",
    "disclosed_amount_krw": "40717881900",
-   "total_amount_krw": null,
+   "total_amount_krw": "40717881900",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "40717881900",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "계약금액(원)'은 총 계약금액(당사 지분 100%)",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 34,
@@ -18592,10 +18761,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "남광토건",
@@ -18684,13 +18849,13 @@
    "contracting_party": "새연산아파트 소규모 재건축정비사업조합",
    "contract_date": "2018-08-31",
    "disclosed_amount_krw": "128207684000",
-   "total_amount_krw": null,
+   "total_amount_krw": "128207684000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "128207684000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-08-31",
    "contract_end_date": "2025-08-04",
    "construction_duration_months": 34,
@@ -18708,10 +18873,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -18843,12 +19004,24 @@
    "is_latest_valid": false,
    "superseded_by": "20250821800570",
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:566",
+      "name": "방배삼익",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:884",
+      "name": "방배삼익",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -18958,12 +19131,24 @@
    "is_latest_valid": false,
    "superseded_by": "20261002900878",
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1350",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:106",
+      "name": "평내1(진주아파트)",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -19096,9 +19281,9 @@
    "disclosed_amount_krw": "477109124644",
    "total_amount_krw": null,
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
+   "attributable_amount_krw": "477109124644",
    "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "contractor_share_evidence": "계약금액은 635,473,142,244원이며, 이중 당사분에 해당",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -19120,7 +19305,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
     "participation_unknown",
     "amendment_predecessor_unverified"
    ],
@@ -19412,13 +19596,13 @@
    "contracting_party": "천호동110번지일대 가로주택정비사업조합",
    "contract_date": "2024-02-23",
    "disclosed_amount_krw": "61044422000",
-   "total_amount_krw": null,
+   "total_amount_krw": "61044422000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "61044422000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 27,
@@ -19435,11 +19619,7 @@
    "source_sha256": "d337ce0796b11055512cb69767fd836a7ccd0c4cc34ff5c1c0e1490fd4f073ee",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -19470,10 +19650,10 @@
    "contract_date": "2024-01-31",
    "disclosed_amount_krw": "118595619400",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "592978097000",
+   "attributable_amount_krw": "118595619400",
+   "participation_ratio": "0.2",
+   "contractor_share_evidence": "주요 계약조건 당사지분 20%",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2021-12-23",
@@ -19494,9 +19674,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "경기도",
@@ -19815,13 +19993,13 @@
    "contracting_party": "용두동1구역 주택재개발정비사업조합",
    "contract_date": "2019-04-22",
    "disclosed_amount_krw": "121157672533",
-   "total_amount_krw": null,
+   "total_amount_krw": "121157672533",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "121157672533",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2019-04-22",
    "contract_end_date": "2024-07-15",
    "construction_duration_months": 32,
@@ -19839,10 +20017,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -20045,10 +20219,10 @@
    "contract_date": "2023-12-28",
    "disclosed_amount_krw": "206981901280",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "517454753200",
+   "attributable_amount_krw": "206981901280",
+   "participation_ratio": "0.4",
+   "contractor_share_evidence": "총 계약금액 517,454,753,200원 중 당사 지분 40%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -20069,9 +20243,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "남광토건",
    "province": "경기도",
@@ -20081,8 +20253,14 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:1430",
+      "name": "지금,도농6-2",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -20226,10 +20404,10 @@
    "contract_date": "2019-06-20",
    "disclosed_amount_krw": "151894957500",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "233684550000",
+   "attributable_amount_krw": "151894957500",
+   "participation_ratio": "0.65",
+   "contractor_share_evidence": "계약금액은 233,684,550,000원이며, 이중 당사 지분은 65%임",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -20251,8 +20429,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "효성중공업",
@@ -20283,13 +20459,13 @@
    "contracting_party": "서울주택도시공사",
    "contract_date": "2019-01-15",
    "disclosed_amount_krw": "481056400000",
-   "total_amount_krw": null,
+   "total_amount_krw": "481056400000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "481056400000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2019-01-15",
    "contract_end_date": "2025-11-26",
    "construction_duration_months": 70,
@@ -20307,10 +20483,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -20791,13 +20963,13 @@
    "contracting_party": "번동10구역 가로주택정비사업조합",
    "contract_date": "2023-11-22",
    "disclosed_amount_krw": "73226227000",
-   "total_amount_krw": null,
+   "total_amount_krw": "73226227000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "73226227000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 32,
@@ -20814,11 +20986,7 @@
    "source_sha256": "c97857e7ef49479e37f5ddb8b8db37fac8b137802c67418a9a3f92dd48bd8682",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -21027,8 +21195,14 @@
     ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1559",
+      "name": "사직3",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -21044,10 +21218,10 @@
    "contract_date": "2018-10-24",
    "disclosed_amount_krw": "215568568031",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "718561893437",
+   "attributable_amount_krw": "215568568031",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "총 계약금액 718,561,893,437원 중 당사지분율 30%",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": "2018-10-24",
@@ -21069,8 +21243,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "계룡건설산업",
@@ -21159,13 +21331,13 @@
    "contracting_party": "면목역3의3구역 가로주택정비사업조합",
    "contract_date": "2023-11-02",
    "disclosed_amount_krw": "80050360000",
-   "total_amount_krw": null,
+   "total_amount_krw": "80050360000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "80050360000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사 지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2023-11-02",
    "contract_end_date": null,
    "construction_duration_months": 33,
@@ -21182,11 +21354,7 @@
    "source_sha256": "19e039c19cba34950e0c7c55e2754d42dab72388b7dec7fd7386e01ad6d615b7",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -21335,13 +21503,13 @@
    "contracting_party": "동선제2구역 주택재개발정비사업조합",
    "contract_date": "2023-10-24",
    "disclosed_amount_krw": "98639559795",
-   "total_amount_krw": null,
+   "total_amount_krw": "98639559795",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "98639559795",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "상기 계약금액은 총 계약금액 98,639,559,795 중 당사지분(100%) 해당금액",
    "vat_basis": "included",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 39,
@@ -21358,11 +21526,7 @@
    "source_sha256": "97b192a253fb161ebf861ef470d8d9c3e7dc645b4849c71a1c1f6dcaeed40c67",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "계룡건설산업",
    "province": "서울특별시",
@@ -21631,13 +21795,13 @@
    "contracting_party": "새연산아파트 소규모 재건축정비사업조합",
    "contract_date": "2018-08-31",
    "disclosed_amount_krw": "122099784000",
-   "total_amount_krw": null,
+   "total_amount_krw": "122099784000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "122099784000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-08-31",
    "contract_end_date": "2025-08-04",
    "construction_duration_months": 34,
@@ -21655,10 +21819,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -21983,10 +22143,10 @@
    "contract_date": "2013-06-28",
    "disclosed_amount_krw": "175086159100",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "583620530333",
+   "attributable_amount_krw": "175086159100",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "계약금액은 부가가치세를 포함한 금액이며, 총 계약금액 583,620,532,000원 중 당사지분은 30%입니다",
    "vat_basis": "included",
    "contract_scope": null,
    "contract_start_date": null,
@@ -22008,8 +22168,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "HL D&I",
@@ -22323,12 +22481,24 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:477",
+      "name": "시흥동현대아파트",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:814",
+      "name": "시흥동현대아파트",
+      "method": "jurisdiction_project_label"
+     }
+    ]
    }
   },
   {
@@ -22344,10 +22514,10 @@
    "contract_date": "2021-09-27",
    "disclosed_amount_krw": "346688362156",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "577813936927",
+   "attributable_amount_krw": "346688362156",
+   "participation_ratio": "0.6",
+   "contractor_share_evidence": "상기 2항의 계약금액은 VAT 별도금액이며, 당사분 60%에 해당하는 금액임",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -22369,8 +22539,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "GS건설",
@@ -22401,13 +22569,13 @@
    "contracting_party": "초읍2구역 주택재개발 정비사업조합",
    "contract_date": "2018-03-30",
    "disclosed_amount_krw": "162551195000",
-   "total_amount_krw": null,
+   "total_amount_krw": "162551195000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "162551195000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-03-30",
    "contract_end_date": "2024-05-31",
    "construction_duration_months": 33,
@@ -22425,10 +22593,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -22504,8 +22668,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:38",
+      "name": "능곡2",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -22653,10 +22823,10 @@
    "contract_date": "2016-12-21",
    "disclosed_amount_krw": "353219027263",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "706438054526",
+   "attributable_amount_krw": "353219027263",
+   "participation_ratio": "0.5",
+   "contractor_share_evidence": "상기 2항의 계약금액은 VAT 별도금액이며, 당사분 50%에 해당하는 금액임",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2020-07-15",
@@ -22678,8 +22848,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "GS건설",
@@ -22805,8 +22973,14 @@
    "is_latest_valid": false,
    "superseded_by": "20250515803044",
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:571",
+      "name": "서초신동아",
+      "method": "association_project_label"
+     }
+    ]
    },
    "molit_catalog_match": {
     "status": "candidate",
@@ -23071,10 +23245,10 @@
    "contract_date": "2023-06-30",
    "disclosed_amount_krw": "327372092589",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "727493539087",
+   "attributable_amount_krw": "327372092589",
+   "participation_ratio": "0.45",
+   "contractor_share_evidence": "상기 2.계약금액은 전체금액 중 당사분(45%)에 해당",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -23095,9 +23269,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "동부건설",
    "province": "경기도",
@@ -23128,10 +23300,10 @@
    "contract_date": "2023-06-30",
    "disclosed_amount_krw": "400119500000",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "727490000000",
+   "attributable_amount_krw": "400119500000",
+   "participation_ratio": "0.55",
+   "contractor_share_evidence": "상기 2의 계약금액은 전체금액 중 당사분 55%에 해당",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": null,
@@ -23152,9 +23324,7 @@
     "signed_contract_missing",
     "site_binding_unverified",
     "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "total_amount_unverified"
    ],
    "contractor_label": "대우건설",
    "province": "경기도",
@@ -23254,13 +23424,13 @@
    "contracting_party": "미아3구역 가로주택정비사업조합",
    "contract_date": "2023-06-28",
    "disclosed_amount_krw": "70020690000",
-   "total_amount_krw": null,
+   "total_amount_krw": "70020690000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "70020690000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 26,
@@ -23277,11 +23447,7 @@
    "source_sha256": "04a98a0092cf3fc203dad85a5fec233f65ec204ce4d99afd9ba3bce22d5a8a9f",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -23291,15 +23457,26 @@
    "is_latest_valid": true,
    "superseded_by": null,
    "regional_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd:341",
+      "name": "미아3(재촉)",
+      "method": "jurisdiction_zone_label"
+     }
+    ]
    },
    "molit_catalog_match": {
-    "status": "candidate",
+    "status": "ambiguous",
     "candidates": [
      {
       "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:785",
       "name": "미아3재정비촉진",
+      "method": "jurisdiction_zone_label"
+     },
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:788",
+      "name": "미아3(주환)",
       "method": "jurisdiction_zone_label"
      }
     ]
@@ -23317,13 +23494,13 @@
    "contracting_party": "면목역3의1구역 가로주택정비사업조합",
    "contract_date": "2023-06-22",
    "disclosed_amount_krw": "66930530000",
-   "total_amount_krw": null,
+   "total_amount_krw": "66930530000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "66930530000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 34,
@@ -23340,11 +23517,7 @@
    "source_sha256": "1463762c43fe41687784618b1abac92ba9b9b75dadc1a30c12505227b36f873a",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -23374,13 +23547,13 @@
    "contracting_party": "면목역3의2구역 가로주택정비사업조합",
    "contract_date": "2023-06-21",
    "disclosed_amount_krw": "73111730000",
-   "total_amount_krw": null,
+   "total_amount_krw": "73111730000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "73111730000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": null,
    "contract_end_date": null,
    "construction_duration_months": 33,
@@ -23397,11 +23570,7 @@
    "source_sha256": "923aab68a5572cb0848122cfb76a1da27cb4606752d7ca6cfa915e5365fdefce",
    "unavailable_reasons": [
     "signed_contract_missing",
-    "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown"
+    "site_binding_unverified"
    ],
    "contractor_label": "코오롱글로벌",
    "province": "서울특별시",
@@ -23806,13 +23975,13 @@
    "contracting_party": "새연산아파트 소규모 재건축정비사업조합",
    "contract_date": "2018-08-31",
    "disclosed_amount_krw": "119076983000",
-   "total_amount_krw": null,
+   "total_amount_krw": "119076983000",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
-   "vat_basis": null,
-   "contract_scope": null,
+   "attributable_amount_krw": "119076983000",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "주요 계약조건 당사지분 100%",
+   "vat_basis": "excluded",
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2018-08-31",
    "contract_end_date": "2025-08-04",
    "construction_duration_months": 34,
@@ -23830,10 +23999,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -24096,8 +24261,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1538",
+      "name": "봉명3",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -24295,13 +24466,13 @@
    "contracting_party": "평리6 재정비촉진구역 주택재개발정비사업 조합",
    "contract_date": "2018-09-21",
    "disclosed_amount_krw": "181232658866",
-   "total_amount_krw": null,
+   "total_amount_krw": "181232658866",
    "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "attributable_amount_krw": "181232658866",
+   "participation_ratio": "1",
+   "contractor_share_evidence": "위 공사계약은 당사 지분 100%",
    "vat_basis": "excluded",
-   "contract_scope": null,
+   "contract_scope": "disclosed_whole_contract",
    "contract_start_date": "2020-07-24",
    "contract_end_date": "2023-05-23",
    "construction_duration_months": null,
@@ -24319,10 +24490,6 @@
    "unavailable_reasons": [
     "signed_contract_missing",
     "site_binding_unverified",
-    "scope_unverified",
-    "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "서한",
@@ -24570,8 +24737,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:111",
+      "name": "뉴타운맨션삼호아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -24685,8 +24858,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:301",
+      "name": "형곡3주공아파트",
+      "method": "association_project_label"
+     }
+    ]
    }
   },
   {
@@ -24702,10 +24881,10 @@
    "contract_date": "2017-02-15",
    "disclosed_amount_krw": "189254600700",
    "total_amount_krw": null,
-   "derived_total_amount_krw": null,
-   "attributable_amount_krw": null,
-   "participation_ratio": null,
-   "contractor_share_evidence": null,
+   "derived_total_amount_krw": "630848669000",
+   "attributable_amount_krw": "189254600700",
+   "participation_ratio": "0.3",
+   "contractor_share_evidence": "주요 계약조건 당사지분 30%",
    "vat_basis": "excluded",
    "contract_scope": null,
    "contract_start_date": "2017-02-15",
@@ -24727,8 +24906,6 @@
     "site_binding_unverified",
     "scope_unverified",
     "total_amount_unverified",
-    "amount_classification_unknown",
-    "participation_unknown",
     "amendment_predecessor_unverified"
    ],
    "contractor_label": "코오롱글로벌",
@@ -24800,8 +24977,14 @@
     "candidates": []
    },
    "molit_catalog_match": {
-    "status": "missing",
-    "candidates": []
+    "status": "candidate",
+    "candidates": [
+     {
+      "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1557",
+      "name": "사모2",
+      "method": "association_project_label"
+     }
+    ]
    }
   }
  ]

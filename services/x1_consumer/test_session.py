@@ -216,6 +216,83 @@ class X1Tests(unittest.TestCase):
             calculate(request, binding(request))
         self.assertEqual(str(raised.exception), 'invalid_loan_window_or_revolving')
 
+    def test_calculated_semantic_error_keeps_only_independent_display_totals(self):
+        """#296 (가): a fully calculated Run with a semantic error shows the unaffected totals, display only."""
+        from .api import build_pipeline
+        from .claims import analytical_capabilities
+        from .session import binding, calculate
+        base = build_pipeline(calculate=False).request
+        corrected = calculate(base, binding(base))
+        # Hand values as in the partial test above: revenue 1350, cost 780; periods 2026-11..2027-01 = 3.
+        self.assertEqual((corrected['status'], corrected['economics']['revenue'],
+                          corrected['economics']['cost_before_finance']), ('calculated', 1350, 780))
+        cases = (
+            ('revenue', 'refundable_amount_unsupported', {'cost_before_finance': 780, 'duration': 3}),
+            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1350, 'duration': 3}),
+            ('scope', 'semantic_classification_required', {'duration': 3}),
+        )
+        for side, code, kept in cases:
+            with self.subTest(side=side):
+                request = deepcopy(base)
+                if side == 'revenue':
+                    request['semantic_scope']['revenue_kinds']['member'] = 'refundable'
+                elif side == 'cost':
+                    request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
+                else:
+                    request.pop('semantic_scope')
+                out = calculate(request, binding(request))
+                self.assertEqual((out['status'], out['semantic_reason'], out['missing_inputs']),
+                                 ('blocked_missing_inputs', code, ['semantic_scope']))
+                # The margin needs both declarations, so it never survives a semantic error.
+                self.assertEqual(out['display_only_metrics'], kept)
+                # The unaffected side equals the corrected declaration's value (DEV1 never reads semantic_scope).
+                for key in ('revenue', 'cost_before_finance'):
+                    if key in kept:
+                        self.assertEqual(kept[key], corrected['economics'][key])
+                # None of the keys any gate reads is produced.
+                for key in ('scoped_metrics', 'lines', 'priced_sale_rows', 'financing_constraints'):
+                    self.assertNotIn(key, out)
+                self.assertIsNone(out['economics'])
+                self.assertIsNone(out['periods'])
+                self.assertFalse(analytical_capabilities(out)['partial_financial_analysis'])
+
+    def test_display_only_totals_open_no_decision_gate(self):
+        """#296 (가): comparison, Risk, P33, P35 and the claim boundary stay closed."""
+        from domain.finance.p33_underwriting import search
+        from domain.finance.p35_policy import evaluate
+        from .api import build_pipeline
+        from .claims import claim_boundary
+        from .comparison import compare
+        from .risk import baseline_reference
+        baseline = build_pipeline()
+        alternative = build_pipeline()
+        request = deepcopy(alternative.request)
+        request['semantic_scope']['revenue_kinds']['member'] = 'refundable'
+        alternative.edit(alternative.revision, request)
+        template = baseline.view()
+        mapping = deepcopy(template['screening_mapping'])
+        mapping['plan_version'] = alternative.request['plan']['version']
+        alternative.attach_screening(alternative.revision, template['screening_input'], template['rule_id'], mapping)
+        ticket = alternative.begin()
+        self.assertTrue(alternative.accept(alternative.execute(ticket, alternative.screening_service)))
+        view = alternative.view()
+        result = view['result']
+        self.assertEqual(result['display_only_metrics'], {'cost_before_finance': 780, 'duration': 3})
+        self.assertEqual(compare(baseline.view(), view)['state'], 'not_comparable')
+        with self.assertRaisesRegex(ValueError, 'missing_financial_inputs'):
+            baseline_reference(dict(view=view, session_id='s', event_version=1))
+        model = dict(request=request, construction_total=None)
+        self.assertEqual(search(model, 'annual_rate_bps', 0, 100, 50,
+                                [('maximum_cash_deficit', '<=', 0)], evaluator=lambda _: result)['status'],
+                         'incomplete')
+        p35 = evaluate(result, [dict(id='c', metric='cost_before_finance', scope='project', unit='KRW',
+                                     required=True, upper=dict(value='1000', inclusive=True))])
+        self.assertEqual(p35[0]['status'], 'unknown')
+        # The safety label is not relaxed to 'limited' as it is for scoped metrics.
+        axes = claim_boundary(view)['axes']
+        self.assertEqual((axes['finance_input']['state'], axes['finance_input']['reason']), ('unknown', 'not_calculable'))
+        self.assertEqual((axes['scenario']['state'], axes['scenario']['reason']), ('blocked', 'not_calculable'))
+
     def test_semantic_blocked_pipeline_never_produces_comparison_delta(self):
         from .api import build_pipeline
         from .comparison import compare

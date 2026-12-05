@@ -574,6 +574,8 @@ const result = z.discriminatedUnion('status', [
       economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),
     reason: z.string().optional(),
     semantic_reason: z.string().optional(),
+    // #296: display-only totals of a calculated Run with a semantic error; never a gate input.
+    display_only_metrics: z.record(z.string(), z.int()).optional(),
   }),
 ]);
 export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });

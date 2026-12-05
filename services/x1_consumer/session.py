@@ -77,10 +77,13 @@ def calculate(request,expected):
         return result
     if result['status']=='calculated':
         # No contaminated current totals, line allocations or deltas escape X1.
-        return dict(binding=token,status='blocked_missing_inputs',reason=code,semantic_reason=code,
-                    missing_inputs=['semantic_scope'],economics=None,periods=None,
-                    actual_project_verified=False,product_contract_approved=False,
-                    currency='KRW',period_unit='month',limitations=result['limitations'])
+        blocked=dict(binding=token,status='blocked_missing_inputs',reason=code,semantic_reason=code,
+                     missing_inputs=['semantic_scope'],economics=None,periods=None,
+                     actual_project_verified=False,product_contract_approved=False,
+                     currency='KRW',period_unit='month',limitations=result['limitations'])
+        if display:=display_only_metrics(request,result):
+            blocked['display_only_metrics']=display
+        return blocked
     # Semantic errors are a separate blocking cause from missing inputs and financing violations.
     result['semantic_reason']=code
     if carried:
@@ -92,6 +95,23 @@ def calculate(request,expected):
     for key in unsupported_totals(request) if result.get('scoped_metrics') else ():
         result['scoped_metrics'].pop(key, None)
     return result
+
+def display_only_metrics(request, result):
+    """Totals of a calculated Run that its semantic error does not touch, for display only (#296).
+
+    DEV1 never reads ``semantic_scope`` (``model_request`` drops it), so the side whose
+    declaration is valid keeps the value a corrected declaration would give. The margin
+    needs both sides and is always dropped. These values open no gate: they are not
+    ``scoped_metrics``, ``lines`` or ``priced_sale_rows``, which every comparison, Risk,
+    P33, P35, Management and claims gate reads.
+    """
+    excluded=unsupported_totals(request)
+    if not excluded:
+        return None
+    values=dict(revenue=result['economics']['revenue'],cost_before_finance=result['economics']['cost_before_finance'],
+                duration=len(result['periods']))
+    return {key:value for key,value in values.items() if key not in excluded}
+
 
 CONTRACT = 'x1-session-candidate-1'
 

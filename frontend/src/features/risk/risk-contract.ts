@@ -14,9 +14,13 @@ const goal = z.discriminatedUnion('metric', [
   z.strictObject({ metric: z.literal('maximum_cash_deficit'), target: counter }),
 ]);
 const operation = z.string().trim().min(1).max(128);
+const rowId = z.string().trim().min(1).max(128);
 export const riskRunRequest = z.strictObject({
   operation_id: operation, variable: axes, values: z.array(value).min(1).max(64), goal: goal.nullable(),
-}).refine(request => request.variable === 'construction_cost' || request.values.every(value => typeof value === 'number'));
+  // #299: the sale-price row to vary; omitted, the server keeps the first row.
+  row_id: rowId.optional(),
+}).refine(request => request.variable === 'construction_cost' || request.values.every(value => typeof value === 'number'))
+  .refine(request => request.row_id === undefined || request.variable === 'sale_price');
 
 const run = z.strictObject({
   binding: bindingSchema, mapping: mappingSchema, revision: counter, request_sequence: counter,
@@ -56,9 +60,14 @@ const point = z.discriminatedUnion('state', [
     run_id: hash.nullable(), run: run.nullable(), metrics: z.null(), monthly_deficits: z.null(),
   }),
 ]);
+const targetRow = z.strictObject({
+  row_id: z.string().nullable(), type_id: z.string().nullable(), floor: z.string().nullable(),
+  units: z.int().nullable(),
+});
 const groupFields = {
   baseline: riskBaselineSchema, operation_id: operation, variable: axes,
   goal: goal.nullable(), scope: z.literal('scenario_only'),
+  row_id: rowId.nullable(), target_row: targetRow.nullable(),
 };
 export const riskGroupSchema = z.discriminatedUnion('state', [
   z.strictObject({ ...groupFields, state: z.literal('calculating'), points: z.null(), boundary_candidate: z.null() }),
@@ -138,13 +147,23 @@ function validDelta(metric: z.infer<typeof metricSchema>, baseline: number | nul
   return metric.reason === null && metric.baseline === baseline && metric.delta === metric.alternative - metric.baseline;
 }
 
+/** #299: the reply must name the requested row (or, without one, the first row) as its target. */
+export function riskTargetMatches(group: Pick<RiskGroup, 'row_id' | 'target_row'>, session: Session, request: RiskRequest) {
+  if (group.row_id !== (request.row_id ?? null)) return false;
+  if (request.variable !== 'sale_price') return group.target_row === null;
+  if (group.target_row === null) return true;
+  const expected = request.row_id ?? priceRows(session)?.[0]?.row_id;
+  return expected !== undefined && group.target_row.row_id === expected;
+}
+
 export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, session: Session, request: RiskRequest) {
   if (!matchesRiskBaseline(baseline, session) || !same(group.baseline, baseline) ||
-      group.operation_id !== request.operation_id || group.variable !== request.variable || !same(group.goal, request.goal)) return false;
+      group.operation_id !== request.operation_id || group.variable !== request.variable || !same(group.goal, request.goal) ||
+      !riskTargetMatches(group, session, request)) return false;
   if (group.state === 'calculating') return true;
 
   const result = (reviewState.currentResult(session) ?? reviewState.currentScopedResult(session))!;
-  const original = baselineRiskValue(session, request.variable);
+  const original = baselineRiskValue(session, request.variable, request.row_id);
   const runIds = new Set([baseline.run_id]);
   const fixedBinding = comparisonBindingFields.filter(key => !['quantity_hash', 'scenario_hash', 'input_hash'].includes(key));
   return group.points.length === request.values.length && group.points.every((point, index) => {
@@ -176,32 +195,61 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
   });
 }
 
-const saleInput = z.object({ price_rows: z.tuple([z.object({ price_krw: counter })], z.unknown()) });
-const priceSchedule = z.object({
-  price_rows: z.array(z.object({
-    row_id: z.string().optional(),
-    units: z.int().positive(),
-    price_krw: counter,
-  })).min(1),
+const priceRowInput = z.object({
+  row_id: z.string().optional(), type_id: z.string().nullish(), floor: z.string().nullish(),
+  units: z.int().nullable(), price_krw: counter.nullable(),
 });
+const priceSchedule = z.object({ price_rows: z.array(z.unknown()) });
 
-export function salePriceScope(session: Session): string {
+function priceRows(session: Session) {
   const parsed = priceSchedule.safeParse(session.view.request.scenario);
-  if (!parsed.success) {
-    return '첫 번째 가격 행에만 적용됩니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.';
+  return parsed.success ? parsed.data.price_rows.map(row => priceRowInput.safeParse(row).data ?? null) : null;
+}
+
+function rowText(row: { type_id?: string | null; floor?: string | null }) {
+  return [row.type_id, row.floor].filter(Boolean).join(' · ');
+}
+
+/** #299: rows a sale-price Risk run can target, labelled by type, floor and units. */
+export function priceRowOptions(session: Session) {
+  return (priceRows(session) ?? []).flatMap(row => row?.row_id ? [{
+    row_id: row.row_id, label: [rowText(row), row.units === null ? '세대수 미확정' : `${row.units}세대`].filter(Boolean).join(' · '),
+  }] : []);
+}
+
+function targetIndex(session: Session, rowId?: string | null) {
+  const rows = priceRows(session);
+  if (!rows?.length) return -1;
+  return rowId == null ? 0 : rows.findIndex(row => row?.row_id === rowId);
+}
+
+export function salePriceScope(session: Session, rowId?: string | null): string {
+  const rows = priceRows(session);
+  const index = targetIndex(session, rowId);
+  const row = rows?.[index];
+  const which = index === 0 || rowId == null ? '첫 번째 가격 행' : '선택한 가격 행';
+  if (!rows || !row || row.units === null || row.units <= 0) {
+    return `${which}에만 적용됩니다. 대상 행의 세대수가 확정되지 않으면 계산하지 않습니다. 전체 가격표를 일괄 변경하는 기능은 지원하지 않습니다.`;
   }
-  const rows = parsed.data.price_rows;
-  const first = rows[0];
-  const label = first.row_id ? ` (${first.row_id})` : '';
-  return `첫 번째 가격 행${label} · ${first.units}세대만 변경합니다. 나머지 ${rows.length - 1}개 가격 행은 유지됩니다. 전체 가격표 일괄 변경은 미지원입니다.`;
+  const label = [row.row_id, rowText(row)].filter(Boolean).join(' · ');
+  return `${which}${label ? ` (${label})` : ''} · ${row.units}세대만 변경합니다. 나머지 ${rows.length - 1}개 가격 행은 유지됩니다(같은 유형의 다른 층 포함). 전체 가격표 일괄 변경은 미지원입니다.`;
+}
+
+/** Disclosure for a finished group, from the target the server resolved rather than the live selection. */
+export function riskTargetScope(group: Pick<RiskGroup, 'row_id' | 'target_row'>): string {
+  const which = group.row_id === null ? '첫 번째 가격 행' : '선택한 가격 행';
+  const row = group.target_row;
+  if (!row) return `${which}을 확인할 수 없어 계산하지 않았습니다.`;
+  const label = [row.row_id, rowText(row)].filter(Boolean).join(' · ');
+  return `${which}${label ? ` (${label})` : ''}${row.units === null ? '' : ` · ${row.units}세대`}만 변경했습니다. 다른 가격 행은 유지됩니다.`;
 }
 const costInput = z.object({ construction_rate_krw_m2: value });
 const rateInput = z.object({ loan: z.object({ annual_rate_bps: z.object({ value: counter }) }) });
 
-export function baselineRiskValue(session: Session, variable: RiskVariable) {
+export function baselineRiskValue(session: Session, variable: RiskVariable, rowId?: string | null) {
   const { scenario, finance } = session.view.request;
   switch (variable) {
-    case 'sale_price': return saleInput.safeParse(scenario).data?.price_rows[0].price_krw ?? null;
+    case 'sale_price': return priceRows(session)?.[targetIndex(session, rowId)]?.price_krw ?? null;
     case 'construction_cost': return riskUnit(session, variable) === 'KRW'
       ? constructionTotal.safeParse(session.view.request).data?.p33_construction_total.value ?? null
       : costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;

@@ -200,7 +200,7 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     session = server.sessions.create('partial')
     view = session['view']
     assert view['result']['scoped_metrics'].get('revenue') is not None
-    assert view['result']['scoped_metrics'].get('cost') is None
+    assert view['result']['scoped_metrics'].get('cost_before_finance') is None
     assert view['result']['scoped_metrics']['finance_cost'] is not None
     path = session_path(session) + '/reverse/'
     ref = call(server, path + 'baseline')['baseline']
@@ -212,7 +212,7 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     expected = evaluate_candidate(selected, view['request'])
     assert reply['candidate']['metrics'] == impact(expected)['metrics']
     assert reply['candidate']['metrics']['revenue'] is not None
-    assert reply['candidate']['metrics'].get('cost') is None
+    assert reply['candidate']['metrics'].get('cost_before_finance') is None
     applied = call(server, path + 'apply', dict(baseline=ref, operation_id=query['operation_id'],
                    candidate_hash=reply['candidate_hash'], confirmed=True))
     assert impact(applied['view']['result'])['metrics'] == reply['candidate']['metrics']

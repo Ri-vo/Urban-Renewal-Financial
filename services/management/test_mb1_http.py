@@ -209,7 +209,7 @@ def test_mb1_workflow(http):
     summary = verify(exchange, 'GET', path + '/financial-comparison')
     assert summary['rows'][0]['delta']['forecast_minus_baseline']['value'] == 15
     assert summary['finance']['current']['binding']['calculation_id'] == latest['id']
-    assert summary['finance']['current']['first_shortfall_amount']['value'] == 273
+    assert summary['finance']['current']['first_shortfall_amount']['value'] == 83
     assert verify(exchange, 'GET', path + '/registration-decision') == original
 
 

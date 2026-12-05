@@ -98,7 +98,7 @@ def test_user_assumption_without_official_identity_preserves_scope_and_undo(monk
                                         operation_id='calculate-geo'))
     comparison = compare(baseline, calculated['view'])
     assert comparison['state'] == 'comparable', comparison['reason']
-    assert comparison['metrics']['project_profit']['delta'] != 0
+    assert comparison['metrics']['scoped_margin_after_finance']['delta'] != 0
     undone = store.command(sid, dict(operation='undo', revision=applied['view']['revision'], operation_id='undo-geo'))
     assert undone['view']['request']['scenario']['price_rows'] == view['request']['scenario']['price_rows']
     assert 'p32_price_adoption' not in undone['view']['request']

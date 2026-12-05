@@ -81,7 +81,10 @@
             "revenue",
             "cost_before_finance",
             "finance_cost",
-            "project_profit",
+            "scoped_margin_before_finance",
+            "scoped_margin_after_finance",
+            "additional_funding_required",
+            "remaining_funds",
             "closing_cash",
             "maximum_cash_deficit",
             "peak_debt_before_repayment"
@@ -96,7 +99,16 @@
             "finance_cost": {
               "$ref": "#/$defs/metric"
             },
-            "project_profit": {
+            "scoped_margin_before_finance": {
+              "$ref": "#/$defs/metric"
+            },
+            "scoped_margin_after_finance": {
+              "$ref": "#/$defs/metric"
+            },
+            "additional_funding_required": {
+              "$ref": "#/$defs/metric"
+            },
+            "remaining_funds": {
               "$ref": "#/$defs/metric"
             },
             "closing_cash": {
@@ -202,7 +214,10 @@
         "revenue",
         "cost_before_finance",
         "finance_cost",
-        "project_profit",
+        "scoped_margin_before_finance",
+        "scoped_margin_after_finance",
+        "additional_funding_required",
+        "remaining_funds",
         "closing_cash",
         "maximum_cash_deficit",
         "peak_debt_before_repayment"
@@ -217,7 +232,16 @@
         "finance_cost": {
           "type": ["integer", "null"]
         },
-        "project_profit": {
+        "scoped_margin_before_finance": {
+          "type": ["integer", "null"]
+        },
+        "scoped_margin_after_finance": {
+          "type": ["integer", "null"]
+        },
+        "additional_funding_required": {
+          "type": ["integer", "null"]
+        },
+        "remaining_funds": {
           "type": ["integer", "null"]
         },
         "closing_cash": {

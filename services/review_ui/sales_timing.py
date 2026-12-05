@@ -7,6 +7,7 @@ from pathlib import Path
 
 from domain.finance.dev1_model import binding, calculate, month
 from services.x1_consumer.comparison import metric_delta, summary_values
+from services.x1_consumer.finance_input import convert_legacy_request
 from services.x1_consumer.risk import first_shortfall
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -191,7 +192,7 @@ def funding_request(site, funding):
 
     # Reuse the existing source-linked C1 plan and partial budget shape. Every
     # nonzero financing/cost input is replaced by the reviewer's explicit values.
-    request = load('services/review_ui/data/r5/baseline_input.json')
+    request = convert_legacy_request(load('services/review_ui/data/r5/baseline_input.json'))
     plan, scenario, finance = (request[key] for key in ('plan', 'scenario', 'finance'))
     plan['site_id'] = scenario['site_id'] = site
     plan['evidence_ids'] = ['S01-p6:' + NOTICE_HASH, 'explicit-sales-timing-funding']

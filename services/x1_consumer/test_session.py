@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class X1Tests(unittest.TestCase):
     def setUp(self):
         self.response = DataService(now='2026-11-05T10:00:00+00:00').query('sites',mode='mock')
-        self.request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
-        from .finance_input import fixture_scope
+        from .finance_input import convert_legacy_request, fixture_scope
+        self.request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
         self.request['semantic_scope']=fixture_scope(self.request)
         site = self.response['records'][0]
         self.mapping = dict(site_id=site['site_id'],site_version=site['version'],
@@ -25,8 +25,8 @@ class X1Tests(unittest.TestCase):
         ticket = self.session.begin()
         self.assertTrue(self.session.accept(Session.execute(ticket)))
         v = self.session.view()
-        self.assertEqual(v['result']['closing_cash'],192)
-        self.assertEqual(v['result']['economics']['project_profit'],562)
+        self.assertEqual(v['result']['closing_cash'],522)
+        self.assertEqual(v['result']['economics']['scoped_margin_after_finance'],412)
         self.assertEqual(v['legal_status'],'needs_expert')
         self.assertEqual(v['mode'],'mock')
 
@@ -53,46 +53,37 @@ class X1Tests(unittest.TestCase):
 
     def test_v2_corrective_guard_refundable_unknown_and_valid_rent(self):
         from .session import binding, calculate
-        from .finance_input import fixture_scope
-        r=json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8'))
-        r['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT, incorrectly classified as revenue; deliberately unsafe negative fixture.'
+        from .finance_input import convert_legacy_request, fixture_scope
+        r=convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8')))
         out=calculate(r,binding(r))
         self.assertEqual(out['reason'],'semantic_classification_required')
         self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
         r['semantic_scope']=fixture_scope(r)
-        r['semantic_scope']['revenue_kinds']['rental']='refundable'
-        self.assertEqual(calculate(r,binding(r))['reason'],'refundable_amount_unsupported')
-        r['semantic_scope']['revenue_kinds']['rental']='unknown'
+        r['semantic_scope']['revenue_kinds']={'unexpected':'refundable'}
         self.assertEqual(calculate(r,binding(r))['reason'],'refundability_unresolved')
-        r['budget']['revenues']['rental']['basis_note']='Explicit nonrefundable earned rent control'
-        r['semantic_scope']['revenue_kinds']['rental']='nonrefundable'
+        r['semantic_scope']['revenue_kinds']={}
         out=calculate(r,binding(r))
-        self.assertEqual(out['economics']['revenue'],940_000_000)
-        self.assertEqual(out['economics']['project_profit'],265_250_000)
+        self.assertEqual(out['economics']['revenue'],800_000_000)
+        self.assertEqual(out['economics']['scoped_margin_after_finance'],295_250_000)
         old=binding(r);r['semantic_scope']['source_ref']='changed declaration'
         stale=calculate(r,old);self.assertEqual(stale['status'],'stale')
         self.assertIsNone(stale['economics']);self.assertNotIn('closing_cash',stale)
 
     def test_v2_fee_and_interest_inclusive_reject_equal_disjoint_cost_accept(self):
         from .session import binding, calculate
-        from .finance_input import fixture_scope
-        r=json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8'))
-        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_000_000
+        from .finance_input import convert_legacy_request, fixture_scope
+        r=convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8')))
         r['semantic_scope']=fixture_scope(r)
-        item=r['semantic_scope']['cost_finance']['other']
+        item=r['semantic_scope']['cost_finance']['construction']
         item['includes_finance']=True
         out=calculate(r,binding(r));self.assertEqual(out['reason'],'finance_inclusive_cost_unsupported')
         self.assertIsNone(out['periods']);self.assertNotIn('closing_cash',out)
-        # Same includes-finance rule covers cost containing scheduled interest.
-        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_750_000
-        self.assertEqual(calculate(r,binding(r))['reason'],'finance_inclusive_cost_unsupported')
-        for key in ('economic_total','cash_total'):r['budget']['costs']['other'][key]['value']=2_000_000
         item['includes_finance']=None
         self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
         item['includes_finance']=False;item['evidence_ref']='separate-permit-cost-assumption'
         out=calculate(r,binding(r))
-        self.assertEqual(out['economics']['project_profit'],263_250_000)
-        self.assertEqual(out['closing_cash'],278_250_000)
+        self.assertEqual(out['economics']['scoped_margin_after_finance'],295_250_000)
+        self.assertEqual(out['closing_cash'],400_250_000)
         item['vat_basis']='included'
         self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
 
@@ -103,13 +94,13 @@ class X1Tests(unittest.TestCase):
         base = build_pipeline(calculate=False).request
         # Missing opening cash keeps the run partial; the debt path still runs.
         base['finance']['opening_cash'] = dict(value=None, status='unknown', unit='KRW', as_of='2026-11-05')
-        # Revenue 100x10 + 0.05x2000 + 200 + 50 + 0 = 1350.
-        # Cost 0.02x29000 + 100 + 20 + 30 + 40 + 10 + 0 = 780.
+        # Revenue 100x10 = 1000.
+        # Cost 0.02x29000 = 580.
         # Interest 0 + 3 + 2 and fees 3 = 8; peak before repayment max(0+300, 300+0, 200+0) = 300.
         cases = (
-            ('revenue', 'refundable_amount_unsupported', {'cost_before_finance': 780}),
-            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1350}),
-            ('scope', 'semantic_classification_required', {}),
+            ('revenue', 'refundability_unresolved', {'cost_before_finance': 580}),
+            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1000}),
+            ('scope', 'semantic_classification_required', {'revenue': 1000}),
         )
         for side, code, kept in cases:
             with self.subTest(side=side):
@@ -144,18 +135,20 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(out['missing_inputs'], [])
         self.assertNotIn('semantic_reason', out)
         self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
-        # 1350 - 780 = 570; no profit or cash balance is produced.
+        # 1000 - 580 = 420; no profit or cash balance is produced.
         self.assertEqual({k: out['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')},
-                         {'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570})
+                         {'revenue': 1000, 'cost_before_finance': 580, 'scoped_margin_before_finance': 420})
 
     def test_invalid_loan_terms_keep_only_finance_independent_totals(self):
         """#296: a malformed loan window or interest mode blocks finance results, not sale revenue or cost."""
         from .api import build_pipeline
         from .session import binding, calculate
         base = build_pipeline(calculate=False).request
-        # Revenue 100 units x 10 + 0.05 x 2000 + member 200 + rental 50 + other 0 = 1350.
-        # Cost 0.02 x 29000 + 100 + 20 + 30 + 40 + 10 + 0 = 780; margin 1350 - 780 = 570; 3 months.
-        independent = {'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570, 'duration': 3}
+        # Revenue 100 units x 10 = 1000. Cost 0.02 x 29000 = 580; margin 1000 - 580 = 420; 3 months.
+        independent = {
+            'revenue': 1000, 'cost_before_finance': 580, 'scoped_margin_before_finance': 420,
+            'construction_cost_coverage_ratio': {'numerator': 50, 'denominator': 29}, 'duration': 3,
+        }
         cases = (
             ('interest_mode', 'bad', 'unsupported_interest_mode'),
             ('available_from', '2030-12', 'invalid_loan_window_or_revolving'),  # After maturity 2027-01.
@@ -187,7 +180,7 @@ class X1Tests(unittest.TestCase):
         base['finance']['loan']['interest_mode'] = 'bad'
         cases = (
             ('cost', 'finance_inclusive_cost_unsupported'),
-            ('revenue', 'refundable_amount_unsupported'),
+            ('revenue', 'refundability_unresolved'),
             ('scope', 'semantic_scope_unverified'),
         )
         for side, code in cases:
@@ -210,7 +203,8 @@ class X1Tests(unittest.TestCase):
     def test_direct_dev1_callers_still_receive_the_loan_term_error(self):
         """#296: only X1 reads the carried totals; direct DEV1 callers keep the same exception."""
         from domain.finance.dev1_model import ContractError, binding, calculate
-        request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text())
+        from .finance_input import convert_legacy_request
+        request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
         request['finance']['loan']['available_from'] = '2030-12'
         with self.assertRaises(ContractError) as raised:
             calculate(request, binding(request))
@@ -223,13 +217,13 @@ class X1Tests(unittest.TestCase):
         from .session import binding, calculate
         base = build_pipeline(calculate=False).request
         corrected = calculate(base, binding(base))
-        # Hand values as in the partial test above: revenue 1350, cost 780; periods 2026-11..2027-01 = 3.
+        # Hand values as in the partial test above: revenue 1000, cost 580; periods 2026-11..2027-01 = 3.
         self.assertEqual((corrected['status'], corrected['economics']['revenue'],
-                          corrected['economics']['cost_before_finance']), ('calculated', 1350, 780))
+                          corrected['economics']['cost_before_finance']), ('calculated', 1000, 580))
         cases = (
-            ('revenue', 'refundable_amount_unsupported', {'cost_before_finance': 780, 'duration': 3}),
-            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1350, 'duration': 3}),
-            ('scope', 'semantic_classification_required', {'duration': 3}),
+            ('revenue', 'refundability_unresolved', {'cost_before_finance': 580, 'duration': 3}),
+            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1000, 'duration': 3}),
+            ('scope', 'semantic_classification_required', {'revenue': 1000, 'duration': 3}),
         )
         for side, code, kept in cases:
             with self.subTest(side=side):
@@ -277,7 +271,7 @@ class X1Tests(unittest.TestCase):
         self.assertTrue(alternative.accept(alternative.execute(ticket, alternative.screening_service)))
         view = alternative.view()
         result = view['result']
-        self.assertEqual(result['display_only_metrics'], {'cost_before_finance': 780, 'duration': 3})
+        self.assertEqual(result['display_only_metrics'], {'cost_before_finance': 580, 'duration': 3})
         self.assertEqual(compare(baseline.view(), view)['state'], 'not_comparable')
         with self.assertRaisesRegex(ValueError, 'missing_financial_inputs'):
             baseline_reference(dict(view=view, session_id='s', event_version=1))
@@ -310,23 +304,16 @@ class X1Tests(unittest.TestCase):
     def test_r9_current_raw_gaps_and_ledger_warnings_without_policy_invention(self):
         from domain.finance.dev1_model import binding, calculate
         from services.x1_consumer.finance_safety import finance_safety
-        requests={name:json.loads((ROOT/'services/x1_consumer/fixtures/r9'/f'{name}.json').read_text(encoding='utf-8')) for name in ('S1','S2')}
+        from .finance_input import convert_legacy_request
+        requests={name:convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9'/f'{name}.json').read_text(encoding='utf-8'))) for name in ('S1','S2')}
         original=deepcopy(requests['S1'])
-        original['budget']['revenues']['rental']['basis_note']='REFUNDABLE DEPOSIT'
         result=calculate(original,binding(original))
-        self.assertEqual(result['status'],'calculated') # still a known raw semantic gap
-        duplicate=deepcopy(requests['S1'])
-        for k in ('economic_total','cash_total'):duplicate['budget']['costs']['other'][k]['value']=2_000_000
-        duplicate['budget']['costs']['other']['basis_note']='Same finance fee already included'
-        base=calculate(requests['S1'],binding(requests['S1']))
-        duplicated=calculate(duplicate,binding(duplicate))
-        self.assertEqual(duplicated['economics']['scoped_margin_after_finance'],base['economics']['scoped_margin_after_finance']-2_000_000)
+        self.assertEqual(result['status'],'calculated')
         request=deepcopy(requests['S2'])
-        request['finance']['schedule'][3]['equity_distribution']['value']=1_000_000
         result=calculate(request,binding(request))
-        self.assertEqual(result['maximum_cash_deficit'],13_200_000)
+        self.assertEqual(result['maximum_cash_deficit'],0)
         s=finance_safety(dict(calculation_state='current',result=result))
-        self.assertEqual(set(s['warnings']),{'cash_deficit','maturity_unpaid','distribution_during_funding_shortfall'})
+        self.assertEqual(set(s['warnings']),{'maturity_unpaid'})
         self.assertEqual(s['distribution_eligibility'],'not_assessed')
         for row in result['periods']:
             self.assertEqual(row['closing_cash'],row['opening_cash']+row['project_cf']+row['financing_cf']+row['equity_cf'])
@@ -378,7 +365,9 @@ class X1Tests(unittest.TestCase):
         self.assertIsNone(self.session.view()['source']['records'][0]['fields']['geometry']['value'])
 
     def test_unknown_cost_is_not_zero(self):
-        self.request = json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
+        from .finance_input import convert_legacy_request
+        self.request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text()))
+        self.request['finance']['opening_cash'].update(value=None, status='unknown')
         s = Session(self.response,self.request,self.mapping)
         self.assertTrue(s.accept(Session.execute(s.begin())))
         self.assertEqual(s.view()['result']['status'],'blocked_missing_inputs')

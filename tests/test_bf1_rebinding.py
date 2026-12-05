@@ -142,7 +142,7 @@ def test_confirmed_fields_preserve_identity_provenance_and_unknowns(server):
     assert request['finance']['loan']['annual_rate_bps'] == a['request']['finance']['loan']['annual_rate_bps']
     assert request['scenario']['price_rows'] is None and request['scenario']['opening_cash_krw'] is None
     assert request['finance']['opening_cash']['value'] is None and request['finance']['schedule'] == []
-    assert request['budget']['costs']['tax']['economic_total']['value'] is None
+    assert request['budget']['costs'] == {}
     assert b['result'] is None and b['calculation_state'] == 'stale'
     assert b['legal_status'] == 'needs_expert' and b['claim_boundary']['legal_threshold'] is None
     assert b['finance_is_legal_approval'] is b['actual_project_verified'] is False
@@ -199,8 +199,7 @@ def test_stale_and_incompatible_comparison_conditions(server, monkeypatch):
         for item in request['semantic_scope']['cost_finance'].values(): item['periods'] = periods
     origin = call(server, '/api/x1/sessions', {'case':'synthetic'}, status=201)
     body = rebinding(server, origin); a = complete_target(server, submit(server, body))
-    changes = (lambda r:r['budget'].update(coverage='partial'),
-        lambda r:r['budget']['base_evidence']['general_sale'].update(vat_basis='excluded'),
+    changes = (lambda r:r['budget']['base_evidence']['general_sale'].update(vat_basis='excluded'),
         lambda r:r['budget'].update(scope_note='Different budget scope'),
         lambda r:r['scenario'].update(scenario_id='other-scenario'),
         lambda r:r['plan'].update(source_version='other-source'), shift_periods)

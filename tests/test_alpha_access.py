@@ -103,7 +103,7 @@ def calculate(server, cookie):
     status, result = request(server, path, cookie=cookie, method='POST', body=dict(
         operation='calculate', operation_id='calculate', revision=envelope['view']['revision']))
     assert status == 200, result
-    assert result['view']['result']['economics']['project_profit'] == 562
+    assert result['view']['result']['economics']['scoped_margin_after_finance'] == 412
     return result
 
 

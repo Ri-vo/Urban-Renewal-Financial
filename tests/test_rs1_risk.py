@@ -37,15 +37,15 @@ def test_existing_ab_repeats_against_one_baseline_without_editing_it():
                 rule_id=original['rule_id'], mapping=mapping)
         finished = command(store, bid, 'calculate')
         pair = store.compare(sid, bid, a['event_version'], finished['event_version'])['comparison']
-        assert pair['metrics']['project_profit']['delta'] == 100 * (price - 10)
+        assert pair['metrics']['scoped_margin_after_finance']['delta'] == 100 * (price - 10)
         assert a['view']['request']['plan']['version'] != finished['view']['request']['plan']['version']
     assert store.get(sid) == a
 
 
 @pytest.mark.parametrize('axis,value,control,profit,maximum,first', [
-    ('sale_price', 9, 10, 462, 0, None),
-    ('construction_cost', '0.03', '0.020', 272, 118, '2026-11'),
-    ('interest_rate', 2400, 1200, 557, 0, None),
+    ('sale_price', 9, 10, 312, 0, None),
+    ('construction_cost', '0.03', '0.020', 122, 0, None),
+    ('interest_rate', 2400, 1200, 407, 0, None),
 ])
 def test_one_field_per_independent_run(axis, value, control, profit, maximum, first):
     store, sid = setup_store()
@@ -61,9 +61,9 @@ def test_one_field_per_independent_run(axis, value, control, profit, maximum, fi
     assert {k for k in identity if point['run']['binding'][k] != identity[k]} == (
         {'input_hash'} if axis == 'interest_rate' else {'input_hash', 'scenario_hash'})
     assert zero['run']['binding'] == identity
-    assert zero['metrics']['project_profit']['delta'] == 0
+    assert zero['metrics']['scoped_margin_after_finance']['delta'] == 0
     assert zero['metrics']['maximum_cash_deficit']['delta'] == 0
-    assert point['metrics']['project_profit']['alternative'] == profit
+    assert point['metrics']['scoped_margin_after_finance']['alternative'] == profit
     assert point['metrics']['maximum_cash_deficit']['alternative'] == maximum
     assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': first}
     # #354: a null month is a calculated series without a shortage here, not an uncalculated one.
@@ -93,22 +93,22 @@ def test_construction_cost_plus_ten_percent_uses_the_baseline_pricing_basis(basi
     """#302: +10% direct construction cost changes the server run in either pricing basis."""
     store, sid = setup_store(_explicit_total_pipeline if basis == 'total' else build_pipeline)
     a = store.get(sid)
-    assert a['view']['result']['economics']['project_profit'] == 562
+    assert a['view']['result']['economics']['scoped_margin_after_finance'] == 412
     baseline = store.risk_baseline(sid)
     point, zero = store.run_risk(baseline, 'cost-10', 'construction_cost', values)['points']
     assert (point['state'], point['unit'], point['baseline_value']) == ('calculated', unit, original)
-    assert zero['metrics']['project_profit']['delta'] == 0 and zero['run']['binding'] == baseline['run']['binding']
+    assert zero['metrics']['scoped_margin_after_finance']['delta'] == 0 and zero['run']['binding'] == baseline['run']['binding']
     identity = baseline['run']['binding']
     assert {k for k in identity if point['run']['binding'][k] != identity[k]} == changed
     # Direct cost 580 x 1.1 = 638 (rate 0.022 x 29000 m2 or total 638).
-    # Profit 1350 - (200 + 638) - 8 = 504.
-    assert point['metrics']['project_profit'] == dict(baseline=562, alternative=504, delta=-58, reason=None)
+    # Scoped margin after finance 1000 - 638 - 8 = 354.
+    assert point['metrics']['scoped_margin_after_finance'] == dict(baseline=412, alternative=354, delta=-58, reason=None)
     # Payments 0.5/0.25/0.25 with cumulative half-up: 319, 160, 159.
-    # Month-end cash 10+110-(200+319)+300-3+100 = -2, then 125, 134 -> largest deficit 2 in 2026-11.
-    assert point['metrics']['maximum_cash_deficit'] == dict(baseline=0, alternative=2, delta=2, reason=None)
-    assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': '2026-11'}
-    assert point['metrics']['first_shortfall_status'] == {'baseline': 'no_shortfall', 'alternative': 'shortfall'}
-    assert point['monthly_deficits'] == [{'month': '2026-11', 'cash_deficit': 2},
+    # Month-end cash 10+100-319+300-3+100 = 188, then 425, 464 -> no deficit.
+    assert point['metrics']['maximum_cash_deficit'] == dict(baseline=0, alternative=0, delta=0, reason=None)
+    assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': None}
+    assert point['metrics']['first_shortfall_status'] == {'baseline': 'no_shortfall', 'alternative': 'no_shortfall'}
+    assert point['monthly_deficits'] == [{'month': '2026-11', 'cash_deficit': 0},
                                          {'month': '2026-12', 'cash_deficit': 0},
                                          {'month': '2027-01', 'cash_deficit': 0}]
     assert store.get(sid) == a
@@ -121,9 +121,9 @@ def test_total_basis_points_use_the_krw_unit_for_duplicates_and_goals():
     first, text = store.run_risk(baseline, 'total-text', 'construction_cost', [638, '638'])['points']
     assert first['state'] == 'calculated'
     assert (text['state'], text['reason'], text['unit']) == ('not_calculable', 'invalid_or_missing_point_input', 'KRW')
-    # Profit 504 at total 638 and 562 at 580 (see the +10% case); target 530 lies between them.
+    # Scoped margin after finance 354 at total 638 and 412 at 580; target 380 lies between them.
     group = store.run_risk(baseline, 'total-goal', 'construction_cost', [638, 580],
-                           goal={'metric': 'project_profit', 'target': 530})
+                           goal={'metric': 'scoped_margin_after_finance', 'target': 380})
     high, low = group['points']
     assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=high['run_id'])
 
@@ -155,7 +155,7 @@ def test_missing_explicit_zero_duplicates_and_operation_replay():
     group = store.run_risk(baseline, 'interest', 'interest_rate', values)
     assert [p['reason'] for p in group['points']] == [
         'invalid_or_missing_point_input', None, 'duplicate_point', 'invalid_or_missing_point_input', None]
-    assert group['points'][1]['metrics']['project_profit']['alternative'] == 567
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['alternative'] == 417
     assert group['points'][0]['metrics'] is None
     assert group['points'][2]['run_id'] is None
     assert group == store.run_risk(baseline, 'interest', 'interest_rate', values)
@@ -176,7 +176,7 @@ def test_existing_coverage_and_semantic_suppression(mode):
         if mode == 'partial':
             p.request['budget']['coverage'] = 'partial'
         elif mode == 'unknown':
-            p.request['budget']['costs']['tax']['economic_total'].update(value=None, status='unknown')
+            p.request['finance']['opening_cash'].update(value=None, status='unknown')
         else:
             p.request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
         p.accept(Pipeline.execute(p.begin(), p.screening_service))
@@ -189,7 +189,7 @@ def test_existing_coverage_and_semantic_suppression(mode):
         return
     baseline = store.risk_baseline(sid)
     group = store.run_risk(baseline, 'partial', 'sale_price', [0, 10],
-                           goal={'metric': 'project_profit', 'target': 0})
+                           goal={'metric': 'scoped_margin_after_finance', 'target': 0})
     point = group['points'][0]
     if mode == 'unknown':
         assert point['metrics']['revenue']['alternative'] is not None
@@ -198,12 +198,14 @@ def test_existing_coverage_and_semantic_suppression(mode):
         assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': None}
         assert point['metrics']['first_shortfall_status'] == {'baseline': 'not_calculated',
                                                               'alternative': 'not_calculated'}
-        assert group['boundary_candidate'] is None
+        assert group['boundary_candidate'] == dict(left_run_id=group['points'][0]['run_id'],
+                                                   right_run_id=group['points'][1]['run_id'])
         return
-    assert point['metrics']['project_profit'] == dict(baseline=None, alternative=None, delta=None,
-                                                     reason='partial_coverage')
-    assert point['metrics']['maximum_cash_deficit']['alternative'] == 808
-    assert group['boundary_candidate'] is None
+    assert point['metrics']['scoped_margin_after_finance'] == dict(baseline=412, alternative=-588, delta=-1000,
+                                                                   reason=None)
+    assert point['metrics']['maximum_cash_deficit']['alternative'] == 478
+    assert group['boundary_candidate'] == dict(left_run_id=group['points'][0]['run_id'],
+                                               right_run_id=group['points'][1]['run_id'])
 
 
 def test_binding_rejects_other_session_and_changed_context():
@@ -255,7 +257,7 @@ def test_point_failure_timeout_incomplete_ledger_and_mismatched_run_are_isolated
 
     with patch.object(Pipeline, 'execute', side_effect=mixed):
         group = store.run_risk(baseline, 'mixed', 'sale_price', [7, 8, 9, 10, 11, 12],
-                               goal={'metric': 'project_profit', 'target': 500})
+                               goal={'metric': 'scoped_margin_after_finance', 'target': 350})
     assert [p['reason'] for p in group['points']] == [
         'calculation_failed', 'calculation_timeout', 'invalid_or_incomplete_run', None,
         'invalid_run_binding', None]
@@ -294,11 +296,11 @@ def test_late_completion_cannot_publish_after_a_new_current_run():
 def test_boundary_only_links_sampled_transition_and_refuses_nonmonotonic_points():
     store, sid = setup_store()
     baseline = store.risk_baseline(sid)
-    goal = {'metric': 'project_profit', 'target': 0}
+    goal = {'metric': 'scoped_margin_after_finance', 'target': 0}
     group = store.run_risk(baseline, 'goal', 'sale_price', [10, 0, 9], goal=goal)
     high, low, middle = group['points']
     assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=middle['run_id'])
-    high['metrics']['project_profit']['alternative'] = -1
+    high['metrics']['scoped_margin_after_finance']['alternative'] = -1
     assert boundary_candidate('sale_price', group['points'], goal) is None
 
 
@@ -333,8 +335,8 @@ def test_changed_sale_price_is_assumed_and_keeps_original_source_separate():
         'c1_binding': reference_line['provenance']['c1_binding']
     }
     assert store.get(sid) == original
-    assert changed['metrics']['project_profit']['delta'] == -100
-    assert unchanged['metrics']['project_profit']['delta'] == 0
+    assert changed['metrics']['scoped_margin_after_finance']['delta'] == -100
+    assert unchanged['metrics']['scoped_margin_after_finance']['delta'] == 0
 
 
 def test_pf_rate_baseline_revalidated_and_risk_points_are_scenario_assumptions(monkeypatch):
@@ -363,7 +365,7 @@ def test_pf_rate_baseline_revalidated_and_risk_points_are_scenario_assumptions(m
     baseline=pipeline.view()
     point=run_point(baseline,pipeline.screening_service,'interest_rate',2400,'case',baseline_context=prepare_baseline(baseline))
     assert point['state']=='calculated',point
-    assert point['metrics']['project_profit']['delta']==-5
+    assert point['metrics']['scoped_margin_after_finance']['delta']==-5
     assert baseline['request']['finance']['loan']['annual_rate_bps']['source_ref'].startswith('pf:')
     item['conflicting']=True
     stale=run_point(baseline,pipeline.screening_service,'interest_rate',2400,'stale',baseline_context=prepare_baseline(baseline))

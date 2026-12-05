@@ -5,6 +5,7 @@ from contextlib import closing
 import hashlib
 import importlib
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -211,15 +212,21 @@ def ingest_buildings(conn, index_path, archives, limit_per_region, after_ids=Non
         if meta['schema']!='al_d010_v1' or meta['complete']!='true': raise ValueError('expected complete validated building index')
         editions={}
         for archive in archives:
-            archive=Path(archive);edition=archive.stem;region=edition.split('_')[2]
-            if region not in ('11','41'):raise ValueError('unsupported region')
+            archive = Path(archive)
+            edition = archive.stem
+            match = re.fullmatch(r'AL_D010_([0-9]{2})_[0-9]{8}', edition, re.IGNORECASE)
+            if not match:
+                raise ValueError('invalid building archive name')
+            region = match[1]
+            if region in editions:
+                raise ValueError('multiple building archives for the same region')
             sid,digest=snapshot(cur,'ald010:'+region,archive,metadata={'edition':edition,'source_index':'al_d010_v1'})
             cur.execute('INSERT INTO geo.building_editions VALUES (%s,%s,%s,5186,%s) ON CONFLICT DO NOTHING',(edition,sid,digest,Jsonb({'region':region})))
             cur.execute('SELECT source_sha256 FROM geo.building_editions WHERE edition=%s',(edition,))
             if cur.fetchone()[0]!=digest:raise ValueError('building edition already bound to another archive')
             editions[region]=edition
         cur.execute('CREATE TEMP TABLE building_stage (edition text,shard text,row_no bigint,source_id text,pnu text,attrs jsonb,geom jsonb) ON COMMIT DROP')
-        count=0;region_counts={'11':0,'41':0};last_ids={r:after_ids.get(r,0) for r in editions}
+        count=0;region_counts=dict.fromkeys(editions, 0);last_ids={r:after_ids.get(r,0) for r in editions}
         with cur.copy('COPY building_stage FROM STDIN') as copy:
             for index_id,feature in sq.execute('SELECT id,feature FROM buildings WHERE id>? AND id<=? ORDER BY id',(min(last_ids.values()),end_id if end_id is not None else 9223372036854775807)):
                 data=json.loads(feature);props=data['properties'];shard,ordinal=props['building_id'].rsplit(':',1);region=shard.split('_')[2]

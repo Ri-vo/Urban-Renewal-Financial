@@ -7,8 +7,9 @@ CREATE TABLE IF NOT EXISTS atlas.edition (
     coverage geometry(Polygon, 4326) NOT NULL,
     CHECK (ST_IsValid(coverage) AND NOT ST_IsEmpty(coverage))
 );
-ALTER TABLE atlas.edition ADD COLUMN IF NOT EXISTS region text NOT NULL DEFAULT '11'
-    CHECK (region IN ('11', '41'));
+ALTER TABLE atlas.edition ADD COLUMN IF NOT EXISTS region text NOT NULL DEFAULT '11';
+ALTER TABLE atlas.edition DROP CONSTRAINT IF EXISTS edition_region_check;
+ALTER TABLE atlas.edition ADD CONSTRAINT edition_region_check CHECK (region ~ '^[0-9]{2}$');
 ALTER TABLE atlas.edition ADD COLUMN IF NOT EXISTS coverage_is_extent boolean NOT NULL DEFAULT false;
 ALTER TABLE atlas.edition ADD COLUMN IF NOT EXISTS parcel_count bigint CHECK (parcel_count > 0);
 CREATE UNIQUE INDEX IF NOT EXISTS atlas_edition_region_key ON atlas.edition (region, edition);

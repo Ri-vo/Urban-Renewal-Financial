@@ -29,7 +29,8 @@ jobs:
         # reports/ is the original evidence and is never rewritten; test_r5 checks that the
         # edition differs from it only by the added member_units/rental_units (#354).
         run: |
-          git diff --exit-code -- experiments/r5-input-validation/reports
+          # Pinned to the main commit whose reports/ is the original evidence; any later edit fails.
+          git diff --exit-code d1d8e637caf14ae70b9753491b1420b08caa1ff5 -- experiments/r5-input-validation/reports
           for f in /tmp/r5-replay/*; do
             cmp "$f" "experiments/r5-input-validation/reports_active_runtime/$(basename "$f")"
           done

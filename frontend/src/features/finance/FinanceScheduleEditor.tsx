@@ -1,7 +1,7 @@
 import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import type { ReviewRequest, Session } from '../../contracts';
+import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 
 const month = z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/);
 const paymentKinds = ['deposit', 'installment', 'balance'] as const;
@@ -188,17 +188,43 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}),
     ...(terms ? { project_schedule: terms } : {}) };
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange }: {
-  session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
+export function addMonthsToYearMonth(ym: string, delta: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const total = y * 12 + (m - 1) + delta;
+  return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String(total % 12 + 1).padStart(2, '0')}`;
+}
+export function retainedDurations(project: ProjectReview | undefined) {
+  return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
+    const row = contract.observation;
+    const start = typeof row.contract_start_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_start_date)
+      ? row.contract_start_date.slice(0, 7) : null;
+    const end = typeof row.contract_end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_end_date)
+      ? row.contract_end_date.slice(0, 7) : null;
+    const months = typeof row.construction_duration_months === 'number' && Number.isInteger(row.construction_duration_months) && row.construction_duration_months > 0
+      ? row.construction_duration_months : null;
+    if (!start && !end && months === null) return [];
+    return [{
+      id: `${contract.edition}:${contract.record_id}`,
+      issuer: contract.issuer ?? '제출자 미확인',
+      projectName: contract.project_name ?? '사업명 미확인',
+      relationship: contract.relationship ?? '참조 관측',
+      startMonth: start,
+      endMonth: end,
+      durationMonths: months,
+    }];
+  });
+}
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project }: {
+  session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
 }) {
   const context = scheduleContext(session.view.request);
   return <details><summary>기간·월별 차입·상환 가정 수정</summary>
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </details>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
-  context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void;
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project }: {
+  context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
 }) {
   const [initialDraft] = useState(() => scheduleDraft(context));
   const [draft, setDraft] = useState(initialDraft);
@@ -229,6 +255,22 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange }: {
       <div className="fields"><label>사업 시뮬레이션 시작 월<input type="month" required value={start} onChange={e => setStart(e.target.value)} /></label>
         <label>사업 시뮬레이션 종료 월<input type="month" required value={end} onChange={e => setEnd(e.target.value)} /></label>
         {milestones.map(([key, label]) => <label key={key}>{label}<input type="month" value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} /></label>)}</div>
+      {retainedDurations(project).map(item => <p key={item.id}>
+        공시 공사기간 참조 · {item.issuer} · {item.projectName} ({item.relationship})
+        {item.startMonth && item.endMonth && <> · {item.startMonth} ~ {item.endMonth} <button type="button" className="secondary" onClick={() => {
+          setDraft(d => ({ ...d, values: { ...d.values, construction_start: item.startMonth!, construction_end: item.endMonth! } }));
+          setError('');
+          setNotice(`공시 착공·완료 월(${item.startMonth} ~ ${item.endMonth})을 가정 초안에 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
+        }}>공시 착공·완료 월 채우기</button></>}
+        {item.durationMonths !== null && <> · 상대 기간 {item.durationMonths}개월 <button type="button" className="secondary" onClick={() => {
+          const cs = draft.values.construction_start ?? '';
+          if (!month.safeParse(cs).success) { setError('상대 공사기간을 적용하려면 먼저 착공 월(YYYY-MM)을 입력하세요.'); return; }
+          const ce = addMonthsToYearMonth(cs, item.durationMonths! - 1);
+          setDraft(d => ({ ...d, values: { ...d.values, construction_end: ce } }));
+          setError('');
+          setNotice(`착공 월(${cs}) 기준 ${item.durationMonths}개월(포함 월 기준)로 공사 완료 월(${ce})을 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
+        }}>공시 {item.durationMonths}개월로 완료 월 채우기</button></>}
+      </p>)}
       <button type="button" className="secondary" onClick={() => { try { setDraft(d => ({ ...d, months: periodRange(start,end) })); setError(''); } catch(e) { setError((e as Error).message); } }}>월별 입력란 갱신</button>
       <details open={draft.payments !== undefined || undefined}><summary>일반분양 납부 조건</summary>
         <label>일반분양 수납 배분 방식<select value={draft.payments === undefined ? 'monthly' : 'installments'} onChange={e => {

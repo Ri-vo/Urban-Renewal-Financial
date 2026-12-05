@@ -1,0 +1,70 @@
+{
+ "disclosures_scanned": 413,
+ "ur_disclosures_clean": 89,
+ "unique_projects": 81,
+ "in_scope_standard_projects": 53,
+ "out_of_scope_small_scale_projects": 28,
+ "contractors_count": 19,
+ "provinces_count": 9,
+ "parsing_accuracy_over_89": {
+  "parsed_ok": 89,
+  "disclosed_amount_krw": 89,
+  "vat_basis": 68,
+  "participation_ratio": 12,
+  "calendar_dates": 27,
+  "relative_months": 78,
+  "any_duration": 85
+ },
+ "unique_project_reference_coverage": {
+  "amount_disclosed": 81,
+  "amount_plus_vat": 61,
+  "amount_plus_vat_plus_ratio": 11,
+  "calendar_dates": 23,
+  "relative_months": 73,
+  "any_duration": 79
+ },
+ "matching_urf_regional_catalog_1689": {
+  "all_unique_81": {
+   "counts": {
+    "candidate": 26,
+    "missing": 54,
+    "ambiguous": 1
+   },
+   "matched": 27,
+   "total": 81,
+   "rate": 0.3333
+  },
+  "in_scope_53": {
+   "counts": {
+    "candidate": 26,
+    "missing": 26,
+    "ambiguous": 1
+   },
+   "matched": 27,
+   "total": 53,
+   "rate": 0.5094
+  }
+ },
+ "matching_molit_1566": {
+  "all_unique_81": {
+   "counts": {
+    "candidate": 33,
+    "missing": 47,
+    "ambiguous": 1
+   },
+   "matched": 34,
+   "total": 81,
+   "rate": 0.4198
+  },
+  "in_scope_53": {
+   "counts": {
+    "candidate": 33,
+    "missing": 19,
+    "ambiguous": 1
+   },
+   "matched": 34,
+   "total": 53,
+   "rate": 0.6415
+  }
+ }
+}

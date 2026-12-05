@@ -70,7 +70,7 @@ def identify(catalog, observations, resolutions=(), *, zone_actors=None):
                                          'same_address': bool(prior.get('same_parcel')),
                                          'method': ('retained_pf_candidate' if obs['dataset'].startswith('pf:')
                                                     else 'retained_reference_candidate')})
-        if not matches and not ref and not obs.get('conflicting_refs') and obs['dataset'].startswith('pf:'):
+        if not matches and not ref and not obs.get('conflicting_refs') and obs['dataset'].startswith(('pf:', 'opendart:', 'kind:')):
             for row, method, evidence in project_labels.candidates(obs):
                 cid = f"{row['snapshot_id']}:{row['source_row']}"
                 candidate = matches.setdefault(cid, {'catalog_id': cid, 'name': row['project_name'],
@@ -151,7 +151,7 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
     pf = db.execute("""SELECT o.snapshot_id,o.observation_id,o.payload,s.source_id,o.facility_id,o.receipt_no
         FROM pf.observations o JOIN evidence.source_snapshots s USING(snapshot_id)
         WHERE s.status='observed' ORDER BY 1,2""").fetchall()
-    disclosures = db.execute("""SELECT d.snapshot_id,d.record_key,d.project_name,d.status,s.source_id
+    disclosures = db.execute("""SELECT d.snapshot_id,d.record_key,d.project_name,d.status,s.source_id,d.attributes
         FROM evidence.contract_disclosures d JOIN evidence.source_snapshots s USING(snapshot_id)
         WHERE s.status='observed' ORDER BY 1,2""").fetchall()
     links = db.execute("""SELECT observation_id,status,site_id,evidence FROM pf.site_links
@@ -187,12 +187,18 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
             obs['official_ref'] = SiteRef('internal', refs[0])
         observations.append(obs)
     title_refs = sale_title_ref(catalog) if disclosures else {}
-    for edition, record_id, name, status, source in disclosures:
+    for edition, record_id, name, status, source, attrs in disclosures:
+        attrs = attrs if isinstance(attrs, dict) else {}
         title = title_refs.get(compact(name))
+        province, district = attrs.get('province'), attrs.get('district')
+        source_site = ' '.join(x for x in (province, district, name) if x) or name
+        obs_payload = dict(attrs, project_name=name, source_site=source_site, borrower=attrs.get('contracting_party'))
         observations.append(dict(dataset=source, edition=edition, record_id=record_id,
-            names=(name,) if name else (), source_status=status,
+            names=tuple(x for x in (name, attrs.get('contracting_party')) if x),
+            jurisdiction=(province, district) if province else None,
+            receipt_no=attrs.get('receipt_no'), source_status=status,
             candidate_refs=((title[0], 'retained_sale_title', title[1]),) if title else (),
-            observation={'project_name': name}, provenance={'snapshot_id': edition}))
+            observation=obs_payload, provenance={'snapshot_id': edition}))
     t = perf_counter()
     workbook = {}
     catalog_location_source = None

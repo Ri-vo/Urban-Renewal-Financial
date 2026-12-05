@@ -19,6 +19,7 @@ baseline = store.risk_baseline(session_id)
 group = store.run_risk(
     baseline, "price-study-1", "sale_price", [9, 10, 11],
     goal={"metric": "project_profit", "target": 0},
+    row_id="S60-2F",  # optional, sale_price only (#299)
 )
 group = store.get_risk(baseline, "price-study-1")
 ```
@@ -27,15 +28,17 @@ Call with the baseline reference returned for the active session and keep the co
 
 | Axis | Exact replacement | Unit |
 | --- | --- | --- |
-| `sale_price` | Integer `scenario.price_rows[0].price_krw` | KRW per unit |
+| `sale_price` | Integer `scenario.price_rows[i].price_krw` of the target row: the row named by the optional `row_id`, or the first row when omitted | KRW per unit |
 | `construction_cost` | DEV1/C1 decimal text or integer `scenario.construction_rate_krw_m2`; when the baseline is priced by an explicit total, integer `p33_construction_total.value` instead (same input as P33 and Fixed Stress; the rate stays null and the changed total is marked `assumed`) | KRW/m², or KRW for the total |
 | `interest_rate` | Integer `finance.loan.annual_rate_bps.value` | bp per year |
+
+**Sale-price target row (#299).** A `sale_price` request may name one `row_id`; without it the first row stays the target, as before. Only that row's price changes; every other row, including other floors of the same type, is unchanged, and the scenario-only evidence note of a named row states its row, type and floor (without `row_id` the earlier first-row note is unchanged byte for byte). A named row that is absent, duplicated or has no positive integer unit count makes each point `not_calculable` with `risk_target_row_unavailable` and no run or metrics; a target row without a price keeps the existing `invalid_or_missing_point_input`. `row_id` with another axis is `invalid_risk_request`. The group echoes the requested `row_id` (null when omitted) and the resolved `target_row` (`row_id`, `type_id`, `floor`, `units`; null for other axes or an unresolved row). The target row is a property of the operation, not of the baseline: the baseline reference and `comparison_basis` stay request-derived and shared with P33 and Fixed Stress, and `comparison_basis` is the A/B gate, so it does not carry the row. Groups run on different rows are told apart by `row_id`/`target_row` and by the operation fingerprint.
 
 Each group varies one axis. The values list is the explicit set of analysis conditions and the result preserves its order. Point values are absolute. The baseline value and unit accompany each point where known. The existing scenario supplies provenance and account definitions, and the tested values are hypothetical (`scenario_only`). A zero-change point has an independent Run ID and preserves the input hash. Its metrics match the baseline.
 
 The group is `calculating` with null points or `finished` with ordered points. Each point has its Run ID, requested value, original value if available, unit, state and reason. A calculated point carries its Run context, `monthly_deficits`, and `metrics`. Profit and maximum deficit contain baseline, alternative, alternative-minus-baseline delta and reason. A calculated first shortage has baseline/alternative months, each nullable when a valid series has no shortage. Failed, blocked and duplicate points have null metrics and monthly deficits. Profit is suppressed for partial coverage. Missing or semantically blocked baselines use `risk_baseline_not_calculable`; the current X1 view carries its existing Finance Safety reason.
 
-The same operation ID and exact request replay the same group for the same baseline, including a pending reply if called concurrently. A different payload using that key conflicts. Duplicate values within one group are flagged separately. Storage is process-local and uses the existing store command/job limits for groups and points. A reported execution timeout is isolated as a point error. The local synchronous calculator has no new timer or remote-worker cancellation policy.
+The same operation ID and exact request replay the same group for the same baseline, including a pending reply if called concurrently. A different payload using that key conflicts; a named `row_id` is part of that payload, and a request without one keeps its previous fingerprint. Duplicate values within one group are flagged separately. Storage is process-local and uses the existing store command/job limits for groups and points. A reported execution timeout is isolated as a point error. The local synchronous calculator has no new timer or remote-worker cancellation policy.
 
 An optional explicit goal uses `project_profit >= target` or `maximum_cash_deficit <= target`, in integer KRW. A candidate identifies two adjacent tested Run IDs in ascending input order whose target status differs. The service suppresses candidates if any sample is invalid, the target metric is unavailable, or its response is non-monotonic. There is no interpolation, recommendation, two-variable grid, IRR, probability or legal/PF eligibility calculation.
 
@@ -44,7 +47,7 @@ An optional explicit goal uses `project_profit >= target` or `maximum_cash_defic
 ## Reproduction
 
 ```sh
-python -m pytest tests/test_rs1_risk.py services/x1_consumer/test_comparison.py services/x1_consumer/test_sessions.py -q
+python -m pytest tests/test_rs1_risk.py tests/test_risk_target_row_299.py services/x1_consumer/test_comparison.py services/x1_consumer/test_sessions.py -q
 python -m tools.verify core
 ```
 

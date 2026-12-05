@@ -28,6 +28,40 @@ def axis(variable, request):
     return AXES[variable]
 
 
+def sale_target(request, row_id=None):
+    """Index and row of the one price row a sale-price point varies (#299).
+
+    Without an explicit ``row_id`` the first row stays the target, exactly as before.
+    A named row must exist once and carry a positive integer unit count; otherwise
+    the caller refuses the point instead of producing a number.
+    """
+    rows = request['scenario']['price_rows']
+    if row_id is None:
+        return 0, rows[0]
+    matches = [index for index, row in enumerate(rows or []) if isinstance(row, dict) and row.get('row_id') == row_id]
+    if len(matches) != 1:
+        raise LookupError('risk_target_row_unavailable')
+    row = rows[matches[0]]
+    if type(row.get('units')) is not int or row['units'] <= 0:
+        raise LookupError('risk_target_row_unavailable')
+    return matches[0], row
+
+
+def target_row(request, variable, row_id=None):
+    """Echo the resolved sale-price target for display and reproduction; None when unresolved."""
+    if variable != 'sale_price':
+        return None
+    try:
+        _, row = sale_target(request, row_id)
+        return {key: row.get(key) for key in ('row_id', 'type_id', 'floor', 'units')}
+    except (KeyError, IndexError, TypeError, AttributeError, LookupError):
+        return None
+
+
+def _dotted(path):
+    return ''.join(f'[{key}]' if type(key) is int else f'.{key}' for key in path).lstrip('.')
+
+
 def point_value(variable, value, unit=None):
     """Canonicalize only for ordering and duplicate detection."""
     if variable != 'construction_cost' or unit == 'KRW':
@@ -75,13 +109,19 @@ def _replace_path(container, path, value):
     return updated
 
 
-def run_point(baseline, screening_service, variable, value, run_id, *, baseline_context):
+def run_point(baseline, screening_service, variable, value, run_id, *, baseline_context, row_id=None):
     """Evaluate a point using a baseline validated by the session store."""
     baseline_basis, baseline_values, baseline_shortfall = baseline_context
     request = baseline['request']
     path, unit = axis(variable, request)
     point = dict(run_id=run_id, value=value, baseline_value=None, unit=unit,
                  state='not_calculable', reason=None, run=None, metrics=None, monthly_deficits=None)
+    if variable == 'sale_price' and row_id is not None:
+        try:
+            index, _ = sale_target(request, row_id)
+        except (KeyError, IndexError, TypeError, AttributeError, LookupError):
+            return dict(point, reason='risk_target_row_unavailable')
+        path = ('scenario', 'price_rows', index, 'price_krw')
     try:
         container = request
         for key in path[:-1]:
@@ -118,11 +158,15 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             # The baseline notice remains the evidence for the *original* unit price.
             # The changed price and resulting receipts are a scenario assumption,
             # not a second observation from that notice.
-            row = request['scenario']['price_rows'][0]
+            row = request['scenario']['price_rows'][path[2]]
             evidence = {**request['budget']['base_evidence']['general_sale'], 'status': 'assumed'}
+            # Without a named row the note stays byte-identical to the earlier first-row note.
+            label, detail = ('first price row', '') if row_id is None else (
+                'selected price row',
+                f" (type {row.get('type_id') or 'unspecified'}, floor {row.get('floor') or 'unspecified'})")
             evidence['note'] = (
-                'scenario_only Risk assumption: first price row '
-                f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit; "
+                f'scenario_only Risk assumption: {label} '
+                f"{row.get('row_id') or '#1'} changed from {original} to {adjusted} KRW/unit{detail}; "
                 'the source_ref and as_of identify baseline evidence only, '
                 'not an observed price for this alternative; other rows are unchanged.'
             )
@@ -145,7 +189,7 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason=reason)
         if not _periods_match(alternative):
             return dict(point, reason='incompatible_periods')
-        changed_path = '.'.join(str(k) for k in path).replace('.0.', '[0].')
+        changed_path = _dotted(path)
         changed = set(_changed_paths(baseline['request'], alternative['request']))
         expected = set() if original == adjusted else {changed_path}
         if original != adjusted and variable == 'sale_price':

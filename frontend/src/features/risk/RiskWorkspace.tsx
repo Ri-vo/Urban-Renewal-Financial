@@ -6,14 +6,14 @@ import { comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { Session } from '../../contracts';
 import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
 import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
-import { baselineRiskValue, riskRunRequest, riskUnit, salePriceScope } from './risk-contract';
+import { baselineRiskValue, priceRowOptions, riskRunRequest, riskTargetScope, riskUnit, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
 import { riskChange, riskValues } from './risk-input';
 import type { InputMode } from './risk-input';
 import { reviewState } from '../../state';
 
 const axes = {
-  sale_price: { label: '일반분양 단가 · 첫 가격 행', unit: '원/세대' },
+  sale_price: { label: '일반분양 단가 · 대상 가격 행', unit: '원/세대' },
   construction_cost: { label: '직접 공사비 단가', unit: '원/㎡' },
   interest_rate: { label: '연 대출 금리', unit: 'bp/년' },
   loan_limit: { label: '대출 한도', unit: '원' },
@@ -29,6 +29,7 @@ const reasonLabels: Record<string, string> = {
   pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
   interest_rate_not_used_by_current_mode: '이자를 직접 입력한 일정에는 금리 변화를 적용할 수 없습니다.',
   duplicate_point: '같은 절대값의 앞선 조건을 확인하세요.',
+  risk_target_row_unavailable: '대상 가격 행이 없거나 세대수가 확정되지 않았습니다. 가격 행을 다시 선택하세요.',
   invalid_or_missing_point_input: '입력 단위와 허용 범위를 확인하세요.',
   calculation_timeout: '이 조건의 계산 시간이 초과되었습니다. 새 계산으로 다시 시도하세요.',
   calculation_failed: '이 조건의 계산이 실패했습니다. 새 계산으로 다시 시도하세요.',
@@ -99,14 +100,14 @@ function Bars({ group, metric, label }: { group: Finished; metric: MetricName; l
   </figure>;
 }
 
-function Results({ group, attempt, saleScope }: { group: Finished; attempt: Attempt; saleScope: string }) {
+function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
   const { label, unit } = axisCopy(group.variable, group.points[0]?.unit ?? '');
   const conditions = attempt.raw.split(/[,\n]/);
   const { goal } = group;
   const boundary = boundaryText(group);
   return <section aria-label="민감도 계산 결과">
     <h3>조건별 결과</h3>
-    {group.variable === 'sale_price' && <p className="muted">{saleScope} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
+    {group.variable === 'sale_price' && <p className="muted">{riskTargetScope(group)} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
     <p className="muted">가정에 따른 계산 · {group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}</p>
     <p>금액 표기 순서는 기준 / 실험 / 차이(실험 − 기준)입니다. 최초 부족 월은 월말 부족액이 0보다 큰 첫 달입니다.</p>
     {goal && <p>목표 · {goalLabels[goal.metric]} {comparisonAmount(goal.target)}원</p>}
@@ -161,6 +162,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   const lock = useRef(false);
   const [reload, setReload] = useState(0);
   const [variable, setVariable] = useState<RiskVariable>('sale_price');
+  // #299: the chosen sale-price row; null keeps the first row, as with a single row.
+  const [rowId, setRowId] = useState<string | null>(null);
   const [mode, setMode] = useState<InputMode>('absolute');
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
@@ -189,12 +192,17 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   </> : <p role="status">기준 Run 조회 중</p>;
 
   const coverage = baseline.run.comparison_basis.coverage;
-  const original = baselineRiskValue(session, variable);
+  const rowOptions = priceRowOptions(session);
+  // Several rows make the target explicit (first row unless chosen); a single row behaves as before.
+  const targetRowId = variable !== 'sale_price' || rowOptions.length < 2 ? null :
+    rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
+  const original = baselineRiskValue(session, variable, targetRowId);
   const serverUnit = riskUnit(session, variable);
   const { unit } = axisCopy(variable, serverUnit);
   const values = original === null ? null : riskValues(raw, variable, mode, original, serverUnit);
   const goal = goalMetric ? { metric: goalMetric, target: /^-?\d+$/.test(goalTarget.trim()) ? Number(goalTarget) : NaN } : null;
-  const form = values && riskRunRequest.safeParse({ operation_id: 'preview', variable, values, goal });
+  const form = values && riskRunRequest.safeParse({ operation_id: 'preview', variable, values, goal,
+    ...(targetRowId === null ? {} : { row_id: targetRowId }) });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
   const stale = !!runError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(runError.code);
   if (stale) return <p role="alert" className="bad">{runError.code} · {runError.message}</p>;
@@ -251,6 +259,11 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           <label><span id="risk-variable-label">변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
             setVariable(event.target.value as RiskVariable); setMode('absolute'); setRaw('');
           }}>{(Object.keys(axes) as RiskVariable[]).map(value => <option key={value} value={value}>{axisCopy(value, riskUnit(session, value)).label}</option>)}</select></label>
+          {variable === 'sale_price' && rowOptions.length > 1 && <label><span id="risk-row-label">대상 가격 행</span>
+            <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
+              // A different row has its own baseline price: drop the conditions and the shown result.
+              setRowId(event.target.value); setRaw(''); setGroup(null); setAttempt(null); setRunError(null);
+            }}>{rowOptions.map(row => <option key={row.row_id} value={row.row_id}>{row.row_id} · {row.label}</option>)}</select></label>}
           <label><span id="risk-mode-label">입력 방식</span><select aria-labelledby="risk-mode-label" value={mode} onChange={event => { setMode(event.target.value as InputMode); setRaw(''); }}>
             <option value="absolute">절대값 ({unit})</option>
             {variable === 'interest_rate' ? <option value="basis_points">기준 대비 증감 (bp)</option> :
@@ -258,7 +271,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           </select></label>
         </div>
         <p>현재 기준값 · {original === null ? '미산정 · 입력 미지원' : `${original} ${unit}`}</p>
-        {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
+        {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
         {variable === 'interest_rate' && baseline.run.comparison_basis.interest_mode === 'explicit_schedule' &&
           <p className="muted">이 시나리오의 이자는 고정 납부 일정으로 계산됩니다. 금리 변경은 그 일정을 바꾸지 않습니다.</p>}
         <label>실험 조건 ({modeLabel})
@@ -286,6 +299,6 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     {runError && <p role="alert" className="bad">{runError.code} · {runError.message}</p>}
     {attempt && (retry || group?.state === 'calculating') && <button type="button" disabled={calculating}
       onClick={() => execute(attempt, !retry)}>{retry ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}</button>}
-    {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} saleScope={salePriceScope(session)} />}
+    {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} />}
   </>;
 }

@@ -124,6 +124,7 @@ operation_id (nonempty string up to 128 characters), revision (strict integer), 
 | operation | Additional fields | Behavior |
 | --- | --- | --- |
 | edit | request (full DEV1 input) | Advance Plan/revision, detach Screening, invalidate both results |
+| restore | request (saved DEV1 input) | Like edit on a new session; saved PF/market evidence is re-verified per target, unverified evidence becomes an assumption, view gains `restore_verification` (#317) |
 | undo | none | Restore prior request under a newer Plan/revision; Screening remains detached |
 | attach_screening | input, rule_id, mapping | Explicitly bind legal input to current Site/Plan snapshot |
 | begin | none | Capture server-owned job, return job_id and calculating/null view |

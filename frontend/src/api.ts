@@ -417,7 +417,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         ...command, operation_id: operationId, revision: session.view.revision,
       });
       const { operation } = command;
-      const edits = operation === 'edit' || operation === 'undo' || operation === 'attach_screening';
+      const edits = operation === 'edit' || operation === 'restore' || operation === 'undo' || operation === 'attach_screening';
       const starts = operation === 'begin' || operation === 'calculate';
       checkBinding(sameSession(session, reply) && reply.operation_id === operationId &&
         reply.event_version === session.event_version + 1 &&

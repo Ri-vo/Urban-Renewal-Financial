@@ -1,5 +1,5 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
-from copy import deepcopy
+from copy import copy, deepcopy
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
@@ -115,6 +115,22 @@ def _surviving_price_adoptions(before, after, adoptions):
             and products(before, old_rows[row_id].get('type_id')) == products(after, old_rows[row_id].get('type_id'))}
 
 
+RESTORE_UNVERIFIED_NOTE = '저장본 복원 · 근거 재검증 실패 · 미확인'
+
+
+def _demote_pf(request, target):
+    """재검증에 실패한 PF 근거: 값은 두고 출처를 떼어 미확인 가정으로 바꾼다. 만기는 근거 메타만 뺀다."""
+    if target == 'maturity':
+        request.pop('pf_maturity_adoption', None)
+        return
+    finance = request['finance']
+    holder, key = (finance, 'opening_debt') if target == 'opening_debt' else (
+        finance['loan'], 'limit' if target == 'loan_limit' else 'annual_rate_bps')
+    value = {k: v for k, v in holder[key].items() if k != 'source_ref'}
+    value.update(status='assumed', note=RESTORE_UNVERIFIED_NOTE)
+    holder[key] = value
+
+
 def clear_regional_parcel_area(response, request):
     """Retire selected-parcel provenance in restored regional project plans."""
     if not (response.get('project_review') or {}).get('regional_evidence'):
@@ -151,6 +167,8 @@ class Session:
         self.revision, self.sequence = 1, 0
         self.history, self.pending, self.current = [], None, None
         self.calculation_error = None
+        # 저장본 복원 명령의 근거 재검증 판정(#317). 복원으로 만든 세션에만 붙는다.
+        self.restore_verification = None
 
     def view(self):
         value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
@@ -160,6 +178,8 @@ class Session:
             calculation_state='error' if self.calculation_error else ('current' if self.current is not None else ('calculating' if self.pending else 'stale')),
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
+        if self.restore_verification is not None:
+            value['restore_verification'] = deepcopy(self.restore_verification)
         from .finance_safety import finance_safety
         value['finance_safety'] = finance_safety(value)
         return value
@@ -170,6 +190,10 @@ class Session:
 
     def edit(self, expected_revision, replacement):
         self._check(expected_revision)
+        self._record_edit(self._edited(replacement), scenario_only=False)
+
+    def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None):
+        """edit 규칙을 적용한 새 request. trusted_*는 restore가 서버에서 다시 확인한 근거만 넘긴다."""
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id','plan_id')):
             raise ValueError('plan_identity_not_editable')
@@ -200,6 +224,8 @@ class Session:
                 finance = request['finance']
                 return finance['opening_debt'] if target == 'opening_debt' else finance['loan']['limit' if target == 'loan_limit' else 'annual_rate_bps']
             value, previous = selected(replacement), selected(self.request)
+            if target in trusted_pf:
+                continue
             if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 new_finance, old_finance = replacement['finance'], self.request['finance']
                 from services.review_ui.pf_adoption import is_reference
@@ -210,7 +236,7 @@ class Session:
         # Maturity is a DEV1 month string; its evidence is session-owned metadata.
         previous_maturity = self.request.get('pf_maturity_adoption')
         proposed_maturity = replacement.get('pf_maturity_adoption')
-        if proposed_maturity and proposed_maturity != previous_maturity:
+        if proposed_maturity and proposed_maturity != previous_maturity and 'maturity' not in trusted_pf:
             raise ValueError('invalid_pf_adoption_edit')
         if previous_maturity and replacement['finance']['loan']['maturity'] != self.request['finance']['loan']['maturity']:
             replacement.pop('pf_maturity_adoption', None)
@@ -225,16 +251,76 @@ class Session:
         replacement.pop('p32_price_adoptions', None)
         previous_adoptions = _price_adoptions(self.request)
         kept = _surviving_price_adoptions(self.request, replacement, previous_adoptions)
+        latest = self.request.get('p32_price_adoption')
+        if trusted_prices:
+            kept.update(deepcopy(trusted_prices['rows']))
+            latest = trusted_prices['latest']
         if kept:
             replacement['p32_price_adoptions'] = kept
-        latest = self.request.get('p32_price_adoption')
         if isinstance(latest, dict) and latest.get('row_id') in kept:
             replacement['p32_price_adoption'] = deepcopy(latest)
         if _market_assumption(previous_adoptions) and not _market_assumption(kept):
             general_sale = replacement['budget']['base_evidence']['general_sale']
             if general_sale.get('source_ref') == 'user-market-assumption':
                 general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        return replacement
+
+    def restore(self, expected_revision, saved, *, verify):
+        """저장본 복원(#317): edit와 같지만 저장된 PF·시장 근거를 서버가 대상별로 다시 확인한다.
+
+        확인된 근거만 그대로 남기고, 실패하거나 조회할 수 없는 근거는 값은 두되 출처를 떼어
+        '미확인' 가정으로 바꾼다. 클라이언트가 보낸 근거를 그대로 믿는 경로는 없다.
+        verify(view) -> {'pf': {target: reason|None}, 'prices': {row_id: reason|None}}
+        """
+        self._check(expected_revision)
+        if self.history:
+            raise ValueError('restore_requires_new_session')
+        candidate = deepcopy(saved)
+        if any(candidate['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
+            raise ValueError('plan_identity_not_editable')
+        clear_regional_parcel_area(self.response, candidate)
+        claimed_prices = _price_adoptions(candidate)
+        claimed_latest = candidate.get('p32_price_adoption')
+        pf_reasons, price_reasons = {}, {}
+        while True:
+            # 실패한 대상을 강등한 뒤 남은 대상을 최종 입력 기준으로 다시 확인한다(다른 대상의 note가 판정에 쓰인다).
+            judged = verify(self._trial_view(candidate))
+            failed = {target: reason for target, reason in judged['pf'].items() if reason}
+            pf_reasons.update(judged['pf'])
+            price_reasons.update(judged['prices'])
+            if not failed:
+                break
+            for target in failed:
+                _demote_pf(candidate, target)
+        if candidate['scenario']['scenario_id'] != self.request['scenario']['scenario_id']:
+            # edit와 같은 무효화 규칙: scenario_id가 바뀌면 행별 시장 근거는 남기지 않는다.
+            price_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in price_reasons.items()}
+        verified_rows = {row_id: record for row_id, record in claimed_prices.items()
+                         if price_reasons.get(row_id) is None and row_id in price_reasons}
+        candidate.pop('p32_price_adoption', None)
+        candidate.pop('p32_price_adoptions', None)
+        general_sale = candidate['budget']['base_evidence']['general_sale']
+        if general_sale.get('source_ref') == 'user-market-assumption' and not _market_assumption(verified_rows):
+            # edit 규칙과 같은 정리: 살아남은 시장 가정 채택이 없으면 그 표시도 거둔다.
+            general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        trusted_pf = frozenset(target for target, reason in pf_reasons.items() if reason is None)
+        latest = claimed_latest if (isinstance(claimed_latest, dict) and claimed_latest.get('row_id') in verified_rows
+                                    and claimed_latest == verified_rows[claimed_latest['row_id']]) else None
+        replacement = self._edited(candidate, trusted_pf=trusted_pf,
+                                   trusted_prices=dict(rows=verified_rows, latest=latest) if verified_rows else None)
         self._record_edit(replacement, scenario_only=False)
+        items = [dict(kind='pf', target=target, row_id=None, state='unverified' if reason else 'verified', reason=reason)
+                 for target, reason in pf_reasons.items()]
+        items += [dict(kind='market_price', target='price_row', row_id=row_id,
+                       state='unverified' if price_reasons.get(row_id) else 'verified',
+                       reason=price_reasons.get(row_id)) for row_id in claimed_prices]
+        self.restore_verification = dict(revision=self.revision, items=items)
+
+    def _trial_view(self, request):
+        """근거 판정용 view: 이 세션의 원천·연결에 저장 입력을 얹어 claim_boundary까지 다시 계산한다."""
+        trial = copy(self)
+        trial.request, trial.current, trial.pending, trial.calculation_error = request, None, None, None
+        return trial.view()
 
     def adopt_pf(self, expected_revision, candidate):
         """Replace one finance input with a server-verified PF observation."""

@@ -32,6 +32,7 @@ import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
 import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
+import { persistedRestoreRequest, restoreCarry, type RestoreCarry } from './features/finance/restore-carry';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
 import { DecisionBrief, readReviewState, saveReview } from './features/decision-brief/DecisionBrief';
@@ -116,6 +117,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
   const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? (independent ? 'assumed' : 'candidate'));
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  // 마운트 때의 편집 가능 값: 판본이 다른 저장본은 사용자가 바꾸기 전까지 다시 쓰지 않는다(#317 후속).
+  const mountedEditable = useRef([review, caseName, entryMode, decisionBasis]);
+  const carry = useRef<RestoreCarry | null>(liveReview?.restoreCarry ?? null);
   const seenMemoRevision = useRef(memoRevision);
   useEffect(() => {
     if (!proposalId || (seenMemoRevision.current === memoRevision && saved)) return;
@@ -157,7 +161,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current, timing } : undefined;
+      screeningTemplate: screeningTemplate.current, timing, restoreCarry: carry.current } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
   useEffect(() => () => {
@@ -171,8 +175,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   function persistReview() {
     if (!session && !saved) return;
+    if (reviewState.keepsStoredVersion(storedReview, !!session, mountedEditable.current, [review, caseName, entryMode, decisionBasis])) return;
     const restoreA = baseline.current ?? saved?.restoreA;
-    const restoreB = session?.view.request ?? saved?.restoreB;
+    const restoreB = session ? persistedRestoreRequest(session, carry.current) : saved?.restoreB;
     if (!restoreA || !restoreB) return;
     try {
       saveReview({
@@ -302,6 +307,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setScreeningTab('status');
       baseline.current = restoredA;
       baselinePlan.current = capturePlan(next, restoredA);
+      carry.current = restoreCarry(restoredB, reply);
       publish(hideResult(reply), next);
       setSaved(null);
       setMessage(restoreMessage(reply.view.restore_verification));
@@ -576,7 +582,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const restoreA = baseline.current; const live = currentLiveReview();
       if (restoreA && live) transferred.current = onCapture(live,
         reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
-          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
+          restoreB: persistedRestoreRequest(session, carry.current), sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
     } catch { transferred.current = false; }
     if (!transferred.current) {
       captureLock.current = false;

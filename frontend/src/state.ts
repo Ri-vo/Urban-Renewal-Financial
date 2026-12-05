@@ -202,4 +202,9 @@ function restoreInputs(raw: string | null) {
   return read.state === 'ok' || read.state === 'version_mismatch' ? read.inputs ?? null : null;
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs };
+/** 탭 저장본을 지금 다시 쓰지 않고 그대로 둘지(#317 후속). */
+function keepsStoredVersion(_stored: StoredReviewRead, _hasSession: boolean, _mounted: readonly unknown[], _current: readonly unknown[]) {
+  return false;
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, currentComparison, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

@@ -12,6 +12,7 @@ import { PageHeading, useWorkspace } from '../../shared/design/WorkspaceShell';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { readProposalNote, saveProposalNote } from './proposal-note';
 import { CvModal } from '../../shared/ui/CvModal';
+import type { RestoreCarry } from '../finance/restore-carry';
 
 export interface LiveReview {
   session: Session;
@@ -23,6 +24,8 @@ export interface LiveReview {
   needsRefresh: boolean;
   timing?: TimingReply | null;
   decisionInherited: boolean;
+  /** 복원 때 일시 장애로 미확인이 된 근거의 원본(#317 후속). 탭 저장본에만 쓴다. */
+  restoreCarry?: RestoreCarry | null;
 }
 export interface ReviewWorkspaceProps {
   proposalId?: string;

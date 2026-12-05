@@ -2,7 +2,7 @@ import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import { initialPriceRows, priceRowsState } from './price-rows';
+import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
 
 export function HousingPrices({ request, locked, onDirty, onApply }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
@@ -11,8 +11,19 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [units, setUnits] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
-  const dirty = Object.keys(prices).length > 0;
+  const dirty = Object.keys(prices).length > 0 || Object.keys(units).length > 0;
+  // #300 잔여: 같은 주택형에 가격 행이 둘 이상이고 그 행 세대수가 미확정(null)이며 주택형 세대수가
+  // 확정된 경우에만 층별 세대수를 입력받는다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾼다.
+  const productUnits = new Map<string, number>();
+  for (const product of Array.isArray(request.plan.products) ? request.plan.products as Record<string, unknown>[] : []) {
+    if (typeof product.type_id === 'string' && typeof product.units === 'number' && Number.isSafeInteger(product.units) && product.units > 0) {
+      productUnits.set(product.type_id, productUnits.has(product.type_id) ? NaN : product.units);
+    }
+  }
+  const unitsEditable = (row: PriceRowValue) => row.units === null && Number.isSafeInteger(productUnits.get(row.type_id)) &&
+    rows.filter(other => other.type_id === row.type_id).length > 1;
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   if (state.kind === 'empty') {
     return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
@@ -41,21 +52,43 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
     <form onSubmit={async event => {
       event.preventDefault();
       if (!dirty || locked) return;
+      // 빈 세대수는 0으로 바꾸지 않고 미확정(null)으로 둔다.
       const changed = rows.map(row => ({ ...row, price_krw: prices[row.row_id] === undefined
-        ? row.price_krw : prices[row.row_id] === '' ? null : Number(prices[row.row_id]) }));
-      if (Object.values(prices).some(value => value !== '' && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))))) {
+        ? row.price_krw : prices[row.row_id] === '' ? null : Number(prices[row.row_id]),
+        units: units[row.row_id] === undefined || units[row.row_id] === '' ? row.units : Number(units[row.row_id]) }));
+      const integer = (value: string) => value === '' || (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)));
+      if (!Object.values(prices).every(integer)) {
         setError('가격을 원 단위의 0 이상 정수로 입력하세요.');
         return;
       }
+      if (!Object.values(units).every(integer)) {
+        setError('세대수를 0 이상 정수로 입력하세요. 비워 두면 미확정으로 남습니다.');
+        return;
+      }
+      const unitsChanged = changed.some((row, index) => row.units !== rows[index].units);
+      const pricesChanged = changed.some((row, index) => row.price_krw !== rows[index].price_krw);
+      const note = unitsChanged && pricesChanged ? '사용자가 주택형별 일반분양 가격과 층별 세대수(사용자 가정)를 입력했습니다.'
+        : unitsChanged ? '사용자가 층별 세대수(사용자 가정)를 입력했습니다.' : '사용자가 주택형별 일반분양 가격을 입력했습니다.';
       const base = request.budget.base_evidence as Record<string, Record<string, unknown>>;
       try {
         setError('');
         await onApply({ ...request, scenario: { ...request.scenario, price_rows: changed },
           budget: { ...request.budget, base_evidence: { ...base, general_sale: {
-            ...base.general_sale, status: 'assumed', note: '사용자가 주택형별 일반분양 가격을 입력했습니다.',
+            ...base.general_sale, status: 'assumed', note,
           } } } });
       } catch (reason) {
-        setError(reason instanceof Error ? reason.message : '가격을 적용하지 못했습니다.');
+        // 서버(C1)는 같은 주택형 행 세대수가 모두 확정됐을 때 합이 주택형 세대수와 다르면 거절한다.
+        // 그 경우 어느 주택형의 합이 어긋났는지 사용자 문구로 보인다. 그 밖의 거절은 받은 사유 그대로.
+        const mismatches = unitsChanged ? [...new Set(changed.map(row => row.type_id))].flatMap(typeId => {
+          const typeRows = changed.filter(row => row.type_id === typeId);
+          const target = productUnits.get(typeId);
+          if (!Number.isSafeInteger(target) || typeRows.some(row => row.units === null)) return [];
+          const sum = typeRows.reduce((total, row) => total + row.units!, 0);
+          return sum === target ? [] : [`${typeId}: 층별 세대수 합 ${sum}세대 ≠ 주택형 ${target}세대`];
+        }) : [];
+        setError(mismatches.length
+          ? `세대수 합이 주택형 세대수와 달라 적용되지 않았습니다. ${mismatches.join(', ')}. 주택형 세대수는 바꾸지 않으므로 층별 세대수를 다시 나눠 입력하세요.`
+          : reason instanceof Error ? reason.message : '가격을 적용하지 못했습니다.');
       }
     }}>
       <fieldset disabled={locked}>
@@ -68,12 +101,23 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
               else entries[row.row_id] = next;
               return entries;
             }); }} />
+          {unitsEditable(row) && <input aria-label={`세대수 ${row.type_id} ${String(row.floor ?? row.row_id)}`} inputMode="numeric"
+            placeholder="미확정" value={units[row.row_id] ?? ''} onChange={event => {
+              const next = event.target.value.trim();
+              setUnits(previous => {
+                const entries = { ...previous };
+                if (next === '') delete entries[row.row_id];
+                else entries[row.row_id] = next;
+                return entries;
+              });
+            }} />}
         </label>)}
       </fieldset>
-      {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. 이 화면은 가격만 편집합니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
+      {rows.some(unitsEditable) && <p role="status">층별 세대수 입력은 사용자 가정입니다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾸며, 같은 주택형 행의 세대수 합이 주택형 세대수({[...new Set(rows.filter(unitsEditable).map(row => row.type_id))].map(typeId => `${typeId} ${productUnits.get(typeId)}세대`).join(', ')})와 같아야 적용됩니다. 비워 둔 행은 미확정으로 남습니다.</p>}
+      {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
       {error && <p role="alert">{error}</p>}
-      <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setError(''); }}>편집 취소</Button>{' '}
-      <Button type="submit" kind="primary" disabled={locked || !dirty}>가격 적용</Button>
+      <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setError(''); }}>편집 취소</Button>{' '}
+      <Button type="submit" kind="primary" disabled={locked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
     </form>
   </details>;
 }

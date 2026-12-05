@@ -153,7 +153,10 @@ def load_and_identify(db, *, scope, include_r8=True, include_r6=True, include_lo
         WHERE s.status='observed' ORDER BY 1,2""").fetchall()
     disclosures = db.execute("""SELECT d.snapshot_id,d.record_key,d.project_name,d.status,s.source_id,d.attributes
         FROM evidence.contract_disclosures d JOIN evidence.source_snapshots s USING(snapshot_id)
-        WHERE s.status='observed' ORDER BY 1,2""").fetchall()
+        WHERE s.status='observed'
+          AND COALESCE(d.attributes->>'classification', '') <> 'termination'
+          AND COALESCE((d.attributes->>'is_latest_valid')::boolean, true)
+        ORDER BY 1,2""").fetchall()
     links = db.execute("""SELECT observation_id,status,site_id,evidence FROM pf.site_links
         ORDER BY observation_id,link_id""").fetchall()
     timings['observation_query_seconds'] = round(perf_counter()-t, 4)

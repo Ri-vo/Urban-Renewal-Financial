@@ -196,6 +196,7 @@ export function addMonthsToYearMonth(ym: string, delta: number): string {
 export function retainedDurations(project: ProjectReview | undefined) {
   return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
     const row = contract.observation;
+    if (row.is_latest_valid === false || row.classification === 'termination') return [];
     const start = typeof row.contract_start_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_start_date)
       ? row.contract_start_date.slice(0, 7) : null;
     const end = typeof row.contract_end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_end_date)

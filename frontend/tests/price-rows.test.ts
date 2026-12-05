@@ -167,3 +167,65 @@ test('HousingPrices: 가격 행이 없으면 안내와 행 만들기 버튼, 형
   const ok = await render(housing(make([product('A', 100)], [{ row_id: 'r', type_id: 'A', units: 100, price_krw: null, floor: '1층' }])));
   assert.equal(ok.root.findAllByType('form').length, 1);
 });
+
+// ---- #300 잔여: 복수 층 행 세대수 재확정 입력 ------------------------------------------------
+// S60 40세대 = 1층(미확정, 1,000원) + 2층(미확정, 1,100원), S70 20세대 한 행(미확정), S85 50세대 한 행(확정).
+const multifloor = () => make([product('S60', 40), product('S70', 20), product('S85', 50)], [
+  { row_id: 'S60-1F', type_id: 'S60', floor: '1층', units: null, price_krw: 1000 },
+  { row_id: 'S60-2F', type_id: 'S60', floor: '2층', units: null, price_krw: 1100 },
+  { row_id: 'S70-1', type_id: 'S70', floor: '전체', units: null, price_krw: 900 },
+  { row_id: 'S85-1', type_id: 'S85', floor: '전체', units: 50, price_krw: 1200 },
+]);
+const unitInputs = (r: any) => r.root.findAll((node: any) => node.type === 'input' && String(node.props['aria-label'] ?? '').startsWith('세대수'));
+const setUnits = async (r: any, values: string[]) => {
+  for (const [index, next] of values.entries()) await act(async () => { unitInputs(r)[index].props.onChange({ target: { value: next }, currentTarget: { value: next } }); });
+};
+const submit = async (r: any) => { await act(async () => { await r.root.findByType('form').props.onSubmit({ preventDefault() {} }); }); };
+
+test('HousingPrices: 복수 층 미확정 행에만 세대수 입력을 열고 product 세대수는 바꾸지 않는다', async () => {
+  const applied: ReviewRequest[] = [];
+  const request = multifloor();
+  const r = await render(housing(request, false, async next => { applied.push(next); }));
+  // 단일 행 유형(S70)·확정 행(S85)에는 입력이 없다.
+  assert.deepEqual(unitInputs(r).map((node: any) => node.props['aria-label']), ['세대수 S60 1층', '세대수 S60 2층']);
+  assert.match(texts(r.toJSON()), /사용자 가정/);
+  await setUnits(r, ['10', '30']);
+  await submit(r);
+  assert.equal(applied.length, 1);
+  const rows = applied[0].scenario.price_rows as any[];
+  assert.deepEqual(rows.map(row => [row.row_id, row.units, row.price_krw]),
+    [['S60-1F', 10, 1000], ['S60-2F', 30, 1100], ['S70-1', null, 900], ['S85-1', 50, 1200]]);
+  assert.equal(applied[0].plan, request.plan);
+  const sale = (applied[0].budget.base_evidence as any).general_sale;
+  assert.equal(sale.status, 'assumed');
+  assert.match(sale.note, /층별 세대수/);
+});
+
+test('HousingPrices: 빈 세대수는 0이 아닌 미확정으로 두고, 서버 거절은 합 불일치 원인으로 보인다', async () => {
+  const applied: ReviewRequest[] = [];
+  const r = await render(housing(multifloor(), false, async next => { applied.push(next); }));
+  await setUnits(r, ['10', '']);
+  await submit(r);
+  assert.deepEqual((applied[0].scenario.price_rows as any[]).slice(0, 2).map(row => row.units), [10, null]);
+
+  const rejected = await render(housing(multifloor(), false, async () => { throw new Error('입력 조합을 적용할 수 없습니다.'); }));
+  await setUnits(rejected, ['10', '20']);
+  await submit(rejected);
+  assert.match(texts(rejected.toJSON()), /S60: 층별 세대수 합 30세대 ≠ 주택형 40세대/);
+
+  const invalid = await render(housing(multifloor(), false, async () => { throw new Error('호출되면 안 됨'); }));
+  await setUnits(invalid, ['1.5', '30']);
+  await submit(invalid);
+  assert.match(texts(invalid.toJSON()), /세대수를 0 이상 정수로 입력하세요/);
+});
+
+test('HousingPrices: 세대수만 입력해도 미적용 입력으로 알려 전환 보호가 걸린다', async () => {
+  const dirty: boolean[] = [];
+  const r = await render(React.createElement(HousingPrices, { request: multifloor(), locked: false,
+    onDirty: (value: boolean) => { dirty.push(value); }, onApply: async () => {} }));
+  assert.equal(dirty.at(-1), false);
+  await setUnits(r, ['10']);
+  assert.equal(dirty.at(-1), true);
+  await setUnits(r, ['']);
+  assert.equal(dirty.at(-1), false);
+});
